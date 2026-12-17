@@ -106,4 +106,13 @@ inline constexpr int kMissingFontPickerNameLength = 31;
     QWidget* parent, const std::vector<MissingFontEntry>& fonts, bool show_on_open, bool* show_on_open_out = nullptr,
     const MissingFontsDownloadOffer& download = {});
 
+// The question before editing text whose fonts cannot draw it: a font list for each of `fonts`,
+// starting on its suggestion, and Download Fonts when `downloads` names open fonts that fit. On
+// `edit`, `result` holds the pick for every font and which were made by hand.
+enum class MissingFontEditAnswer { cancel, edit, download };
+[[nodiscard]] MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent,
+                                                                 const std::vector<MissingFontEntry>& fonts,
+                                                                 const QStringList& downloads,
+                                                                 MissingFontsDialogResult& result);
+
 }  // namespace patchy::ui

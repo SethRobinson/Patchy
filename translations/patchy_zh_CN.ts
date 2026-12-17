@@ -6238,14 +6238,6 @@
         <translation>缺少字体</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy 找不到字体“%1”。编辑此 PSD 栅格预览将替换为其他字体。是否继续？</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy 找不到以下字体：%1。编辑此 PSD 栅格预览将替换为其他字体。是否继续？</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>继续</translation>
     </message>
@@ -9129,18 +9121,6 @@ RGB：%2, %3, %4</translation>
     <message>
         <source>Also delete layers that end up fully off the canvas</source>
         <translation>同时删除完全位于画布之外的图层</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy 找不到以下字体：%1。以下字体没有其文字所需的字形：%2。编辑此 PSD 栅格预览将替换为其他字体。是否继续？</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>字体“%1”没有此文字所需的字形。编辑此 PSD 栅格预览将替换为其他字体。是否继续？</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>以下字体没有其文字所需的字形：%1。编辑此 PSD 栅格预览将替换为其他字体。是否继续？</translation>
     </message>
     <message>
         <source>Invalid or damaged animated WebP.</source>
@@ -16320,6 +16300,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>下载</translation>
     </message>
     <message>
@@ -17331,10 +17312,6 @@ Do you want to replace it?</source>
         <translation>删除列表</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>下载列表（%1 MB）</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>搜索保存在此电脑上的列表。您的图片和文字不会发送到任何地方。</translation>
     </message>
@@ -17346,11 +17323,6 @@ Do you want to replace it?</source>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>查找您没有的字体。列表只需从 %1 下载一次。您的图片和文字不会发送到任何地方。</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts，未安装</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17397,9 +17369,47 @@ Do you want to replace it?</source>
         <translation>已添加到 Patchy 的字体：%1 / %2。</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>选择字体...</translation>
+        <source>Installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>同时搜索 Google Fonts（下载 %1 MB）</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>已比较 %n 个已安装的字体。未搜索 Google Fonts。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>来自 Google Fonts，此电脑上没有。使用时会先下载。</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>下载并使用字体...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>此电脑上没有字体“%1”。</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>此电脑上没有这些字体：%1。</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>字体“%1”没有此文本的字形。</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>这些字体没有其文本的字形：%1。</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>请选择用于编辑此文本的字体。</translation>
     </message>
 </context>
 <context>
@@ -36159,10 +36169,6 @@ The open document keeps its blend modes either way.</source>
         <translation>界面缩放预设</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 将替换为 %2。</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>置为顶层(&amp;F)</translation>
     </message>
@@ -39333,10 +39339,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>请先在图像中选择一行文字，再选择“查找匹配字体”。</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>文字工具字体：%1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>校样</translation>
     </message>
@@ -39427,6 +39429,30 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>透视裁剪: 拖出一个框或单击四个角, 然后把各个角或边拖到区域的边缘上。在内部拖动可移动它, 在角的外侧拖动可旋转它 (按住 Shift 以 15 度为步长)。箭头标示结果的顶部。按 Enter 或在内部双击以裁剪并拉正, 按 Esc 清除四个角。</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>文字工具字体：%1。它位于字体列表的“最近使用”中。</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>下载列表，使“查找匹配字体”能够在 Google Fonts 中搜索此电脑上没有的字体。</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>删除已下载的 Google Fonts 列表。您添加的字体会保留。</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Google Fonts 列表：已下载（%1 MB）</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Google Fonts 列表：未下载（%1）</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>已下载 Google Fonts 列表</translation>
     </message>
 </context>
 <context>

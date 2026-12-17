@@ -6450,26 +6450,6 @@
         <translation>Brakująca czcionka</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy nie może odnaleźć czcionek: %1. Następujące czcionki nie mają glifów dla swojego tekstu: %2. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionek zastępczych. Kontynuować?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Czcionka „%1” nie zawiera glifów dla tego tekstu. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionki zastępczej. Kontynuować?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Następujące czcionki nie zawierają glifów dla swojego tekstu: %1. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionek zastępczych. Kontynuować?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy nie może odnaleźć czcionki „%1”. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionki zastępczej. Kontynuować?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy nie może odnaleźć czcionek: %1. Edycja tego podglądu rastrowego PSD spowoduje użycie czcionek zastępczych. Kontynuować?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Kontynuuj</translation>
     </message>
@@ -16430,6 +16410,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>Pobierz</translation>
     </message>
     <message>
@@ -17455,10 +17436,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Usuń listę</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>Pobierz listę (%1 MB)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>Przeszukuje listę zapisaną na tym komputerze. Obraz i tekst nie są nigdzie wysyłane.</translation>
     </message>
@@ -17470,11 +17447,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>Znajduje czcionki, których nie masz. Lista jest pobierana raz, z %1. Obraz i tekst nie są nigdzie wysyłane.</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts, niezainstalowana</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17521,9 +17493,49 @@ Czy chcesz go zastąpić?</translation>
         <translation>Czcionki dodane do Patchy: %1 z %2.</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>Wybierz czcionkę...</translation>
+        <source>Installed</source>
+        <translation>Zainstalowana</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Szukaj także w Google Fonts (pobieranie %1 MB)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>Porównano %n zainstalowaną czcionkę. Google Fonts nie przeszukano.</numerusform>
+            <numerusform>Porównano %n zainstalowane czcionki. Google Fonts nie przeszukano.</numerusform>
+            <numerusform>Porównano %n zainstalowanych czcionek. Google Fonts nie przeszukano.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Z Google Fonts, nie ma jej na tym komputerze. Przed użyciem zostanie pobrana.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>Pobierz i użyj czcionki...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>Czcionki „%1” nie ma na tym komputerze.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>Tych czcionek nie ma na tym komputerze: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>Czcionka „%1” nie ma glifów dla tego tekstu.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>Te czcionki nie mają glifów dla swojego tekstu: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>Wybierz czcionkę, w której chcesz edytować ten tekst.</translation>
     </message>
 </context>
 <context>
@@ -36409,10 +36421,6 @@ Otwarty dokument w obu przypadkach zachowuje swoje tryby mieszania.</translation
         <translation>Ustawienia skali interfejsu</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 zostanie zastąpiona przez %2.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>Przenieś &amp;na wierzch</translation>
     </message>
@@ -39629,10 +39637,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Najpierw zaznacz jeden wiersz tekstu na obrazie, a potem wybierz Znajdź pasującą czcionkę.</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>Czcionka narzędzia Tekst: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Próba</translation>
     </message>
@@ -39723,6 +39727,30 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>Kadrowanie perspektywiczne: przeciągnij ramkę lub kliknij cztery narożniki, a potem przeciągnij narożniki lub boki na krawędzie obszaru. Przeciągnij wewnątrz, aby go przesunąć, tuż za narożnikiem, aby go obrócić (Shift przyciąga co 15 stopni). Strzałka wskazuje górę wyniku. Enter lub dwukrotne kliknięcie wewnątrz kadruje i prostuje, Esc usuwa narożniki.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>Czcionka narzędzia Tekst: %1. Znajdziesz ją w sekcji Ostatnie na listach czcionek.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>Pobiera listę, dzięki której polecenie Znajdź pasującą czcionkę szuka w Google Fonts czcionek, których nie ma na tym komputerze.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>Usuwa pobraną listę Google Fonts. Dodane czcionki pozostają.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Lista Google Fonts: pobrana (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Lista Google Fonts: niepobrana (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Pobrano listę Google Fonts</translation>
     </message>
 </context>
 <context>

@@ -10781,26 +10781,6 @@ Do you want to replace it?</source>
         <translation>خط مفقود</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>لا يستطيع Patchy العثور على هذه الخطوط: %1. وهذه الخطوط لا تحتوي على حروف رسومية لنصها: %2. تحرير هذه المعاينة النقطية في PSD سيستخدم خطوطا بديلة. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>الخط &quot;%1&quot; لا يحتوي على حروف رسومية لهذا النص. تحرير هذه المعاينة النقطية في PSD سيستخدم خطا بديلا. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>هذه الخطوط لا تحتوي على حروف رسومية لنصها: %1. تحرير هذه المعاينة النقطية في PSD سيستخدم خطوطا بديلة. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>يتعذر على Patchy العثور على الخط &quot;%1&quot;. تحرير معاينة PSD النقطية هذه سيستخدم خطا بديلا. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>يتعذر على Patchy العثور على هذه الخطوط: %1. تحرير معاينة PSD النقطية هذه سيستخدم خطوطا بديلة. هل تريد المتابعة؟</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>متابعة</translation>
     </message>
@@ -13135,6 +13115,7 @@ Flow: %6
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>تنزيل</translation>
     </message>
     <message>
@@ -17641,10 +17622,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>حذف القائمة</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>تنزيل القائمة (%1 م.ب)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>يتم البحث في قائمة محفوظة على هذا الكمبيوتر. لا تُرسل صورتك ونصك إلى أي مكان.</translation>
     </message>
@@ -17656,11 +17633,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>يعثر على خطوط ليست لديك. تُنزَّل القائمة مرة واحدة من %1. لا تُرسل صورتك ونصك إلى أي مكان.</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts، غير مثبت</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17707,9 +17679,52 @@ Each item&apos;s own View setting still applies.</source>
         <translation>الخطوط المضافة إلى Patchy: %1 من %2.</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>اختيار خط...</translation>
+        <source>Installed</source>
+        <translation>مثبت</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>البحث أيضًا في Google Fonts (تنزيل %1 م.ب)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+            <numerusform>تمت مقارنة %n من الخطوط المثبتة. لم يتم البحث في Google Fonts.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>من Google Fonts، وليس على هذا الكمبيوتر. يُنزَّل أولاً عند استخدامه.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>تنزيل الخط واستخدامه...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>الخط &quot;%1&quot; ليس على هذا الكمبيوتر.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>هذه الخطوط ليست على هذا الكمبيوتر: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>لا يحتوي الخط &quot;%1&quot; على رموز لهذا النص.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>لا تحتوي هذه الخطوط على رموز لنصها: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>اختر الخط الذي تريد تحرير هذا النص به.</translation>
     </message>
 </context>
 <context>
@@ -25621,10 +25636,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Layer pixels are locked.</source>
         <translation>بكسلات الطبقة مقفلة.</translation>
-    </message>
-    <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>سيحل %2 محل %1.</translation>
     </message>
     <message>
         <source>Canceled text edit</source>
@@ -40073,10 +40084,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>حدد أولاً سطرًا واحدًا من النص في الصورة، ثم اختر البحث عن خط مطابق.</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>خط أداة النص: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>تجربة</translation>
     </message>
@@ -40167,6 +40174,30 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>اقتصاص المنظور: اسحب مربعا أو انقر على أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter أو النقر المزدوج في الداخل ويقوّم، ويمسح Esc الزوايا.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>خط أداة النص: %1. تجده ضمن الأخيرة في قوائم الخطوط.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>ينزّل القائمة التي تتيح للبحث عن خط مطابق البحث في Google Fonts عن خطوط ليست على هذا الكمبيوتر.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>يحذف قائمة Google Fonts التي تم تنزيلها. تبقى الخطوط التي أضفتها.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>قائمة Google Fonts: تم تنزيلها (%1 م.ب)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>قائمة Google Fonts: لم يتم تنزيلها (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>تم تنزيل قائمة Google Fonts</translation>
     </message>
 </context>
 <context>

@@ -6248,14 +6248,6 @@
         <translation>Police manquante</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy ne trouve pas la police « %1 ». La modification de cet aperçu pixellisé PSD remplacera cette police par une autre. Continuer ?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy ne trouve pas ces polices : %1. La modification de cet aperçu pixellisé PSD remplacera ces polices par d&apos;autres. Continuer ?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Continuer</translation>
     </message>
@@ -9156,18 +9148,6 @@ RVB : %2, %3, %4</translation>
     <message>
         <source>Also delete layers that end up fully off the canvas</source>
         <translation>Supprimer aussi les calques entièrement hors de la zone de travail</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy ne trouve pas ces polices : %1. Ces polices n&apos;ont aucun glyphe pour leur texte : %2. La modification de cet aperçu pixellisé PSD remplacera ces polices par d&apos;autres. Continuer ?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>La police « %1 » n&apos;a aucun glyphe pour ce texte. La modification de cet aperçu pixellisé PSD remplacera cette police par une autre. Continuer ?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Ces polices n&apos;ont aucun glyphe pour leur texte : %1. La modification de cet aperçu pixellisé PSD remplacera ces polices par d&apos;autres. Continuer ?</translation>
     </message>
     <message>
         <source>Invalid or damaged animated WebP.</source>
@@ -16375,6 +16355,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>Télécharger</translation>
     </message>
     <message>
@@ -17393,10 +17374,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Supprimer la liste</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>Télécharger la liste (%1 Mo)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>Cherche dans une liste enregistrée sur cet ordinateur. Votre image et votre texte ne sont envoyés nulle part.</translation>
     </message>
@@ -17408,11 +17385,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>Trouve des polices que vous n’avez pas. La liste est téléchargée une seule fois, depuis %1. Votre image et votre texte ne sont envoyés nulle part.</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts, non installée</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17459,9 +17431,48 @@ Voulez-vous le remplacer ?</translation>
         <translation>Polices ajoutées à Patchy : %1 sur %2.</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>Choisir une police...</translation>
+        <source>Installed</source>
+        <translation>Installée</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Chercher aussi dans Google Fonts (téléchargement de %1 Mo)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>%n police installée comparée. Google Fonts n’a pas été parcouru.</numerusform>
+            <numerusform>%n polices installées comparées. Google Fonts n’a pas été parcouru.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>De Google Fonts, absente de cet ordinateur. Elle est téléchargée avant d’être utilisée.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>Télécharger et utiliser la police...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>La police « %1 » n’est pas sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>Ces polices ne sont pas sur cet ordinateur : %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>La police « %1 » n’a pas de glyphes pour ce texte.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>Ces polices n’ont pas de glyphes pour leur texte : %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>Choisissez la police avec laquelle modifier ce texte.</translation>
     </message>
 </context>
 <context>
@@ -36284,10 +36295,6 @@ Le document ouvert garde ses modes de fusion dans les deux cas.</translation>
         <translation>Préréglages d&apos;échelle de l&apos;interface</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 sera remplacée par %2.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>Mettre au &amp;premier plan</translation>
     </message>
@@ -39481,10 +39488,6 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
         <translation>Sélectionnez d&apos;abord une ligne de texte dans l&apos;image, puis choisissez Trouver une police correspondante.</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>Police de l&apos;outil Texte : %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Épreuve</translation>
     </message>
@@ -39575,6 +39578,30 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>Recadrage perspective : faites glisser un cadre ou cliquez quatre coins, puis faites glisser les coins ou les côtés sur les bords de la zone. Faites glisser à l&apos;intérieur pour le déplacer, juste à l&apos;extérieur d&apos;un coin pour le faire pivoter (Maj aligne sur 15 degrés). La flèche marque le haut du résultat. Entrée ou un double-clic à l&apos;intérieur recadre et redresse, Échap efface les coins.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>Police de l’outil Texte : %1. Elle figure sous Récentes dans les listes de polices.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>Télécharge la liste qui permet à Trouver une police correspondante de chercher dans Google Fonts des polices absentes de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>Supprime la liste Google Fonts téléchargée. Les polices ajoutées sont conservées.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Liste Google Fonts : téléchargée (%1 Mo)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Liste Google Fonts : non téléchargée (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Liste Google Fonts téléchargée</translation>
     </message>
 </context>
 <context>

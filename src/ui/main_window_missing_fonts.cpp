@@ -365,14 +365,14 @@ bool MainWindow::confirm_missing_font_transform(const Document& document, const 
   return dialog.clickedButton() == continue_button;
 }
 
-bool MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
+void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
   if (canvas_ == nullptr || !has_active_document() || preview_dialog_edit_locked()) {
-    return false;
+    return;
   }
   auto settings = app_settings();
   const bool show_on_open = settings.value(QLatin1String(kShowMissingFontsDialogKey), true).toBool();
   if (on_open && (unattended_automation() || !show_on_open)) {
-    return false;
+    return;
   }
   if (!on_open) {
     finish_active_text_editor();
@@ -380,8 +380,7 @@ bool MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
   std::vector<MissingFontEntry> entries;
   std::optional<MissingFontsDialogResult> result;
   bool show_again = show_on_open;
-  bool fonts_added = false;
-  for (;;) {
+  for (bool fonts_added = false;;) {
     auto fonts = document_missing_fonts(std::as_const(document()));
     if (fonts.empty()) {
       if (fonts_added) {
@@ -389,7 +388,7 @@ bool MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
       } else if (!on_open) {
         statusBar()->showMessage(tr("This document has no missing fonts"));
       }
-      return fonts_added;
+      return;
     }
     sort_missing_fonts_by_name(fonts);
     entries.clear();
@@ -426,7 +425,7 @@ bool MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
     refresh_after_fonts_added();
   }
   if (!result.has_value() || result->replacements.isEmpty()) {
-    return fonts_added;
+    return;
   }
   remember_font_replacements(entries, *result);
   int skipped_locked = 0;
@@ -436,7 +435,57 @@ bool MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
     message += QLatin1Char(' ') + tr("(%n locked layer(s) kept their fonts)", nullptr, skipped_locked);
   }
   statusBar()->showMessage(message);
-  return fonts_added || changed > 0;
+}
+
+MissingFontEditAnswer MainWindow::confirm_missing_font_text_edit(const QStringList& missing_fonts,
+                                                                 const QStringList& glyphless_fonts,
+                                                                 const QString& text,
+                                                                 QHash<QString, QString>& chosen) {
+  std::vector<DocumentMissingFont> fonts;
+  for (const auto& family : missing_fonts) {
+    fonts.push_back(DocumentMissingFont{family, false, {}, text});
+  }
+  for (const auto& family : glyphless_fonts) {
+    fonts.push_back(DocumentMissingFont{family, true, {}, text});
+  }
+  if (fonts.empty()) {
+    return MissingFontEditAnswer::edit;
+  }
+  std::vector<MissingFontEntry> entries;
+  for (const auto& font : fonts) {
+    auto entry = missing_font_entry(font);
+    if (entry.suggestion == MissingFontSuggestion::no_symbol_match && !entry.chosen_before) {
+      entry.suggested = substituted_text_family(font.family, text);
+    }
+    entries.push_back(std::move(entry));
+  }
+  // Offered by name alone, like the Missing Fonts dialog's (docs/legal-constraints-scanning.md,
+  // "Missing fonts and font downloads").
+  const auto offers = open_font_offers(fonts);
+  QStringList offered;
+  for (const auto& offer : offers) {
+    offered << offer.family.family;
+  }
+  MissingFontsDialogResult result;
+  const auto answer = run_missing_font_edit_prompt(this, entries, offered, result);
+  if (answer == MissingFontEditAnswer::download) {
+    if (run_open_font_download_dialog(this, offers) > 0) {
+      refresh_after_fonts_added();
+    }
+    return answer;
+  }
+  if (answer == MissingFontEditAnswer::edit) {
+    for (std::size_t i = 0; i < fonts.size(); ++i) {
+      // Left as it was suggested, the edit uses the very face the substitution rules name.
+      const auto key = text_font_replacement_key(fonts[i].family);
+      if (!result.picked_by_hand.contains(key) && !entries[i].chosen_before) {
+        result.replacements.insert(key, substituted_text_family(fonts[i].family, text));
+      }
+    }
+    remember_font_replacements(entries, result);
+    chosen = result.replacements;
+  }
+  return answer;
 }
 
 int MainWindow::active_document_missing_font_count() const {

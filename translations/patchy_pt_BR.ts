@@ -6439,26 +6439,6 @@
         <translation>Fonte ausente</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>O Patchy não consegue localizar estas fontes: %1. Estas fontes não possuem glifos para seu texto: %2. Editar esta visualização rasterizada do PSD usará fontes substitutas. Continuar?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>A fonte &quot;%1&quot; não possui glifos para este texto. Editar esta visualização rasterizada do PSD usará uma fonte substituta. Continuar?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Estas fontes não possuem glifos para seu texto: %1. Editar esta visualização rasterizada do PSD usará fontes substitutas. Continuar?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>O Patchy não consegue localizar a fonte &quot;%1&quot;. Editar esta visualização rasterizada do PSD usará uma fonte substituta. Continuar?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>O Patchy não consegue localizar estas fontes: %1. Editar esta visualização rasterizada do PSD usará fontes substitutas. Continuar?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>
@@ -16375,6 +16355,7 @@ Deseja substituí-lo?</translation>
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>Baixar</translation>
     </message>
     <message>
@@ -17393,10 +17374,6 @@ Deseja substituí-lo?</translation>
         <translation>Excluir lista</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>Baixar lista (%1 MB)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>Pesquisa em uma lista neste computador. Sua imagem e seu texto não são enviados a lugar nenhum.</translation>
     </message>
@@ -17408,11 +17385,6 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>Encontra fontes que você não tem. A lista é baixada uma única vez, de %1. Sua imagem e seu texto não são enviados a lugar nenhum.</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts, não instalada</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17459,9 +17431,48 @@ Deseja substituí-lo?</translation>
         <translation>Fontes adicionadas ao Patchy: %1 de %2.</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>Escolher fonte...</translation>
+        <source>Installed</source>
+        <translation>Instalada</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Pesquisar também no Google Fonts (download de %1 MB)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>%n fonte instalada comparada. O Google Fonts não foi pesquisado.</numerusform>
+            <numerusform>%n fontes instaladas comparadas. O Google Fonts não foi pesquisado.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Do Google Fonts, não está neste computador. Ao usá-la, ela é baixada primeiro.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>Baixar e usar fonte...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>A fonte &quot;%1&quot; não está neste computador.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>Estas fontes não estão neste computador: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>A fonte &quot;%1&quot; não tem glifos para este texto.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>Estas fontes não têm glifos para o texto delas: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>Escolha a fonte para editar este texto.</translation>
     </message>
 </context>
 <context>
@@ -36284,10 +36295,6 @@ O documento aberto mantém os modos de mesclagem nos dois casos.</translation>
         <translation>Predefinições de escala de interface</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 será substituída por %2.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>Trazer para a &amp;frente</translation>
     </message>
@@ -39481,10 +39488,6 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
         <translation>Selecione primeiro uma linha de texto na imagem e depois escolha Encontrar fonte correspondente.</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>Fonte da ferramenta Texto: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Prova</translation>
     </message>
@@ -39575,6 +39578,30 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>Corte em perspectiva: arraste uma caixa ou clique em quatro cantos e depois arraste os cantos ou os lados até as bordas da área. Arraste dentro para movê-la e logo fora de um canto para girá-la (Shift ajusta em passos de 15 graus). A seta marca o topo do resultado. Enter ou um clique duplo dentro corta e endireita, Esc limpa os cantos.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>Fonte da ferramenta Texto: %1. Ela está em Recentes nas listas de fontes.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>Baixa a lista com que Encontrar fonte correspondente pesquisa no Google Fonts fontes que este computador não tem.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>Exclui a lista do Google Fonts baixada. As fontes adicionadas permanecem.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Lista do Google Fonts: baixada (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Lista do Google Fonts: não baixada (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Lista do Google Fonts baixada</translation>
     </message>
 </context>
 <context>

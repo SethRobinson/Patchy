@@ -3107,12 +3107,12 @@ void ui_imported_psd_raster_preview_warns_before_missing_font_substitution() {
   require_action_by_text(window, QStringLiteral("Type"))->trigger();
   bool saw_cancel_dialog = false;
   QTimer::singleShot(0, guarded([&] {
-    auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     CHECK(dialog != nullptr);
-    CHECK(dialog->text().contains(QStringLiteral("PatchyDefinitelyMissingFont123456")));
-    CHECK(dialog->text().contains(QStringLiteral("substitute")));
+    CHECK(missing_font_question(*dialog).contains(QStringLiteral("PatchyDefinitelyMissingFont123456")));
+    CHECK(missing_font_question(*dialog).contains(QStringLiteral("is not on this computer")));
     saw_cancel_dialog = true;
-    dialog->button(QMessageBox::Cancel)->click();
+    answer_missing_font_question(*dialog, false);
   }));
   send_mouse(*canvas, QEvent::MouseButtonPress, hit_point, Qt::LeftButton, Qt::LeftButton);
   send_mouse(*canvas, QEvent::MouseButtonRelease, hit_point, Qt::LeftButton, Qt::NoButton);
@@ -3122,20 +3122,10 @@ void ui_imported_psd_raster_preview_warns_before_missing_font_substitution() {
 
   bool saw_continue_dialog = false;
   QTimer::singleShot(0, guarded([&] {
-    auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     CHECK(dialog != nullptr);
-    QPushButton* continue_button = nullptr;
-    for (auto* button : dialog->findChildren<QPushButton*>()) {
-      auto text = button->text();
-      text.remove(QLatin1Char('&'));
-      if (text == QStringLiteral("Continue")) {
-        continue_button = button;
-        break;
-      }
-    }
-    CHECK(continue_button != nullptr);
     saw_continue_dialog = true;
-    continue_button->click();
+    answer_missing_font_question(*dialog, true);
   }));
   send_mouse(*canvas, QEvent::MouseButtonPress, hit_point, Qt::LeftButton, Qt::LeftButton);
   send_mouse(*canvas, QEvent::MouseButtonRelease, hit_point, Qt::LeftButton, Qt::NoButton);
@@ -3234,16 +3224,16 @@ void ui_text_layer_font_without_glyph_coverage_counts_as_missing() {
   QApplication::processEvents();
   bool warned = false;
   QTimer::singleShot(0, guarded([&] {
-    auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     CHECK(dialog != nullptr);
     if (dialog == nullptr) {
       return;
     }
-    CHECK(dialog->text().contains(family));
-    CHECK(dialog->text().contains(QStringLiteral("has no glyphs for this text")));
-    CHECK(!dialog->text().contains(QStringLiteral("can't locate")));
+    CHECK(missing_font_question(*dialog).contains(family));
+    CHECK(missing_font_question(*dialog).contains(QStringLiteral("has no glyphs for this text")));
+    CHECK(!missing_font_question(*dialog).contains(QStringLiteral("not on this computer")));
     warned = true;
-    dialog->button(QMessageBox::Cancel)->click();
+    answer_missing_font_question(*dialog, false);
   }));
   send_mouse(*canvas, QEvent::MouseButtonPress, hit_point, Qt::LeftButton, Qt::LeftButton);
   send_mouse(*canvas, QEvent::MouseButtonRelease, hit_point, Qt::LeftButton, Qt::NoButton);
@@ -3302,20 +3292,13 @@ void ui_editing_past_the_missing_font_warning_substitutes_the_font() {
   require_action_by_text(window, QStringLiteral("Type"))->trigger();
   bool warned = false;
   QTimer::singleShot(0, guarded([&warned] {
-    auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     CHECK(dialog != nullptr);
     if (dialog == nullptr) {
       return;
     }
-    for (auto* button : dialog->findChildren<QPushButton*>()) {
-      auto label = button->text();
-      label.remove(QLatin1Char('&'));
-      if (label == QStringLiteral("Continue")) {
-        warned = true;
-        button->click();
-        return;
-      }
-    }
+    warned = true;
+    answer_missing_font_question(*dialog, true);
   }));
   const auto hit_point = canvas->widget_position_for_document_point(QPoint(60, 52));
   send_mouse(*canvas, QEvent::MouseButtonPress, hit_point, Qt::LeftButton, Qt::LeftButton);
@@ -3438,12 +3421,12 @@ void ui_imported_gdi_family_edits_without_the_missing_font_prompt() {
   QApplication::processEvents();
   bool warned = false;
   QTimer::singleShot(0, [&warned] {
-    auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     if (dialog == nullptr) {
       return;
     }
     warned = true;
-    dialog->button(QMessageBox::Cancel)->click();
+    answer_missing_font_question(*dialog, false);
   });
   auto* canvas = require_canvas(window);
   const auto hit_point = canvas->widget_position_for_document_point(QPoint(92, 68));

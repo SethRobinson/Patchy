@@ -40,6 +40,10 @@ struct FindMatchingFontChoice {
   bool open_font = false;  // from Google Fonts: `style` is named as the index names it
 };
 
+// The one-time download of the Google Fonts list (ui/open_font_index.hpp) with its progress window.
+// False with a translated `error`, empty when cancelled.
+bool download_open_font_index(QWidget* parent, QString& error);
+
 // Shows the dialog. Unset when closed without picking a font.
 [[nodiscard]] std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent,
                                                                                const FindMatchingFontContext& context);

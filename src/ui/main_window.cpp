@@ -22,6 +22,7 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/alpha_row_bands.hpp"
 #include "ui/canvas_widget_shared.hpp"
+#include "ui/missing_fonts_dialog.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/background_workers.hpp"
 #include "ui/document_recovery_coordinator.hpp"
@@ -465,56 +466,6 @@ bool text_layer_uses_faux_bold(const Layer& layer) {
   }
   return false;
 }
-
-// `glyphless_fonts` are installed but hold no glyph for the text they are asked for; the dialog
-// says so instead of claiming it cannot locate a font that is sitting in the font list.
-// `substitutions` name the face each one will be drawn in (issue 463), one line each.
-enum class MissingFontEditAnswer { cancel, substitute, choose };
-MissingFontEditAnswer confirm_psd_raster_preview_font_substitution(QWidget* parent, const QStringList& missing_fonts,
-                                                  const QStringList& glyphless_fonts,
-                                                  const QStringList& substitutions) {
-  if (missing_fonts.isEmpty() && glyphless_fonts.isEmpty()) {
-    return MissingFontEditAnswer::substitute;
-  }
-
-  QMessageBox dialog(QMessageBox::Warning, QObject::tr("Missing Font"), QString(), QMessageBox::NoButton, parent);
-  dialog.setObjectName(QStringLiteral("missingPsdTextFontMessageBox"));
-  if (!missing_fonts.isEmpty() && !glyphless_fonts.isEmpty()) {
-    dialog.setText(QObject::tr("Patchy can't locate these fonts: %1. These fonts have no glyphs for their text: %2. "
-                               "Editing this PSD raster preview will substitute other fonts. Continue?")
-                       .arg(missing_fonts.join(QStringLiteral(", ")), glyphless_fonts.join(QStringLiteral(", "))));
-  } else if (glyphless_fonts.size() == 1) {
-    dialog.setText(QObject::tr("The font \"%1\" has no glyphs for this text. Editing this PSD raster preview will "
-                               "substitute another font. Continue?")
-                       .arg(glyphless_fonts.front()));
-  } else if (!glyphless_fonts.isEmpty()) {
-    dialog.setText(QObject::tr("These fonts have no glyphs for their text: %1. Editing this PSD raster preview will "
-                               "substitute other fonts. Continue?")
-                       .arg(glyphless_fonts.join(QStringLiteral(", "))));
-  } else if (missing_fonts.size() == 1) {
-    dialog.setText(QObject::tr("Patchy can't locate the font \"%1\". Editing this PSD raster preview will substitute "
-                               "another font. Continue?")
-                       .arg(missing_fonts.front()));
-  } else {
-    dialog.setText(QObject::tr("Patchy can't locate these fonts: %1. Editing this PSD raster preview will substitute "
-                               "other fonts. Continue?")
-                       .arg(missing_fonts.join(QStringLiteral(", "))));
-  }
-  if (!substitutions.isEmpty()) {
-    dialog.setInformativeText(substitutions.join(QLatin1Char('\n')));
-  }
-  auto* continue_button = dialog.addButton(QObject::tr("Continue"), QMessageBox::AcceptRole);
-  //: Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.
-  auto* choose_button = dialog.addButton(QObject::tr("Choose Font..."), QMessageBox::ActionRole);
-  choose_button->setObjectName(QStringLiteral("missingPsdTextFontChooseButton"));
-  dialog.addButton(QMessageBox::Cancel);
-  dialog.setDefaultButton(continue_button);
-  exec_dialog(dialog);
-  return dialog.clickedButton() == continue_button ? MissingFontEditAnswer::substitute
-         : dialog.clickedButton() == choose_button ? MissingFontEditAnswer::choose
-                                                   : MissingFontEditAnswer::cancel;
-}
-
 
 // Photoshop switches the FACE of characters the current font cannot draw (kana typed into
 // Arial lands in Kozuka Gothic, as its own style run). Qt only draws them through a silent
@@ -8233,6 +8184,13 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   const bool creating_area = requested_area.has_value() || requested_path.has_value();
   auto area_text = std::move(requested_area);
   auto path_text = std::move(requested_path);
+  // The fonts picked in the question before this edit hold for this one session.
+  bool replacements_are_this_edits = false;
+  const auto drop_replacements = qScopeGuard([this, &replacements_are_this_edits] {
+    if (replacements_are_this_edits) {
+      text_font_replacements_.reset();
+    }
+  });
   std::optional<LayerId> editing_layer;
   std::optional<bool> editing_layer_was_visible;
   std::optional<LayerId> restore_active_layer = document().active_layer_id();
@@ -8371,29 +8329,23 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
         QStringList glyphless_fonts;
         const auto missing_fonts = missing_text_families_for_psd_raster_preview(
             family, initial_rich_text_runs, initial_text, &glyphless_fonts);
-        // Name the face each font will be drawn in: the substitute table's pick (issue 463) or
-        // Qt's fallback, the same substituted_text_family the session uses below.
-        QStringList substitutions;
-        for (const auto& name : missing_fonts + glyphless_fonts) {
-          const auto used = substituted_text_family(name, initial_text);
-          if (used.compare(name, Qt::CaseInsensitive) != 0) {
-            substitutions.push_back(tr("%1 will be replaced with %2.").arg(name, used));
-          }
-        }
-        const auto answer =
-            confirm_psd_raster_preview_font_substitution(this, missing_fonts, glyphless_fonts, substitutions);
-        if (answer == MissingFontEditAnswer::choose) {
-          // The Missing Fonts window, then this edit from its start: the layer may name another font
-          // now, and its pixels may have moved away from the click.
-          const auto id = *active;
-          if (show_resolve_missing_fonts_dialog() && document().find_layer(id) != nullptr) {
+        QHash<QString, QString> chosen;
+        switch (confirm_missing_font_text_edit(missing_fonts, glyphless_fonts, initial_text, chosen)) {
+          case MissingFontEditAnswer::cancel:
+            statusBar()->showMessage(tr("Canceled text edit"));
+            return;
+          case MissingFontEditAnswer::download: {
+            // The fonts here are others now: this edit again from its start, asked again if need be.
+            const auto id = *active;
             add_text_at(requested_document_point, {}, show_editor, std::nullopt, id);
             return;
           }
-        }
-        if (answer != MissingFontEditAnswer::substitute) {
-          statusBar()->showMessage(tr("Canceled text edit"));
-          return;
+          case MissingFontEditAnswer::edit:
+            if (!chosen.isEmpty()) {
+              text_font_replacements_ = std::move(chosen);
+              replacements_are_this_edits = true;
+            }
+            break;
         }
       }
       // The substitution the warning promises actually happens here: the session works in the
@@ -8827,6 +8779,10 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   // that can actually draw it, so what the session renders is what the commit records.
   substitute_missing_document_font_families(
       *editor->document(), text_font_replacements_.has_value() ? &*text_font_replacements_ : nullptr);
+  if (replacements_are_this_edits) {
+    // Whatever the picked fonts cannot draw, and blank paragraphs no row named.
+    substitute_missing_document_font_families(*editor->document(), nullptr);
+  }
   // The formats above are at this zoom; relayout_text_editor rescales from what the document says.
   set_text_document_format_zoom(*editor->document(), canvas_->zoom());
   if (editing_layer.has_value() && editing_layer_uses_line_aware_box_preview && !editing_layer_is_warped_text &&

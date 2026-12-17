@@ -6248,14 +6248,6 @@
         <translation>Fehlende Schriftart</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy kann die Schriftart „%1“ nicht finden. Beim Bearbeiten dieser PSD-Rastervorschau wird sie durch eine andere Schriftart ersetzt. Fortfahren?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy kann diese Schriftarten nicht finden: %1. Beim Bearbeiten dieser PSD-Rastervorschau werden sie durch andere Schriftarten ersetzt. Fortfahren?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Fortfahren</translation>
     </message>
@@ -9156,18 +9148,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Also delete layers that end up fully off the canvas</source>
         <translation>Auch Ebenen löschen, die vollständig außerhalb der Arbeitsfläche liegen</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy kann diese Schriftarten nicht finden: %1. Diese Schriftarten enthalten keine Glyphen für ihren Text: %2. Beim Bearbeiten dieser PSD-Rastervorschau werden Ersatzschriften verwendet. Fortfahren?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Die Schriftart „%1“ enthält keine Glyphen für diesen Text. Beim Bearbeiten dieser PSD-Rastervorschau wird eine Ersatzschrift verwendet. Fortfahren?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Diese Schriftarten enthalten keine Glyphen für ihren Text: %1. Beim Bearbeiten dieser PSD-Rastervorschau werden Ersatzschriften verwendet. Fortfahren?</translation>
     </message>
     <message>
         <source>Invalid or damaged animated WebP.</source>
@@ -16375,6 +16355,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>Herunterladen</translation>
     </message>
     <message>
@@ -17393,10 +17374,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Liste löschen</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>Liste herunterladen (%1 MB)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>Durchsucht eine Liste auf diesem Computer. Ihr Bild und Ihr Text werden nirgendwohin gesendet.</translation>
     </message>
@@ -17408,11 +17385,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>Findet Schriftarten, die Sie nicht haben. Die Liste wird einmal heruntergeladen, von %1. Ihr Bild und Ihr Text werden nirgendwohin gesendet.</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts, nicht installiert</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17459,9 +17431,48 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Zu Patchy hinzugefügte Schriftarten: %1 von %2.</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>Schriftart wählen...</translation>
+        <source>Installed</source>
+        <translation>Installiert</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Auch Google Fonts durchsuchen (%1 MB Download)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>%n installierte Schriftart verglichen. Google Fonts wurde nicht durchsucht.</numerusform>
+            <numerusform>%n installierte Schriftarten verglichen. Google Fonts wurde nicht durchsucht.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Von Google Fonts, nicht auf diesem Computer. Wird vor der Verwendung heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>Herunterladen und verwenden...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>Die Schriftart „%1“ ist nicht auf diesem Computer.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>Diese Schriftarten sind nicht auf diesem Computer: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>Die Schriftart „%1“ hat keine Glyphen für diesen Text.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>Diese Schriftarten haben keine Glyphen für ihren Text: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>Wählen Sie die Schriftart, mit der Sie diesen Text bearbeiten möchten.</translation>
     </message>
 </context>
 <context>
@@ -36284,10 +36295,6 @@ Das geöffnete Dokument behält seine Füllmethoden in beiden Fällen.</translat
         <translation>Vorgaben für die Oberflächenskalierung</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 wird durch %2 ersetzt.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>&amp;In den Vordergrund</translation>
     </message>
@@ -39481,10 +39488,6 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
         <translation>Wählen Sie zuerst eine Textzeile im Bild aus und dann Passende Schrift finden.</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>Schrift des Textwerkzeugs: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Proof</translation>
     </message>
@@ -39575,6 +39578,30 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>Perspektivisches Freistellen: Rahmen aufziehen oder vier Ecken klicken, dann die Ecken oder Seiten auf die Kanten des Bereichs ziehen. Innen ziehen verschiebt ihn, knapp außerhalb einer Ecke ziehen dreht ihn (Umschalt rastet in 15-Grad-Schritten ein). Der Pfeil zeigt die Oberkante des Ergebnisses. Enter oder ein Doppelklick ins Innere stellt frei und richtet aus, Esc entfernt die Ecken.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>Schriftart des Textwerkzeugs: %1. Sie steht in den Schriftlisten unter „Zuletzt verwendet“.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>Lädt die Liste herunter, mit der „Passende Schrift finden“ auch Google Fonts nach Schriftarten durchsucht, die dieser Computer nicht hat.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>Löscht die heruntergeladene Google-Fonts-Liste. Hinzugefügte Schriftarten bleiben erhalten.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Google-Fonts-Liste: heruntergeladen (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Google-Fonts-Liste: nicht heruntergeladen (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Google-Fonts-Liste heruntergeladen</translation>
     </message>
 </context>
 <context>

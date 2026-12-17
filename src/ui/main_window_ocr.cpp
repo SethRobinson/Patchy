@@ -18,6 +18,7 @@
 #include "ai/ocr_models.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/find_matching_font_dialog.hpp"
+#include "ui/font_family_filters.hpp"
 #include "ui/model_download_dialog.hpp"
 #include "ui/object_selection_model_download.hpp"
 #include "ui/ocr_model_download.hpp"
@@ -331,9 +332,13 @@ void MainWindow::find_matching_font() {
                            picked->open_font && picked->style.contains(QLatin1String("Bold")),
                            picked->open_font && picked->style.contains(QLatin1String("Italic")));
   if (text_size_spin_ != nullptr && session_with_id(session_id) != nullptr) {
+    // Unheard: the size field's own slot would start editing a selected text layer.
+    const QSignalBlocker blocker(text_size_spin_);
     text_size_spin_->setValue(text_pixels_to_points(picked->pixel_size, session_with_id(session_id)->document));
   }
-  statusBar()->showMessage(tr("Type tool font: %1").arg(picked->style.isEmpty()
+  refresh_document_info();
+  record_recent_font_family(picked->family);
+  statusBar()->showMessage(tr("Type tool font: %1. It is under Recent in the font lists.").arg(picked->style.isEmpty()
                                                              ? picked->family
                                                              : QObject::tr("%1 %2", "font family, then style")
                                                                    .arg(picked->family, picked->style)));

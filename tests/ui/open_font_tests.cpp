@@ -11,6 +11,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/font_matcher.hpp"
+#include "ui/font_family_filters.hpp"
 #include "ui/font_picker.hpp"
 #include "ui/main_window.hpp"
 #include "ui/open_font_catalog.hpp"
@@ -54,6 +55,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextEdit>
 #include <QTimer>
 #include <QUrl>
 
@@ -1160,7 +1162,7 @@ void ui_find_matching_font_searches_google_fonts() {
     auto& status = child<QLabel>(dialog, QStringLiteral("findMatchingFontStatusLabel"));
     auto& list = child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList"));
     auto& use = child<QPushButton>(dialog, QStringLiteral("findMatchingFontUseButton"));
-    CHECK(!check.isEnabled() && !check.isChecked() && button.text().startsWith(QStringLiteral("Download List")));
+    CHECK(!check.isEnabled() && !check.isChecked() && button.text().startsWith(QStringLiteral("Also Search Google Fonts")));
     CHECK(note.text().contains(QStringLiteral("downloaded once")));
     save_widget_artifact("ui_find_matching_font_google_fonts_offer", dialog);
 
@@ -1193,8 +1195,12 @@ void ui_find_matching_font_searches_google_fonts() {
     QObject::disconnect(counting);
     auto* open_row = row_of(list, QStringLiteral("Kobster"));
     CHECK(open_row != nullptr);
-    CHECK(open_row->text().contains(QStringLiteral("Google Fonts, not installed")) && !open_row->icon().isNull());
+    const auto tag = [](const QListWidgetItem* item) { return item->data(Qt::AccessibleTextRole).toString(); };
+    CHECK(tag(open_row).endsWith(QStringLiteral(", Download")) && !open_row->icon().isNull());
+    // Lobster itself, or a copy another test registered under a name of its own: listed once.
+    CHECK(list.row(open_row) > 0 && tag(list.item(0)).endsWith(QStringLiteral(", Installed")));
     list.setCurrentItem(open_row);
+    CHECK(use.text() == QStringLiteral("Download and Use Font..."));
     process_events_for(30);
     save_widget_artifact("ui_find_matching_font_google_fonts_results", dialog);
     // Declined, the results stay.
@@ -1240,6 +1246,70 @@ void ui_find_matching_font_searches_google_fonts() {
   CHECK(seen == 2 && offers == 2);
   CHECK(!QFileInfo::exists(patchy::ui::open_font_index_folder()));
   user_fonts::clear_user_font_store();
+}
+
+// Preferences > Tools offers the same list beside the other optional downloads.
+void ui_preferences_downloads_and_deletes_the_google_fonts_list() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  (void)small_index();
+  IndexSetup setup;
+  MainWindow window;
+  show_window(window);
+  int seen = 0;
+  when_dialog_visible(QStringLiteral("patchyPreferencesDialog"), [&](QDialog& dialog) {
+    ++seen;
+    auto& status = child<QLabel>(dialog, QStringLiteral("preferencesFontListStatus"));
+    auto& download = child<QPushButton>(dialog, QStringLiteral("preferencesDownloadFontListButton"));
+    auto& remove = child<QPushButton>(dialog, QStringLiteral("preferencesDeleteFontListButton"));
+    CHECK(download.isEnabled() && !remove.isEnabled() && status.text().contains(QStringLiteral("not downloaded")));
+    download.click();
+    CHECK(patchy::ui::open_font_index_present() && !download.isEnabled() && remove.isEnabled());
+    CHECK(!status.text().contains(QStringLiteral("not downloaded")));
+    remove.click();
+    CHECK(!patchy::ui::open_font_index_present() && download.isEnabled());
+    dialog.reject();
+  });
+  MainWindowTestAccess::show_preferences(window);
+  CHECK(seen == 1);
+}
+
+// Use Font sets the Type tool and nothing else: with a text layer selected whose font is missing,
+// no edit starts and nothing asks about that font. The pick is the first recent font.
+void ui_find_matching_font_never_edits_the_selected_layer() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  (void)small_index();  // registers Lobster
+  const SettingsGroupRestorer match_settings{QStringLiteral("fontMatch")};
+  const SettingsValueRestorer recent(QString::fromLatin1(patchy::ui::kFontPickerRecentFamiliesKey));
+  MainWindow window;
+  open_lobster_line(window);
+  auto& document = MainWindowTestAccess::document(window);
+  const auto id = document.add_layer(text_layer_in(document, "Text", "PatchyDefinitelyMissingFont844b", 10)).id();
+  document.set_active_layer(id);
+  bool asked = false;
+  QString picked;
+  when_dialog_visible(QStringLiteral("findMatchingFontDialog"), [&](QDialog& dialog) {
+    child<QLineEdit>(dialog, QStringLiteral("findMatchingFontTextEdit")).setText(QStringLiteral("Fresh Bakery"));
+    child<QPushButton>(dialog, QStringLiteral("findMatchingFontFindButton")).click();
+    auto& list = child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList"));
+    CHECK(list.count() > 0);
+    picked = list.item(0)->text().section(QLatin1Char('\n'), 0, 0);
+    picked.chop(QStringLiteral(" Regular").size());
+    list.setCurrentRow(0);
+    QTimer::singleShot(150, &window, [&asked] {
+      if (auto* prompt = find_top_level_dialog(QStringLiteral("missingTextFontDialog")); prompt != nullptr) {
+        asked = true;
+        prompt->reject();
+      }
+    });
+    child<QPushButton>(dialog, QStringLiteral("findMatchingFontUseButton")).click();
+  });
+  window.findChild<QAction*>(QStringLiteral("typeFindMatchingFontAction"))->trigger();
+  process_events_for(300);
+  CHECK(!asked && !picked.isEmpty());
+  CHECK(MainWindowTestAccess::canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) == nullptr);
+  const auto* layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(id);
+  CHECK(layer != nullptr && layer->metadata().at(patchy::kLayerMetadataTextFont) == "PatchyDefinitelyMissingFont844b");
+  CHECK(patchy::ui::stored_recent_font_families().value(0) == picked);
 }
 
 void ui_script_find_matching_fonts_reads_the_google_fonts_list() {
@@ -1380,6 +1450,9 @@ std::vector<patchy::test::TestCase> open_font_tests() {
       {"ui_script_find_matching_fonts_reads_the_google_fonts_list",
        ui_script_find_matching_fonts_reads_the_google_fonts_list},
       {"ui_find_matching_font_searches_google_fonts", ui_find_matching_font_searches_google_fonts},
+      {"ui_find_matching_font_never_edits_the_selected_layer", ui_find_matching_font_never_edits_the_selected_layer},
+      {"ui_preferences_downloads_and_deletes_the_google_fonts_list",
+       ui_preferences_downloads_and_deletes_the_google_fonts_list},
       {"ui_adding_a_font_never_edits_the_selected_layer", ui_adding_a_font_never_edits_the_selected_layer},
       {"ui_font_picker_marks_fonts_only_patchy_has", ui_font_picker_marks_fonts_only_patchy_has},
   };

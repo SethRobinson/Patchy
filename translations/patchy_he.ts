@@ -10705,26 +10705,6 @@ Do you want to replace it?</source>
         <translation>גופן חסר</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy אינו מצליח לאתר את הגופנים האלה: %1. בגופנים האלה אין גליפים לטקסט שלהם: %2. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>בגופן &quot;%1&quot; אין גליפים לטקסט זה. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותו בגופן אחר. להמשיך?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>בגופנים האלה אין גליפים לטקסט שלהם: %1. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy אינו מצליח לאתר את הגופן &quot;%1&quot;. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותו בגופן אחר. להמשיך?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy אינו מצליח לאתר את הגופנים האלה: %1. עריכת התצוגה המקדימה הרסטרית של PSD זה תחליף אותם בגופנים אחרים. להמשיך?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>המשך</translation>
     </message>
@@ -13027,6 +13007,7 @@ Flow: %6
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>הורדה</translation>
     </message>
     <message>
@@ -17393,10 +17374,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מחיקת הרשימה</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>הורדת הרשימה (%1 MB)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>החיפוש נעשה ברשימה שנמצאת במחשב הזה. התמונה והטקסט לא נשלחים לשום מקום.</translation>
     </message>
@@ -17408,11 +17385,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>מוצא גופנים שאין לך. הרשימה יורדת פעם אחת, מ-%1. התמונה והטקסט לא נשלחים לשום מקום.</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts, לא מותקן</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17459,9 +17431,48 @@ Each item&apos;s own View setting still applies.</source>
         <translation>גופנים שנוספו ל-Patchy: %1 מתוך %2.</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>בחירת גופן...</translation>
+        <source>Installed</source>
+        <translation>מותקן</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>לחפש גם ב-Google Fonts (הורדה של %1 MB)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>הושווה גופן מותקן אחד (%n). לא בוצע חיפוש ב-Google Fonts.</numerusform>
+            <numerusform>הושוו %n גופנים מותקנים. לא בוצע חיפוש ב-Google Fonts.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>מ-Google Fonts, אינו במחשב הזה. שימוש בו יוריד אותו קודם.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>להוריד ולהשתמש בגופן...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>הגופן &quot;%1&quot; אינו במחשב הזה.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>הגופנים האלה אינם במחשב הזה: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>לגופן &quot;%1&quot; אין גליפים לטקסט הזה.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>לגופנים האלה אין גליפים לטקסט שלהם: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>יש לבחור את הגופן שבו הטקסט הזה ייערך.</translation>
     </message>
 </context>
 <context>
@@ -25269,10 +25280,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Layer pixels are locked.</source>
         <translation>פיקסלי השכבה נעולים.</translation>
-    </message>
-    <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 יוחלף ב-%2.</translation>
     </message>
     <message>
         <source>Canceled text edit</source>
@@ -39481,10 +39488,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>בחרו קודם שורת טקסט אחת בתמונה, ואז בחרו חיפוש גופן תואם.</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>גופן כלי הטקסט: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>הגהה</translation>
     </message>
@@ -39575,6 +39578,30 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>חיתוך פרספקטיבה: גררו תיבה או לחצו על ארבע פינות, ואז גררו את הפינות או הצלעות אל קצות האזור. גרירה בפנים מזיזה את התיבה, גרירה ממש מחוץ לפינה מסובבת אותה (Shift מצמיד ל-15 מעלות). החץ מסמן את החלק העליון של התוצאה. Enter או לחיצה כפולה בפנים חותכים ומיישרים, Esc מנקה את הפינות.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>גופן כלי הטקסט: %1. הוא נמצא תחת האחרונים ברשימות הגופנים.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>מוריד את הרשימה שמאפשרת לחיפוש גופן תואם לחפש ב-Google Fonts גופנים שאינם במחשב הזה.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>מוחק את רשימת Google Fonts שהורדה. גופנים שהוספת יישארו.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>רשימת Google Fonts: הורדה (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>רשימת Google Fonts: לא הורדה (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>רשימת Google Fonts הורדה</translation>
     </message>
 </context>
 <context>

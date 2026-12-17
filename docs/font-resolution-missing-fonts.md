@@ -6,7 +6,7 @@ Downloads, and the limits on new kinds of suggestion: [open-fonts.md](open-fonts
 
 ## Missing fonts
 
-- **The substitution prompt** (`confirm_psd_raster_preview_font_substitution`) opens before a
+- **The substitution prompt** (`confirm_missing_font_text_edit`) opens before a
   session on a `psd_raster_preview` layer whose fonts `text_font_problems_for_layer` flags,
   visible or hidden (issue 177). Continue moves the
   session onto the face that draws (`substituted_text_family`,
@@ -259,8 +259,7 @@ from the substitute's own documentation, never another program's substitution li
   newer release) is demoted to look-alike.
 - **Uses.** `substituted_text_family` asks the table before Qt's fallback, so an edit session on a
   missing font (both the base family and `substitute_missing_document_font_families`) moves onto
-  the table's substitute, and the raster-preview prompt's informative text names it ("Helvetica
-  will be replaced with Arial."). Resolve Missing Fonts starts each listed font's picker on the
+  the table's substitute, and the question before the edit starts its font list on it. Resolve Missing Fonts starts each listed font's picker on the
   first substitute with a "Suggested:" line reading "X (same character widths)", "(same design, newer release)" or "(similar design)". The stored name changes only on a commit or a resolved row, so the PSD
   still names the original font for Photoshop.
 - **Rendering.** `render_text_families_for_display_family` appends the first installed substitute

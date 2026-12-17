@@ -2741,18 +2741,12 @@ void ui_psd_sheared_point_text_edit_lands_on_glyphs() {
   // when the font genuinely is unavailable).
   auto missing_font_dialog_seen = std::make_shared<bool>(false);
   QTimer::singleShot(0, [missing_font_dialog_seen] {
-    auto* dialog =
-        qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     if (dialog == nullptr) {
       return;
     }
     *missing_font_dialog_seen = true;
-    for (auto* button : dialog->findChildren<QPushButton*>()) {
-      if (dialog->buttonRole(button) == QMessageBox::AcceptRole) {
-        button->click();
-        return;
-      }
-    }
+    answer_missing_font_question(*dialog, true);
   });
   send_mouse(*canvas, QEvent::MouseButtonPress, canvas->widget_position_for_document_point(click_doc),
              Qt::LeftButton, Qt::LeftButton);

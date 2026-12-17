@@ -270,6 +270,8 @@ inline constexpr char kPatchyThemeGuideUrl[] =
 struct GmicRenderResult;  // main_window_gmic.cpp
 struct GmicRunInput;
 
+enum class MissingFontEditAnswer;  // ui/missing_fonts_dialog.hpp
+
 class MainWindow final : public QMainWindow {
   friend class MainWindowSaveHost;
   Q_OBJECT
@@ -3771,9 +3773,15 @@ private:
   // Type > Resolve Missing Fonts (GitHub issue 169), also shown after an interactive open
   // when imports/showMissingFontsDialog allows (`on_open`). Lists every family the active
   // document's text layers name but cannot draw, and replaces each one the user maps to an
-  // installed family in every text layer that uses it, as one undo step. True when a font was
-  // replaced or downloaded.
-  bool show_resolve_missing_fonts_dialog(bool on_open = false);
+  // installed family in every text layer that uses it, as one undo step.
+  void show_resolve_missing_fonts_dialog(bool on_open = false);
+  // The question before an edit of imported text whose fonts cannot draw it (issues 177, 463 and
+  // 844): which font to edit it with. `chosen` gets a family for each font listed, by
+  // text_font_replacement_key.
+  [[nodiscard]] MissingFontEditAnswer confirm_missing_font_text_edit(const QStringList& missing_fonts,
+                                                                     const QStringList& glyphless_fonts,
+                                                                     const QString& text,
+                                                                     QHash<QString, QString>& chosen);
   // How many families the dialog above would list for the active document (0 without one).
   [[nodiscard]] int active_document_missing_font_count() const;
   // One open document's missing families as text_font_replacement_key writes them, so families

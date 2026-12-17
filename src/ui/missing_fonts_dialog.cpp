@@ -5,6 +5,7 @@
 #include "ui/font_replacement_memory.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui/theme_qss.hpp"
+#include "ui/ui_text_size.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -472,6 +473,130 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
     }
   }
   return result;
+}
+
+MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent, const std::vector<MissingFontEntry>& fonts,
+                                                   const QStringList& downloads, MissingFontsDialogResult& result) {
+  QDialog dialog(parent);
+  dialog.setObjectName(QStringLiteral("missingTextFontDialog"));
+  dialog.setWindowTitle(QObject::tr("Missing Font"));
+  auto* layout = new QVBoxLayout(&dialog);
+  layout->setSizeConstraint(QLayout::SetMinimumSize);
+  QStringList missing;
+  QStringList glyphless;
+  for (const auto& font : fonts) {
+    (font.no_glyphs ? glyphless : missing) << font.family;
+  }
+  QStringList sentences;
+  if (missing.size() == 1) {
+    sentences << QObject::tr("The font \"%1\" is not on this computer.").arg(missing.front());
+  } else if (!missing.isEmpty()) {
+    sentences << QObject::tr("These fonts are not on this computer: %1.").arg(missing.join(QStringLiteral(", ")));
+  }
+  if (glyphless.size() == 1) {
+    sentences << QObject::tr("The font \"%1\" has no glyphs for this text.").arg(glyphless.front());
+  } else if (!glyphless.isEmpty()) {
+    sentences << QObject::tr("These fonts have no glyphs for their text: %1.").arg(glyphless.join(QStringLiteral(", ")));
+  }
+  //: Question before editing text whose font is missing; a font list follows below.
+  sentences << QObject::tr("Choose the font to edit this text with.");
+  auto* top = new QHBoxLayout();
+  top->setSpacing(14);
+  auto* icon = new QLabel(&dialog);
+  const int icon_size = dialog.style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, &dialog);
+  icon->setPixmap(dialog.style()->standardIcon(QStyle::SP_MessageBoxWarning, nullptr, &dialog).pixmap(icon_size, icon_size));
+  top->addWidget(icon, 0, Qt::AlignTop);
+  auto* column = new QVBoxLayout();
+  top->addLayout(column, 1);
+  layout->addLayout(top);
+  auto* message = new QLabel(sentences.join(QLatin1Char(' ')), &dialog);
+  message->setObjectName(QStringLiteral("missingTextFontMessage"));
+  message->setTextFormat(Qt::PlainText);
+  message->setWordWrap(true);
+  message->setMinimumWidth(ui_text_length(340));
+  column->addWidget(message);
+  struct Row {
+    FontPickerCombo* picker;
+    bool by_hand{false};
+  };
+  std::vector<Row> pickers;
+  pickers.reserve(fonts.size());
+  for (std::size_t i = 0; i < fonts.size(); ++i) {
+    const auto& font = fonts[i];
+    if (fonts.size() > 1U) {
+      auto* name = new QLabel(font.family, &dialog);
+      name->setTextFormat(Qt::PlainText);
+      name->setFont(offset_font(name->font(), 0, true));
+      column->addWidget(name);
+    }
+    auto* picker = new FontPickerCombo(&dialog);
+    picker->setObjectName(QStringLiteral("missingTextFontPicker%1").arg(i));
+    picker->setAccessibleName(font.family);
+    picker->setMinimumWidth(kMissingFontPickerMinimumWidth);
+    picker->set_extra_sections(picker_sections(font));
+    picker->setCurrentFont(QFont(font.suggested));
+    column->addWidget(picker);
+    QString note;
+    if (font.chosen_before) {
+      note = QObject::tr("Chosen before:") + QLatin1Char(' ') + font.suggested;
+    } else if (const auto reason = candidate_reason(MissingFontCandidate{font.suggested, font.suggestion, font.font_type});
+               !reason.isEmpty()) {
+      note = QObject::tr("Suggested:") + QLatin1Char(' ') +
+             QObject::tr("%1 (%2)", "suggested font and reason").arg(font.suggested, reason);
+    }
+    if (!note.isEmpty()) {
+      auto* label = new QLabel(note, &dialog);
+      label->setObjectName(QStringLiteral("missingTextFontNote%1").arg(i));
+      label->setProperty("patchyMissingFontSuggestion", true);
+      label->setTextFormat(Qt::PlainText);
+      column->addWidget(label);
+    }
+    pickers.push_back(Row{picker});
+    QObject::connect(picker, &QComboBox::activated, &dialog, [&pickers, i](int) { pickers[i].by_hand = true; });
+  }
+  if (!downloads.isEmpty()) {
+    auto* offer = new QLabel(QObject::tr("Free to download from Google Fonts: %1").arg(downloads.join(QStringLiteral(", "))),
+                             &dialog);
+    offer->setObjectName(QStringLiteral("missingTextFontDownloadLabel"));
+    offer->setTextFormat(Qt::PlainText);
+    offer->setWordWrap(true);
+    column->addWidget(offer);
+  }
+  auto* buttons = new QDialogButtonBox(&dialog);
+  auto* continue_button = buttons->addButton(QObject::tr("Continue"), QDialogButtonBox::AcceptRole);
+  continue_button->setObjectName(QStringLiteral("missingTextFontContinueButton"));
+  continue_button->setDefault(true);
+  bool download = false;
+  if (!downloads.isEmpty()) {
+    auto* download_button = buttons->addButton(QObject::tr("Download Fonts..."), QDialogButtonBox::ActionRole);
+    download_button->setObjectName(QStringLiteral("missingTextFontDownloadButton"));
+    download_button->setAutoDefault(false);
+    QObject::connect(download_button, &QPushButton::clicked, &dialog, [&dialog, &download] {
+      download = true;
+      dialog.accept();
+    });
+  }
+  auto* cancel_button = buttons->addButton(QDialogButtonBox::Cancel);
+  cancel_button->setObjectName(QStringLiteral("missingTextFontCancelButton"));
+  layout->addStretch(1);
+  layout->addWidget(buttons);
+  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+  QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+  append_themed_style(dialog, QStringLiteral("QLabel[patchyMissingFontSuggestion=\"true\"] { color: @text_secondary; }"));
+  if (exec_dialog(dialog) != QDialog::Accepted) {
+    return MissingFontEditAnswer::cancel;
+  }
+  if (download) {
+    return MissingFontEditAnswer::download;
+  }
+  for (std::size_t i = 0; i < fonts.size(); ++i) {
+    const auto key = text_font_replacement_key(fonts[i].family);
+    result.replacements.insert(key, pickers[i].picker->currentFont().family());
+    if (pickers[i].by_hand) {
+      result.picked_by_hand.insert(key);
+    }
+  }
+  return MissingFontEditAnswer::edit;
 }
 
 }  // namespace patchy::ui

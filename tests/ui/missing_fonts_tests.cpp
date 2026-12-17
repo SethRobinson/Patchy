@@ -9,6 +9,7 @@
 #include "test_fonts.hpp"
 #include "test_harness.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/font_family_filters.hpp"
 #include "ui/font_picker.hpp"
 #include "ui/font_face_name_index.hpp"
 #include "ui/font_replacement_memory.hpp"
@@ -138,6 +139,12 @@ void poll_and_answer_message_box(QString object_name, bool accept, std::shared_p
     if (generation != message_box_answerer_generation()) {
       return;
     }
+    if (auto* question = find_top_level_dialog(object_name);
+        question != nullptr && object_name == QStringLiteral("missingTextFontDialog")) {
+      ++*answered;
+      answer_missing_font_question(*question, accept);
+      return;
+    }
     auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(object_name));
     if (dialog == nullptr) {
       if (attempts > 0) {
@@ -165,7 +172,7 @@ void answer_message_box(QString object_name, bool accept, std::shared_ptr<int> a
 }
 
 void answer_missing_font_prompt(bool accept, std::shared_ptr<int> answered) {
-  answer_message_box(QStringLiteral("missingPsdTextFontMessageBox"), accept, std::move(answered));
+  answer_message_box(QStringLiteral("missingTextFontDialog"), accept, std::move(answered));
 }
 
 // Polls for the Missing Fonts dialog and hands it to `act` (which must close it). Guarded: a
@@ -2380,47 +2387,82 @@ void ui_missing_fonts_dialog_offers_the_installed_substitute_first() {
   CHECK(layer_font(window, id) == helvetica);
 }
 
-// Choose Font in the question before such an edit (GitHub issue 844): the Missing Fonts window opens,
-// and after a replacement the edit goes on in the chosen font, unasked. Cancelled there, nothing is
-// edited.
-void ui_missing_font_edit_prompt_chooses_another_font() {
+// The font the question before an edit starts on.
+QString prompt_font(const QDialog& box) {
+  const auto* picker = box.findChild<QFontComboBox*>(QStringLiteral("missingTextFontPicker0"));
+  return picker == nullptr ? QString() : picker->currentFont().family();
+}
+
+// The question before such an edit has a font list (GitHub issue 844): the edit opens in the font
+// picked there, the layer keeps its own until the edit is applied, and the next edit starts on it.
+void ui_missing_font_edit_prompt_picks_the_font() {
   patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const SettingsValueRestorer remembered(QString::fromLatin1(patchy::ui::kMissingFontReplacementsKey));
+  const SettingsValueRestorer recent(QString::fromLatin1(patchy::ui::kFontPickerRecentFamiliesKey));
   const auto missing = QStringLiteral("PatchyDefinitelyMissingFont844");
-  for (const bool resolve : {false, true}) {
-    auto document = white_document();
-    const auto id = document.add_layer(missing_font_text_layer(document, "Headline", missing, 40)).id();
-    MainWindow window;
-    show_window(window);
-    window.add_document_session(std::move(document), QStringLiteral("Choose Font"));
-    QApplication::processEvents();
-    int asked = 0;
-    int opened = 0;
-    QString chosen;
-    when_dialog_visible(QStringLiteral("missingPsdTextFontMessageBox"), [&](QDialog& prompt) {
-      ++asked;
-      save_widget_artifact("ui_missing_font_edit_prompt", prompt);
-      when_dialog_visible(QStringLiteral("missingFontsDialog"), [&](QDialog& dialog) {
-        ++opened;
-        auto* picker = dialog.findChild<QFontComboBox*>(QStringLiteral("missingFontReplacementCombo0"));
-        auto* accept = dialog.findChild<QPushButton*>(QStringLiteral("missingFontsResolveButton"));
-        CHECK(picker != nullptr && accept != nullptr);
-        chosen = picker->currentFont().family();
-        resolve ? accept->click() : dialog.reject();
-      });
-      auto* choose = prompt.findChild<QPushButton*>(QStringLiteral("missingPsdTextFontChooseButton"));
-      CHECK(choose != nullptr);
-      choose->click();
-    });
-    MainWindowTestAccess::edit_text_layer(window, id);
-    process_events_for(300);
-    CHECK(asked == 1 && opened == 1);
-    auto* editor = require_canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
-    CHECK((editor != nullptr) == resolve);
-    CHECK(layer_font(window, id).compare(resolve ? chosen : missing, Qt::CaseInsensitive) == 0);
-    if (editor == nullptr) {
-      CHECK(window.statusBar()->currentMessage() == QStringLiteral("Canceled text edit"));
+  auto document = white_document();
+  const auto id = document.add_layer(missing_font_text_layer(document, "Headline", missing, 40)).id();
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Pick Font"));
+  QApplication::processEvents();
+  QString start;
+  QString chosen;
+  int asked = 0;
+  const auto editor = [&window] {
+    return require_canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  };
+  // Cancel: no edit.
+  when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&](QDialog& prompt) {
+    ++asked;
+    answer_missing_font_question(prompt, false);
+  });
+  MainWindowTestAccess::edit_text_layer(window, id);
+  process_events_for(100);
+  CHECK(asked == 1 && editor() == nullptr);
+  CHECK(window.statusBar()->currentMessage() == QStringLiteral("Canceled text edit"));
+  // Another font than the one suggested.
+  when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&](QDialog& prompt) {
+    ++asked;
+    auto* picker = prompt.findChild<QFontComboBox*>(QStringLiteral("missingTextFontPicker0"));
+    CHECK(picker != nullptr && picker->isVisible());
+    start = picker->currentFont().family();
+    for (const auto& family : {QStringLiteral("Arial"), QStringLiteral("Liberation Sans"), QStringLiteral("DejaVu Sans"),
+                               QStringLiteral("Segoe UI"), QStringLiteral("Helvetica")}) {
+      if (const int row = picker->findText(family, Qt::MatchExactly); row >= 0 && family != start) {
+        picker->setCurrentIndex(row);
+        Q_EMIT picker->activated(row);
+        break;
+      }
     }
-  }
+    chosen = picker->currentFont().family();
+    save_widget_artifact("ui_missing_font_edit_prompt", prompt);
+    answer_missing_font_question(prompt, true);
+  });
+  MainWindowTestAccess::edit_text_layer(window, id);
+  process_events_for(200);
+  CHECK(asked == 2 && editor() != nullptr && !chosen.isEmpty() && chosen != start);
+  CHECK(layer_font(window, id) == missing);
+  editor()->insertPlainText(QStringLiteral("x"));
+  auto* apply = window.findChild<QAbstractButton*>(QStringLiteral("textApplyButton"));
+  CHECK(apply != nullptr);
+  apply->click();
+  process_events_for(100);
+  CHECK(layer_font(window, id) == chosen);
+  // The same missing font in another layer starts on that choice.
+  const auto other = MainWindowTestAccess::document(window)
+                         .add_layer(missing_font_text_layer(MainWindowTestAccess::document(window), "Second", missing, 90))
+                         .id();
+  MainWindowTestAccess::document(window).set_active_layer(other);
+  when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&](QDialog& prompt) {
+    ++asked;
+    auto* picker = prompt.findChild<QFontComboBox*>(QStringLiteral("missingTextFontPicker0"));
+    CHECK(picker != nullptr && picker->currentFont().family() == chosen);
+    answer_missing_font_question(prompt, false);
+  });
+  MainWindowTestAccess::edit_text_layer(window, other);
+  process_events_for(100);
+  CHECK(asked == 3);
 }
 
 // GitHub issue 463: editing imported type whose font is missing works in the table's substitute,
@@ -2440,7 +2482,7 @@ void ui_missing_font_edit_session_uses_the_table_substitute() {
   auto answered = std::make_shared<int>(0);
   const std::function<void(int)> answer = [informative, answered, &answer](int attempts) {
     QTimer::singleShot(20, [informative, answered, attempts, &answer] {
-      auto* box = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+      auto* box = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
       if (box == nullptr) {
         if (attempts > 0) {
           answer(attempts - 1);
@@ -2448,20 +2490,15 @@ void ui_missing_font_edit_session_uses_the_table_substitute() {
         return;
       }
       ++*answered;
-      *informative = box->informativeText();
-      for (auto* button : box->findChildren<QPushButton*>()) {
-        if (box->buttonRole(button) == QMessageBox::AcceptRole) {
-          button->click();
-          return;
-        }
-      }
+      *informative = prompt_font(*box);
+      answer_missing_font_question(*box, true);
     });
   };
   answer(100);
   MainWindowTestAccess::edit_text_layer(window, id);
   process_events_for(300);
   CHECK(*answered == 1);
-  CHECK(*informative == QStringLiteral("Helvetica will be replaced with %1.").arg(substitute.face_family));
+  CHECK(*informative == substitute.family);
   auto* editor = require_canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   CHECK(editor != nullptr);
   if (editor == nullptr) {
@@ -2611,11 +2648,11 @@ patchy::ui::TextFontSubstitute same_type_substitute_or_skip(const QString& famil
   return substitutes.front();
 }
 
-// Accepts the missing-font prompt once it appears and keeps its informative text.
+// Accepts the missing-font prompt once it appears and keeps the font its list starts on.
 void accept_missing_font_prompt_keeping_text(std::shared_ptr<QString> informative, std::shared_ptr<int> answered,
                                             int attempts = 100) {
   QTimer::singleShot(20, [informative, answered, attempts] {
-    auto* box = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* box = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     if (box == nullptr) {
       if (attempts > 0) {
         accept_missing_font_prompt_keeping_text(informative, answered, attempts - 1);
@@ -2623,13 +2660,8 @@ void accept_missing_font_prompt_keeping_text(std::shared_ptr<QString> informativ
       return;
     }
     ++*answered;
-    *informative = box->informativeText();
-    for (auto* button : box->findChildren<QPushButton*>()) {
-      if (box->buttonRole(button) == QMessageBox::AcceptRole) {
-        button->click();
-        return;
-      }
-    }
+    *informative = prompt_font(*box);
+    answer_missing_font_question(*box, true);
   });
 }
 
@@ -2721,7 +2753,7 @@ void ui_missing_font_same_type_default_reaches_edit_and_render() {
   MainWindowTestAccess::edit_text_layer(window, id);
   process_events_for(300);
   CHECK(*answered == 1);
-  CHECK(*informative == QStringLiteral("%1 will be replaced with %2.").arg(kMissingMono, mono.family));
+  CHECK(*informative == mono.family);
   auto* editor = require_canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   CHECK(editor != nullptr);
   if (editor != nullptr) {
@@ -4009,7 +4041,7 @@ std::vector<patchy::test::TestCase> missing_fonts_tests() {
        ui_missing_font_render_uses_the_table_substitute_and_keeps_the_name},
       {"ui_missing_fonts_dialog_offers_the_installed_substitute_first",
        ui_missing_fonts_dialog_offers_the_installed_substitute_first},
-      {"ui_missing_font_edit_prompt_chooses_another_font", ui_missing_font_edit_prompt_chooses_another_font},
+      {"ui_missing_font_edit_prompt_picks_the_font", ui_missing_font_edit_prompt_picks_the_font},
       {"ui_missing_font_edit_session_uses_the_table_substitute", ui_missing_font_edit_session_uses_the_table_substitute},
       {"ui_new_text_uses_the_options_bar_font_after_a_missing_font_layer",
        ui_new_text_uses_the_options_bar_font_after_a_missing_font_layer},

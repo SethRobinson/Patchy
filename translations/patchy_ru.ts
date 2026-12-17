@@ -6450,26 +6450,6 @@
         <translation>Отсутствует шрифт</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy не находит шрифты: %1. В этих шрифтах нет символов для их текста: %2. При редактировании растрового предпросмотра PSD будут подставлены другие шрифты. Продолжить?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Шрифт «%1» не содержит глифов для этого текста. При редактировании этого предварительного просмотра растра PSD шрифт будет заменен другим. Продолжать?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>В этих шрифтах нет символов для их текста: %1. При редактировании растрового предпросмотра PSD будут подставлены другие шрифты. Продолжить?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy не может найти шрифт «%1». При редактировании этого предварительного просмотра растра PSD шрифт будет заменен другим. Продолжать?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy не находит шрифты: %1. При редактировании растрового предпросмотра PSD будут подставлены другие шрифты. Продолжить?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Продолжить</translation>
     </message>
@@ -16430,6 +16410,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>Загрузить</translation>
     </message>
     <message>
@@ -17455,10 +17436,6 @@ Do you want to replace it?</source>
         <translation>Удалить список</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>Скачать список (%1 МБ)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>Поиск идёт по списку на этом компьютере. Изображение и текст никуда не отправляются.</translation>
     </message>
@@ -17470,11 +17447,6 @@ Do you want to replace it?</source>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>Находит шрифты, которых у вас нет. Список скачивается один раз с %1. Изображение и текст никуда не отправляются.</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts, не установлен</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17521,9 +17493,49 @@ Do you want to replace it?</source>
         <translation>Добавлено шрифтов в Patchy: %1 из %2.</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>Выбрать шрифт...</translation>
+        <source>Installed</source>
+        <translation>Установлен</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Искать также в Google Fonts (загрузка %1 МБ)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>Сравнён %n установленный шрифт. Поиск в Google Fonts не выполнялся.</numerusform>
+            <numerusform>Сравнено %n установленных шрифта. Поиск в Google Fonts не выполнялся.</numerusform>
+            <numerusform>Сравнено %n установленных шрифтов. Поиск в Google Fonts не выполнялся.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Из Google Fonts, нет на этом компьютере. Перед использованием будет скачан.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>Скачать и использовать шрифт...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>Шрифта «%1» нет на этом компьютере.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>Этих шрифтов нет на этом компьютере: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>В шрифте «%1» нет глифов для этого текста.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>В этих шрифтах нет глифов для их текста: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>Выберите шрифт для редактирования этого текста.</translation>
     </message>
 </context>
 <context>
@@ -36409,10 +36421,6 @@ The open document keeps its blend modes either way.</source>
         <translation>Готовые значения масштаба интерфейса</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 будет заменён на %2.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>На &amp;передний план</translation>
     </message>
@@ -39629,10 +39637,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>Сначала выделите одну строку текста на изображении, затем выберите «Найти похожий шрифт».</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>Шрифт инструмента «Текст»: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Проба</translation>
     </message>
@@ -39723,6 +39727,30 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>Кадрирование перспективы: растяните рамку или щёлкните четыре угла, затем перетащите углы или стороны на края области. Перетаскивание внутри перемещает её, сразу за углом поворачивает (Shift шагами по 15 градусов). Стрелка показывает верх результата. Enter или двойной щелчок внутри кадрирует и выпрямляет, Esc убирает углы.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>Шрифт инструмента «Текст»: %1. Он находится в разделе недавних в списках шрифтов.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>Скачивает список, с которым команда «Найти похожий шрифт» ищет в Google Fonts шрифты, которых нет на этом компьютере.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>Удаляет скачанный список Google Fonts. Добавленные шрифты остаются.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Список Google Fonts: скачан (%1 МБ)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Список Google Fonts: не скачан (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Список Google Fonts скачан</translation>
     </message>
 </context>
 <context>

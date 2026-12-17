@@ -102,6 +102,7 @@
 #include <utility>
 #include <vector>
 #include "ui/find_matching_font_dialog.hpp"
+#include "ui/missing_fonts_dialog.hpp"
 #include "ui/open_font_download_dialog.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -2506,6 +2507,15 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
           nullptr, {{*lato, QStringLiteral("Used in this document")},
                     {*tinos, QStringLiteral("Stands in for Times New Roman (same character widths)")}});
     }
+    grab_dialog(QStringLiteral("missingTextFontDialog"), "missing_text_font");
+    {
+      patchy::ui::MissingFontEntry first{QStringLiteral("Helvetica"), false, 1, QStringLiteral("Arial")};
+      first.suggestion = patchy::ui::MissingFontSuggestion::metric;
+      patchy::ui::MissingFontEntry second{QStringLiteral("Testa Sans"), false, 1, QStringLiteral("Arial")};
+      second.chosen_before = true;
+      patchy::ui::MissingFontsDialogResult answer;
+      (void)patchy::ui::run_missing_font_edit_prompt(nullptr, {first, second}, {QStringLiteral("Arimo")}, answer);
+    }
     grab_dialog(QStringLiteral("findMatchingFontDialog"), "find_matching_font");
     {
       patchy::ui::FindMatchingFontContext font_match;
@@ -2551,7 +2561,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     find_replace.close();
     QApplication::processEvents();
   }
-  CHECK(captured == 76);
+  CHECK(captured == 78);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

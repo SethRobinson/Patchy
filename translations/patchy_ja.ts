@@ -3872,14 +3872,6 @@ RGB: %2, %3, %4</translation>
         <translation>フォントが見つかりません</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy はフォント「%1」を見つけられません。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy は次のフォントを見つけられません: %1。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>続行</translation>
     </message>
@@ -9129,18 +9121,6 @@ Mixed selection</source>
     <message>
         <source>Also delete layers that end up fully off the canvas</source>
         <translation>カンバス外に完全に出たレイヤーも削除する</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy は次のフォントを見つけられません: %1。次のフォントにはテキストのグリフがありません: %2。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>フォント「%1」にはこのテキストのグリフがありません。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>次のフォントにはテキストのグリフがありません: %1。この PSD ラスタープレビューを編集すると別のフォントで代用します。続行しますか?</translation>
     </message>
     <message>
         <source>Invalid or damaged animated WebP.</source>
@@ -16320,6 +16300,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>ダウンロード</translation>
     </message>
     <message>
@@ -17331,10 +17312,6 @@ Do you want to replace it?</source>
         <translation>リストを削除</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>リストをダウンロード (%1 MB)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>このコンピューターにあるリストを検索します。画像とテキストはどこにも送信されません。</translation>
     </message>
@@ -17346,11 +17323,6 @@ Do you want to replace it?</source>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>持っていないフォントを見つけます。リストは %1 から一度だけダウンロードします。画像とテキストはどこにも送信されません。</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts、未インストール</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17397,9 +17369,47 @@ Do you want to replace it?</source>
         <translation>Patchy に追加したフォント: %1 / %2</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>フォントを選択...</translation>
+        <source>Installed</source>
+        <translation>インストール済み</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Google Fonts も検索 (%1 MB をダウンロード)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>インストール済みのフォント %n 個を比較しました。Google Fonts は検索していません。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Google Fonts のフォントで、このコンピューターにはありません。使うときに先にダウンロードします。</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>ダウンロードしてフォントを使用...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>フォント「%1」はこのコンピューターにありません。</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>これらのフォントはこのコンピューターにありません: %1。</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>フォント「%1」にはこのテキストのグリフがありません。</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>これらのフォントには使用中のテキストのグリフがありません: %1。</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>このテキストの編集に使うフォントを選択してください。</translation>
     </message>
 </context>
 <context>
@@ -36159,10 +36169,6 @@ The open document keeps its blend modes either way.</source>
         <translation>インターフェースの拡大率のプリセット</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 は %2 に置き換えられます。</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>最前面へ(&amp;F)</translation>
     </message>
@@ -39333,10 +39339,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>まず画像内の文字を 1 行選択してから、［一致するフォントを検索］を選んでください。</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>文字ツールのフォント: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>校正</translation>
     </message>
@@ -39427,6 +39429,30 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>遠近法の切り抜き: ボックスをドラッグするか 4 つの角をクリックし、角または辺を範囲の縁に合わせてドラッグします。内側をドラッグすると移動、角のすぐ外側をドラッグすると回転します (Shift で 15 度単位)。矢印は結果の上側を示します。Enter または内側のダブルクリックで切り抜いて補正、Esc で角を消去します。</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>文字ツールのフォント: %1。フォント一覧の「最近使用」にあります。</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>「一致するフォントを検索」で、このコンピューターにないフォントを Google Fonts から探すためのリストをダウンロードします。</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>ダウンロードした Google Fonts のリストを削除します。追加したフォントは残ります。</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Google Fonts のリスト: ダウンロード済み (%1 MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Google Fonts のリスト: 未ダウンロード (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Google Fonts のリストをダウンロードしました</translation>
     </message>
 </context>
 <context>

@@ -100,16 +100,11 @@ bool run_script_to_end(patchy::ui::MainWindow& window, const QString& source) {
   QTimer missing_font_watcher;
   missing_font_watcher.setInterval(50);
   QObject::connect(&missing_font_watcher, &QTimer::timeout, [] {
-    auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     if (dialog == nullptr || !dialog->isVisible()) {
       return;
     }
-    for (auto* button : dialog->findChildren<QPushButton*>()) {
-      if (dialog->buttonRole(button) == QMessageBox::AcceptRole) {
-        button->click();
-        return;
-      }
-    }
+    answer_missing_font_question(*dialog, true);
   });
   missing_font_watcher.start();
   (void)host.run_source(source, std::move(options));

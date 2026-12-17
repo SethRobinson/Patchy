@@ -1163,6 +1163,18 @@ patchy::ui::CanvasWidget* require_canvas(patchy::ui::MainWindow& window) {
   return canvas;
 }
 
+QString missing_font_question(const QDialog& dialog) {
+  const auto* message = dialog.findChild<QLabel*>(QStringLiteral("missingTextFontMessage"));
+  return message == nullptr ? QString() : message->text();
+}
+
+void answer_missing_font_question(QDialog& dialog, bool accept) {
+  auto* button = dialog.findChild<QPushButton*>(accept ? QStringLiteral("missingTextFontContinueButton")
+                                                       : QStringLiteral("missingTextFontCancelButton"));
+  CHECK(button != nullptr);
+  button->click();
+}
+
 QStringList clipped_labels(QWidget& root) {
   QStringList clipped;
   for (auto* label : root.findChildren<QLabel*>()) {
@@ -1533,17 +1545,11 @@ void accept_save_file_dialog_then(const QString& object_name, const QString& pat
 
 void accept_missing_psd_text_font_warning_if_present() {
   QTimer::singleShot(0, guarded([] {
-    auto* dialog = qobject_cast<QMessageBox*>(find_top_level_dialog(QStringLiteral("missingPsdTextFontMessageBox")));
+    auto* dialog = find_top_level_dialog(QStringLiteral("missingTextFontDialog"));
     if (dialog == nullptr) {
       return;
     }
-    for (auto* button : dialog->findChildren<QPushButton*>()) {
-      if (dialog->buttonRole(button) == QMessageBox::AcceptRole) {
-        button->click();
-        return;
-      }
-    }
-    CHECK(false);
+    answer_missing_font_question(*dialog, true);
   }));
 }
 

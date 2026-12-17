@@ -6428,26 +6428,6 @@
         <translation>누락된 글꼴</translation>
     </message>
     <message>
-        <source>Patchy can&apos;t locate these fonts: %1. These fonts have no glyphs for their text: %2. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy는 %1 글꼴을 찾을 수 없습니다. 다음 글꼴에는 텍스트에 대한 문자 모양이 없습니다: %2. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
-        <source>The font &quot;%1&quot; has no glyphs for this text. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>&quot;%1&quot; 글꼴에는 이 텍스트에 대한 문자 모양이 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
-        <source>These fonts have no glyphs for their text: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>다음 글꼴에는 텍스트에 대한 문자 모양이 없습니다: %1. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate the font &quot;%1&quot;. Editing this PSD raster preview will substitute another font. Continue?</source>
-        <translation>Patchy가 &quot;%1&quot; 글꼴을 찾을 수 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
-        <source>Patchy can&apos;t locate these fonts: %1. Editing this PSD raster preview will substitute other fonts. Continue?</source>
-        <translation>Patchy는 %1 글꼴을 찾을 수 없습니다. 이 PSD 래스터 미리 보기를 편집하면 다른 글꼴로 대체됩니다. 계속하시겠습니까?</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>계속</translation>
     </message>
@@ -16320,6 +16300,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Download</source>
+        <extracomment>Tag beside a font in Find Matching Font&apos;s results: it is not on this computer and can be downloaded.</extracomment>
         <translation>다운로드</translation>
     </message>
     <message>
@@ -17331,10 +17312,6 @@ Do you want to replace it?</source>
         <translation>목록 삭제</translation>
     </message>
     <message>
-        <source>Download List (%1 MB)</source>
-        <translation>목록 다운로드(%1MB)</translation>
-    </message>
-    <message>
         <source>Searches a list on this computer. Your picture and text are not sent anywhere.</source>
         <translation>이 컴퓨터에 있는 목록을 검색합니다. 이미지와 텍스트는 어디에도 전송되지 않습니다.</translation>
     </message>
@@ -17346,11 +17323,6 @@ Do you want to replace it?</source>
     <message>
         <source>Finds fonts you do not have. The list is downloaded once, from %1. Your picture and text are not sent anywhere.</source>
         <translation>가지고 있지 않은 글꼴을 찾습니다. 목록은 %1에서 한 번만 다운로드합니다. 이미지와 텍스트는 어디에도 전송되지 않습니다.</translation>
-    </message>
-    <message>
-        <source>Google Fonts, not installed</source>
-        <extracomment>Find Matching Font, under a font that is not installed and can be downloaded.</extracomment>
-        <translation>Google Fonts, 설치되지 않음</translation>
     </message>
     <message>
         <source>The Google Fonts list is damaged. Delete it and download it again.</source>
@@ -17397,9 +17369,47 @@ Do you want to replace it?</source>
         <translation>Patchy에 추가한 글꼴: %1/%2</translation>
     </message>
     <message>
-        <source>Choose Font...</source>
-        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
-        <translation>글꼴 선택...</translation>
+        <source>Installed</source>
+        <translation>설치됨</translation>
+    </message>
+    <message>
+        <source>Also Search Google Fonts (%1 MB Download)</source>
+        <translation>Google Fonts도 검색(%1MB 다운로드)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed fonts compared. Google Fonts were not searched.</source>
+        <translation>
+            <numerusform>설치된 글꼴 %n개를 비교했습니다. Google Fonts는 검색하지 않았습니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>From Google Fonts, not on this computer. Using it downloads it first.</source>
+        <translation>Google Fonts 글꼴이며 이 컴퓨터에 없습니다. 사용하면 먼저 다운로드합니다.</translation>
+    </message>
+    <message>
+        <source>Download and Use Font...</source>
+        <translation>다운로드 후 글꼴 사용...</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; is not on this computer.</source>
+        <translation>글꼴 &quot;%1&quot;이(가) 이 컴퓨터에 없습니다.</translation>
+    </message>
+    <message>
+        <source>These fonts are not on this computer: %1.</source>
+        <translation>이 컴퓨터에 없는 글꼴: %1.</translation>
+    </message>
+    <message>
+        <source>The font &quot;%1&quot; has no glyphs for this text.</source>
+        <translation>글꼴 &quot;%1&quot;에 이 텍스트의 글리프가 없습니다.</translation>
+    </message>
+    <message>
+        <source>These fonts have no glyphs for their text: %1.</source>
+        <translation>해당 텍스트의 글리프가 없는 글꼴: %1.</translation>
+    </message>
+    <message>
+        <source>Choose the font to edit this text with.</source>
+        <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
+        <translation>이 텍스트를 편집할 때 사용할 글꼴을 선택하세요.</translation>
     </message>
 </context>
 <context>
@@ -36159,10 +36169,6 @@ The open document keeps its blend modes either way.</source>
         <translation>인터페이스 배율 사전 설정</translation>
     </message>
     <message>
-        <source>%1 will be replaced with %2.</source>
-        <translation>%1 글꼴이 %2(으)로 대체됩니다.</translation>
-    </message>
-    <message>
         <source>Bring to &amp;Front</source>
         <translation>맨 앞으로 가져오기(&amp;F)</translation>
     </message>
@@ -39333,10 +39339,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>먼저 이미지에서 텍스트 한 줄을 선택한 다음 [일치하는 글꼴 찾기]를 선택하세요.</translation>
     </message>
     <message>
-        <source>Type tool font: %1</source>
-        <translation>문자 도구 글꼴: %1</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>교정</translation>
     </message>
@@ -39427,6 +39429,30 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
         <translation>원근 자르기: 상자를 드래그하거나 모서리 네 개를 클릭한 다음 모서리나 변을 영역 가장자리에 맞춰 드래그하세요. 안쪽을 드래그하면 이동하고, 모서리 바로 바깥을 드래그하면 회전합니다(Shift 키는 15도 단위로 맞춤). 화살표는 결과의 위쪽을 표시합니다. Enter 키를 누르거나 안쪽을 두 번 클릭하면 자르고 바로잡으며, Esc 키는 모서리를 지웁니다.</translation>
+    </message>
+    <message>
+        <source>Type tool font: %1. It is under Recent in the font lists.</source>
+        <translation>문자 도구 글꼴: %1. 글꼴 목록의 최근 항목에 있습니다.</translation>
+    </message>
+    <message>
+        <source>Downloads the list that lets Find Matching Font search Google Fonts for fonts this computer does not have.</source>
+        <translation>일치하는 글꼴 찾기에서 이 컴퓨터에 없는 글꼴을 Google Fonts에서 검색하는 데 필요한 목록을 다운로드합니다.</translation>
+    </message>
+    <message>
+        <source>Deletes the downloaded Google Fonts list. Fonts you added stay.</source>
+        <translation>다운로드한 Google Fonts 목록을 삭제합니다. 추가한 글꼴은 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: downloaded (%1 MB)</source>
+        <translation>Google Fonts 목록: 다운로드됨(%1MB)</translation>
+    </message>
+    <message>
+        <source>Google Fonts list: not downloaded (%1)</source>
+        <translation>Google Fonts 목록: 다운로드되지 않음(%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded the Google Fonts list</source>
+        <translation>Google Fonts 목록을 다운로드했습니다</translation>
     </message>
 </context>
 <context>

@@ -34,7 +34,9 @@
 #include "ui/filter_workflows.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/document_float_window.hpp"
+#include "ui/find_matching_font_dialog.hpp"
 #include "ui/font_display_names.hpp"
+#include "ui/open_font_index.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/hotkey_editor.hpp"
 #include "ui/icon_theme.hpp"
@@ -1580,6 +1582,64 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
       });
     }
     tools_layout->addWidget(ocr_group);
+  }
+  // Find Matching Font's Google Fonts list (docs/open-fonts.md), the same download as in its window.
+  {
+    auto* fonts_group = new QFrame(tools_page);
+    fonts_group->setObjectName(QStringLiteral("preferencesFontListGroup"));
+    configure_panel(fonts_group);
+    auto* fonts_layout = new QVBoxLayout(fonts_group);
+    auto* fonts_heading = new QLabel(tr("Find Matching Font"), fonts_group);
+    fonts_heading->setObjectName(QStringLiteral("preferencesFontListHeading"));
+    auto heading_font = fonts_heading->font();
+    heading_font.setBold(true);
+    fonts_heading->setFont(heading_font);
+    fonts_layout->addWidget(fonts_heading);
+    auto* row = new QHBoxLayout();
+    auto* list_status = make_model_status_label(fonts_group, "preferencesFontListStatus");
+    auto* download_list = new QPushButton(tr("Download"), fonts_group);
+    download_list->setObjectName(QStringLiteral("preferencesDownloadFontListButton"));
+    download_list->setToolTip(tr("Downloads the list that lets Find Matching Font search Google Fonts for fonts this "
+                                 "computer does not have."));
+    auto* delete_list = new QPushButton(tr("Delete"), fonts_group);
+    delete_list->setObjectName(QStringLiteral("preferencesDeleteFontListButton"));
+    delete_list->setToolTip(tr("Deletes the downloaded Google Fonts list. Fonts you added stay."));
+    row->addWidget(list_status, 1);
+    row->addWidget(download_list);
+    row->addWidget(delete_list);
+    fonts_layout->addLayout(row);
+    const auto refresh_list = [list_status, download_list, delete_list] {
+      const bool present = open_font_index_present();
+      const auto size = QString::number((open_font_index_bytes() + 500000) / 1000000);
+      set_themed_label_text(*list_status,
+                            present ? tr("Google Fonts list: downloaded (%1 MB)").arg(size).toHtmlEscaped()
+                                    : tr("Google Fonts list: not downloaded (%1)")
+                                          .toHtmlEscaped()
+                                          .arg(QObject::tr("%1 MB from %2")
+                                                   .toHtmlEscaped()
+                                                   .arg(size, model_download_source_link(open_font_index_files()))));
+      download_list->setEnabled(!present);
+      delete_list->setEnabled(present);
+    };
+    refresh_list();
+    connect(download_list, &QPushButton::clicked, &dialog, [this, &dialog, refresh_list] {
+      QString error;
+      if (download_open_font_index(&dialog, error)) {
+        statusBar()->showMessage(tr("Downloaded the Google Fonts list"));
+      } else if (!error.isEmpty()) {
+        show_status_error(error);
+      } else {
+        statusBar()->showMessage(tr("Download cancelled"));
+      }
+      refresh_list();
+    });
+    connect(delete_list, &QPushButton::clicked, &dialog, [this, refresh_list] {
+      if (!delete_open_font_index(nullptr)) {
+        show_status_error(QObject::tr("The Google Fonts list could not be deleted."));
+      }
+      refresh_list();
+    });
+    tools_layout->addWidget(fonts_group);
   }
 #endif
   tools_layout->addStretch(1);

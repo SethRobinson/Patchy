@@ -668,6 +668,10 @@ bool wait_for_text_editor_settled(patchy::ui::CanvasWidget& canvas, int timeout_
 bool wait_for_text_editor_closed(patchy::ui::CanvasWidget& canvas, int timeout_ms = 2000);
 
 QDialog* find_top_level_dialog(const QString& object_name);
+// The question before editing text in a missing font ("missingTextFontDialog"): what it says, and
+// Continue or Cancel.
+QString missing_font_question(const QDialog& dialog);
+void answer_missing_font_question(QDialog& dialog, bool accept);
 
 // Runs `drive` from inside the event loop of the top-level dialog `object_name` once it is
 // visible, polling every 10 ms for up to `timeout_ms`. Arm it before the action that opens
