@@ -26065,7 +26065,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner to Printer)...</source>
-        <translation>&amp;Фотокопирование (со сканера на принтер)...</translation>
+        <translation>Фотокопирование (со сканера &amp;на принтер)...</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner or Camera to Printer)...</source>

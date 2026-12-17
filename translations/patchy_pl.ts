@@ -26057,7 +26057,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>From &amp;Scanner...</source>
-        <translation>Z &amp;skanera...</translation>
+        <translation>&amp;Z skanera...</translation>
     </message>
     <message>
         <source>From &amp;Scanner or Camera...</source>
@@ -26065,7 +26065,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner to Printer)...</source>
-        <translation>&amp;Kserokopia (skaner do drukarki)...</translation>
+        <translation>Kserokopi&amp;a (skaner do drukarki)...</translation>
     </message>
     <message>
         <source>&amp;Photocopy (Scanner or Camera to Printer)...</source>

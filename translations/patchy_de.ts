@@ -25814,7 +25814,7 @@ Möchten Sie die Datei ersetzen?</translation>
     </message>
     <message>
         <source>From &amp;Scanner...</source>
-        <translation>Vom &amp;Scanner...</translation>
+        <translation>&amp;Vom Scanner...</translation>
     </message>
     <message>
         <source>From &amp;Scanner or Camera...</source>
