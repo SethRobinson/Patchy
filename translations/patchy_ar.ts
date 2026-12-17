@@ -17706,6 +17706,11 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
         <translation>الخطوط المضافة إلى Patchy: %1 من %2.</translation>
     </message>
+    <message>
+        <source>Choose Font...</source>
+        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
+        <translation>اختيار خط...</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -365,14 +365,14 @@ bool MainWindow::confirm_missing_font_transform(const Document& document, const 
   return dialog.clickedButton() == continue_button;
 }
 
-void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
+bool MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
   if (canvas_ == nullptr || !has_active_document() || preview_dialog_edit_locked()) {
-    return;
+    return false;
   }
   auto settings = app_settings();
   const bool show_on_open = settings.value(QLatin1String(kShowMissingFontsDialogKey), true).toBool();
   if (on_open && (unattended_automation() || !show_on_open)) {
-    return;
+    return false;
   }
   if (!on_open) {
     finish_active_text_editor();
@@ -380,7 +380,8 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
   std::vector<MissingFontEntry> entries;
   std::optional<MissingFontsDialogResult> result;
   bool show_again = show_on_open;
-  for (bool fonts_added = false;;) {
+  bool fonts_added = false;
+  for (;;) {
     auto fonts = document_missing_fonts(std::as_const(document()));
     if (fonts.empty()) {
       if (fonts_added) {
@@ -388,7 +389,7 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
       } else if (!on_open) {
         statusBar()->showMessage(tr("This document has no missing fonts"));
       }
-      return;
+      return fonts_added;
     }
     sort_missing_fonts_by_name(fonts);
     entries.clear();
@@ -425,7 +426,7 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
     refresh_after_fonts_added();
   }
   if (!result.has_value() || result->replacements.isEmpty()) {
-    return;
+    return fonts_added;
   }
   remember_font_replacements(entries, *result);
   int skipped_locked = 0;
@@ -435,6 +436,7 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
     message += QLatin1Char(' ') + tr("(%n locked layer(s) kept their fonts)", nullptr, skipped_locked);
   }
   statusBar()->showMessage(message);
+  return fonts_added || changed > 0;
 }
 
 int MainWindow::active_document_missing_font_count() const {

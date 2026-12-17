@@ -2380,6 +2380,49 @@ void ui_missing_fonts_dialog_offers_the_installed_substitute_first() {
   CHECK(layer_font(window, id) == helvetica);
 }
 
+// Choose Font in the question before such an edit (GitHub issue 844): the Missing Fonts window opens,
+// and after a replacement the edit goes on in the chosen font, unasked. Cancelled there, nothing is
+// edited.
+void ui_missing_font_edit_prompt_chooses_another_font() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const auto missing = QStringLiteral("PatchyDefinitelyMissingFont844");
+  for (const bool resolve : {false, true}) {
+    auto document = white_document();
+    const auto id = document.add_layer(missing_font_text_layer(document, "Headline", missing, 40)).id();
+    MainWindow window;
+    show_window(window);
+    window.add_document_session(std::move(document), QStringLiteral("Choose Font"));
+    QApplication::processEvents();
+    int asked = 0;
+    int opened = 0;
+    QString chosen;
+    when_dialog_visible(QStringLiteral("missingPsdTextFontMessageBox"), [&](QDialog& prompt) {
+      ++asked;
+      save_widget_artifact("ui_missing_font_edit_prompt", prompt);
+      when_dialog_visible(QStringLiteral("missingFontsDialog"), [&](QDialog& dialog) {
+        ++opened;
+        auto* picker = dialog.findChild<QFontComboBox*>(QStringLiteral("missingFontReplacementCombo0"));
+        auto* accept = dialog.findChild<QPushButton*>(QStringLiteral("missingFontsResolveButton"));
+        CHECK(picker != nullptr && accept != nullptr);
+        chosen = picker->currentFont().family();
+        resolve ? accept->click() : dialog.reject();
+      });
+      auto* choose = prompt.findChild<QPushButton*>(QStringLiteral("missingPsdTextFontChooseButton"));
+      CHECK(choose != nullptr);
+      choose->click();
+    });
+    MainWindowTestAccess::edit_text_layer(window, id);
+    process_events_for(300);
+    CHECK(asked == 1 && opened == 1);
+    auto* editor = require_canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+    CHECK((editor != nullptr) == resolve);
+    CHECK(layer_font(window, id).compare(resolve ? chosen : missing, Qt::CaseInsensitive) == 0);
+    if (editor == nullptr) {
+      CHECK(window.statusBar()->currentMessage() == QStringLiteral("Canceled text edit"));
+    }
+  }
+}
+
 // GitHub issue 463: editing imported type whose font is missing works in the table's substitute,
 // the prompt says so, and the layer keeps naming the original font until the edit is committed.
 void ui_missing_font_edit_session_uses_the_table_substitute() {
@@ -3966,6 +4009,7 @@ std::vector<patchy::test::TestCase> missing_fonts_tests() {
        ui_missing_font_render_uses_the_table_substitute_and_keeps_the_name},
       {"ui_missing_fonts_dialog_offers_the_installed_substitute_first",
        ui_missing_fonts_dialog_offers_the_installed_substitute_first},
+      {"ui_missing_font_edit_prompt_chooses_another_font", ui_missing_font_edit_prompt_chooses_another_font},
       {"ui_missing_font_edit_session_uses_the_table_substitute", ui_missing_font_edit_session_uses_the_table_substitute},
       {"ui_new_text_uses_the_options_bar_font_after_a_missing_font_layer",
        ui_new_text_uses_the_options_bar_font_after_a_missing_font_layer},

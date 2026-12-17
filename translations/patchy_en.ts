@@ -17440,6 +17440,11 @@ Do you want to replace it?</source>
         <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Choose Font...</source>
+        <extracomment>Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

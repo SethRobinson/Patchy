@@ -14,7 +14,7 @@ Three parts: the Missing Fonts dialog offers downloads by name, Find Matching Fo
 - `src/ui/user_fonts.*`: the store and `is_patchy_only_family`.
 - `src/core/font_match_index.*` (Qt-free) and `src/ui/open_font_index.*`: the Google Fonts list ("The Google Fonts list" below), written by `scripts/dev/make-open-font-index.py`.
 - `open_font_offers` (`main_window_missing_fonts.cpp`): what the Missing Fonts dialog offers.
-- Tests: `tests/ui/open_font_tests.cpp` (`ui_open_font_`, `ui_missing_fonts_dialog_offers_open_fonts`, `ui_missing_fonts_dialog_uses_a_measured_stand_in`, `ui_font_picker_marks_fonts_only_patchy_has`). Downloads in tests come from files on disk: `set_catalog_for_testing` and `set_stand_ins_for_testing`, never the network. `ui_open_font_download_live` is the exception, skipped unless `PATCHY_OPEN_FONT_LIVE=1`: run it after changing the list or the addresses (`ui_find_matching_font_google_fonts_live`, the same for a new index). The index: `font_index_` (core), `ui_open_font_index_`, `ui_find_matching_font_searches_google_fonts`; `tests/font_index_writer.hpp` writes a small one from fixture fonts.
+- Tests: `tests/ui/open_font_tests.cpp` (`ui_open_font_`, `ui_missing_fonts_dialog_offers_open_fonts`, `ui_missing_fonts_dialog_uses_a_measured_stand_in`, `ui_missing_font_edit_prompt_chooses_another_font`, `ui_font_picker_marks_fonts_only_patchy_has`). Downloads in tests come from files on disk: `set_catalog_for_testing` and `set_stand_ins_for_testing`, never the network. `ui_open_font_download_live` is the exception, skipped unless `PATCHY_OPEN_FONT_LIVE=1`: run it after changing the list or the addresses (`ui_find_matching_font_google_fonts_live`, the same for a new index). The index: `font_index_` (core), `ui_open_font_index_`, `ui_find_matching_font_searches_google_fonts`; `tests/font_index_writer.hpp` writes a small one from fixture fonts.
 
 ## Names
 
@@ -27,6 +27,8 @@ The Missing Fonts dialog shows one line above its "Don't show" box, naming the f
 1. the font itself when the list has it ("Used in this document");
 2. else the first font of the hand-written substitute table ([font-resolution-missing-fonts.md](font-resolution-missing-fonts.md#substitute-table)) that the list has, best match kind first;
 3. else the closest measured stand-in.
+
+The question before editing imported text in a missing font has Choose Font...: it opens the same dialog, then starts that edit again when a font was replaced or added.
 
 Nothing is offered when a substitute at least as close is installed, for a symbol font, or for an installed font that lacks the glyphs.
 

@@ -469,11 +469,12 @@ bool text_layer_uses_faux_bold(const Layer& layer) {
 // `glyphless_fonts` are installed but hold no glyph for the text they are asked for; the dialog
 // says so instead of claiming it cannot locate a font that is sitting in the font list.
 // `substitutions` name the face each one will be drawn in (issue 463), one line each.
-bool confirm_psd_raster_preview_font_substitution(QWidget* parent, const QStringList& missing_fonts,
+enum class MissingFontEditAnswer { cancel, substitute, choose };
+MissingFontEditAnswer confirm_psd_raster_preview_font_substitution(QWidget* parent, const QStringList& missing_fonts,
                                                   const QStringList& glyphless_fonts,
                                                   const QStringList& substitutions) {
   if (missing_fonts.isEmpty() && glyphless_fonts.isEmpty()) {
-    return true;
+    return MissingFontEditAnswer::substitute;
   }
 
   QMessageBox dialog(QMessageBox::Warning, QObject::tr("Missing Font"), QString(), QMessageBox::NoButton, parent);
@@ -503,10 +504,15 @@ bool confirm_psd_raster_preview_font_substitution(QWidget* parent, const QString
     dialog.setInformativeText(substitutions.join(QLatin1Char('\n')));
   }
   auto* continue_button = dialog.addButton(QObject::tr("Continue"), QMessageBox::AcceptRole);
+  //: Button of the question before editing text whose font is missing: opens the Missing Fonts window to pick or download another font.
+  auto* choose_button = dialog.addButton(QObject::tr("Choose Font..."), QMessageBox::ActionRole);
+  choose_button->setObjectName(QStringLiteral("missingPsdTextFontChooseButton"));
   dialog.addButton(QMessageBox::Cancel);
   dialog.setDefaultButton(continue_button);
   exec_dialog(dialog);
-  return dialog.clickedButton() == continue_button;
+  return dialog.clickedButton() == continue_button ? MissingFontEditAnswer::substitute
+         : dialog.clickedButton() == choose_button ? MissingFontEditAnswer::choose
+                                                   : MissingFontEditAnswer::cancel;
 }
 
 
@@ -8374,7 +8380,18 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
             substitutions.push_back(tr("%1 will be replaced with %2.").arg(name, used));
           }
         }
-        if (!confirm_psd_raster_preview_font_substitution(this, missing_fonts, glyphless_fonts, substitutions)) {
+        const auto answer =
+            confirm_psd_raster_preview_font_substitution(this, missing_fonts, glyphless_fonts, substitutions);
+        if (answer == MissingFontEditAnswer::choose) {
+          // The Missing Fonts window, then this edit from its start: the layer may name another font
+          // now, and its pixels may have moved away from the click.
+          const auto id = *active;
+          if (show_resolve_missing_fonts_dialog() && document().find_layer(id) != nullptr) {
+            add_text_at(requested_document_point, {}, show_editor, std::nullopt, id);
+            return;
+          }
+        }
+        if (answer != MissingFontEditAnswer::substitute) {
           statusBar()->showMessage(tr("Canceled text edit"));
           return;
         }
