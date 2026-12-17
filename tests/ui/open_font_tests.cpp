@@ -274,7 +274,8 @@ void ui_open_font_stand_ins_are_in_the_catalog() {
   CHECK(stand_in_names("TrajanPro-Regular") == stand_in_names("Trajan"));
   CHECK(!stand_in_names("HelveticaNeueLTStd-Bd").isEmpty());
   // A face that is a design of its own keeps its own.
-  CHECK(stand_in_names("Arial Black") != stand_in_names("Arial"));
+  CHECK(stand_in_names("Arial Black").first() == QStringLiteral("Archivo Black") &&
+        stand_in_names("Arial").first() == QStringLiteral("Arimo"));
   for (const auto* name : {"PatchyDefinitelyMissingFont123456", "Wingdings", "Webdings", "Std", ""}) {
     CHECK(stand_in_names(name).isEmpty());
   }
@@ -809,11 +810,12 @@ void ui_font_picker_marks_fonts_only_patchy_has() {
   }
   CHECK(popup != nullptr);
   if (popup != nullptr) {
-    const auto& list = child<QListView>(*popup, QStringLiteral("textFontPickerList"));
+    auto* const list = popup->findChild<QListView*>(QStringLiteral("textFontPickerList"));
+    CHECK(list != nullptr);
     int marked = 0;
     int plain = 0;
-    for (int row = 0; row < list.model()->rowCount(); ++row) {
-      const auto index = list.model()->index(row, 0);
+    for (int row = 0; row < list->model()->rowCount(); ++row) {
+      const auto index = list->model()->index(row, 0);
       const auto family = index.data(Qt::DisplayRole).toString();
       const bool only = index.data(patchy::ui::kFontPickerPatchyOnlyRole).toBool();
       marked += family == only_here && only ? 1 : 0;
