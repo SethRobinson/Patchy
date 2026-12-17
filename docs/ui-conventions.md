@@ -66,6 +66,15 @@ Layers panel rows: [layer-panel.md](layer-panel.md).
 
 `bind_widget_text` on a QLineEdit binds the placeholder text, not `text()`, since line edits carry user data in `text()`.
 
+## Canvas hover cursors
+
+A canvas cursor names the gesture a press there makes, and nothing else. Two rules keep it true:
+
+- **The press and the cursor ask the same function.** Examples: `crop_press_target_at`, `guide_press_index_at`, `can_move_selection_at`, `patch_press_drags_at`, `move_press_drags_at`, `gradient_fill_handle_press_part_at`, `type_tool_target_at`, and `mask_target_refuses_tool` / `channel_view_refuses_tool` for presses an edit target refuses. A new gesture adds its test there, never a second copy in a hover branch.
+- **Every route ends in `update_tool_cursor`** or in an `apply_*_cursor` it also calls: the mouse move, a modifier key with the pointer still (the key filter in `eventFilter`), a selection change (`refresh_selection_hover_cursor`), zoom and focus refreshes. It reads modifiers through `hover_modifiers()` (the key or move event being handled, else the live keyboard). Its order is the press handler's: Hand, Rotate View, dialog pickers, warp, Free Transform, gradient handles, ruler guides, then the tool.
+
+The four-way arrow is kept for presses that move something. Two deliberate looser cases: a painting or selection tool shows it while Ctrl is held even over a position-locked layer (the drag reports the lock, a click still selects a layer, [brushes-ui.md](brushes-ui.md)), and refused presses of other tools keep the tool's own pointer and answer in the status bar. Tests: tests/ui/tool_hover_cursor_tests.cpp (`ui_tool_hover_four_way_cursor_only_where_a_press_moves` and `ui_guide_hover_cursor_matches_press_in_every_tool` walk the whole palette).
+
 ## Status bar
 
 QStatusBar hides non-permanent widgets while a message shows, so Patchy's left-side status widgets are positioned children of `ZoomStatusBar`; never use `addWidget()`.

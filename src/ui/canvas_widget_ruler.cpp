@@ -216,6 +216,9 @@ void CanvasWidget::cancel_ruler_drag() {
 }
 
 void CanvasWidget::update_ruler_cursor(QPoint widget_point) {
+  if (ruler_drag_part_ == RulerPart::None && apply_guide_press_cursor(widget_point, hover_modifiers())) {
+    return;  // Ctrl on a ruler guide drags the guide
+  }
   const auto part = ruler_drag_part_ != RulerPart::None ? ruler_drag_part_ : ruler_part_at(widget_point);
   setCursor(part == RulerPart::Body ? Qt::SizeAllCursor : Qt::CrossCursor);
 }

@@ -674,6 +674,9 @@ public:
   // Where a part is drawn in widget coordinates, and the part a widget point hits.
   [[nodiscard]] std::optional<QPointF> gradient_fill_handle_widget_position(GradientHandlePart part) const;
   [[nodiscard]] GradientHandlePart gradient_fill_handle_part_at(QPointF widget_point) const;
+  // The part a left press would edit: none with Ctrl, Alt or Meta held, which are the tool's.
+  [[nodiscard]] GradientHandlePart gradient_fill_handle_press_part_at(QPointF widget_point,
+                                                                     Qt::KeyboardModifiers modifiers) const;
   // The cursor the handles show (GitHub issue 663 follow-up): Move over an end (and while
   // the line drags the gradient), AddStop over the line where a click adds a stop,
   // AlongLine over a stop or midpoint, DeleteStop while a dragged stop would be deleted,
@@ -2777,6 +2780,12 @@ private:
   void show_processing_overlay(QString message = {});
   void hide_processing_overlay();
   void update_tool_cursor();
+  // The modifiers a hover cursor answers to: those of the key or move event being handled
+  // (hover_modifier_override_), else the live keyboard.
+  [[nodiscard]] Qt::KeyboardModifiers hover_modifiers() const;
+  // Re-applies the cursor of a tool that asks the selection what a press does, after the
+  // selection changed under a resting pointer.
+  void refresh_selection_hover_cursor();
   // Applies the mode-badged cursor for the active selection tool; returns false
   // for non-selection tools so the caller can fall through.
   bool apply_selection_cursor_for_mode(SelectionMode mode);
@@ -2830,6 +2839,12 @@ private:
   void clear_move_snap_guides();
   void draw_move_snap_guides(QPainter& painter) const;
   [[nodiscard]] int guide_at_widget_position(QPoint widget_position) const;
+  // The guide a left press would take (the Move tool, or Ctrl held), or -1 where the press
+  // is the tool's own. The press and the hover cursor both ask this.
+  [[nodiscard]] int guide_press_index_at(QPoint widget_position, Qt::KeyboardModifiers modifiers) const;
+  // Sets the cursor of such a press: the split cursor for a drag, the arrow on a locked guide
+  // (a press only selects it). False where a press takes no guide.
+  bool apply_guide_press_cursor(QPoint widget_position, Qt::KeyboardModifiers modifiers);
   [[nodiscard]] GuideOrientation guide_orientation_from_ruler(QPoint widget_position) const noexcept;
   [[nodiscard]] bool widget_position_in_ruler(QPoint widget_position) const noexcept;
   // Over either ruler or their shared corner: guides are neither grabbed nor kept there.
@@ -3664,6 +3679,17 @@ private:
   [[nodiscard]] QRect crop_drag_rect(QPoint anchor, QPoint current) const;
   [[nodiscard]] TransformHandle crop_handle_at(QPoint widget_point) const;
   void begin_crop_drag_out(QMouseEvent* event, QPoint document_point);
+  // What a left press at `widget_point` starts in a Crop session. The press and every hover
+  // path ask this one function, so the cursor names the gesture the press makes.
+  enum class CropPressGesture { Straighten, DrawBox, Rotate, MoveBox, Resize };
+  struct CropPressTarget {
+    CropPressGesture gesture{CropPressGesture::DrawBox};
+    TransformHandle handle{TransformHandle::None};  // MoveBox and Resize only
+  };
+  [[nodiscard]] CropPressTarget crop_press_target_at(QPoint widget_point, Qt::KeyboardModifiers modifiers) const;
+  // The idle Crop pointer, the one a theme may replace: a press draws a box.
+  [[nodiscard]] QCursor crop_draw_cursor() const;
+  void apply_crop_hover_cursor(QPoint widget_point, Qt::KeyboardModifiers modifiers);
   void handle_crop_session_press(QMouseEvent* event);
   void update_crop_drag_out(QPoint document_point, Qt::KeyboardModifiers modifiers);
   void update_crop_adjust_drag(QPointF widget_point, Qt::KeyboardModifiers modifiers);
@@ -4065,6 +4091,12 @@ private:
   void update_marquee_from_center(Qt::KeyboardModifiers modifiers);
   void refresh_active_marquee_selection();
   [[nodiscard]] bool can_move_selection_at(QPoint document_point, Qt::KeyboardModifiers modifiers) const;
+  // Patch and Content-Aware Move: a press here drags the selected region.
+  [[nodiscard]] bool patch_press_drags_at(QPoint document_point, Qt::KeyboardModifiers modifiers) const;
+  // The edit target refuses every press of `tool` with a status message: Quick Mask and a
+  // Smart Filter mask (before a ruler guide is looked at), and a document channel view.
+  [[nodiscard]] bool mask_target_refuses_tool(CanvasTool tool) const noexcept;
+  [[nodiscard]] bool channel_view_refuses_tool(CanvasTool tool) const noexcept;
   void apply_selection_move(QPoint delta);
   // The per-move half of a selection drag (GitHub issue 603): translates the
   // press-time selection without rescanning its mask or retracing its outline.
@@ -4107,7 +4139,7 @@ private:
   void update_move_hover_outline(QPoint widget_position, Qt::KeyboardModifiers modifiers);
   // Whether a plain left press here with the Move tool would drag something (a layer,
   // the selected set, an artboard), mirroring the press handler (GitHub issue 170).
-  [[nodiscard]] bool move_press_drags_at(QPoint widget_position) const;
+  [[nodiscard]] bool move_press_drags_at(QPoint widget_position, Qt::KeyboardModifiers modifiers) const;
   // GitHub issue 532: a plain Move press inside the pixel selection moves the selected
   // pixels of the Free Transform target layer (a floating session committed on release),
   // with Auto-Select on or off. The layer whose selected pixels would move, or nullptr
@@ -4992,6 +5024,8 @@ private:
   // event's authoritative (folded) Alt state instead of the global keyboard
   // state, which may not have refreshed yet when the app-level filter runs.
   std::optional<bool> alt_color_pick_cursor_override_;
+  // The folded modifiers of the key or move event being handled (hover_modifiers).
+  std::optional<Qt::KeyboardModifiers> hover_modifier_override_;
   // Type-tool Ctrl+drag (begin_text_layer_move): the gesture is live, and Ctrl as the event
   // reported it for the cursor (the four-way cursor shows over a text layer it would move).
   bool text_layer_move_active_{false};
