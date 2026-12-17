@@ -29,7 +29,8 @@ namespace patchy::ui {
 [[nodiscard]] qint64 open_font_index_bytes();
 // <app local data>/font-index; PATCHY_FONT_INDEX_DIR in the environment replaces it.
 [[nodiscard]] QString open_font_index_folder();
-// True when the index file is there with its size (the download checked its checksum).
+// True when the index and its licenses are there with their sizes (the download checked the
+// checksums). One without the other is an unfinished download, which the next one completes.
 [[nodiscard]] bool open_font_index_present();
 // The license texts saved with the index, else the address they are published at.
 [[nodiscard]] QUrl open_font_index_license_url();
@@ -64,8 +65,10 @@ private:
   patchy::FontIndexHeader header_;
 };
 
-// Both rankings as one list, best first, at most `max_results`.
-[[nodiscard]] FontMatchOutcome merge_font_matches(FontMatchOutcome installed, FontMatchOutcome open, int max_results);
+// Both rankings as one list, best first, at most `max_results`, of which the best `keep_installed`
+// installed ones are never crowded out.
+[[nodiscard]] FontMatchOutcome merge_font_matches(FontMatchOutcome installed, FontMatchOutcome open, int max_results,
+                                                  int keep_installed = 0);
 
 // Tests: other files to download (empty brings the real ones back).
 void set_open_font_index_files_for_testing(std::vector<DownloadableModelFile> files);

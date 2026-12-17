@@ -310,14 +310,6 @@ void MainWindow::find_matching_font() {
       return QString();
     }
     const auto offered = *found;
-    // Added before, when only a name differs from the list's: nothing to download.
-    if (const auto here = user_fonts::open_font_listed_family(offered.folder); !here.isEmpty()) {
-      // Kept again if "Remove Added Fonts" marked it for the next launch.
-      if (const auto record = user_fonts::read_open_font_record(user_fonts::open_font_folder_path(offered.folder))) {
-        (void)user_fonts::add_open_font_folder(offered.folder, *record);
-      }
-      return here;
-    }
     if (run_open_font_download_dialog(parent, {{offered, QString()}}) == 0) {
       return QString();
     }

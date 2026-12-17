@@ -38,6 +38,8 @@ struct FontMatchRequest {
   std::vector<FontMatchFace> faces;
   // Limits a search of the Google Fonts index (ui/open_font_index.hpp) to these families.
   std::optional<QStringList> open_families;
+  // Lists each family of that index once, with its closest style.
+  bool one_open_style_per_family = false;
   int max_results = 20;
   patchy::FontMatchSettings settings;
 };

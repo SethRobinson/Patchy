@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -71,6 +72,8 @@ struct OpenFontRecord {
 // The name the font lists show for a downloaded family registered in this session, which is the
 // font's own and can differ from the catalog's ("Fjord" for Fjord One); empty when it is not here.
 [[nodiscard]] QString open_font_listed_family(const QString& folder);
+// The folders of the downloaded families registered in this session.
+[[nodiscard]] QSet<QString> registered_open_font_folders();
 
 // Registers a finished download's files where they are and writes its record. Every file must
 // register; when one does not, nothing is recorded and `invalid_names` says which. A folder that

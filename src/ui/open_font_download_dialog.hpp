@@ -31,6 +31,7 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
 // Tests replace it; an empty function brings the real one back.
 using OpenFontLinkOpener = std::function<bool(const class QUrl&)>;
 void set_open_font_link_opener_for_testing(OpenFontLinkOpener opener);
-bool open_open_font_link(const class QUrl& url);
+// Opens it; returns what to tell the user when that failed, else empty.
+[[nodiscard]] QString open_font_link_problem(const class QUrl& url);
 
 }  // namespace patchy::ui

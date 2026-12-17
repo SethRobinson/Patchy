@@ -17366,6 +17366,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>Скачать шрифты</translation>
     </message>
     <message>
@@ -17385,10 +17386,6 @@ Do you want to replace it?</source>
     <message>
         <source>Opens the font in your system&apos;s font installer.</source>
         <translation>Открывает шрифт в системном установщике шрифтов.</translation>
-    </message>
-    <message>
-        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
-        <translation>Открывает папку с файлами этого шрифта. Выделите их все и установите командой вашей системы.</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -17417,7 +17414,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Try Again</source>
-        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>Повторить</translation>
     </message>
     <message>
@@ -17485,10 +17481,6 @@ Do you want to replace it?</source>
         <translation>Список Google Fonts повреждён. Удалите его и скачайте снова.</translation>
     </message>
     <message>
-        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
-        <translation>В списке Google Fonts есть только буквы от A до Z, цифры и обычные знаки препинания.</translation>
-    </message>
-    <message>
         <source>The Google Fonts list could not be deleted.</source>
         <translation>Не удалось удалить список Google Fonts.</translation>
     </message>
@@ -17505,6 +17497,28 @@ Do you want to replace it?</source>
         <source>The list could not be saved. Check the free disk space.</source>
         <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
         <translation>Не удалось сохранить список. Проверьте свободное место на диске.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>Остановлено. Поиск в Google Fonts не выполнен.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>Сравнивались только установленные шрифты: в списке Google Fonts нет изображений некоторых из этих символов.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>Компьютеру не удалось открыть %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>Открывает папку с файлами этого шрифта. Выделите файлы шрифта (.ttf или .otf) и установите их командой вашей системы.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Добавлено шрифтов в Patchy: %1 из %2.</translation>
     </message>
 </context>
 <context>

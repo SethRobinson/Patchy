@@ -15,6 +15,7 @@
 #include "ui/missing_fonts_dialog.hpp"
 #include "ui/open_font_download.hpp"
 #include "ui/open_font_download_dialog.hpp"
+#include "ui/user_fonts.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/text_font_service.hpp"
 
@@ -208,7 +209,8 @@ std::vector<OpenFontOffer> open_font_offers(const std::vector<DocumentMissingFon
       continue;  // installed: another copy would draw no more of the text
     }
     if (const auto* family = open_fonts::find_family(font.family); family != nullptr) {
-      if (!available_text_family_match(family->family).has_value()) {
+      if (!available_text_family_match(family->family).has_value() &&
+          user_fonts::open_font_listed_family(family->folder).isEmpty()) {
         //: Download Fonts window, under a font's name: it is the missing font itself.
         add(*family, QObject::tr("Used in this document"));
       }
@@ -393,6 +395,12 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
     entries.reserve(fonts.size());
     for (const auto& font : fonts) {
       entries.push_back(missing_font_entry(font));
+      if (result.has_value()) {
+        if (const auto kept = result->kept_rows.constFind(text_font_replacement_key(font.family));
+            kept != result->kept_rows.constEnd()) {
+          entries.back().kept = *kept;
+        }
+      }
     }
     const auto offers = open_font_offers(fonts);
     QStringList offered_names;

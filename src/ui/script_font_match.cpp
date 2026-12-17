@@ -142,6 +142,9 @@ QString ScriptEngineHost::find_matching_fonts(std::int64_t session_id, std::opti
   if (open_fonts) {
     // A script never starts the download: the user does, in the Find Matching Font window.
     index = OpenFontIndex::load();
+    if (index == nullptr && open_font_index_present()) {
+      return QObject::tr("The Google Fonts list is damaged. Delete it and download it again.");
+    }
     if (index == nullptr) {
       return tr("The Google Fonts list is not on this computer. Get it in Type > Find Matching Font.");
     }

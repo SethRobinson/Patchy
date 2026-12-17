@@ -9,6 +9,7 @@
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QFileInfo>
 #include <QFrame>
 #include <QGridLayout>
@@ -41,8 +42,6 @@ OpenFontLinkOpener& link_opener() {
   static OpenFontLinkOpener opener;
   return opener;
 }
-
-bool open_link(const QUrl& url) { return open_open_font_link(url); }
 
 QString size_text(qint64 bytes) { return QLocale().formattedDataSize(bytes, 1, QLocale::DataSizeTraditionalFormat); }
 
@@ -118,8 +117,13 @@ QString font_download_failure_text(ModelDownloadFailure failure) {
   return {};
 }
 
-bool open_open_font_link(const QUrl& url) {
-  return link_opener() ? link_opener()(url) : QDesktopServices::openUrl(url);
+QString open_font_link_problem(const QUrl& url) {
+  if (link_opener() ? link_opener()(url) : QDesktopServices::openUrl(url)) {
+    return {};
+  }
+  //: The system has no program for a license text, a font or a folder. %1 is its path or web address.
+  return QObject::tr("This computer could not open %1.")
+      .arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toString());
 }
 
 void set_open_font_link_opener_for_testing(OpenFontLinkOpener opener) { link_opener() = std::move(opener); }
@@ -151,6 +155,12 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
     QPushButton* install;
   };
   std::vector<Row> rows;
+  auto* summary = new QLabel(&dialog);
+  const auto open_or_say = [summary](const QUrl& url) {
+    if (const auto problem = open_font_link_problem(url); !problem.isEmpty()) {
+      summary->setText(problem);
+    }
+  };
   auto* rows_widget = new QWidget;
   rows_widget->setObjectName(QStringLiteral("openFontRows"));
   auto* grid = new QGridLayout(rows_widget);
@@ -183,11 +193,13 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
     row.license->setObjectName(QStringLiteral("openFontLicense%1").arg(index));
     row.license->setProperty("patchyLicenseTag", true);
     row.license->setAutoDefault(false);
+    // The rows' buttons all read the same: a screen reader says whose they are.
+    row.license->setAccessibleName(offer.family.family + QStringLiteral(": ") + row.license->text());
     row.license->setCursor(Qt::PointingHandCursor);
     //: Tooltip of a font's license tag. %1 is the license's name, for example SIL Open Font License 1.1.
     row.license->setToolTip(QObject::tr("%1. Click to read it.").arg(open_fonts::license_name(offer.family.license)));
     QObject::connect(row.license, &QPushButton::clicked, &dialog,
-                     [family = offer.family] { (void)open_link(license_url(family)); });
+                     [open_or_say, family = offer.family] { open_or_say(license_url(family)); });
     grid->addWidget(row.license, grid_row, kLicenseColumn, Qt::AlignVCenter);
     row.status = new QLabel(rows_widget);
     row.status->setObjectName(QStringLiteral("openFontStatus%1").arg(index));
@@ -199,17 +211,18 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
     row.install = new QPushButton(QObject::tr("Install for All Apps..."), rows_widget);
     row.install->setObjectName(QStringLiteral("openFontInstall%1").arg(index));
     row.install->setAutoDefault(false);
+    row.install->setAccessibleName(offer.family.family + QStringLiteral(": ") + row.install->text());
     row.install->setToolTip(
         offer.family.fonts.size() == 1U
             ? QObject::tr("Opens the font in your system's font installer.")
-            : QObject::tr("Opens the folder with this font's files. Select them all, then install them with your "
-                          "system's own command."));
+            : QObject::tr("Opens the folder with this font's files. Select the font files (.ttf or .otf), then "
+                          "install them with your system's own command."));
     auto kept = row.install->sizePolicy();
     kept.setRetainSizeWhenHidden(true);
     row.install->setSizePolicy(kept);
     row.install->hide();
     QObject::connect(row.install, &QPushButton::clicked, &dialog,
-                     [family = offer.family] { (void)open_link(install_url(family)); });
+                     [open_or_say, family = offer.family] { open_or_say(install_url(family)); });
     grid->addWidget(row.install, grid_row, kInstallColumn, Qt::AlignVCenter);
     if (!offer.reason.isEmpty()) {
       auto* reason = new QLabel(offer.reason, rows_widget);
@@ -228,7 +241,6 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
   scroll->setWidget(rows_widget);
   layout->addWidget(scroll, 1);
 
-  auto* summary = new QLabel(&dialog);
   summary->setObjectName(QStringLiteral("openFontSummaryLabel"));
   summary->setWordWrap(true);
   layout->addWidget(summary);
@@ -244,6 +256,7 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
   layout->addWidget(buttons);
 
   bool started = false;
+  bool retrying = false;
   const auto count = [&downloader](DownloadState state) {
     return static_cast<int>(
         std::ranges::count(downloader.downloads(), state, &open_fonts::FamilyDownload::state));
@@ -311,12 +324,15 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
       return;
     }
     //: Button of the Download Fonts window: downloads the fonts that failed once more.
-    download_button->setText(QObject::tr("Try Again"));
+    download_button->setText(running && !retrying ? QObject::tr("Download Fonts") : QObject::tr("Try Again"));
     download_button->setEnabled(!running && failed > 0);
     download_button->setVisible(running || failed > 0);
     close_button->setText(running ? QObject::tr("Cancel") : QObject::tr("Close"));
     if (running) {
-      summary->setText(QString());
+      //: Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.
+      summary->setText(QObject::tr("Fonts added to Patchy: %1 of %2.")
+                           .arg(added)
+                           .arg(std::ranges::count_if(rows, [](const Row& row) { return row.pick->isChecked(); })));
     } else {
       QStringList lines;
       if (added > 0) {
@@ -331,7 +347,13 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
       (added > 0 && failed == 0 ? close_button : download_button)->setDefault(true);
     }
   };
-  downloader.changed = [&](std::size_t index) { refresh_row(index); };
+  downloader.changed = [&](std::size_t index) {
+    if (downloader.downloads()[index].state == DownloadState::downloading) {
+      refresh_row(index);  // every chunk that arrives
+    } else {
+      refresh();
+    }
+  };
   downloader.finished = refresh;
   for (const auto& row : rows) {
     QObject::connect(row.pick, &QCheckBox::toggled, &dialog, [&refresh](bool) { refresh(); });
@@ -341,9 +363,9 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
     for (const auto& row : rows) {
       wanted.push_back(row.pick->isChecked());
     }
-    const bool retry = started;
+    retrying = started;
     started = true;
-    downloader.start(wanted, retry);
+    downloader.start(wanted, retrying);
     refresh();
   });
   dialog.stop_running = [&downloader] {

@@ -16,7 +16,9 @@
 #include "ui/open_font_catalog.hpp"
 #include "ui/open_font_download.hpp"
 #include "ui/open_font_download_dialog.hpp"
+#include "ui/missing_fonts_dialog.hpp"
 #include "ui/open_font_index.hpp"
+#include "ui/qt_paths.hpp"
 #include "ui/user_fonts.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -51,6 +53,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QTest>
 #include <QTimer>
 #include <QUrl>
 
@@ -58,7 +61,9 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <chrono>
 #include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <utility>
@@ -430,6 +435,16 @@ void ui_open_font_download_cancel_keeps_finished_families() {
   }
   CHECK(listed("Xswald"));
   CHECK(!QFileInfo::exists(font_folder("never")) && !QFileInfo::exists(font_folder("northis")));
+  // One file of a family loads and the next does not: the family failed, but the first font is in
+  // use now, so its file stays until Patchy closes.
+  const auto half = server.family("Habster", "habster", {lobster_as("Habster"), QByteArray(100, 'h')});
+  {
+    FontDownloader downloader({half});
+    downloader.start();
+    wait_for(downloader);
+    CHECK(downloader.downloads()[0].failure == DownloadFailure::not_loaded);
+  }
+  CHECK(listed("Habster") && QFileInfo::exists(font_folder("habster") + QStringLiteral("/habster-0.ttf")));
   // Destroying a running downloader is safe.
   {
     FontDownloader abandoned({second});
@@ -480,12 +495,19 @@ void ui_open_font_store_removes_and_restores_whole_families() {
   write_file(in(kept, "patchy-font.json"), record(kept_file));
   write_file(in("unfinished", "part.ttf"), renamed_font("montserrat/Montserrat-Regular.ttf",
                                                         QStringLiteral("Montserrat"), QStringLiteral("Xontserrat")));
+  // The same from a download that ended days ago with Patchy: nobody is filling that folder.
+  write_file(in("abandoned", "part.ttf"), QByteArray(50, 'p'));
+  write_file(in("abandoned", "OFL.txt"), "license");
+  write_file(in("abandoned", "other.ttf.Ab12Cd"), QByteArray(20, 'o'));
+  std::filesystem::last_write_time(patchy::ui::to_filesystem_path(font_folder("abandoned")),
+                                   std::filesystem::file_time_type::clock::now() - std::chrono::hours(72));
   // A record that names a path outside its folder is no record.
   write_file(in("escapes", "patchy-font.json"), record("../kept/kept.ttf"));
   CHECK(!user_fonts::read_open_font_record(font_folder("escapes")).has_value());
 
   user_fonts::restore_user_fonts_at_startup();
   CHECK(listed("Xacifico") && !listed("Xontserrat"));
+  CHECK(QFileInfo::exists(in("unfinished", "part.ttf")) && !QFileInfo::exists(font_folder("abandoned")));
   CHECK(user_fonts::is_patchy_only_family(QStringLiteral("xacifico")));
 
   write_file(in(going, going_file), QByteArray(50, 'g'));
@@ -516,9 +538,10 @@ void ui_open_font_dialog_downloads_and_sums_up() {
   CHECK(QFile::remove(gone.fonts.front().url.toLocalFile()));
   const auto skipped = server.family("Skipped", "skipped", {QByteArray(300, 's')});
   QList<QUrl> opened;
-  patchy::ui::set_open_font_link_opener_for_testing([&opened](const QUrl& url) {
+  bool opens = true;
+  patchy::ui::set_open_font_link_opener_for_testing([&opened, &opens](const QUrl& url) {
     opened.push_back(url);
-    return true;
+    return opens;
   });
   const auto reset = qScopeGuard([] { patchy::ui::set_open_font_link_opener_for_testing({}); });
 
@@ -543,6 +566,8 @@ void ui_open_font_dialog_downloads_and_sums_up() {
         CHECK(!QFileInfo::exists(font_folder("yobster")));
         download.click();
         CHECK(close.text() == QStringLiteral("Cancel") && !download.isEnabled());
+        CHECK(download.text() == QStringLiteral("Download Fonts"));
+        CHECK(summary.text() == QStringLiteral("Fonts added to Patchy: 0 of 3."));
         CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }));
         CHECK(status(0) == QStringLiteral("Added to Patchy") && status(1) == QStringLiteral("Added to Patchy"));
         CHECK(status(2) == QStringLiteral("The font is not at its address right now.") && status(3).isEmpty());
@@ -558,6 +583,14 @@ void ui_open_font_dialog_downloads_and_sums_up() {
         CHECK(install.isVisible() && !child<QPushButton>(dialog, "openFontInstall", 2).isVisible());
         install.click();
         child<QPushButton>(dialog, "openFontInstall", 1).click();
+        CHECK(install.accessibleName() == QStringLiteral("Yobster: Install for All Apps..."));
+        // A system without a program for the file says so, with the path.
+        opens = false;
+        install.click();
+        CHECK(summary.text().startsWith(QStringLiteral("This computer could not open ")) &&
+              summary.text().contains(QStringLiteral("yobster-0.ttf")));
+        opens = true;
+        opened.removeLast();
 
         write_file(gone.fonts.front().url.toLocalFile(), QByteArray(300, 'g'));
         download.click();
@@ -623,8 +656,21 @@ void ui_missing_fonts_dialog_offers_open_fonts() {
   int first = 0;
   int download = 0;
   int second = 0;
-  const auto reopened = [&second](QDialog& dialog) {
+  QString picked;
+  const auto unknown_row = [](QDialog& dialog) {
+    int row = 0;
+    while (child<QLabel>(dialog, "missingFontName", row).property(patchy::ui::kMissingFontFullNameProperty).toString() !=
+           QStringLiteral("PatchyDefinitelyMissingFont123456")) {
+      ++row;
+    }
+    return row;
+  };
+  const auto reopened = [&](QDialog& dialog) {
     ++second;
+    // The choices made before the download are still there.
+    const int row = unknown_row(dialog);
+    CHECK(!child<QCheckBox>(dialog, "missingFontReplaceCheck", row).isChecked());
+    CHECK(child<QFontComboBox>(dialog, "missingFontReplacementCombo", row).currentFont().family() == picked);
     // Opened again: the downloaded font is no longer missing, the others are.
     for (const auto* label : dialog.findChildren<QLabel*>()) {
       CHECK(!label->text().contains(QStringLiteral("Zobster")));
@@ -655,6 +701,12 @@ void ui_missing_fonts_dialog_offers_open_fonts() {
               (comic_missing ? QStringLiteral("Free to download from Google Fonts: Comic Relief, Zobster")
                              : QStringLiteral("Free to download from Google Fonts: Zobster")));
         save_widget_artifact("ui_missing_fonts_dialog_download_offer", dialog);
+        const int row = unknown_row(dialog);
+        auto& picker = child<QFontComboBox>(dialog, "missingFontReplacementCombo", row);
+        picker.setCurrentIndex(picker.currentIndex() == 0 ? 1 : 0);
+        Q_EMIT picker.activated(picker.currentIndex());
+        picked = picker.currentFont().family();
+        child<QCheckBox>(dialog, "missingFontReplaceCheck", row).setChecked(false);
         when_dialog_visible(QStringLiteral("openFontDownloadDialog"), in_downloads);
         child<QPushButton>(dialog, QStringLiteral("missingFontsDownloadButton")).click();
         // The click ran the whole download window and closed this dialog: the next one is new.
@@ -983,6 +1035,18 @@ void ui_open_font_index_ranks_fonts_that_are_not_installed() {
   CHECK(merged.candidates.size() == 3U && merged.faces_tried == 6);
   CHECK(merged.candidates[0].family == QStringLiteral("Near") && merged.candidates[1].family == QStringLiteral("Kobster"));
 
+  // Google Fonts never push the best installed fonts out, and the order stays by closeness.
+  installed.candidates.resize(4);
+  for (std::size_t i = 0; i < 4; ++i) {
+    installed.candidates[i].family = QStringLiteral("Far %1").arg(i);
+    installed.candidates[i].cost = 9.0 + static_cast<double>(i);
+  }
+  const auto crowded = patchy::ui::merge_font_matches(installed, index->match(request, cancel), 4, 2);
+  CHECK(crowded.candidates.size() == 4U && crowded.candidates[0].family == QStringLiteral("Kobster") &&
+        crowded.candidates[1].is_open_font() && crowded.candidates[2].family == QStringLiteral("Far 0") &&
+        crowded.candidates[3].family == QStringLiteral("Far 1"));
+  CHECK(patchy::ui::merge_font_matches(installed, index->match(request, cancel), 4).candidates[3].is_open_font());
+
   // Letters the index has no pictures of are no error: the installed fonts' result stands.
   request.text = QStringLiteral("Fr\u00e9sh");
   found = index->match(request, cancel);
@@ -1100,6 +1164,14 @@ void ui_find_matching_font_searches_google_fonts() {
     CHECK(note.text().contains(QStringLiteral("downloaded once")));
     save_widget_artifact("ui_find_matching_font_google_fonts_offer", dialog);
 
+    // Without its licenses the list does not count; the next download completes it.
+    const auto licenses = patchy::ui::open_font_index_files().back().url.toLocalFile();
+    CHECK(QFile::rename(licenses, licenses + QStringLiteral(".away")));
+    button.click();
+    CHECK(!check.isEnabled() && !status.text().isEmpty() && !patchy::ui::open_font_index_present());
+    CHECK(patchy::ui::OpenFontIndex::load() != nullptr);
+    CHECK(QFile::rename(licenses + QStringLiteral(".away"), licenses));
+    CHECK(patchy::ui::delete_open_font_index(nullptr));
     // A list that cannot be fetched leaves everything as it was.
     const auto served = patchy::ui::open_font_index_files().front().url.toLocalFile();
     CHECK(QFile::rename(served, served + QStringLiteral(".away")));
@@ -1111,8 +1183,14 @@ void ui_find_matching_font_searches_google_fonts() {
     CHECK(button.text() == QStringLiteral("Delete List"));
     Q_EMIT note.linkActivated(patchy::ui::open_font_index_license_url().toString());
 
-    child<QLineEdit>(dialog, QStringLiteral("findMatchingFontTextEdit")).setText(QStringLiteral("Fresh Bakery"));
-    child<QPushButton>(dialog, QStringLiteral("findMatchingFontFindButton")).click();
+    auto& text = child<QLineEdit>(dialog, QStringLiteral("findMatchingFontTextEdit"));
+    text.setText(QStringLiteral("Fresh Bakery"));
+    // Enter searches, once.
+    int searches = 0;
+    const auto counting = QObject::connect(list.model(), &QAbstractItemModel::modelReset, &dialog, [&searches] { ++searches; });
+    QTest::keyClick(&text, Qt::Key_Return);
+    CHECK(searches == 1 && list.count() > 0);
+    QObject::disconnect(counting);
     auto* open_row = row_of(list, QStringLiteral("Kobster"));
     CHECK(open_row != nullptr);
     CHECK(open_row->text().contains(QStringLiteral("Google Fonts, not installed")) && !open_row->icon().isNull());
@@ -1124,7 +1202,9 @@ void ui_find_matching_font_searches_google_fonts() {
       ++offers;
       offer.reject();
     });
-    use.click();
+    // Enter on a result is Use Font.
+    list.setFocus();
+    QTest::keyClick(&list, Qt::Key_Return);
     CHECK(dialog.isVisible() && list.count() > 0 && !listed("Hobster"));
     when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [&](QDialog& offer) {
       ++offers;
@@ -1143,18 +1223,18 @@ void ui_find_matching_font_searches_google_fonts() {
   CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Hobster")));
   CHECK(opened.size() == 1 && opened.front().isLocalFile());
 
-  // Picked again, it is not offered for download again, and the list can go.
+  // It is not offered again, and the list can go.
   when_dialog_visible(QStringLiteral("findMatchingFontDialog"), [&](QDialog& dialog) {
     ++seen;
     child<QLineEdit>(dialog, QStringLiteral("findMatchingFontTextEdit")).setText(QStringLiteral("Fresh Bakery"));
     child<QPushButton>(dialog, QStringLiteral("findMatchingFontFindButton")).click();
-    auto* row = row_of(child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList")), QStringLiteral("Kobster"));
-    CHECK(row != nullptr);
-    child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList")).setCurrentItem(row);
+    // Here under its own name now, so the list's copy is left out.
+    auto& list = child<QListWidget>(dialog, QStringLiteral("findMatchingFontResultList"));
+    CHECK(list.count() > 0 && row_of(list, QStringLiteral("Kobster")) == nullptr);
     child<QPushButton>(dialog, QStringLiteral("findMatchingFontGoogleFontsButton")).click();
     CHECK(!patchy::ui::open_font_index_present());
     CHECK(!child<QCheckBox>(dialog, QStringLiteral("findMatchingFontGoogleFontsCheck")).isEnabled());
-    child<QPushButton>(dialog, QStringLiteral("findMatchingFontUseButton")).click();
+    dialog.reject();
   });
   action->trigger();
   CHECK(seen == 2 && offers == 2);
@@ -1176,7 +1256,9 @@ void ui_script_find_matching_fonts_reads_the_google_fonts_list() {
                                   "catch (e) { console.log('absent=' + e.message); }")));
   CHECK(backlog_contains(window, QStringLiteral("absent=")) && !patchy::ui::open_font_index_present());
   const auto& files = patchy::ui::open_font_index_files();
-  write_file(QDir(patchy::ui::open_font_index_folder()).filePath(files.front().name), small_index());
+  for (const auto& file : files) {
+    write_file(QDir(patchy::ui::open_font_index_folder()).filePath(file.name), read_file(file.url.toLocalFile()));
+  }
   CHECK(run_script(window, QStringLiteral(R"JS(
     var rect = {x: 30, y: 25, width: 470, height: 110};
     var options = {rect: rect, openFonts: true, families: ['Kobster', 'Zono', 'Oswald']};

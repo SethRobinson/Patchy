@@ -30,7 +30,7 @@ The Missing Fonts dialog shows one line above its "Don't show" box, naming the f
 
 Nothing is offered when a substitute at least as close is installed, for a symbol font, or for an installed font that lacks the glyphs.
 
-Opening a document contacts no server. After a download the dialog opens again on what is still missing, with the new fonts as suggestions; a layer whose own font arrived keeps its saved pixels and is no longer marked. Unattended automation never sees the dialog, so it never downloads.
+Opening a document contacts no server. After a download the dialog opens again on what is still missing, with the new fonts as suggestions; rows the user had changed keep their tick and picked font; a layer whose own font arrived keeps its saved pixels and is no longer marked. Unattended automation never sees the dialog, so it never downloads.
 
 ## Stand-ins
 
@@ -47,7 +47,7 @@ Opening a document contacts no server. After a download the dialog opens again o
 The optional one-time download (about 38 MB) behind "Also search Google Fonts" in Find Matching Font ([font-matching.md](font-matching.md)): small pictures of the printable ASCII characters of 7,685 styles in 1,718 families, with each character's advance and ink box and the kerning pairs. The interface calls it a list; the code calls it the index. Only Find Matching Font and its script call read it, never the missing-font code.
 
 - **Rules.** Pictures only, never outlines; always composed into the whole typed line before anything is compared; fetched whole, on the user's click; never changed or added to on the user's computer. Its license is its own (OFL 1.1 with every font's notice beside it, [legal-licensing.md](legal-licensing.md#google-fonts-catalog)), so it is never bundled with Patchy or committed here.
-- **Where it is.** `patchy-font-index-1.bin` and `patchy-font-index-1-licenses.txt` in the Patchy GitHub release `font-index-1`, pinned by size and SHA-256 in `open_font_index_files()`, under the rules of the model releases ([ai-selection-models.md](ai-selection-models.md#models-and-runtime)); on the user's computer in `<app local data>/font-index` (`PATCHY_FONT_INDEX_DIR` replaces the folder). Delete List removes exactly those files; `UninstallPatchy.cs` repeats their names.
+- **Where it is.** `patchy-font-index-1.bin` and `patchy-font-index-1-licenses.txt` in the Patchy GitHub release `font-index-1`, pinned by size and SHA-256 in `open_font_index_files()`, under the rules of the model releases ([ai-selection-models.md](ai-selection-models.md#models-and-runtime)); on the user's computer in `<app local data>/font-index` (`PATCHY_FONT_INDEX_DIR` replaces the folder). Both files must be there for the list to count, so it never sits without its licenses. Delete List removes exactly those files; `UninstallPatchy.cs` repeats their names.
 - **Format.** Written down at the top of the generator: a header, then zstd blocks of up to 6 MB, each holding whole families. 24 pixels an em, 4 bits a pixel. `read_font_index_header` and `read_font_index_block` refuse anything out of bounds (`font_index_refuses_damaged_files` cuts it at every length and flips every byte).
 - **Search.** `OpenFontIndex::match` unpacks a block at a time on worker threads, lays each style's line out with its kerning at the matcher's five letter spacings, samples it straight onto the selection's grid, and uses the matcher's own cost (`font_match_grid_cost`), so its numbers rank together with the installed fonts'. Styles that are installed are left out: those are drawn from the font itself.
 - **What is left out.** Families that repeat another family's Latin letters for a different script, symbol and barcode fonts, and families without the letters A to Z and digits.
@@ -64,14 +64,14 @@ One list before, during and after: a tick box, the size, a license tag (OFL, Apa
 
 ## Downloads and failures
 
-- Each file comes from `raw.githubusercontent.com` at the pinned commit, then from jsDelivr's copy of the same commit; its size and SHA-256 must match. The license text is the first file of every family.
+- Each file comes from `raw.githubusercontent.com` at the pinned commit, then from jsDelivr's copy of the same commit (only a partial backup: it refuses files over 20 MB, and with "Package size exceeded" any file of this large repository it does not hold already); its size and SHA-256 must match. The license text is the first file of every family.
 - One family failing never stops the others. The window says which of five things went wrong: no connection, not at its address, damaged, could not be saved, could not be loaded. `ModelDownloadResult::failure` carries the kind; the English diagnostic is the state's tooltip.
 - When no host answers, the remaining families fail at once instead of each waiting through its own tries.
 - A family is registered only when all of its files arrived and load.
 
 ## The store
 
-`<user-fonts>/open-fonts/<folder>/` holds a family's font files, its license text and `patchy-font.json` (family, license id, file names), which is written last: a folder without it is an unfinished download, never registered, and deleted when the window closes. File names in a record must be plain names. Startup registers recorded folders after the loose added fonts. Remove Added Fonts marks every recorded folder, and the next launch deletes its files and the folder ([fonts.md](fonts.md#user-added-fonts-drag-and-drop)).
+`<user-fonts>/open-fonts/<folder>/` holds a family's font files, its license text and `patchy-font.json` (family, license id, file names), which is written last: a folder without it is an unfinished download, never registered, and deleted when the window closes, or at a start at least a day later when Patchy was ended in between. Files of a failed family that the font system already took stay until that start. File names in a record must be plain names. Startup registers recorded folders after the loose added fonts. Remove Added Fonts marks every recorded folder, and the next launch deletes its files and the folder ([fonts.md](fonts.md#user-added-fonts-drag-and-drop)).
 
 ## The P mark
 

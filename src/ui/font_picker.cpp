@@ -419,6 +419,10 @@ public:
         return row.kind == FontPickerRowKind::family && (row.recent || row.removable);
       case kFontPickerPatchyOnlyRole:
         return row.kind == FontPickerRowKind::family && user_fonts::is_patchy_only_family(row.text);
+      case Qt::AccessibleDescriptionRole:  // the painted P, for screen readers
+        return row.kind == FontPickerRowKind::family && user_fonts::is_patchy_only_family(row.text)
+                   ? FontPickerCombo::tr("Only in Patchy: your other programs do not have this font")
+                   : QVariant();
       case kFontPickerFavoriteRole:
         return row.kind == FontPickerRowKind::family && favorites_ != nullptr && favorites_->contains(row.text);
       default:

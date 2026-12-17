@@ -17304,6 +17304,7 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>Télécharger des polices</translation>
     </message>
     <message>
@@ -17323,10 +17324,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Opens the font in your system&apos;s font installer.</source>
         <translation>Ouvre la police dans l’installateur de polices de votre système.</translation>
-    </message>
-    <message>
-        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
-        <translation>Ouvre le dossier contenant les fichiers de cette police. Sélectionnez-les tous, puis installez-les avec la commande de votre système.</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -17355,7 +17352,6 @@ Voulez-vous le remplacer ?</translation>
     </message>
     <message>
         <source>Try Again</source>
-        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>Réessayer</translation>
     </message>
     <message>
@@ -17423,10 +17419,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>La liste Google Fonts est endommagée. Supprimez-la et téléchargez-la à nouveau.</translation>
     </message>
     <message>
-        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
-        <translation>La liste Google Fonts ne contient que les lettres de A à Z, les chiffres et la ponctuation courante.</translation>
-    </message>
-    <message>
         <source>The Google Fonts list could not be deleted.</source>
         <translation>La liste Google Fonts n’a pas pu être supprimée.</translation>
     </message>
@@ -17443,6 +17435,28 @@ Voulez-vous le remplacer ?</translation>
         <source>The list could not be saved. Check the free disk space.</source>
         <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
         <translation>La liste n’a pas pu être enregistrée. Vérifiez l’espace disque disponible.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>Arrêté. Google Fonts n’a pas été parcouru.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>Seules les polices installées ont été comparées : la liste Google Fonts n’a pas d’image pour certains de ces caractères.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>Cet ordinateur n’a pas pu ouvrir %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>Ouvre le dossier contenant les fichiers de cette police. Sélectionnez les fichiers de police (.ttf ou .otf), puis installez-les avec la commande de votre système.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Polices ajoutées à Patchy : %1 sur %2.</translation>
     </message>
 </context>
 <context>

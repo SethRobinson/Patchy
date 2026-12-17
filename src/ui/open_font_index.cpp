@@ -2,6 +2,8 @@
 
 #include "formats/zstd/zstd.h"
 #include "ui/background_workers.hpp"
+#include "ui/open_font_catalog.hpp"
+#include "ui/user_fonts.hpp"
 
 #include <QDir>
 #include <QFile>
@@ -51,6 +53,7 @@ QString face_key(const QString& family, const QString& style) {
 struct Scored {
   FontMatchCandidate candidate;
   std::size_t order = 0;
+  std::size_t family_order = 0;  // the place of the family's first style
 };
 
 }  // namespace
@@ -90,8 +93,10 @@ QString open_font_index_folder() {
 
 bool open_font_index_present() {
   const auto folder = open_font_index_folder();
-  const auto& index = open_font_index_files().front();
-  return !folder.isEmpty() && QFileInfo(QDir(folder).filePath(index.name)).size() == index.size;
+  const auto& files = open_font_index_files();
+  return !folder.isEmpty() && std::all_of(files.begin(), files.end(), [&folder](const DownloadableModelFile& file) {
+    return QFileInfo(QDir(folder).filePath(file.name)).size() == file.size;
+  });
 }
 
 QUrl open_font_index_license_url() {
@@ -172,6 +177,17 @@ FontMatchOutcome OpenFontIndex::match(const FontMatchRequest& request, const std
   for (const auto& family : request.open_families.value_or(QStringList())) {
     wanted.insert(family.trimmed().toCaseFolded());
   }
+  // Added already under a name of its own ("Fjord" for Fjord One): drawn from the font too.
+  const auto added_folders = user_fonts::registered_open_font_folders();
+  QSet<QString> added;
+  if (!added_folders.isEmpty()) {
+    for (const auto& family : open_fonts::catalog()) {
+      if (added_folders.contains(family.folder) &&
+          user_fonts::open_font_listed_family(family.folder).compare(family.family, Qt::CaseInsensitive) != 0) {
+        added.insert(family.family.toCaseFolded());
+      }
+    }
+  }
   const auto keep = static_cast<std::size_t>(std::max(1, request.max_results));
   struct BlockResult {
     std::vector<Scored> best;
@@ -194,6 +210,7 @@ FontMatchOutcome OpenFontIndex::match(const FontMatchRequest& request, const std
       result.damaged = styles.empty();
       std::string_view family;
       bool skip_family = false;
+      std::size_t family_order = 0;
       for (std::size_t i = 0; i < styles.size() && !cancel.load(std::memory_order_relaxed); ++i) {
         const auto& style = styles[i];
         if (progress) {
@@ -201,7 +218,9 @@ FontMatchOutcome OpenFontIndex::match(const FontMatchRequest& request, const std
         }
         if (i == 0 || style.family != family) {
           family = style.family;
-          skip_family = request.open_families.has_value() && !wanted.contains(text_of(family).toCaseFolded());
+          family_order = index * 100000U + i;
+          const auto key = text_of(family).toCaseFolded();
+          skip_family = added.contains(key) || (request.open_families.has_value() && !wanted.contains(key));
         }
         if (skip_family || installed.contains(face_key(text_of(family), text_of(style.name)))) {
           continue;
@@ -213,7 +232,19 @@ FontMatchOutcome OpenFontIndex::match(const FontMatchRequest& request, const std
           continue;
         }
         ++result.tried;
-        Scored scored{{}, index * 100000U + i};
+        if (request.one_open_style_per_family) {
+          // A family's styles follow one another in one block.
+          const auto same = std::find_if(result.best.begin(), result.best.end(), [&](const Scored& other) {
+            return other.family_order == family_order;
+          });
+          if (same != result.best.end()) {
+            if (same->candidate.cost <= found->cost) {
+              continue;
+            }
+            result.best.erase(same);
+          }
+        }
+        Scored scored{{}, index * 100000U + i, family_order};
         scored.candidate.family = text_of(style.family);
         scored.candidate.style = text_of(style.name);
         scored.candidate.cost = found->cost;
@@ -299,15 +330,35 @@ std::vector<std::optional<patchy::FontMatchInk>> OpenFontIndex::draw(const std::
   return drawn;
 }
 
-FontMatchOutcome merge_font_matches(FontMatchOutcome installed, FontMatchOutcome open, int max_results) {
+FontMatchOutcome merge_font_matches(FontMatchOutcome installed, FontMatchOutcome open, int max_results,
+                                    int keep_installed) {
   FontMatchOutcome merged = std::move(installed);
   merged.candidates.insert(merged.candidates.end(), std::make_move_iterator(open.candidates.begin()),
                            std::make_move_iterator(open.candidates.end()));
   // Stable: an installed font comes before an open one that is exactly as close.
   std::stable_sort(merged.candidates.begin(), merged.candidates.end(),
                    [](const FontMatchCandidate& a, const FontMatchCandidate& b) { return a.cost < b.cost; });
-  if (merged.candidates.size() > static_cast<std::size_t>(std::max(1, max_results))) {
-    merged.candidates.resize(static_cast<std::size_t>(std::max(1, max_results)));
+  if (const auto most = static_cast<std::size_t>(std::max(1, max_results)); merged.candidates.size() > most) {
+    const auto is_installed = [](const FontMatchCandidate& candidate) { return !candidate.is_open_font(); };
+    const auto cut = merged.candidates.begin() + static_cast<std::ptrdiff_t>(most);
+    auto missing = keep_installed - static_cast<int>(std::count_if(merged.candidates.begin(), cut, is_installed));
+    // Whatever was cut is further away than all that stayed, so it joins at the end in order.
+    std::vector<FontMatchCandidate> kept;
+    for (auto it = cut; it != merged.candidates.end() && missing > 0; ++it) {
+      if (is_installed(*it)) {
+        kept.push_back(*it);
+        --missing;
+      }
+    }
+    merged.candidates.resize(most);
+    for (std::size_t i = merged.candidates.size(), drop = kept.size(); i > 0 && drop > 0; --i) {
+      if (merged.candidates[i - 1].is_open_font()) {
+        merged.candidates.erase(merged.candidates.begin() + static_cast<std::ptrdiff_t>(i - 1));
+        --drop;
+      }
+    }
+    merged.candidates.insert(merged.candidates.end(), kept.begin(), kept.end());
+    merged.candidates.resize(std::min(merged.candidates.size(), most));
   }
   merged.faces_tried += open.faces_tried;
   merged.faces_skipped += open.faces_skipped;

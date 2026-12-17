@@ -17366,6 +17366,7 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>Pobierz czcionki</translation>
     </message>
     <message>
@@ -17385,10 +17386,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Opens the font in your system&apos;s font installer.</source>
         <translation>Otwiera czcionkę w systemowym instalatorze czcionek.</translation>
-    </message>
-    <message>
-        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
-        <translation>Otwiera folder z plikami tej czcionki. Zaznacz wszystkie, a potem zainstaluj je poleceniem systemu.</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -17417,7 +17414,6 @@ Czy chcesz go zastąpić?</translation>
     </message>
     <message>
         <source>Try Again</source>
-        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>Spróbuj ponownie</translation>
     </message>
     <message>
@@ -17485,10 +17481,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Lista Google Fonts jest uszkodzona. Usuń ją i pobierz ponownie.</translation>
     </message>
     <message>
-        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
-        <translation>Lista Google Fonts zawiera tylko litery od A do Z, cyfry i podstawowe znaki interpunkcyjne.</translation>
-    </message>
-    <message>
         <source>The Google Fonts list could not be deleted.</source>
         <translation>Nie udało się usunąć listy Google Fonts.</translation>
     </message>
@@ -17505,6 +17497,28 @@ Czy chcesz go zastąpić?</translation>
         <source>The list could not be saved. Check the free disk space.</source>
         <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
         <translation>Nie udało się zapisać listy. Sprawdź ilość wolnego miejsca na dysku.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>Zatrzymano. Google Fonts nie przeszukano.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>Porównano tylko zainstalowane czcionki: lista Google Fonts nie ma obrazów niektórych z tych znaków.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>Ten komputer nie mógł otworzyć: %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>Otwiera folder z plikami tej czcionki. Zaznacz pliki czcionek (.ttf lub .otf), a następnie zainstaluj je poleceniem systemu.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Czcionki dodane do Patchy: %1 z %2.</translation>
     </message>
 </context>
 <context>

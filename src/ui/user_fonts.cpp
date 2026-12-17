@@ -8,6 +8,7 @@
 #endif
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -52,12 +53,6 @@ QHash<QByteArray, QString>& session_hashes() {
 }
 
 // Families drawn from the store that the system did not list before (compared without case).
-// The first family of every downloaded font file registered in this session, by its store name.
-QHash<QString, QString>& open_font_file_families() {
-  static QHash<QString, QString> families;
-  return families;
-}
-
 QSet<QString>& patchy_only_families() {
   static QSet<QString> families;
   return families;
@@ -84,6 +79,12 @@ void note_patchy_only_families(const QStringList& families, const QSet<QString>&
 
 #ifndef Q_OS_WASM
 constexpr auto kOpenFontsFolderName = "open-fonts";
+
+// The first family of every downloaded font file registered in this session, by its store name.
+QHash<QString, QString>& open_font_file_families() {
+  static QHash<QString, QString> families;
+  return families;
+}
 
 // How session_hashes names a downloaded font: "open-fonts/inter/Inter[opsz,wght].ttf". A loose
 // store file is a plain name. With both parts empty: the prefix every such name has.
@@ -483,6 +484,16 @@ QString open_font_listed_family(const QString& folder) {
   return {};
 }
 
+QSet<QString> registered_open_font_folders() {
+  QSet<QString> folders;
+#ifndef Q_OS_WASM
+  for (auto it = open_font_file_families().cbegin(); it != open_font_file_families().cend(); ++it) {
+    folders.insert(it.key().section(QLatin1Char('/'), 1, 1));
+  }
+#endif
+  return folders;
+}
+
 AddFontsResult add_open_font_folder(const QString& folder, const OpenFontRecord& record) {
   AddFontsResult result;
 #ifdef Q_OS_WASM
@@ -524,6 +535,11 @@ void discard_unfinished_open_font(const QString& folder, const QStringList& file
 #else
   const auto path = open_font_folder_path(folder);
   if (path.isEmpty() || !QFileInfo(path).isDir() || read_open_font_record(path).has_value()) {
+    return;
+  }
+  // Registered, then refused as a family (another file of it did not load, or the record could not
+  // be written): the running fonts are drawn from these files, so the next launch deletes them.
+  if (registered_open_font_folders().contains(folder)) {
     return;
   }
   for (const auto& name : file_names) {
@@ -612,6 +628,20 @@ void restore_user_fonts_at_startup() {
       apply_pending_user_font_removals(path);
       finish_open_font_removal(path);
     }
+  }
+  // What a download that never finished left behind. A folder another running Patchy may still be
+  // filling is new.
+  const auto yesterday = QDateTime::currentDateTimeUtc().addDays(-1);
+  for (const auto& path : open_font_folders) {
+    if (read_open_font_record(path).has_value() || QFileInfo(path).lastModified() > yesterday) {
+      continue;
+    }
+    const QStringList kinds{QStringLiteral("*.ttf"),   QStringLiteral("*.otf"),   QStringLiteral("*.txt"),
+                            QStringLiteral("*.ttf.*"), QStringLiteral("*.otf.*"), QStringLiteral("*.txt.*")};
+    for (const auto& entry : QDir(path).entryInfoList(kinds, QDir::Files)) {
+      QFile::remove(entry.absoluteFilePath());
+    }
+    QDir().rmdir(path);  // only when empty
   }
   const auto entries = QDir(directory).entryInfoList(font_file_filters(), QDir::Files, QDir::Name);
   if (entries.isEmpty() && open_font_folders.isEmpty()) {

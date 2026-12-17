@@ -127,8 +127,8 @@ std::vector<double> compose_line(const FontIndexStyle& style, int pixels_per_em,
   std::vector<double> out(static_cast<std::size_t>(out_width) * static_cast<std::size_t>(out_height), 0.0);
   const double step_x = (line.x1 - line.x0) / out_width;
   const double step_y = (line.y1 - line.y0) / out_height;
-  const int samples_x = std::clamp(static_cast<int>(std::ceil(step_x * pixels_per_em)), 1, 8);
-  const int samples_y = std::clamp(static_cast<int>(std::ceil(step_y * pixels_per_em)), 1, 8);
+  const int samples_x = static_cast<int>(std::clamp(std::ceil(step_x * pixels_per_em), 1.0, 8.0));
+  const int samples_y = static_cast<int>(std::clamp(std::ceil(step_y * pixels_per_em), 1.0, 8.0));
   const double weight = 1.0 / (samples_x * samples_y);
   struct Sample {
     int at;       // the lower of the two picture pixels, possibly one outside
@@ -161,10 +161,14 @@ std::vector<double> compose_line(const FontIndexStyle& style, int pixels_per_em,
     const double origin_y = line.y0 * pixels_per_em - style.top[index] - 0.5;
     const double scale_x = step_x * pixels_per_em;
     const double scale_y = step_y * pixels_per_em;
-    const int first_x = std::clamp(static_cast<int>(std::floor((-1.0 - origin_x) / scale_x)), 0, out_width);
-    const int last_x = std::clamp(static_cast<int>(std::ceil((width - origin_x) / scale_x)) + 1, 0, out_width);
-    const int first_y = std::clamp(static_cast<int>(std::floor((-1.0 - origin_y) / scale_y)), 0, out_height);
-    const int last_y = std::clamp(static_cast<int>(std::ceil((height - origin_y) / scale_y)) + 1, 0, out_height);
+    // Clamped before the conversion: a damaged file can put a letter anywhere.
+    const auto place = [](double value, int most) {
+      return static_cast<int>(std::clamp(value, 0.0, static_cast<double>(most)));
+    };
+    const int first_x = place(std::floor((-1.0 - origin_x) / scale_x), out_width);
+    const int last_x = place(std::ceil((width - origin_x) / scale_x) + 1.0, out_width);
+    const int first_y = place(std::floor((-1.0 - origin_y) / scale_y), out_height);
+    const int last_y = place(std::ceil((height - origin_y) / scale_y) + 1.0, out_height);
     const auto sample = [](double position, int size) {
       const double floor = std::floor(position);
       const int at = static_cast<int>(floor) + 1;  // into the bordered picture
@@ -341,7 +345,7 @@ std::optional<FontMatchInk> draw_font_index_line(const FontIndexStyle& style, in
     return std::nullopt;
   }
   const double ratio = (line->x1 - line->x0) / (line->y1 - line->y0);
-  const int width = std::clamp(static_cast<int>(std::lround(height * ratio)), 1, 32768);
+  const int width = static_cast<int>(std::lround(std::clamp(height * ratio, 1.0, 32768.0)));
   const auto values = compose_line(style, pixels_per_em, text, *line, width, height);
   FontMatchInk ink;
   ink.width = width;

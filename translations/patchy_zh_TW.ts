@@ -17242,6 +17242,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>下載字型</translation>
     </message>
     <message>
@@ -17261,10 +17262,6 @@ Do you want to replace it?</source>
     <message>
         <source>Opens the font in your system&apos;s font installer.</source>
         <translation>在系統的字型安裝程式中開啟該字型。</translation>
-    </message>
-    <message>
-        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
-        <translation>開啟包含此字型檔案的資料夾。請全部選取，然後使用系統內建的命令安裝。</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -17293,7 +17290,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Try Again</source>
-        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>重試</translation>
     </message>
     <message>
@@ -17361,10 +17357,6 @@ Do you want to replace it?</source>
         <translation>Google Fonts 清單已損毀。請將其刪除並重新下載。</translation>
     </message>
     <message>
-        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
-        <translation>Google Fonts 清單僅包含字母 A 至 Z、數字和常用標點符號。</translation>
-    </message>
-    <message>
         <source>The Google Fonts list could not be deleted.</source>
         <translation>無法刪除 Google Fonts 清單。</translation>
     </message>
@@ -17381,6 +17373,28 @@ Do you want to replace it?</source>
         <source>The list could not be saved. Check the free disk space.</source>
         <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
         <translation>無法儲存清單。請檢查可用磁碟空間。</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>已停止。未搜尋 Google Fonts。</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>僅比較了已安裝的字型：Google Fonts 清單中沒有其中某些字元的圖片。</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>此電腦無法開啟 %1。</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>開啟包含此字型檔案的資料夾。請選取字型檔案（.ttf 或 .otf），然後使用系統內建的命令安裝。</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>已新增至 Patchy 的字型：%1 / %2。</translation>
     </message>
 </context>
 <context>

@@ -17304,6 +17304,7 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>הורדת גופנים</translation>
     </message>
     <message>
@@ -17323,10 +17324,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Opens the font in your system&apos;s font installer.</source>
         <translation>פותח את הגופן במתקין הגופנים של המערכת.</translation>
-    </message>
-    <message>
-        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
-        <translation>פותח את התיקייה עם הקבצים של הגופן הזה. יש לבחור את כולם ואז להתקין אותם בפקודה של המערכת.</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -17355,7 +17352,6 @@ Each item&apos;s own View setting still applies.</source>
     </message>
     <message>
         <source>Try Again</source>
-        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>ניסיון נוסף</translation>
     </message>
     <message>
@@ -17423,10 +17419,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>רשימת Google Fonts פגומה. יש למחוק אותה ולהוריד אותה שוב.</translation>
     </message>
     <message>
-        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
-        <translation>ברשימת Google Fonts יש רק את האותיות A עד Z, ספרות וסימני פיסוק נפוצים.</translation>
-    </message>
-    <message>
         <source>The Google Fonts list could not be deleted.</source>
         <translation>לא ניתן היה למחוק את רשימת Google Fonts.</translation>
     </message>
@@ -17443,6 +17435,28 @@ Each item&apos;s own View setting still applies.</source>
         <source>The list could not be saved. Check the free disk space.</source>
         <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
         <translation>לא ניתן היה לשמור את הרשימה. כדאי לבדוק את המקום הפנוי בדיסק.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>נעצר. לא בוצע חיפוש ב-Google Fonts.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>הושוו רק גופנים מותקנים: ברשימת Google Fonts אין תמונות של חלק מהתווים האלה.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>המחשב הזה לא הצליח לפתוח את %1.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>פותח את התיקייה עם הקבצים של הגופן הזה. יש לבחור את קובצי הגופן (.ttf או .otf) ולהתקין אותם בעזרת הפקודה של המערכת.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>גופנים שנוספו ל-Patchy: %1 מתוך %2.</translation>
     </message>
 </context>
 <context>

@@ -15,6 +15,7 @@
 #include <QDialogButtonBox>
 #include <QEventLoop>
 #include <QFormLayout>
+#include <QKeyEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -40,7 +41,26 @@ const QString kAllLayersKey = QStringLiteral("fontMatch/allLayers");
 const QString kOpenFontsKey = QStringLiteral("fontMatch/googleFonts");
 
 constexpr int kResultCount = 30;
+constexpr int kInstalledKept = 8;  // results that Google Fonts never push out of the list
 constexpr int kPreviewHeight = 40;
+
+// Enter on a result uses it. A plain list passes the key on, and the dialog's default button would
+// search again.
+class ResultList final : public QListWidget {
+public:
+  using QListWidget::QListWidget;
+  std::function<void()> on_enter;
+
+protected:
+  void keyPressEvent(QKeyEvent* event) override {
+    if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && currentItem() != nullptr && on_enter) {
+      event->accept();
+      on_enter();
+      return;
+    }
+    QListWidget::keyPressEvent(event);
+  }
+};
 
 // The selection as the dialog shows it: at most kPreviewHeight * 2 high, as wide as the list.
 QPixmap selection_pixmap(const QImage& image, int max_width) {
@@ -186,8 +206,6 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     open_fonts_note->setWordWrap(true);
     open_fonts_note->setTextInteractionFlags(Qt::TextBrowserInteraction);
     layout->addWidget(open_fonts_note);
-    QObject::connect(open_fonts_note, &QLabel::linkActivated, &dialog,
-                     [](const QString& link) { open_open_font_link(QUrl(link)); });
   }
 
   auto* run_row = new QHBoxLayout();
@@ -206,7 +224,7 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
   run_row->addWidget(status, 1);
   layout->addLayout(run_row);
 
-  auto* list = new QListWidget(&dialog);
+  auto* list = new ResultList(&dialog);
   list->setObjectName(QStringLiteral("findMatchingFontResultList"));
   list->setIconSize(QSize(ui_text_length(420), kPreviewHeight));
   list->setMinimumSize(ui_text_length(560), ui_text_length(320));
@@ -335,6 +353,7 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     request.text = typed;
     request.faces = font_match_faces();
     request.max_results = kResultCount;
+    request.one_open_style_per_family = true;
     QString note;
     const bool search_open_fonts = open_fonts_check != nullptr && open_fonts_check->isChecked();
     if (!search_open_fonts) {
@@ -371,21 +390,21 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
         note = open.error;
         open = {};
         index.reset();
-      } else if (!open.cancelled && open.faces_tried == 0) {
-        note = QObject::tr("The Google Fonts list has only the letters A to Z, digits and common punctuation.");
+      } else if (open.cancelled) {
+        // Stop during the second half keeps the first.
+        note = QObject::tr("Stopped. Google Fonts were not searched.");
+        open = {};
+      } else if (open.faces_tried == 0) {
+        note = QObject::tr("Only installed fonts were compared: the Google Fonts list has no pictures of some of "
+                           "these characters.");
       }
-      outcome = merge_font_matches(std::move(outcome), std::move(open), kResultCount);
+      outcome = merge_font_matches(std::move(outcome), std::move(open), kResultCount, kInstalledKept);
     }
     if (dialog.isVisible()) {
       finish(std::move(outcome), note);
     }
   };
   QObject::connect(find, &QPushButton::clicked, &dialog, start);
-  QObject::connect(text, &QLineEdit::returnPressed, &dialog, [&] {
-    if (!running) {
-      start();
-    }
-  });
   QObject::connect(read, &QPushButton::clicked, &dialog, [&] {
     if (!context.read_text) {
       return;
@@ -411,6 +430,11 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     });
   }
   if (open_fonts_check != nullptr) {
+    QObject::connect(open_fonts_note, &QLabel::linkActivated, &dialog, [status](const QString& link) {
+      if (const auto problem = open_font_link_problem(QUrl(link)); !problem.isEmpty()) {
+        status->setText(problem);
+      }
+    });
     QObject::connect(open_fonts_check, &QCheckBox::toggled, &dialog,
                      [](bool checked) { app_settings().setValue(kOpenFontsKey, checked); });
     QObject::connect(open_fonts_button, &QPushButton::clicked, &dialog, [&] {
@@ -448,6 +472,7 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     dialog.accept();
   };
   QObject::connect(list, &QListWidget::itemDoubleClicked, &dialog, use_font);
+  list->on_enter = use_font;
   QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, use_font);
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   QObject::connect(&dialog, &QDialog::finished, &dialog, [&] { cancel.store(true); });

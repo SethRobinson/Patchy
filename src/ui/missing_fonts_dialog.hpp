@@ -37,6 +37,12 @@ struct MissingFontCandidate {
   FontClass font_type{FontClass::unknown};                       // the missing font's type, for same_type
 };
 
+// What the user had set in a row when a download made the dialog open again.
+struct MissingFontRowState {
+  bool ticked{true};
+  QString picked_by_hand{};  // the family, empty when the picker still showed its own start
+};
+
 struct MissingFontEntry {
   QString family;          // as the text layers name it
   bool no_glyphs{false};   // installed, but draws none of the text it is asked for
@@ -52,6 +58,7 @@ struct MissingFontEntry {
   QString recommended{};                 // the built-in recommendation: `suggested` with nothing remembered
   QStringList chosen_before_families{};  // every remembered family still installed, most often chosen first
   std::vector<MissingFontCandidate> candidates{};  // every installed built-in candidate, best first
+  std::optional<MissingFontRowState> kept{};       // from before a download
 };
 
 struct MissingFontsDialogResult {
@@ -66,6 +73,8 @@ struct MissingFontsDialogResult {
   // The Download Fonts button added a font: nothing was chosen yet, and the caller lists the
   // missing fonts again (docs/open-fonts.md).
   bool fonts_added{false};
+  // With fonts_added: the rows the user changed, by text_font_replacement_key(family).
+  QHash<QString, MissingFontRowState> kept_rows{};
 };
 
 // The offer of open fonts above the dialog's buttons. Nothing is downloaded before its button and

@@ -17242,6 +17242,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Download Fonts</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>글꼴 다운로드</translation>
     </message>
     <message>
@@ -17261,10 +17262,6 @@ Do you want to replace it?</source>
     <message>
         <source>Opens the font in your system&apos;s font installer.</source>
         <translation>시스템의 글꼴 설치 프로그램에서 글꼴을 엽니다.</translation>
-    </message>
-    <message>
-        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
-        <translation>이 글꼴의 파일이 있는 폴더를 엽니다. 모두 선택한 다음 시스템의 명령으로 설치하세요.</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -17293,7 +17290,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Try Again</source>
-        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
         <translation>다시 시도</translation>
     </message>
     <message>
@@ -17361,10 +17357,6 @@ Do you want to replace it?</source>
         <translation>Google Fonts 목록이 손상되었습니다. 삭제한 후 다시 다운로드하세요.</translation>
     </message>
     <message>
-        <source>The Google Fonts list has only the letters A to Z, digits and common punctuation.</source>
-        <translation>Google Fonts 목록에는 A~Z 문자, 숫자, 일반 문장 부호만 있습니다.</translation>
-    </message>
-    <message>
         <source>The Google Fonts list could not be deleted.</source>
         <translation>Google Fonts 목록을 삭제할 수 없습니다.</translation>
     </message>
@@ -17381,6 +17373,28 @@ Do you want to replace it?</source>
         <source>The list could not be saved. Check the free disk space.</source>
         <extracomment>Find Matching Font: the list of Google Fonts could not be downloaded.</extracomment>
         <translation>목록을 저장할 수 없습니다. 디스크 여유 공간을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Stopped. Google Fonts were not searched.</source>
+        <translation>중지했습니다. Google Fonts는 검색하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Only installed fonts were compared: the Google Fonts list has no pictures of some of these characters.</source>
+        <translation>설치된 글꼴만 비교했습니다. Google Fonts 목록에 이 문자 중 일부의 이미지가 없습니다.</translation>
+    </message>
+    <message>
+        <source>This computer could not open %1.</source>
+        <extracomment>The system has no program for a license text, a font or a folder. %1 is its path or web address.</extracomment>
+        <translation>이 컴퓨터에서 %1을(를) 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select the font files (.ttf or .otf), then install them with your system&apos;s own command.</source>
+        <translation>이 글꼴의 파일이 있는 폴더를 엽니다. 글꼴 파일(.ttf 또는 .otf)을 선택한 다음 시스템의 명령으로 설치하세요.</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1 of %2.</source>
+        <extracomment>Download Fonts window, during the download. %1 is how many fonts were added so far, %2 how many are downloaded in all.</extracomment>
+        <translation>Patchy에 추가한 글꼴: %1/%2</translation>
     </message>
 </context>
 <context>

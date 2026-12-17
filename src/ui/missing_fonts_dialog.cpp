@@ -355,6 +355,13 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
       rows[static_cast<std::size_t>(index)].picked_by_hand = true;
     });
     rows.push_back(Row{&entry, replace, picker});
+    if (entry.kept.has_value()) {
+      if (!entry.kept->picked_by_hand.isEmpty()) {
+        picker->setCurrentFont(QFont(entry.kept->picked_by_hand));
+        rows.back().picked_by_hand = true;
+      }
+      replace->setChecked(entry.kept->ticked);
+    }
   }
 
   auto* scroll = new QScrollArea(&dialog);
@@ -435,6 +442,15 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
     MissingFontsDialogResult added;
     added.show_on_open = !dont_show->isChecked();
     added.fonts_added = true;
+    for (const auto& row : rows) {
+      const bool ticked = row.replace->isChecked();
+      const bool starts_ticked =
+          row.entry->suggestion != MissingFontSuggestion::no_symbol_match || row.entry->chosen_before;
+      if (row.picked_by_hand || ticked != starts_ticked) {
+        added.kept_rows.insert(text_font_replacement_key(row.entry->family),
+                               {ticked, row.picked_by_hand ? row.picker->currentFont().family() : QString()});
+      }
+    }
     return added;
   }
   if (!accepted) {
