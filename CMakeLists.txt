@@ -2196,10 +2196,12 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       # "Pick Screen Color" on Wayland goes through the XDG desktop portal
       # (src/ui/portal_color_pick.cpp, GitHub issue 128). Looked up as a separate
       # package for the same reason as Qt6Pdf above: a kit without QtDBus keeps
-      # the app target and falls back to the overlay picker.
+      # the app target and falls back to the overlay picker. Showing a file selected in the file
+      # manager (src/ui/file_manager_reveal.cpp, GitHub issue 861) falls back to opening its folder.
       find_package(Qt6DBus QUIET)
       if(TARGET Qt6::DBus)
-        target_sources(patchy_ui PRIVATE src/ui/portal_color_pick.cpp src/ui/portal_color_pick.hpp)
+        target_sources(patchy_ui PRIVATE src/ui/portal_color_pick.cpp src/ui/portal_color_pick.hpp
+          src/ui/file_manager_reveal.cpp src/ui/file_manager_reveal.hpp)
         target_link_libraries(patchy_ui PRIVATE Qt6::DBus)
         target_compile_definitions(patchy_ui PUBLIC PATCHY_HAVE_QT_DBUS=1)
       endif()
@@ -3126,6 +3128,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/pdf_export_options_tests.cpp
       tests/ui/perspective_planes_ui_tests.cpp
       tests/ui/appimage_menu_entry_tests.cpp
+      tests/ui/file_manager_reveal_tests.cpp
       tests/ui/open_with_registration_tests.cpp
       tests/ui/composite_render_tests.cpp
       tests/ui/theme_package_tests.cpp

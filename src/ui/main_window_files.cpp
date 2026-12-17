@@ -202,6 +202,9 @@
 #if defined(PATCHY_HAVE_QT_PDF)
 #include "ui/pdf_viewer_window.hpp"
 #endif
+#if PATCHY_HAVE_QT_DBUS
+#include "ui/file_manager_reveal.hpp"
+#endif
 #include "ui/update_available_dialog.hpp"
 #include "ui/update_checker.hpp"
 #include "ui/update_installer.hpp"
@@ -9344,7 +9347,16 @@ void MainWindow::reveal_path_in_file_explorer(const QString& path, bool is_file)
     // open -R reveals the file selected in Finder (a plain folder open loses the selection).
     QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-R"), info.absoluteFilePath()});
 #else
-    QDesktopServices::openUrl(QUrl::fromLocalFile(info.absolutePath()));
+    const auto open_folder = [folder = info.absolutePath()] {
+      QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+    };
+#if PATCHY_HAVE_QT_DBUS
+    // Opening the folder selects nothing; the file manager or the portal does (GitHub issue 861).
+    reveal_file_in_file_manager(this, QDBusConnection::sessionBus(), file_reveal_method(), info.absoluteFilePath(),
+                                open_folder);
+#else
+    open_folder();
+#endif
 #endif
     return;
   }
