@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/open-fonts">
+    <file alias="catalog.tsv">open-fonts/catalog.tsv</file>
+  </qresource>
+</RCC>

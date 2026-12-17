@@ -17198,6 +17198,125 @@ Do you want to replace it?</source>
             <numerusform>所選文件使用了 %n 種遺失的字體。</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>此文件中使用的字型</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>可替代 %1（字元寬度相同）</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>可替代 %1（設計相似）</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>下載字型...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>無法連線。請檢查網路連線。</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>目前無法在其位址找到該字型。</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>下載的檔案已損毀，未予保留。</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>無法儲存字型。請檢查磁碟可用空間。</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>此電腦無法載入該字型。</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <translation>下載字型</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>這些免費字型來自 Google Fonts。它們只會加入 Patchy，不會加入其他程式。</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1。按一下即可閱讀。</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>為所有應用程式安裝...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>在系統的字型安裝程式中開啟該字型。</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
+        <translation>開啟包含此字型檔案的資料夾。請全部選取，然後使用系統內建的命令安裝。</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>等待中</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>正在下載：%1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>已加入 Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>已取消</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>下載大小：%1，來自 %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 等，另有 %2 個</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>可從 Google Fonts 免費下載：%1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>已加入 Patchy 的字型數：%1。</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>未下載：%1。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24287,6 +24406,11 @@ Do you want to replace it?</source>
     <message>
         <source>Font is missing on this computer: %1</source>
         <translation>此電腦上遺失字體：%1</translation>
+    </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>僅限 Patchy：其他程式沒有此字型</translation>
     </message>
 </context>
 <context>
@@ -39215,6 +39339,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Hide &amp;Panels</source>
         <translation>隱藏面板(&amp;P)</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>此文件的所有字型現已可用</translation>
     </message>
 </context>
 <context>

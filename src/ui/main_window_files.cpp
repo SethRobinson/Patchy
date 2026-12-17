@@ -4026,7 +4026,19 @@ void MainWindow::handle_web_file_drop(const QString& path) {
   open_document_path(path);
 }
 
+void MainWindow::refresh_after_fonts_added() {
+  if (canvas_ == nullptr || !has_active_document()) {
+    return;
+  }
+  refresh_layer_list();
+  text_options_layer_sync_key_.clear();
+  sync_text_options_from_active_layer();
+}
+
 void MainWindow::show_user_font_drop_result(const user_fonts::AddFontsResult& result) {
+  if (!result.added_families.isEmpty()) {
+    refresh_after_fonts_added();
+  }
   // One status line: failures are the actionable outcome, so they win over a
   // partial success (the new families still show up in the font picker).
   if (!result.invalid_names.isEmpty()) {

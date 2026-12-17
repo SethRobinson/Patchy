@@ -122,7 +122,7 @@ private:
       return;
     }
     if (!QDir().mkpath(folder_)) {
-      finish({false, false, QStringLiteral("cannot create %1").arg(folder_)});
+      finish({false, false, QStringLiteral("cannot create %1").arg(folder_), ModelDownloadFailure::disk});
       return;
     }
     redirects_ = 0;
@@ -166,7 +166,8 @@ private:
     resolve_host_first(owner_, url.host(), [weak, url](bool resolved) {
       if (auto self = weak.lock()) {
         if (!resolved) {
-          self->fail_or_fall_back({false, false, QStringLiteral("could not reach %1").arg(url.host())});
+          self->fail_or_fall_back({false, false, QStringLiteral("could not reach %1").arg(url.host()),
+                                  ModelDownloadFailure::connection});
         } else {
           self->get(url);
         }
@@ -188,7 +189,8 @@ private:
     const auto& file = files_[index_];
     output_ = std::make_unique<QSaveFile>(QDir(folder_).filePath(file.name));
     if (!output_->open(QIODevice::WriteOnly)) {
-      finish({false, false, QStringLiteral("cannot write %1: %2").arg(output_->fileName(), output_->errorString())});
+      finish({false, false, QStringLiteral("cannot write %1: %2").arg(output_->fileName(), output_->errorString()),
+              ModelDownloadFailure::disk});
       return;
     }
     hash_ = std::make_unique<QCryptographicHash>(QCryptographicHash::Sha256);
@@ -252,7 +254,8 @@ private:
       output_.reset();
       const auto target = reply->url().resolved(reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl());
       if (++redirects_ > kMaxRedirects || !target.isValid() || target.scheme() != QStringLiteral("https")) {
-        fail_or_fall_back({false, false, QStringLiteral("unexpected redirect for %1").arg(files_[index_].name)});
+        fail_or_fall_back({false, false, QStringLiteral("unexpected redirect for %1").arg(files_[index_].name),
+                           ModelDownloadFailure::unavailable});
         return;
       }
       request(target);
@@ -262,7 +265,7 @@ private:
     const auto& file = files_[index_];
     if (write_failed_) {
       output_.reset();
-      finish({false, false, QStringLiteral("could not write %1").arg(file.name)});
+      finish({false, false, QStringLiteral("could not write %1").arg(file.name), ModelDownloadFailure::disk});
       return;
     }
     if (owner_ != nullptr && connection_level_error(reply->error()) && retries_ < kConnectionRetries) {
@@ -287,23 +290,36 @@ private:
                          QStringLiteral("%1: %2 (network error %3%4)")
                              .arg(reply->url().host(), reply->errorString())
                              .arg(static_cast<int>(reply->error()))
-                             .arg(status > 0 ? QStringLiteral(", HTTP %1").arg(status) : QString())});
+                             .arg(status > 0 ? QStringLiteral(", HTTP %1").arg(status) : QString()),
+                         download_failure(reply->error())});
       return;
     }
     if (received_ != file.size || hash_->result().toHex() != file.sha256_hex) {
-      fail_or_fall_back({false, false, QStringLiteral("%1 did not match its expected checksum").arg(file.name)});
+      fail_or_fall_back({false, false, QStringLiteral("%1 did not match its expected checksum").arg(file.name),
+                         ModelDownloadFailure::damaged});
       return;
     }
     if (!output_->commit()) {
       const auto error = output_->errorString();
       output_.reset();
-      finish({false, false, QStringLiteral("could not save %1: %2").arg(file.name, error)});
+      finish({false, false, QStringLiteral("could not save %1: %2").arg(file.name, error), ModelDownloadFailure::disk});
       return;
     }
     output_.reset();
     completed_ += file.size;
     ++index_;
     next_file();
+  }
+
+  // Qt reports a transfer that stalled past its timeout as a cancelled one, as it does the abort
+  // of a file longer than its pinned size.
+  [[nodiscard]] ModelDownloadFailure download_failure(QNetworkReply::NetworkError error) const {
+    if (received_ > files_[index_].size) {
+      return ModelDownloadFailure::damaged;
+    }
+    return connection_level_error(error) || error == QNetworkReply::OperationCanceledError
+               ? ModelDownloadFailure::connection
+               : ModelDownloadFailure::unavailable;
   }
 
   void report_progress(qint64 current_file_bytes) {

@@ -17322,6 +17322,125 @@ Do you want to replace it?</source>
             <numerusform>В выбранных документах используется %n отсутствующих шрифтов.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>Используется в этом документе</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>Заменяет %1 (та же ширина символов)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>Заменяет %1 (похожий рисунок)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>Скачать шрифты...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>Нет соединения. Проверьте подключение к интернету.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>Сейчас шрифт недоступен по своему адресу.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>Загруженный файл повреждён и не был сохранён.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>Не удалось сохранить шрифт. Проверьте свободное место на диске.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>Этот компьютер не смог загрузить шрифт.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <translation>Скачать шрифты</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>Эти бесплатные шрифты взяты с Google Fonts. Они добавляются только в Patchy, а не в другие программы.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. Нажмите, чтобы прочитать.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>Установить для всех программ...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>Открывает шрифт в системном установщике шрифтов.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
+        <translation>Открывает папку с файлами этого шрифта. Выделите их все и установите командой вашей системы.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>Ожидание</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>Скачивание: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>Добавлен в Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>Размер загрузки: %1, источник: %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 и ещё %2</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>Можно бесплатно скачать с Google Fonts: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>Шрифтов добавлено в Patchy: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>Не скачано: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24459,6 +24578,11 @@ Do you want to replace it?</source>
     <message>
         <source>Font is missing on this computer: %1</source>
         <translation>Шрифт отсутствует на этом компьютере: %1</translation>
+    </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>Только в Patchy: в других программах этого шрифта нет</translation>
     </message>
 </context>
 <context>
@@ -39511,6 +39635,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Hide &amp;Panels</source>
         <translation>&amp;Скрыть панели</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>Все шрифты этого документа теперь доступны</translation>
     </message>
 </context>
 <context>

@@ -174,7 +174,8 @@ std::vector<FontPickerSection> picker_sections(const MissingFontEntry& entry) {
 
 std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent,
                                                                  const std::vector<MissingFontEntry>& fonts,
-                                                                 bool show_on_open, bool* show_on_open_out) {
+                                                                 bool show_on_open, bool* show_on_open_out,
+                                                                 const MissingFontsDownloadOffer& download) {
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("missingFontsDialog"));
   dialog.setWindowTitle(QObject::tr("Missing Fonts"));
@@ -372,6 +373,35 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
   scroll->setMinimumHeight(std::min(rows_widget->sizeHint().height(), row_height * 5) + 4);
   layout->addWidget(scroll, 1);
 
+  bool fonts_added = false;
+  if (!download.names.isEmpty() && download.run) {
+    auto* offer_row = new QHBoxLayout();
+    constexpr qsizetype kNamesShown = 4;
+    auto names = download.names.mid(0, kNamesShown).join(QStringLiteral(", "));
+    if (download.names.size() > kNamesShown) {
+      //: %1 is a list of font names, %2 how many more there are.
+      names = QObject::tr("%1 and %2 more", "font names").arg(names).arg(download.names.size() - kNamesShown);
+    }
+    //: Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.
+    auto* offer = new QLabel(QObject::tr("Free to download from Google Fonts: %1").arg(names), &dialog);
+    offer->setTextFormat(Qt::PlainText);
+    offer->setObjectName(QStringLiteral("missingFontsDownloadLabel"));
+    offer->setWordWrap(true);
+    offer_row->addWidget(offer, 1);
+    auto* download_button = new QPushButton(QObject::tr("Download Fonts..."), &dialog);
+    download_button->setObjectName(QStringLiteral("missingFontsDownloadButton"));
+    download_button->setAutoDefault(false);
+    offer_row->addWidget(download_button);
+    layout->addLayout(offer_row);
+    QObject::connect(download_button, &QPushButton::clicked, &dialog, [&dialog, &download, &fonts_added] {
+      if (download.run(&dialog)) {
+        // The rows were made for the fonts as they were: the caller opens the dialog again.
+        fonts_added = true;
+        dialog.reject();
+      }
+    });
+  }
+
   // The label names the way back itself: a tooltip alone went unseen (issue 169 follow-up).
   auto* dont_show = new QCheckBox(
       QObject::tr("Don't show when opening documents (Preferences > Application turns it back on)"), &dialog);
@@ -400,6 +430,12 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
   const auto accepted = exec_dialog(dialog) == QDialog::Accepted;
   if (show_on_open_out != nullptr) {
     *show_on_open_out = !dont_show->isChecked();
+  }
+  if (fonts_added) {
+    MissingFontsDialogResult added;
+    added.show_on_open = !dont_show->isChecked();
+    added.fonts_added = true;
+    return added;
   }
   if (!accepted) {
     return std::nullopt;

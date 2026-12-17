@@ -1988,6 +1988,12 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/save_metadata_settings.cpp
       src/ui/user_fonts.hpp
       src/ui/user_fonts.cpp
+      src/ui/open_font_catalog.hpp
+      src/ui/open_font_catalog.cpp
+      src/ui/open_font_download.hpp
+      src/ui/open_font_download.cpp
+      src/ui/open_font_download_dialog.hpp
+      src/ui/open_font_download_dialog.cpp
       src/ui/warp_text_dialog.hpp
       src/ui/warp_text_dialog.cpp
       src/ui/window_effects.hpp
@@ -2022,6 +2028,11 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     target_link_libraries(patchy_ui PUBLIC patchy_gmic)
     if(PATCHY_ENABLE_GMIC)
       target_sources(patchy_ui PRIVATE src/ui/gmic.qrc)
+    endif()
+    # The list of open fonts Patchy can download (docs/open-fonts.md). The web version has no
+    # downloads; without the list open_fonts::catalog() is empty.
+    if(NOT EMSCRIPTEN)
+      target_sources(patchy_ui PRIVATE src/ui/open_fonts.qrc)
     endif()
     # The print dialog TU is the one QtPrintSupport user; Qt ships no
     # PrintSupport for wasm, so that build compiles the stub TU instead
@@ -2908,6 +2919,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/app_shell_tests_theme_status.cpp
       tests/ui/font_coverage_tests.cpp
       tests/ui/missing_fonts_tests.cpp
+      tests/ui/open_font_tests.cpp
       tests/ui/filter_catalog_dialog_tests.cpp
       tests/ui/stylize_render_filters_ui_tests.cpp
       tests/ui/filter_dialog_selection_tests.cpp

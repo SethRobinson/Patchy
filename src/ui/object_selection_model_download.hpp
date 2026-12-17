@@ -79,10 +79,20 @@ struct ModelDownloadProgress {
   QUrl url;  // the link being fetched now (the pinned or a fallback link, before redirects)
 };
 
+// What went wrong, for a message in the user's language.
+enum class ModelDownloadFailure {
+  none,
+  connection,   // no link could be reached
+  unavailable,  // a server answered, but not with the file
+  damaged,      // the bytes do not match the pinned size and checksum
+  disk,         // the folder or a file could not be written
+};
+
 struct ModelDownloadResult {
   bool ok{false};
   bool cancelled{false};
-  QString error;  // English diagnostic when neither ok nor cancelled
+  QString error{};  // English diagnostic when neither ok nor cancelled
+  ModelDownloadFailure failure{ModelDownloadFailure::none};
 };
 
 class ModelDownload {

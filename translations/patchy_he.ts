@@ -17260,6 +17260,125 @@ Each item&apos;s own View setting still applies.</source>
             <numerusform>המסמכים שנבחרו משתמשים ב-%n גופנים חסרים.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>בשימוש במסמך הזה</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>תחליף ל-%1 (אותם רוחבי תווים)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>תחליף ל-%1 (עיצוב דומה)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>הורדת גופנים...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>אין חיבור. כדאי לבדוק את החיבור לאינטרנט.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>הגופן אינו זמין כרגע בכתובת שלו.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>הקובץ שהורד היה פגום ולא נשמר.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>לא ניתן היה לשמור את הגופן. כדאי לבדוק את השטח הפנוי בדיסק.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>המחשב הזה לא הצליח לטעון את הגופן.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <translation>הורדת גופנים</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>הגופנים החינמיים האלה מגיעים מ-Google Fonts. הם נוספים ל-Patchy בלבד, ולא לתוכנות האחרות שלך.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. לחיצה פותחת אותו לקריאה.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>התקנה לכל היישומים...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>פותח את הגופן במתקין הגופנים של המערכת.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
+        <translation>פותח את התיקייה עם הקבצים של הגופן הזה. יש לבחור את כולם ואז להתקין אותם בפקודה של המערכת.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>בהמתנה</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>בהורדה: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>נוסף ל-Patchy</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>בוטל</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>גודל ההורדה: %1, מ-%2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>ניסיון נוסף</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 ועוד %2</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>להורדה בחינם מ-Google Fonts: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>גופנים שנוספו ל-Patchy: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>לא הורדו: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24373,6 +24492,11 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Set Style and Language to All</source>
         <translation>הגדרת הסגנון והשפה ל&quot;הכול&quot;</translation>
+    </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>רק ב-Patchy: הגופן הזה לא קיים בתוכנות האחרות שלך</translation>
     </message>
 </context>
 <context>
@@ -39363,6 +39487,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Hide &amp;Panels</source>
         <translation>הסתרת חלוניות (&amp;P)</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>כל הגופנים של המסמך הזה זמינים כעת</translation>
     </message>
 </context>
 <context>

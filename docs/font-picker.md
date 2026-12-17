@@ -24,6 +24,8 @@ control, with two sections of its own above Recent ("Extra sections" below). Tex
   " [Foundry]" suffix, so the closed control, `currentText()` and `currentFont()` name "Arial",
   never "Arial [TMC ]". The model keeps one row per foundry copy (Qt selects rows by its own list);
   the popup lists the family once. Recent and Favorites saved with a suffix read back plain, once.
+- A family only Patchy has draws a small boxed P after its name (`kFontPickerPatchyOnlyRole`,
+  [open-fonts.md](open-fonts.md#the-p-mark)).
 - Row buttons (`font_picker_row_button_rect`, `FontPickerRowButton`): every family row has the
   favorite star at its right; Recent rows and the rows of an extra section with a `remove` action
   (`kFontPickerRowRemovableRole`) have the remove x rightmost with the star just left of it. Their space is reserved on every row so names never re-elide on hover. A favorite's star is

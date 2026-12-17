@@ -44,6 +44,9 @@ inline constexpr int kFontPickerRowNoteRole = Qt::UserRole + 6;
 // bool: the family row has the remove button (a Recent row, or a row of an extra section with a
 // `remove` action).
 inline constexpr int kFontPickerRowRemovableRole = Qt::UserRole + 7;
+// bool: a family only Patchy has (user_fonts::is_patchy_only_family). Its row draws a small boxed P
+// after the name, and its tooltip says what that means.
+inline constexpr int kFontPickerPatchyOnlyRole = Qt::UserRole + 8;
 enum class FontPickerRowKind {
   family = 0,
   recent_header = 1,
@@ -173,6 +176,8 @@ protected:
   bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+  // Refills the rows after fonts were registered, without reporting a pick nobody made.
+  void refresh_families();
   // Scroll the closed control's text back to the start of the family name (GitHub issue 416):
   // QLineEdit::setText parks the cursor at the end, which hides the start of a long name.
   void show_name_from_start();

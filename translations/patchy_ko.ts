@@ -17198,6 +17198,125 @@ Do you want to replace it?</source>
             <numerusform>선택한 문서에서 누락된 글꼴 %n개를 사용합니다.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Used in this document</source>
+        <extracomment>Download Fonts window, under a font&apos;s name: it is the missing font itself.</extracomment>
+        <translation>이 문서에서 사용됨</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (same character widths)</source>
+        <translation>%1 대신 사용 (문자 너비 동일)</translation>
+    </message>
+    <message>
+        <source>Stands in for %1 (similar design)</source>
+        <translation>%1 대신 사용 (비슷한 디자인)</translation>
+    </message>
+    <message>
+        <source>Download Fonts...</source>
+        <translation>글꼴 다운로드...</translation>
+    </message>
+    <message>
+        <source>No connection. Check your internet connection.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>연결되지 않았습니다. 인터넷 연결을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>The font is not at its address right now.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the server does not have the file.</extracomment>
+        <translation>지금은 해당 주소에서 글꼴을 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The download was damaged and was not kept.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded: the bytes that arrived are wrong.</extracomment>
+        <translation>다운로드한 파일이 손상되어 보관하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>The font could not be saved. Check the free disk space.</source>
+        <extracomment>Download Fonts window, beside a font that could not be downloaded.</extracomment>
+        <translation>글꼴을 저장하지 못했습니다. 디스크의 여유 공간을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>This computer could not load the font.</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded but could not be used.</extracomment>
+        <translation>이 컴퓨터에서 글꼴을 불러오지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Download Fonts</source>
+        <translation>글꼴 다운로드</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy only, not to your other programs.</source>
+        <translation>이 무료 글꼴은 Google Fonts에서 제공합니다. Patchy에만 추가되며 다른 프로그램에는 추가되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>%1. Click to read it.</source>
+        <extracomment>Tooltip of a font&apos;s license tag. %1 is the license&apos;s name, for example SIL Open Font License 1.1.</extracomment>
+        <translation>%1. 클릭하면 읽을 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Install for All Apps...</source>
+        <extracomment>Button beside a font that was added to Patchy only: opens the system&apos;s own font installer, so other programs can use the font too.</extracomment>
+        <translation>모든 앱에 설치...</translation>
+    </message>
+    <message>
+        <source>Opens the font in your system&apos;s font installer.</source>
+        <translation>시스템의 글꼴 설치 프로그램에서 글꼴을 엽니다.</translation>
+    </message>
+    <message>
+        <source>Opens the folder with this font&apos;s files. Select them all, then install them with your system&apos;s own command.</source>
+        <translation>이 글꼴의 파일이 있는 폴더를 엽니다. 모두 선택한 다음 시스템의 명령으로 설치하세요.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <extracomment>Download Fonts window, beside a font whose download has not started yet.</extracomment>
+        <translation>대기 중</translation>
+    </message>
+    <message>
+        <source>Downloading: %1%</source>
+        <extracomment>Download Fonts window, beside a font being downloaded. %1 is a number from 0 to 100.</extracomment>
+        <translation>다운로드 중: %1%</translation>
+    </message>
+    <message>
+        <source>Added to Patchy</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and can be used now.</extracomment>
+        <translation>Patchy에 추가됨</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <extracomment>Download Fonts window, beside a font whose download the user stopped.</extracomment>
+        <translation>취소됨</translation>
+    </message>
+    <message>
+        <source>Download size: %1, from %2</source>
+        <extracomment>Download Fonts window, before the download. %1 is a size such as 2.6 MB, %2 a web host.</extracomment>
+        <translation>다운로드 크기: %1, 출처: %2</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <extracomment>Button of the Download Fonts window: downloads the fonts that failed once more.</extracomment>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <comment>font names</comment>
+        <extracomment>%1 is a list of font names, %2 how many more there are.</extracomment>
+        <translation>%1 외 %2개</translation>
+    </message>
+    <message>
+        <source>Free to download from Google Fonts: %1</source>
+        <extracomment>Missing Fonts dialog, beside the Download Fonts button. %1 lists font names: the missing fonts themselves, or free fonts that can stand in for them.</extracomment>
+        <translation>Google Fonts에서 무료로 다운로드 가능: %1</translation>
+    </message>
+    <message>
+        <source>Fonts added to Patchy: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is a number.</extracomment>
+        <translation>Patchy에 추가된 글꼴: %1.</translation>
+    </message>
+    <message>
+        <source>Not downloaded: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many fonts could not be downloaded.</extracomment>
+        <translation>다운로드하지 못함: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -24287,6 +24406,11 @@ Do you want to replace it?</source>
     <message>
         <source>Font is missing on this computer: %1</source>
         <translation>이 컴퓨터에 없는 글꼴: %1</translation>
+    </message>
+    <message>
+        <source>Only in Patchy: your other programs do not have this font</source>
+        <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
+        <translation>Patchy 전용: 다른 프로그램에는 이 글꼴이 없습니다</translation>
     </message>
 </context>
 <context>
@@ -39215,6 +39339,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Hide &amp;Panels</source>
         <translation>패널 숨기기(&amp;P)</translation>
+    </message>
+    <message>
+        <source>All fonts of this document are available now</source>
+        <translation>이제 이 문서의 모든 글꼴을 사용할 수 있습니다</translation>
     </message>
 </context>
 <context>

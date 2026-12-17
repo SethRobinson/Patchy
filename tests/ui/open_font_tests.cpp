@@ -1,0 +1,728 @@
+// Open font downloads (GitHub issue 844, docs/open-fonts.md): the built-in list, the downloader and
+// its failures, the store, the Download Fonts window, the Missing Fonts dialog's offer, and the P
+// mark in the font picker. Every download here comes from files on disk or a closed local port.
+#include "core/layer_metadata.hpp"
+#include "test_fonts.hpp"
+#include "test_harness.hpp"
+#include "ui/app_settings.hpp"
+#include "ui/font_picker.hpp"
+#include "ui/main_window.hpp"
+#include "ui/open_font_catalog.hpp"
+#include "ui/open_font_download.hpp"
+#include "ui/open_font_download_dialog.hpp"
+#include "ui/user_fonts.hpp"
+#include "ui_test_access.hpp"
+#include "ui_test_groups.hpp"
+#include "ui_test_support.hpp"
+#include "unicode_path_names.hpp"
+
+#include <QAction>
+#include <QApplication>
+#include <QCheckBox>
+#include <QCryptographicHash>
+#include <QDialog>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QFile>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QGuiApplication>
+#include <QLabel>
+#include <QListView>
+#include <QPushButton>
+#include <QScopeGuard>
+#include <QSet>
+#include <QStatusBar>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <QUrl>
+
+#include <cstdio>
+#include <functional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using namespace patchy::test::ui;
+using patchy::ui::MainWindow;
+using patchy::ui::MainWindowTestAccess;
+using patchy::ui::open_fonts::CatalogFamily;
+using patchy::ui::open_fonts::DownloadFailure;
+using patchy::ui::open_fonts::DownloadState;
+using patchy::ui::open_fonts::FontDownloader;
+namespace open_fonts = patchy::ui::open_fonts;
+namespace user_fonts = patchy::ui::user_fonts;
+
+QByteArray read_file(const QString& path) {
+  QFile file(path);
+  CHECK(file.open(QIODevice::ReadOnly));
+  return file.readAll();
+}
+
+void write_file(const QString& path, const QByteArray& bytes) {
+  CHECK(QDir().mkpath(QFileInfo(path).absolutePath()));
+  QFile file(path);
+  CHECK(file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size());
+}
+
+// A fixture font under a family name of its own, so no other test of the process can have
+// registered it. Both names have the same length: the name table keeps its offsets.
+QByteArray renamed_font(const char* fixture, const QString& family, const QString& new_family) {
+  CHECK(family.size() == new_family.size());
+  auto bytes = read_file(QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/") + QString::fromLatin1(fixture));
+  const auto wide = [](const QString& text) {
+    QByteArray out;
+    for (const auto ch : text) {
+      out.append('\0');
+      out.append(static_cast<char>(ch.unicode()));
+    }
+    return out;
+  };
+  bytes.replace(wide(family), wide(new_family));
+  bytes.replace(family.toLatin1(), new_family.toLatin1());
+  return bytes;
+}
+
+QByteArray lobster_as(const char* name) {
+  return renamed_font("lobster/Lobster-Regular.ttf", QStringLiteral("Lobster"), QString::fromLatin1(name));
+}
+QByteArray caveat_as(const char* name, bool bold) {
+  return renamed_font(bold ? "caveat/Caveat-Bold.ttf" : "caveat/Caveat-Regular.ttf", QStringLiteral("Caveat"),
+                      QString::fromLatin1(name));
+}
+
+// Serves files from a folder and describes them the way the built-in list does.
+struct FontServer {
+  QTemporaryDir root;
+
+  patchy::ui::DownloadableModelFile file(const QString& name, const QByteArray& bytes) {
+    const auto path = root.filePath(name);
+    write_file(path, bytes);
+    return {name, QUrl::fromLocalFile(path), bytes.size(),
+            QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex()};
+  }
+
+  CatalogFamily family(const char* name, const char* folder, const std::vector<QByteArray>& fonts,
+                       open_fonts::License license = open_fonts::License::ofl) {
+    CatalogFamily result;
+    result.family = QString::fromLatin1(name);
+    result.folder = QString::fromLatin1(folder);
+    result.license = license;
+    result.license_file =
+        file(QStringLiteral("OFL.txt"), QByteArrayLiteral("Copyright the test.\nSIL OPEN FONT LICENSE\n"));
+    for (std::size_t i = 0; i < fonts.size(); ++i) {
+      result.fonts.push_back(file(QStringLiteral("%1-%2.ttf").arg(result.folder).arg(i), fonts[i]));
+    }
+    return result;
+  }
+};
+
+void wait_for(FontDownloader& downloader) {
+  QEventLoop loop;
+  QTimer::singleShot(60000, &loop, &QEventLoop::quit);
+  downloader.finished = [&loop] { loop.quit(); };
+  if (downloader.running()) {
+    loop.exec();
+  }
+  downloader.finished = {};
+  CHECK(!downloader.running());
+}
+
+QString font_folder(const char* folder) { return user_fonts::open_font_folder_path(QString::fromUtf8(folder)); }
+
+QStringList folder_files(const char* folder) {
+  return QDir(font_folder(folder)).entryList(QDir::Files | QDir::Hidden, QDir::Name);
+}
+
+bool listed(const char* family) { return QFontDatabase::families().contains(QString::fromLatin1(family)); }
+
+struct CatalogReset {
+  ~CatalogReset() { open_fonts::set_catalog_for_testing({}); }
+};
+
+template <typename T>
+T& child(QWidget& parent, const QString& name) {
+  auto* found = parent.findChild<T*>(name);
+  CHECK(found != nullptr);
+  return *found;
+}
+template <typename T>
+T& child(QWidget& parent, const char* name, int row) {
+  return child<T>(parent, QString::fromLatin1(name) + QString::number(row));
+}
+
+bool wait_until(const std::function<bool()>& done, int limit_ms = 30000) {
+  QElapsedTimer clock;
+  clock.start();
+  while (!done() && clock.elapsed() < limit_ms) {
+    process_events_for(15);
+  }
+  return done();
+}
+
+// The built-in list: safe to turn into paths and addresses, and found by the names documents use.
+void ui_open_font_catalog_finds_families_by_name() {
+  const auto& families = open_fonts::catalog();
+  CHECK(families.size() > 1900U);
+  QSet<QString> folders;
+  for (const auto& family : families) {
+    CHECK(!family.family.isEmpty() && !family.fonts.empty() && family.font_bytes() > 0);
+    CHECK(!folders.contains(family.folder));
+    folders.insert(family.folder);
+    auto files = family.fonts;
+    files.push_back(family.license_file);
+    for (const auto& file : files) {
+      CHECK(file.url.scheme() == QStringLiteral("https") && file.url.isValid());
+      CHECK(!file.name.contains(QLatin1Char('/')) && !file.name.contains(QLatin1Char('\\')) &&
+            !file.name.startsWith(QLatin1Char('.')));
+      CHECK(file.size > 0 && file.sha256_hex.size() == 64);
+    }
+  }
+  const auto found = [](const char* name) {
+    const auto* family = open_fonts::find_family(QString::fromUtf8(name));
+    return family == nullptr ? QString() : family->family;
+  };
+  CHECK(found("Montserrat") == QStringLiteral("Montserrat"));
+  CHECK(found("montserrat") == QStringLiteral("Montserrat"));
+  CHECK(found("Montserrat-SemiBoldItalic") == QStringLiteral("Montserrat"));
+  CHECK(found("Open Sans Semibold") == QStringLiteral("Open Sans"));
+  CHECK(found("OpenSans-Bold") == QStringLiteral("Open Sans"));
+  // A family of its own is never taken for a face of a shorter one.
+  CHECK(found("Roboto Condensed") == QStringLiteral("Roboto Condensed"));
+  CHECK(found("Tinos") == QStringLiteral("Tinos") && found("Arimo") == QStringLiteral("Arimo"));
+  CHECK(found("Arial").isEmpty() && found("Helvetica Neue").isEmpty() && found("").isEmpty() &&
+        found("Bold").isEmpty());
+  // The brackets of a variable font's file name are encoded in its address, at both hosts.
+  const auto* inter = open_fonts::find_family(QStringLiteral("Inter"));
+  CHECK(inter != nullptr && inter->license == open_fonts::License::ofl);
+  if (inter != nullptr) {
+    const auto& font = inter->fonts.front();
+    CHECK(font.name.contains(QLatin1Char('[')));
+    const auto encoded = font.url.toEncoded();
+    CHECK(encoded.startsWith("https://raw.githubusercontent.com/google/fonts/") &&
+          encoded.contains("/ofl/inter/Inter"));
+    CHECK(!encoded.contains(' '));
+    CHECK(font.fallback_urls.size() == 1U && font.fallback_urls.front().toString().startsWith(
+                                                 QStringLiteral("https://cdn.jsdelivr.net/gh/google/fonts@")));
+  }
+}
+
+// Bad lines drop the family they belong to and nothing else.
+void ui_open_font_catalog_skips_unusable_entries() {
+  const QByteArray hash(64, 'a');
+  const auto family = [&hash](const QByteArray& name, const QByteArray& license, const QByteArray& folder) {
+    return QByteArray("F\t" + name + "\t" + license + "\t" + folder + "\tOFL.txt\t10\t" + hash + "\t\tOther " + name +
+                      "\n");
+  };
+  const auto font = [&hash](const QByteArray& name) { return QByteArray("f\t" + name + "\t20\t" + hash + "\n"); };
+  const QByteArray text = "# note\ncommit\tabc\n" + family("Good", "ofl", "ofl/good") + font("Good-Regular.ttf") +
+                          font("Good-Bold.ttf") + family("No Fonts", "ofl", "ofl/nofonts") +
+                          family("Odd License", "xyz", "ofl/odd") + font("Odd.ttf") +
+                          family("Escapes", "ofl", "ofl/escapes") + font("../Escapes.ttf") + "f\tshort\n" +
+                          family("Last", "apache", "apache/last") + font("Last.ttf");
+  const auto parsed = open_fonts::parse_catalog(text);
+  CHECK(parsed.size() == 2U);
+  if (parsed.size() == 2U) {
+    CHECK(parsed[0].family == QStringLiteral("Good") && parsed[0].fonts.size() == 2U && parsed[0].font_bytes() == 40);
+    CHECK(parsed[0].other_names == QStringList{QStringLiteral("Other Good")});
+    CHECK(parsed[1].family == QStringLiteral("Last") && parsed[1].license == open_fonts::License::apache &&
+          parsed[1].folder == QStringLiteral("last"));
+  }
+  CHECK(open_fonts::parse_catalog({}).empty());
+}
+
+// One family failing never stops the others, says why, keeps nothing, and can be tried again.
+void ui_open_font_download_reports_each_failure_and_goes_on() {
+  FontServer server;
+  const auto good = server.family("Xaveat", "xaveat", {caveat_as("Xaveat", false), caveat_as("Xaveat", true)});
+  const auto late_bytes = lobster_as("Xobster");
+  const auto gone = server.family("Xobster", "xobster", {late_bytes});
+  const auto gone_path = gone.fonts.front().url.toLocalFile();
+  CHECK(QFile::remove(gone_path));
+  const auto damaged = server.family("Damaged", "damaged", {QByteArray(500, 'a')});
+  write_file(damaged.fonts.front().url.toLocalFile(), QByteArray(500, 'b'));
+  const auto longer = server.family("Longer", "longer", {QByteArray(500, 'a')});
+  write_file(longer.fonts.front().url.toLocalFile(), QByteArray(5000, 'a'));
+  const auto junk = server.family("Junk", "junk", {QByteArray(700, 'j')});
+
+  {
+    FontDownloader downloader({gone, damaged, longer, junk, good});
+    int changes = 0;
+    downloader.changed = [&changes](std::size_t) { ++changes; };
+    downloader.start();
+    CHECK(downloader.running());
+    wait_for(downloader);
+    const auto& results = downloader.downloads();
+    CHECK(results[0].state == DownloadState::failed && results[0].failure == DownloadFailure::unavailable);
+    CHECK(results[1].state == DownloadState::failed && results[1].failure == DownloadFailure::damaged);
+    CHECK(results[2].state == DownloadState::failed && results[2].failure == DownloadFailure::damaged);
+    CHECK(results[3].state == DownloadState::failed && results[3].failure == DownloadFailure::not_loaded);
+    CHECK(results[4].state == DownloadState::added && results[4].families.contains(QStringLiteral("Xaveat")));
+    CHECK(changes >= 10);
+    CHECK(listed("Xaveat") && !listed("Xobster"));
+    CHECK(user_fonts::is_patchy_only_family(QStringLiteral("Xaveat")) &&
+          !user_fonts::is_patchy_only_family(QStringLiteral("Xobster")));
+
+    // The added family has its fonts, its license text and its record together.
+    CHECK(folder_files("xaveat") ==
+          (QStringList{QStringLiteral("OFL.txt"), QStringLiteral("patchy-font.json"), QStringLiteral("xaveat-0.ttf"),
+                       QStringLiteral("xaveat-1.ttf")}));
+    const auto record = user_fonts::read_open_font_record(font_folder("xaveat"));
+    CHECK(record.has_value() && record->family == QStringLiteral("Xaveat") &&
+          record->license_id == QStringLiteral("ofl") && record->license_file == QStringLiteral("OFL.txt") &&
+          record->font_files.size() == 2);
+    for (const auto* folder : {"xobster", "damaged", "junk"}) {
+      CHECK(!user_fonts::read_open_font_record(font_folder(folder)).has_value());
+    }
+
+    // Try again: only the failed ones run, and the one whose file is there now is added.
+    write_file(gone_path, late_bytes);
+    downloader.start({}, true);
+    wait_for(downloader);
+    CHECK(results[0].state == DownloadState::added && listed("Xobster"));
+    CHECK(results[1].state == DownloadState::failed && results[4].state == DownloadState::added);
+  }
+  // Nothing of a failed family stays once the downloader is gone; the added ones do.
+  for (const auto* folder : {"damaged", "longer", "junk"}) {
+    CHECK(!QFileInfo::exists(font_folder(folder)));
+  }
+  CHECK(folder_files("xaveat").size() == 4 && folder_files("xobster").size() == 3);
+
+  // Downloading an added family once more finds every file in place and changes nothing.
+  FontDownloader again({good});
+  again.start();
+  wait_for(again);
+  CHECK(again.downloads()[0].state == DownloadState::added && again.downloads()[0].families.isEmpty());
+}
+
+// No connection: the first family says so after its tries, and the rest do not wait through theirs.
+void ui_open_font_download_without_a_connection_fails_once() {
+  FontServer server;
+  auto first = server.family("Offline One", "offline1", {QByteArray(100, 'a')});
+  auto second = server.family("Offline Two", "offline2", {QByteArray(100, 'b')});
+  for (auto* family : {&first, &second}) {
+    family->license_file.url = QUrl(QStringLiteral("http://127.0.0.1:1/OFL.txt"));  // a closed port
+  }
+  FontDownloader downloader({first, second});
+  bool second_tried = false;
+  downloader.changed = [&](std::size_t index) {
+    second_tried = second_tried || (index == 1 && downloader.downloads()[1].state == DownloadState::downloading);
+  };
+  downloader.start();
+  wait_for(downloader);
+  for (const auto& result : downloader.downloads()) {
+    CHECK(result.state == DownloadState::failed && result.failure == DownloadFailure::connection);
+    CHECK(!result.error.isEmpty());
+  }
+  CHECK(!second_tried);
+}
+
+// Cancel keeps what was added, marks the rest, and leaves nothing half-done on disk.
+void ui_open_font_download_cancel_keeps_finished_families() {
+  FontServer server;
+  const auto first = server.family(
+      "Xswald", "xswald",
+      {renamed_font("oswald/Oswald-Regular.ttf", QStringLiteral("Oswald"), QStringLiteral("Xswald"))});
+  const auto second = server.family("Never", "never", {QByteArray(100, 'n')});
+  const auto third = server.family("Nor This", "northis", {QByteArray(100, 'm')});
+  {
+    FontDownloader downloader({first, second, third});
+    downloader.changed = [&downloader](std::size_t index) {
+      if (index == 1 && downloader.downloads()[1].state == DownloadState::downloading) {
+        QTimer::singleShot(0, &downloader, [&downloader] { downloader.cancel(); });
+      }
+    };
+    downloader.start();
+    wait_for(downloader);
+    CHECK(downloader.downloads()[0].state == DownloadState::added);
+    CHECK(downloader.downloads()[1].state != DownloadState::added);
+    CHECK(downloader.downloads()[2].state == DownloadState::cancelled);
+  }
+  CHECK(listed("Xswald"));
+  CHECK(!QFileInfo::exists(font_folder("never")) && !QFileInfo::exists(font_folder("northis")));
+  // Destroying a running downloader is safe.
+  {
+    FontDownloader abandoned({second});
+    abandoned.start();
+  }
+  process_events_for(100);
+}
+
+// Remove Added Fonts covers downloaded families: their fonts, license and record go at the next
+// launch. A folder without a record (a download Patchy never finished) is never registered.
+void ui_open_font_store_removes_and_restores_whole_families() {
+  // A store of its own inside the process's: fonts it registers must outlive the test (docs/fonts.md).
+  const auto previous = qgetenv("PATCHY_USER_FONTS_DIR");
+  const auto store = user_fonts::user_fonts_directory() + QStringLiteral("/removal-test");
+  qputenv("PATCHY_USER_FONTS_DIR", store.toUtf8());
+  const auto restore_env = qScopeGuard([&previous] { qputenv("PATCHY_USER_FONTS_DIR", previous); });
+  const auto in = [](const char* folder, const char* name) {
+    return font_folder(folder) + QLatin1Char('/') + QString::fromUtf8(name);
+  };
+  // Folder and file names outside any code page. Qt's offscreen platform on Windows opens fonts by
+  // an 8-bit path and cannot register one from there, so the registered family has them only on a
+  // real platform (PATCHY_UI_TEST_PLATFORM=windows).
+#ifdef Q_OS_WIN
+  const bool registers_unicode_paths = QGuiApplication::platformName() != QStringLiteral("offscreen");
+#else
+  const bool registers_unicode_paths = true;
+#endif
+  const std::string unicode_folder(reinterpret_cast<const char*>(patchy::test::kUnicodeDirName.data()),
+                                   patchy::test::kUnicodeDirName.size());
+  const auto unicode_file =
+      std::string(reinterpret_cast<const char*>(patchy::test::kUnicodePathStems[0].data()),
+                  patchy::test::kUnicodePathStems[0].size()) +
+      ".ttf";
+  const char* const kept = registers_unicode_paths ? unicode_folder.c_str() : "kept";
+  const char* const kept_file = registers_unicode_paths ? unicode_file.c_str() : "kept.ttf";
+  const auto unicode_going = unicode_folder + " going";
+  const char* const going = unicode_going.c_str();
+  const char* const going_file = unicode_file.c_str();
+  const auto record = [](const QByteArray& file) {
+    return QByteArray("{\"family\":\"T\",\"license\":\"ofl\",\"licenseFile\":\"OFL.txt\",\"files\":[\"" + file +
+                      "\"]}");
+  };
+  CHECK(font_folder(kept).startsWith(store));
+  const auto kept_font =
+      renamed_font("pacifico/Pacifico-Regular.ttf", QStringLiteral("Pacifico"), QStringLiteral("Xacifico"));
+  write_file(in(kept, kept_file), kept_font);
+  write_file(in(kept, "OFL.txt"), "license");
+  write_file(in(kept, "patchy-font.json"), record(kept_file));
+  write_file(in("unfinished", "part.ttf"), renamed_font("montserrat/Montserrat-Regular.ttf",
+                                                        QStringLiteral("Montserrat"), QStringLiteral("Xontserrat")));
+  // A record that names a path outside its folder is no record.
+  write_file(in("escapes", "patchy-font.json"), record("../kept/kept.ttf"));
+  CHECK(!user_fonts::read_open_font_record(font_folder("escapes")).has_value());
+
+  user_fonts::restore_user_fonts_at_startup();
+  CHECK(listed("Xacifico") && !listed("Xontserrat"));
+  CHECK(user_fonts::is_patchy_only_family(QStringLiteral("xacifico")));
+
+  write_file(in(going, going_file), QByteArray(50, 'g'));
+  write_file(in(going, "OFL.txt"), "license");
+  write_file(in(going, "patchy-font.json"), record(going_file));
+  user_fonts::clear_user_font_store();
+  CHECK(QFileInfo::exists(in(going, going_file)));  // only marked while Patchy runs
+  // Adding the kept font again takes its family off the list.
+  QTemporaryDir dropped;
+  const auto again = dropped.filePath(QStringLiteral("again.ttf"));
+  write_file(again, kept_font);
+  CHECK(user_fonts::add_user_fonts({again}).duplicate_count == 1);
+  user_fonts::restore_user_fonts_at_startup();
+  CHECK(!QFileInfo::exists(font_folder(going)));
+  CHECK(QFileInfo::exists(in(kept, kept_file)) &&
+        user_fonts::read_open_font_record(font_folder(kept)).has_value());
+}
+
+// The window from offer to summary: nothing is fetched before its button, a license opens, a
+// failure can be tried again, and an added font offers the system's installer.
+void ui_open_font_dialog_downloads_and_sums_up() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  FontServer server;
+  const auto added = server.family("Yobster", "yobster", {lobster_as("Yobster")});
+  const auto pair = server.family("Yaveat", "yaveat", {caveat_as("Yaveat", false), caveat_as("Yaveat", true)},
+                                  open_fonts::License::apache);
+  const auto gone = server.family("Gone Sans", "gonesans", {QByteArray(300, 'g')}, open_fonts::License::ufl);
+  CHECK(QFile::remove(gone.fonts.front().url.toLocalFile()));
+  const auto skipped = server.family("Skipped", "skipped", {QByteArray(300, 's')});
+  QList<QUrl> opened;
+  patchy::ui::set_open_font_link_opener_for_testing([&opened](const QUrl& url) {
+    opened.push_back(url);
+    return true;
+  });
+  const auto reset = qScopeGuard([] { patchy::ui::set_open_font_link_opener_for_testing({}); });
+
+  int seen = 0;
+  when_dialog_visible(
+      QStringLiteral("openFontDownloadDialog"),
+      [&](QDialog& dialog) {
+        ++seen;
+        auto& download = child<QPushButton>(dialog, QStringLiteral("openFontDownloadButton"));
+        auto& close = child<QPushButton>(dialog, QStringLiteral("openFontCloseButton"));
+        auto& summary = child<QLabel>(dialog, QStringLiteral("openFontSummaryLabel"));
+        const auto status = [&dialog](int row) { return child<QLabel>(dialog, "openFontStatus", row).text(); };
+        CHECK(download.text() == QStringLiteral("Download Fonts") && close.text() == QStringLiteral("Cancel"));
+        CHECK(child<QLabel>(dialog, "openFontReason", 0).text() == QStringLiteral("Used in this document"));
+        CHECK(child<QPushButton>(dialog, "openFontLicense", 0).text() == QStringLiteral("OFL"));
+        CHECK(child<QPushButton>(dialog, "openFontLicense", 1).text() == QStringLiteral("Apache"));
+        CHECK(child<QPushButton>(dialog, "openFontLicense", 2).text() == QStringLiteral("UFL"));
+        child<QCheckBox>(dialog, "openFontPick", 3).setChecked(false);
+        CHECK(download.isEnabled() && summary.text().startsWith(QStringLiteral("Download size:")));
+        save_widget_artifact("ui_open_font_dialog_offer", dialog);
+        process_events_for(60);
+        CHECK(!QFileInfo::exists(font_folder("yobster")));
+        download.click();
+        CHECK(close.text() == QStringLiteral("Cancel") && !download.isEnabled());
+        CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }));
+        CHECK(status(0) == QStringLiteral("Added to Patchy") && status(1) == QStringLiteral("Added to Patchy"));
+        CHECK(status(2) == QStringLiteral("The font is not at its address right now.") && status(3).isEmpty());
+        CHECK(summary.text() == QStringLiteral("Fonts added to Patchy: 2. Not downloaded: 1."));
+        CHECK(download.text() == QStringLiteral("Try Again") && download.isVisible() && download.isEnabled());
+        save_widget_artifact("ui_open_font_dialog_summary", dialog);
+
+        // The license saved with an added font opens; a font that was not added has only its address.
+        child<QPushButton>(dialog, "openFontLicense", 0).click();
+        child<QPushButton>(dialog, "openFontLicense", 3).click();
+        // One file opens itself, a family of several opens its folder.
+        auto& install = child<QPushButton>(dialog, "openFontInstall", 0);
+        CHECK(install.isVisible() && !child<QPushButton>(dialog, "openFontInstall", 2).isVisible());
+        install.click();
+        child<QPushButton>(dialog, "openFontInstall", 1).click();
+
+        write_file(gone.fonts.front().url.toLocalFile(), QByteArray(300, 'g'));
+        download.click();
+        CHECK(wait_until([&status] { return status(2) == QStringLiteral("This computer could not load the font."); }));
+        CHECK(status(3).isEmpty());
+        CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }));
+        close.click();
+      });
+  const auto count = patchy::ui::run_open_font_download_dialog(
+      nullptr, {{added, QStringLiteral("Used in this document")},
+                {pair, QStringLiteral("Stands in for Testa Sans (same character widths)")},
+                {gone, QString()},
+                {skipped, QString()}});
+  CHECK(seen == 1 && count == 2);
+  CHECK(opened.size() == 4);
+  if (opened.size() == 4) {
+    CHECK(opened[0] == QUrl::fromLocalFile(font_folder("yobster") + QStringLiteral("/OFL.txt")));
+    CHECK(opened[1] == skipped.license_file.url);
+    CHECK(opened[2] == QUrl::fromLocalFile(font_folder("yobster") + QStringLiteral("/yobster-0.ttf")));
+    CHECK(opened[3] == QUrl::fromLocalFile(font_folder("yaveat")));
+  }
+}
+
+patchy::Layer text_layer_in(patchy::Document& document, const std::string& name, const std::string& family, int top) {
+  auto pixels = solid_pixels(118, 36, patchy::PixelFormat::rgba8(), QColor(0, 0, 0, 0));
+  fill_pixel_rect(pixels, QRect(0, 0, 96, 30), QColor(20, 20, 20, 255));
+  patchy::Layer layer(document.allocate_layer_id(), name, std::move(pixels));
+  layer.set_bounds(patchy::Rect{40, top, 118, 36});
+  layer.metadata()[patchy::kLayerMetadataText] = name;
+  layer.metadata()[patchy::kLayerMetadataTextFlow] = "point";
+  layer.metadata()[patchy::kLayerMetadataTextFont] = family;
+  layer.metadata()[patchy::kLayerMetadataTextSize] = "24";
+  layer.metadata()[patchy::kLayerMetadataTextColor] = "#202020";
+  layer.metadata()[patchy::kLayerMetadataTextRasterStatus] = "psd_raster_preview";
+  return layer;
+}
+
+// The Missing Fonts dialog offers a missing font the list has and, for one it has not, the
+// hand-written substitute; after the download it opens again on what is still missing.
+void ui_missing_fonts_dialog_offers_open_fonts() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  SettingsValueRestorer restorer(QStringLiteral("imports/showMissingFontsDialog"));
+  patchy::ui::app_settings().setValue(QStringLiteral("imports/showMissingFontsDialog"), true);
+  FontServer server;
+  const CatalogReset catalog_reset;
+  const auto exact = server.family("Zobster", "zobster", {lobster_as("Zobster")});
+  // The substitute table pairs Comic Sans MS with Comic Relief.
+  const auto stand_in = server.family("Comic Relief", "comicrelief", {QByteArray(90, 'c')});
+  const auto unrelated = server.family("Unrelated", "unrelated", {QByteArray(90, 'u')});
+  open_fonts::set_catalog_for_testing({exact, stand_in, unrelated});
+  const bool comic_missing = !listed("Comic Sans MS") && !listed("Comic Relief");
+
+  patchy::Document document(320, 240, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  const auto exact_id = document.add_layer(text_layer_in(document, "Exact", "Zobster-Regular", 20)).id();
+  document.add_layer(text_layer_in(document, "Comic", "Comic Sans MS", 70));
+  document.add_layer(text_layer_in(document, "Unknown", "PatchyDefinitelyMissingFont123456", 120));
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Open fonts"));
+  QApplication::processEvents();
+
+  int first = 0;
+  int download = 0;
+  int second = 0;
+  const auto reopened = [&second](QDialog& dialog) {
+    ++second;
+    // Opened again: the downloaded font is no longer missing, the others are.
+    for (const auto* label : dialog.findChildren<QLabel*>()) {
+      CHECK(!label->text().contains(QStringLiteral("Zobster")));
+    }
+    dialog.reject();
+  };
+  const auto in_downloads = [&](QDialog& dialog) {
+    ++download;
+    // Rows follow the Missing Fonts dialog's order (by name): Comic Sans MS, then Zobster.
+    const int exact_row = comic_missing ? 1 : 0;
+    CHECK(child<QCheckBox>(dialog, "openFontPick", exact_row).text() == QStringLiteral("Zobster"));
+    CHECK(child<QLabel>(dialog, "openFontReason", exact_row).text() == QStringLiteral("Used in this document"));
+    if (comic_missing) {
+      CHECK(child<QLabel>(dialog, "openFontReason", 0).text() ==
+            QStringLiteral("Stands in for Comic Sans MS (same character widths)"));
+      child<QCheckBox>(dialog, "openFontPick", 0).setChecked(false);
+    }
+    auto& close = child<QPushButton>(dialog, QStringLiteral("openFontCloseButton"));
+    child<QPushButton>(dialog, QStringLiteral("openFontDownloadButton")).click();
+    CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }));
+    close.click();
+  };
+  when_dialog_visible(
+      QStringLiteral("missingFontsDialog"),
+      [&](QDialog& dialog) {
+        ++first;
+        CHECK(child<QLabel>(dialog, QStringLiteral("missingFontsDownloadLabel")).text() ==
+              (comic_missing ? QStringLiteral("Free to download from Google Fonts: Comic Relief, Zobster")
+                             : QStringLiteral("Free to download from Google Fonts: Zobster")));
+        save_widget_artifact("ui_missing_fonts_dialog_download_offer", dialog);
+        when_dialog_visible(QStringLiteral("openFontDownloadDialog"), in_downloads);
+        child<QPushButton>(dialog, QStringLiteral("missingFontsDownloadButton")).click();
+        // The click ran the whole download window and closed this dialog: the next one is new.
+        CHECK(!dialog.isVisible());
+        when_dialog_visible(QStringLiteral("missingFontsDialog"), reopened);
+      });
+  auto* action = window.findChild<QAction*>(QStringLiteral("typeResolveMissingFontsAction"));
+  CHECK(action != nullptr);
+  if (action == nullptr) {
+    return;
+  }
+  action->trigger();
+  process_events_for(200);
+  CHECK(first == 1 && download == 1 && second == 1);
+  CHECK(listed("Zobster"));
+  // The layer still names the document's own font, and nothing was rewritten.
+  const auto* layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(exact_id);
+  CHECK(layer != nullptr && layer->metadata().at(patchy::kLayerMetadataTextFont) == "Zobster-Regular");
+}
+
+// Registering a font refills every font combo. With a layer in a missing font selected, the options
+// bar's combo took that for a pick and applied another family to the layer.
+void ui_adding_a_font_never_edits_the_selected_layer() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  for (const bool raster_preview : {true, false}) {
+    patchy::Document document(320, 240, patchy::PixelFormat::rgba8());
+    document.add_pixel_layer("Background", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+    auto layer = text_layer_in(document, "Unknown", "PatchyDefinitelyMissingFont123456", 60);
+    if (!raster_preview) {
+      layer.metadata().erase(patchy::kLayerMetadataTextRasterStatus);
+    }
+    const auto id = document.add_layer(std::move(layer)).id();
+    document.set_active_layer(id);
+    MainWindow window;
+    show_window(window);
+    window.add_document_session(std::move(document), QStringLiteral("Selected"));
+    QApplication::processEvents();
+    auto* combo = window.findChild<patchy::ui::FontPickerCombo*>(QStringLiteral("textFontCombo"));
+    CHECK(combo != nullptr && combo->missing_family() == QStringLiteral("PatchyDefinitelyMissingFont123456"));
+    const auto undo_before = MainWindowTestAccess::active_session_undo_depth(window);
+
+    bool asked = false;
+    QTimer::singleShot(150, &window, [&asked] {
+      if (auto* box = QApplication::activeModalWidget(); box != nullptr) {
+        asked = true;
+        box->close();
+      }
+    });
+    QTemporaryDir temp;
+    const auto path = temp.filePath(QStringLiteral("added.ttf"));
+    write_file(path, lobster_as(raster_preview ? "Vobster" : "Wobster"));
+    CHECK(user_fonts::add_user_fonts({path}).added_families.size() == 1);
+    process_events_for(300);
+
+    CHECK(!asked);
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == undo_before);
+    const auto* kept = std::as_const(MainWindowTestAccess::document(window)).find_layer(id);
+    CHECK(kept != nullptr &&
+          kept->metadata().at(patchy::kLayerMetadataTextFont) == "PatchyDefinitelyMissingFont123456");
+    CHECK(combo != nullptr && combo->missing_family() == QStringLiteral("PatchyDefinitelyMissingFont123456"));
+  }
+}
+
+// The real hosts, only when asked for (PATCHY_OPEN_FONT_LIVE=1): a variable font whose name has
+// brackets, a family whose license comes from its own project, and the second host alone.
+void ui_open_font_download_live() {
+  if (qEnvironmentVariableIntValue("PATCHY_OPEN_FONT_LIVE") != 1) {
+    patchy::test::skip("set PATCHY_OPEN_FONT_LIVE=1 to download from the real hosts");
+  }
+  std::vector<CatalogFamily> families;
+  for (const auto* name : {"Inter", "Tinos", "Lobster"}) {
+    const auto* family = open_fonts::find_family(QString::fromLatin1(name));
+    CHECK(family != nullptr);
+    if (family != nullptr) {
+      families.push_back(*family);
+    }
+  }
+  CHECK(families.size() == 3U);
+  for (auto& font : families.back().fonts) {
+    font.url = QUrl(QStringLiteral("https://raw.githubusercontent.com/google/fonts/no-such-commit/x.ttf"));
+  }
+  FontDownloader downloader(std::move(families));
+  downloader.start();
+  wait_for(downloader);
+  for (const auto& result : downloader.downloads()) {
+    std::printf("%s: %s\n", qPrintable(result.family.family),
+                result.error.isEmpty() ? "added" : qPrintable(result.error));
+    CHECK(result.state == DownloadState::added);
+    CHECK(QFileInfo(user_fonts::open_font_folder_path(result.family.folder) + QLatin1Char('/') +
+                    result.family.license_file.name)
+              .size() == result.family.license_file.size);
+  }
+}
+
+// The picker marks the fonts only Patchy has.
+void ui_font_picker_marks_fonts_only_patchy_has() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const auto system_family = patchy::test::visual_test_font().family();
+  const auto only_here = QStringLiteral("Wbril Fatface");
+  QTemporaryDir temp;
+  const auto path = temp.filePath(QStringLiteral("Wbril.ttf"));
+  write_file(path, renamed_font("abril_fatface/AbrilFatface-Regular.ttf", QStringLiteral("Abril"),
+                                QStringLiteral("Wbril")));
+  const auto result = user_fonts::add_user_fonts({path});
+  CHECK(result.added_families.contains(only_here));
+  CHECK(user_fonts::is_patchy_only_family(only_here) && !user_fonts::is_patchy_only_family(system_family));
+  patchy::ui::FontPickerCombo combo;
+  combo.resize(220, 28);
+  combo.show();
+  QApplication::processEvents();
+  combo.setCurrentFont(QFont(only_here));
+  combo.showPopup();
+  process_events_for(80);
+  QWidget* popup = nullptr;
+  for (auto* widget : QApplication::topLevelWidgets()) {
+    if (widget->objectName() == QLatin1String(patchy::ui::kFontPickerPopupObjectName) && widget->isVisible()) {
+      popup = widget;
+    }
+  }
+  CHECK(popup != nullptr);
+  if (popup != nullptr) {
+    const auto& list = child<QListView>(*popup, QStringLiteral("textFontPickerList"));
+    int marked = 0;
+    int plain = 0;
+    for (int row = 0; row < list.model()->rowCount(); ++row) {
+      const auto index = list.model()->index(row, 0);
+      const auto family = index.data(Qt::DisplayRole).toString();
+      const bool only = index.data(patchy::ui::kFontPickerPatchyOnlyRole).toBool();
+      marked += family == only_here && only ? 1 : 0;
+      plain += family == system_family && !only ? 1 : 0;
+    }
+    CHECK(marked >= 1 && plain >= 1);
+    save_widget_artifact("ui_font_picker_patchy_only_mark", *popup);
+  }
+  combo.hidePopup();
+  user_fonts::clear_user_font_store();
+}
+
+}  // namespace
+
+std::vector<patchy::test::TestCase> open_font_tests() {
+  return {
+      {"ui_open_font_catalog_finds_families_by_name", ui_open_font_catalog_finds_families_by_name},
+      {"ui_open_font_catalog_skips_unusable_entries", ui_open_font_catalog_skips_unusable_entries},
+      {"ui_open_font_download_reports_each_failure_and_goes_on",
+       ui_open_font_download_reports_each_failure_and_goes_on},
+      {"ui_open_font_download_without_a_connection_fails_once",
+       ui_open_font_download_without_a_connection_fails_once},
+      {"ui_open_font_download_cancel_keeps_finished_families", ui_open_font_download_cancel_keeps_finished_families},
+      {"ui_open_font_store_removes_and_restores_whole_families",
+       ui_open_font_store_removes_and_restores_whole_families},
+      {"ui_open_font_dialog_downloads_and_sums_up", ui_open_font_dialog_downloads_and_sums_up},
+      {"ui_missing_fonts_dialog_offers_open_fonts", ui_missing_fonts_dialog_offers_open_fonts},
+      {"ui_open_font_download_live", ui_open_font_download_live},
+      {"ui_adding_a_font_never_edits_the_selected_layer", ui_adding_a_font_never_edits_the_selected_layer},
+      {"ui_font_picker_marks_fonts_only_patchy_has", ui_font_picker_marks_fonts_only_patchy_has},
+  };
+}

@@ -13,6 +13,8 @@
 #include "ui/main_window.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/missing_fonts_dialog.hpp"
+#include "ui/open_font_download.hpp"
+#include "ui/open_font_download_dialog.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/text_font_service.hpp"
 
@@ -186,6 +188,66 @@ MissingFontEntry missing_font_entry(const DocumentMissingFont& font) {
   return entry;
 }
 
+// The open fonts to offer for the document's missing fonts (docs/open-fonts.md): the font itself
+// when the list has it, else the first font of the hand-written substitute table the list has,
+// unless a substitute as close as that one is installed already. By name only: the document's text,
+// layout and pixels are never looked at (docs/legal-constraints-scanning.md, "Missing fonts and font
+// downloads").
+std::vector<OpenFontOffer> open_font_offers(const std::vector<DocumentMissingFont>& fonts) {
+  std::vector<OpenFontOffer> offers;
+  if (!open_fonts::downloads_supported()) {
+    return offers;
+  }
+  const auto add = [&offers](const open_fonts::CatalogFamily& family, const QString& reason) {
+    if (std::ranges::none_of(offers, [&](const OpenFontOffer& offer) { return offer.family.family == family.family; })) {
+      offers.push_back(OpenFontOffer{family, reason});
+    }
+  };
+  for (const auto& font : fonts) {
+    if (font.no_glyphs) {
+      continue;  // installed: another copy would draw no more of the text
+    }
+    if (const auto* family = open_fonts::find_family(font.family); family != nullptr) {
+      if (!available_text_family_match(family->family).has_value()) {
+        //: Download Fonts window, under a font's name: it is the missing font itself.
+        add(*family, QObject::tr("Used in this document"));
+      }
+      continue;
+    }
+    const auto substitutes = find_font_substitutes(font.family.toStdString());
+    if (!substitutes.has_value() || substitutes->entry->font_class == FontClass::symbol) {
+      continue;
+    }
+    for (const auto match :
+         {FontSubstituteMatch::metric, FontSubstituteMatch::newer_release, FontSubstituteMatch::lookalike}) {
+      bool settled = false;
+      for (const auto& candidate : substitutes->entry->candidates) {
+        if (candidate.match != match) {
+          continue;
+        }
+        const auto name = QString::fromUtf8(candidate.family.data(), static_cast<qsizetype>(candidate.family.size()));
+        if (available_text_family_match(name).has_value()) {
+          settled = true;  // as close a stand-in is here already
+          break;
+        }
+        if (const auto* family = open_fonts::find_family(name); family != nullptr) {
+          add(*family, match == FontSubstituteMatch::metric
+                           //: Download Fonts window, under a font's name. %1 is the missing font the download can stand in for.
+                           ? QObject::tr("Stands in for %1 (same character widths)").arg(font.family)
+                           //: Download Fonts window, under a font's name. %1 is the missing font the download can stand in for.
+                           : QObject::tr("Stands in for %1 (similar design)").arg(font.family));
+          settled = true;
+          break;
+        }
+      }
+      if (settled) {
+        break;
+      }
+    }
+  }
+  return offers;
+}
+
 // Remembers the replacements Resolve Fonts just applied (issue 692): a font picked by hand in the
 // row's picker, even the one it started on (issue 692 follow-up), a pick that differs from the
 // row's built-in recommendation, any pick for a symbol font nothing is recommended for (its row
@@ -300,23 +362,46 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
   if (!on_open) {
     finish_active_text_editor();
   }
-  auto fonts = document_missing_fonts(std::as_const(document()));
-  if (fonts.empty()) {
-    if (!on_open) {
-      statusBar()->showMessage(tr("This document has no missing fonts"));
-    }
-    return;
-  }
-  sort_missing_fonts_by_name(fonts);
   std::vector<MissingFontEntry> entries;
-  entries.reserve(fonts.size());
-  for (const auto& font : fonts) {
-    entries.push_back(missing_font_entry(font));
-  }
-  bool show_on_open_after = show_on_open;
-  const auto result = run_missing_fonts_dialog(this, entries, show_on_open, &show_on_open_after);
-  if (show_on_open_after != show_on_open) {
-    settings.setValue(QLatin1String(kShowMissingFontsDialogKey), show_on_open_after);
+  std::optional<MissingFontsDialogResult> result;
+  bool show_again = show_on_open;
+  for (bool fonts_added = false;;) {
+    auto fonts = document_missing_fonts(std::as_const(document()));
+    if (fonts.empty()) {
+      if (fonts_added) {
+        statusBar()->showMessage(tr("All fonts of this document are available now"));
+      } else if (!on_open) {
+        statusBar()->showMessage(tr("This document has no missing fonts"));
+      }
+      return;
+    }
+    sort_missing_fonts_by_name(fonts);
+    entries.clear();
+    entries.reserve(fonts.size());
+    for (const auto& font : fonts) {
+      entries.push_back(missing_font_entry(font));
+    }
+    const auto offers = open_font_offers(fonts);
+    QStringList offered_names;
+    for (const auto& offer : offers) {
+      offered_names << offer.family.family;
+    }
+    const MissingFontsDownloadOffer download{
+        offered_names,
+        [&offers](QWidget* parent) { return run_open_font_download_dialog(parent, offers) > 0; }};
+    bool show_on_open_after = show_again;
+    result = run_missing_fonts_dialog(this, entries, show_again, &show_on_open_after, download);
+    if (show_on_open_after != show_again) {
+      settings.setValue(QLatin1String(kShowMissingFontsDialogKey), show_on_open_after);
+      show_again = show_on_open_after;
+    }
+    if (!result.has_value() || !result->fonts_added) {
+      break;
+    }
+    // Fonts arrived: the rows, badges and the options bar follow, and the dialog opens again on
+    // what is still missing, now with the new stand-ins suggested.
+    fonts_added = true;
+    refresh_after_fonts_added();
   }
   if (!result.has_value() || result->replacements.isEmpty()) {
     return;

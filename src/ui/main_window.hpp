@@ -1591,6 +1591,9 @@ private:
   void handle_web_file_drop(const QString& path);
   // Status-bar summary for a font/zip drop (both the desktop and wasm paths).
   void show_user_font_drop_result(const user_fonts::AddFontsResult& result);
+  // Fonts were registered: layers that missed one lose their mark, and the options bar reads the
+  // selected layer's font again.
+  void refresh_after_fonts_added();
   bool save_document();
   bool save_document_as();
   // How a save to a path may interact with the user and the session. An aggregate with

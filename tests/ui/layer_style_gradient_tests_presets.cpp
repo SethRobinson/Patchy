@@ -102,6 +102,7 @@
 #include <utility>
 #include <vector>
 #include "ui/find_matching_font_dialog.hpp"
+#include "ui/open_font_download_dialog.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
@@ -2496,6 +2497,15 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
       (void)patchy::ui::request_ocr_choice(nullptr, viewer_ocr);
     }
     // Find Matching Font before a search: the selection, the text row, Find Fonts.
+    grab_dialog(QStringLiteral("openFontDownloadDialog"), "open_font_download");
+    {
+      const auto* lato = patchy::ui::open_fonts::find_family(QStringLiteral("Lato"));
+      const auto* tinos = patchy::ui::open_fonts::find_family(QStringLiteral("Tinos"));
+      CHECK(lato != nullptr && tinos != nullptr);
+      (void)patchy::ui::run_open_font_download_dialog(
+          nullptr, {{*lato, QStringLiteral("Used in this document")},
+                    {*tinos, QStringLiteral("Stands in for Times New Roman (same character widths)")}});
+    }
     grab_dialog(QStringLiteral("findMatchingFontDialog"), "find_matching_font");
     {
       patchy::ui::FindMatchingFontContext font_match;
@@ -2541,7 +2551,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     find_replace.close();
     QApplication::processEvents();
   }
-  CHECK(captured == 74);
+  CHECK(captured == 76);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

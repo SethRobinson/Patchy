@@ -14,7 +14,11 @@
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 
 #include <cstdint>
@@ -47,7 +51,41 @@ QHash<QByteArray, QString>& session_hashes() {
   return hashes;
 }
 
+// Families drawn from the store that the system did not list before (compared without case).
+QSet<QString>& patchy_only_families() {
+  static QSet<QString> families;
+  return families;
+}
+
+QSet<QString> listed_families() {
+  QSet<QString> families;
+  for (const auto& family : QFontDatabase::families()) {
+    families.insert(family.toCaseFolded());
+  }
+  return families;
+}
+
+// `before` is listed_families() from before the registration: a family the system has too is
+// not Patchy's alone, and a family already marked stays marked when another face joins it.
+void note_patchy_only_families(const QStringList& families, const QSet<QString>& before) {
+  for (const auto& family : families) {
+    const auto key = family.toCaseFolded();
+    if (!before.contains(key)) {
+      patchy_only_families().insert(key);
+    }
+  }
+}
+
 #ifndef Q_OS_WASM
+constexpr auto kOpenFontsFolderName = "open-fonts";
+
+// How session_hashes names a downloaded font: "open-fonts/inter/Inter[opsz,wght].ttf". A loose
+// store file is a plain name. With both parts empty: the prefix every such name has.
+QString open_font_store_name(const QString& folder, const QString& name) {
+  const auto prefix = QLatin1String(kOpenFontsFolderName) + QLatin1Char('/');
+  return folder.isEmpty() ? prefix : prefix + folder + QLatin1Char('/') + name;
+}
+
 // Store files to delete at the next launch, one name per line. "Remove Added
 // Fonts" cannot delete them on the spot: a FreeType font database (Linux, and
 // the offscreen platform everywhere) opens the file again whenever it builds a
@@ -220,7 +258,10 @@ RegisterOutcome register_font_bytes(const QString& name, const QByteArray& bytes
 #ifndef Q_OS_WASM
     // Adding a font again after "Remove Added Fonts" keeps it: its store copy
     // is still there, so it only has to come off the removal list.
-    if (const auto directory = user_fonts_directory(); !directory.isEmpty() && !known->isEmpty()) {
+    if (const auto directory = user_fonts_directory(); known->startsWith(open_font_store_name({}, {}))) {
+      // A font of a downloaded family: the whole family comes off its folder's list.
+      write_pending_removals(directory + QLatin1Char('/') + known->section(QLatin1Char('/'), 0, -2), {});
+    } else if (!directory.isEmpty() && !known->isEmpty()) {
       auto pending = read_pending_removals(directory);
       if (pending.removeAll(*known) > 0) {
         write_pending_removals(directory, pending);
@@ -260,6 +301,7 @@ RegisterOutcome register_font_bytes(const QString& name, const QByteArray& bytes
 #endif
   // Registered under the Windows names on macOS (ui/font_face_name_index.hpp): CoreText would
   // otherwise file a Bitstream "Futura BdCn BT" under Apple's "Futura", sharing one Qt style slot.
+  const auto before = listed_families();
   const auto font_id = add_application_font_by_windows_names(path);
   if (font_id < 0) {
     QFile::remove(path);
@@ -267,6 +309,7 @@ RegisterOutcome register_font_bytes(const QString& name, const QByteArray& bytes
   }
   outcome.families = QFontDatabase::applicationFontFamilies(font_id);
   outcome.ok = true;
+  note_patchy_only_families(outcome.families, before);
 #ifdef Q_OS_WASM
   session_hashes().insert(hash, QString());
   if (persist_to_wasm_store) {
@@ -296,7 +339,176 @@ void fold_outcome_into_result(const RegisterOutcome& outcome, const QString& nam
   }
 }
 
+#ifndef Q_OS_WASM
+// Registers a store file where it is. `before`: see note_patchy_only_families.
+RegisterOutcome register_stored_font(const QString& path, const QString& store_name, const QSet<QString>& before) {
+  RegisterOutcome outcome;
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) {
+    return outcome;
+  }
+  const auto bytes = file.readAll();
+  file.close();
+  if (bytes.isEmpty()) {
+    return outcome;
+  }
+  const auto hash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+  if (session_hashes().contains(hash)) {
+    outcome.ok = true;
+    outcome.duplicate = true;
+    return outcome;
+  }
+#ifdef Q_OS_WIN
+  if (const auto installed = installed_system_font_copy_families(bytes, hash); !installed.isEmpty()) {
+    outcome.families = installed;
+    outcome.ok = true;
+    session_hashes().insert(hash, store_name);
+    return outcome;
+  }
+#endif
+  const auto font_id = add_application_font_by_windows_names(path);
+  if (font_id < 0) {
+    return outcome;
+  }
+  outcome.families = QFontDatabase::applicationFontFamilies(font_id);
+  outcome.ok = true;
+  session_hashes().insert(hash, store_name);
+  note_patchy_only_families(outcome.families, before);
+  return outcome;
+}
+
+// Names only, as in the removal list: a record must never reach outside its folder.
+bool plain_file_name(const QString& name) {
+  return !name.isEmpty() && name != QLatin1String(".") && name != QLatin1String("..") &&
+         !name.contains(QLatin1Char('/')) && !name.contains(QLatin1Char('\\')) && !name.contains(QLatin1Char(':'));
+}
+
+QStringList open_font_folder_paths(const QString& store) {
+  QStringList paths;
+  const QDir directory(store + QLatin1Char('/') + QLatin1String(kOpenFontsFolderName));
+  for (const auto& entry : directory.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name)) {
+    paths.push_back(entry.absoluteFilePath());
+  }
+  return paths;
+}
+
+// A folder whose fonts the removal list deleted: its license text and record go too, then the
+// empty folder (a plain rmdir).
+void finish_open_font_removal(const QString& path) {
+  const auto record = read_open_font_record(path);
+  if (!record.has_value()) {
+    return;
+  }
+  for (const auto& name : record->font_files) {
+    if (QFileInfo::exists(path + QLatin1Char('/') + name)) {
+      return;
+    }
+  }
+  QFile::remove(path + QLatin1Char('/') + record->license_file);
+  QFile::remove(path + QLatin1Char('/') + QLatin1String(kOpenFontRecordFileName));
+  QDir().rmdir(path);
+}
+#endif
+
 }  // namespace
+
+bool is_patchy_only_family(const QString& family) {
+  return patchy_only_families().contains(family.toCaseFolded());
+}
+
+QString open_fonts_directory() {
+#ifdef Q_OS_WASM
+  return {};
+#else
+  const auto store = user_fonts_directory();
+  return store.isEmpty() ? QString() : store + QLatin1Char('/') + QLatin1String(kOpenFontsFolderName);
+#endif
+}
+
+QString open_font_folder_path(const QString& folder) {
+  const auto directory = open_fonts_directory();
+  return directory.isEmpty() || folder.isEmpty() ? QString() : directory + QLatin1Char('/') + folder;
+}
+
+std::optional<OpenFontRecord> read_open_font_record(const QString& folder_path) {
+#ifdef Q_OS_WASM
+  Q_UNUSED(folder_path);
+  return std::nullopt;
+#else
+  QFile file(folder_path + QLatin1Char('/') + QLatin1String(kOpenFontRecordFileName));
+  if (folder_path.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+    return std::nullopt;
+  }
+  const auto json = QJsonDocument::fromJson(file.readAll()).object();
+  OpenFontRecord record;
+  record.family = json.value(QLatin1String("family")).toString();
+  record.license_id = json.value(QLatin1String("license")).toString();
+  record.license_file = json.value(QLatin1String("licenseFile")).toString();
+  for (const auto& value : json.value(QLatin1String("files")).toArray()) {
+    const auto name = value.toString();
+    if (!plain_file_name(name)) {
+      return std::nullopt;
+    }
+    record.font_files.push_back(name);
+  }
+  if (record.family.isEmpty() || record.font_files.isEmpty() || !plain_file_name(record.license_file)) {
+    return std::nullopt;
+  }
+  return record;
+#endif
+}
+
+AddFontsResult add_open_font_folder(const QString& folder, const OpenFontRecord& record) {
+  AddFontsResult result;
+#ifdef Q_OS_WASM
+  Q_UNUSED(folder);
+  result.invalid_names = record.font_files;
+#else
+  const auto path = open_font_folder_path(folder);
+  if (path.isEmpty()) {
+    result.invalid_names = record.font_files;
+    return result;
+  }
+  const auto before = listed_families();
+  for (const auto& name : record.font_files) {
+    fold_outcome_into_result(register_stored_font(path + QLatin1Char('/') + name, open_font_store_name(folder, name), before),
+                             name, result);
+  }
+  if (!result.invalid_names.isEmpty()) {
+    return result;
+  }
+  write_pending_removals(path, {});
+  QSaveFile file(path + QLatin1Char('/') + QLatin1String(kOpenFontRecordFileName));
+  const auto json = QJsonDocument(QJsonObject{{QStringLiteral("family"), record.family},
+                                              {QStringLiteral("license"), record.license_id},
+                                              {QStringLiteral("licenseFile"), record.license_file},
+                                              {QStringLiteral("files"), QJsonArray::fromStringList(record.font_files)}})
+                        .toJson(QJsonDocument::Indented);
+  if (!file.open(QIODevice::WriteOnly) || file.write(json) != json.size() || !file.commit()) {
+    // The fonts work until Patchy closes, but the next launch would not find them.
+    result.invalid_names.push_back(QLatin1String(kOpenFontRecordFileName));
+  }
+#endif
+  return result;
+}
+
+void discard_unfinished_open_font(const QString& folder, const QStringList& file_names) {
+#ifdef Q_OS_WASM
+  Q_UNUSED(folder);
+  Q_UNUSED(file_names);
+#else
+  const auto path = open_font_folder_path(folder);
+  if (path.isEmpty() || !QFileInfo(path).isDir() || read_open_font_record(path).has_value()) {
+    return;
+  }
+  for (const auto& name : file_names) {
+    if (plain_file_name(name)) {
+      QFile::remove(path + QLatin1Char('/') + name);
+    }
+  }
+  QDir().rmdir(path);  // only when empty
+#endif
+}
 
 bool is_user_font_path(const QString& path) {
   return has_any_suffix(path, {"ttf", "otf", "ttc"});
@@ -369,25 +581,27 @@ void restore_user_fonts_at_startup() {
   // Nothing from the store is registered yet, so the files the last session
   // marked can go now.
   apply_pending_user_font_removals(directory);
-  const QDir dir(directory);
-  for (const auto& entry : dir.entryInfoList(font_file_filters(), QDir::Files, QDir::Name)) {
-    QFile file(entry.absoluteFilePath());
-    if (!file.open(QIODevice::ReadOnly)) {
-      continue;
+  const auto open_font_folders = open_font_folder_paths(directory);
+  for (const auto& path : open_font_folders) {
+    if (QFileInfo::exists(pending_removal_path(path))) {
+      apply_pending_user_font_removals(path);
+      finish_open_font_removal(path);
     }
-    const auto bytes = file.readAll();
-    const auto hash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
-    if (session_hashes().contains(hash)) {
-      continue;
-    }
-#ifdef Q_OS_WIN
-    if (!installed_system_font_copy_families(bytes, hash).isEmpty()) {
-      session_hashes().insert(hash, entry.fileName());
-      continue;
-    }
-#endif
-    if (add_application_font_by_windows_names(entry.absoluteFilePath()) >= 0) {
-      session_hashes().insert(hash, entry.fileName());
+  }
+  const auto entries = QDir(directory).entryInfoList(font_file_filters(), QDir::Files, QDir::Name);
+  if (entries.isEmpty() && open_font_folders.isEmpty()) {
+    return;  // the family list below is only worth reading when there are fonts to compare it with
+  }
+  const auto before = listed_families();
+  for (const auto& entry : entries) {
+    (void)register_stored_font(entry.absoluteFilePath(), entry.fileName(), before);
+  }
+  for (const auto& path : open_font_folders) {
+    if (const auto record = read_open_font_record(path); record.has_value()) {
+      for (const auto& name : record->font_files) {
+        (void)register_stored_font(path + QLatin1Char('/') + name,
+                                   open_font_store_name(QFileInfo(path).fileName(), name), before);
+      }
     }
   }
 #endif
@@ -433,6 +647,11 @@ void clear_user_font_store() {
     }
   }
   write_pending_removals(directory, pending);
+  for (const auto& path : open_font_folder_paths(directory)) {
+    if (const auto record = read_open_font_record(path); record.has_value()) {
+      write_pending_removals(path, record->font_files);
+    }
+  }
 #endif
 }
 

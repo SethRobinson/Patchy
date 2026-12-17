@@ -2,7 +2,7 @@
 
 Split from [font-resolution.md](font-resolution.md): what happens when a document names a font this machine cannot draw (the substitution prompt, the layer badge, the Free Transform question, Type > Resolve Missing Fonts and the replacements it remembers), the built-in substitute table, and same-type stand-ins for fonts the table does not list.
 
-Before suggesting, ranking or downloading a replacement in any new way, read "Missing fonts and font downloads" in [legal-constraints-scanning.md](legal-constraints-scanning.md#missing-fonts-and-font-downloads).
+Downloads, and the limits on new kinds of suggestion: [open-fonts.md](open-fonts.md).
 
 ## Missing fonts
 

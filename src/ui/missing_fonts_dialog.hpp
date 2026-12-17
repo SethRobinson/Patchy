@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -62,6 +63,16 @@ struct MissingFontsDialogResult {
   QSet<QString> picked_by_hand;
   // The "Don't show when opening documents" box, inverted (imports/showMissingFontsDialog).
   bool show_on_open{true};
+  // The Download Fonts button added a font: nothing was chosen yet, and the caller lists the
+  // missing fonts again (docs/open-fonts.md).
+  bool fonts_added{false};
+};
+
+// The offer of open fonts above the dialog's buttons. Nothing is downloaded before its button and
+// then the Download Fonts window's own button are clicked.
+struct MissingFontsDownloadOffer {
+  QStringList names{};  // the fonts offered; none shows no offer
+  std::function<bool(QWidget*)> run{};  // opens the window; true when a font was added
 };
 
 // Each row's name label (missingFontName<N>) shows a name with a style as the family and the style
@@ -83,6 +94,7 @@ inline constexpr int kMissingFontPickerNameLength = 31;
 // nullopt when cancelled. `show_on_open` seeds the "Don't show" box; a cancel still reports it
 // through `show_on_open_out`, since that box is about the dialog itself, not the fonts.
 [[nodiscard]] std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(
-    QWidget* parent, const std::vector<MissingFontEntry>& fonts, bool show_on_open, bool* show_on_open_out = nullptr);
+    QWidget* parent, const std::vector<MissingFontEntry>& fonts, bool show_on_open, bool* show_on_open_out = nullptr,
+    const MissingFontsDownloadOffer& download = {});
 
 }  // namespace patchy::ui

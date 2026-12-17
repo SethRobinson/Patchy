@@ -989,6 +989,15 @@ https://huggingface.co/PaddlePaddle, each declared Apache License 2.0 there:
 `korean`, `cyrillic`, `eslav`, `el`, `th`, `devanagari`, `ta` and `te`
 (`<name>_PP-OCRv5_mobile_rec_onnx`).
 
+## Google Fonts (desktop download)
+
+Not shipped: on the user's request Patchy downloads font families from the Google Fonts repository
+(https://github.com/google/fonts), unmodified, from a list built into Patchy that holds only names,
+addresses, sizes, checksums and license names. Each family is the work of its own authors and is
+covered by its own license: the SIL Open Font License 1.1, the Apache License 2.0 or the Ubuntu Font
+License 1.0. The license text with the authors' copyright notice is downloaded with every family,
+kept beside its files, and opened by the license tag in the Download Fonts window.
+
 ## Bundled photo-texture pattern presets (Poly Haven, CC0)
 
 The 20 photo-based pattern presets under the "Textures" folder (embedded as

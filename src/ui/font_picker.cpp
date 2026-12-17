@@ -7,10 +7,11 @@
 #include "ui/font_face_name_index.hpp"
 #include "ui/font_family_filters.hpp"
 #include "ui/theme_palette.hpp"
+#include "ui/user_fonts.hpp"
 
 #include <QAbstractItemView>
-#include <QAction>
 #include <QAbstractListModel>
+#include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QCollator>
@@ -20,9 +21,10 @@
 #include <QEvent>
 #include <QFontMetrics>
 #include <QFrame>
-#include <QIcon>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHelpEvent>
+#include <QIcon>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QLabel>
@@ -35,6 +37,7 @@
 #include <QScreen>
 #include <QScrollBar>
 #include <QSet>
+#include <QSignalBlocker>
 #include <QStringListModel>
 #include <QStyledItemDelegate>
 #include <QTimer>
@@ -414,6 +417,8 @@ public:
         return row.note;
       case kFontPickerRowRemovableRole:
         return row.kind == FontPickerRowKind::family && (row.recent || row.removable);
+      case kFontPickerPatchyOnlyRole:
+        return row.kind == FontPickerRowKind::family && user_fonts::is_patchy_only_family(row.text);
       case kFontPickerFavoriteRole:
         return row.kind == FontPickerRowKind::family && favorites_ != nullptr && favorites_->contains(row.text);
       default:
@@ -512,12 +517,25 @@ public:
           Qt::AlignRight | Qt::AlignVCenter | Qt::TextSingleLine, sample);
       text_rect.setWidth(text_rect.width() - sample_width - 12);
     }
+    const QFontMetrics metrics(info.display_font);
+    const bool patchy_only = index.data(kFontPickerPatchyOnlyRole).toBool();
+    const int badge_side = std::clamp(rect.height() - 12, 12, 16);
+    constexpr int kBadgeGap = 7;
+    if (patchy_only) {
+      text_rect.setWidth(text_rect.width() - badge_side - kBadgeGap);
+    }
+    const auto name = metrics.elidedText(index.data(kFontPickerShownNameRole).toString(), Qt::ElideRight,
+                                         text_rect.width());
     painter->setFont(info.display_font);
     painter->setPen(selected ? theme().list_selection_text : theme().text_primary);
-    const QFontMetrics metrics(info.display_font);
-    painter->drawText(text_rect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
-                      metrics.elidedText(index.data(kFontPickerShownNameRole).toString(), Qt::ElideRight,
-                                         text_rect.width()));
+    painter->drawText(text_rect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, name);
+    if (patchy_only) {
+      const int name_width = std::min(metrics.horizontalAdvance(name), text_rect.width());
+      paint_patchy_only_badge(*painter,
+                              QRect(text_rect.left() + name_width + kBadgeGap,
+                                    rect.top() + (rect.height() - badge_side) / 2, badge_side, badge_side),
+                              selected ? theme().list_selection_text : theme().text_secondary);
+    }
     painter->restore();
   }
 
@@ -533,6 +551,20 @@ public:
   }
 
 private:
+  // A boxed P: this family is in Patchy's own font store, and other programs do not have it.
+  void paint_patchy_only_badge(QPainter& painter, const QRect& box, const QColor& ink) const {
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(QPen(ink, 1.0));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(QRectF(box).adjusted(0.5, 0.5, -0.5, -0.5), 3.0, 3.0);
+    auto letter = combo_.font();
+    letter.setBold(true);
+    letter.setPixelSize(std::max(8, box.height() - 5));
+    painter.setFont(letter);
+    painter.drawText(box, Qt::AlignCenter | Qt::TextSingleLine, QStringLiteral("P"));
+    painter.setRenderHint(QPainter::Antialiasing, false);
+  }
+
   // A section header: a small dim label; "All Fonts", and every other header below the first row,
   // also draws the rule that separates it from the section above. The Favorites view's empty note
   // is a dim line in the UI font.
@@ -1038,8 +1070,16 @@ protected:
         // issue 691).
         if (const auto index = list_.indexAt(help->pos()); is_family_row(index)) {
           const auto family = index.data(Qt::DisplayRole).toString();
+          QStringList lines;
           if (index.data(kFontPickerShownNameRole).toString() != family) {
-            QToolTip::showText(help->globalPos(), family, list_.viewport());
+            lines << family;
+          }
+          if (index.data(kFontPickerPatchyOnlyRole).toBool()) {
+            //: Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.
+            lines << FontPickerCombo::tr("Only in Patchy: your other programs do not have this font");
+          }
+          if (!lines.isEmpty()) {
+            QToolTip::showText(help->globalPos(), lines.join(QLatin1Char('\n')), list_.viewport());
             return true;
           }
         }
@@ -1339,6 +1379,11 @@ FontPickerCombo::FontPickerCombo(QWidget* parent) : QFontComboBox(parent) {
   // current font take the plain name of its row.
   setModel(new FoundryFreeFamilyModel(this));
   setWritingSystem(writingSystem());
+  // Qt refills the rows itself whenever a font is registered, and reports the row it lands on as a
+  // new current font. With the combo on a missing family that is another family every time, and the
+  // options bar applied it to the selected layer. The refill is done here instead, silently.
+  QObject::disconnect(qGuiApp, &QGuiApplication::fontDatabaseChanged, this, nullptr);
+  connect(qGuiApp, &QGuiApplication::fontDatabaseChanged, this, &FontPickerCombo::refresh_families);
   popup_clock_.start();
   // Text set by code (a pick, a layer switch, setCurrentFont under a QSignalBlocker on the combo)
   // leaves the line edit unmodified; text the user is typing stays where the cursor is.
@@ -1376,6 +1421,29 @@ FontPickerCombo::FontPickerCombo(QWidget* parent) : QFontComboBox(parent) {
       record_recent_font_family(family);
     }
   });
+}
+
+void FontPickerCombo::refresh_families() {
+  auto* edit = lineEdit();
+  const bool typing = edit != nullptr && edit->isModified();
+  const auto typed = edit != nullptr ? edit->text() : QString();
+  const auto missing = missing_family_;
+  {
+    // currentFont() is untouched: only the rows change, and the row of the same family is found.
+    const QSignalBlocker blocker(this);
+    setWritingSystem(writingSystem());
+  }
+  render_info_.clear();
+  if (typing) {
+    edit->setText(typed);
+    edit->setModified(true);
+  } else if (!missing.isEmpty()) {
+    missing_family_.clear();  // set_missing_family leaves an unchanged name alone
+    set_missing_family(missing, typed);
+  } else {
+    show_row_display_name(true);
+    show_name_from_start();
+  }
 }
 
 QString FontPickerCombo::row_family() const {

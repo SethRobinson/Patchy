@@ -15,6 +15,7 @@ std::vector<patchy::test::TestCase> localization_tests();
 std::vector<patchy::test::TestCase> font_coverage_tests();
 std::vector<patchy::test::TestCase> font_match_ui_tests();
 std::vector<patchy::test::TestCase> missing_fonts_tests();
+std::vector<patchy::test::TestCase> open_font_tests();
 std::vector<patchy::test::TestCase> missing_font_type_tests();
 std::vector<patchy::test::TestCase> filter_catalog_dialog_tests();
 std::vector<patchy::test::TestCase> stylize_render_filters_ui_tests();
