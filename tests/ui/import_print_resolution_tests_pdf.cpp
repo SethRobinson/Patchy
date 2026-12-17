@@ -1529,6 +1529,9 @@ void ui_pdf_image_quality_presets_and_settings() {
     }
   });
 
+  // A preset an earlier test or run stored decides the quality by itself.
+  SettingsValueRestorer preset_setting(QStringLiteral("saveOptions/pdfPreset"));
+  settings.remove(QStringLiteral("saveOptions/pdfPreset"));
   settings.remove(QStringLiteral("saveOptions/pdfImageQuality"));
   settings.setValue(QStringLiteral("saveOptions/pdfLossless"), true);
   CHECK(patchy::ui::stored_pdf_image_quality_id() == QStringLiteral("high"));
