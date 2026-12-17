@@ -32491,10 +32491,6 @@ Convertido en imágenes: %1.</translation>
         <translation>Restablecer el cuadro de recorte al lienzo (Esc)</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Recortar: arrastre los tiradores para recortar o ampliar el lienzo (%ALT% redimensiona desde el centro), arrastre dentro para trazar un cuadro nuevo, arrastre fuera para rotar. Intro recorta, Esc restablece el cuadro.</translation>
-    </message>
-    <message>
         <source>Ratio</source>
         <translation>Proporción</translation>
     </message>
@@ -34724,10 +34720,6 @@ Patchy puede descargar la actualización, reemplazar este AppImage y volver a in
     <message>
         <source>Drag a box or click four corners around a skewed area, then drag the corners or sides onto its edges. The arrow marks the top of the result; Enter straightens it into a rectangle.</source>
         <translation>Arrastre un recuadro o haga clic en cuatro esquinas alrededor de una zona inclinada y luego arrastre las esquinas o los lados a sus bordes. La flecha marca la parte superior del resultado; Enter la endereza en un rectángulo.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Recorte con perspectiva: arrastre un recuadro o haga clic en cuatro esquinas y luego arrastre las esquinas o los lados a los bordes de la zona. Arrastre dentro para moverlo y justo fuera de una esquina para girarlo (Mayús ajusta a pasos de 15 grados). La flecha marca la parte superior del resultado. Enter recorta y endereza, Esc quita las esquinas.</translation>
     </message>
     <message>
         <source>Size of the tool palette&apos;s icons and buttons, relative to the interface scale.</source>
@@ -39363,6 +39355,14 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>Hide &amp;Panels</source>
         <translation>&amp;Ocultar paneles</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>Recortar: arrastre los tiradores para recortar o ampliar el lienzo (%ALT% redimensiona desde el centro), arrastre dentro para trazar un cuadro nuevo, arrastre fuera para rotar. Intro o un doble clic dentro del cuadro recorta, Esc restablece el cuadro.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>Recorte con perspectiva: arrastre un recuadro o haga clic en cuatro esquinas y luego arrastre las esquinas o los lados a los bordes de la zona. Arrastre dentro para moverlo y justo fuera de una esquina para girarlo (Mayús ajusta a pasos de 15 grados). La flecha marca la parte superior del resultado. Enter o un doble clic dentro recorta y endereza, Esc quita las esquinas.</translation>
     </message>
 </context>
 <context>

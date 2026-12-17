@@ -53,6 +53,7 @@
 #include <QPainter>
 #include <QScopeGuard>
 #include <QRadioButton>
+#include <QTextEdit>
 #include <QTimer>
 #include <QStyle>
 #include <QToolBar>
@@ -5164,6 +5165,211 @@ void ui_crop_straighten_commit_levels_a_tilted_edge() {
   CHECK(std::abs(left - right) <= 1);
 }
 
+// --- Double-click applies the crop, as Enter does ---
+
+// A 480x360 document at 100%, every pixel its own color, with a text layer over its middle (a
+// double-click that reached the text branch would open it).
+struct CropDoubleClickScene {
+  patchy::ui::MainWindow window;
+  patchy::ui::CanvasWidget* canvas{nullptr};
+  std::size_t depth{0};
+
+  explicit CropDoubleClickScene(const char* tool) {
+    auto pixels = solid_pixels(480, 360, patchy::PixelFormat::rgba8(), QColor(Qt::white));
+    for (int y = 0; y < 360; ++y) {
+      for (int x = 0; x < 480; ++x) {
+        auto* px = pixels.pixel(x, y);
+        px[0] = static_cast<std::uint8_t>(x / 2);
+        px[1] = static_cast<std::uint8_t>(y / 2);
+        px[2] = 90;
+      }
+    }
+    patchy::Document document(480, 360, patchy::PixelFormat::rgba8());
+    document.add_pixel_layer("Background", std::move(pixels));
+    window.add_document_session(std::move(document), QStringLiteral("Crop double-click"));
+    show_window(window);
+    canvas = require_canvas(window);
+    canvas->set_zoom(1.0);
+    canvas->center_document_in_view();
+    QApplication::processEvents();
+    patchy::ui::MainWindowTestAccess::add_text_at(window, QPoint(150, 140));
+    QApplication::processEvents();
+    if (auto* editor = find_text_editor(); editor != nullptr) {
+      editor->setPlainText(QStringLiteral("MMMMMMMM"));
+      require_action(window, "toolMoveAction")->trigger();
+      QApplication::processEvents();
+    }
+    CHECK(find_text_editor() == nullptr);
+    require_action(window, tool)->trigger();
+    canvas->set_snap_enabled(false);
+    canvas->set_crop_ratio(0.0, 0.0);
+    QApplication::processEvents();
+    depth = undo_depth();
+  }
+
+  [[nodiscard]] QTextEdit* find_text_editor() const {
+    return canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  }
+  [[nodiscard]] std::size_t undo_depth() {
+    return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  }
+  [[nodiscard]] QSize document_size() {
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    return QSize(document.width(), document.height());
+  }
+  [[nodiscard]] QPoint at(int x, int y) const { return canvas->widget_position_for_document_point(QPoint(x, y)); }
+
+  // What the window system sends: press, release, the double-click in place of the second
+  // press, release. `jitter` is how far the pointer slips within the first click.
+  void double_click(QPoint point, QPoint jitter = QPoint(), Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    const auto released = point + jitter;
+    send_mouse(*canvas, QEvent::MouseMove, point, Qt::NoButton, Qt::NoButton, modifiers);
+    send_mouse(*canvas, QEvent::MouseButtonPress, point, Qt::LeftButton, Qt::LeftButton, modifiers);
+    if (!jitter.isNull()) {
+      send_mouse(*canvas, QEvent::MouseMove, released, Qt::NoButton, Qt::LeftButton, modifiers);
+    }
+    send_mouse(*canvas, QEvent::MouseButtonRelease, released, Qt::LeftButton, Qt::NoButton, modifiers);
+    send_double_click(*canvas, released, modifiers);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, released, Qt::LeftButton, Qt::NoButton, modifiers);
+    QApplication::processEvents();
+  }
+
+  // Nothing was applied and no text opened.
+  void check_unapplied() {
+    CHECK(document_size() == QSize(480, 360));
+    CHECK(undo_depth() == depth);
+    CHECK(find_text_editor() == nullptr);
+  }
+  void undo() {
+    patchy::ui::MainWindowTestAccess::undo(window);
+    QApplication::processEvents();
+    check_unapplied();
+  }
+};
+
+void ui_crop_double_click_inside_box_applies_it() {
+  for (const bool move_image : {false, true}) {
+    CropDoubleClickScene scene("toolCropAction");
+    auto& canvas = *scene.canvas;
+    auto options = canvas.crop_overlay_options();
+    const auto saved_options = options;
+    options.move_image = move_image;
+    canvas.set_crop_overlay_options(options);
+    for (const auto jitter : {QPoint(), QPoint(3, 2)}) {
+      drag(canvas, scene.at(120, 80), scene.at(360, 280));
+      const auto box = canvas.crop_session_rect();
+      CHECK(box.has_value() && box->topLeft() == QPoint(120, 80));
+      // Over the text layer: the box is applied, the text is not opened.
+      scene.double_click(scene.at(200, 155), jitter);
+      CHECK(scene.find_text_editor() == nullptr);
+      CHECK(scene.document_size() == box->size());
+      CHECK(scene.undo_depth() == scene.depth + 1);
+      CHECK(!canvas.crop_session_has_changes());  // the new canvas is framed afresh
+      // The pixels are the box's: a click that slipped did not move it first.
+      const auto& background =
+          std::as_const(patchy::ui::MainWindowTestAccess::document(scene.window)).layers().front();
+      const auto* corner = background.pixels().pixel(0, 0);
+      CHECK(corner[0] == 60 && corner[1] == 40);
+      scene.undo();
+      canvas.center_document_in_view();
+      QApplication::processEvents();
+    }
+    canvas.set_crop_overlay_options(saved_options);
+  }
+
+  // A turned box applies turned, exactly as Enter applies it.
+  std::array<QSize, 2> sizes;
+  for (const bool enter : {true, false}) {
+    CropDoubleClickScene scene("toolCropAction");
+    auto& canvas = *scene.canvas;
+    drag(canvas, scene.at(160, 110), scene.at(320, 250));
+    drag(canvas, scene.at(400, 180), scene.at(390, 230));
+    CHECK(canvas.crop_session_angle() != 0.0);
+    if (enter) {
+      send_key(canvas, Qt::Key_Return);
+    } else {
+      scene.double_click(scene.at(240, 180));
+    }
+    QApplication::processEvents();
+    CHECK(scene.undo_depth() == scene.depth + 1);
+    sizes[enter ? 0 : 1] = scene.document_size();
+  }
+  CHECK(sizes[0] == sizes[1]);
+  CHECK(sizes[0] != QSize(480, 360));
+}
+
+void ui_crop_double_click_elsewhere_applies_nothing() {
+  CropDoubleClickScene scene("toolCropAction");
+  auto& canvas = *scene.canvas;
+  // The untouched frame, over the text layer: no crop, no text editor, the frame stays.
+  scene.double_click(scene.at(200, 155));
+  scene.check_unapplied();
+  CHECK(canvas.crop_session_rect() == QRect(0, 0, 480, 360));
+  CHECK(!canvas.crop_session_has_changes());
+
+  // The user's box: its corner, its edge, the canvas beside it and the pasteboard.
+  drag(canvas, scene.at(220, 80), scene.at(360, 280));
+  const auto box = canvas.crop_session_rect();
+  CHECK(box.has_value());
+  for (const auto point : {QPoint(220, 80), QPoint(220, 180), QPoint(180, 155), QPoint(-30, 180)}) {
+    scene.double_click(scene.at(point.x(), point.y()));
+    scene.check_unapplied();
+    CHECK(canvas.crop_session_rect() == box);
+    CHECK(canvas.crop_session_angle() == 0.0);
+  }
+  // Ctrl inside is the Straighten line, and Space pans.
+  scene.double_click(scene.at(300, 180), QPoint(), Qt::ControlModifier);
+  scene.check_unapplied();
+  CHECK(canvas.crop_session_rect() == box);
+  send_key_press(canvas, Qt::Key_Space);
+  scene.double_click(scene.at(300, 180));
+  send_key_release(canvas, Qt::Key_Space);
+  scene.check_unapplied();
+  CHECK(canvas.crop_session_rect() == box);
+  // An edit lock (a filter dialog) ends the session and refuses the double-click.
+  canvas.set_edit_locked(true);
+  scene.double_click(scene.at(300, 180));
+  scene.check_unapplied();
+  canvas.set_edit_locked(false);
+
+  // A ratio leaves a frame smaller than the canvas, which Enter applies: so does this.
+  canvas.set_crop_ratio(1.0, 1.0);
+  CHECK(canvas.crop_session_rect() == QRect(60, 0, 360, 360));
+  scene.double_click(scene.at(20, 180));  // beside it: nothing
+  scene.check_unapplied();
+  scene.double_click(scene.at(240, 180));
+  CHECK(scene.document_size() == QSize(360, 360));
+  CHECK(scene.undo_depth() == scene.depth + 1);
+  canvas.set_crop_ratio(0.0, 0.0);
+}
+
+void ui_perspective_crop_double_click_inside_applies_it() {
+  CropDoubleClickScene scene("toolPerspectiveCropAction");
+  auto& canvas = *scene.canvas;
+  // Before the corners are placed it is two clicks, over the text layer too.
+  scene.double_click(scene.at(200, 155));
+  scene.check_unapplied();
+  CHECK(!canvas.perspective_crop_session_active());
+  send_key(canvas, Qt::Key_Escape);
+
+  drag(canvas, scene.at(120, 80), scene.at(360, 280));
+  const auto quad = canvas.perspective_crop_quad();
+  CHECK(quad.has_value());
+  scene.double_click(scene.at(120, 80));   // a corner
+  scene.double_click(scene.at(240, 80));   // an edge
+  scene.double_click(scene.at(40, 320));   // off the quad
+  scene.check_unapplied();
+  CHECK(canvas.perspective_crop_quad() == quad);
+  scene.double_click(scene.at(200, 155), QPoint(3, 2));
+  CHECK(scene.find_text_editor() == nullptr);
+  CHECK(scene.document_size() == QSize(240, 200));
+  CHECK(scene.undo_depth() == scene.depth + 1);
+  const auto& background = std::as_const(patchy::ui::MainWindowTestAccess::document(scene.window)).layers().front();
+  const auto* corner = background.pixels().pixel(0, 0);
+  CHECK(corner[0] == 60 && corner[1] == 40);
+  scene.undo();
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> crop_tool_tests() {
@@ -5225,5 +5431,8 @@ std::vector<patchy::test::TestCase> crop_tool_tests() {
       {"ui_crop_straighten_with_move_image_turns_image_under_box",
        ui_crop_straighten_with_move_image_turns_image_under_box},
       {"ui_crop_straighten_commit_levels_a_tilted_edge", ui_crop_straighten_commit_levels_a_tilted_edge},
+      {"ui_crop_double_click_inside_box_applies_it", ui_crop_double_click_inside_box_applies_it},
+      {"ui_crop_double_click_elsewhere_applies_nothing", ui_crop_double_click_elsewhere_applies_nothing},
+      {"ui_perspective_crop_double_click_inside_applies_it", ui_perspective_crop_double_click_inside_applies_it},
   };
 }

@@ -201,6 +201,7 @@ void CanvasWidget::turn_perspective_crop_top() {
 
 void CanvasWidget::handle_perspective_crop_press(QMouseEvent* event) {
   const auto document_point = document_position_f(event->position());
+  perspective_crop_clicked_quad_.reset();
   if (perspective_crop_session_active()) {
     // A corner moves on its own, an edge moves its two corners, the inside moves the
     // whole quad, and the reach just outside a corner rotates it about its center. A
@@ -210,6 +211,7 @@ void CanvasWidget::handle_perspective_crop_press(QMouseEvent* event) {
       return;
     }
     perspective_crop_drag_part_ = part;
+    perspective_crop_press_widget_point_ = event->pos();
     perspective_crop_drag_start_point_ = document_point;
     std::copy(perspective_crop_points_.begin(), perspective_crop_points_.end(),
               perspective_crop_drag_start_quad_.begin());
@@ -332,6 +334,10 @@ void CanvasWidget::finish_perspective_crop_mouse_release(QMouseEvent* event) {
     // The corners keep their order: the top marker stays on the edge it was on, so
     // a turned quad turns the result.
     update_perspective_crop_drag(document_position_f(event->position()), event->modifiers());
+    if (perspective_crop_drag_part_ == kPerspectiveCropPartMove &&
+        (event->pos() - perspective_crop_press_widget_point_).manhattanLength() < QApplication::startDragDistance()) {
+      perspective_crop_clicked_quad_ = perspective_crop_quad();
+    }
     perspective_crop_drag_part_ = kPerspectiveCropPartNone;
     update_perspective_crop_cursor(event->pos());
     update();

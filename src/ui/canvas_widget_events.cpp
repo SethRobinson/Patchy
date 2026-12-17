@@ -4539,6 +4539,16 @@ void CanvasWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
+  if (tool_ == CanvasTool::Crop || tool_ == CanvasTool::PerspectiveCrop) {
+    // Inside the box a double-click applies the crop, like Enter. Anywhere else it is the
+    // second press it replaces; it never opens the text layer under the pointer.
+    if (commit_crop_on_double_click(event)) {
+      event->accept();
+      return;
+    }
+    QWidget::mouseDoubleClickEvent(event);
+    return;
+  }
   if (quick_mask_active_ && event->button() == Qt::LeftButton &&
       (tool_ == CanvasTool::Move || tool_ == CanvasTool::Marquee ||
        tool_ == CanvasTool::EllipticalMarquee || tool_ == CanvasTool::Lasso ||
