@@ -36,6 +36,8 @@ The groups sit in a scroll area (`multiPagePdfBodyScroll`, `PdfOptionsBodyScroll
 
 `PdfOptionsHeightFit` keeps the dialog as tall as that content at its width, up to the height the screen has room for, past which the body scrolls, and gives the height back when a section hides. A dialog the user made shorter or taller stays so. It replaces `keep_dialog_tall_enough_for_wrapped_text` here, whose minimum would be the whole content. At 100% text size the dialog fits a 1366 x 768 screen with Security unticked (`ui_pdf_options_fits_a_short_screen`, `ui_pdf_options_password_fields_show_when_ticked`).
 
+The button row sits 12 px under whatever ends above it (the last section, the summary, or the scrolled part's edge) in every variant (`kButtonRowGap`, 832 follow-up 4, `ui_pdf_options_gap_above_buttons_is_the_same_everywhere`). Measure and capture this dialog under `make_themed_dialog_parent()`: without a themed parent `save_widget_artifact` restyles it after it took its height, which added 6 px above the buttons in one shot that the app never shows.
+
 Save and Cancel must stay on screen where the window system does not say how much room there is (832 follow-up 3, reproduced on KWin 6.6 with a 44 px panel, `ui_pdf_options_height_fit_keeps_save_in_view`):
 
 - **Never pin the minimum height to the content.** On Wayland KWin answers the first map with `xdg_toplevel.configure_bounds` (its work area less the frame it draws: 688 of 768 px there) and Qt resizes the dialog to it. The pinned minimum grew it back to 704, so the buttons sat under the panel. The fitter takes a resize before the first paint as the window system's answer and fits inside it.

@@ -50,6 +50,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -1654,6 +1655,97 @@ void ui_pdf_options_section_hides_when_it_is_empty() {
   }
 }
 
+// The space above Save and Cancel is the same in every variant of the dialog, when it opens and
+// after rows show and hide, and the dialog is no taller than its content (GitHub issue 832,
+// follow-up 4).
+void ui_pdf_options_gap_above_buttons_is_the_same_everywhere() {
+  PdfOptionSettings restore;
+  using Source = patchy::ui::MultiPagePdfSource;
+  constexpr int kGap = 12;
+  // Every variant is measured before the check that can stop the test.
+  std::string uneven;
+  const auto check_gap = [&uneven](QDialog& dialog, const std::string& name) {
+    for (int round = 0; round < 5; ++round) {
+      QApplication::processEvents();
+    }
+    auto* scroll = child<QScrollArea>(dialog, "multiPagePdfBodyScroll");
+    auto* security = child<QGroupBox>(dialog, "multiPagePdfSecurityGroup");
+    auto* summary = child<QLabel>(dialog, "multiPagePdfSummaryLabel");
+    auto* save = child<QPushButton>(dialog, "multiPagePdfExportButton");
+    const auto bottom = [&dialog](const QWidget* widget) {
+      return widget->mapTo(&dialog, QPoint(0, widget->height())).y();
+    };
+    // What ends above the buttons: the line that says what keeps Save off, else the last section,
+    // or the scrolled part's edge where the screen is too short for all of it.
+    const bool scrolls = scroll->verticalScrollBar()->maximum() > 0;
+    const int above = summary->isVisible() ? bottom(summary) : scrolls ? bottom(scroll) : bottom(security);
+    const int gap = save->mapTo(&dialog, QPoint(0, 0)).y() - above;
+    const int content = pdf_options_content_height(dialog);
+    std::printf("[INFO] PDF Options, %s: %d px above Save, %d of %d px high\n", name.c_str(), gap, dialog.height(),
+                content);
+    if (std::abs(gap - kGap) > 1 || dialog.height() > content) {
+      uneven += name + "; ";
+    }
+  };
+  // Under a themed window, as in the app: the sheet changes the heights of rows and sections.
+  const auto parent = make_themed_dialog_parent();
+  const auto run = [&parent](const patchy::ui::PdfOptionsDialogContext& context, const auto& body) {
+    bool saw = false;
+    when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&](QDialog& dialog) {
+      body(dialog);
+      saw = true;
+      dialog.reject();
+    });
+    CHECK(!patchy::ui::run_pdf_options_dialog(parent.get(), context).has_value());
+    CHECK(saw);
+  };
+
+  auto flat = save_as_context();
+  flat.layered = false;
+  flat.top_level_group_count = 0;
+  run(flat, [&](QDialog& dialog) {
+    check_gap(dialog, "flat image");
+    patchy::test::ui::save_widget_artifact("ui_pdf_options_832_fu4_flat", dialog);
+    auto* password = child<QCheckBox>(dialog, "multiPagePdfPasswordCheck");
+    password->setChecked(true);
+    check_gap(dialog, "flat image with a password to enter");
+    password->setChecked(false);
+    check_gap(dialog, "flat image after the password");
+  });
+
+  auto layered = save_as_context();
+  layered.artboard_count = 2;
+  layered.hidden_group_count = 1;
+  layered.documents = {{QStringLiteral("Poster"), 1}, {QStringLiteral("Cover"), 2}, {QStringLiteral("Back"), 3}};
+  layered.active_session_id = 1;
+  layered.resolve_missing_fonts = [] { return 2; };
+  const std::pair<Source, const char*> choices[] = {{Source::Canvas, "multiPagePdfCanvasRadio"},
+                                                    {Source::TopLevelGroups, "multiPagePdfGroupsRadio"},
+                                                    {Source::Artboards, "multiPagePdfArtboardsRadio"},
+                                                    {Source::OpenDocuments, "multiPagePdfDocumentsRadio"}};
+  for (const int missing_fonts : {0, 2}) {
+    layered.missing_font_count = missing_fonts;
+    const std::string fonts = missing_fonts > 0 ? " with missing fonts" : "";
+    for (const auto& [source, radio] : choices) {
+      layered.default_source = source;
+      run(layered, [&, opened = std::string(radio)](QDialog& dialog) {
+        check_gap(dialog, opened + " as opened" + fonts);
+        if (opened == "multiPagePdfDocumentsRadio" && missing_fonts == 0) {
+          patchy::test::ui::save_widget_artifact("ui_pdf_options_832_fu4_documents", dialog);
+        }
+        for (const auto& [other_source, other] : choices) {
+          child<QRadioButton>(dialog, other)->setChecked(true);
+          check_gap(dialog, opened + " then " + other + fonts);
+        }
+      });
+    }
+  }
+  if (!uneven.empty()) {
+    std::printf("[INFO] Not %d px above Save, or taller than the content: %s\n", kGap, uneven.c_str());
+  }
+  CHECK(uneven.empty());
+}
+
 // Answers the dialog's show the way a Wayland compositor does: with the height its work area has
 // room for, before the first paint.
 class CompositorAnswer final : public QObject {
@@ -1800,6 +1892,8 @@ std::vector<patchy::test::TestCase> pdf_export_options_ui_tests() {
        ui_pdf_options_missing_fonts_follow_the_selected_documents},
       {"ui_pdf_options_section_hides_when_it_is_empty", ui_pdf_options_section_hides_when_it_is_empty},
       {"ui_pdf_options_height_fit_keeps_save_in_view", ui_pdf_options_height_fit_keeps_save_in_view},
+      {"ui_pdf_options_gap_above_buttons_is_the_same_everywhere",
+       ui_pdf_options_gap_above_buttons_is_the_same_everywhere},
       {"ui_pdf_options_presets_set_quality_and_downsampling", ui_pdf_options_presets_set_quality_and_downsampling},
       {"ui_pdf_options_reopen_layers_and_open_password", ui_pdf_options_reopen_layers_and_open_password},
       {"ui_pdf_options_fits_a_short_screen", ui_pdf_options_fits_a_short_screen},
