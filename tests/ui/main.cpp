@@ -595,6 +595,7 @@ int main(int argc, char* argv[]) {
            pdf_export_options_ui_tests,
            perspective_planes_ui_tests,
            appimage_menu_entry_tests,
+           file_manager_reveal_tests,
            open_with_registration_tests,
            composite_render_tests,
            theme_package_tests,

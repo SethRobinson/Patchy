@@ -171,6 +171,7 @@ std::vector<patchy::test::TestCase> photoshop_pdf_ui_tests();
 std::vector<patchy::test::TestCase> pdf_export_options_ui_tests();
 std::vector<patchy::test::TestCase> perspective_planes_ui_tests();
 std::vector<patchy::test::TestCase> appimage_menu_entry_tests();
+std::vector<patchy::test::TestCase> file_manager_reveal_tests();
 std::vector<patchy::test::TestCase> open_with_registration_tests();
 std::vector<patchy::test::TestCase> composite_render_tests();
 std::vector<patchy::test::TestCase> theme_package_tests();
