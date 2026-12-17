@@ -17478,6 +17478,14 @@ Deseja substituí-lo?</translation>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Nenhuma boa correspondência: estas são apenas as fontes mais próximas. Verifique o texto e a seleção.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>A prancheta &quot;%1&quot; está oculta, por isso esta camada não aparece.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>A pasta &quot;%1&quot; está oculta, por isso esta camada não aparece.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39606,6 +39614,14 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>Arraste uma caixa em volta de uma linha de texto na imagem.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>A prancheta &quot;%1&quot; está oculta. Mostre-a para ver esta camada.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>A pasta &quot;%1&quot; está oculta. Mostre-a para ver esta camada.</translation>
     </message>
 </context>
 <context>

@@ -17478,6 +17478,14 @@ Voulez-vous le remplacer ?</translation>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Aucune bonne correspondance : ce ne sont que les polices les plus proches. Vérifiez le texte et la sélection.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Le plan de travail « %1 » est masqué, ce calque ne s&apos;affiche donc pas.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Le dossier « %1 » est masqué, ce calque ne s&apos;affiche donc pas.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39606,6 +39614,14 @@ Dans les deux cas, Patchy écrit une copie ; le document ouvert conserve ses cal
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>Tracez un cadre autour d’une ligne de texte de l’image.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Le plan de travail « %1 » est masqué. Affichez-le pour voir ce calque.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Le dossier « %1 » est masqué. Affichez-le pour voir ce calque.</translation>
     </message>
 </context>
 <context>

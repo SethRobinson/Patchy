@@ -17541,6 +17541,14 @@ Do you want to replace it?</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Близкого совпадения нет: это лишь самые похожие шрифты. Проверьте текст и выделение.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Монтажная область «%1» скрыта, поэтому этот слой не отображается.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Папка «%1» скрыта, поэтому этот слой не отображается.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39755,6 +39763,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>Обведите рамкой одну строку текста на изображении.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Монтажная область «%1» скрыта. Покажите её, чтобы увидеть этот слой.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Папка «%1» скрыта. Покажите её, чтобы увидеть этот слой.</translation>
     </message>
 </context>
 <context>

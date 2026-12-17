@@ -17541,6 +17541,14 @@ Czy chcesz go zastąpić?</translation>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Brak dobrego dopasowania: to tylko najbliższe czcionki. Sprawdź tekst i zaznaczenie.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Obszar roboczy „%1” jest ukryty, więc ta warstwa nie jest widoczna.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Folder „%1” jest ukryty, więc ta warstwa nie jest widoczna.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39755,6 +39763,14 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>Przeciągnij ramkę wokół jednego wiersza tekstu na obrazie.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Obszar roboczy „%1” jest ukryty. Pokaż go, aby zobaczyć tę warstwę.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Folder „%1” jest ukryty. Pokaż go, aby zobaczyć tę warstwę.</translation>
     </message>
 </context>
 <context>

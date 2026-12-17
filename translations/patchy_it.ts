@@ -17478,6 +17478,14 @@ Sostituirlo?</translation>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Nessuna buona corrispondenza: questi sono solo i font più simili. Controlla il testo e la selezione.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>La tavola da disegno &quot;%1&quot; è nascosta, quindi questo livello non viene mostrato.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>La cartella &quot;%1&quot; è nascosta, quindi questo livello non viene mostrato.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39606,6 +39614,14 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>Trascina un riquadro attorno a una riga di testo nell’immagine.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>La tavola da disegno &quot;%1&quot; è nascosta. Mostrala per vedere questo livello.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>La cartella &quot;%1&quot; è nascosta. Mostrala per vedere questo livello.</translation>
     </message>
 </context>
 <context>

@@ -14,21 +14,27 @@
 
 #include <QApplication>
 #include <QColor>
+#include <QEvent>
 #include <QImage>
+#include <QLabel>
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QPainter>
 #include <QPixmap>
 #include <QRect>
 #include <QRegion>
+#include <QStatusBar>
 #include <QString>
 #include <QToolButton>
+#include <QToolTip>
 #include <QWidget>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <initializer_list>
 #include <string>
 #include <utility>
 #include <vector>
@@ -407,6 +413,436 @@ void ui_layer_eye_issue_715_shots() {
   patchy::ui::ThemeManager::instance().clear_custom_theme(/*persist=*/false);
 }
 
+// A hidden folder and what it holds (local-085). Rows, top to bottom: Title, Props (hidden
+// folder), Shelf (folder), Books, Chair (hidden), Lamp, Paper.
+struct HiddenFolderIds {
+  patchy::LayerId paper{0};
+  patchy::LayerId props{0};
+  patchy::LayerId lamp{0};
+  patchy::LayerId chair{0};
+  patchy::LayerId shelf{0};
+  patchy::LayerId books{0};
+  patchy::LayerId title{0};
+};
+
+HiddenFolderIds build_hidden_folder_document(patchy::Document& document) {
+  HiddenFolderIds ids;
+  const auto tile = [&](const char* name, QColor color) {
+    return patchy::Layer(document.allocate_layer_id(), name,
+                         solid_pixels(48, 48, patchy::PixelFormat::rgba8(), color));
+  };
+  ids.paper =
+      document.add_pixel_layer("Paper", solid_pixels(160, 120, patchy::PixelFormat::rgb8(), QColor(238, 234, 224)))
+          .id();
+  patchy::Layer props(document.allocate_layer_id(), "Props", patchy::LayerKind::Group);
+  ids.props = props.id();
+  props.set_visible(false);
+  auto lamp = tile("Lamp", QColor(230, 190, 60));
+  ids.lamp = lamp.id();
+  props.add_child(std::move(lamp));
+  auto chair = tile("Chair", QColor(150, 90, 50));
+  chair.set_visible(false);
+  ids.chair = chair.id();
+  props.add_child(std::move(chair));
+  patchy::Layer shelf(document.allocate_layer_id(), "Shelf", patchy::LayerKind::Group);
+  ids.shelf = shelf.id();
+  auto books = tile("Books", QColor(60, 110, 180));
+  ids.books = books.id();
+  shelf.add_child(std::move(books));
+  props.add_child(std::move(shelf));
+  document.add_layer(std::move(props));
+  ids.title =
+      document.add_pixel_layer("Title", solid_pixels(160, 120, patchy::PixelFormat::rgba8(), QColor(80, 170, 100)))
+          .id();
+  return ids;
+}
+
+QToolButton* row_eye(QListWidget& layer_list, const char* layer_name) {
+  auto* row = layer_list.itemWidget(require_layer_item(layer_list, QString::fromLatin1(layer_name)));
+  auto* eye = row != nullptr ? row->findChild<QToolButton*>(QStringLiteral("layerVisibilityCheck")) : nullptr;
+  CHECK(eye != nullptr);
+  return eye;
+}
+
+// A real press and release on the eye, so the list's own press handling runs. The handlers
+// are deferred and a folder's rebuilds the rows: fetch the widgets again afterwards.
+void click_row_eye(QListWidget& layer_list, const char* layer_name) {
+  auto* eye = row_eye(layer_list, layer_name);
+  if (eye == nullptr) {
+    return;
+  }
+  const auto center = eye->rect().center();
+  send_mouse(*eye, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*eye, QEvent::MouseButtonRelease, center, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  QApplication::processEvents();
+}
+
+[[nodiscard]] bool eye_dimmed(const QToolButton* eye) {
+  return eye != nullptr && eye->property("layerEyeDimmed").toBool();
+}
+
+[[nodiscard]] bool layer_shows(patchy::Document& document, patchy::LayerId id) {
+  const auto* layer = std::as_const(document).find_layer(id);
+  CHECK(layer != nullptr);
+  return layer != nullptr && layer->visible();
+}
+
+[[nodiscard]] QImage eye_icon_image(const QToolButton& eye) {
+  return eye.icon().pixmap(eye.iconSize(), 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
+}
+
+// The mean color of the icon's ink (the thin closed lid has few fully solid pixels).
+[[nodiscard]] QColor icon_ink(const QImage& image) {
+  qint64 red = 0;
+  qint64 green = 0;
+  qint64 blue = 0;
+  qint64 count = 0;
+  for (int y = 0; y < image.height(); ++y) {
+    for (int x = 0; x < image.width(); ++x) {
+      const auto pixel = image.pixelColor(x, y);
+      if (pixel.alpha() >= 160) {
+        red += pixel.red();
+        green += pixel.green();
+        blue += pixel.blue();
+        ++count;
+      }
+    }
+  }
+  CHECK(count > 0);
+  if (count == 0) {
+    return {};
+  }
+  return QColor(static_cast<int>(red / count), static_cast<int>(green / count), static_cast<int>(blue / count));
+}
+
+[[nodiscard]] bool same_color(const QColor& first, const QColor& second) {
+  return std::abs(first.red() - second.red()) <= 4 && std::abs(first.green() - second.green()) <= 4 &&
+         std::abs(first.blue() - second.blue()) <= 4;
+}
+
+[[nodiscard]] bool same_shape(const QImage& first, const QImage& second) {
+  if (first.size() != second.size()) {
+    return false;
+  }
+  for (int y = 0; y < first.height(); ++y) {
+    for (int x = 0; x < first.width(); ++x) {
+      if ((first.pixelColor(x, y).alpha() > 96) != (second.pixelColor(x, y).alpha() > 96)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+[[nodiscard]] QString props_hidden_line() {
+  return QStringLiteral("\nThe folder \"Props\" is hidden, so this layer does not show.");
+}
+
+// local-085: inside a hidden folder an eye keeps its own state and its shape, takes the hidden
+// eye's tint, stays a working button and names the folder in its tooltip, at every depth;
+// showing the folder takes all of that away again.
+void ui_layer_eye_dims_inside_a_hidden_folder() {
+  ColorSchemeRestorer restore_scheme;
+  ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
+  patchy::Document document(160, 120, patchy::PixelFormat::rgb8());
+  const auto ids = build_hidden_folder_document(document);
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.add_document_session(std::move(document), QStringLiteral("Hidden Folder"));
+  QApplication::processEvents();
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  if (layer_list == nullptr) {
+    return;
+  }
+  auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+  const auto& palette = patchy::ui::theme();
+
+  // Outside the folder, and the hidden folder's own eye: as ever.
+  for (const char* name : {"Title", "Paper", "Props"}) {
+    auto* eye = row_eye(*layer_list, name);
+    CHECK(eye != nullptr && !eye_dimmed(eye));
+    CHECK(eye != nullptr && !eye->toolTip().contains(QStringLiteral("is hidden, so")));
+  }
+  auto* title_eye = row_eye(*layer_list, "Title");
+  auto* props_eye = row_eye(*layer_list, "Props");
+  if (title_eye == nullptr || props_eye == nullptr) {
+    return;
+  }
+  const auto open_shape = eye_icon_image(*title_eye);
+  const auto closed_shape = eye_icon_image(*props_eye);
+  CHECK(same_color(icon_ink(open_shape), palette.layer_eye_on));
+  CHECK(same_color(icon_ink(closed_shape), palette.layer_eye_off));
+  CHECK(!same_shape(open_shape, closed_shape));
+
+  // Inside it, one and two levels down: dimmed, enabled, own state and shape kept.
+  struct Expected {
+    const char* name;
+    bool on;
+  };
+  for (const auto& [name, on] : {Expected{"Lamp", true}, Expected{"Chair", false}, Expected{"Shelf", true},
+                                 Expected{"Books", true}}) {
+    auto* eye = row_eye(*layer_list, name);
+    if (eye == nullptr) {
+      continue;
+    }
+    CHECK(eye_dimmed(eye));
+    CHECK(eye->isEnabled());
+    CHECK(eye->isChecked() == on);
+    CHECK(eye->toolTip().endsWith(props_hidden_line()));
+    const auto image = eye_icon_image(*eye);
+    CHECK(same_shape(image, on ? open_shape : closed_shape));
+    CHECK(same_color(icon_ink(image), palette.layer_eye_off));
+  }
+
+  // The tooltip names the nearest hidden folder: with Shelf hidden too, Books names Shelf.
+  click_row_eye(*layer_list, "Shelf");
+  CHECK(!layer_shows(doc, ids.shelf));
+  if (auto* eye = row_eye(*layer_list, "Books"); eye != nullptr) {
+    CHECK(eye_dimmed(eye));
+    CHECK(eye->toolTip().endsWith(QStringLiteral("\nThe folder \"Shelf\" is hidden, so this layer does not show.")));
+  }
+  if (auto* eye = row_eye(*layer_list, "Shelf"); eye != nullptr) {
+    CHECK(eye_dimmed(eye) && !eye->isChecked());
+    CHECK(eye->toolTip().endsWith(props_hidden_line()));
+  }
+  click_row_eye(*layer_list, "Shelf");
+  CHECK(layer_shows(doc, ids.shelf));
+
+  // Showing the folder: its rows are rebuilt with plain eyes.
+  click_row_eye(*layer_list, "Props");
+  CHECK(layer_shows(doc, ids.props));
+  for (const auto& [name, on] : {Expected{"Lamp", true}, Expected{"Chair", false}, Expected{"Shelf", true},
+                                 Expected{"Books", true}}) {
+    auto* eye = row_eye(*layer_list, name);
+    if (eye == nullptr) {
+      continue;
+    }
+    CHECK(!eye_dimmed(eye));
+    CHECK(eye->isEnabled());
+    CHECK(eye->isChecked() == on);
+    CHECK(!eye->toolTip().contains(QStringLiteral("is hidden, so")));
+    CHECK(same_color(icon_ink(eye_icon_image(*eye)), on ? palette.layer_eye_on : palette.layer_eye_off));
+  }
+
+  // And hiding it again dims them again.
+  click_row_eye(*layer_list, "Props");
+  CHECK(!layer_shows(doc, ids.props));
+  CHECK(eye_dimmed(row_eye(*layer_list, "Lamp")));
+  CHECK(eye_dimmed(row_eye(*layer_list, "Books")));
+}
+
+// local-085: turning an eye on inside a hidden folder changes nothing on the canvas, so the
+// status bar says which folder to show. One press-drag says it once and keeps it up, also
+// when the drag goes on over rows outside the folder.
+void ui_layer_eye_shown_inside_a_hidden_folder_says_so() {
+  patchy::Document document(160, 120, patchy::PixelFormat::rgb8());
+  const auto ids = build_hidden_folder_document(document);
+  document.find_layer(ids.lamp)->set_visible(false);
+  document.find_layer(ids.paper)->set_visible(false);
+  auto&& [window, canvas] = ShownWindowFixture{};
+  // Room for all seven rows: a sweep only crosses rows that are in view.
+  patchy::ui::MainWindowTestAccess::panel_column(window)->set_panel_expanded(QStringLiteral("colorDock"), false);
+  window.add_document_session(std::move(document), QStringLiteral("Hidden Folder Message"));
+  QApplication::processEvents();
+  auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr);
+  if (layer_list == nullptr) {
+    return;
+  }
+  auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+  const auto hint = QStringLiteral("Folder \"Props\" is hidden. Show it to see this layer.");
+  const auto row_name_enabled = [&](const char* name) {
+    auto* row = layer_list->itemWidget(require_layer_item(*layer_list, QString::fromLatin1(name)));
+    auto* label = row != nullptr ? row->findChild<QLabel*>(QStringLiteral("layerRowName")) : nullptr;
+    CHECK(label != nullptr);
+    return label != nullptr && label->isEnabled();
+  };
+
+  // A click: the layer's own switch goes on, the eye stays dimmed and the row stays greyed.
+  click_row_eye(*layer_list, "Chair");
+  CHECK(layer_shows(doc, ids.chair));
+  CHECK(window.statusBar()->currentMessage() == hint);
+  if (auto* eye = row_eye(*layer_list, "Chair"); eye != nullptr) {
+    CHECK(eye_dimmed(eye) && eye->isChecked());
+  }
+  CHECK(!row_name_enabled("Chair"));
+  // Turning it off again is the plain message.
+  click_row_eye(*layer_list, "Chair");
+  CHECK(!layer_shows(doc, ids.chair));
+  CHECK(window.statusBar()->currentMessage() == QStringLiteral("Layer hidden"));
+
+  // A sweep from Chair down over Lamp (same hidden folder) to Paper (outside it): all three
+  // go on, and the folder message outlasts Paper's "Layer shown".
+  auto* viewport = layer_list->viewport();
+  layer_list->scrollToBottom();
+  QApplication::processEvents();
+  for (const char* name : {"Chair", "Lamp", "Paper"}) {
+    CHECK(viewport->rect().contains(
+        layer_list->visualItemRect(require_layer_item(*layer_list, QString::fromLatin1(name))).center()));
+  }
+  auto* chair_eye = row_eye(*layer_list, "Chair");
+  if (chair_eye == nullptr) {
+    return;
+  }
+  const auto center = chair_eye->rect().center();
+  const auto column_x = viewport->mapFromGlobal(chair_eye->mapToGlobal(center)).x();
+  send_mouse(*chair_eye, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+  QApplication::processEvents();
+  QApplication::processEvents();
+  QPoint last;
+  for (const char* name : {"Lamp", "Paper"}) {
+    last = QPoint(column_x, layer_list->visualItemRect(require_layer_item(*layer_list, QString::fromLatin1(name)))
+                                .center()
+                                .y());
+    send_mouse(*viewport, QEvent::MouseMove, last, Qt::NoButton, Qt::LeftButton);
+    QApplication::processEvents();
+    QApplication::processEvents();
+  }
+  send_mouse(*viewport, QEvent::MouseButtonRelease, last, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  CHECK(layer_shows(doc, ids.chair));
+  CHECK(layer_shows(doc, ids.lamp));
+  CHECK(layer_shows(doc, ids.paper));
+  CHECK(!layer_shows(doc, ids.props));
+  CHECK(window.statusBar()->currentMessage() == hint);
+  CHECK(row_name_enabled("Paper"));
+  CHECK(!row_name_enabled("Lamp"));
+
+  // The next gesture starts clean.
+  click_row_eye(*layer_list, "Title");
+  CHECK(!layer_shows(doc, ids.title));
+  CHECK(window.statusBar()->currentMessage() == QStringLiteral("Layer hidden"));
+
+  // With the folder shown there is nothing to say.
+  click_row_eye(*layer_list, "Props");
+  click_row_eye(*layer_list, "Chair");
+  click_row_eye(*layer_list, "Chair");
+  CHECK(layer_shows(doc, ids.chair));
+  CHECK(window.statusBar()->currentMessage() == QStringLiteral("Layer shown"));
+}
+
+// local-085: the dimmed open eye must not pass for a showing layer's eye in any scheme or
+// bundled theme. On the row's background its contrast is at most a third of the plain eye's,
+// and it still shows on a plain and on a selected row.
+void ui_layer_eye_dimmed_reads_apart_from_plain_in_every_theme() {
+  ColorSchemeRestorer restore_scheme;
+  std::vector<ShotTheme> themes{{"dark", patchy::ui::ColorSchemePreference::Dark, nullptr},
+                                {"light", patchy::ui::ColorSchemePreference::Light, nullptr}};
+  const auto bundled = patchy::ui::bundled_theme_file_names();
+  CHECK(bundled.size() >= 8);
+  std::vector<QByteArray> bundled_names;
+  bundled_names.reserve(static_cast<std::size_t>(bundled.size()));
+  for (const auto& name : bundled) {
+    bundled_names.push_back(name.toLatin1());
+  }
+  for (const auto& name : bundled_names) {
+    themes.push_back({name.constData(), patchy::ui::ColorSchemePreference::Dark, name.constData()});
+  }
+  for (const auto& shot_theme : themes) {
+    apply_shot_theme(shot_theme);
+    patchy::Document document(160, 120, patchy::PixelFormat::rgb8());
+    (void)build_hidden_folder_document(document);
+    auto&& [window, canvas] = ShownWindowFixture{};
+    window.add_document_session(std::move(document), QStringLiteral("Hidden Folder Themes"));
+    QApplication::processEvents();
+    auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+    CHECK(layer_list != nullptr);
+    if (layer_list == nullptr) {
+      continue;
+    }
+    auto* plain_eye = row_eye(*layer_list, "Title");
+    auto* dimmed_eye = row_eye(*layer_list, "Lamp");
+    if (plain_eye == nullptr || dimmed_eye == nullptr) {
+      continue;
+    }
+    CHECK(eye_dimmed(dimmed_eye) && dimmed_eye->isChecked() && plain_eye->isChecked());
+    const auto plain_image = eye_icon_image(*plain_eye);
+    const auto dimmed_image = eye_icon_image(*dimmed_eye);
+    CHECK(same_shape(plain_image, dimmed_image));
+    const auto& palette = patchy::ui::theme();
+    const double plain = contrast_ratio(icon_ink(plain_image), palette.layer_row_bg);
+    const double dimmed = contrast_ratio(icon_ink(dimmed_image), palette.layer_row_bg);
+    const double dimmed_selected = contrast_ratio(icon_ink(dimmed_image), palette.layer_row_selected_bg);
+    const bool ok = plain / dimmed >= 2.9 && dimmed >= 1.75 && dimmed_selected >= 1.45;
+    if (!ok) {
+      fprintf(stderr, "  %s: plain %.2f, dimmed %.2f (want >= 1.75), plain/dimmed %.2f (want >= 2.9), "
+                      "dimmed on a selected row %.2f (want >= 1.45)\n",
+              shot_theme.label, plain, dimmed, plain / dimmed, dimmed_selected);
+    }
+    CHECK(ok);
+  }
+  patchy::ui::ThemeManager::instance().clear_custom_theme(/*persist=*/false);
+}
+
+// Card pictures (artifacts local085_*): a hidden folder's rows in Dark and Light at 100% and
+// 200%, the same rows with one of them selected, the tooltip of an eye in the folder, and the
+// status bar after that eye is turned on.
+void ui_layer_eye_local_085_shots() {
+  ColorSchemeRestorer restore_scheme;
+  for (const auto& shot_theme : {kShotThemes[0], kShotThemes[1]}) {
+    apply_shot_theme(shot_theme);
+    const std::string prefix = std::string("local085_") + shot_theme.label;
+    patchy::Document document(160, 120, patchy::PixelFormat::rgb8());
+    (void)build_hidden_folder_document(document);
+    auto&& [window, canvas] = ShownWindowFixture{};
+    patchy::ui::MainWindowTestAccess::panel_column(window)->set_panel_expanded(QStringLiteral("colorDock"), false);
+    window.add_document_session(std::move(document), QStringLiteral("Hidden Folder"));
+    QApplication::processEvents();
+    auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+    CHECK(layer_list != nullptr);
+    if (layer_list == nullptr) {
+      continue;
+    }
+    const auto rows_rect = [&] {
+      QRect rect;
+      for (int row = 0; row < layer_list->count(); ++row) {
+        rect = rect.united(layer_list->visualItemRect(layer_list->item(row)));
+      }
+      rect.setWidth(std::min(rect.width(), 250));
+      return QRect(layer_list->viewport()->mapTo(layer_list, rect.topLeft()), rect.size()).adjusted(-2, -2, 2, 2);
+    };
+    const auto select = [&](const char* name) {
+      auto* item = require_layer_item(*layer_list, QString::fromLatin1(name));
+      layer_list->clearSelection();
+      layer_list->setCurrentItem(item);
+      item->setSelected(true);
+      QApplication::processEvents();
+    };
+    select("Title");
+    save_region_shots(prefix + "_rows", *layer_list, rows_rect());
+    select("Lamp");
+    save_region_shots(prefix + "_rows_child_selected", *layer_list, rows_rect());
+    select("Title");
+
+    // The tooltip of Lamp's eye, as Qt shows it.
+    if (auto* eye = row_eye(*layer_list, "Lamp"); eye != nullptr) {
+      QToolTip::showText(eye->mapToGlobal(QPoint(4, eye->height())), eye->toolTip(), eye);
+      QApplication::processEvents();
+      QImage tip;
+      for (auto* top : QApplication::topLevelWidgets()) {
+        if (top->inherits("QTipLabel") && top->isVisible()) {
+          tip = top->grab().toImage();
+        }
+      }
+      QToolTip::hideText();
+      QApplication::processEvents();
+      CHECK(!tip.isNull());
+      if (!tip.isNull()) {
+        save_image_artifact(prefix + "_tooltip", tip);
+      }
+    }
+
+    // Chair's eye turned on inside the hidden folder: the rows and what the status bar says.
+    click_row_eye(*layer_list, "Chair");
+    save_region_shots(prefix + "_rows_after_click", *layer_list, rows_rect());
+    if (auto* status = window.statusBar(); status != nullptr) {
+      save_widget_artifact(prefix + "_status_after_click", *status);
+    }
+  }
+  patchy::ui::ThemeManager::instance().clear_custom_theme(/*persist=*/false);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> layer_eye_icon_tests() {
@@ -415,5 +851,10 @@ std::vector<patchy::test::TestCase> layer_eye_icon_tests() {
       {"ui_layer_eye_icons_read_as_open_and_closed", ui_layer_eye_icons_read_as_open_and_closed},
       {"ui_layer_eye_fills_its_button", ui_layer_eye_fills_its_button},
       {"ui_layer_eye_issue_715_shots", ui_layer_eye_issue_715_shots},
+      {"ui_layer_eye_dims_inside_a_hidden_folder", ui_layer_eye_dims_inside_a_hidden_folder},
+      {"ui_layer_eye_shown_inside_a_hidden_folder_says_so", ui_layer_eye_shown_inside_a_hidden_folder_says_so},
+      {"ui_layer_eye_dimmed_reads_apart_from_plain_in_every_theme",
+       ui_layer_eye_dimmed_reads_apart_from_plain_in_every_theme},
+      {"ui_layer_eye_local_085_shots", ui_layer_eye_local_085_shots},
   };
 }

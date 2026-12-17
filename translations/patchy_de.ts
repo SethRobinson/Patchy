@@ -17478,6 +17478,14 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Keine gute Übereinstimmung: Dies sind nur die ähnlichsten Schriftarten. Prüfen Sie den Text und die Auswahl.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Die Zeichenfläche &quot;%1&quot; ist ausgeblendet, daher wird diese Ebene nicht angezeigt.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>Der Ordner &quot;%1&quot; ist ausgeblendet, daher wird diese Ebene nicht angezeigt.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39606,6 +39614,14 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>Ziehen Sie einen Rahmen um eine Textzeile im Bild.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Zeichenfläche &quot;%1&quot; ist ausgeblendet. Blenden Sie sie ein, um diese Ebene zu sehen.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>Ordner &quot;%1&quot; ist ausgeblendet. Blenden Sie ihn ein, um diese Ebene zu sehen.</translation>
     </message>
 </context>
 <context>

@@ -17478,6 +17478,14 @@ Do you want to replace it?</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Ninguna coincide bien: estas son solo las fuentes más parecidas. Compruebe el texto y la selección.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>La mesa de trabajo &quot;%1&quot; está oculta, por lo que esta capa no se muestra.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>La carpeta &quot;%1&quot; está oculta, por lo que esta capa no se muestra.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39606,6 +39614,14 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>Arrastre un recuadro alrededor de una línea de texto de la imagen.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>La mesa de trabajo &quot;%1&quot; está oculta. Muéstrela para ver esta capa.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>La carpeta &quot;%1&quot; está oculta. Muéstrela para ver esta capa.</translation>
     </message>
 </context>
 <context>

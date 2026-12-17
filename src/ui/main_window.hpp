@@ -3144,7 +3144,13 @@ private:
   void show_select_layer_first(const QString& command);
   void zoom_canvas_to_layer_content(LayerId id);
   void set_layer_visibility_from_item(QListWidgetItem* item);
-  void set_layer_visibility(LayerId id, bool visible);
+  // `gesture` is the eye press-drag the change belongs to (LayerListWidget's visibility sweep),
+  // 0 outside one. Showing a layer inside a hidden folder says so in the status bar, naming
+  // the folder, and the rest of that gesture leaves the message up (local-085).
+  void set_layer_visibility(LayerId id, bool visible, std::uint64_t gesture = 0);
+  // The innermost hidden folder (or artboard) that holds the layer, or null when every one of
+  // its folders shows.
+  [[nodiscard]] const Layer* nearest_hidden_ancestor_folder(LayerId id) const;
   void isolate_layer_visibility(LayerId id);
   // Show All Layers / Hide All Layers from the eye menu (#407): every layer at every depth,
   // outside history like an eye click.
@@ -4827,6 +4833,8 @@ private:
   bool deferred_options_bar_refresh_{false};
   // How many Layers panel rebuilds ran; tests pin that a batch pass rebuilds once.
   std::uint64_t layer_list_rebuild_count_{0};
+  // The eye gesture whose hidden-folder message is in the status bar (set_layer_visibility).
+  std::uint64_t hidden_folder_hint_gesture_{0};
   // Set by activate_document_canvas around its rebuild on a return to a document whose rows
   // the panel has shown before: rows out of view wait (issue 853).
   bool defer_offscreen_layer_rows_{false};

@@ -17415,6 +17415,14 @@ Do you want to replace it?</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>没有接近的匹配：这些只是最相似的字体。请检查文字和选区。</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>画板“%1”已隐藏，因此不会显示此图层。</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>文件夹“%1”已隐藏，因此不会显示此图层。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39457,6 +39465,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>请拖动出一个框，圈住图像中的一行文字。</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>画板“%1”已隐藏。显示该画板即可看到此图层。</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>文件夹“%1”已隐藏。显示该文件夹即可看到此图层。</translation>
     </message>
 </context>
 <context>

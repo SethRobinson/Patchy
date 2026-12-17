@@ -329,7 +329,8 @@ void LayerListWidget::set_visibility_isolate_callback(std::function<void(LayerId
   visibility_isolate_callback_ = std::move(callback);
 }
 
-void LayerListWidget::set_visibility_sweep_callback(std::function<void(LayerId, bool)> callback) {
+void LayerListWidget::set_visibility_sweep_callback(
+    std::function<void(LayerId, bool, std::uint64_t)> callback) {
   visibility_sweep_callback_ = std::move(callback);
 }
 
@@ -422,14 +423,18 @@ bool LayerListWidget::handle_visibility_eye_press(QToolButton* eye_button, QPoin
   visibility_sweep_last_viewport_pos_ = viewport_pos;
   visibility_sweep_pointer_ = viewport_pos;
   visibility_swept_ids_ = {id};
+  // A press inside a hidden folder sweeps the dimmed eyes there too; any other press leaves
+  // them alone (sweep_visibility_to).
+  visibility_sweep_from_dimmed_ = eye_button->property("layerEyeDimmed").toBool();
+  const auto gesture = ++visibility_sweep_gesture_;
   // A group toggle replaces every row, destroying the pressed eye and Qt's
   // implicit mouse grab with it. Keep delivery on the persistent viewport for
   // the entire gesture, including its release outside the list.
   viewport()->grabMouse();
   // Deferred: a folder toggle rebuilds the layer rows, deleting the pressed button.
-  QTimer::singleShot(0, this, [this, id, visible = visibility_sweep_target_visible_] {
+  QTimer::singleShot(0, this, [this, id, gesture, visible = visibility_sweep_target_visible_] {
     if (visibility_sweep_callback_) {
-      visibility_sweep_callback_(id, visible);
+      visibility_sweep_callback_(id, visible, gesture);
     }
   });
   return true;
@@ -577,15 +582,18 @@ void LayerListWidget::sweep_visibility_to(QPoint viewport_position) {
     auto* row_widget = itemWidget(candidate);
     auto* eye =
         row_widget != nullptr ? row_widget->findChild<QToolButton*>(QStringLiteral("layerVisibilityCheck")) : nullptr;
-    if (eye == nullptr || !eye->isEnabled()) {
-      // Not marked swept: a later pass may reach it once a hidden parent
-      // folder has been revealed.
+    if (eye == nullptr || !eye->isEnabled() ||
+        (!visibility_sweep_from_dimmed_ && eye->property("layerEyeDimmed").toBool())) {
+      // A sweep that started on a showing row passes over the dimmed eyes inside a hidden
+      // folder, so hiding a folder and dragging on keeps what is in it. Not marked swept: a
+      // later pass may reach it once the folder has been revealed.
       continue;
     }
     visibility_swept_ids_.push_back(candidate_id);
-    QTimer::singleShot(0, this, [this, candidate_id, visible = visibility_sweep_target_visible_] {
+    QTimer::singleShot(0, this, [this, candidate_id, gesture = visibility_sweep_gesture_,
+                                 visible = visibility_sweep_target_visible_] {
       if (visibility_sweep_callback_) {
-        visibility_sweep_callback_(candidate_id, visible);
+        visibility_sweep_callback_(candidate_id, visible, gesture);
       }
     });
   }
@@ -629,6 +637,7 @@ void LayerListWidget::end_visibility_sweep() {
   visibility_sweep_last_viewport_pos_ = QPoint();
   visibility_sweep_pointer_ = QPoint();
   visibility_swept_ids_.clear();
+  visibility_sweep_from_dimmed_ = false;
   visibility_sweep_effects_ = false;
   visibility_swept_effects_.clear();
   if (was_active) {

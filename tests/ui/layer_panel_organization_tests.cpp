@@ -6501,8 +6501,8 @@ void ui_layer_eye_sweep_skips_disabled_and_off_column() {
   auto* viewport = layer_list->viewport();
   auto& doc = patchy::ui::MainWindowTestAccess::document(window);
 
-  // Children of the hidden folder have disabled eyes; sweeping across them
-  // leaves their stored flags alone.
+  // Children of the hidden folder have dimmed eyes (local-085); a sweep that starts
+  // outside the folder leaves their stored flags alone.
   auto* eye = layer_row_eye_button(*layer_list, QStringLiteral("Background"));
   CHECK(eye != nullptr);
   auto center = eye->rect().center();
@@ -7276,16 +7276,16 @@ void ui_layer_eye_menu_sets_this_other_and_all_layers() {
   CHECK(seen.second == QStringLiteral("Show This Layer"));
   CHECK(document_layer_visible(doc, ids.top));
 
-  // A group: its own flag only, the children keep theirs and their eyes disable.
+  // A group: its own flag only, the children keep theirs and their eyes dim (local-085).
   seen = pick_on_eye("Folder", "layerEyeToggleThisAction");
   CHECK(seen.second == QStringLiteral("Hide This Layer"));
   CHECK(!document_layer_visible(doc, ids.folder));
   CHECK(document_layer_visible(doc, ids.child_a));
   CHECK(!document_layer_visible(doc, ids.child_b));
-  CHECK(!layer_row_eye_button(*layer_list, QStringLiteral("Child A"))->isEnabled());
+  CHECK(layer_row_eye_button(*layer_list, QStringLiteral("Child A"))->property("layerEyeDimmed").toBool());
   (void)pick_on_eye("Folder", "layerEyeToggleThisAction");
   CHECK(document_layer_visible(doc, ids.folder));
-  CHECK(layer_row_eye_button(*layer_list, QStringLiteral("Child A"))->isEnabled());
+  CHECK(!layer_row_eye_button(*layer_list, QStringLiteral("Child A"))->property("layerEyeDimmed").toBool());
 
   // All other layers, then the same entry again restores the earlier state.
   seen = pick_on_eye("Top Layer", "layerEyeIsolateAction");

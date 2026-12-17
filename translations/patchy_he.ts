@@ -17478,6 +17478,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>אין התאמה קרובה: אלה רק הגופנים הדומים ביותר. כדאי לבדוק את הטקסט ואת הבחירה.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>משטח היצירה &quot;%1&quot; מוסתר, ולכן השכבה הזו אינה מוצגת.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>התיקייה &quot;%1&quot; מוסתרת, ולכן השכבה הזו אינה מוצגת.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39606,6 +39614,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>יש לגרור מסגרת סביב שורת טקסט אחת בתמונה.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>משטח היצירה &quot;%1&quot; מוסתר. יש להציג אותו כדי לראות את השכבה הזו.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>התיקייה &quot;%1&quot; מוסתרת. יש להציג אותה כדי לראות את השכבה הזו.</translation>
     </message>
 </context>
 <context>

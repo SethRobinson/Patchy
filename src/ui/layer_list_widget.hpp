@@ -91,8 +91,10 @@ public:
   // restore the pre-isolation state on the second Alt-click.
   void set_visibility_isolate_callback(std::function<void(LayerId)> callback);
   // Photoshop's eye sweep: press an eye and drag along the column; every eye
-  // crossed adopts the state the first toggle produced.
-  void set_visibility_sweep_callback(std::function<void(LayerId, bool)> callback);
+  // crossed adopts the state the first toggle produced. `gesture` is nonzero and the same
+  // for every call of one press-drag. The dimmed eyes inside a hidden folder (the
+  // layerEyeDimmed property) are crossed only by a sweep that started on one of them.
+  void set_visibility_sweep_callback(std::function<void(LayerId, bool, std::uint64_t gesture)> callback);
   // The same sweep along the effect eyes under an open Layer Styles header: press one
   // effect's eye and drag along the column, and every effect eye crossed, on any layer,
   // adopts the state the press produced. Layer eyes, the Layer Styles master eye and
@@ -286,6 +288,8 @@ private:
   // Where the pointer is, unclamped (past the list's edge while autoscrolling).
   QPoint visibility_sweep_pointer_{};
   std::vector<LayerId> visibility_swept_ids_;
+  bool visibility_sweep_from_dimmed_{false};
+  std::uint64_t visibility_sweep_gesture_{0};
   // An effect-eye sweep shares the fields above (state, column, positions, the grab and
   // the autoscroll) and crosses effect entry rows instead of layer rows.
   struct SweptEffect {
@@ -325,7 +329,7 @@ private:
   std::function<bool(LayerId, LayerId)> clip_boundary_can_toggle_;
   std::function<void(LayerId)> clip_boundary_toggle_;
   std::function<void(LayerId)> visibility_isolate_callback_;
-  std::function<void(LayerId, bool)> visibility_sweep_callback_;
+  std::function<void(LayerId, bool, std::uint64_t)> visibility_sweep_callback_;
   std::function<void(LayerId, int, std::size_t, bool, std::uint64_t)> effect_visibility_sweep_callback_;
   QPointer<QWidget> clip_cursor_widget_;
   SelectionLoadCursor selection_load_cursor_;

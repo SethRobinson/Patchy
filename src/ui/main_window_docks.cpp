@@ -1719,7 +1719,7 @@ void MainWindow::create_docks() {
       });
   layer_list->set_visibility_isolate_callback([this](LayerId id) { isolate_layer_visibility(id); });
   layer_list->set_visibility_sweep_callback(
-      [this](LayerId id, bool visible) { set_layer_visibility(id, visible); });
+      [this](LayerId id, bool visible, std::uint64_t gesture) { set_layer_visibility(id, visible, gesture); });
   layer_list->set_effect_visibility_sweep_callback(
       [this](LayerId id, int effect, std::size_t index, bool visible, std::uint64_t gesture) {
         sweep_layer_effect_enabled(id, static_cast<LayerStyleEffect>(effect), index, visible, gesture);

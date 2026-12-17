@@ -17730,6 +17730,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>لا يوجد تطابق قريب: هذه مجرد أقرب الخطوط. تحقق من النص والتحديد.</translation>
     </message>
+    <message>
+        <source>The artboard &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>لوح الرسم &quot;%1&quot; مخفي، لذلك لا تظهر هذه الطبقة.</translation>
+    </message>
+    <message>
+        <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
+        <translation>المجلد &quot;%1&quot; مخفي، لذلك لا تظهر هذه الطبقة.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40202,6 +40210,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Drag a box around one line of text in the image.</source>
         <translation>اسحب مربعًا حول سطر واحد من النص في الصورة.</translation>
+    </message>
+    <message>
+        <source>Artboard &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>لوح الرسم &quot;%1&quot; مخفي. أظهره لرؤية هذه الطبقة.</translation>
+    </message>
+    <message>
+        <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
+        <translation>المجلد &quot;%1&quot; مخفي. أظهره لرؤية هذه الطبقة.</translation>
     </message>
 </context>
 <context>

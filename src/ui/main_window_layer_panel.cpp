@@ -385,14 +385,33 @@ QString layer_visibility_tooltip(bool visible) {
               : QObject::tr("Layer hidden. Click to show. %ALT%-click to show only this layer."));
 }
 
+// A row inside a hidden folder (local-085): its eye keeps its own state and still toggles, but
+// nothing of the layer can show, so the eye says so. `kLayerEyeDimmedProperty` marks it and
+// the other two name the nearest hidden folder for the tooltip.
+constexpr char kLayerEyeDimmedProperty[] = "layerEyeDimmed";
+constexpr char kLayerEyeHiddenFolderProperty[] = "layerEyeHiddenFolder";
+constexpr char kLayerEyeHiddenFolderIsArtboardProperty[] = "layerEyeHiddenFolderIsArtboard";
+
 void update_layer_visibility_button(QToolButton* button, bool visible) {
   if (button == nullptr) {
     return;
   }
+  // Dimmed, both states take the hidden eye's tint: the open almond then reads "on, but not
+  // showing", and the closed lid stays what it is. layer_eye_off is the one eye color every
+  // palette keeps visible on a plain and on a selected row.
+  const bool dimmed = button->property(kLayerEyeDimmedProperty).toBool();
   button->setText(QString());
   button->setIcon(simple_icon(visible ? QStringLiteral("eye") : QStringLiteral("eyeOff"),
-                              visible ? theme().layer_eye_on : theme().layer_eye_off));
-  button->setToolTip(layer_visibility_tooltip(visible));
+                              visible && !dimmed ? theme().layer_eye_on : theme().layer_eye_off));
+  auto tooltip = layer_visibility_tooltip(visible);
+  if (const auto folder = button->property(kLayerEyeHiddenFolderProperty); dimmed && folder.isValid()) {
+    tooltip += QLatin1Char('\n');
+    tooltip += (button->property(kLayerEyeHiddenFolderIsArtboardProperty).toBool()
+                    ? QObject::tr("The artboard \"%1\" is hidden, so this layer does not show.")
+                    : QObject::tr("The folder \"%1\" is hidden, so this layer does not show."))
+                   .arg(folder.toString());
+  }
+  button->setToolTip(tooltip);
 }
 
 QString layer_lock_flag_tooltip(LayerLockFlags flag, bool inherited) {
@@ -2048,7 +2067,7 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
                                std::function<void(LayerId, bool)> set_vector_mask_linked = {},
                                std::function<void()> unlock_background = {}, bool layer_linked = false,
                                std::function<void(LayerId)> select_linked = {}, bool compact_row = false,
-                               bool tint_whole_row = false) {
+                               bool tint_whole_row = false, const Layer* hidden_ancestor = nullptr) {
   // One crop per row for the content and Smart Filter mask previews; the layer
   // and vector mask previews frame the mask itself (raster_mask_thumbnail_crop).
   const auto thumbnail_crop = content_crop ? content_crop(layer) : std::optional<Rect>{};
@@ -2105,13 +2124,19 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
   visibility->setObjectName(QStringLiteral("layerVisibilityCheck"));
   visibility->setCheckable(true);
   visibility->setChecked(layer.visible());
+  // Inside a hidden folder the eye stays a working button (it was a disabled one that a press
+  // toggled anyway) and draws dimmed, with the folder named in its tooltip (local-085).
+  visibility->setProperty(kLayerEyeDimmedProperty, !ancestors_visible);
+  if (!ancestors_visible && hidden_ancestor != nullptr) {
+    visibility->setProperty(kLayerEyeHiddenFolderProperty, QString::fromStdString(hidden_ancestor->name()));
+    visibility->setProperty(kLayerEyeHiddenFolderIsArtboardProperty, layer_is_artboard(*hidden_ancestor));
+  }
   update_layer_visibility_button(visibility, layer.visible());
   visibility->setToolButtonStyle(Qt::ToolButtonIconOnly);
   // A 20 px eye (it was 16, issue 715) in the 22 px the stylesheet leaves inside the button's
   // 1 px border; the button, and with it the hit zone and the row height, stay as they were.
   visibility->setIconSize(QSize(20, 20));
   visibility->setFixedSize(22, 22);
-  visibility->setEnabled(ancestors_visible);
   if (list_parent != nullptr) {
     visibility->installEventFilter(list_parent);
   }
@@ -4675,7 +4700,25 @@ void MainWindow::set_layer_visibility_from_item(QListWidgetItem* item) {
                        item->checkState() == Qt::Checked);
 }
 
-void MainWindow::set_layer_visibility(LayerId id, bool visible) {
+const Layer* MainWindow::nearest_hidden_ancestor_folder(LayerId id) const {
+  if (!has_active_document()) {
+    return nullptr;
+  }
+  const auto& doc = document();
+  // Innermost folder first.
+  std::vector<LayerId> ancestors;
+  if (!collect_layer_ancestor_groups(doc.layers(), id, ancestors)) {
+    return nullptr;
+  }
+  for (const auto ancestor_id : ancestors) {
+    if (const auto* ancestor = doc.find_layer(ancestor_id); ancestor != nullptr && !ancestor->visible()) {
+      return ancestor;
+    }
+  }
+  return nullptr;
+}
+
+void MainWindow::set_layer_visibility(LayerId id, bool visible, std::uint64_t gesture) {
   if (!has_active_document()) {
     return;
   }
@@ -4683,6 +4726,11 @@ void MainWindow::set_layer_visibility(LayerId id, bool visible) {
   if (layer == nullptr || layer->visible() == visible) {
     return;
   }
+  // The hidden folder holding the layer, read before anything changes.
+  const auto* hidden_ancestor = nearest_hidden_ancestor_folder(id);
+  const bool in_hidden_folder = hidden_ancestor != nullptr;
+  const auto hidden_folder_name = in_hidden_folder ? QString::fromStdString(hidden_ancestor->name()) : QString();
+  const bool hidden_folder_is_artboard = in_hidden_folder && layer_is_artboard(*hidden_ancestor);
 
   layer->set_visible(visible);
   // Not undoable (docs/layer-panel-row-controls.md), but it changes what a save writes, so
@@ -4712,13 +4760,15 @@ void MainWindow::set_layer_visibility(LayerId id, bool visible) {
         visibility->setChecked(visible);
         update_layer_visibility_button(visibility, visible);
       }
+      // Inside a hidden folder the row's text and badges stay dimmed whatever the eye says.
+      const bool shown = visible && !in_hidden_folder;
       if (auto* name = row_widget->findChild<QLabel*>(QStringLiteral("layerRowName")); name != nullptr) {
-        name->setEnabled(visible);
+        name->setEnabled(shown);
       }
       if (auto* details = row_widget->findChild<QLabel*>(QStringLiteral("layerRowDetails")); details != nullptr) {
-        details->setEnabled(visible);
+        details->setEnabled(shown);
       }
-      set_layer_row_badges_dimmed(row_widget, !visible);
+      set_layer_row_badges_dimmed(row_widget, !shown);
     }
     updating_layer_list_ = was_updating;
   }
@@ -4729,6 +4779,20 @@ void MainWindow::set_layer_visibility(LayerId id, bool visible) {
   } else {
     restyle_layer_rows(layer_list_);
   }
+  if (visible && in_hidden_folder) {
+    // The eye went on and the canvas did not change: say why, once (local-085).
+    statusBar()->showMessage(
+        hidden_folder_is_artboard
+            ? tr("Artboard \"%1\" is hidden. Show it to see this layer.").arg(hidden_folder_name)
+            : tr("Folder \"%1\" is hidden. Show it to see this layer.").arg(hidden_folder_name));
+    hidden_folder_hint_gesture_ = gesture;
+    return;
+  }
+  if (gesture != 0 && gesture == hidden_folder_hint_gesture_) {
+    // Later eyes of the same press-drag leave the hidden-folder message readable.
+    return;
+  }
+  hidden_folder_hint_gesture_ = 0;
   statusBar()->showMessage(visible ? tr("Layer shown") : tr("Layer hidden"));
 }
 
@@ -5582,7 +5646,8 @@ QWidget* MainWindow::make_layer_list_row_widget(const LayerListRowSpec& pending,
       refresh_options_bar();
     },
                                     layer_row_options_.compact,
-                                    layer_row_options_.color_style == LayerRowColorStyle::WholeRow);
+                                    layer_row_options_.color_style == LayerRowColorStyle::WholeRow,
+                                    ancestors_visible ? nullptr : nearest_hidden_ancestor_folder(layer.id()));
   if (session_layer == layer.id() && layer_is_text(layer)) {
     // The content tile above came without the badge; the tooltip has to agree.
     if (auto* thumbnail = row_widget->findChild<QLabel*>(QStringLiteral("layerContentThumbnail"));
