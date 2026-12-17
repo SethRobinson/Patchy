@@ -640,13 +640,16 @@ StyleMaskLruCache& style_mask_lru_cache() {
 std::atomic<std::uint64_t> g_group_silhouette_patches{0};
 
 // What the cache calls a layer's revision: its content revision, and for a group every
-// descendant's render revision too (the silhouette its masks are made from).
+// descendant's render revision and visibility too (the silhouette its masks are made from).
+// Layer::set_visible bumps no revision, so without the eye a hidden child stayed in the
+// silhouette (GitHub #860); with it, showing the child again finds the earlier silhouette.
 std::uint64_t style_mask_revision(const Layer& layer) noexcept {
   auto revision = layer.content_revision();
   if (layer.kind() == LayerKind::Group) {
     const auto include_children = [&](auto&& self, const Layer& parent) -> void {
       for (const auto& child : parent.children()) {
-        revision ^= child.render_revision() + 0x9e3779b97f4a7c15ULL + (revision << 6U) + (revision >> 2U);
+        const auto state = (child.render_revision() << 1U) | (child.visible() ? 1U : 0U);
+        revision ^= state + 0x9e3779b97f4a7c15ULL + (revision << 6U) + (revision >> 2U);
         self(self, child);
       }
     };

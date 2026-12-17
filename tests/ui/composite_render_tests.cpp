@@ -12,6 +12,7 @@
 #include "ui/canvas_widget.hpp"
 #include "local_psd_fixtures.hpp"
 #include "test_harness.hpp"
+#include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
 #include <QApplication>
@@ -29,7 +30,9 @@
 #include "ui/qt_paths.hpp"
 #include "ui/smart_object_render.hpp"
 #include <QImage>
+#include <QListWidget>
 #include <QMouseEvent>
+#include <QToolButton>
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -1243,6 +1246,117 @@ void ui_styled_group_and_mask_strokes_match_full_render() {
   }
 }
 
+// GitHub #860: a folder that composites from its cached flattened children (a clipping
+// base, a folder with effects, a knockout folder) kept showing a child whose eye was
+// turned off. Every eye click inside one must draw what a render with nothing cached draws.
+patchy::Document folder_visibility_document(std::string_view kind) {
+  patchy::Document document(480, 320, patchy::PixelFormat::rgba8());
+  document.add_layer(patchy::Layer(document.allocate_layer_id(), "Backdrop", solid_rgba(480, 320, 225, 228, 235, 255)));
+  const auto chip = [&document](const char* name, patchy::Rect bounds, std::uint8_t red, std::uint8_t green) {
+    patchy::Layer layer(document.allocate_layer_id(), name, solid_rgba(bounds.width, bounds.height, red, green, 90, 255));
+    layer.set_bounds(bounds);
+    return layer;
+  };
+  patchy::Layer folder(document.allocate_layer_id(), "Folder", patchy::LayerKind::Group);
+  // The first chip spans the others, so hiding one of those leaves the folder's bounds alone.
+  folder.add_child(chip("Wide chip", {60, 60, 340, 60}, 60, 150));
+  folder.add_child(chip("Left chip", {80, 90, 90, 30}, 200, 60));
+  patchy::Layer inner(document.allocate_layer_id(), "Inner folder", patchy::LayerKind::Group);
+  inner.add_child(chip("Inner chip", {250, 70, 90, 45}, 230, 190));
+  folder.add_child(std::move(inner));
+  if (kind == "styled_pass_through" || kind == "styled_isolated" || kind == "styled_clip_base") {
+    add_stroke_scene_effects(folder, true, true);
+  }
+  folder.set_blend_mode(kind == "styled_pass_through" ? patchy::BlendMode::PassThrough : patchy::BlendMode::Normal);
+  if (kind == "knockout") {
+    patchy::set_layer_knockout(folder, 1U);
+    folder.set_fill_opacity(0.5F);
+  }
+  document.add_layer(std::move(folder));
+  if (kind == "clip_base" || kind == "styled_clip_base") {
+    patchy::Layer member(document.allocate_layer_id(), "Member", solid_rgba(480, 320, 40, 60, 200, 140));
+    member.set_clipped(true);
+    document.add_layer(std::move(member));
+  }
+  return document;
+}
+
+// New revisions for every layer of the copy, so its render finds nothing cached.
+QImage folder_visibility_cold_render(const patchy::Document& document) {
+  auto copy = document;
+  const auto renew = [](auto&& self, std::vector<patchy::Layer>& layers) -> void {
+    for (auto& layer : layers) {
+      static_cast<void>(layer.layer_style());
+      self(self, layer.children());
+    }
+  };
+  renew(renew, copy.layers());
+  return patchy::ui::qimage_from_document(std::as_const(copy), true).convertToFormat(QImage::Format_RGBA8888);
+}
+
+void ui_child_visibility_in_cached_folders_matches_cold_render() {
+  using namespace patchy::test::ui;
+  for (const char* kind : {"clip_base", "styled_clip_base", "styled_pass_through", "styled_isolated", "knockout"}) {
+    std::cout << "[folder visibility] " << kind << '\n';
+    patchy::ui::MainWindow window;
+    show_window(window);
+    window.add_document_session(folder_visibility_document(kind), QStringLiteral("Folder Visibility"));
+    QApplication::processEvents();
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    auto* list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+    CHECK(list != nullptr);
+    const auto frame = [&window] {
+      auto* canvas = require_canvas(window);
+      QImage image;
+      CHECK(process_events_until([&] {
+        image = canvas->current_composite();
+        return canvas->render_settled() && !image.isNull();
+      }));
+      return image.convertToFormat(QImage::Format_RGBA8888);
+    };
+    const auto toggle = [&](const char* name) {
+      auto* row = list->itemWidget(require_layer_item(*list, QString::fromLatin1(name)));
+      CHECK(row != nullptr);
+      auto* eye = row->findChild<QToolButton*>(QStringLiteral("layerVisibilityCheck"));
+      CHECK(eye != nullptr);
+      eye->click();
+      return frame();
+    };
+    const auto toggle_and_compare = [&](const char* name) {
+      const auto shown = toggle(name);
+      CHECK(shown == folder_visibility_cold_render(document));
+      return shown;
+    };
+
+    const auto first = frame();
+    CHECK(first == folder_visibility_cold_render(document));
+    for (const char* name : {"Left chip", "Inner chip", "Inner folder", "Wide chip"}) {
+      CHECK(toggle_and_compare(name) != first);
+      // Showing it again finds the flattened folder and the masks of that state still cached.
+      const auto misses = patchy::ui::style_mask_cache_misses();
+      CHECK(toggle(name) == first);
+      CHECK(patchy::ui::style_mask_cache_misses() == misses);
+    }
+    // An undo that brings a hidden child back with it.
+    patchy::ui::MainWindowTestAccess::push_undo_snapshot(window, QStringLiteral("Edit"));
+    CHECK(toggle_and_compare("Left chip") != first);
+    patchy::ui::MainWindowTestAccess::undo(window);
+    CHECK(frame() == first);
+    // One after the other, as the reporter did, then back in another order.
+    const auto without_left = toggle_and_compare("Left chip");
+    const auto without_both = toggle_and_compare("Inner chip");
+    const auto without_inner = toggle_and_compare("Left chip");
+    CHECK(without_left != without_inner);
+    CHECK(without_both != without_left && without_both != without_inner);
+    CHECK(toggle_and_compare("Inner chip") == first);
+    toggle_and_compare("Left chip");
+    toggle_and_compare("Inner folder");
+    const auto empty_folder = toggle_and_compare("Wide chip");
+    CHECK(empty_folder.pixelColor(100, 100) == QColor(225, 228, 235));
+    CHECK(empty_folder.pixelColor(290, 90) == QColor(225, 228, 235));
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> composite_render_tests() {
@@ -1257,6 +1371,8 @@ std::vector<patchy::test::TestCase> composite_render_tests() {
       {"ui_styled_brush_growth_redraws_silhouette_in_background",
        ui_styled_brush_growth_redraws_silhouette_in_background},
       {"ui_styled_group_and_mask_strokes_match_full_render", ui_styled_group_and_mask_strokes_match_full_render},
+      {"ui_child_visibility_in_cached_folders_matches_cold_render",
+       ui_child_visibility_in_cached_folders_matches_cold_render},
       {"styled_group_partial_render_and_child_edit_match_full_render", styled_group_partial_render_and_child_edit_match_full_render},
       {"styled_group_parallel_strips_match_single_threaded", styled_group_parallel_strips_match_single_threaded},
       {"region_patch_strips_match_one_pass", region_patch_strips_match_one_pass},
