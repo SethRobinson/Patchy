@@ -14,6 +14,7 @@
 #include "formats/pdf_filters.hpp"
 #include "formats/pdf_image_writer.hpp"
 #include "formats/pdf_syntax.hpp"
+#include "formats/pdf_text_layers.hpp"
 #include "formats/pdf_text_merge.hpp"
 #include "formats/pdf_transparency_groups.hpp"
 #include "local_psd_fixtures.hpp"
@@ -34,8 +35,10 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <locale>
 #include <memory>
 #include <span>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -1629,6 +1632,379 @@ void pdf_local_stamp_text_keeps_the_files_baselines_if_available() {
   CHECK(sixty == 3);
   CHECK(menu == 1);
   CHECK(!lone_letter);
+}
+
+// Issue 859: what the document reader makes of a word processor's page. The fonts are 500
+// wide for every character: F1 Times New Roman, F2 its bold, F3 Arial. One pixel per point on
+// a 600 x 400 page, so a baseline at y is at 400 - y in the document.
+patchy::pdf::VectorReadResult read_text_page(const std::string& content) {
+  std::string widths = "/Encoding/WinAnsiEncoding/FirstChar 32/LastChar 126/Widths[";
+  for (int code = 32; code <= 126; ++code) {
+    widths += "500 ";
+  }
+  widths += "]>>";
+  const std::string font = "<</Type/Font/Subtype/TrueType/BaseFont/";
+  patchy::pdf::VectorReadOptions options;
+  options.pixels_per_point = 1.0;
+  return patchy::pdf::read_page_as_vectors(
+      build_pdf({
+          "<</Type/Catalog/Pages 2 0 R>>",
+          "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+          "<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 400]/Contents 4 0 R"
+          "/Resources<</Font<</F1 5 0 R/F2 6 0 R/F3 7 0 R>>>>>>",
+          "<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream",
+          font + "TimesNewRomanPSMT" + widths,
+          font + "TimesNewRomanPS-BoldMT" + widths,
+          font + "ArialMT" + widths,
+      }),
+      options);
+}
+
+// The layers' texts (a shape or an image as its name) from the top of the Layers panel down.
+std::vector<std::string> panel_names(const patchy::pdf::VectorReadResult& result) {
+  std::vector<std::string> names;
+  const auto& layers = result.document.layers();
+  for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer) {
+    const auto text = layer->metadata().find(patchy::kLayerMetadataText);
+    names.push_back(text == layer->metadata().end() ? layer->name() : text->second);
+  }
+  return names;
+}
+
+std::string text_show(const char* font, double size, double x, double y, const std::string& text) {
+  std::string escaped;
+  for (const char character : text) {
+    if (character == '(' || character == ')') {
+      escaped.push_back('\\');
+    }
+    escaped.push_back(character);
+  }
+  return "BT /" + std::string(font) + " " + std::to_string(size) + " Tf " + std::to_string(x) + " " +
+         std::to_string(y) + " Td (" + escaped + ")Tj ET\n";
+}
+
+std::vector<double> listed_numbers(const std::string& text) {
+  std::istringstream stream(text);
+  stream.imbue(std::locale::classic());
+  std::vector<double> numbers;
+  for (double number = 0.0; stream >> number;) {
+    numbers.push_back(number);
+  }
+  return numbers;
+}
+
+using PanelNames = std::vector<std::string>;
+
+// A clip that holds everything an object paints is no mask: the page and the rows a word
+// processor clips to. One that cuts something stays.
+void pdf_vector_import_leaves_out_clips_that_cut_nothing() {
+  const auto masked = [](const std::string& content) {
+    const auto result = read_text_page(content);
+    CHECK(result.document.layers().size() == 1);
+    return result.document.layers().size() == 1 && result.document.layers()[0].vector_mask() != nullptr;
+  };
+  const std::string line = text_show("F1", 20, 50, 200, "Words");
+  CHECK(!masked("q 0 0.028 599.97 399.97 re W* n " + line + " Q\n"));
+  // A row a hair above the font's descent (0.22 em, 4.4 here), as LibreOffice writes it.
+  CHECK(!masked("q 0 195.8 600 24 re W* n " + line + " Q\n"));
+  // The page and the row, one inside the other.
+  CHECK(!masked("q 0 0 600 400 re W n 0 195 600 24 re W n " + line + " Q\n"));
+  // Cut through the letters, at their left, or at the end of the line (50 + 5 x 10 = 100).
+  CHECK(masked("q 0 200 600 8 re W n " + line + " Q\n"));
+  CHECK(masked("q 55 190 600 30 re W n " + line + " Q\n"));
+  CHECK(masked("q 0 190 95 30 re W n " + line + " Q\n"));
+  CHECK(masked("q 0 0 600 400 re W n 0 200 600 8 re W n " + line + " Q\n"));
+  // Not a rectangle, and a hole cut by a second outline, even where both hold the text.
+  CHECK(masked("q -600 200 m 300 1000 l 1200 200 l 300 -600 l h W n " + line + " Q\n"));
+  CHECK(masked("q 0 0 600 400 re 10 10 580 380 re W* n " + line + " Q\n"));
+
+  // Shapes by their outline and their stroke.
+  CHECK(!masked("q 0 0 600 400 re W n 100 100 50 50 re f Q\n"));
+  CHECK(!masked("q 90 90 70 70 re W n 100 100 50 50 re f Q\n"));
+  CHECK(masked("q 110 90 70 70 re W n 100 100 50 50 re f Q\n"));
+  CHECK(masked("q 99 99 52 52 re W n 6 w 100 100 50 50 re S Q\n"));
+  // An image on its square.
+  const std::string image = "BI /W 1 /H 1 /CS /G /BPC 8 ID \x40 EI";
+  CHECK(!masked("q 90 90 70 70 re W n 50 0 0 50 100 100 cm " + image + " Q\n"));
+  CHECK(masked("q 90 90 40 70 re W n 50 0 0 50 100 100 cm " + image + " Q\n"));
+}
+
+// One line of text in several fonts, sizes or text objects is one layer with style runs.
+void pdf_vector_import_joins_a_line_across_fonts_and_clips() {
+  const auto names = [](const std::string& content) { return panel_names(read_text_page(content)); };
+  // "(2007" in bold 14 and "2027)" in Regular 12, the second a fiftieth of an em past the pen:
+  // 83 + 5 x 7 = 118.
+  const auto mixed = read_text_page(text_show("F2", 14, 83, 200, "(2007") + text_show("F1", 12, 118.2, 200, "2027)"));
+  CHECK(mixed.document.layers().size() == 1);
+  CHECK(mixed.text_layers == 1);
+  if (mixed.document.layers().size() == 1) {
+    const auto& layer = mixed.document.layers()[0];
+    const auto& metadata = layer.metadata();
+    CHECK(metadata.at(patchy::kLayerMetadataText) == "(20072027)");
+    CHECK(metadata.at(patchy::kLayerMetadataTextFlow) == "point");
+    CHECK(metadata.at(patchy::kLayerMetadataTextBold) == "true");
+    CHECK(!metadata.contains(patchy::kLayerMetadataTextLayoutMode));
+    const auto runs = patchy::psd::text_style_runs_from_layer(layer);
+    CHECK(runs.size() == 2);
+    if (runs.size() == 2) {
+      CHECK(runs[0].start == 0 && runs[0].length == 5 && runs[0].bold && std::abs(runs[0].size - 14.0) < 1e-6);
+      CHECK(runs[1].start == 5 && runs[1].length == 5 && !runs[1].bold && std::abs(runs[1].size - 12.0) < 1e-6);
+      CHECK(!runs[1].leading.has_value());
+    }
+    // Every character where the file starts it, and the end of the line.
+    const auto starts = listed_numbers(metadata.at(patchy::kLayerMetadataPdfTextCharacterStarts));
+    const std::vector<double> expected{0, 7, 14, 21, 28, 35.2, 41.2, 47.2, 53.2, 59.2};
+    CHECK(starts.size() == expected.size());
+    for (std::size_t index = 0; index < std::min(starts.size(), expected.size()); ++index) {
+      CHECK(std::abs(starts[index] - expected[index]) < 1e-6);
+    }
+    CHECK(std::abs(std::stod(metadata.at(patchy::kLayerMetadataPdfTextIntendedWidth)) - 65.2) < 1e-6);
+  }
+  // The same sizes written as a unit font under a scaled matrix.
+  const auto scaled = read_text_page("BT /F2 1 Tf 14 0 0 14 83 200 Tm (\\(2007)Tj /F1 12 Tf 1 0 0 1 118 200 Tm (2027\\))Tj ET\n");
+  CHECK(scaled.document.layers().size() == 1);
+  if (scaled.document.layers().size() == 1) {
+    const auto runs = patchy::psd::text_style_runs_from_layer(scaled.document.layers()[0]);
+    CHECK(runs.size() == 2 && std::abs(runs.back().size / runs.front().size - 12.0 / 14.0) < 1e-6);
+    CHECK(std::stod(scaled.document.layers()[0].metadata().at(patchy::kLayerMetadataTextSize)) == runs.front().size);
+  }
+
+  // A size below zero under a matrix that turns it back is the same text as any other.
+  const auto negative = read_text_page("BT /F1 -12 Tf -1 0 0 -1 100 200 Tm (neg)Tj ET\n");
+  CHECK(negative.document.layers().size() == 1);
+  if (negative.document.layers().size() == 1) {
+    const auto& metadata = negative.document.layers()[0].metadata();
+    const auto runs = patchy::psd::text_style_runs_from_layer(negative.document.layers()[0]);
+    CHECK(metadata.at(patchy::kLayerMetadataTextSize) == "12");
+    CHECK(runs.size() == 1 && std::abs(runs[0].size - 12.0) < 1e-6);
+    CHECK(listed_numbers(metadata.at(patchy::kLayerMetadataPdfTextCharacterStarts)) == (std::vector<double>{0, 6, 12}));
+    CHECK(std::abs(std::stod(metadata.at(patchy::kLayerMetadataPdfTextIntendedWidth)) - 18.0) < 1e-6);
+  }
+
+  // A page number after "Page | " with the clip changing between them, and the lone space a
+  // writer sets at the end of a line. Both clips hold the text.
+  CHECK(names("q 0 0 600 400 re W* n " + text_show("F3", 12, 400, 53.65, "Page | ") + "Q q 0 50.7 600 14.6 re W* n " +
+              text_show("F3", 12, 442.05, 53.65, "1") + text_show("F3", 12, 448.03, 53.65, " ") + "Q\n") ==
+        PanelNames{"Page | 1 "});
+  // A clip that cuts stays with its own text.
+  CHECK(names("q 0 0 600 400 re W* n " + text_show("F1", 12, 100, 200, "Page ") + "Q q 0 200 600 4 re W* n " +
+              text_show("F1", 12, 130, 200, "12") + "Q\n") == (PanelNames{"Page ", "12"}));
+  // A word gap written as a move (0.3 em) becomes a space; wider is a column (0.6 em), and
+  // letters spaced out one by one are no words.
+  const auto words = read_text_page(text_show("F1", 10, 100, 200, "one") + text_show("F2", 10, 118, 200, "two"));
+  CHECK(panel_names(words) == PanelNames{"one two"});
+  if (words.document.layers().size() == 1) {
+    CHECK(listed_numbers(words.document.layers()[0].metadata().at(patchy::kLayerMetadataPdfTextCharacterStarts)) ==
+          (std::vector<double>{0, 5, 10, 15, 18, 23, 28}));
+  }
+  CHECK(names(text_show("F1", 10, 100, 200, "one") + text_show("F2", 10, 121, 200, "two")).size() == 2);
+  CHECK(names(text_show("F1", 10, 100, 200, "o") + text_show("F1", 10, 108, 200, "n")).size() == 2);
+  // A colored word is a style run as well.
+  const auto colored = read_text_page(text_show("F1", 10, 100, 200, "see ") + "0 0 1 rg " +
+                                      text_show("F1", 10, 120, 200, "here") + "0 g " + text_show("F1", 10, 140, 200, "."));
+  CHECK(panel_names(colored) == PanelNames{"see here."});
+  if (colored.document.layers().size() == 1) {
+    const auto runs = patchy::psd::text_style_runs_from_layer(colored.document.layers()[0]);
+    CHECK(runs.size() == 3 && runs[1].color.blue == 255 && runs[2].color.blue == 0);
+  }
+  // Another baseline, outlined text and something painted between stay apart.
+  CHECK(names(text_show("F1", 10, 100, 200, "one") + text_show("F2", 8, 115, 204, "two")).size() == 2);
+  CHECK(names(text_show("F1", 10, 100, 200, "one") + "1 Tr " + text_show("F2", 10, 115, 200, "two")).size() == 2);
+  CHECK(names(text_show("F1", 10, 100, 200, "one") + "300 20 50 50 re f " + text_show("F2", 10, 115, 200, "two"))
+            .size() == 3);
+}
+
+// Lines that follow each other evenly from one left edge are one point text layer: a line
+// break per line and the file's distance between them as leading.
+void pdf_vector_import_joins_even_lines_into_a_paragraph() {
+  const auto names = [](const std::string& content) { return panel_names(read_text_page(content)); };
+  const auto line = [](double x, double y, const std::string& text, const char* font = "F1", double size = 16) {
+    return text_show(font, size, x, y, text);
+  };
+  // Two paragraphs of 18.4 pt lines, 32.4 pt apart, with the line-end spaces of their own.
+  const auto two = read_text_page(line(72, 300, "First line") + line(152.2, 300, " ") + line(72, 281.6, "second") +
+                                  line(72, 263.2, "third") + line(72, 230.8, "Next one") + line(72, 212.4, "ends here"));
+  CHECK(panel_names(two) == (PanelNames{"First line \nsecond\nthird", "Next one\nends here"}));
+  CHECK(two.text_layers == 2);
+  if (two.document.layers().size() == 2) {
+    const auto& layer = two.document.layers()[1];
+    const auto& metadata = layer.metadata();
+    CHECK(layer.name() == "First line  second third");
+    CHECK(metadata.at(patchy::kLayerMetadataTextFlow) == "point");
+    CHECK(metadata.at(patchy::kLayerMetadataTextLayoutMode) == patchy::kTextLayoutModePhotoshop);
+    const auto runs = patchy::psd::text_style_runs_from_layer(layer);
+    CHECK(!runs.empty());
+    int covered = 0;
+    for (const auto& run : runs) {
+      CHECK(run.start == covered);
+      covered += run.length;
+      CHECK(run.leading.has_value() && std::abs(*run.leading - 18.4) < 1e-6);
+    }
+    CHECK(covered == 24);
+    const auto paragraphs = patchy::psd::text_paragraph_runs_from_layer(layer);
+    CHECK(paragraphs.size() == 3);
+    if (paragraphs.size() == 3) {
+      CHECK(paragraphs[0].length == 12 && paragraphs[1].start == 12 && paragraphs[1].length == 7);
+      CHECK(paragraphs[2].start == 19 && paragraphs[2].length == 5);
+    }
+    // Each line counts from its own left edge, and a break stands where its line ends.
+    const auto starts = listed_numbers(metadata.at(patchy::kLayerMetadataPdfTextCharacterStarts));
+    CHECK(starts.size() == 24);
+    if (starts.size() == 24) {
+      CHECK(std::abs(starts[9] - 72.0) < 1e-6);    // "e" of "line"
+      CHECK(std::abs(starts[10] - 80.2) < 1e-6);   // the space of its own
+      CHECK(std::abs(starts[11] - 88.2) < 1e-6);   // the break
+      CHECK(std::abs(starts[12]) < 1e-6 && std::abs(starts[13] - 8.0) < 1e-6);
+      CHECK(std::abs(starts[18] - 48.0) < 1e-6 && std::abs(starts[19]) < 1e-6);
+    }
+    CHECK(std::abs(std::stod(metadata.at(patchy::kLayerMetadataPdfTextIntendedWidth)) - 40.0) < 1e-6);
+  }
+
+  // A bold word inside a line does not break the paragraph; a bold line of its own does.
+  CHECK(names(line(72, 300, "First line") + line(72, 281.6, "a ") + line(88, 281.6, "bold", "F2") +
+              line(120, 281.6, " word here") + line(72, 263.2, "third")) ==
+        PanelNames{"First line\na bold word here\nthird"});
+  CHECK(names(line(72, 300, "Name", "F2") + line(72, 281.6, "his title")) == (PanelNames{"Name", "his title"}));
+  // A line that begins in a smaller size: every run keeps its own, and its place.
+  const auto sizes = read_text_page(line(72, 300, "First line") + line(72, 281.6, "two ", "F1", 12) +
+                                    line(96, 281.6, "words here"));
+  CHECK(panel_names(sizes) == PanelNames{"First line\ntwo words here"});
+  if (sizes.document.layers().size() == 1) {
+    const auto& layer = sizes.document.layers()[0];
+    const auto runs = patchy::psd::text_style_runs_from_layer(layer);
+    CHECK(runs.size() == 3 && std::abs(runs[0].size - 16.0) < 1e-6 && std::abs(runs[1].size - 12.0) < 1e-6 &&
+          std::abs(runs[2].size - 16.0) < 1e-6);
+    const auto starts = listed_numbers(layer.metadata().at(patchy::kLayerMetadataPdfTextCharacterStarts));
+    CHECK(starts.size() == 25);
+    if (starts.size() == 25) {
+      CHECK(std::abs(starts[12] - 6.0) < 1e-6 && std::abs(starts[15] - 24.0) < 1e-6 &&
+            std::abs(starts[16] - 32.0) < 1e-6);
+    }
+  }
+  // Another size, another left edge (centered lines, an indent), and a line of one character.
+  CHECK(names(line(72, 300, "First") + line(72, 284, "second", "F1", 14)).size() == 2);
+  CHECK(names(line(72, 300, "First") + line(90, 281.6, "second")).size() == 2);
+  CHECK(names(line(72, 300, "1") + line(72, 281.6, "2") + line(72, 263.2, "3")) == (PanelNames{"1", "2", "3"}));
+  // Paragraphs of one line each, spaced closer than the limit, before one of two lines: only
+  // the smallest step joins.
+  CHECK(names(line(72, 300, "Alone") + line(72, 275, "Again") + line(72, 250, "First") + line(72, 231.6, "second")) ==
+        (PanelNames{"Alone", "Again", "First\nsecond"}));
+  // Uneven steps: the line out of step starts a layer of its own.
+  CHECK(names(line(72, 300, "First") + line(72, 281.6, "second") + line(72, 262.6, "third")) ==
+        (PanelNames{"First\nsecond", "third"}));
+  // A line of spaces, which a word processor writes for an empty paragraph, is no layer.
+  CHECK(names(line(72, 300, "First") + line(72, 281.6, "  ") + line(72, 263.2, "third")) ==
+        (PanelNames{"First", "third"}));
+  // Something painted between two lines keeps its place between them.
+  CHECK(names(line(72, 300, "First") + "72 290 100 1 re f " + line(72, 281.6, "second")).size() == 3);
+
+  // Text written from right to left is drawn in another order than it reads: it stays a layer
+  // per run, where the same runs in Latin letters are one line, or one paragraph.
+  const auto blocks_of = [](const std::string& text, double x, double y) {
+    patchy::pdf::TextRun run;
+    run.utf8 = text;
+    run.font_size = 10.0;
+    run.transform = {10.0, 0.0, 0.0, -10.0, 50.0, 100.0};
+    run.width_is_known = true;
+    run.intended_width = 10.0;
+    run.character_starts = {0.0, 5.0};
+    patchy::pdf::TextBlockBuilder builder;
+    builder.add(run);
+    run.transform.e += x;
+    run.transform.f += y;
+    builder.add(run);
+    return builder.take().size();
+  };
+  CHECK(blocks_of("ab", 10.0, 0.0) == 1 && blocks_of("ab", 0.0, 12.0) == 1);
+  CHECK(blocks_of("\xD7\x90\xD7\x91", 10.0, 0.0) == 2 && blocks_of("\xD7\x90\xD7\x91", 0.0, 12.0) == 2);
+}
+
+// A page of text lists its layers from the top of the page down, as far as nothing that
+// overlaps changes places. A drawing keeps the order it was painted in.
+void pdf_vector_import_lists_text_from_the_top_of_the_page() {
+  const auto names = [](const std::string& content) { return panel_names(read_text_page(content)); };
+  const std::string title = text_show("F2", 20, 72, 350, "The heading");
+  const std::string left = text_show("F1", 12, 72, 300, "left side");
+  const std::string right = text_show("F1", 12, 300, 300.4, "right side");
+  const std::string body = text_show("F1", 12, 72, 200, "the body of the page");
+  const std::string footer = text_show("F3", 10, 400, 40, "Page 1");
+  // The footer painted first, as a word processor does; one row reads from left to right.
+  CHECK(names(footer + title + right + left + body) ==
+        (PanelNames{"The heading", "left side", "right side", "the body of the page", "Page 1"}));
+  // A page painted from the bottom up is in order as it is.
+  CHECK(names(footer + body + title) == (PanelNames{"The heading", "the body of the page", "Page 1"}));
+  // A background stays below, and a rule drawn over its heading goes along above it.
+  CHECK(names("0.9 g 0 0 600 400 re f 0 g " + title + "72 349 110 1 re f " + body + footer) ==
+        (PanelNames{"Shape 2", "The heading", "the body of the page", "Page 1", "Shape 1"}));
+  // A picture between paragraphs is passed; one that covers the heading is not.
+  CHECK(names(title + "300 220 80 60 re f " + body) == (PanelNames{"The heading", "the body of the page", "Shape 1"}));
+  CHECK(names(title + "60 340 80 60 re f " + body) == (PanelNames{"Shape 1", "The heading", "the body of the page"}));
+  // Two colors over each other keep their order: the lower line here is painted first.
+  const std::string low = "1 0 0 rg " + text_show("F1", 30, 72, 195, "RED WORDS");
+  const std::string high = "0 0 1 rg " + text_show("F1", 30, 72, 205, "BLUE WORDS");
+  CHECK(names(high + low) == (PanelNames{"RED WORDS", "BLUE WORDS"}));
+  CHECK(names(high + low + "0 g " + title) == (PanelNames{"The heading", "RED WORDS", "BLUE WORDS"}));
+  // Characters set one by one down the page (vertical writing) keep their reading order beside
+  // another such column.
+  std::string columns;
+  for (const auto* column : {"ABC", "DEF"}) {
+    for (int row = 0; row < 3; ++row) {
+      columns += text_show("F1", 12, column[0] == 'A' ? 300 : 280, 200 - row * 30, std::string(1, column[row]));
+    }
+  }
+  CHECK(names(columns + title) == (PanelNames{"The heading", "A", "B", "C", "D", "E", "F"}));
+  // Artwork: a few words among many shapes.
+  std::string drawing = title;
+  for (int index = 0; index < 20; ++index) {
+    drawing += std::to_string(20 + index * 25) + " 100 20 20 re f ";
+  }
+  drawing += body;
+  const auto drawn = names(drawing);
+  CHECK(drawn.size() == 22);
+  CHECK(!drawn.empty() && drawn.front() == "the body of the page" && drawn.back() == "The heading");
+}
+
+// Issue 859's own file, a LibreOffice Writer document of three pages.
+void pdf_local_writer_document_reads_as_paragraphs_if_available() {
+  const auto path = patchy::test::local_format_fixture_path("pdf", "issue-859-scramble-doc.pdf");
+  patchy::test::skip_unless_exists(path);
+  std::ifstream stream(path, std::ios::binary);
+  CHECK(stream.good());
+  const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+  // Lines per text layer, from the top of the page down; every page ends in its footer.
+  const std::array<std::vector<int>, 3> expected{{{1, 1, 1, 1, 1, 2, 1, 3, 2, 4, 1, 5, 2, 1},
+                                                  {2, 1, 1, 4, 3, 3, 1, 1, 2, 5, 2, 1, 1},
+                                                  {2, 3, 3, 5, 2, 4, 1, 1, 1, 1, 1}}};
+  for (int page = 0; page < 3; ++page) {
+    patchy::pdf::VectorReadOptions options;
+    options.page = page;
+    options.pixels_per_point = 2.0;
+    const auto result = patchy::pdf::read_page_as_vectors(bytes, options);
+    std::vector<int> lines;
+    double previous = 0.0;
+    const auto& layers = result.document.layers();
+    for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer) {
+      CHECK(layer->vector_mask() == nullptr);
+      const auto& text = layer->metadata().at(patchy::kLayerMetadataText);
+      lines.push_back(1 + static_cast<int>(std::count(text.begin(), text.end(), '\n')));
+      const auto matrix = listed_numbers(layer->metadata().at(patchy::kLayerMetadataPdfTextXfrm));
+      CHECK(matrix.size() == 6 && matrix[5] > previous);
+      previous = matrix[5];
+    }
+    CHECK(lines == expected[static_cast<std::size_t>(page)]);
+    CHECK(!layers.empty());
+    if (!layers.empty()) {
+      CHECK(layers.front().metadata().at(patchy::kLayerMetadataText) == "Page | " + std::to_string(page + 1) + " ");
+    }
+    if (page == 0 && layers.size() == 14) {
+      const auto& heading = layers[10];
+      CHECK(heading.metadata().at(patchy::kLayerMetadataText).ends_with("(2007\xE2\x80\x93" "2027)"));
+      const auto runs = patchy::psd::text_style_runs_from_layer(heading);
+      CHECK(runs.size() == 2 && runs[0].bold && !runs[1].bold && std::abs(runs[1].size - 12.0) < 1e-6);
+      const auto body = patchy::psd::text_style_runs_from_layer(layers[8]);
+      CHECK(!body.empty() && body[0].leading.has_value() && std::abs(*body[0].leading - 18.4) < 1e-3);
+    }
+  }
 }
 
 // Issue 778's follow-up: a form XObject with a transparency group is one object. The blend
@@ -3289,23 +3665,18 @@ void pdf_text_merge_folds_qt_glyph_runs_into_tj() {
     CHECK(merged_text.compare(stream_at + declared, 10, "\nendstream") == 0);
   }
 
-  // The importer sees three words instead of six letters, and the space glyph reads
-  // as a space: the pass rewrote the U+0009 destination to U+0020 in place (same
-  // length, so no offset moved).
+  // The importer sees words instead of six letters, the first two being lines of one
+  // paragraph, and the space glyph reads as a space: the pass rewrote the U+0009 destination
+  // to U+0020 in place (same length, so no offset moved).
   const auto result = read_vectors(merged);
-  CHECK(result.text_layers == 3);
-  if (result.document.layers().size() == 3) {
-    CHECK(result.document.layers()[0].metadata().at(patchy::kLayerMetadataText) == "a c");
-    CHECK(result.document.layers()[1].metadata().at(patchy::kLayerMetadataText) == "ca");
-    CHECK(result.document.layers()[2].metadata().at(patchy::kLayerMetadataText) == "b");
-  }
+  // This page's text stands upside down, so the second line is the higher one.
+  CHECK(panel_names(result) == (PanelNames{"b", "a c\nca"}));
   CHECK(as_text(merged).find("<0004> <0004> <0009>") == std::string::npos);
   CHECK(as_text(merged).find("<0004> <0004> <0020>") != std::string::npos);
-  // Unfolded, the reader's own join (issue 778) already gathers the letters that touch:
-  // "a" with the space glyph and "ca" become runs. The tracked gap after the space is
-  // too wide for it, which is what the pass's exact kerning number is for.
+  // Unfolded, the interpreter gathers the letters that touch (issue 778) and the layer
+  // builder the rest of the line (issue 859), so both files read alike.
   const auto before = read_vectors(bytes);
-  CHECK(before.text_layers == 4);
+  CHECK(panel_names(before) == panel_names(result));
 
   // A second pass finds nothing left to fold and leaves the bytes alone.
   auto again = merged;
@@ -3895,7 +4266,8 @@ void pdf_local_brochure_imports_as_editable_layers_if_available() {
   CHECK(std::abs(result.document.print_settings().horizontal_ppi - 150.0) < 0.01);
 
   CHECK(result.shape_layers > 400);
-  CHECK(result.text_layers >= 40);
+  // Wrapped sentences are one layer each.
+  CHECK(result.text_layers >= 30 && result.text_layers < 40);
   CHECK(result.image_layers == 2);
 
   // Every layer is a real editable object of the right kind, and the text ones say
@@ -4609,6 +4981,12 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_interpreter_survives_damaged_content", pdf_interpreter_survives_damaged_content},
       {"pdf_interpreter_joins_letters_at_other_heights_as_steps",
        pdf_interpreter_joins_letters_at_other_heights_as_steps},
+      {"pdf_vector_import_leaves_out_clips_that_cut_nothing", pdf_vector_import_leaves_out_clips_that_cut_nothing},
+      {"pdf_vector_import_joins_a_line_across_fonts_and_clips", pdf_vector_import_joins_a_line_across_fonts_and_clips},
+      {"pdf_vector_import_joins_even_lines_into_a_paragraph", pdf_vector_import_joins_even_lines_into_a_paragraph},
+      {"pdf_vector_import_lists_text_from_the_top_of_the_page", pdf_vector_import_lists_text_from_the_top_of_the_page},
+      {"pdf_local_writer_document_reads_as_paragraphs_if_available",
+       pdf_local_writer_document_reads_as_paragraphs_if_available},
       {"pdf_local_stamp_text_keeps_the_files_baselines_if_available",
        pdf_local_stamp_text_keeps_the_files_baselines_if_available},
       {"pdf_local_brochure_interprets_to_shapes_and_text_if_available", pdf_local_brochure_interprets_to_shapes_and_text_if_available},

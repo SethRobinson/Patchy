@@ -1013,6 +1013,49 @@ void CanvasWidget::clear_guide_selection() noexcept {
   update();
 }
 
+int CanvasWidget::guide_press_index_at(QPoint widget_position, Qt::KeyboardModifiers modifiers) const {
+  if ((edit_locked_ && tool_ != CanvasTool::Zoom) || spacebar_panning_ || transforming_layer_ || warping_layer_ ||
+      mask_target_refuses_tool(tool_)) {
+    return -1;
+  }
+  switch (tool_) {
+    // These own every left press, Ctrl or not.
+    case CanvasTool::Pan:
+    case CanvasTool::RotateView:
+    case CanvasTool::Artboard:
+    case CanvasTool::Crop:
+    case CanvasTool::PerspectiveCrop:
+    case CanvasTool::Pen:
+    case CanvasTool::AddAnchor:
+    case CanvasTool::DeleteAnchor:
+    case CanvasTool::ConvertPoint:
+    case CanvasTool::PathSelect:
+    case CanvasTool::DirectSelect:
+      return -1;
+    default:
+      break;
+  }
+  if (tool_ != CanvasTool::Move && !modifiers.testFlag(Qt::ControlModifier)) {
+    return -1;
+  }
+  return guide_at_widget_position(widget_position);
+}
+
+bool CanvasWidget::apply_guide_press_cursor(QPoint widget_position, Qt::KeyboardModifiers modifiers) {
+  const auto index = guide_press_index_at(widget_position, modifiers);
+  if (index < 0) {
+    return false;
+  }
+  if (guides_locked_) {
+    setCursor(Qt::ArrowCursor);
+    return true;
+  }
+  const auto& document = *document_;
+  const auto orientation = document.guides()[static_cast<std::size_t>(index)].orientation;
+  setCursor(orientation == GuideOrientation::Vertical ? Qt::SplitHCursor : Qt::SplitVCursor);
+  return true;
+}
+
 void CanvasWidget::begin_guide_drag(int guide_index, QPoint widget_position) {
   if (document_ == nullptr || guide_index < 0 || guide_index >= static_cast<int>(document_->guides().size())) {
     return;

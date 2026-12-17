@@ -795,6 +795,7 @@ add_library(patchy_formats
   src/formats/pdf_fonts.cpp
   src/formats/pdf_function.cpp
   src/formats/pdf_syntax.cpp
+  src/formats/pdf_text_layers.cpp
   src/formats/pdf_text_merge.cpp
   src/formats/pdf_transparency_groups.cpp
   src/formats/pdf_finish.cpp
@@ -2975,6 +2976,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/drag_coalescing_tests.cpp
       tests/ui/drag_edge_scroll_tests.cpp
       tests/ui/space_hand_cursor_tests.cpp
+      tests/ui/tool_hover_cursor_tests.cpp
       tests/ui/view_shortcut_keys_tests.cpp
       tests/ui/tool_palette_customize_tests.cpp
       tests/ui/layer_row_options_tests.cpp

@@ -2691,6 +2691,15 @@ void ui_selection_moves_coalesce_into_one_undo_step() {
   CHECK(!canvas->has_selection());
 }
 
+// A selection for the combine modes to act on that leaves the pointer at (40,40) outside it.
+void select_away_from_pointer(patchy::ui::CanvasWidget& canvas) {
+  patchy::ui::CanvasWidget::SelectionSnapshot snapshot;
+  snapshot.selection = QRegion(QRect(200, 200, 100, 80));
+  snapshot.display_region = snapshot.selection;
+  canvas.apply_selection_snapshot(snapshot);
+  QApplication::processEvents();
+}
+
 void ui_selection_cursor_shows_combine_mode_badge() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -2732,9 +2741,10 @@ void ui_selection_cursor_shows_combine_mode_badge() {
   // Once there is a selection to combine with, the same modifiers badge the
   // crosshair. The app-level event filter catches a Shift press delivered to the
   // window even with the pointer stationary. (The press event reports no
-  // modifier yet, so the cursor logic folds the pressed key in.)
-  canvas->select_all();
-  QApplication::processEvents();
+  // modifier yet, so the cursor logic folds the pressed key in.) The selection lies
+  // away from the pointer: inside it a plain press moves the outline, and the cursor
+  // is the four-way arrow (ui_selection_hover_cursor_follows_keys_and_selection_changes).
+  select_away_from_pointer(*canvas);
   send_key_press(window, Qt::Key_Shift, Qt::NoModifier);
   const auto add_image = canvas->cursor().pixmap().toImage();
   CHECK(add_image != replace_image);
@@ -2762,7 +2772,7 @@ void ui_selection_tools_alt_and_shift_swap_cursor_without_motion() {
   show_window(window);
   auto* canvas = require_canvas(window);
   canvas->set_quick_select_size(10);  // a real OS cursor, not the large-brush overlay
-  canvas->select_all();
+  select_away_from_pointer(*canvas);
   canvas->setFocus(Qt::OtherFocusReason);
   QApplication::processEvents();
   send_mouse(*canvas, QEvent::MouseMove, canvas->widget_position_for_document_point(QPoint(40, 40)),

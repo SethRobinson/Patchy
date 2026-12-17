@@ -419,9 +419,12 @@ void CanvasWidget::apply_move_tool_cursor(QPoint widget_position) {
     apply_session_transform_cursor(widget_position, transform_cursor_modifiers_);
     return;
   }
+  // Quick Mask, a Smart Filter mask and a channel view refuse the tool's press.
+  const bool press_refused =
+      mask_target_refuses_tool(CanvasTool::Move) || channel_view_refuses_tool(CanvasTool::Move);
   if (const auto rect = move_transform_controls_rect(); rect.has_value()) {
     const auto handle = transform_handle_at(widget_position, *rect, 0.0, TransformHitZones::EdgesAndCorners);
-    if (handle != TransformHandle::None && handle != TransformHandle::Move) {
+    if (handle != TransformHandle::None && handle != TransformHandle::Move && !press_refused) {
       if (!apply_move_box_handle_cursor(widget_position, transform_cursor_modifiers_)) {
         set_transform_cursor_at(widget_position, handle, *rect, 0.0);
       }
@@ -429,14 +432,21 @@ void CanvasWidget::apply_move_tool_cursor(QPoint widget_position) {
     }
   }
   // The four-way cursor promises a drag (GitHub issue 170); where a press starts
-  // a layer selection rectangle instead, the move pointer says so.
-  if (moving_layer_ || move_press_drags_at(widget_position)) {
+  // a layer selection rectangle instead, as Ctrl's does, the move pointer says so.
+  if (moving_layer_ || move_drag_pending_ || move_press_drags_at(widget_position, hover_modifiers())) {
     setCursor(Qt::SizeAllCursor);
   } else {
     setCursor(move_pointer_cursor());
   }
 }
 
+Qt::KeyboardModifiers CanvasWidget::hover_modifiers() const {
+  return hover_modifier_override_.value_or(QApplication::keyboardModifiers());
+}
+
+// The one place that decides a resting pointer's cursor. mouseMoveEvent, the key filter and
+// the refreshes all end here or in a function this calls, and each of those asks what the
+// press handler asks, so the cursor never promises a gesture the press does not make.
 void CanvasWidget::update_tool_cursor() {
   ZoomTraceScope trace("tool_cursor", zoom_);
   if (dragging_guide_) {
@@ -452,7 +462,7 @@ void CanvasWidget::update_tool_cursor() {
     return;
   }
   if (spacebar_panning_ || tool_ == CanvasTool::Pan) {
-    apply_hand_cursor(QApplication::keyboardModifiers());
+    apply_hand_cursor(hover_modifiers());
     return;
   }
   if (tool_ == CanvasTool::RotateView) {
@@ -466,6 +476,29 @@ void CanvasWidget::update_tool_cursor() {
   if (apply_preview_point_cursor()) {
     return;
   }
+  if (warping_layer_) {
+    setCursor(warp_handle_at(last_mouse_position_) >= 0 ? Qt::SizeAllCursor : Qt::ArrowCursor);
+    return;
+  }
+  if (transforming_layer_) {
+    apply_session_transform_cursor(last_mouse_position_, transform_cursor_modifiers_);
+    return;
+  }
+  if (!pointer_gesture_active()) {
+    // The gradient handles and the ruler guides take a press before the tool does.
+    if (const auto part = gradient_fill_handle_press_part_at(QPointF(last_mouse_position_), hover_modifiers());
+        part.kind != GradientHandlePartKind::None) {
+      if (const auto kind = gradient_handle_cursor_for(part); kind != GradientHandleCursor::None) {
+        gradient_handle_cursor_ = kind;
+        setCursor(gradient_handle_qcursor(kind));
+        return;
+      }
+    }
+    gradient_handle_cursor_ = GradientHandleCursor::None;
+    if (apply_guide_press_cursor(last_mouse_position_, hover_modifiers())) {
+      return;
+    }
+  }
   if (tool_ == CanvasTool::Move) {
     apply_move_tool_cursor(last_mouse_position_);
     return;
@@ -476,7 +509,7 @@ void CanvasWidget::update_tool_cursor() {
   }
   if (pen_family_tool_active()) {
     const auto modifiers =
-        pen_cursor_modifier_override_.value_or(QApplication::keyboardModifiers());
+        pen_cursor_modifier_override_.value_or(hover_modifiers());
     apply_pen_cursor(QPointF(last_mouse_position_), modifiers);
     return;
   }
@@ -512,31 +545,26 @@ void CanvasWidget::update_tool_cursor() {
       }
       return;
     }
-    if (crop_straightening_ || (crop_session_active_ && crop_straighten_armed_)) {
-      // Straighten (GitHub issue 702): a press draws a line, wherever it lands.
+    if (crop_straightening_) {
       setCursor(Qt::CrossCursor);
       return;
     }
+    if (crop_dragging_out_) {
+      // A box being drawn keeps its pointer wherever the drag goes.
+      setCursor(spacebar_repositioning_drag_rect_ ? QCursor(Qt::SizeAllCursor) : crop_draw_cursor());
+      return;
+    }
+    if (crop_rotating_) {
+      setCursor(transform_rotate_cursor_at(last_mouse_position_, QRectF(crop_rect_), crop_angle_, false));
+      return;
+    }
     if (crop_session_active_) {
-      // Session hover feedback: resize cursors over the handles, move inside,
-      // and the rotate hint everywhere off the box (the straighten gesture).
-      const auto handle = crop_handle_at(last_mouse_position_);
-      // Inside the box (a drag moves the image) a theme cursor may stand in; the
-      // handle and rotate cursors are the box's edit feedback and stay.
-      if (const auto themed = theme_tool_cursor(tool_); themed.has_value() && handle == TransformHandle::Move) {
-        setCursor(*themed);
-        return;
-      }
-      if (handle == TransformHandle::None) {
-        setCursor(transform_rotate_cursor_at(last_mouse_position_, QRectF(crop_rect_), crop_angle_, false));
-      } else {
-        set_crop_handle_cursor(handle, false);
-      }
+      apply_crop_hover_cursor(last_mouse_position_, hover_modifiers());
       return;
     }
     // The idle pointer is the one a theme may replace (theme_script_host.hpp); the
-    // handle and rotate cursors above stay, they are the box's feedback.
-    setCursor(theme_tool_cursor(tool_).value_or(QCursor(Qt::CrossCursor)));
+    // handle, move and rotate cursors of a session stay, they are the box's feedback.
+    setCursor(crop_draw_cursor());
     return;
   }
   if (tool_ == CanvasTool::PathSelect || tool_ == CanvasTool::DirectSelect) {
@@ -549,8 +577,7 @@ void CanvasWidget::update_tool_cursor() {
   // standalone Eyedropper tool uses the same cursor unconditionally.
   const bool alt_held = alt_color_pick_cursor_override_.has_value()
                             ? *alt_color_pick_cursor_override_
-                            : tool_modifier_held(ToolModifierRole::ColorPick, tool_,
-                                                 QApplication::keyboardModifiers());
+                            : tool_modifier_held(ToolModifierRole::ColorPick, tool_, hover_modifiers());
   if (tool_ == CanvasTool::Eyedropper) {
     // The badge names the color a click sets, Alt inverting the Sets option.
     setCursor(eyedropper_target_cursor(
@@ -561,10 +588,11 @@ void CanvasWidget::update_tool_cursor() {
     // Every painting tool's temporary Move under Ctrl (GitHub issues 380, 421; Alt where the
     // tool modifiers put the pick or source on Ctrl, issue 302), checked before the
     // eyedropper: Ctrl+Alt is not the Move.
-    const auto modifiers = retouch_cursor_modifier_override_.value_or(QApplication::keyboardModifiers());
+    const auto modifiers = retouch_cursor_modifier_override_.value_or(hover_modifiers());
     const auto move_modifier = tool_modifier(ToolModifierRole::TemporaryMove, tool_);
     if (moving_layer_ || move_drag_pending_ || paint_ctrl_click_.has_value() ||
-        (modifiers.testFlag(move_modifier) && !modifiers.testFlag(other_tool_modifier(move_modifier)))) {
+        (modifiers.testFlag(move_modifier) && !modifiers.testFlag(other_tool_modifier(move_modifier)) &&
+         !mask_target_refuses_tool(tool_) && !channel_view_refuses_tool(tool_))) {
       setCursor(Qt::SizeAllCursor);
       return;
     }
@@ -576,7 +604,7 @@ void CanvasWidget::update_tool_cursor() {
   if (retouch_source_tool_active() && !painting_) {
     // Clone and Healing (GitHub issue 380): the source cursor under Alt, and the
     // not-allowed cursor where a press would be refused.
-    const auto modifiers = retouch_cursor_modifier_override_.value_or(QApplication::keyboardModifiers());
+    const auto modifiers = retouch_cursor_modifier_override_.value_or(hover_modifiers());
     if (tool_modifier_held(ToolModifierRole::RetouchSource, tool_, modifiers)) {
       static const QCursor source_cursor = build_retouch_source_cursor();
       setCursor(source_cursor);
@@ -599,17 +627,32 @@ void CanvasWidget::update_tool_cursor() {
   if (tool_has_selection_temporary_move(tool_)) {
     // The selection tools' temporary Move (GitHub issue 753): the four-way cursor during the
     // layer drag and while the key is held where a press would move.
-    const auto modifiers = retouch_cursor_modifier_override_.value_or(QApplication::keyboardModifiers());
+    const auto modifiers = retouch_cursor_modifier_override_.value_or(hover_modifiers());
     if (moving_layer_ || move_drag_pending_ || paint_ctrl_click_.has_value() ||
-        (selection_temporary_move_held(modifiers) && selection_temporary_move_available(last_mouse_position_))) {
+        (selection_temporary_move_held(modifiers) && selection_temporary_move_available(last_mouse_position_) &&
+         !channel_view_refuses_tool(CanvasTool::Move))) {
       setCursor(Qt::SizeAllCursor);
+      return;
+    }
+    // Inside the selection a plain press drags its outline, or the Patch tool's region to its
+    // source, rather than selecting.
+    const auto document_point = document_position(last_mouse_position_);
+    const bool gesture = pointer_gesture_active();
+    if (moving_selection_ || (!gesture && can_move_selection_at(document_point, modifiers))) {
+      setCursor(Qt::SizeAllCursor);
+      return;
+    }
+    if (patch_tool_dragging_ || (!gesture && patch_press_drags_at(document_point, modifiers))) {
+      // A layer the drag could not write refuses the press (Clone's and Healing's cursor for it).
+      setCursor(patch_tool_dragging_ || can_begin_pixel_edit(/*report=*/false) ? Qt::SizeAllCursor
+                                                                               : Qt::ForbiddenCursor);
       return;
     }
   }
   // Marquee/elliptical/lasso/wand show a crosshair (or wand) badged with the
   // active combine mode (+ add, - subtract, x intersect) from the toolbar mode
   // and live Shift/Alt.
-  if (apply_selection_cursor_for_mode(selection_operation(QApplication::keyboardModifiers()))) {
+  if (apply_selection_cursor_for_mode(selection_operation(hover_modifiers()))) {
     return;
   }
   if (tool_ == CanvasTool::TypeMask) {
@@ -644,7 +687,7 @@ void CanvasWidget::update_tool_cursor() {
     return;
   }
   if (tool_ == CanvasTool::Zoom) {
-    apply_zoom_cursor(zoom_tool_zoom_out_active(QApplication::keyboardModifiers()));
+    apply_zoom_cursor(zoom_tool_zoom_out_active(hover_modifiers()));
     return;
   }
   if (brush_outline_hidden()) {

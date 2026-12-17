@@ -1024,6 +1024,8 @@ private:
     run.word_spacing = state_.text.word_spacing;
     run.horizontal_scale = state_.text.horizontal_scale;
     run.rise = state_.text.rise;
+    run.ascent = font.ascent;
+    run.descent = font.descent;
     run.blend = state_.blend;
     if (state_.has_clip) {
       run.clip = state_.clip;

@@ -10,6 +10,7 @@
 #include "formats/pdf_png_writer.hpp"
 #include "formats/pdf_shape_content.hpp"
 #include "formats/pdf_soft_mask.hpp"
+#include "formats/pdf_text_layers.hpp"
 #include "formats/stb/stb_image.h"
 #include "formats/vector_fill_rule.hpp"
 #include "psd/psd_smart_objects.hpp"
@@ -20,6 +21,7 @@
 #include <cmath>
 #include <iomanip>
 #include <locale>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -162,34 +164,32 @@ std::vector<psd::PsdTextStyleRun> stepped_style_runs(const TextRun& run, const p
   return runs;
 }
 
-// kLayerMetadataPdfTextCharacterStarts for a run: where each UTF-16 unit of its text starts,
-// in document pixels (`scale` takes text-space units there). Empty when the run does not say,
-// and for a run of one character, which has nothing to keep in place but its start.
-std::string character_start_list(const TextRun& run, double scale) {
-  std::string list;
-  if (run.character_starts.size() < 2) {
-    return list;
-  }
+// Appends where each UTF-16 unit of `run` starts to a kLayerMetadataPdfTextCharacterStarts
+// list: document pixels along the baseline from the layer's left edge. `origin` is where the
+// run itself starts and `scale` takes its text-space units to document pixels.
+void append_character_starts(std::vector<double>& starts, const TextRun& run, double origin, double scale) {
   std::size_t character = 0;
-  for (std::size_t index = 0; index < run.utf8.size(); ++character) {
+  for (std::size_t index = 0; index < run.utf8.size() && character < run.character_starts.size(); ++character) {
     const auto lead = static_cast<unsigned char>(run.utf8[index]);
     const std::size_t length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : 4;
-    if (character >= run.character_starts.size()) {
-      return {};
-    }
-    for (int unit = 0; unit < (length == 4 ? 2 : 1); ++unit) {
-      if (!list.empty()) {
-        list.push_back(' ');
-      }
-      list += format_number(run.character_starts[character] * scale);
-    }
+    starts.insert(starts.end(), length == 4 ? 2U : 1U, origin + run.character_starts[character] * scale);
     index += length;
   }
-  return character == run.character_starts.size() ? list : std::string();
+}
+
+std::string number_list(const std::vector<double>& numbers) {
+  std::string list;
+  for (const double number : numbers) {
+    if (!list.empty()) {
+      list.push_back(' ');
+    }
+    list += format_number(number);
+  }
+  return list;
 }
 
 // Builds the document and receives everything the interpreter emits, in page order,
-// which is also bottom-to-top layer order.
+// which is also bottom-to-top layer order until finish() lists a page of text top down.
 class LayerSink final : public ContentSink {
 public:
   LayerSink(const File& file, Document& document, Rect canvas, const VectorReadOptions& options)
@@ -199,6 +199,7 @@ public:
     if (painted.path.subpaths.empty()) {
       return;
     }
+    flush_text();
     const bool fill_visible = painted.has_fill && paint_is_visible(painted.fill);
     const bool stroke_visible = painted.has_stroke && paint_is_visible(painted.stroke);
     if (!fill_visible && !stroke_visible) {
@@ -224,84 +225,26 @@ public:
     // A path's constant alpha becomes layer opacity; the stroke's is relative to it.
     layer.set_opacity(static_cast<float>(shape_layer_opacity(painted)));
     layer.set_vector_shape(std::move(content));
-    attach_clip(layer, painted.clip);
+    if (!clip_contains(painted.clip, painted_box(painted), kClipSlackPixels)) {
+      attach_clip(layer, painted.clip);
+    }
     update_vector_shape_raster(layer, canvas_, &document_.metadata().patterns);
     update_vector_mask_raster(layer, canvas_);
     document_.add_layer(std::move(layer));
   }
 
+  // Runs wait until something else is painted: the ones that carry on a line or a paragraph
+  // become one layer (TextBlockBuilder).
   void on_text(const TextRun& run) override {
-    if (run.utf8.empty()) {
-      return;
-    }
     // Render mode 7 is clip-only and 3 is invisible; the interpreter already drops
     // those, so anything here is meant to be seen.
-    const auto& paint = run.render_mode == 1 ? run.stroke : run.fill;
-    if (!paint_is_visible(paint)) {
-      return;
+    if (!run.utf8.empty() && paint_is_visible(run.render_mode == 1 ? run.stroke : run.fill)) {
+      text_.add(run);
     }
-
-    Layer layer(document_.allocate_layer_id(), text_layer_name(run.utf8), LayerKind::Pixel);
-    auto& metadata = layer.metadata();
-    metadata[kLayerMetadataText] = run.utf8;
-    metadata[kLayerMetadataTextFlow] = "point";
-    metadata[kLayerMetadataTextFont] = run.family;
-    // The layer-level size is an integer; the run below carries the real value.
-    metadata[kLayerMetadataTextSize] = std::to_string(std::max(1, static_cast<int>(std::lround(run.font_size))));
-    metadata[kLayerMetadataTextColor] = hex_color(paint.color);
-    // "true"/"false" as every other reader writes them: the text engine reads nothing else, so
-    // "1" lost the layer's own flags when the import finished the layer (GitHub issue 851).
-    metadata[kLayerMetadataTextBold] = run.bold ? "true" : "false";
-    metadata[kLayerMetadataTextItalic] = run.italic ? "true" : "false";
-
-    // One style run covering the whole string, which is what carries the real
-    // (fractional) size and the family the missing-font machinery reads.
-    psd::PsdTextStyleRun style;
-    style.start = 0;
-    style.length = utf16_length(run.utf8);
-    style.family = run.family;
-    style.size = run.font_size;
-    style.color = paint.color;
-    style.bold = run.bold;
-    style.italic = run.italic;
-    // Photoshop's rule, which Patchy follows: only Regular and Bold flatten into the
-    // bold flag; any other face keeps its name so the right weight resolves.
-    if (!run.style.empty() && !style_is_plain(run.style)) {
-      style.style = run.style;
-    }
-    style.horizontal_scale = run.horizontal_scale;
-    // PDF character spacing is in unscaled text-space units, the same units
-    // Photoshop tracking measures in thousandths of an em.
-    if (run.font_size > 0.0) {
-      style.tracking = run.character_spacing / run.font_size * 1000.0;
-    }
-    metadata[kLayerMetadataTextRuns] = psd::serialize_patchy_text_runs(stepped_style_runs(run, style));
-
-    // The Qt side finishes the job: it needs font metrics to rasterize and to
-    // correct tracking against the width the PDF laid the run out at.
-    metadata[kLayerMetadataPdfPendingText] = "1";
-    metadata[kLayerMetadataPdfTextXfrm] = format_affine(run.transform);
-    if (run.width_is_known) {
-      // The advance is in text space; the transform's horizontal scale takes it to
-      // document pixels.
-      const double scale = std::hypot(run.transform.a, run.transform.b) / std::max(run.font_size, 1e-6);
-      metadata[kLayerMetadataPdfTextIntendedWidth] = format_number(run.intended_width * scale);
-      if (auto starts = character_start_list(run, scale); !starts.empty()) {
-        metadata[kLayerMetadataPdfTextCharacterStarts] = std::move(starts);
-      }
-    }
-
-    layer.set_blend_mode(run.blend);
-    layer.set_opacity(static_cast<float>(paint.alpha));
-    // Provisional bounds; the render pass sets the real ones from the glyphs.
-    layer.set_bounds(Rect{static_cast<std::int32_t>(std::lround(run.transform.e)),
-                          static_cast<std::int32_t>(std::lround(run.transform.f)), 1, 1});
-    attach_clip(layer, run.clip);
-    document_.add_layer(std::move(layer));
-    ++text_count_;
   }
 
   void on_image(const PlacedImage& image) override {
+    flush_text();
     std::vector<std::uint8_t> bytes;
     std::string filetype;
     if (image.codec == FilterKind::Dct) {
@@ -356,11 +299,14 @@ public:
     layer.set_blend_mode(image.blend);
     layer.set_opacity(static_cast<float>(image.alpha));
     layer.set_bounds(placement_bounds(placement));
-    attach_clip(layer, image.clip);
+    if (!clip_contains(image.clip, quad_box(placement.transform), kClipSlackPixels)) {
+      attach_clip(layer, image.clip);
+    }
     document_.add_layer(std::move(layer));
   }
 
   void on_shading(std::shared_ptr<const ResolvedShading> shading, const VectorPath& clip) override {
+    flush_text();
     if (shading == nullptr) {
       unmodelled_ = true;
       notice(PATCHY_TRANSLATE_NOOP("QObject", "A PDF gradient mesh was not imported."));
@@ -381,10 +327,12 @@ public:
   // A transparency group drawn under a blend mode or an alpha: its layers are whatever
   // arrives before the matching end.
   void on_group_begin(const GroupStyle& style) override {
+    flush_text();
     groups_.push_back(OpenGroup{document_.layers().size(), style});
   }
 
   void on_group_end() override {
+    flush_text();
     if (groups_.empty()) {
       return;
     }
@@ -451,6 +399,7 @@ public:
 
   // Everything painted under one soft mask: the layers that arrive before the matching end.
   void on_soft_mask_begin(const SoftMask& mask) override {
+    flush_text();
     masks_.push_back(OpenMask{document_.layers().size(), mask});
   }
 
@@ -459,6 +408,7 @@ public:
   // the masking). A mask that cannot be drawn faithfully leaves the artwork as it is, with
   // the notice.
   void on_soft_mask_end() override {
+    flush_text();
     if (masks_.empty()) {
       return;
     }
@@ -489,6 +439,12 @@ public:
     document_.add_layer(std::move(folder));
   }
 
+  // After the page's last object: the text still waiting, and the order of the text layers.
+  void finish() {
+    flush_text();
+    order_text_layers(document_.layers());
+  }
+
   [[nodiscard]] std::vector<std::string> take_notices() { return std::move(notices_); }
   [[nodiscard]] int shape_layers() const noexcept { return shape_count_; }
   [[nodiscard]] int text_layers() const noexcept { return text_count_; }
@@ -502,6 +458,267 @@ private:
                                                   "Oblique", "BoldItalic", "BoldOblique"};
     return std::any_of(std::begin(kPlain), std::end(kPlain),
                        [&style](std::string_view candidate) { return style == candidate; });
+  }
+
+  // Half a pixel: a clip that cuts less than that off an object changes nothing.
+  static constexpr double kClipSlackPixels = 0.5;
+
+  static InkBox quad_box(const std::array<double, 8>& quad) {
+    InkBox box{quad[0], quad[1], quad[0], quad[1]};
+    for (std::size_t corner = 1; corner < 4; ++corner) {
+      box.unite({quad[corner * 2], quad[corner * 2 + 1], quad[corner * 2], quad[corner * 2 + 1]});
+    }
+    return box;
+  }
+
+  // Everything a path can paint: its outline, and half its stroke around it, as far as the
+  // tip of the sharpest corner the miter limit lets stand.
+  static InkBox painted_box(const PaintedPath& painted) {
+    const auto bounds = painted.path.bounds();
+    InkBox box;
+    if (bounds.has_value()) {
+      box = {bounds->left, bounds->top, bounds->right, bounds->bottom};
+    }
+    if (painted.has_stroke && paint_is_visible(painted.stroke)) {
+      const double reach = painted.stroke_style.width / 2.0 *
+                           (painted.stroke_style.join == VectorStrokeJoin::Miter
+                                ? std::max(1.5, painted.stroke_style.miter_limit)
+                                : 1.5);
+      box = {box.left - reach, box.top - reach, box.right + reach, box.bottom + reach};
+    }
+    return box;
+  }
+
+  void flush_text() {
+    for (const auto& block : text_.take()) {
+      add_text_layer(block);
+    }
+  }
+
+  // One layer per block: the first run places it, every run is a style run (or several, for
+  // letters at other heights), and the lines stand apart by a fixed leading.
+  void add_text_layer(const TextBlock& block) {
+    const TextRun& first = block.lines.front().pieces.front().run;
+    const auto& paint = first.render_mode == 1 ? first.stroke : first.fill;
+    const bool paragraph = block.lines.size() > 1;
+    const double first_em = first.font_size * first.horizontal_scale;
+    // A file may write a size below zero under a matrix that turns it back.
+    const auto file_size = [](const TextRun& run) {
+      return std::abs(run.font_size) > 1e-6 ? run.font_size : 1e-6;
+    };
+    const auto em_height = [](const TextRun& run) { return std::hypot(run.transform.c, run.transform.d); };
+    // A line counts in ems of its own first run; this is that em in the layer's.
+    const auto line_scale = [&](const RunLine& line) {
+      const double scale = em_height(line.pieces.front().run) / std::max(em_height(first), 1e-12);
+      return std::abs(scale - 1.0) < 1e-6 ? 1.0 : scale;
+    };
+    // The advance is in text space; the transform's horizontal scale takes it to document
+    // pixels.
+    const double to_pixels = std::hypot(first.transform.a, first.transform.b) / file_size(first);
+    // The layer's own size is a whole number, and the transform takes one such em to the
+    // file's: so the first run gets exactly that number, and the others, the heights and the
+    // leading follow it. No run may come out under 1, which the text model reads as 1.
+    double smallest = 1.0;
+    for (const auto& line : block.lines) {
+      for (const auto& piece : line.pieces) {
+        smallest = std::min(smallest, piece.scale * line_scale(line));
+      }
+    }
+    double layer_size = std::max(1.0, std::round(std::abs(first.font_size)));
+    if (layer_size * smallest < 1.0) {
+      layer_size = 100.0;
+    }
+
+    std::string text;
+    std::vector<psd::PsdTextStyleRun> runs;
+    std::vector<psd::PsdTextParagraphRun> paragraphs;
+    std::vector<double> starts;
+    double width = 0.0;
+    bool width_is_known = true;
+    bool starts_are_known = true;
+    StackedLayer stacked;
+    InkBox box;
+    bool first_piece = true;
+    std::size_t characters = 0;
+    for (std::size_t index = 0; index < block.lines.size(); ++index) {
+      const auto& line = block.lines[index];
+      const int line_start = utf16_length(text);
+      const double line_em = line_scale(line);
+      for (const auto& piece : line.pieces) {
+        const TextRun& run = piece.run;
+        // This run's text-space units in the first one's (a file can write one size as "16 Tf"
+        // and another as "1 Tf" under a scaled matrix), and in the layer's.
+        const double scale = piece.scale * line_em;
+        const double unit = first.font_size * scale / file_size(run);
+        const double size_unit = layer_size * scale / file_size(run);
+        const int offset = utf16_length(text);
+        for (auto style : stepped_style_runs(run, text_style(run))) {
+          style.start += offset;
+          style.size *= size_unit;
+          style.baseline_shift *= size_unit;
+          if (paragraph) {
+            style.leading = block.leading * layer_size;
+          }
+          runs.push_back(std::move(style));
+        }
+        const double origin = piece.start * line_em * first_em * to_pixels;
+        append_character_starts(starts, run, origin, unit * to_pixels);
+        width = origin + run.intended_width * unit * to_pixels;
+        width_is_known = width_is_known && run.width_is_known;
+        starts_are_known = starts_are_known && !run.character_starts.empty();
+        if (const auto piece_box = text_run_box(run); first_piece) {
+          box = piece_box;
+        } else {
+          box.unite(piece_box);
+        }
+        first_piece = false;
+        text += run.utf8;
+      }
+      characters += static_cast<std::size_t>(utf16_length(text) - line_start);
+      if (index + 1 < block.lines.size()) {
+        // The break belongs to the line it ends, in the style and at the place the line ends.
+        text.push_back('\n');
+        ++runs.back().length;
+        starts.push_back(width);
+      }
+      psd::PsdTextParagraphRun line_paragraph;
+      line_paragraph.start = line_start;
+      line_paragraph.length = utf16_length(text) - line_start;
+      paragraphs.push_back(line_paragraph);
+    }
+
+    Layer layer(document_.allocate_layer_id(), text_layer_name(text), LayerKind::Pixel);
+    auto& metadata = layer.metadata();
+    metadata[kLayerMetadataText] = text;
+    metadata[kLayerMetadataTextFlow] = "point";
+    metadata[kLayerMetadataTextFont] = first.family;
+    metadata[kLayerMetadataTextSize] = std::to_string(static_cast<int>(layer_size));
+    metadata[kLayerMetadataTextColor] = hex_color(paint.color);
+    // "true"/"false" as every other reader writes them: the text engine reads nothing else, so
+    // "1" lost the layer's own flags when the import finished the layer (GitHub issue 851).
+    metadata[kLayerMetadataTextBold] = first.bold ? "true" : "false";
+    metadata[kLayerMetadataTextItalic] = first.italic ? "true" : "false";
+    metadata[kLayerMetadataTextRuns] = psd::serialize_patchy_text_runs(runs);
+    if (paragraph) {
+      metadata[kLayerMetadataTextParagraphRuns] = psd::serialize_patchy_paragraph_runs(paragraphs);
+      // A fixed leading only lays out under the Photoshop line model.
+      metadata[kLayerMetadataTextLayoutMode] = kTextLayoutModePhotoshop;
+    }
+
+    // The Qt side finishes the job: it needs font metrics to rasterize and to
+    // correct tracking against the width the PDF laid the run out at.
+    metadata[kLayerMetadataPdfPendingText] = "1";
+    metadata[kLayerMetadataPdfTextXfrm] = format_affine(first.transform);
+    if (width_is_known) {
+      metadata[kLayerMetadataPdfTextIntendedWidth] = format_number(width);
+      // One character has nothing to keep in place but its start.
+      if (starts_are_known && characters > 1) {
+        metadata[kLayerMetadataPdfTextCharacterStarts] = number_list(starts);
+      }
+    }
+
+    layer.set_blend_mode(first.blend);
+    layer.set_opacity(static_cast<float>(paint.alpha));
+    // Provisional bounds; the render pass sets the real ones from the glyphs.
+    layer.set_bounds(Rect{static_cast<std::int32_t>(std::lround(first.transform.e)),
+                          static_cast<std::int32_t>(std::lround(first.transform.f)), 1, 1});
+    attach_clip(layer, first.clip);
+
+    stacked.box = box;
+    auto& place = stacked.text.emplace();
+    place.x = first.transform.e;
+    place.y = first.transform.f;
+    place.em = std::hypot(first.transform.c, first.transform.d);
+    place.characters = characters;
+    place.one_character = characters == 1;
+    const bool one_color = std::all_of(runs.begin(), runs.end(), [&runs](const psd::PsdTextStyleRun& style) {
+      return hex_color(style.color) == hex_color(runs.front().color);
+    });
+    if (one_color && paint.alpha >= 1.0 && first.blend == BlendMode::Normal) {
+      place.plain_color = paint.color;
+    }
+    placed_text_.emplace(layer.id(), stacked);
+    document_.add_layer(std::move(layer));
+    ++text_count_;
+  }
+
+  // The style of a whole run, in the file's own size units. It carries the family the
+  // missing-font machinery reads.
+  static psd::PsdTextStyleRun text_style(const TextRun& run) {
+    psd::PsdTextStyleRun style;
+    style.start = 0;
+    style.length = utf16_length(run.utf8);
+    style.family = run.family;
+    style.size = run.font_size;
+    style.color = (run.render_mode == 1 ? run.stroke : run.fill).color;
+    style.bold = run.bold;
+    style.italic = run.italic;
+    // Photoshop's rule, which Patchy follows: only Regular and Bold flatten into the
+    // bold flag; any other face keeps its name so the right weight resolves.
+    if (!run.style.empty() && !style_is_plain(run.style)) {
+      style.style = run.style;
+    }
+    style.horizontal_scale = run.horizontal_scale;
+    // PDF character spacing is in unscaled text-space units, the same units
+    // Photoshop tracking measures in thousandths of an em.
+    if (run.font_size > 0.0) {
+      style.tracking = run.character_spacing / run.font_size * 1000.0;
+    }
+    return style;
+  }
+
+  // Where a finished layer is for the ordering: a text layer by its runs, since its pixels
+  // come later, a folder by what it holds.
+  StackedLayer stacked_layer(const Layer& layer) const {
+    if (const auto text = placed_text_.find(layer.id()); text != placed_text_.end()) {
+      auto placed = text->second;
+      if (layer.blend_mode() != BlendMode::Normal || layer.opacity() < 1.0F) {
+        placed.text->plain_color.reset();  // a group gave it its mode or its alpha
+      }
+      return placed;
+    }
+    StackedLayer stacked;
+    bool any = false;
+    for (const auto& child : layer.children()) {
+      const auto box = stacked_layer(child).box;
+      if (any) {
+        stacked.box.unite(box);
+      } else {
+        stacked.box = box;
+      }
+      any = true;
+    }
+    if (!any) {
+      const auto bounds = layer.bounds();
+      stacked.box = {static_cast<double>(bounds.x), static_cast<double>(bounds.y),
+                     static_cast<double>(bounds.x) + bounds.width, static_cast<double>(bounds.y) + bounds.height};
+    }
+    return stacked;
+  }
+
+  // Lists the text layers of the page, and of each folder on it, from the top of the page down
+  // where that changes nothing that is drawn (text_layers_top_down).
+  void order_text_layers(std::vector<Layer>& layers) {
+    for (auto& layer : layers) {
+      if (!std::as_const(layer).children().empty()) {
+        order_text_layers(layer.children());
+      }
+    }
+    std::vector<StackedLayer> stack;
+    stack.reserve(layers.size());
+    for (const auto& layer : std::as_const(layers)) {
+      stack.push_back(stacked_layer(layer));
+    }
+    const auto order = text_layers_top_down(stack);
+    if (std::is_sorted(order.begin(), order.end())) {
+      return;
+    }
+    std::vector<Layer> sorted;
+    sorted.reserve(layers.size());
+    for (const auto index : order) {
+      sorted.push_back(std::move(layers[index]));
+    }
+    layers = std::move(sorted);
   }
 
   Rect placement_bounds(const SmartObjectPlacement& placement) const {
@@ -564,6 +781,10 @@ private:
     SoftMask mask;
   };
   std::vector<OpenMask> masks_;
+  // Text runs painted one after the other, not yet layers.
+  TextBlockBuilder text_;
+  // Where each text layer stands on the page.
+  std::map<LayerId, StackedLayer> placed_text_;
 };
 
 // The Grayscale import mode: every primitive is copied with its colours made gray and
@@ -697,43 +918,6 @@ std::optional<Affine> inverted(const Affine& matrix) {
   return Affine{a, b, c, d, -(a * matrix.e + c * matrix.f), -(b * matrix.e + d * matrix.f)};
 }
 
-// True when the clip cannot hide any of the canvas: no clip at all, or nothing but
-// axis-aligned rectangles that each contain it (the `0 0 w h re W n` every producer
-// writes). Anything else might cut the image, so it answers false.
-bool clip_leaves_canvas_whole(const VectorPath& clip, double width, double height) {
-  constexpr double kSlack = 0.5;
-  for (const auto& subpath : clip.subpaths) {
-    if (subpath.anchors.size() != 4U) {
-      return false;
-    }
-    double left = subpath.anchors[0].anchor_x;
-    double right = left;
-    double top = subpath.anchors[0].anchor_y;
-    double bottom = top;
-    for (const auto& anchor : subpath.anchors) {
-      if (anchor.in_x != anchor.anchor_x || anchor.in_y != anchor.anchor_y || anchor.out_x != anchor.anchor_x ||
-          anchor.out_y != anchor.anchor_y) {
-        return false;  // a curve
-      }
-      left = std::min(left, anchor.anchor_x);
-      right = std::max(right, anchor.anchor_x);
-      top = std::min(top, anchor.anchor_y);
-      bottom = std::max(bottom, anchor.anchor_y);
-    }
-    for (const auto& anchor : subpath.anchors) {
-      const bool on_x = anchor.anchor_x == left || anchor.anchor_x == right;
-      const bool on_y = anchor.anchor_y == top || anchor.anchor_y == bottom;
-      if (!on_x || !on_y) {
-        return false;  // not axis-aligned
-      }
-    }
-    if (left > kSlack || top > kSlack || right < width - kSlack || bottom < height - kSlack) {
-      return false;
-    }
-  }
-  return true;
-}
-
 // Counts what a page paints and remembers the last image that hides everything before it.
 class ProbeSink final : public ContentSink {
 public:
@@ -762,7 +946,7 @@ public:
   void on_image(const PlacedImage& image) override {
     const bool undecodable =
         image.codec == FilterKind::Jpx || image.codec == FilterKind::CcittFax || image.codec == FilterKind::Jbig2;
-    const bool whole_page = covers_canvas(image) && clip_leaves_canvas_whole(image.clip, width_, height_);
+    const bool whole_page = covers_canvas(image) && clip_contains(image.clip, {0.0, 0.0, width_, height_}, 0.5);
     if (whole_page && is_opaque(image)) {
       // Everything painted so far is under this image and cannot be seen.
       probe_ = PageProbe{};
@@ -1085,6 +1269,7 @@ VectorReadResult PageReader::read_page(const VectorReadOptions& options) const {
     execute_page(*file_, page, scale, sink, options.unmapped_text);
   }
 
+  sink.finish();
   result.notices = open_notices_;
   for (auto& text : sink.take_notices()) {
     result.notices.push_back(std::move(text));

@@ -1529,6 +1529,9 @@ void ui_pdf_image_quality_presets_and_settings() {
     }
   });
 
+  // A preset an earlier test or run stored decides the quality by itself.
+  SettingsValueRestorer preset_setting(QStringLiteral("saveOptions/pdfPreset"));
+  settings.remove(QStringLiteral("saveOptions/pdfPreset"));
   settings.remove(QStringLiteral("saveOptions/pdfImageQuality"));
   settings.setValue(QStringLiteral("saveOptions/pdfLossless"), true);
   CHECK(patchy::ui::stored_pdf_image_quality_id() == QStringLiteral("high"));
@@ -2625,7 +2628,7 @@ void ui_pdf_local_brochure_editable_import_composites_if_available() {
   }
   // Every text layer got rasterized by the post-open pass, and both images decoded.
   CHECK(pending_text == 0);
-  CHECK(rendered_text >= 40);
+  CHECK(rendered_text >= 30);
   CHECK(smart_objects_with_pixels == 2);
 
   const auto composite = patchy::ui::qimage_from_document(opened, false);

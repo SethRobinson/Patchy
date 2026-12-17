@@ -92,8 +92,8 @@ struct PaintedPath {
 };
 
 // One run of text placed by a single show-text operator. PDF has no paragraphs:
-// every run is positioned absolutely, so a run is the largest unit that can be
-// turned into one text layer without guessing.
+// every run is positioned absolutely, so a run is the largest unit the file itself
+// gives. The layer builder joins runs into lines and paragraphs (pdf_text_layers.hpp).
 struct TextRun {
   std::string utf8;
   // Maps text space to device space at the start of the run, font size folded in.
@@ -112,6 +112,9 @@ struct TextRun {
   double word_spacing{0.0};
   double horizontal_scale{1.0};
   double rise{0.0};
+  // The font's declared ascent and descent in ems, both positive; zero when unknown.
+  double ascent{0.0};
+  double descent{0.0};
   // Advance width the PDF intends for this run, in text-space units before the
   // transform. The sink corrects tracking against it so a substituted font keeps
   // the original run width. Zero when the font declared no widths.
