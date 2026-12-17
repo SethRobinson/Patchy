@@ -1272,17 +1272,39 @@ void ui_script_find_matching_fonts_reads_the_google_fonts_list() {
 }
 
 // The published list and a real download: a line in a font this computer lacks is found, the font
-// is fetched from Google Fonts and becomes the Type tool's font. Needs the list (Download List, or
-// PATCHY_FONT_INDEX_DIR); run it after making a new one.
+// is fetched from Google Fonts and becomes the Type tool's font. PATCHY_FONT_INDEX_DIR names a local
+// list instead, to check a new one before it is published.
 void ui_find_matching_font_google_fonts_live() {
   if (qEnvironmentVariable("PATCHY_OPEN_FONT_LIVE") != QStringLiteral("1")) {
     patchy::test::skip("set PATCHY_OPEN_FONT_LIVE=1 to download from the real hosts");
   }
-  if (!patchy::ui::open_font_index_present()) {
-    patchy::test::skip("the Google Fonts list is not downloaded");
-  }
   patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
   const SettingsGroupRestorer settings{QStringLiteral("fontMatch")};
+  // The published list, through the window's own button, unless a local one is named.
+  QTemporaryDir store;
+  const bool download = qEnvironmentVariableIsEmpty("PATCHY_FONT_INDEX_DIR");
+  if (download) {
+    set_index_folder(store.filePath(QStringLiteral("font-index")));
+  }
+  const auto reset = qScopeGuard([download] {
+    if (download) {
+      (void)patchy::ui::delete_open_font_index(nullptr);
+      set_index_folder(QString());
+    }
+  });
+  if (download) {
+    MainWindow first;
+    open_lobster_line(first);
+    when_dialog_visible(QStringLiteral("findMatchingFontDialog"), [&](QDialog& dialog) {
+      child<QPushButton>(dialog, QStringLiteral("findMatchingFontGoogleFontsButton")).click();
+      CHECK(child<QCheckBox>(dialog, QStringLiteral("findMatchingFontGoogleFontsCheck")).isChecked());
+      std::printf("list: %s\n",
+                  child<QLabel>(dialog, QStringLiteral("findMatchingFontStatusLabel")).text().toUtf8().constData());
+      dialog.reject();
+    });
+    first.findChild<QAction*>(QStringLiteral("typeFindMatchingFontAction"))->trigger();
+  }
+  CHECK(patchy::ui::open_font_index_present());
   const auto index = patchy::ui::OpenFontIndex::load();
   CHECK(index != nullptr);
   const auto family = QStringLiteral("Fjord One");  // its font calls itself Fjord
