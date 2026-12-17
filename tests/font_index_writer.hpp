@@ -109,7 +109,10 @@ inline IndexBytes font_index_block(const std::vector<IndexStyle>& styles) {
 }
 
 inline IndexBytes stored_zstd_frame(const IndexBytes& raw) {
-  IndexBytes out{0x28, 0xb5, 0x2f, 0xfd, 0xa0};  // one segment, the size in 4 bytes
+  IndexBytes out;
+  out.reserve(raw.size() + 64U);
+  put_number(out, 0xfd2fb528U, 4);
+  put_number(out, 0xa0U, 1);  // one segment, the size in 4 bytes
   put_number(out, static_cast<std::uint32_t>(raw.size()), 4);
   constexpr std::size_t kMost = 100000;
   for (std::size_t at = 0; at < raw.size(); at += kMost) {
@@ -123,7 +126,9 @@ inline IndexBytes stored_zstd_frame(const IndexBytes& raw) {
 }
 
 inline IndexBytes font_index_file(const std::vector<IndexBytes>& raw_blocks, int styles, int pixels_per_em = 24) {
-  IndexBytes out{'P', 'F', 'I', 'X'};
+  IndexBytes out;
+  out.reserve(64U + 8U * raw_blocks.size());
+  put_number(out, 0x58494650U, 4);  // "PFIX"
   put_number(out, 1, 2);
   put_number(out, static_cast<std::uint32_t>(pixels_per_em), 2);
   put_number(out, static_cast<std::uint32_t>(styles), 4);
