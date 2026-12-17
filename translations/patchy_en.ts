@@ -17456,6 +17456,10 @@ Do you want to replace it?</source>
         <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39398,10 +39402,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation type="unfinished"></translation>
     </message>
@@ -39515,6 +39515,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     </message>
     <message>
         <source>Downloaded the Google Fonts list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

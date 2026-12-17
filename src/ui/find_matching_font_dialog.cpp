@@ -44,6 +44,8 @@ const QString kAllLayersKey = QStringLiteral("fontMatch/allLayers");
 const QString kOpenFontsKey = QStringLiteral("fontMatch/googleFonts");
 
 constexpr int kResultCount = 30;
+// A first result further away than this is rarely the font (docs/font-matching.md, "Evaluation").
+constexpr double kWeakMatch = 0.09;
 constexpr int kInstalledKept = 8;  // results that Google Fonts never push out of the list
 constexpr int kPreviewHeight = 40;
 
@@ -172,7 +174,9 @@ QPixmap ink_pixmap(const std::optional<patchy::FontMatchInk>& ink, const QColor&
       row[x] = qRgba(color.red(), color.green(), color.blue(), alpha);
     }
   }
-  return QPixmap::fromImage(image.scaledToHeight(kPreviewHeight, Qt::SmoothTransformation));
+  image = image.scaledToHeight(kPreviewHeight * 2, Qt::SmoothTransformation);
+  image.setDevicePixelRatio(2.0);  // all its detail on a dense screen, scaled down on others
+  return QPixmap::fromImage(image);
 }
 
 int megabytes(qint64 bytes) { return static_cast<int>((bytes + 500000) / 1000000); }
@@ -366,6 +370,8 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
   const auto set_running = [&](bool now) {
     running = now;
     find->setText(now ? QObject::tr("Stop") : QObject::tr("Find Fonts"));
+    find->setDefault(!now);  // a second Enter must not stop what the first one started
+    find->setAutoDefault(!now);
     progress->setVisible(now);
     text->setEnabled(!now);
     read->setEnabled(!now && static_cast<bool>(context.read_text));
@@ -418,8 +424,13 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
       list->setCurrentRow(-1);  // the rows have their tags now: the first one names the button
       list->setCurrentRow(0);
       use->setEnabled(true);
+      list->setFocus();  // arrows and Enter pick from here
     } else {
       status->setText(QObject::tr("No installed font can draw that text."));
+    }
+    if (!found.empty() && found.front().cost > kWeakMatch) {
+      status->setText(status->text() + QLatin1Char('\n') +
+                      QObject::tr("No close match: these are only the nearest fonts. Check the text and the selection."));
     }
     if (!note.isEmpty()) {
       status->setText(status->text() + QLatin1Char('\n') + note);

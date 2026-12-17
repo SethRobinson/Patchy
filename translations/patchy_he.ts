@@ -17474,6 +17474,10 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
         <translation>יש לבחור את הגופן שבו הטקסט הזה ייערך.</translation>
     </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>אין התאמה קרובה: אלה רק הגופנים הדומים ביותר. כדאי לבדוק את הטקסט ואת הבחירה.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39484,10 +39488,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>חיפוש גופן תואם</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>בחרו קודם שורת טקסט אחת בתמונה, ואז בחרו חיפוש גופן תואם.</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>הגהה</translation>
     </message>
@@ -39602,6 +39602,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Downloaded the Google Fonts list</source>
         <translation>רשימת Google Fonts הורדה</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>יש לגרור מסגרת סביב שורת טקסט אחת בתמונה.</translation>
     </message>
 </context>
 <context>

@@ -17411,6 +17411,10 @@ Do you want to replace it?</source>
         <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
         <translation>このテキストの編集に使うフォントを選択してください。</translation>
     </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>よく一致するフォントがありません。これらは最も近いフォントです。テキストと選択範囲を確認してください。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39335,10 +39339,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>一致するフォントを検索</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>まず画像内の文字を 1 行選択してから、［一致するフォントを検索］を選んでください。</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>校正</translation>
     </message>
@@ -39453,6 +39453,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Downloaded the Google Fonts list</source>
         <translation>Google Fonts のリストをダウンロードしました</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>画像内の 1 行のテキストをドラッグして囲んでください。</translation>
     </message>
 </context>
 <context>

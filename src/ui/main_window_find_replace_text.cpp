@@ -98,6 +98,8 @@ TextReplaceCounts MainWindow::replace_text_in_layers(const QString& find, const 
         return changed > 0;
       },
       take_snapshot);
+  result.cancelled = result.layers < 0;
+  result.layers = std::max(0, result.layers);
   result.replaced = replaced;
   return result;
 }
@@ -130,6 +132,7 @@ QTextEdit* MainWindow::open_text_session_for_find(LayerId id) {
   const auto bounds = layer->bounds();
   document().set_active_layer(id);
   reveal_layer_in_layer_list(id);
+  text_edit_declined_ = false;
   add_text_at(QPoint(bounds.x + std::max(1, bounds.width) / 2, bounds.y + std::max(1, bounds.height) / 2), {}, true,
               std::nullopt, id);
   auto* editor = find_session_editor(canvas_);
@@ -249,6 +252,9 @@ QString MainWindow::find_text_step(const FindReplaceTextState& state, bool forwa
       editor = open_text_session_for_find(id);
     }
     if (editor == nullptr) {
+      if (std::exchange(text_edit_declined_, false)) {
+        return tr("Canceled text edit");  // not the next layer's question
+      }
       continue;
     }
     if (const auto status = select_in_session(*editor, from_start); !status.isEmpty()) {
@@ -335,6 +341,10 @@ void MainWindow::open_find_replace_text_dialog() {
     }
     const auto result = replace_text_in_layers(state.find, state.replacement, state.options,
                                                find_replace_text_layers(state.selected_layers_only));
+    if (result.cancelled) {
+      dialog->set_status(tr("Canceled text edit"));
+      return;
+    }
     QString status = result.replaced > 0 ? tr("Replaced %n match(es).", nullptr, result.replaced)
                                          : tr("No matches found.");
     if (result.layers > 1) {

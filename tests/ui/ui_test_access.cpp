@@ -584,6 +584,12 @@ std::ptrdiff_t MainWindowTestAccess::undo_depth_for_canvas(MainWindow& window, C
   return session == nullptr ? -1 : static_cast<std::ptrdiff_t>(session->history.undo_stack().size());
 }
 
+TextReplaceCounts MainWindowTestAccess::replace_text(MainWindow& window, const QString& find,
+                                                     const QString& replacement,
+                                                     const std::vector<LayerId>& layers) {
+  return window.replace_text_in_layers(find, replacement, TextFindOptions{}, layers);
+}
+
 std::size_t MainWindowTestAccess::active_session_undo_depth(MainWindow& window) {
   return window.session().history.undo_stack().size();
 }

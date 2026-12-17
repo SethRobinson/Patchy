@@ -49,6 +49,16 @@ QString face_key(const QString& family, const QString& style) {
   return family.toCaseFolded() + QLatin1Char('\n') + plain;
 }
 
+// The text as the index can draw it: its straight quotes stand in for the curly ones.
+std::string index_text(const QString& text) {
+  auto plain = text.simplified();
+  for (const auto& [curly, straight] : {std::pair{u'\u2018', u'\''}, std::pair{u'\u2019', u'\''},
+                                        std::pair{u'\u201c', u'"'}, std::pair{u'\u201d', u'"'}}) {
+    plain.replace(QChar(curly), QChar(straight));
+  }
+  return plain.toUtf8().toStdString();
+}
+
 // One candidate while the blocks are scored, with the place it has in the index for a stable order.
 struct Scored {
   FontMatchCandidate candidate;
@@ -161,7 +171,7 @@ FontMatchOutcome OpenFontIndex::match(const FontMatchRequest& request, const std
                                       const std::function<void(int, int)>& progress,
                                       const std::function<void()>& pump) const {
   FontMatchOutcome outcome;
-  const auto text = request.text.simplified().toUtf8().toStdString();
+  const auto text = index_text(request.text);
   if (!patchy::font_index_can_compose(text)) {
     return outcome;
   }
@@ -302,7 +312,7 @@ FontMatchOutcome OpenFontIndex::match(const FontMatchRequest& request, const std
 std::vector<std::optional<patchy::FontMatchInk>> OpenFontIndex::draw(const std::vector<FontMatchCandidate>& candidates,
                                                                      const QString& text, int height) const {
   std::vector<std::optional<patchy::FontMatchInk>> drawn(candidates.size());
-  const auto line = text.simplified().toUtf8().toStdString();
+  const auto line = index_text(text);
   std::set<int> blocks;
   for (const auto& candidate : candidates) {
     if (candidate.is_open_font() && candidate.open_font_block < static_cast<int>(header_.blocks.size())) {

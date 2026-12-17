@@ -28,7 +28,7 @@ The Missing Fonts dialog shows one line above its "Don't show" box, naming the f
 2. else the first font of the hand-written substitute table ([font-resolution-missing-fonts.md](font-resolution-missing-fonts.md#substitute-table)) that the list has, best match kind first;
 3. else the closest measured stand-in.
 
-The question before editing imported text in a missing font has a font list for each such font, starting on the same suggestion (chosen before, else by name, else Qt's fallback), and Download Fonts... for the same offers. The edit opens in the font picked there; the layer keeps its own until the edit is applied, and a pick by hand is remembered like one in the dialog. The list's Recent section holds whatever fonts the user used last, Find Matching Font's included; nothing here is ever chosen or ranked by how the text looks.
+The question before editing imported text in a missing font has a font list for each such font, starting on the same suggestion (chosen before, else by name, else Qt's fallback), and Download Fonts... for the same offers. The edit opens in the font picked there; the layer keeps its own until the edit is applied, and a pick by hand is remembered like one in the dialog. The list's Recent section holds whatever fonts the user used last, Find Matching Font's included; nothing here is ever chosen or ranked by how the text looks. An edit of several layers (Replace All, a size in the options bar) asks once for all its fonts and a Cancel ends it; a family picked in the options bar is the answer itself; scripts are never asked (`missing_font_questions_allowed`).
 
 Nothing is offered when a substitute at least as close is installed, for a symbol font, or for an installed font that lacks the glyphs.
 

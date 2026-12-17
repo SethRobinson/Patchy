@@ -17537,6 +17537,10 @@ Czy chcesz go zastąpić?</translation>
         <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
         <translation>Wybierz czcionkę, w której chcesz edytować ten tekst.</translation>
     </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>Brak dobrego dopasowania: to tylko najbliższe czcionki. Sprawdź tekst i zaznaczenie.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39633,10 +39637,6 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
         <translation>Znajdź pasującą czcionkę</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>Najpierw zaznacz jeden wiersz tekstu na obrazie, a potem wybierz Znajdź pasującą czcionkę.</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Próba</translation>
     </message>
@@ -39751,6 +39751,10 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Downloaded the Google Fonts list</source>
         <translation>Pobrano listę Google Fonts</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>Przeciągnij ramkę wokół jednego wiersza tekstu na obrazie.</translation>
     </message>
 </context>
 <context>

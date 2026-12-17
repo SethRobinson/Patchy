@@ -7438,6 +7438,14 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
         if (auto* target_session = session_for_canvas(canvas); target_session != nullptr) {
           push_selection_history(*target_session, std::move(label), std::move(before), coalesce);
           if (canvas == canvas_) refresh_saved_selection_actions();
+          if (std::exchange(find_matching_font_waits_, false) && canvas == canvas_ && canvas->has_selection()) {
+            // After the release has been handled in full.
+            QTimer::singleShot(0, this, [this, canvas = QPointer<CanvasWidget>(canvas)] {
+              if (canvas != nullptr && canvas == canvas_) {
+                find_matching_font();
+              }
+            });
+          }
         }
       });
   canvas->set_quick_mask_changed_callback([this, canvas] {
@@ -7767,7 +7775,13 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
     return !duplicate_layers(std::move(roots)).empty();
   });
   canvas->set_status_callback([this](QString message) { statusBar()->showMessage(message); });
-  canvas->set_selection_context_actions_callback([this] { return selection_context_actions_; });
+  canvas->set_selection_context_actions_callback([this] {
+    auto actions = selection_context_actions_;
+    if (find_matching_font_action_ != nullptr) {
+      actions.append({nullptr, find_matching_font_action_});
+    }
+    return actions;
+  });
   canvas->set_selection_tool_context_actions_callback([this] { return selection_tool_context_actions_; });
   canvas->set_zoom_tool_context_actions_callback([this] { return zoom_tool_context_actions_; });
   canvas->set_brush_context_rows_callback([this, canvas](QMenu& menu, CanvasTool tool) {
@@ -8185,10 +8199,10 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   auto area_text = std::move(requested_area);
   auto path_text = std::move(requested_path);
   // The fonts picked in the question before this edit hold for this one session.
-  bool replacements_are_this_edits = false;
-  const auto drop_replacements = qScopeGuard([this, &replacements_are_this_edits] {
-    if (replacements_are_this_edits) {
-      text_font_replacements_.reset();
+  bool fonts_are_this_edits = false;
+  const auto drop_fonts = qScopeGuard([this, &fonts_are_this_edits] {
+    if (fonts_are_this_edits) {
+      drop_text_pass_fonts();
     }
   });
   std::optional<LayerId> editing_layer;
@@ -8322,30 +8336,25 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       }
       // A hidden layer warns too (GitHub issue 177): the session substitutes the font all the
       // same, and only the raster preview, not the prompt, depends on the layer being shown.
-      if (source_raster_preview && !cli_automation_mode_ && !text_font_replacements_.has_value()) {
-        // Automation (run_cli_export) substitutes silently: the whole point of its edit
-        // sessions is forcing Patchy's own render, and a prompt would block unattended runs.
-        // Resolve Missing Fonts already has the user's answer for every family it swaps.
+      if (source_raster_preview && missing_font_questions_allowed() && !text_font_replacements_.has_value()) {
+        // Automation substitutes silently: the whole point of its edit sessions is forcing
+        // Patchy's own render, and a question would block unattended runs. Resolve Missing Fonts
+        // and an edit of several layers have the user's answer already.
         QStringList glyphless_fonts;
         const auto missing_fonts = missing_text_families_for_psd_raster_preview(
             family, initial_rich_text_runs, initial_text, &glyphless_fonts);
-        QHash<QString, QString> chosen;
-        switch (confirm_missing_font_text_edit(missing_fonts, glyphless_fonts, initial_text, chosen)) {
-          case MissingFontEditAnswer::cancel:
+        if (!missing_fonts.isEmpty() || !glyphless_fonts.isEmpty()) {
+          QHash<QString, QString> chosen;
+          if (!confirm_missing_font_text_edit(missing_fonts, glyphless_fonts, initial_text, chosen)) {
+            text_edit_declined_ = true;
             statusBar()->showMessage(tr("Canceled text edit"));
-            return;
-          case MissingFontEditAnswer::download: {
-            // The fonts here are others now: this edit again from its start, asked again if need be.
-            const auto id = *active;
-            add_text_at(requested_document_point, {}, show_editor, std::nullopt, id);
+            // The bar may show a value that was meant for this edit.
+            text_options_layer_sync_key_.clear();
+            sync_text_options_from_active_layer();
             return;
           }
-          case MissingFontEditAnswer::edit:
-            if (!chosen.isEmpty()) {
-              text_font_replacements_ = std::move(chosen);
-              replacements_are_this_edits = true;
-            }
-            break;
+          set_text_pass_fonts(std::move(chosen));
+          fonts_are_this_edits = true;
         }
       }
       // The substitution the warning promises actually happens here: the session works in the
@@ -8356,6 +8365,9 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
         if (const auto chosen = text_font_replacements_->value(text_font_replacement_key(family));
             !chosen.isEmpty()) {
           family = chosen;
+        }
+        if (text_font_replacements_cover_all_) {
+          family = substituted_text_family(family, initial_text);  // a pick that cannot draw this text
         }
       } else {
         family = substituted_text_family(family, initial_text);
@@ -8779,7 +8791,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   // that can actually draw it, so what the session renders is what the commit records.
   substitute_missing_document_font_families(
       *editor->document(), text_font_replacements_.has_value() ? &*text_font_replacements_ : nullptr);
-  if (replacements_are_this_edits) {
+  if (text_font_replacements_cover_all_) {
     // Whatever the picked fonts cannot draw, and blank paragraphs no row named.
     substitute_missing_document_font_families(*editor->document(), nullptr);
   }
@@ -10377,7 +10389,7 @@ void MainWindow::edit_text_layer(LayerId id) {
   }
 }
 
-void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit) {
+void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit, const QString& chosen_family) {
   if (canvas_ == nullptr || preview_dialog_edit_locked()) {
     return;
   }
@@ -10404,6 +10416,25 @@ void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>
     sync_text_character_dialog_from_editor();
     return;
   }
+  if (!chosen_family.isEmpty()) {
+    // The family itself is being chosen: that answers for every font these layers miss.
+    QHash<QString, QString> fonts;
+    for (const auto id : targets) {
+      if (const auto* layer = std::as_const(document()).find_layer(id); layer != nullptr) {
+        const auto problems = text_font_problems_for_layer(*layer);
+        for (const auto& family : problems.not_installed + problems.no_glyphs) {
+          fonts.insert(text_font_replacement_key(family), chosen_family);
+        }
+      }
+    }
+    set_text_pass_fonts(std::move(fonts));
+  } else if (!choose_fonts_for_text_pass(targets)) {
+    statusBar()->showMessage(tr("Canceled text edit"));
+    text_options_layer_sync_key_.clear();
+    sync_text_options_from_active_layer();
+    sync_text_character_dialog_from_editor();
+    return;
+  }
   applying_text_options_to_layers_ = true;
   const auto original_active = document().active_layer_id();
   const auto original_selection = selected_layer_ids();
@@ -10411,6 +10442,7 @@ void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>
   // follow it, which put their own "Type" label on the bar.
   QString refusal_message;
   const auto cleanup = qScopeGuard([this, previous_focus, original_active, original_selection, &refusal_message] {
+    drop_text_pass_fonts();
     applying_text_options_to_layers_ = false;
     text_commit_snapshot_suppressed_ = false;
     if (original_active.has_value() && document().find_layer(*original_active) != nullptr) {
@@ -15395,7 +15427,27 @@ void MainWindow::apply_text_family_to_active_editor() {
   apply_text_character_edit([this, family](QTextEdit& target) {
     apply_text_family_to_editor(target, family);
     return true;
-  });
+  }, family);
+}
+
+void MainWindow::reapply_text_family_to_layers() {
+  if (canvas_ == nullptr || text_font_combo_ == nullptr || applying_text_options_to_layers_ ||
+      canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr) {
+    return;
+  }
+  const auto family = text_font_combo_->currentFont().family();
+  for (const auto id : text_character_target_layer_ids()) {
+    const auto* layer = std::as_const(document()).find_layer(id);
+    if (layer == nullptr) {
+      continue;
+    }
+    const auto found = layer->metadata().find(kLayerMetadataTextFont);
+    if (found != layer->metadata().end() &&
+        QString::fromStdString(found->second).compare(family, Qt::CaseInsensitive) != 0) {
+      apply_text_family_to_active_editor();
+      return;
+    }
+  }
 }
 
 void MainWindow::apply_text_family_to_format(QTextCharFormat& format, const QString& family) const {

@@ -263,6 +263,30 @@ std::vector<OpenFontOffer> open_font_offers(const std::vector<DocumentMissingFon
   return offers;
 }
 
+// Which of `offers` was made for this font: what its own offer would be.
+std::vector<OpenFontOffer> open_font_offers_before(const DocumentMissingFont& font,
+                                                   const std::vector<OpenFontOffer>& offers) {
+  std::vector<OpenFontOffer> own;
+  if (const auto* family = open_fonts::find_family(font.family); family != nullptr) {
+    return own;  // the font itself: no stand-in
+  }
+  for (const auto& offer : offers) {
+    const auto substitutes = find_font_substitutes(font.family.toStdString());
+    const bool table = substitutes.has_value() && substitutes->entry != nullptr &&
+                       std::ranges::any_of(substitutes->entry->candidates, [&offer](const auto& candidate) {
+                         const auto* family = open_fonts::find_family(
+                             QString::fromUtf8(candidate.family.data(), static_cast<qsizetype>(candidate.family.size())));
+                         return family != nullptr && family->family == offer.family.family;
+                       });
+    if (table || std::ranges::any_of(open_fonts::stand_ins(font.family), [&offer](const open_fonts::StandIn& stand_in) {
+          return stand_in.family == offer.family.family;
+        })) {
+      own.push_back(offer);
+    }
+  }
+  return own;
+}
+
 // Remembers the replacements Resolve Fonts just applied (issue 692): a font picked by hand in the
 // row's picker, even the one it started on (issue 692 follow-up), a pick that differs from the
 // row's built-in recommendation, any pick for a symbol font nothing is recommended for (its row
@@ -318,12 +342,15 @@ QString MainWindow::text_options_bar_family() const {
   return shown.isEmpty() ? family : shown;
 }
 
-bool MainWindow::confirm_missing_font_transform(const Document& document, const std::vector<LayerId>& ids) {
-  // Never a modal for automation (CLI, --headless, the MCP connector, any running script but an
-  // artist's manual-edit pause): those transforms go ahead exactly as if Continue were pressed.
+bool MainWindow::missing_font_questions_allowed() const {
   const bool script_running = script_engine_host_ != nullptr && script_engine_host_->run_active() &&
                               !script_engine_host_->manual_edit_pause();
-  if (shutting_down_ || unattended_automation() || script_running ||
+  return !shutting_down_ && !unattended_automation() && !script_running;
+}
+
+bool MainWindow::confirm_missing_font_transform(const Document& document, const std::vector<LayerId>& ids) {
+  // Automation's transforms go ahead exactly as if Continue were pressed.
+  if (!missing_font_questions_allowed() ||
       !app_settings().value(QLatin1String(kWarnMissingFontsOnTransformKey), true).toBool()) {
     return true;
   }
@@ -437,10 +464,8 @@ void MainWindow::show_resolve_missing_fonts_dialog(bool on_open) {
   statusBar()->showMessage(message);
 }
 
-MissingFontEditAnswer MainWindow::confirm_missing_font_text_edit(const QStringList& missing_fonts,
-                                                                 const QStringList& glyphless_fonts,
-                                                                 const QString& text,
-                                                                 QHash<QString, QString>& chosen) {
+bool MainWindow::confirm_missing_font_text_edit(const QStringList& missing_fonts, const QStringList& glyphless_fonts,
+                                                const QString& text, QHash<QString, QString>& chosen) {
   std::vector<DocumentMissingFont> fonts;
   for (const auto& family : missing_fonts) {
     fonts.push_back(DocumentMissingFont{family, false, {}, text});
@@ -448,44 +473,127 @@ MissingFontEditAnswer MainWindow::confirm_missing_font_text_edit(const QStringLi
   for (const auto& family : glyphless_fonts) {
     fonts.push_back(DocumentMissingFont{family, true, {}, text});
   }
-  if (fonts.empty()) {
-    return MissingFontEditAnswer::edit;
-  }
-  std::vector<MissingFontEntry> entries;
-  for (const auto& font : fonts) {
-    auto entry = missing_font_entry(font);
-    if (entry.suggestion == MissingFontSuggestion::no_symbol_match && !entry.chosen_before) {
-      entry.suggested = substituted_text_family(font.family, text);
+  QHash<QString, MissingFontRowState> kept;  // picked by hand before a download
+  QHash<QString, QString> downloaded;        // the family just added for a missing font
+  while (!fonts.empty()) {
+    std::vector<MissingFontEntry> entries;
+    for (const auto& font : fonts) {
+      auto entry = missing_font_entry(font);
+      const auto key = text_font_replacement_key(font.family);
+      if (entry.suggestion == MissingFontSuggestion::no_symbol_match && !entry.chosen_before) {
+        entry.suggested = substituted_text_family(font.family, text);
+      }
+      if (const auto added = downloaded.constFind(key); added != downloaded.constEnd()) {
+        entry.suggested = *added;
+        entry.chosen_before = false;
+        const auto candidate = std::ranges::find(entry.candidates, *added, &MissingFontCandidate::family);
+        entry.suggestion =
+            candidate != entry.candidates.end() ? candidate->kind : MissingFontSuggestion::lookalike;
+      }
+      if (const auto pick = kept.constFind(key); pick != kept.constEnd()) {
+        entry.kept = *pick;
+      }
+      entries.push_back(std::move(entry));
     }
-    entries.push_back(std::move(entry));
-  }
-  // Offered by name alone, like the Missing Fonts dialog's (docs/legal-constraints-scanning.md,
-  // "Missing fonts and font downloads").
-  const auto offers = open_font_offers(fonts);
-  QStringList offered;
-  for (const auto& offer : offers) {
-    offered << offer.family.family;
-  }
-  MissingFontsDialogResult result;
-  const auto answer = run_missing_font_edit_prompt(this, entries, offered, result);
-  if (answer == MissingFontEditAnswer::download) {
+    // Offered by name alone, like the Missing Fonts dialog's (docs/legal-constraints-scanning.md,
+    // "Missing fonts and font downloads").
+    const auto offers = open_font_offers(fonts);
+    QStringList offered;
+    for (const auto& offer : offers) {
+      offered << QObject::tr("Free to download from Google Fonts: %1").arg(offer.family.family) + QLatin1Char('\n') + offer.reason;
+    }
+    MissingFontsDialogResult result;
+    const auto answer = run_missing_font_edit_prompt(this, entries, text, offered, result);
+    if (answer == MissingFontEditAnswer::cancel) {
+      return false;
+    }
+    if (answer == MissingFontEditAnswer::edit) {
+      for (std::size_t i = 0; i < fonts.size(); ++i) {
+        // Left as it was suggested, the edit uses the very face the substitution rules name.
+        const auto key = text_font_replacement_key(fonts[i].family);
+        if (!result.picked_by_hand.contains(key) && !entries[i].chosen_before && !downloaded.contains(key)) {
+          result.replacements.insert(key, substituted_text_family(fonts[i].family, text));
+        }
+      }
+      remember_font_replacements(entries, result);
+      chosen = result.replacements;
+      return true;
+    }
+    kept = result.kept_rows;
     if (run_open_font_download_dialog(this, offers) > 0) {
       refresh_after_fonts_added();
+      for (const auto& font : fonts) {
+        for (const auto& offer : open_font_offers_before(font, offers)) {
+          if (const auto added = user_fonts::open_font_listed_family(offer.family.folder); !added.isEmpty()) {
+            downloaded.insert(text_font_replacement_key(font.family), added);
+          }
+        }
+      }
+      // A font that is here now needs no stand-in.
+      std::erase_if(fonts, [&text](const DocumentMissingFont& font) {
+        QStringList still;
+        append_missing_text_family(still, font.family, text);
+        return still.isEmpty();
+      });
     }
-    return answer;
   }
-  if (answer == MissingFontEditAnswer::edit) {
-    for (std::size_t i = 0; i < fonts.size(); ++i) {
-      // Left as it was suggested, the edit uses the very face the substitution rules name.
-      const auto key = text_font_replacement_key(fonts[i].family);
-      if (!result.picked_by_hand.contains(key) && !entries[i].chosen_before) {
-        result.replacements.insert(key, substituted_text_family(fonts[i].family, text));
+  return true;
+}
+
+void MainWindow::set_text_pass_fonts(QHash<QString, QString> fonts) {
+  text_font_replacements_ = std::move(fonts);
+  text_font_replacements_cover_all_ = true;
+}
+
+void MainWindow::drop_text_pass_fonts() {
+  text_font_replacements_.reset();
+  text_font_replacements_cover_all_ = false;
+}
+
+bool MainWindow::choose_fonts_for_text_pass(const std::vector<LayerId>& targets) {
+  if (!missing_font_questions_allowed()) {
+    return true;
+  }
+  QStringList missing;
+  QStringList glyphless;
+  QString text;
+  const auto note = [](QStringList& list, const QStringList& families) {
+    for (const auto& family : families) {
+      if (!list.contains(family, Qt::CaseInsensitive)) {
+        list.push_back(family);
       }
     }
-    remember_font_replacements(entries, result);
-    chosen = result.replacements;
+  };
+  for (const auto id : targets) {
+    const auto* layer = std::as_const(document()).find_layer(id);
+    if (layer == nullptr) {
+      continue;
+    }
+    // Only imported text asks, as an edit of one layer does: Patchy's own is drawn in the
+    // substitute already.
+    const auto status = layer->metadata().find(kLayerMetadataTextRasterStatus);
+    if (status == layer->metadata().end() || status->second != "psd_raster_preview") {
+      continue;
+    }
+    const auto problems = text_font_problems_for_layer(*layer);
+    if (problems.empty()) {
+      continue;
+    }
+    note(missing, problems.not_installed);
+    note(glyphless, problems.no_glyphs);
+    if (const auto found = layer->metadata().find(kLayerMetadataText); text.isEmpty() && found != layer->metadata().end()) {
+      text = QString::fromStdString(found->second);
+    }
   }
-  return answer;
+  if (missing.isEmpty() && glyphless.isEmpty()) {
+    return true;
+  }
+  QHash<QString, QString> chosen;
+  if (!confirm_missing_font_text_edit(missing, glyphless, text, chosen)) {
+    return false;
+  }
+  set_text_pass_fonts(std::move(chosen));
+  return true;
 }
 
 int MainWindow::active_document_missing_font_count() const {
@@ -547,8 +655,11 @@ int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>
                                                       const std::function<bool(QTextEdit&)>& edit,
                                                       bool take_snapshot) {
   if (targets.empty()) {
-    text_font_replacements_.reset();
+    drop_text_pass_fonts();
     return 0;
+  }
+  if (!text_font_replacements_.has_value() && !choose_fonts_for_text_pass(targets)) {
+    return -1;
   }
   const auto original_active = document().active_layer_id();
   const auto original_selection = selected_layer_ids();
@@ -585,7 +696,7 @@ int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>
       refresh_layer_list();
     }
     end_deferred_panel_refreshes(false, active_restored ? &session_layers : nullptr);
-    text_font_replacements_.reset();
+    drop_text_pass_fonts();
     applying_text_options_to_layers_ = false;
     text_commit_snapshot_suppressed_ = false;
     // A rebuild selects only the active row; rows replaced in place kept the selection. Putting
@@ -709,7 +820,7 @@ int MainWindow::update_all_text_layers() {
     statusBar()->showMessage(tr("This document has no text layers"));
     return 0;
   }
-  const auto changed = commit_text_layers_in_hidden_sessions(targets, tr("Update All Text Layers"));
+  const auto changed = std::max(0, commit_text_layers_in_hidden_sessions(targets, tr("Update All Text Layers")));
   auto message = tr("Updated %n text layer(s)", nullptr, changed);
   if (skipped_missing > 0) {
     message += QLatin1Char(' ') + tr("(%n layer(s) with missing fonts skipped)", nullptr, skipped_missing);

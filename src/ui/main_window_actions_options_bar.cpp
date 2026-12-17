@@ -6237,7 +6237,15 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     // Repopulate before applying: apply_text_family_to_active_editor renders with the style the
     // combo is showing, and the outgoing family's style list may not contain it.
     refresh_text_style_combo(chosen.family(), current_text_style_name());
+    text_family_changed_ = true;
     apply_text_family_to_active_editor();
+  });
+  // The row the list is on already changes nothing above, and the selected layer can have another
+  // font all the same: after Find Matching Font's Use Font, or a cancelled edit.
+  connect(text_font_combo_, &QComboBox::activated, this, [this](int) {
+    if (!std::exchange(text_family_changed_, false)) {
+      reapply_text_family_to_layers();
+    }
   });
   connect(text_style_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this](int) { apply_text_style_to_active_editor(); });

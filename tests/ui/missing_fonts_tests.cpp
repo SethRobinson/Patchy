@@ -6,6 +6,7 @@
 #include "core/layer_metadata.hpp"
 #include "local_psd_fixtures.hpp"
 #include "psd/psd_document_io.hpp"
+#include "scripting_test_support.hpp"
 #include "test_fonts.hpp"
 #include "test_harness.hpp"
 #include "ui/canvas_widget.hpp"
@@ -2465,6 +2466,119 @@ void ui_missing_font_edit_prompt_picks_the_font() {
   CHECK(asked == 3);
 }
 
+// An edit of several layers asks once for all of them, a Cancel ends it with nothing changed, and
+// a family chosen in the options bar is the answer itself (GitHub issue 844).
+void ui_missing_font_edits_of_several_layers_ask_once() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const SettingsValueRestorer remembered(QString::fromLatin1(patchy::ui::kMissingFontReplacementsKey));
+  const SettingsValueRestorer recent(QString::fromLatin1(patchy::ui::kFontPickerRecentFamiliesKey));
+  const auto missing = QStringLiteral("PatchyDefinitelyMissingFont844c");
+  auto document = white_document();
+  std::vector<patchy::LayerId> ids;
+  for (int i = 0; i < 3; ++i) {
+    ids.push_back(document.add_layer(missing_font_text_layer(document, "Headline", missing, 20 + i * 40)).id());
+  }
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Several"));
+  QApplication::processEvents();
+  int asked = 0;
+  const auto answer = [&asked](bool accept) {
+    when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&asked, accept](QDialog& question) {
+      ++asked;
+      answer_missing_font_question(question, accept);
+      // Another one would stay open: count and close it.
+      QTimer::singleShot(150, qApp, [&asked] {
+        if (auto* again = find_top_level_dialog(QStringLiteral("missingTextFontDialog")); again != nullptr) {
+          ++asked;
+          again->reject();
+        }
+      });
+    });
+  };
+  const auto steps = [&window] { return MainWindowTestAccess::active_session_undo_depth(window); };
+  const auto before = steps();
+  answer(false);
+  const auto none = MainWindowTestAccess::replace_text(window, QStringLiteral("Head"), QStringLiteral("Foot"), ids);
+  process_events_for(200);
+  CHECK(asked == 1 && none.cancelled && none.replaced == 0 && none.layers == 0 && steps() == before);
+  answer(true);
+  const auto all = MainWindowTestAccess::replace_text(window, QStringLiteral("Head"), QStringLiteral("Foot"), ids);
+  process_events_for(200);
+  CHECK(asked == 2 && !all.cancelled && all.replaced == 3 && all.layers == 3);
+  for (const auto id : ids) {
+    CHECK(layer_font(window, id) != missing);
+  }
+}
+
+// Picking a font in the options bar for a layer whose font is missing is no question, and the row
+// the list is on already can be picked too: Find Matching Font leaves the bar on its font.
+void ui_missing_font_layer_takes_the_font_picked_in_the_options_bar() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const SettingsValueRestorer recent(QString::fromLatin1(patchy::ui::kFontPickerRecentFamiliesKey));
+  const auto missing = QStringLiteral("PatchyDefinitelyMissingFont844d");
+  auto document = white_document();
+  const auto id = document.add_layer(missing_font_text_layer(document, "Headline", missing, 40)).id();
+  document.set_active_layer(id);
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Bar"));
+  require_action_by_text(window, QStringLiteral("Type"))->trigger();
+  QApplication::processEvents();
+  auto* combo = window.findChild<QFontComboBox*>(QStringLiteral("textFontCombo"));
+  CHECK(combo != nullptr && combo->count() > 2);
+  bool asked = false;
+  QTimer watcher;
+  QObject::connect(&watcher, &QTimer::timeout, [&asked] {
+    if (auto* question = find_top_level_dialog(QStringLiteral("missingTextFontDialog")); question != nullptr) {
+      asked = true;
+      question->reject();
+    }
+  });
+  watcher.start(20);
+  const int row = combo->findText(patchy::ui::default_text_family(), Qt::MatchExactly);
+  CHECK(row >= 0);
+  {
+    // As Use Font leaves it: the bar shows the font, the layer has its own.
+    const QSignalBlocker blocker(combo);
+    combo->setCurrentFont(QFont(patchy::ui::default_text_family()));
+  }
+  CHECK(layer_font(window, id) == missing);
+  Q_EMIT combo->activated(row);
+  process_events_for(100);
+  CHECK(!asked && layer_font(window, id).compare(patchy::ui::default_text_family(), Qt::CaseInsensitive) == 0);
+}
+
+// A script never gets the question: the text is set in the substitute.
+void ui_script_edits_text_in_a_missing_font_unasked() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  auto document = white_document();
+  const auto id = document
+                      .add_layer(missing_font_text_layer(document, "Headline",
+                                                         QStringLiteral("PatchyDefinitelyMissingFont844e"), 40))
+                      .id();
+  document.set_active_layer(id);
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Script"));
+  QApplication::processEvents();
+  bool asked = false;
+  QTimer watcher;
+  QObject::connect(&watcher, &QTimer::timeout, [&asked] {
+    if (auto* question = find_top_level_dialog(QStringLiteral("missingTextFontDialog")); question != nullptr) {
+      asked = true;
+      question->reject();
+    }
+  });
+  watcher.start(20);
+  CHECK(patchy::test::ui::scripting_support::run_script(
+      window, QStringLiteral("app.activeDocument.activeLayer.text = 'Changed'; console.log('set');")));
+  process_events_for(100);
+  CHECK(!asked);
+  const auto* layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(id);
+  CHECK(layer != nullptr && layer->metadata().at(patchy::kLayerMetadataText) == "Changed");
+}
+
 // GitHub issue 463: editing imported type whose font is missing works in the table's substitute,
 // the prompt says so, and the layer keeps naming the original font until the edit is committed.
 void ui_missing_font_edit_session_uses_the_table_substitute() {
@@ -4042,6 +4156,10 @@ std::vector<patchy::test::TestCase> missing_fonts_tests() {
       {"ui_missing_fonts_dialog_offers_the_installed_substitute_first",
        ui_missing_fonts_dialog_offers_the_installed_substitute_first},
       {"ui_missing_font_edit_prompt_picks_the_font", ui_missing_font_edit_prompt_picks_the_font},
+      {"ui_missing_font_edits_of_several_layers_ask_once", ui_missing_font_edits_of_several_layers_ask_once},
+      {"ui_missing_font_layer_takes_the_font_picked_in_the_options_bar",
+       ui_missing_font_layer_takes_the_font_picked_in_the_options_bar},
+      {"ui_script_edits_text_in_a_missing_font_unasked", ui_script_edits_text_in_a_missing_font_unasked},
       {"ui_missing_font_edit_session_uses_the_table_substitute", ui_missing_font_edit_session_uses_the_table_substitute},
       {"ui_new_text_uses_the_options_bar_font_after_a_missing_font_layer",
        ui_new_text_uses_the_options_bar_font_after_a_missing_font_layer},

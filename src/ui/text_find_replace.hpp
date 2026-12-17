@@ -45,6 +45,7 @@ struct TextReplaceCounts {
   int replaced{0};
   int layers{0};
   int locked_layers{0};
+  bool cancelled{false};  // the question about missing fonts was: nothing changed
 };
 
 // A match in UTF-16 code units, the unit of QString and of QTextCursor positions.

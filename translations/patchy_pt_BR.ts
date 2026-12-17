@@ -17474,6 +17474,10 @@ Deseja substituí-lo?</translation>
         <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
         <translation>Escolha a fonte para editar este texto.</translation>
     </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>Nenhuma boa correspondência: estas são apenas as fontes mais próximas. Verifique o texto e a seleção.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39484,10 +39488,6 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
         <translation>Encontrar fonte correspondente</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>Selecione primeiro uma linha de texto na imagem e depois escolha Encontrar fonte correspondente.</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>Prova</translation>
     </message>
@@ -39602,6 +39602,10 @@ De qualquer forma, Patchy escreve uma cópia; o documento aberto mantém suas ca
     <message>
         <source>Downloaded the Google Fonts list</source>
         <translation>Lista do Google Fonts baixada</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>Arraste uma caixa em volta de uma linha de texto na imagem.</translation>
     </message>
 </context>
 <context>

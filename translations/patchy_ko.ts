@@ -17411,6 +17411,10 @@ Do you want to replace it?</source>
         <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
         <translation>이 텍스트를 편집할 때 사용할 글꼴을 선택하세요.</translation>
     </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>가깝게 일치하는 글꼴이 없습니다. 가장 비슷한 글꼴일 뿐입니다. 텍스트와 선택 영역을 확인하세요.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39335,10 +39339,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>일치하는 글꼴 찾기</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>먼저 이미지에서 텍스트 한 줄을 선택한 다음 [일치하는 글꼴 찾기]를 선택하세요.</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>교정</translation>
     </message>
@@ -39453,6 +39453,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Downloaded the Google Fonts list</source>
         <translation>Google Fonts 목록을 다운로드했습니다</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>이미지에서 텍스트 한 줄을 상자로 드래그하여 둘러싸세요.</translation>
     </message>
 </context>
 <context>

@@ -263,9 +263,12 @@ void MainWindow::find_matching_font() {
   // scanning.md, "Font matching"): never a text layer's text, font or frame.
   const auto rect = canvas_->has_selection() ? canvas_->selected_document_rect() : std::nullopt;
   if (!rect.has_value()) {
-    show_status_error(tr("Select one line of text in the image first, then choose Find Matching Font."));
+    activate_tool(CanvasTool::Marquee);
+    find_matching_font_waits_ = true;
+    statusBar()->showMessage(tr("Drag a box around one line of text in the image."));
     return;
   }
+  find_matching_font_waits_ = false;
   const auto& document = std::as_const(active_session()->document);
   QString error;
   const auto composite = ocr_source_image(document, std::nullopt, rect, &error);

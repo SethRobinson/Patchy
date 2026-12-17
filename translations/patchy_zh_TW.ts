@@ -17411,6 +17411,10 @@ Do you want to replace it?</source>
         <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
         <translation>請選擇用於編輯此文字的字型。</translation>
     </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>沒有接近的相符字型：這些只是最相似的字型。請檢查文字和選取範圍。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -39335,10 +39339,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>尋找相符字型</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>請先在影像中選取一行文字，再選擇「尋找相符字型」。</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>校樣</translation>
     </message>
@@ -39453,6 +39453,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Downloaded the Google Fonts list</source>
         <translation>已下載 Google Fonts 清單</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>請拖曳出一個方框，圈住影像中的一行文字。</translation>
     </message>
 </context>
 <context>

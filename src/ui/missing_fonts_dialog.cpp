@@ -476,7 +476,8 @@ std::optional<MissingFontsDialogResult> run_missing_fonts_dialog(QWidget* parent
 }
 
 MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent, const std::vector<MissingFontEntry>& fonts,
-                                                   const QStringList& downloads, MissingFontsDialogResult& result) {
+                                                   const QString& text, const QStringList& downloads,
+                                                   MissingFontsDialogResult& result) {
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("missingTextFontDialog"));
   dialog.setWindowTitle(QObject::tr("Missing Font"));
@@ -515,6 +516,20 @@ MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent, const std::v
   message->setWordWrap(true);
   message->setMinimumWidth(ui_text_length(340));
   column->addWidget(message);
+  // A few fonts show whole; more scroll, so the buttons stay on a small screen.
+  auto* lists = column;
+  if (fonts.size() > 4U) {
+    auto* scroll = new QScrollArea(&dialog);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setMinimumHeight(ui_text_length(260));
+    auto* inside = new QWidget;
+    lists = new QVBoxLayout(inside);
+    lists->setContentsMargins(0, 0, 6, 0);
+    scroll->setWidget(inside);
+    column->addWidget(scroll, 1);
+  }
   struct Row {
     FontPickerCombo* picker;
     bool by_hand{false};
@@ -527,7 +542,7 @@ MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent, const std::v
       auto* name = new QLabel(font.family, &dialog);
       name->setTextFormat(Qt::PlainText);
       name->setFont(offset_font(name->font(), 0, true));
-      column->addWidget(name);
+      lists->addWidget(name);
     }
     auto* picker = new FontPickerCombo(&dialog);
     picker->setObjectName(QStringLiteral("missingTextFontPicker%1").arg(i));
@@ -535,7 +550,7 @@ MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent, const std::v
     picker->setMinimumWidth(kMissingFontPickerMinimumWidth);
     picker->set_extra_sections(picker_sections(font));
     picker->setCurrentFont(QFont(font.suggested));
-    column->addWidget(picker);
+    lists->addWidget(picker);
     QString note;
     if (font.chosen_before) {
       note = QObject::tr("Chosen before:") + QLatin1Char(' ') + font.suggested;
@@ -544,19 +559,34 @@ MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent, const std::v
       note = QObject::tr("Suggested:") + QLatin1Char(' ') +
              QObject::tr("%1 (%2)", "suggested font and reason").arg(font.suggested, reason);
     }
-    if (!note.isEmpty()) {
-      auto* label = new QLabel(note, &dialog);
-      label->setObjectName(QStringLiteral("missingTextFontNote%1").arg(i));
-      label->setProperty("patchyMissingFontSuggestion", true);
-      label->setTextFormat(Qt::PlainText);
-      column->addWidget(label);
-    }
+    auto* label = new QLabel(&dialog);
+    label->setObjectName(QStringLiteral("missingTextFontNote%1").arg(i));
+    label->setProperty("patchyMissingFontSuggestion", true);
+    label->setTextFormat(Qt::PlainText);
+    label->setWordWrap(true);
+    lists->addWidget(label);
     pickers.push_back(Row{picker});
+    if (font.kept.has_value() && !font.kept->picked_by_hand.isEmpty()) {
+      picker->setCurrentFont(QFont(font.kept->picked_by_hand));
+      pickers.back().by_hand = true;
+    }
+    // Why the list starts where it does; on another font, only that it cannot draw the text.
+    const auto show_note = [picker, label, note, start = font.suggested, text] {
+      const auto family = picker->row_family();
+      QStringList cannot_draw;
+      append_missing_text_family(cannot_draw, family, text);
+      const auto shown = !cannot_draw.isEmpty() ? QObject::tr("The font \"%1\" has no glyphs for this text.").arg(family)
+                         : family.compare(start, Qt::CaseInsensitive) == 0 ? note
+                                                                           : QString();
+      label->setText(shown);
+      label->setVisible(!shown.isEmpty());
+    };
+    show_note();
+    QObject::connect(picker, &QFontComboBox::currentFontChanged, label, show_note);
     QObject::connect(picker, &QComboBox::activated, &dialog, [&pickers, i](int) { pickers[i].by_hand = true; });
   }
   if (!downloads.isEmpty()) {
-    auto* offer = new QLabel(QObject::tr("Free to download from Google Fonts: %1").arg(downloads.join(QStringLiteral(", "))),
-                             &dialog);
+    auto* offer = new QLabel(downloads.join(QLatin1Char('\n')), &dialog);
     offer->setObjectName(QStringLiteral("missingTextFontDownloadLabel"));
     offer->setTextFormat(Qt::PlainText);
     offer->setWordWrap(true);
@@ -578,20 +608,27 @@ MissingFontEditAnswer run_missing_font_edit_prompt(QWidget* parent, const std::v
   }
   auto* cancel_button = buttons->addButton(QDialogButtonBox::Cancel);
   cancel_button->setObjectName(QStringLiteral("missingTextFontCancelButton"));
-  layout->addStretch(1);
   layout->addWidget(buttons);
   QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
   append_themed_style(dialog, QStringLiteral("QLabel[patchyMissingFontSuggestion=\"true\"] { color: @text_secondary; }"));
+  mark_dialog_always_centered(dialog);
+  // Not on a font list: Enter there would count the font it starts on as picked.
+  continue_button->setFocus();
   if (exec_dialog(dialog) != QDialog::Accepted) {
     return MissingFontEditAnswer::cancel;
   }
   if (download) {
+    for (std::size_t i = 0; i < fonts.size(); ++i) {
+      if (pickers[i].by_hand) {
+        result.kept_rows.insert(text_font_replacement_key(fonts[i].family), {true, pickers[i].picker->row_family()});
+      }
+    }
     return MissingFontEditAnswer::download;
   }
   for (std::size_t i = 0; i < fonts.size(); ++i) {
     const auto key = text_font_replacement_key(fonts[i].family);
-    result.replacements.insert(key, pickers[i].picker->currentFont().family());
+    result.replacements.insert(key, pickers[i].picker->row_family());  // never a name that is no font
     if (pickers[i].by_hand) {
       result.picked_by_hand.insert(key);
     }

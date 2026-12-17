@@ -28,6 +28,7 @@
 #include <QPushButton>
 #include <QRegion>
 #include <QStatusBar>
+#include <QTimer>
 
 #include <algorithm>
 #include <atomic>
@@ -192,8 +193,37 @@ void ui_find_matching_font_needs_a_selection() {
   MainWindow window;
   show_window(window);
   MainWindowTestAccess::create_document(window, 300, 120);
+  // Chosen without one, the command takes the marquee and opens once a box is drawn.
   find_action(window)->trigger();
-  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Select one line of text")));
+  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Drag a box around one line")));
+  auto* canvas = MainWindowTestAccess::canvas(window);
+  CHECK(canvas != nullptr && canvas->tool() == patchy::ui::CanvasTool::Marquee);
+  const auto drag = [canvas](QPoint from, QPoint to) {
+    const auto a = canvas->widget_position_for_document_point(from);
+    const auto b = canvas->widget_position_for_document_point(to);
+    patchy::test::ui::send_mouse(*canvas, QEvent::MouseButtonPress, a, Qt::LeftButton, Qt::LeftButton);
+    patchy::test::ui::send_mouse(*canvas, QEvent::MouseMove, (a + b) / 2, Qt::NoButton, Qt::LeftButton);
+    patchy::test::ui::send_mouse(*canvas, QEvent::MouseMove, b, Qt::NoButton, Qt::LeftButton);
+    patchy::test::ui::send_mouse(*canvas, QEvent::MouseButtonRelease, b, Qt::LeftButton, Qt::NoButton);
+    patchy::test::ui::process_events_for(60);
+  };
+  int opened = 0;
+  when_dialog_visible(QStringLiteral("findMatchingFontDialog"), [&opened](QDialog& dialog) {
+    ++opened;
+    dialog.reject();
+  });
+  drag(QPoint(20, 20), QPoint(200, 80));
+  CHECK(opened == 1);
+  // Only that one box: the next selection opens nothing, and neither does one after another tool.
+  const auto quiet = [&] {
+    if (auto* dialog = patchy::test::ui::find_top_level_dialog(QStringLiteral("findMatchingFontDialog"))) {
+      ++opened;
+      dialog->reject();
+    }
+  };
+  QTimer::singleShot(40, &window, quiet);
+  drag(QPoint(30, 30), QPoint(150, 70));
+  CHECK(opened == 1);
 }
 
 // The dialog: Read Text fills the field from the (fake) recognition engine, Find Fonts ranks

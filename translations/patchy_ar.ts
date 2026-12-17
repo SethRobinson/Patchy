@@ -17726,6 +17726,10 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Question before editing text whose font is missing; a font list follows below.</extracomment>
         <translation>اختر الخط الذي تريد تحرير هذا النص به.</translation>
     </message>
+    <message>
+        <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
+        <translation>لا يوجد تطابق قريب: هذه مجرد أقرب الخطوط. تحقق من النص والتحديد.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40080,10 +40084,6 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <translation>البحث عن خط مطابق</translation>
     </message>
     <message>
-        <source>Select one line of text in the image first, then choose Find Matching Font.</source>
-        <translation>حدد أولاً سطرًا واحدًا من النص في الصورة، ثم اختر البحث عن خط مطابق.</translation>
-    </message>
-    <message>
         <source>Proof</source>
         <translation>تجربة</translation>
     </message>
@@ -40198,6 +40198,10 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Downloaded the Google Fonts list</source>
         <translation>تم تنزيل قائمة Google Fonts</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text in the image.</source>
+        <translation>اسحب مربعًا حول سطر واحد من النص في الصورة.</translation>
     </message>
 </context>
 <context>

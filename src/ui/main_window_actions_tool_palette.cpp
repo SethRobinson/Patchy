@@ -2194,6 +2194,7 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
     }
     const bool tool_changed = current_tool_ != selected;
     current_tool_ = selected;
+    find_matching_font_waits_ = false;  // the command sets it after switching here itself
     if (canvas_ != nullptr) {
       canvas_->set_tool(selected);
       // A tool picked, even the same one again, starts a new Shift+click line (GitHub #662).
@@ -2469,6 +2470,7 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   auto* find_matching_font_action = add_type_action(type_menu, QT_TR_NOOP("Find Matching Font..."),
                                                     "typeFindMatchingFontAction", "type.find_matching_font");
   connect(find_matching_font_action, &QAction::triggered, this, [this] { find_matching_font(); });
+  find_matching_font_action_ = find_matching_font_action;
 
   // The color well and Quick Mask live in a footer pinned to the bar's bottom,
   // outside the toolbar layout, so they never fold into the extension and stay

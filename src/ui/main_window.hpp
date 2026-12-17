@@ -270,8 +270,6 @@ inline constexpr char kPatchyThemeGuideUrl[] =
 struct GmicRenderResult;  // main_window_gmic.cpp
 struct GmicRunInput;
 
-enum class MissingFontEditAnswer;  // ui/missing_fonts_dialog.hpp
-
 class MainWindow final : public QMainWindow {
   friend class MainWindowSaveHost;
   Q_OBJECT
@@ -3769,19 +3767,29 @@ private:
   // step. `text_character_target_layer` is the first of them (the panel reads it back).
   [[nodiscard]] std::vector<LayerId> text_character_target_layer_ids() const;
   [[nodiscard]] const Layer* text_character_target_layer() const;
-  void apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit);
+  // `chosen_family`: the edit sets this family, so layers in a missing font open in it, unasked.
+  void apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit, const QString& chosen_family = {});
   // Type > Resolve Missing Fonts (GitHub issue 169), also shown after an interactive open
   // when imports/showMissingFontsDialog allows (`on_open`). Lists every family the active
   // document's text layers name but cannot draw, and replaces each one the user maps to an
   // installed family in every text layer that uses it, as one undo step.
   void show_resolve_missing_fonts_dialog(bool on_open = false);
   // The question before an edit of imported text whose fonts cannot draw it (issues 177, 463 and
-  // 844): which font to edit it with. `chosen` gets a family for each font listed, by
-  // text_font_replacement_key.
-  [[nodiscard]] MissingFontEditAnswer confirm_missing_font_text_edit(const QStringList& missing_fonts,
-                                                                     const QStringList& glyphless_fonts,
-                                                                     const QString& text,
-                                                                     QHash<QString, QString>& chosen);
+  // 844): which font to edit it with. `chosen` gets a family for each font listed that is still
+  // missing, by text_font_replacement_key. False when the user cancelled.
+  [[nodiscard]] bool confirm_missing_font_text_edit(const QStringList& missing_fonts,
+                                                    const QStringList& glyphless_fonts, const QString& text,
+                                                    QHash<QString, QString>& chosen);
+  // Never a question for automation: the CLI, --headless, the MCP connector and any running script
+  // but an artist's manual-edit pause substitute without asking.
+  [[nodiscard]] bool missing_font_questions_allowed() const;
+  // The same question once for an edit of several layers, before its first session. The answer holds
+  // until drop_text_pass_fonts. False when the user cancelled.
+  [[nodiscard]] bool choose_fonts_for_text_pass(const std::vector<LayerId>& targets);
+  void set_text_pass_fonts(QHash<QString, QString> fonts);
+  void drop_text_pass_fonts();
+  // The bar's font picked again while the selected text layers have another one.
+  void reapply_text_family_to_layers();
   // How many families the dialog above would list for the active document (0 without one).
   [[nodiscard]] int active_document_missing_font_count() const;
   // One open document's missing families as text_font_replacement_key writes them, so families
@@ -3853,6 +3861,10 @@ private:
   void copy_text_from_image();
   // Type > Find Matching Font... (main_window_ocr.cpp, docs/font-matching.md).
   void find_matching_font();
+  // Chosen with nothing selected, the command waits for one box with the marquee, then opens.
+  // Another tool, document or a Deselect ends the wait.
+  bool find_matching_font_waits_{false};
+  QAction* find_matching_font_action_{nullptr};
   [[nodiscard]] RecognizeTextDialogContext recognize_text_context();
   void run_recognize_text_choice(const RecognizeTextChoice& choice);
   // Sets a box session's frame height to its laid-out text, centered on document row
@@ -4794,6 +4806,11 @@ private:
   // Set only while resolve_missing_fonts runs its hidden sessions: add_text_at skips the
   // missing-font prompt and swaps exactly these families instead of substituting.
   std::optional<QHash<QString, QString>> text_font_replacements_;
+  // The replacements answer for every font of the edit: whatever they leave out, or cannot draw, is
+  // substituted as always. Resolve Missing Fonts leaves fonts it was not told about alone.
+  bool text_font_replacements_cover_all_{false};
+  bool text_edit_declined_{false};  // the last question was cancelled (a search stops on it)
+  bool text_family_changed_{false};  // the font list applied a new family; its `activated` follows
   // Those hidden sessions rewrite the options-bar widgets from each layer they open (and
   // the commits refresh the bar); the widget slots must not start a nested layer edit from
   // those writes.

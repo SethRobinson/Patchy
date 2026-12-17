@@ -17,6 +17,11 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-17 (behavior): a script that edits imported text whose font is missing (`layer.text`, `setTextRuns`,
+`rerenderText`, `doc.replaceText`) works in the substitute font without a question in every run; in a visible
+window it used to open the missing-font question or fail. Pinned by
+`ui_script_edits_text_in_a_missing_font_unasked`.
+
 2026-12-17 (addition): `findMatchingFonts` takes `openFonts` (default false) and every match has `installed`:
 the Google Fonts families that are not installed, from the list the user downloaded in Find Matching Font
 ([open-fonts.md](open-fonts.md#the-google-fonts-list), GitHub issue 844). Permanent identifiers. Pinned by

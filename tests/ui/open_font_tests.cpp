@@ -1049,6 +1049,9 @@ void ui_open_font_index_ranks_fonts_that_are_not_installed() {
         crowded.candidates[3].family == QStringLiteral("Far 1"));
   CHECK(patchy::ui::merge_font_matches(installed, index->match(request, cancel), 4).candidates[3].is_open_font());
 
+  // Curly quotes are searched with the straight ones.
+  request.text = QStringLiteral("\u201cFresh\u2019s\u201d");
+  CHECK(index->match(request, cancel).faces_tried == 4);
   // Letters the index has no pictures of are no error: the installed fonts' result stands.
   request.text = QStringLiteral("Fr\u00e9sh");
   found = index->match(request, cancel);
@@ -1245,6 +1248,41 @@ void ui_find_matching_font_searches_google_fonts() {
   action->trigger();
   CHECK(seen == 2 && offers == 2);
   CHECK(!QFileInfo::exists(patchy::ui::open_font_index_folder()));
+  user_fonts::clear_user_font_store();
+}
+
+// Download Fonts in the question before an edit: the missing font itself arrives, and the edit goes
+// on in it without another question.
+void ui_missing_font_edit_prompt_downloads_the_font() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  FontServer server;
+  const CatalogReset reset;
+  open_fonts::set_catalog_for_testing({server.family("Jobster", "jobster", {lobster_as("Jobster")})});
+  patchy::Document document(320, 240, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  const auto id = document.add_layer(text_layer_in(document, "Text", "Jobster", 40)).id();
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Download"));
+  QApplication::processEvents();
+  int asked = 0;
+  when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&](QDialog& question) {
+    ++asked;
+    CHECK(child<QLabel>(question, QStringLiteral("missingTextFontDownloadLabel")).text().contains(QStringLiteral("Jobster")));
+    when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [&](QDialog& offer) {
+      auto& close = child<QPushButton>(offer, QStringLiteral("openFontCloseButton"));
+      child<QPushButton>(offer, QStringLiteral("openFontDownloadButton")).click();
+      CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }));
+      close.click();
+    });
+    child<QPushButton>(question, QStringLiteral("missingTextFontDownloadButton")).click();
+  });
+  MainWindowTestAccess::edit_text_layer(window, id);
+  process_events_for(200);
+  CHECK(asked == 1 && listed("Jobster"));
+  CHECK(find_top_level_dialog(QStringLiteral("missingTextFontDialog")) == nullptr);
+  auto* editor = MainWindowTestAccess::canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  CHECK(editor != nullptr && editor->property("patchy.documentTextFamily").toString() == QStringLiteral("Jobster"));
   user_fonts::clear_user_font_store();
 }
 
@@ -1451,6 +1489,7 @@ std::vector<patchy::test::TestCase> open_font_tests() {
        ui_script_find_matching_fonts_reads_the_google_fonts_list},
       {"ui_find_matching_font_searches_google_fonts", ui_find_matching_font_searches_google_fonts},
       {"ui_find_matching_font_never_edits_the_selected_layer", ui_find_matching_font_never_edits_the_selected_layer},
+      {"ui_missing_font_edit_prompt_downloads_the_font", ui_missing_font_edit_prompt_downloads_the_font},
       {"ui_preferences_downloads_and_deletes_the_google_fonts_list",
        ui_preferences_downloads_and_deletes_the_google_fonts_list},
       {"ui_adding_a_font_never_edits_the_selected_layer", ui_adding_a_font_never_edits_the_selected_layer},

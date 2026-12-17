@@ -2514,7 +2514,8 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
       patchy::ui::MissingFontEntry second{QStringLiteral("Testa Sans"), false, 1, QStringLiteral("Arial")};
       second.chosen_before = true;
       patchy::ui::MissingFontsDialogResult answer;
-      (void)patchy::ui::run_missing_font_edit_prompt(nullptr, {first, second}, {QStringLiteral("Arimo")}, answer);
+      (void)patchy::ui::run_missing_font_edit_prompt(nullptr, {first, second}, QStringLiteral("Text"),
+                                                        {QStringLiteral("Free to download from Google Fonts: Arimo\nStands in for Helvetica (same character widths)")}, answer);
     }
     grab_dialog(QStringLiteral("findMatchingFontDialog"), "find_matching_font");
     {
