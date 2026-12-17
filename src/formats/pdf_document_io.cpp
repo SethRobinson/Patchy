@@ -502,19 +502,29 @@ private:
     const auto& paint = first.render_mode == 1 ? first.stroke : first.fill;
     const bool paragraph = block.lines.size() > 1;
     const double first_em = first.font_size * first.horizontal_scale;
+    // A file may write a size below zero under a matrix that turns it back.
+    const auto file_size = [](const TextRun& run) {
+      return std::abs(run.font_size) > 1e-6 ? run.font_size : 1e-6;
+    };
+    const auto em_height = [](const TextRun& run) { return std::hypot(run.transform.c, run.transform.d); };
+    // A line counts in ems of its own first run; this is that em in the layer's.
+    const auto line_scale = [&](const RunLine& line) {
+      const double scale = em_height(line.pieces.front().run) / std::max(em_height(first), 1e-12);
+      return std::abs(scale - 1.0) < 1e-6 ? 1.0 : scale;
+    };
     // The advance is in text space; the transform's horizontal scale takes it to document
     // pixels.
-    const double to_pixels = std::hypot(first.transform.a, first.transform.b) / std::max(first.font_size, 1e-6);
+    const double to_pixels = std::hypot(first.transform.a, first.transform.b) / file_size(first);
     // The layer's own size is a whole number, and the transform takes one such em to the
     // file's: so the first run gets exactly that number, and the others, the heights and the
     // leading follow it. No run may come out under 1, which the text model reads as 1.
     double smallest = 1.0;
     for (const auto& line : block.lines) {
       for (const auto& piece : line.pieces) {
-        smallest = std::min(smallest, piece.scale);
+        smallest = std::min(smallest, piece.scale * line_scale(line));
       }
     }
-    double layer_size = std::max(1.0, std::round(first.font_size));
+    double layer_size = std::max(1.0, std::round(std::abs(first.font_size)));
     if (layer_size * smallest < 1.0) {
       layer_size = 100.0;
     }
@@ -533,12 +543,14 @@ private:
     for (std::size_t index = 0; index < block.lines.size(); ++index) {
       const auto& line = block.lines[index];
       const int line_start = utf16_length(text);
+      const double line_em = line_scale(line);
       for (const auto& piece : line.pieces) {
         const TextRun& run = piece.run;
         // This run's text-space units in the first one's (a file can write one size as "16 Tf"
         // and another as "1 Tf" under a scaled matrix), and in the layer's.
-        const double unit = first.font_size * piece.scale / std::max(run.font_size, 1e-6);
-        const double size_unit = layer_size * piece.scale / std::max(run.font_size, 1e-6);
+        const double scale = piece.scale * line_em;
+        const double unit = first.font_size * scale / file_size(run);
+        const double size_unit = layer_size * scale / file_size(run);
         const int offset = utf16_length(text);
         for (auto style : stepped_style_runs(run, text_style(run))) {
           style.start += offset;
@@ -549,7 +561,7 @@ private:
           }
           runs.push_back(std::move(style));
         }
-        const double origin = piece.start * first_em * to_pixels;
+        const double origin = piece.start * line_em * first_em * to_pixels;
         append_character_starts(starts, run, origin, unit * to_pixels);
         width = origin + run.intended_width * unit * to_pixels;
         width_is_known = width_is_known && run.width_is_known;

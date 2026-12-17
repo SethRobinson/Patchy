@@ -1769,6 +1769,18 @@ void pdf_vector_import_joins_a_line_across_fonts_and_clips() {
     CHECK(std::stod(scaled.document.layers()[0].metadata().at(patchy::kLayerMetadataTextSize)) == runs.front().size);
   }
 
+  // A size below zero under a matrix that turns it back is the same text as any other.
+  const auto negative = read_text_page("BT /F1 -12 Tf -1 0 0 -1 100 200 Tm (neg)Tj ET\n");
+  CHECK(negative.document.layers().size() == 1);
+  if (negative.document.layers().size() == 1) {
+    const auto& metadata = negative.document.layers()[0].metadata();
+    const auto runs = patchy::psd::text_style_runs_from_layer(negative.document.layers()[0]);
+    CHECK(metadata.at(patchy::kLayerMetadataTextSize) == "12");
+    CHECK(runs.size() == 1 && std::abs(runs[0].size - 12.0) < 1e-6);
+    CHECK(listed_numbers(metadata.at(patchy::kLayerMetadataPdfTextCharacterStarts)) == (std::vector<double>{0, 6, 12}));
+    CHECK(std::abs(std::stod(metadata.at(patchy::kLayerMetadataPdfTextIntendedWidth)) - 18.0) < 1e-6);
+  }
+
   // A page number after "Page | " with the clip changing between them, and the lone space a
   // writer sets at the end of a line. Both clips hold the text.
   CHECK(names("q 0 0 600 400 re W* n " + text_show("F3", 12, 400, 53.65, "Page | ") + "Q q 0 50.7 600 14.6 re W* n " +
@@ -1853,6 +1865,22 @@ void pdf_vector_import_joins_even_lines_into_a_paragraph() {
               line(120, 281.6, " word here") + line(72, 263.2, "third")) ==
         PanelNames{"First line\na bold word here\nthird"});
   CHECK(names(line(72, 300, "Name", "F2") + line(72, 281.6, "his title")) == (PanelNames{"Name", "his title"}));
+  // A line that begins in a smaller size: every run keeps its own, and its place.
+  const auto sizes = read_text_page(line(72, 300, "First line") + line(72, 281.6, "two ", "F1", 12) +
+                                    line(96, 281.6, "words here"));
+  CHECK(panel_names(sizes) == PanelNames{"First line\ntwo words here"});
+  if (sizes.document.layers().size() == 1) {
+    const auto& layer = sizes.document.layers()[0];
+    const auto runs = patchy::psd::text_style_runs_from_layer(layer);
+    CHECK(runs.size() == 3 && std::abs(runs[0].size - 16.0) < 1e-6 && std::abs(runs[1].size - 12.0) < 1e-6 &&
+          std::abs(runs[2].size - 16.0) < 1e-6);
+    const auto starts = listed_numbers(layer.metadata().at(patchy::kLayerMetadataPdfTextCharacterStarts));
+    CHECK(starts.size() == 25);
+    if (starts.size() == 25) {
+      CHECK(std::abs(starts[12] - 6.0) < 1e-6 && std::abs(starts[15] - 24.0) < 1e-6 &&
+            std::abs(starts[16] - 32.0) < 1e-6);
+    }
+  }
   // Another size, another left edge (centered lines, an indent), and a line of one character.
   CHECK(names(line(72, 300, "First") + line(72, 284, "second", "F1", 14)).size() == 2);
   CHECK(names(line(72, 300, "First") + line(90, 281.6, "second")).size() == 2);
