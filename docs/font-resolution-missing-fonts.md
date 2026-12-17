@@ -142,7 +142,7 @@ Downloads, and the limits on new kinds of suggestion: [open-fonts.md](open-fonts
   restored took a second rebuild for it (GitHub issue 804). The refresh is the rows of the
   layers a session was opened on, each rebuilt in place, when there are at most
   `kLayerRowsReplacedInPlaceLimit` (8) of them and each can be
-  ([layer-panel.md](layer-panel.md#rebuilds-and-absent-rows)); otherwise one rebuild. A Free
+  ([layer-panel-rebuilds.md](layer-panel-rebuilds.md)); otherwise one rebuild. A Free
   Transform in progress is ended before the pass defers anything, since its refresh is not one
   of those rows. `available_text_family_match` answers from an index rebuilt only when
   `QFontDatabase::families()` changes. Pinned by `ui_update_all_text_layers_refreshes_the_layers_panel_once`,
