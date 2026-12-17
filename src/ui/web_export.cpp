@@ -1743,43 +1743,14 @@ private:
   std::vector<QRgb> colors_;
 };
 
-// Colors, Dither (None or Diffusion with an amount) and the swatches of one palette format.
-struct PaletteRows {
-  QSpinBox* colors{nullptr};
-  QComboBox* dither{nullptr};
-  QSpinBox* amount{nullptr};
+// The shared Colors and Dither rows plus the swatches of one palette format.
+struct PaletteRows : PaletteColorRows {
   PaletteSwatches* swatches{nullptr};
 };
 
 PaletteRows add_palette_rows(QFormLayout* form, QWidget* parent, const QString& prefix, int colors, bool dither,
                              int amount) {
-  PaletteRows rows;
-  rows.colors = add_dialog_slider_spin_row(form, parent, QObject::tr("Colors:"), prefix + QStringLiteral("ColorsSlider"),
-                                           prefix + QStringLiteral("ColorsSpin"), 2, 256, colors);
-  rows.colors->parentWidget()->setToolTip(
-      QObject::tr("The most colors the palette may hold. An image with fewer colors keeps them exactly."));
-  auto* dither_row = new QWidget(parent);
-  auto* dither_layout = new QHBoxLayout(dither_row);
-  dither_layout->setContentsMargins(0, 0, 0, 0);
-  dither_layout->setSpacing(8);
-  rows.dither = new QComboBox(dither_row);
-  rows.dither->setObjectName(prefix + QStringLiteral("DitherCombo"));
-  rows.dither->addItem(QObject::tr("None"), QStringLiteral("none"));
-  rows.dither->addItem(QObject::tr("Diffusion"), QStringLiteral("diffusion"));
-  rows.dither->setCurrentIndex(dither ? 1 : 0);
-  rows.dither->setToolTip(QObject::tr("Diffusion mixes neighboring palette colors so gradients band less. "
-                                      "It usually makes the file larger."));
-  dither_layout->addWidget(rows.dither, 1);
-  auto* amount_label = new QLabel(QObject::tr("Amount:"), dither_row);
-  dither_layout->addWidget(amount_label);
-  auto* amount_spin = new UnitIntSpinBox(SpinUnit::Percent, dither_row);
-  amount_spin->setObjectName(prefix + QStringLiteral("DitherAmountSpin"));
-  amount_spin->setRange(0, 100);
-  amount_spin->setValue(amount);
-  configure_dialog_spinbox(amount_spin, 76);
-  rows.amount = amount_spin;
-  dither_layout->addWidget(amount_spin);
-  form->addRow(QObject::tr("Dither:"), dither_row);
+  PaletteRows rows{add_palette_color_rows(form, parent, prefix, colors, dither, amount)};
   rows.swatches = new PaletteSwatches(parent);
   rows.swatches->setObjectName(prefix + QStringLiteral("PaletteSwatches"));
   rows.swatches->setToolTip(QObject::tr("The colors the file uses"));
@@ -2087,12 +2058,7 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
   // PNG settings.
   auto* png_group = make_group(&dialog, QObject::tr("PNG settings"), "webExportPngGroup");
   auto* png_form = make_form(png_group);
-  auto* png_colors_combo = new QComboBox(png_group);
-  png_colors_combo->setObjectName(QStringLiteral("webExportPngColorsCombo"));
-  png_colors_combo->addItem(QObject::tr("Full color"), QStringLiteral("full"));
-  png_colors_combo->addItem(QObject::tr("Palette"), QStringLiteral("palette"));
-  png_colors_combo->setToolTip(
-      QObject::tr("Palette writes up to 256 colors, much smaller for flat graphics, logos and screenshots."));
+  auto* png_colors_combo = make_png_type_combo(png_group, QStringLiteral("webExportPngColorsCombo"), false);
   png_colors_combo->setMaximumWidth(ui_text_length(300));
   png_colors_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   png_colors_combo->setMinimumContentsLength(10);
@@ -2693,9 +2659,6 @@ std::optional<WebExportDialogResult> request_web_export(QWidget* parent, std::sh
     cut_note->setVisible(format == WebExportFormat::Gif ||
                          (format == WebExportFormat::Png && png_palette && !png_animated));
     cut_note->setEnabled(!transparency.fill->isChecked());
-    for (const auto* rows : {&png_rows, &gif_rows}) {
-      rows->amount->setEnabled(rows->dither->currentData().toString() == QStringLiteral("diffusion"));
-    }
     thumbnail_check->setVisible(format == WebExportFormat::Jpeg);
     webp_quality->parentWidget()->setEnabled(!webp_lossless->isChecked());
   };

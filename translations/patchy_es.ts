@@ -17478,6 +17478,14 @@ Do you want to replace it?</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>Ninguna coincide bien: estas son solo las fuentes más parecidas. Compruebe el texto y la selección.</translation>
     </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>Opciones de PNG</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>Usa la paleta propia del documento. Colores: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

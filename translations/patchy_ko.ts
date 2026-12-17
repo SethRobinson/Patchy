@@ -17415,6 +17415,14 @@ Do you want to replace it?</source>
         <source>No close match: these are only the nearest fonts. Check the text and the selection.</source>
         <translation>가깝게 일치하는 글꼴이 없습니다. 가장 비슷한 글꼴일 뿐입니다. 텍스트와 선택 영역을 확인하세요.</translation>
     </message>
+    <message>
+        <source>PNG Options</source>
+        <translation>PNG 옵션</translation>
+    </message>
+    <message>
+        <source>Uses the document&apos;s own palette. Colors: %1.</source>
+        <translation>문서 자체의 팔레트를 사용합니다. 색상 수: %1.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
