@@ -1392,7 +1392,7 @@ void resolve_document_font_styles(QTextDocument& document) {
 // and blank paragraphs exist only as their block char format: rich_text_runs_from_document still
 // emits runs from them, so a missed one leaves the whole layer flagged. Patch-then-apply like resolve_document_font_styles -- mutating
 // while iterating invalidates the fragment iterators.
-void substitute_missing_document_font_families(QTextDocument& document, const TextFontReplacements* replacements) {
+bool substitute_missing_document_font_families(QTextDocument& document, const TextFontReplacements* replacements) {
   struct FamilyPatch {
     int position{0};
     int length{0};
@@ -1461,6 +1461,7 @@ void substitute_missing_document_font_families(QTextDocument& document, const Te
     cursor.setPosition(patch.position + patch.length, QTextCursor::KeepAnchor);
     cursor.mergeCharFormat(format);
   }
+  return !patches.empty();
 }
 
 void apply_faux_bold_to_document(QTextDocument& document) {

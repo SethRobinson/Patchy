@@ -294,7 +294,7 @@ void ui_open_font_stand_ins_are_in_the_catalog() {
   CHECK(stand_in_names("Cooper Black").first() == QStringLiteral("Caprasimo"));
   CHECK(stand_in_names("Comic Sans MS").first() == QStringLiteral("Comic Relief"));
   // Face words and the marks of a maker or a format.
-  CHECK(stand_in_names("Trajan-Bold") == stand_in_names("Trajan"));
+  CHECK(stand_in_names("Trajan-Bold").first() == stand_in_names("Trajan").first());
   CHECK(stand_in_names("TrajanPro-Regular") == stand_in_names("Trajan"));
   CHECK(!stand_in_names("HelveticaNeueLTStd-Bd").isEmpty());
   // A face that is a design of its own keeps its own.

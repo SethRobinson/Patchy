@@ -442,6 +442,8 @@ std::optional<QPointF> vertical_text_layer_anchor(const Layer& layer);
 VerticalRenderPlan vertical_render_plan_for_editor(const QTextEdit& editor, const QTextDocument& layout_document);
 
 QTextDocument* text_editor_document_space_layout(const QTextEdit& editor, double& zoom_out);
+bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom);
+bool grow_text_box_for_replaced_font(QTextEdit& editor, double zoom);
 std::optional<QRectF> valid_text_local_rect(QRectF rect);
 
 // Faux bold rides column 11 of the v4+ patchy.text.runs blob (earlier versions have no faux
@@ -8198,6 +8200,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   const bool creating_area = requested_area.has_value() || requested_path.has_value();
   auto area_text = std::move(requested_area);
   auto path_text = std::move(requested_path);
+  bool base_font_replaced = false;
   // The fonts picked in the question before this edit hold for this one session.
   bool fonts_are_this_edits = false;
   const auto drop_fonts = qScopeGuard([this, &fonts_are_this_edits] {
@@ -8361,6 +8364,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       // face that draws, so committing stores a font the layer really uses. The per-run families
       // are substituted on the built document below; this is the base family the editor, the
       // options bar and the commit all read.
+      const auto stored_family = family;
       if (text_font_replacements_.has_value()) {
         if (const auto chosen = text_font_replacements_->value(text_font_replacement_key(family));
             !chosen.isEmpty()) {
@@ -8372,6 +8376,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       } else {
         family = substituted_text_family(family, initial_text);
       }
+      base_font_replaced = family.compare(stored_family, Qt::CaseInsensitive) != 0;
       show_text_family_in_options_bar(family);
       if (text_size_spin_ != nullptr) {
         // Blocked like the family combo: an unblocked write fires the size slot, which with no
@@ -8789,11 +8794,12 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   }
   // Whatever built the document above (runs, HTML or plain text), every run now names a family
   // that can actually draw it, so what the session renders is what the commit records.
-  substitute_missing_document_font_families(
+  bool fonts_replaced = substitute_missing_document_font_families(
       *editor->document(), text_font_replacements_.has_value() ? &*text_font_replacements_ : nullptr);
+  fonts_replaced = fonts_replaced || base_font_replaced;
   if (text_font_replacements_cover_all_) {
     // Whatever the picked fonts cannot draw, and blank paragraphs no row named.
-    substitute_missing_document_font_families(*editor->document(), nullptr);
+    fonts_replaced = substitute_missing_document_font_families(*editor->document(), nullptr) || fonts_replaced;
   }
   // The formats above are at this zoom; relayout_text_editor rescales from what the document says.
   set_text_document_format_zoom(*editor->document(), canvas_->zoom());
@@ -8810,7 +8816,19 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
           scale.has_value()) {
         set_text_editor_metric_scale(*editor, *scale);
       }
+      if (fonts_replaced && boxed_text && grow_text_box_for_replaced_font(*editor, canvas_->zoom())) {
+        document_editor_height = editor->property("patchy.documentTextHeight").toInt();
+        // Against the raster again: it has the line the first pass could not see.
+        if (const auto scale =
+                calibrated_box_text_metric_scale_for_editor(*editor, *layer, canvas_->zoom(), text_color);
+            scale.has_value()) {
+          set_text_editor_metric_scale(*editor, *scale);
+        }
+      }
     }
+  } else if (fonts_replaced && boxed_text && editing_layer.has_value() && !area_text && !path_text &&
+             !editing_layer_is_warped_text && grow_text_box_for_replaced_font(*editor, canvas_->zoom())) {
+    document_editor_height = editor->property("patchy.documentTextHeight").toInt();
   }
   if ((area_text || path_text) && editing_layer) {
     if (const auto* layer = std::as_const(document()).find_layer(*editing_layer)) {
@@ -13976,6 +13994,25 @@ bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom) {
                                            text_editor_render_local_rect(editor), text_editor_metric_scale(editor),
                                            QTransform(), frame_layout_scale);
   return plan.hidden_lines;
+}
+
+// A font put in place of a missing one can have slightly taller letters, and in a tight box that
+// alone hides the last line. The box then grows by what it lacks, at most a third of the text size,
+// and only when every line shows afterwards: a story that is really longer than its box stays cut.
+bool grow_text_box_for_replaced_font(QTextEdit& editor, double zoom) {
+  if (!text_editor_render_hides_lines(editor, zoom)) {
+    return false;
+  }
+  const int height = editor.property("patchy.documentTextHeight").toInt();
+  const int most = std::max(1, (editor.property("patchy.documentTextSize").toInt() + 2) / 3);
+  for (int extra = 1; extra <= most; ++extra) {
+    editor.setProperty("patchy.documentTextHeight", height + extra);
+    if (!text_editor_render_hides_lines(editor, zoom)) {
+      return true;
+    }
+  }
+  editor.setProperty("patchy.documentTextHeight", height);
+  return false;
 }
 
 }  // namespace

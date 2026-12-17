@@ -207,8 +207,9 @@ void apply_patchy_text_runs_to_document(QTextDocument& document, const QString& 
 QString document_html_from_text_runs(const QString& text, const QString& rich_text_runs,
                                      const TextToolSettings& fallback, QColor fallback_color);
 // `replacements` (Resolve Missing Fonts) swaps only the families it names and leaves every other
-// missing family as it is; without it each missing family moves to the face drawing it.
-void substitute_missing_document_font_families(QTextDocument& document,
+// missing family as it is; without it each missing family moves to the face drawing it. True when a
+// family was replaced.
+bool substitute_missing_document_font_families(QTextDocument& document,
                                                const TextFontReplacements* replacements = nullptr);
 TextRenderDocument build_text_render_document(const TextToolSettings& settings, QColor color,
                                               std::int32_t max_width, const QString& paragraph_runs,

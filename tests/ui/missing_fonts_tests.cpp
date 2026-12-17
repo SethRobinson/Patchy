@@ -2511,6 +2511,60 @@ void ui_missing_font_edits_of_several_layers_ask_once() {
   }
 }
 
+// A replacement with taller letters never hides the last line of a tight text box: the box grows by
+// the little it lacks. A box far too small for its text stays as it is.
+void ui_missing_font_replacement_keeps_the_last_line_of_a_tight_box() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  for (const auto* file : {"oswald/Oswald-Regular.ttf", "liberation/LiberationSans-Regular.ttf"}) {
+    CHECK(QFontDatabase::addApplicationFont(QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/") +
+                                            QString::fromLatin1(file)) >= 0);
+  }
+  const SettingsValueRestorer remembered(QString::fromLatin1(patchy::ui::kMissingFontReplacementsKey));
+  const SettingsValueRestorer recent(QString::fromLatin1(patchy::ui::kFontPickerRecentFamiliesKey));
+  // Four lines of 40 px type, 48 px apart. Liberation Sans's fourth baseline fits in 174 px,
+  // Oswald's taller letters put theirs a few pixels lower.
+  const auto edit = [](const QString& family, int box_height) {
+    auto document = white_document();
+    auto layer = missing_font_text_layer(document, "Box", QStringLiteral("PatchyDefinitelyMissingFont844f"), 20);
+    auto& metadata = layer.metadata();
+    metadata[patchy::kLayerMetadataText] = "One\nTwo\nThree\nFour";
+    metadata[patchy::kLayerMetadataTextSize] = "40";
+    metadata[patchy::kLayerMetadataTextFlow] = "box";
+    metadata[patchy::kLayerMetadataTextLayoutMode] = "photoshop";
+    metadata[patchy::kLayerMetadataTextBoxWidth] = "240";
+    metadata[patchy::kLayerMetadataTextBoxHeight] = std::to_string(box_height);
+    const auto id = document.add_layer(std::move(layer)).id();
+    document.set_active_layer(id);
+    MainWindow window;
+    show_window(window);
+    window.add_document_session(std::move(document), QStringLiteral("Tight box"));
+    QApplication::processEvents();
+    when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&family](QDialog& question) {
+      auto* picker = question.findChild<QFontComboBox*>(QStringLiteral("missingTextFontPicker0"));
+      const int row = picker == nullptr ? -1 : picker->findText(family, Qt::MatchExactly);
+      CHECK(row >= 0);
+      picker->setCurrentIndex(row);
+      Q_EMIT picker->activated(row);
+      answer_missing_font_question(question, true);
+    });
+    MainWindowTestAccess::edit_text_layer(window, id);
+    process_events_for(300);
+    const auto* editor = require_canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+    CHECK(editor != nullptr);
+    const std::pair result{editor->property("patchy.documentTextHeight").toInt(),
+                           editor->property("patchy.textHiddenLines").toBool()};
+    std::printf("%s in a %d px box: %d px%s\n", family.toUtf8().constData(), box_height, result.first,
+                result.second ? ", lines hidden" : "");
+    return result;
+  };
+  const auto same = edit(QStringLiteral("Liberation Sans"), 174);
+  CHECK(same.first == 174 && !same.second);
+  const auto taller = edit(QStringLiteral("Oswald"), 174);
+  CHECK(taller.first > 174 && taller.first <= 174 + 14 && !taller.second);
+  const auto far_too_small = edit(QStringLiteral("Oswald"), 90);
+  CHECK(far_too_small.first == 90 && far_too_small.second);
+}
+
 // Picking a font in the options bar for a layer whose font is missing is no question, and the row
 // the list is on already can be picked too: Find Matching Font leaves the bar on its font.
 void ui_missing_font_layer_takes_the_font_picked_in_the_options_bar() {
@@ -4156,6 +4210,8 @@ std::vector<patchy::test::TestCase> missing_fonts_tests() {
       {"ui_missing_fonts_dialog_offers_the_installed_substitute_first",
        ui_missing_fonts_dialog_offers_the_installed_substitute_first},
       {"ui_missing_font_edit_prompt_picks_the_font", ui_missing_font_edit_prompt_picks_the_font},
+      {"ui_missing_font_replacement_keeps_the_last_line_of_a_tight_box",
+       ui_missing_font_replacement_keeps_the_last_line_of_a_tight_box},
       {"ui_missing_font_edits_of_several_layers_ask_once", ui_missing_font_edits_of_several_layers_ask_once},
       {"ui_missing_font_layer_takes_the_font_picked_in_the_options_bar",
        ui_missing_font_layer_takes_the_font_picked_in_the_options_bar},
