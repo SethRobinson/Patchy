@@ -26,7 +26,9 @@ class FontPickerCombo;
 // renaming it would make focusing the search box auto-commit an open inline text editor.
 inline constexpr char kFontPickerPopupObjectName[] = "textFontPickerPopup";
 
-// The popup list's rows: families, plus the two section headers when the Recent section shows
+// The popup's rows (docs/font-picker.md, "Recent pane": the rows above the All Fonts header show
+// in the pane above the divider, the rest in the list under it): families, plus the two section
+// headers when the Recent section shows
 // (GitHub issue 569), or the Favorites header and, when no favorite passes, a one-line note
 // (GitHub issue 630), and the header of each extra section a caller handed the picker (GitHub
 // issue 692). Only family rows are selectable; the row-kind role tells them apart.
@@ -130,7 +132,8 @@ private:
 
 // Drop-in QFontComboBox for the Options bar: the closed control is unchanged, but opening it
 // shows a searchable family list (live substring filter, Style and Language filters, a Recent
-// section on top) with a hover/keyboard preview pane instead of the stock dropdown. Selection commits through setCurrentIndex, so
+// section in a pane of its own above a draggable divider) with a hover/keyboard preview pane
+// instead of the stock dropdown. Selection commits through setCurrentIndex, so
 // currentFontChanged fires exactly like the stock combo and existing wiring keeps working.
 class FontPickerCombo : public QFontComboBox {
   Q_OBJECT
@@ -158,7 +161,7 @@ public:
   // Equals currentText() unless a missing family or the row's English name is shown.
   [[nodiscard]] QString row_family() const;
 
-  // Extra sections for the top of the popup's list, above Recent (GitHub issue 692). They follow
+  // Extra sections for the top of the popup, above Recent in its pane (GitHub issue 692). They follow
   // the Recent section's rules: hidden while the search box has text and in the Favorites view,
   // and their rows pass the Style and Language filters like any other; a section with no row to
   // show has no header. Takes effect the next time the popup opens. The options bar's picker

@@ -3745,6 +3745,13 @@ QStringList missing_font_picker_section_rows(const QListView& list, int section)
   return out;
 }
 
+// The view that shows `row` of the open list: the pinned pane above the divider for the rows of the
+// top sections, else the full list. Row numbers are the same in both.
+QListView* missing_font_picker_row_view(QListView& list, int row) {
+  auto* pinned = list.window()->findChild<QListView*>(QStringLiteral("textFontPickerRecentList"));
+  return pinned != nullptr && pinned->isVisible() && row < pinned->model()->rowCount() ? pinned : &list;
+}
+
 int missing_font_picker_row(const QListView& list, const QString& family, int section) {
   const auto* model = list.model();
   for (int row = 0; row < model->rowCount(); ++row) {
@@ -3835,12 +3842,14 @@ void ui_missing_fonts_dialog_remembers_a_hand_pick_of_the_suggestion() {
     const int target = missing_font_picker_row(*list, recommended, -1);
     CHECK(target >= 0);
     if (target >= 0) {
-      const auto index = list->model()->index(target, 0);
-      list->scrollTo(index);
+      // A Recent row of the family is in the pinned pane, any other in the full list.
+      auto* view = missing_font_picker_row_view(*list, target);
+      const auto index = view->model()->index(target, 0);
+      view->scrollTo(index);
       QApplication::processEvents();
-      const auto rect = list->visualRect(index);
+      const auto rect = view->visualRect(index);
       const QPointer<QWidget> alive(popup);  // the pick closes the popup, which deletes itself
-      QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(rect.left() + 12, rect.center().y()));
+      QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(rect.left() + 12, rect.center().y()));
       QApplication::processEvents();
       QApplication::processEvents();
       picked = alive == nullptr || !alive->isVisible();
@@ -3947,11 +3956,15 @@ void ui_missing_fonts_picker_chosen_before_x_forgets_the_pick() {
           dialog.reject();
           return;
         }
+        // The "Chosen before" rows sit in the pinned pane above the full list.
+        auto* section_view = missing_font_picker_row_view(*list, target);
+        CHECK(section_view != list);
         const auto x_rect = patchy::ui::font_picker_row_button_rect(
-            list->visualRect(model->index(target, 0)), patchy::ui::FontPickerRowButton::remove_recent, true);
-        hover_missing_font_picker(*list, x_rect.center());
+            section_view->visualRect(section_view->model()->index(target, 0)),
+            patchy::ui::FontPickerRowButton::remove_recent, true);
+        hover_missing_font_picker(*section_view, x_rect.center());
         save_widget_artifact("issue692_missing_fonts_chosen_before_remove", *popup);
-        QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, x_rect.center());
+        QTest::mouseClick(section_view->viewport(), Qt::LeftButton, Qt::NoModifier, x_rect.center());
         QApplication::processEvents();  // the action runs queued
         QApplication::processEvents();
         CHECK(popup->isVisible());

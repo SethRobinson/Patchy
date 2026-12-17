@@ -38,6 +38,7 @@
 #include <QScrollBar>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QSplitter>
 #include <QStringListModel>
 #include <QStyledItemDelegate>
 #include <QTimer>
@@ -202,75 +203,6 @@ protected:
          index.data(kFontPickerRowKindRole).toInt() == static_cast<int>(FontPickerRowKind::family);
 }
 
-// Moves the list's current row to the next family row in `direction` (+1 down, -1 up), skipping
-// the section headers. Reaching the first family scrolls the Recent header back into view.
-bool step_to_family_row(QAbstractItemView& list, int start_row, int direction) {
-  auto* model = list.model();
-  for (int row = start_row + direction; row >= 0 && row < model->rowCount(); row += direction) {
-    const auto index = model->index(row, 0);
-    if (is_family_row(index)) {
-      list.setCurrentIndex(index);
-      list.scrollTo(index);
-      if (direction < 0 && row <= 1) {
-        list.scrollToTop();
-      }
-      return true;
-    }
-  }
-  return false;
-}
-
-// Forwards list-navigation keys from the search edit to the list view (the list itself is
-// Qt::NoFocus so the user can type and arrow through results without moving focus). Up and Down
-// step over the section headers; a page jump that lands on one moves on to the next family.
-class SearchKeyForwarder : public QObject {
-public:
-  SearchKeyForwarder(QAbstractItemView* list, QObject* parent) : QObject(parent), list_(list) {}
-
-protected:
-  bool eventFilter(QObject* watched, QEvent* event) override {
-    if (event->type() == QEvent::KeyPress) {
-      const auto* key = static_cast<const QKeyEvent*>(event);
-      const auto current = list_->currentIndex();
-      switch (key->key()) {
-        case Qt::Key_Up:
-          step_to_family_row(*list_, current.isValid() ? current.row() : list_->model()->rowCount(), -1);
-          return true;
-        case Qt::Key_Down:
-          step_to_family_row(*list_, current.isValid() ? current.row() : -1, 1);
-          return true;
-        case Qt::Key_Return:
-        case Qt::Key_Enter:
-          // A filter combo's list open above the font popup owns Enter: hand it over rather
-          // than pick a font and close everything (GitHub issue 570 follow-up).
-          if (auto* active = QApplication::activePopupWidget(); active != nullptr && active != list_->window()) {
-            QApplication::sendEvent(active->focusWidget() != nullptr ? active->focusWidget() : active, event);
-            return true;
-          }
-          break;
-        case Qt::Key_PageUp:
-        case Qt::Key_PageDown: {
-          QApplication::sendEvent(list_, event);
-          const auto landed = list_->currentIndex();
-          if (landed.isValid() && !is_family_row(landed)) {
-            const int direction = key->key() == Qt::Key_PageUp ? -1 : 1;
-            if (!step_to_family_row(*list_, landed.row(), direction)) {
-              step_to_family_row(*list_, landed.row(), -direction);
-            }
-          }
-          return true;
-        }
-        default:
-          break;
-      }
-    }
-    return QObject::eventFilter(watched, event);
-  }
-
-private:
-  QAbstractItemView* list_;
-};
-
 // Enter or Return in a filter combo's open list picks the row and closes only that list. The
 // stock container's handling let the key reach the font popup, which then closed as if a font
 // had been picked (GitHub issue 570 follow-up).
@@ -376,8 +308,19 @@ public:
   void set_rows(std::vector<FontListRow> rows) {
     beginResetModel();
     rows_ = std::move(rows);
+    pinned_rows_ = 0;
+    for (std::size_t row = 0; row < rows_.size(); ++row) {
+      if (rows_[row].kind == FontPickerRowKind::all_header) {
+        pinned_rows_ = static_cast<int>(row);
+        break;
+      }
+    }
     endResetModel();
   }
+
+  // The rows of the top sections (the caller's extra sections and Recent, with their headers):
+  // every row above the All Fonts header. The pinned pane shows them; 0 when no section shows.
+  [[nodiscard]] int pinned_row_count() const noexcept { return pinned_rows_; }
 
   void set_favorites(const QSet<QString>* favorites) noexcept { favorites_ = favorites; }
   void set_display_names(const FontDisplayNames* names) noexcept { names_ = names; }
@@ -441,8 +384,105 @@ public:
 
 private:
   std::vector<FontListRow> rows_;
+  int pinned_rows_{0};
   const QSet<QString>* favorites_{nullptr};
   const FontDisplayNames* names_{nullptr};
+};
+
+// The pinned pane's rows: the first rows of the popup's row model, so row n here is row n there.
+class PinnedRowsModel : public QAbstractListModel {
+public:
+  PinnedRowsModel(FontListModel& rows, QObject* parent) : QAbstractListModel(parent), rows_(rows) {
+    connect(&rows, &QAbstractItemModel::dataChanged, this,
+            [this](const QModelIndex& first, const QModelIndex& last, const QList<int>& roles) {
+              if (first.row() < count_) {
+                emit dataChanged(index(first.row(), 0), index(std::min(last.row(), count_ - 1), 0), roles);
+              }
+            });
+  }
+
+  // Called right after the row model was rebuilt.
+  void set_count(int count) {
+    beginResetModel();
+    count_ = count;
+    endResetModel();
+  }
+
+  int rowCount(const QModelIndex& parent = QModelIndex()) const override { return parent.isValid() ? 0 : count_; }
+
+  QVariant data(const QModelIndex& index, int role) const override {
+    return index.isValid() && index.row() < count_ ? rows_.data(rows_.index(index.row(), 0), role) : QVariant();
+  }
+
+  Qt::ItemFlags flags(const QModelIndex& index) const override {
+    return index.isValid() && index.row() < count_ ? rows_.flags(rows_.index(index.row(), 0)) : Qt::NoItemFlags;
+  }
+
+private:
+  FontListModel& rows_;
+  int count_{0};
+};
+
+// The divider between the pinned pane (Recent) and the full list: a short grip bar the user drags
+// to show more or fewer pinned rows. It lights up under the mouse and while dragged.
+class PaneDividerHandle : public QSplitterHandle {
+public:
+  PaneDividerHandle(Qt::Orientation orientation, QSplitter* parent) : QSplitterHandle(orientation, parent) {
+    setAttribute(Qt::WA_Hover, true);
+    // Each move resizes two lists: only the newest move of an event-loop pass is applied
+    // (docs/interactive-previews-drag-coalescing.md, "Rule for new drags").
+    coalesce_widget_drag_moves(*this);
+  }
+
+protected:
+  void paintEvent(QPaintEvent* /*event*/) override {
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(dragged_ || underMouse() ? theme().splitter_hover_bg : theme().field_border);
+    const qreal length = std::min<qreal>(36.0, width() - 8.0);
+    painter.drawRoundedRect(QRectF((width() - length) / 2.0, (height() - 3.0) / 2.0, length, 3.0), 1.5, 1.5);
+  }
+
+  bool event(QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::MouseButtonPress:
+        dragged_ = true;
+        update();
+        break;
+      case QEvent::MouseButtonRelease:
+        dragged_ = false;
+        update();
+        break;
+      case QEvent::HoverEnter:
+      case QEvent::HoverLeave:
+        update();
+        break;
+      default:
+        break;
+    }
+    return QSplitterHandle::event(event);
+  }
+
+private:
+  bool dragged_{false};
+};
+
+class PaneSplitter : public QSplitter {
+public:
+  using QSplitter::QSplitter;
+  // Runs after every resize of the splitter (the popup opening, its size grip).
+  std::function<void()> resized;
+
+protected:
+  QSplitterHandle* createHandle() override { return new PaneDividerHandle(orientation(), this); }
+
+  void resizeEvent(QResizeEvent* event) override {
+    QSplitter::resizeEvent(event);
+    if (resized) {
+      resized();
+    }
+  }
 };
 
 class FontListDelegate : public QStyledItemDelegate {
@@ -569,9 +609,9 @@ private:
     painter.setRenderHint(QPainter::Antialiasing, false);
   }
 
-  // A section header: a small dim label; "All Fonts", and every other header below the first row,
-  // also draws the rule that separates it from the section above. The Favorites view's empty note
-  // is a dim line in the UI font.
+  // A section header: a small dim label; a header below the first row also draws the rule that
+  // separates it from the section above, except "All Fonts", which heads its own pane under the
+  // divider. The Favorites view's empty note is a dim line in the UI font.
   void paint_header(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const {
     painter->save();
     const auto rect = option.rect;
@@ -584,7 +624,7 @@ private:
       painter->restore();
       return;
     }
-    if (index.data(kFontPickerRowKindRole).toInt() == static_cast<int>(FontPickerRowKind::all_header) ||
+    if (index.data(kFontPickerRowKindRole).toInt() != static_cast<int>(FontPickerRowKind::all_header) &&
         index.row() > 0) {
       // field_border (the gray around fields and combos), not the list frame's
       // field_inset_border: in Dark that one sits a shade off the list background and the rule
@@ -636,13 +676,20 @@ private:
 // Owns the popup's row model and the Style/Language filtering. Families a table-reading Style
 // filter has not classified yet are read in short timer slices (FontStyleIndex caches them on
 // disk), so opening the popup never waits for every installed font to load.
+//
+// Two views show the one row model: `pinned`, a pane above the divider, shows the top sections
+// (the caller's extra sections and Recent), and `list` under it shows the rest, so Recent stays in
+// view wherever the full list is scrolled. `list` holds every row (the pinned ones hidden) and its
+// current index is the one current row of the popup; the pinned view mirrors it.
 class FontListFilter : public QObject {
 public:
-  FontListFilter(FontPickerCombo& combo, QListView& list, QLineEdit& search, QComboBox& style,
-                 QComboBox& language, QLabel& status, QToolButton& hidden_matches, QObject* parent)
+  FontListFilter(FontPickerCombo& combo, QListView& list, QListView& pinned, QSplitter& splitter, QLineEdit& search,
+                 QComboBox& style, QComboBox& language, QLabel& status, QToolButton& hidden_matches, QObject* parent)
       : QObject(parent),
         combo_(combo),
         list_(list),
+        pinned_(pinned),
+        splitter_(splitter),
         search_(search),
         style_(style),
         language_(language),
@@ -687,11 +734,165 @@ public:
     }
     model_->set_favorites(&favorites_);
     model_->set_display_names(&names_);
+    pinned_model_ = new PinnedRowsModel(*model_, this);
+    list_.setModel(model_);
+    pinned_.setModel(pinned_model_);
+    connect(list_.selectionModel(), &QItemSelectionModel::currentChanged, this, [this] { mirror_current_row(); });
+    // A press on a pinned row makes it the popup's current row.
+    connect(pinned_.selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex& current) {
+      if (current.isValid() && list_.currentIndex().row() != current.row()) {
+        list_.setCurrentIndex(model_->index(current.row(), 0));
+      }
+    });
+    stored_pane_height_ = app_settings().value(QString::fromLatin1(kFontPickerRecentPaneHeightKey)).toInt();
     slice_timer_.setInterval(0);
     connect(&slice_timer_, &QTimer::timeout, this, [this] { classify_slice(); });
   }
 
   [[nodiscard]] FontListModel* model() const noexcept { return model_; }
+  [[nodiscard]] int pinned_rows() const noexcept { return model_->pinned_row_count(); }
+
+  // Scrolls the pane that shows `index` (an index of the row model) to it.
+  void reveal(const QModelIndex& index, QAbstractItemView::ScrollHint hint = QAbstractItemView::EnsureVisible) {
+    if (!index.isValid()) {
+      return;
+    }
+    if (index.row() < pinned_rows()) {
+      pinned_.scrollTo(pinned_model_->index(index.row(), 0), hint);
+    } else {
+      list_.scrollTo(index, hint);
+    }
+  }
+
+  // Moves the current row to the next family row in `direction` (+1 down, -1 up), skipping the
+  // section headers and crossing the divider: Down from the last pinned row lands on the first
+  // family of the full list, Up from there goes back. Reaching a pane's first family scrolls its
+  // header back into view.
+  bool step_to_family_row(int start_row, int direction) {
+    for (int row = start_row + direction; row >= 0 && row < model_->rowCount(); row += direction) {
+      const auto index = model_->index(row, 0);
+      if (is_family_row(index)) {
+        list_.setCurrentIndex(index);
+        reveal(index);
+        const int pinned = pinned_rows();
+        if (row < pinned && row <= 1) {
+          pinned_.scrollToTop();
+        } else if (row >= pinned && row <= pinned + 1) {
+          list_.scrollToTop();
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Page Up and Page Down: as many family rows as the current row's pane shows, less one.
+  void step_page(int direction) {
+    const auto current = list_.currentIndex();
+    const auto& pane = current.isValid() && current.row() < pinned_rows() ? pinned_ : list_;
+    int steps = std::max(1, pane.viewport()->height() / row_height() - 1);
+    int row = current.isValid() ? current.row() : (direction > 0 ? -1 : model_->rowCount());
+    while (steps-- > 0 && step_to_family_row(row, direction)) {
+      row = list_.currentIndex().row();
+    }
+  }
+
+  // Tab: moves the current row to the other pane. Into the pinned pane it lands on the first
+  // family there; back in the full list on the family it left, else the first one in view.
+  void switch_pane() {
+    const int pinned = pinned_rows();
+    if (pinned == 0) {
+      return;
+    }
+    const auto current = list_.currentIndex();
+    if (!current.isValid() || current.row() >= pinned) {
+      if (is_family_row(current)) {
+        full_list_family_ = current.data(Qt::DisplayRole).toString();
+      }
+      pinned_.scrollToTop();
+      step_to_family_row(-1, 1);
+      return;
+    }
+    if (!full_list_family_.isEmpty() && select_family(full_list_family_, kFullListZone) &&
+        list_.currentIndex().row() >= pinned) {
+      reveal(list_.currentIndex());
+      return;
+    }
+    const auto in_view = list_.indexAt(QPoint(8, row_height() / 2));
+    if (is_family_row(in_view)) {
+      list_.setCurrentIndex(in_view);
+    } else {
+      step_to_family_row(in_view.isValid() ? in_view.row() : pinned, 1);
+    }
+  }
+
+  // The popup just opened on `family`: the full list shows the family's own row, centered,
+  // whichever pane the current row is in, and the pinned pane starts at its top.
+  void show_start_family(const QString& family) {
+    full_list_family_ = family;
+    pinned_.scrollToTop();
+    if (const auto current = list_.currentIndex(); current.isValid() && current.row() < pinned_rows()) {
+      reveal(current);
+    }
+    for (int row = pinned_rows(); row < model_->rowCount(); ++row) {
+      const auto index = model_->index(row, 0);
+      if (is_family_row(index) && index.data(Qt::DisplayRole).toString() == family) {
+        list_.scrollTo(index, QAbstractItemView::PositionAtCenter);
+        return;
+      }
+    }
+    list_.scrollToTop();
+  }
+
+  // Gives the pinned pane its height: no taller than its rows, the height the user dragged the
+  // divider to when there is one, else up to five rows and two fifths of the room. A list with the
+  // caller's extra sections opens tall enough for them (up to three fifths), whatever was stored.
+  void fit_pinned_pane() {
+    const int rows = pinned_model_->rowCount();
+    if (rows == 0 || !splitter_.isVisible()) {
+      return;
+    }
+    const int row = row_height();
+    const int viewport = pinned_.viewport()->height();
+    const int frame = viewport > 0 && pinned_.height() > viewport ? pinned_.height() - viewport : 2 * pinned_.frameWidth();
+    const int content = rows * row + frame;
+    const int least = std::min(content, 2 * row + frame);  // a header and one font
+    pinned_.setMinimumHeight(least);
+    pinned_.setMaximumHeight(content);
+    const int total = splitter_.height() - splitter_.handleWidth();
+    const int room = std::max(least, total - list_.minimumHeight());
+    const auto whole_rows = [row, frame](int height) { return std::max(0, (height - frame) / row) * row + frame; };
+    int wanted = dragged_pane_height_;
+    if (wanted <= 0) {
+      if (shows_extra_section()) {
+        wanted = whole_rows(total * 3 / 5);
+      } else if (stored_pane_height_ > 0) {
+        wanted = stored_pane_height_;
+      } else {
+        wanted = std::min(5 * row + frame, whole_rows(total * 2 / 5));
+      }
+    }
+    const int height = std::clamp(std::min(content, wanted), least, room);
+    if (const auto sizes = splitter_.sizes(); sizes.size() != 2 || sizes.front() != height) {
+      splitter_.setSizes({height, total - height});
+    }
+  }
+
+  // The user dragged the divider: the pinned pane keeps that height, and the options bar's list
+  // stores it for the next popup. A list with extra sections (the Missing Fonts dialog's) keeps it
+  // only while it is open, so the dialog never changes the options bar's pane.
+  void pane_dragged() {
+    const auto sizes = splitter_.sizes();
+    if (sizes.size() != 2 || pinned_model_->rowCount() == 0) {
+      return;
+    }
+    dragged_pane_height_ = sizes.front();
+    if (!shows_extra_section()) {
+      stored_pane_height_ = dragged_pane_height_;
+      auto settings = app_settings();
+      settings.setValue(QString::fromLatin1(kFontPickerRecentPaneHeightKey), stored_pane_height_);
+    }
+  }
 
   // The Favorites view (GitHub issue 630): only the favorites that pass the search and filters.
   void set_favorites_only(bool favorites_only) {
@@ -751,6 +952,7 @@ public:
   // the current row.
   void rebuild(bool keep_scroll = false) {
     const int scroll = list_.verticalScrollBar()->value();
+    const int pinned_scroll = pinned_.verticalScrollBar()->value();
     const auto previous = list_.currentIndex();
     const auto previous_family = is_family_row(previous) ? previous.data(Qt::DisplayRole).toString() : QString();
     const int previous_zone = row_zone(previous);
@@ -863,6 +1065,7 @@ public:
     }
     pending_.removeDuplicates();
     model_->set_rows(std::move(rows));
+    show_panes();
     hidden_matches_.setText(
         //: Under the font list while searching: fonts that match the search but are hidden by the
         //: Style or Language filter next to the search box. Clicking it sets both filters to All.
@@ -871,13 +1074,15 @@ public:
 
     if (!previous_family.isEmpty() && select_family(previous_family, previous_zone)) {
       if (!keep_scroll) {
-        list_.scrollTo(list_.currentIndex());
+        reveal(list_.currentIndex());
       }
     } else {
-      step_to_family_row(list_, -1, 1);
+      step_to_family_row(-1, 1);
     }
+    mirror_current_row();
     if (keep_scroll) {
       list_.verticalScrollBar()->setValue(scroll);
+      pinned_.verticalScrollBar()->setValue(pinned_scroll);
     }
     update_classification();
   }
@@ -920,7 +1125,7 @@ public:
 
   // Whether an extra section has a row in the list right now.
   [[nodiscard]] bool shows_extra_section() const {
-    for (int row = 0; row < model_->rowCount(); ++row) {
+    for (int row = 0; row < pinned_rows(); ++row) {
       if (model_->index(row, 0).data(kFontPickerRowKindRole).toInt() ==
           static_cast<int>(FontPickerRowKind::extra_section_header)) {
         return true;
@@ -932,6 +1137,43 @@ public:
   [[nodiscard]] bool classifying() const noexcept { return slice_timer_.isActive(); }
 
 private:
+  // The fixed height of a row (FontListDelegate::sizeHint).
+  [[nodiscard]] int row_height() const {
+    const int height = list_.itemDelegate() != nullptr
+                           ? list_.itemDelegate()->sizeHint(QStyleOptionViewItem(), QModelIndex()).height()
+                           : 0;
+    return height > 0 ? height : 24;
+  }
+
+  // After a rebuild: the pinned pane takes the top sections' rows and the full list hides them. The
+  // pane is hidden while there is none (a search, the Favorites view, no recent font that passes
+  // the filters).
+  void show_panes() {
+    const int pinned = pinned_rows();
+    pinned_model_->set_count(pinned);
+    for (int row = 0; row < pinned; ++row) {
+      list_.setRowHidden(row, true);
+    }
+    pinned_.setVisible(pinned > 0);
+    fit_pinned_pane();
+  }
+
+  // The pinned view highlights the popup's current row while that row is one of its own.
+  void mirror_current_row() {
+    const auto current = list_.currentIndex();
+    const auto mirrored = current.isValid() && current.row() < pinned_model_->rowCount()
+                              ? pinned_model_->index(current.row(), 0)
+                              : QModelIndex();
+    auto* selection = pinned_.selectionModel();
+    if (mirrored.isValid()) {
+      if (selection->currentIndex() != mirrored || !selection->isSelected(mirrored)) {
+        selection->setCurrentIndex(mirrored, QItemSelectionModel::ClearAndSelect);
+      }
+    } else if (selection->currentIndex().isValid() || selection->hasSelection()) {
+      selection->clear();
+    }
+  }
+
   void update_classification() {
     pending_total_ = std::max(pending_total_, static_cast<int>(pending_.size()));
     if (pending_.isEmpty()) {
@@ -976,6 +1218,8 @@ private:
 
   FontPickerCombo& combo_;
   QListView& list_;
+  QListView& pinned_;
+  QSplitter& splitter_;
   QLineEdit& search_;
   QComboBox& style_;
   QComboBox& language_;
@@ -984,6 +1228,10 @@ private:
   // A copy for the popup's life: the shared table is rebuilt when the font database changes.
   const FontDisplayNames names_;
   FontListModel* model_{nullptr};
+  PinnedRowsModel* pinned_model_{nullptr};
+  int stored_pane_height_{0};   // ui/textFontPickerRecentPaneHeight
+  int dragged_pane_height_{0};  // the divider as dragged in this popup
+  QString full_list_family_;    // the full list's row Tab goes back to
   QStringList families_;
   QStringList recent_;
   std::vector<FontPickerSection> extra_sections_;  // installed families only
@@ -995,6 +1243,58 @@ private:
   int pending_total_{0};
   QTimer slice_timer_;
   QElapsedTimer since_rebuild_;
+};
+
+// Forwards list-navigation keys from the search edit to the lists (they are Qt::NoFocus so the
+// user can type and arrow through results without moving focus). Up and Down step over the
+// section headers and cross the divider between the pinned pane and the full list; a page jump
+// never rests on a header; Tab moves the current row to the other pane.
+class SearchKeyForwarder : public QObject {
+public:
+  SearchKeyForwarder(FontListFilter& rows, QAbstractItemView& list, QObject* parent)
+      : QObject(parent), rows_(rows), list_(list) {}
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::KeyPress) {
+      const auto* key = static_cast<const QKeyEvent*>(event);
+      const auto current = list_.currentIndex();
+      switch (key->key()) {
+        case Qt::Key_Up:
+          rows_.step_to_family_row(current.isValid() ? current.row() : list_.model()->rowCount(), -1);
+          return true;
+        case Qt::Key_Down:
+          rows_.step_to_family_row(current.isValid() ? current.row() : -1, 1);
+          return true;
+        case Qt::Key_Tab:
+        case Qt::Key_Backtab:
+          rows_.switch_pane();
+          return true;
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+          // A filter combo's list open above the font popup owns Enter: hand it over rather
+          // than pick a font and close everything (GitHub issue 570 follow-up).
+          if (auto* active = QApplication::activePopupWidget(); active != nullptr && active != list_.window()) {
+            QApplication::sendEvent(active->focusWidget() != nullptr ? active->focusWidget() : active, event);
+            return true;
+          }
+          break;
+        case Qt::Key_PageUp:
+          rows_.step_page(-1);
+          return true;
+        case Qt::Key_PageDown:
+          rows_.step_page(1);
+          return true;
+        default:
+          break;
+      }
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  FontListFilter& rows_;
+  QAbstractItemView& list_;
 };
 
 // The row buttons' mouse handling on the list's viewport: a press on a button belongs to the
@@ -1786,25 +2086,40 @@ void FontPickerCombo::showPopup() {
   hidden_matches->setFont(scaled_font(font(), 0.9));
   hidden_matches->hide();
 
-  auto* list = new QListView(popup);
+  // The pinned pane (the caller's extra sections and Recent) above the full list, with a divider
+  // the user drags to show more or fewer of its rows: Recent stays in view wherever the full list
+  // is scrolled. Both views show the one row model (FontListFilter).
+  auto* splitter = new PaneSplitter(Qt::Vertical, popup);
+  splitter->setObjectName(QStringLiteral("textFontPickerSplitter"));
+  splitter->setChildrenCollapsible(false);
+  splitter->setOpaqueResize(true);
+  splitter->setHandleWidth(9);
+  auto* pinned = new QListView(splitter);
+  pinned->setObjectName(QStringLiteral("textFontPickerRecentList"));
+  auto* list = new QListView(splitter);
   list->setObjectName(QStringLiteral("textFontPickerList"));
-  auto* rows = new FontListFilter(*this, *list, *search, *style_combo, *language_combo, *status, *hidden_matches,
-                                  popup);
-  list->setModel(rows->model());
-  auto* row_buttons = new RowButtonController(*list, *rows, list);
-  list->viewport()->installEventFilter(row_buttons);
-  list->setItemDelegate(new FontListDelegate(*this, row_buttons->hover(), list));
-  list->setUniformItemSizes(true);
-  list->setEditTriggers(QAbstractItemView::NoEditTriggers);
-  list->setSelectionMode(QAbstractItemView::SingleSelection);
-  list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-  list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-  list->setFocusPolicy(Qt::NoFocus);
-  list->setMouseTracking(true);
-  list->viewport()->setMouseTracking(true);
-  list->viewport()->setAttribute(Qt::WA_Hover, true);
+  splitter->setStretchFactor(0, 0);
+  splitter->setStretchFactor(1, 1);
+  auto* rows = new FontListFilter(*this, *list, *pinned, *splitter, *search, *style_combo, *language_combo, *status,
+                                  *hidden_matches, popup);
+  for (auto* view : {pinned, list}) {
+    auto* row_buttons = new RowButtonController(*view, *rows, view);
+    view->viewport()->installEventFilter(row_buttons);
+    view->setItemDelegate(new FontListDelegate(*this, row_buttons->hover(), view));
+    view->setUniformItemSizes(true);
+    view->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    view->setSelectionMode(QAbstractItemView::SingleSelection);
+    view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    view->setFocusPolicy(Qt::NoFocus);
+    view->setMouseTracking(true);
+    view->viewport()->setMouseTracking(true);
+    view->viewport()->setAttribute(Qt::WA_Hover, true);
+  }
   list->setMinimumSize(240, 120);
-  layout->addWidget(list, 1);
+  splitter->resized = [rows] { rows->fit_pinned_pane(); };
+  connect(splitter, &QSplitter::splitterMoved, popup, [rows] { rows->pane_dragged(); });
+  layout->addWidget(splitter, 1);
   layout->addWidget(hidden_matches, 0, Qt::AlignLeft);
 
   auto* preview = new FontPreviewPane(*this, popup);
@@ -1819,13 +2134,15 @@ void FontPickerCombo::showPopup() {
   bottom->addWidget(new VisibleSizeGrip(popup), 0, Qt::AlignBottom);
   layout->addLayout(bottom);
 
-  search->installEventFilter(new SearchKeyForwarder(list, search));
+  search->installEventFilter(new SearchKeyForwarder(*rows, *list, search));
 
-  connect(list, &QListView::entered, popup, [preview](const QModelIndex& index) {
-    if (is_family_row(index)) {
-      preview->set_family(index.data(Qt::DisplayRole).toString());
-    }
-  });
+  for (auto* view : {pinned, list}) {
+    connect(view, &QListView::entered, popup, [preview](const QModelIndex& index) {
+      if (is_family_row(index)) {
+        preview->set_family(index.data(Qt::DisplayRole).toString());
+      }
+    });
+  }
   connect(list->selectionModel(), &QItemSelectionModel::currentChanged, popup,
           [preview](const QModelIndex& current, const QModelIndex&) {
             if (is_family_row(current)) {
@@ -1891,27 +2208,21 @@ void FontPickerCombo::showPopup() {
       alive->close();
     }
   };
+  connect(pinned, &QListView::clicked, popup, commit);
   connect(list, &QListView::clicked, popup, commit);
   connect(search, &QLineEdit::returnPressed, popup, [list, commit] { commit(list->currentIndex()); });
 
-  // Start on the current family, previewed: its row in an extra section or in Recent with the list
-  // at the top when it has one (so the section is in view), else its place in the full list,
-  // centered. A list with extra sections always opens at the top: they are what the caller wants
-  // seen first (GitHub issue 692).
+  // Start on the current family, previewed: its row in an extra section or in Recent when it has
+  // one there, else its row in the full list. The full list shows the family's own row, centered,
+  // either way (once the popup has its size, below); the pinned sections are in view above it.
   rows->set_favorites_only(favorites_button->isChecked());
   rows->rebuild();
   list->clearSelection();
   list->setCurrentIndex(QModelIndex());
   // A family folded into a same-face twin opens on the twin's row (issue 691 follow-up 2).
   const auto start_family = font_display_names().row_family(row_family());
-  if (rows->select_topmost_family(start_family)) {
-    if (row_zone(list->currentIndex()) != kFullListZone || rows->shows_extra_section()) {
-      list->scrollToTop();
-    } else {
-      list->scrollTo(list->currentIndex(), QAbstractItemView::PositionAtCenter);
-    }
-  } else {
-    step_to_family_row(*list, -1, 1);
+  if (!rows->select_topmost_family(start_family)) {
+    rows->step_to_family_row(-1, 1);
   }
   preview->set_family(start_family);
 
@@ -1921,7 +2232,7 @@ void FontPickerCombo::showPopup() {
     if (saved.isValid()) {
       popup->resize(saved.expandedTo(popup->minimumSizeHint()));
     } else {
-      popup->resize(QSize(std::max(440, width()), 520).expandedTo(popup->minimumSizeHint()));
+      popup->resize(QSize(std::max(440, width()), 580).expandedTo(popup->minimumSizeHint()));
     }
   }
   auto position = mapToGlobal(QPoint(0, height()));
@@ -1935,6 +2246,10 @@ void FontPickerCombo::showPopup() {
   }
   popup->move(position);
   popup->show();
+  // The panes have their sizes now: fit the pinned one and scroll both lists.
+  layout->activate();
+  rows->fit_pinned_pane();
+  rows->show_start_family(start_family);
   search->setFocus();
 }
 

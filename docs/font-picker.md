@@ -1,8 +1,9 @@
 # Font picker popup
 
 The text bar's font family control (`FontPickerCombo`, `src/ui/font_picker.*`) is a `QFontComboBox`
-whose popup is Patchy's own: a search box, Style and Language filters, the Favorites toggle, the
-family list (a Recent section on top, or only the Favorites) and a hover/keyboard preview pane. The Resolve Missing Fonts dialog uses the same
+whose popup is Patchy's own: a search box, Style and Language filters, the Favorites toggle, a
+pane with the Recent section above a divider the user drags ("Recent pane" below), the family list
+under it (or only the Favorites) and a hover/keyboard preview pane. The Resolve Missing Fonts dialog uses the same
 control, with two sections of its own above Recent ("Extra sections" below). Text-session rules for the popup (its objectName, picks that must apply) are in
 [text-tool.md](text-tool.md#options-bar-while-an-editor-is-open).
 
@@ -12,11 +13,11 @@ control, with two sections of its own above Recent ("Extra sections" below). Tex
   the combo's own family model. Rows carry `kFontPickerRowKindRole` (`FontPickerRowKind`: family,
   Recent header, All Fonts header, an extra section's header) and `kFontPickerRecentRowRole`.
   Headers have no item flags, so they cannot be selected or picked; Up/Down from the search box
-  step over them, and a Page Up/Down that lands on one moves to the next family. The All Fonts
-  header, and any other header below the first row, draws the separator rule in
-  `field_border` (`field_inset_border`, the list frame's color, sits a shade off the list
-  background in Dark and the rule vanished; `menu_separator` is too faint in Light; issue 569
-  follow-up).
+  step over them, and Page Up/Down never rests on one. A header below the first row of the top
+  sections draws the separator rule in `field_border` (`field_inset_border`, the list frame's
+  color, sits a shade off the list background in Dark and the rule vanished; `menu_separator` is
+  too faint in Light; issue 569 follow-up). The All Fonts header draws none: it heads its own pane
+  under the divider.
 - A pick commits by family name (`findText`), not by row: the same family can be both a Recent row
   and a full-list row.
 - Family names are plain (#646 follow-up): the combo's model is a `QStringListModel` subclass that
@@ -44,13 +45,57 @@ control, with two sections of its own above Recent ("Extra sections" below). Tex
   Its preview shows those glyphs under the Symbol label instead of the Latin pangram. The class
   comes from `FontStyleIndex` (one OS/2 read per family, the first time its row is painted,
   shared with the Style filter), so it holds with the English-names option on or off.
-- The popup opens on the current family's Recent row with the list at the top, so the section is in
-  view; a current family that is not recent opens centered in the full list.
+- The popup's current row starts on the current family's Recent row when it has one, else on its
+  row in the full list. Either way the full list opens with the family's own row centered, and
+  Recent is in view in its pane above.
+
+## Recent pane
+
+Recent used to be the top of the one list, so a popup that opened on a current family far down the
+list had it out of sight (Seth, December 2026). The top sections now have a pane of their own.
+
+- **Two views of one row model.** `textFontPickerSplitter` (a vertical `QSplitter`) holds
+  `textFontPickerRecentList` above `textFontPickerList`. `FontListModel::pinned_row_count()` is the
+  number of rows above the All Fonts header: the caller's extra sections and Recent, with their
+  headers. The pinned view shows those through `PinnedRowsModel`, a prefix of the row model in
+  which row n is row n; the full list holds every row and hides the pinned ones
+  (`setRowHidden`, again after every rebuild, since a model reset clears it). The full list's
+  current index is the popup's one current row, also while that row is a pinned one;
+  the pinned view mirrors it (`mirror_current_row`), and a press on a pinned row sets it.
+  A pick, the preview, the star and the x work the same in both views (each has its own
+  `RowButtonController` and delegate).
+- **When it shows.** While the row model has pinned rows. A search, the Favorites view, and a
+  Style or Language filter that no recent font passes leave none, and the pane and the divider
+  hide: the matches are the list. A filter that some recent fonts pass shrinks the pane to them.
+- **Height** (`FontListFilter::fit_pinned_pane`, after every rebuild, when the popup opens and on
+  every resize of the splitter). Never taller than its rows (the divider stops there, so there is
+  no blank space under the last recent font), never shorter than a header and one font, and the
+  full list keeps its least height. Inside that: the height the user dragged the divider to, stored
+  in `ui/textFontPickerRecentPaneHeight` (int, pixels; a persisted identifier, absent until the
+  first drag); without one, whole rows up to five and up to two fifths of the two lists' height.
+  The pane keeps its height when the popup is resized (stretch 0). With extra sections the pane
+  opens with whole rows up to three fifths, whatever is stored, and a drag there holds only while
+  that popup is open, so the Missing Fonts dialog never changes the options bar's pane.
+- **The divider** (`PaneDividerHandle`, 9 px) paints a short grip bar in `field_border`,
+  `splitter_hover_bg` under the mouse and while dragged; it has no QSS. Its drag resizes two lists
+  per move, so it opts in to `coalesce_widget_drag_moves`
+  ([rule](interactive-previews-drag-coalescing.md#rule-for-new-drags)).
+- **Keyboard** (the search box keeps the focus; `SearchKeyForwarder`). Up and Down cross the
+  divider: Down from the last pinned font lands on the first font of the full list, which scrolls
+  to its top, and Up from there goes back. Tab and Shift+Tab move the current row to the other
+  pane: into the pinned pane on its first font, back in the full list on the font it left (the
+  current family when the popup opened in the pane). Page Up and Page Down step as many fonts as
+  the current row's pane shows, less one.
+- The popup's first-open size is 440 x 580 (`ui/textFontPickerPopupSize` once resized).
+- Tests: `ui_font_picker_recent_pane_stays_in_view`,
+  `ui_font_picker_recent_pane_divider_drags_and_persists` (the queued-moves check included),
+  `ui_font_picker_recent_separator_reads_in_both_schemes` (the grip's color).
 
 ## Extra sections (issue 692)
 
 `FontPickerCombo::set_extra_sections` takes short sections (`FontPickerSection`: a translated
-title and rows of a family with an optional note) that the popup lists above Recent. The Missing
+title and rows of a family with an optional note) that the popup lists above Recent, in the same
+pane ([Recent pane](#recent-pane)). The Missing
 Fonts dialog's rows use it for "Chosen before" and "Suggested"
 ([font-resolution-missing-fonts.md](font-resolution-missing-fonts.md#remembered-replacements));
 the options bar's picker sets none and is unchanged.
@@ -68,7 +113,7 @@ the options bar's picker sets none and is unchanged.
   drops the row from the open list (scroll kept, popup open) and from the combo's sections
   (`remove_extra_section_row`), so the next popup leaves it out too; the family stays in the full
   list. Sections without one have no x.
-- A popup with an extra section opens with the list at the top, on the current family's topmost
+- A popup with an extra section opens with its pane at the top, on the current family's topmost
   row. A rebuild puts the selection back in the section it was in (`row_zone`).
 - Test: `ui_font_picker_extra_sections_sit_above_recent_and_follow_its_rules`.
 
@@ -145,11 +190,12 @@ Latin PostScript name. Code: `src/ui/font_display_names.{hpp,cpp}`.
   out of the section.
 - The section (header, its rows, the All Fonts header) shows only while the search box is empty:
   while searching the matches are the list. The Style and Language filters apply to it as to the
-  full list; when nothing recent passes, no headers show.
+  full list; when nothing recent passes, no headers show. It sits in the pane above the divider
+  ([Recent pane](#recent-pane)), so it stays in view wherever the full list is scrolled.
 
 - The x on a Recent row (issue 569 follow-up) removes the family from the stored list
-  (`remove_recent_font_family`) and rebuilds the rows keeping the scroll position; the popup stays
-  open and the section hides when nothing recent is left.
+  (`remove_recent_font_family`) and rebuilds the rows keeping both panes' scroll positions; the
+  popup stays open, the pane shrinks to the rows left and hides when nothing recent is left.
 
 ## Favorites (issue 630)
 
@@ -232,7 +278,8 @@ signature changed is read again.
 
 `tests/core/font_style_class_tests.cpp` (`font_style_class_*`: synthetic OS/2 tables and the
 bundled web fonts) and `tests/ui/font_picker_filter_tests.cpp` (`ui_font_picker_*`: Recent order,
-cap, missing families, header skipping, filters, persistence, the rule's color in both schemes,
+cap, missing families, header skipping, filters, persistence, the Recent pane and its divider
+([above](#recent-pane)), the divider grip's color in both schemes,
 list height, Enter in an open list, Other, the favorite star, the Favorites view with filters and
 persistence, the Recent x, the hidden-matches hint, plain names for foundry duplicates; English
 names: `ui_font_english_name_*`, `ui_font_display_names_round_trip_to_the_listed_family`,

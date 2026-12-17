@@ -23,6 +23,9 @@ inline constexpr char kFontPickerStyleFilterKey[] = "ui/textFontPickerStyleFilte
 inline constexpr char kFontPickerLanguageFilterKey[] = "ui/textFontPickerLanguageFilter";
 inline constexpr char kFontPickerFavoriteFamiliesKey[] = "ui/textFontPickerFavoriteFamilies";
 inline constexpr char kFontPickerFavoritesOnlyKey[] = "ui/textFontPickerFavoritesOnly";  // bool
+// The height in pixels of the pane above the font list (Recent), as the user last dragged its
+// divider (int; absent until then).
+inline constexpr char kFontPickerRecentPaneHeightKey[] = "ui/textFontPickerRecentPaneHeight";
 inline constexpr int kMaxRecentFontFamilies = 8;
 
 // The Style combo's entries, in combo order.
