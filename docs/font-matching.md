@@ -1,6 +1,6 @@
 # Find Matching Font
 
-Type > Find Matching Font... (GitHub issue 844) ranks the installed fonts by how closely each one draws the text of one selected line of raster text, and a pick sets the Type tool's font, style and size. Binding limits: "Font matching" in [legal-constraints-scanning.md](legal-constraints-scanning.md#font-matching), claim record [patent-research-font-matching.md](patent-research-font-matching.md). Read both before changing anything here.
+Type > Find Matching Font... (GitHub issue 844) ranks the installed fonts by how closely each one draws the text of one selected line of raster text, and a pick sets the Type tool's font, style and size. Binding limits: "Font matching" in [legal-constraints-scanning.md](legal-constraints-scanning.md#font-matching), claim record [patent-research-font-matching.md](patent-research-font-matching.md). Read both before changing anything here. Suggesting or downloading a replacement for a missing font is a separate feature with its own limits ([entry](legal-constraints-scanning.md#missing-fonts-and-font-downloads)): never call this matcher from it.
 
 ## Where it lives
 

@@ -2,6 +2,10 @@
 
 Engineering claim comparison for Find Matching Font ([font-matching.md](font-matching.md), GitHub issue 844): the user selects one line of raster text, types what it says, and Patchy ranks installed fonts by how closely their rendering of that string matches the selected pixels. Binding boundary: "Font matching" in [legal-constraints-scanning.md](legal-constraints-scanning.md#font-matching). Claims were read from the granted text (or the published application where noted) at the USPTO Patent Public Search service on 2026-12-14 ([method](patent-research.md#reading-patent-text)). End dates are estimates: earliest non-provisional US filing plus 20 years plus term adjustment, before any terminal disclaimer or lapse. Not read: prosecution histories, non-US family members. A keyword sweep of US documents cannot show that nothing else exists.
 
+## Related documents
+
+- [patent-research-font-replacement.md](patent-research-font-replacement.md): suggestions for missing fonts, font downloads, and the Google Fonts index search.
+
 ## Patchy's design as compared
 
 - **Reference.** Only the pixels the user selected, on the active layer or the composite. The ink is each pixel's color distance from the background color estimated on the selection's border, scaled by a high percentile of that distance. No text layer, text frame or known font is ever the reference.

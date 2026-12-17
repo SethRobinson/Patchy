@@ -42,6 +42,15 @@ Decision of 2026-11-05 (PR #648): keep the Flatpak libraries bundled and publish
 - **Keep the source as long as the binaries.** Never delete a GitHub release's source zips while its bundles stay downloadable there.
 - **Version bumps.** A new sane-backends or libgphoto2 version is a manifest edit; the zip follows it, since the script reads the modules from the manifest. A patch added to either module must be a `type: patch` or `type: file` source in the manifest so the script packs it.
 
+## Google Fonts catalog
+
+Terms for the planned font downloads and index (GitHub issue 844), read 2026-12-17; binding feature rules: [legal-constraints-scanning.md](legal-constraints-scanning.md#missing-fonts-and-font-downloads).
+
+- **The fonts.** `github.com/google/fonts` (read at commit `214da10a`) states that its fonts are licensed with permission to redistribute under each font's license: SIL OFL 1.1 for nearly all, Apache-2.0 for some, the Ubuntu Font License for the Ubuntu fonts. Only families under `ofl`, `apache` and `ufl` are offered. Files are fetched whole and unmodified and kept with that family's own license file, which the user can open. 544 of the 1,855 OFL families with Latin letters declare a Reserved Font Name; it restricts modified versions only, so never subset, convert or rename a font file.
+- **The letter-picture index.** The OFL FAQ says artwork made with a font is not under the OFL and that a changed format counts as a modification; it does not address a set of letter pictures. The index therefore ships as its own download, outside Patchy's MIT license, under the OFL 1.1 with every source font's copyright notice and the Apache and Ubuntu texts beside it, and is never named after a font.
+- **The replacement table** holds font names and Patchy's own measurements of likeness: no font file, outline, picture or metric of any compared font. Compared fonts are used only as their licenses allow and are never shipped or published; which fonts were at hand is not recorded in the repository. macOS fonts are compared on a Mac, since Apple's license covers their use while running macOS.
+- **Names.** "Google Fonts" and font names are used only to say what a font is and where it comes from. License tags are text, not the licenses' logos.
+
 ## Text recognition models
 
 License facts read at the source on 2026-11-16 (design: [ocr.md](ocr.md); binding entry: [legal-constraints-scanning.md](legal-constraints-scanning.md#text-recognition)).

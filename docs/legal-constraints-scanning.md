@@ -1,6 +1,6 @@
 # Binding scanning and text recognition constraints
 
-Split from [legal-constraints.md](legal-constraints.md): the binding entries for Divide Scanned Photos, Scan a Book to PDF, text recognition (OCR) and Find Matching Font; the parent indexes each entry and links every claim-level record. Design docs: [import.md](import.md), [book-scan.md](book-scan.md), [ocr.md](ocr.md), [font-matching.md](font-matching.md).
+Split from [legal-constraints.md](legal-constraints.md): the binding entries for Divide Scanned Photos, Scan a Book to PDF, text recognition (OCR), Find Matching Font, and missing fonts and font downloads; the parent indexes each entry and links every claim-level record. Design docs: [import.md](import.md), [book-scan.md](book-scan.md), [ocr.md](ocr.md), [font-matching.md](font-matching.md).
 
 ## Scanned-photo division
 
@@ -26,3 +26,14 @@ Split from [legal-constraints.md](legal-constraints.md): the binding entries for
 - **The reference is only the selected pixels** (Adobe US 12608966, to 2044; Petal Cloud US 12001777; Adobe US 11036915). Never read a text layer's text, font, frame or bounds as the reference or the typed text, never render the reference from a known font, never fit candidates to a text frame or check overset, and never offer the command from missing-font handling, a text layer's menu or as "find fonts similar to this font": each needs its own comparison first.
 - **One whole line, compared on identical grids** (Celartem US 8488886, to 2031; Google US 8755595, to 2031; Adobe US 7720318, to 2028). No per-glyph segmentation, per-character box refinement or 1-bit XOR with leftover-row counts; no multi-line selection scored or prefiltered by relative line widths; no renderings or templates exported as training data.
 - **Results stay in the dialog** (K-NFB US 8588528, to 2031; Adobe US 9465776). Candidates preview in the result list; never overlay a candidate semi-transparently on the canvas with mismatches marked. Faces lacking a typed glyph are skipped internally, never offered as a filter built from glyphs selected in the document.
+
+## Missing fonts and font downloads
+
+Design rules set 2026-12-17, before building ([record](patent-research-font-replacement.md); license terms in [legal-licensing.md](legal-licensing.md#google-fonts-catalog)).
+
+- **A missing font's replacement is looked up by its name, never worked out from the document** (Adobe US 2026/0147973, allowed 2026-10-05; Adobe US 12608966, to 2044; Canva US 11907640, to 2042). The sources are the exact catalog name, the hand-written substitute pairs and a prepared table of font names. Never compare, measure or render the document's text, its frame, its layout or its saved pixels to choose or rank a replacement, and never put Find Matching Font, or anything that calls its matcher, in the Missing Fonts dialog, a missing-font badge or prompt.
+- **The table holds names and a closeness value only** (Canva US 12792819, to 2042-11; Infraware US 9229913, to 2034; Konica Minolta US 8416243, to 2031; Kingsoft US 12554919, to 2042). Never a spacing, tracking, width, size or scale value, and never apply one when a font is replaced: the text keeps its own settings. The table is static: no entries made on, extended by or sent from the user's computer (Adobe US 11036915; CSR Imaging US 8953182).
+- **Nothing downloads without the user's click on that font or that list of fonts** (Monotype US 9817615, to 2032; Microsoft US 10095529, to 2036; IBM US 11113450, to 2038). Opening a document contacts no server. There is no setting that downloads missing fonts by itself.
+- **A download is one whole, unmodified file from Patchy's own list of addresses** (Adobe US 10592590, to 2036; US 11030389; Celartem US 9519625, to 2031). Never a subset, a remainder or a character list; never an address from a document (IBM US 8671342, to 2031); never a search of folders, drives or networks for a missing font (Apple US 8271470, to 2030); never a changed name, metric or outline in the file.
+- **The Google Fonts index holds letter pictures and is used only by Find Matching Font**, under every rule of "Font matching" above. It is fetched whole when the user turns the search on, stays static, and holds no letter outlines. The typed text and the selection never leave the computer (Brother US 2026/0268105, pending).
+- **Before the first release with any of this**: read the claims of Adobe US 2026/0147973 as issued.
