@@ -32586,10 +32586,6 @@ Baked into images: %1.</source>
         <translation>将裁剪框重置为画布 (Esc)</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>裁剪：拖动控制点以裁剪或扩展画布（%ALT% 以中心缩放），在内部拖动可绘制新裁剪框，在外部拖动可旋转。Enter 裁剪，Esc 重置裁剪框。</translation>
-    </message>
-    <message>
         <source>Ratio</source>
         <translation>比例</translation>
     </message>
@@ -34809,10 +34805,6 @@ Patchy 可以下载更新、替换此 AppImage 并重新启动。在此之前会
     <message>
         <source>Drag a box or click four corners around a skewed area, then drag the corners or sides onto its edges. The arrow marks the top of the result; Enter straightens it into a rectangle.</source>
         <translation>拖出一个框或在倾斜区域周围单击四个角, 然后把各个角或边拖到其边缘上。箭头标示结果的顶部; 按 Enter 将其拉正为矩形。</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>透视裁剪: 拖出一个框或单击四个角, 然后把各个角或边拖到区域的边缘上。在内部拖动可移动它, 在角的外侧拖动可旋转它 (按住 Shift 以 15 度为步长)。箭头标示结果的顶部。按 Enter 裁剪并拉正, 按 Esc 清除四个角。</translation>
     </message>
     <message>
         <source>Size of the tool palette&apos;s icons and buttons, relative to the interface scale.</source>
@@ -39427,6 +39419,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>All fonts of this document are available now</source>
         <translation>此文档的所有字体现已可用</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>裁剪：拖动控制点以裁剪或扩展画布（%ALT% 以中心缩放），在内部拖动可绘制新裁剪框，在外部拖动可旋转。按 Enter 或在裁剪框内双击进行裁剪，Esc 重置裁剪框。</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>透视裁剪: 拖出一个框或单击四个角, 然后把各个角或边拖到区域的边缘上。在内部拖动可移动它, 在角的外侧拖动可旋转它 (按住 Shift 以 15 度为步长)。箭头标示结果的顶部。按 Enter 或在内部双击以裁剪并拉正, 按 Esc 清除四个角。</translation>
     </message>
 </context>
 <context>

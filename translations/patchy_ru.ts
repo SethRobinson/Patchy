@@ -32812,10 +32812,6 @@ Y: %2
         <translation>Сбросить рамку кадрирования к холсту (Esc)</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Кадрирование: тяните маркеры, чтобы обрезать или расширить холст (%ALT% масштабирует от центра), тяните внутри, чтобы задать новую рамку, тяните снаружи, чтобы повернуть. Enter кадрирует, Esc сбрасывает рамку.</translation>
-    </message>
-    <message>
         <source>Ratio</source>
         <translation>Пропорции</translation>
     </message>
@@ -35055,10 +35051,6 @@ Patchy может скачать обновление, заменить этот
     <message>
         <source>Drag a box or click four corners around a skewed area, then drag the corners or sides onto its edges. The arrow marks the top of the result; Enter straightens it into a rectangle.</source>
         <translation>Растяните рамку или щёлкните четыре угла вокруг скошенной области, затем перетащите углы или стороны на её края. Стрелка показывает верх результата; Enter выпрямляет её в прямоугольник.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Кадрирование перспективы: растяните рамку или щёлкните четыре угла, затем перетащите углы или стороны на края области. Перетаскивание внутри перемещает её, сразу за углом поворачивает (Shift шагами по 15 градусов). Стрелка показывает верх результата. Enter кадрирует и выпрямляет, Esc убирает углы.</translation>
     </message>
     <message>
         <source>Size of the tool palette&apos;s icons and buttons, relative to the interface scale.</source>
@@ -39723,6 +39715,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>All fonts of this document are available now</source>
         <translation>Все шрифты этого документа теперь доступны</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>Кадрирование: тяните маркеры, чтобы обрезать или расширить холст (%ALT% масштабирует от центра), тяните внутри, чтобы задать новую рамку, тяните снаружи, чтобы повернуть. Enter или двойной щелчок внутри рамки кадрирует, Esc сбрасывает рамку.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>Кадрирование перспективы: растяните рамку или щёлкните четыре угла, затем перетащите углы или стороны на края области. Перетаскивание внутри перемещает её, сразу за углом поворачивает (Shift шагами по 15 градусов). Стрелка показывает верх результата. Enter или двойной щелчок внутри кадрирует и выпрямляет, Esc убирает углы.</translation>
     </message>
 </context>
 <context>

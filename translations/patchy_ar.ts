@@ -29599,14 +29599,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحديد مباشر: انقر على النقاط أو حددها بمستطيل، واسحب النقاط أو المقابض. المفتاح Shift يضيف، والأسهم تزيح، و Delete يزيل، و %CTRL%+T يحول النقاط المحددة.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>اقتصاص: اسحب المقابض للاقتصاص أو لتوسيع لوحة الرسم (%ALT% يغيّر الحجم حول المركز)، اسحب في الداخل لرسم مربع جديد، اسحب خارجه للتدوير. Enter يقتص، و Esc يعيد تعيين المربع.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>اقتصاص المنظور: اسحب مربعا أو انقر على أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter ويقوّم، ويمسح Esc الزوايا.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>المسطرة: اسحب للقياس، ويقيّد Shift الزاوية بمضاعفات 45 درجة. اسحب أحد الطرفين أو الخط لتعديله، واسحب أحد الطرفين مع %ALT% لإضافة ضلع ثانٍ وقياس الزاوية بينهما. التقويم يجعل الخط أفقيا.</translation>
     </message>
@@ -40167,6 +40159,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>All fonts of this document are available now</source>
         <translation>جميع خطوط هذا المستند متاحة الآن</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>اقتصاص: اسحب المقابض للاقتصاص أو لتوسيع لوحة الرسم (%ALT% يغيّر الحجم حول المركز)، اسحب في الداخل لرسم مربع جديد، اسحب خارجه للتدوير. Enter أو النقر المزدوج داخل المربع يقتص، و Esc يعيد تعيين المربع.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>اقتصاص المنظور: اسحب مربعا أو انقر على أربع زوايا، ثم اسحب الزوايا أو الجوانب إلى حواف المنطقة. اسحب في الداخل لتحريكه، أو خارج إحدى الزوايا مباشرة لتدويره (يجذب Shift إلى مضاعفات 15 درجة). يحدد السهم أعلى الناتج. يقتص Enter أو النقر المزدوج في الداخل ويقوّم، ويمسح Esc الزوايا.</translation>
     </message>
 </context>
 <context>

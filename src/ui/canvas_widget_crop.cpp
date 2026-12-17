@@ -513,6 +513,7 @@ void CanvasWidget::reset_crop_session_state() {
   crop_press_widget_point_ = QPoint();
   crop_rect_ = QRect();
   crop_drag_start_rect_ = QRect();
+  crop_clicked_rect_.reset();
   crop_drag_start_point_ = QPointF();
   crop_angle_ = 0.0;
   crop_rotate_start_angle_ = 0.0;
@@ -780,6 +781,7 @@ void CanvasWidget::begin_crop_drag_out(QMouseEvent* event, QPoint document_point
 }
 
 void CanvasWidget::handle_crop_session_press(QMouseEvent* event) {
+  crop_clicked_rect_.reset();
   const auto [gesture, handle] = crop_press_target_at(event->pos(), event->modifiers());
   if (gesture == CropPressGesture::Straighten) {
     begin_crop_straighten_line(event);
@@ -823,6 +825,43 @@ void CanvasWidget::handle_crop_session_press(QMouseEvent* event) {
   crop_drag_start_point_ = document_position_f(event->position());
   crop_drag_grab_offset_ =
       transform_handle_grab_offset(handle, QRectF(crop_rect_), crop_angle_, crop_drag_start_point_);
+}
+
+bool CanvasWidget::commit_crop_on_double_click(QMouseEvent* event) {
+  if (event->button() != Qt::LeftButton || spacebar_panning_ || transient_read_callback_ ||
+      widget_position_in_ruler(event->pos())) {
+    return false;
+  }
+  if (tool_ == CanvasTool::PerspectiveCrop) {
+    if (!perspective_crop_session_active() || perspective_crop_part_at(event->pos()) != kPerspectiveCropPartMove) {
+      return false;
+    }
+    if (perspective_crop_clicked_quad_.has_value() && perspective_crop_clicked_quad_ == perspective_crop_quad()) {
+      perspective_crop_points_.assign(perspective_crop_drag_start_quad_.begin(),
+                                      perspective_crop_drag_start_quad_.end());
+      update();
+    }
+    commit_perspective_crop_session();
+    return true;
+  }
+  if (tool_ != CanvasTool::Crop || !crop_session_active_ ||
+      crop_press_target_at(event->pos(), event->modifiers()).gesture == CropPressGesture::Straighten ||
+      crop_handle_at(event->pos()) != TransformHandle::Move) {
+    return false;
+  }
+  if (crop_box_is_default_ && !crop_session_has_changes()) {
+    return false;  // the untouched canvas frame: nothing to apply, and a click keeps it
+  }
+  if (crop_clicked_rect_.has_value() && *crop_clicked_rect_ == crop_rect_ && crop_rect_ != crop_drag_start_rect_) {
+    // The first click's jitter: the box applied is the one the user saw.
+    if (!crop_view_follows_box() || !place_crop_box(crop_drag_start_rect_, crop_angle_, crop_hold_center_widget_)) {
+      crop_rect_ = crop_drag_start_rect_;
+      update();
+    }
+  }
+  crop_clicked_rect_.reset();
+  commit_crop_session();
+  return true;
 }
 
 void CanvasWidget::update_crop_rotate_drag(QPointF widget_point, Qt::KeyboardModifiers modifiers) {
@@ -1089,6 +1128,10 @@ void CanvasWidget::finish_crop_mouse_release(QMouseEvent* event) {
 
   if (crop_drag_handle_ != TransformHandle::None) {
     update_crop_adjust_drag(event->position(), event->modifiers());
+    if (crop_drag_handle_ == TransformHandle::Move &&
+        (event->pos() - crop_press_widget_point_).manhattanLength() < QApplication::startDragDistance()) {
+      crop_clicked_rect_ = crop_rect_;
+    }
     // A handle drag moved the box on screen: with the image moving under the box, the
     // view pans so the box is centered again. A pan only, at the zoom the user has
     // (docs/legal-constraints.md, "Crop interaction"). The inside drag held the box in

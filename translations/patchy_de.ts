@@ -32699,10 +32699,6 @@ In Bilder umgewandelt: %1.</translation>
         <translation>Zuschneiderahmen auf die Arbeitsfläche zurücksetzen (Esc)</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>Freistellen: Griffe ziehen, um zuzuschneiden oder die Arbeitsfläche zu erweitern (%ALT% skaliert um die Mitte), innen ziehen für einen neuen Rahmen, außerhalb ziehen zum Drehen. Eingabe schneidet zu, Esc setzt den Rahmen zurück.</translation>
-    </message>
-    <message>
         <source>Ratio</source>
         <translation>Verhältnis</translation>
     </message>
@@ -34932,10 +34928,6 @@ Patchy kann das Update herunterladen, dieses AppImage ersetzen und neu starten. 
     <message>
         <source>Drag a box or click four corners around a skewed area, then drag the corners or sides onto its edges. The arrow marks the top of the result; Enter straightens it into a rectangle.</source>
         <translation>Ziehen Sie einen Rahmen auf oder klicken Sie vier Ecken um einen verzerrten Bereich, und ziehen Sie dann die Ecken oder Seiten auf seine Kanten. Der Pfeil zeigt die Oberkante des Ergebnisses; Enter richtet ihn zu einem Rechteck aus.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>Perspektivisches Freistellen: Rahmen aufziehen oder vier Ecken klicken, dann die Ecken oder Seiten auf die Kanten des Bereichs ziehen. Innen ziehen verschiebt ihn, knapp außerhalb einer Ecke ziehen dreht ihn (Umschalt rastet in 15-Grad-Schritten ein). Der Pfeil zeigt die Oberkante des Ergebnisses. Enter stellt frei und richtet aus, Esc entfernt die Ecken.</translation>
     </message>
     <message>
         <source>Size of the tool palette&apos;s icons and buttons, relative to the interface scale.</source>
@@ -39575,6 +39567,14 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>All fonts of this document are available now</source>
         <translation>Alle Schriftarten dieses Dokuments sind jetzt verfügbar</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>Freistellen: Griffe ziehen, um zuzuschneiden oder die Arbeitsfläche zu erweitern (%ALT% skaliert um die Mitte), innen ziehen für einen neuen Rahmen, außerhalb ziehen zum Drehen. Eingabe oder ein Doppelklick in den Rahmen schneidet zu, Esc setzt den Rahmen zurück.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>Perspektivisches Freistellen: Rahmen aufziehen oder vier Ecken klicken, dann die Ecken oder Seiten auf die Kanten des Bereichs ziehen. Innen ziehen verschiebt ihn, knapp außerhalb einer Ecke ziehen dreht ihn (Umschalt rastet in 15-Grad-Schritten ein). Der Pfeil zeigt die Oberkante des Ergebnisses. Enter oder ein Doppelklick ins Innere stellt frei und richtet aus, Esc entfernt die Ecken.</translation>
     </message>
 </context>
 <context>

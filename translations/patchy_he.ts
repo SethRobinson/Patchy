@@ -29247,14 +29247,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>בחירה ישירה: לחיצה או מסגרת בחירה לבחירת נקודות, גרירה של נקודות או ידיות. Shift מוסיף, מקשי החצים מזיזים מעט, Delete מסיר, %CTRL%+T מפעיל שינוי צורה על הנקודות שנבחרו.</translation>
     </message>
     <message>
-        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter crops, Esc resets the box.</source>
-        <translation>חיתוך: גרירת הידיות חותכת או מרחיבה את הקנבס (%ALT% משנה גודל סביב המרכז), גרירה בפנים משרטטת תיבה חדשה, גרירה מחוץ לתיבה מסובבת. Enter חותך, Esc מאפס את התיבה.</translation>
-    </message>
-    <message>
-        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter crops and straightens, Esc clears the corners.</source>
-        <translation>חיתוך פרספקטיבה: גררו תיבה או לחצו על ארבע פינות, ואז גררו את הפינות או הצלעות אל קצות האזור. גרירה בפנים מזיזה את התיבה, גרירה ממש מחוץ לפינה מסובבת אותה (Shift מצמיד ל-15 מעלות). החץ מסמן את החלק העליון של התוצאה. Enter חותך ומיישר, Esc מנקה את הפינות.</translation>
-    </message>
-    <message>
         <source>Ruler: drag to measure, Shift keeps 45 degrees. Drag an end or the line to adjust it, %ALT%+drag an end to add a second leg and measure the angle between them. Straighten levels the line.</source>
         <translation>סרגל: גרירה מודדת, Shift שומר על 45 מעלות. גרירה של קצה או של הקו משנה אותו, %ALT%+גרירה של קצה מוסיפה שוק שנייה ומודדת את הזווית שביניהן. יישור מאזן את הקו.</translation>
     </message>
@@ -39575,6 +39567,14 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>All fonts of this document are available now</source>
         <translation>כל הגופנים של המסמך הזה זמינים כעת</translation>
+    </message>
+    <message>
+        <source>Crop: drag the handles to crop or extend the canvas (%ALT% resizes about the center), drag inside to lay out a new box, drag outside it to rotate. Enter or a double-click inside the box crops, Esc resets the box.</source>
+        <translation>חיתוך: גרירת הידיות חותכת או מרחיבה את הקנבס (%ALT% משנה גודל סביב המרכז), גרירה בפנים משרטטת תיבה חדשה, גרירה מחוץ לתיבה מסובבת. Enter או לחיצה כפולה בתוך התיבה חותכים, Esc מאפס את התיבה.</translation>
+    </message>
+    <message>
+        <source>Perspective Crop: drag a box or click four corners, then drag the corners or sides onto the edges of the area. Drag inside to move it, just outside a corner to rotate it (Shift snaps to 15 degrees). The arrow marks the top of the result. Enter or a double-click inside crops and straightens, Esc clears the corners.</source>
+        <translation>חיתוך פרספקטיבה: גררו תיבה או לחצו על ארבע פינות, ואז גררו את הפינות או הצלעות אל קצות האזור. גרירה בפנים מזיזה את התיבה, גרירה ממש מחוץ לפינה מסובבת אותה (Shift מצמיד ל-15 מעלות). החץ מסמן את החלק העליון של התוצאה. Enter או לחיצה כפולה בפנים חותכים ומיישרים, Esc מנקה את הפינות.</translation>
     </message>
 </context>
 <context>

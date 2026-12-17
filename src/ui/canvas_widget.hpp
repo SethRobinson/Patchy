@@ -3691,6 +3691,9 @@ private:
   [[nodiscard]] QCursor crop_draw_cursor() const;
   void apply_crop_hover_cursor(QPoint widget_point, Qt::KeyboardModifiers modifiers);
   void handle_crop_session_press(QMouseEvent* event);
+  // A left double-click inside the Crop box or the Perspective Crop corners, off the
+  // handles, applies the crop like Enter. False where it is only a second press.
+  bool commit_crop_on_double_click(QMouseEvent* event);
   void update_crop_drag_out(QPoint document_point, Qt::KeyboardModifiers modifiers);
   void update_crop_adjust_drag(QPointF widget_point, Qt::KeyboardModifiers modifiers);
   void update_crop_rotate_drag(QPointF widget_point, Qt::KeyboardModifiers modifiers);
@@ -5141,6 +5144,9 @@ private:
   QPoint crop_press_widget_point_;
   QRect crop_rect_;
   QRect crop_drag_start_rect_;
+  // The box as a click inside it left it: the pointer's jitter between press and release
+  // moves the box, and a double-click takes that back (to crop_drag_start_rect_).
+  std::optional<QRect> crop_clicked_rect_;
   QPointF crop_drag_start_point_;
   QPointF crop_drag_grab_offset_;
   double crop_angle_{0.0};
@@ -5183,6 +5189,7 @@ private:
   int perspective_crop_drag_part_{-1};
   QPointF perspective_crop_drag_start_point_;
   std::array<QPointF, 4> perspective_crop_drag_start_quad_{};
+  std::optional<std::array<QPointF, 4>> perspective_crop_clicked_quad_;  // as crop_clicked_rect_
   QPointF perspective_crop_rotate_center_;
   double perspective_crop_rotate_start_degrees_{0.0};
   bool perspective_crop_show_grid_{true};
