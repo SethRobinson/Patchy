@@ -41,6 +41,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // PDF syntax, stream filters, and document structure. The vector importer that sits
@@ -1881,7 +1882,7 @@ void pdf_vector_import_joins_even_lines_into_a_paragraph() {
             std::abs(starts[16] - 32.0) < 1e-6);
     }
   }
-  // Another size, another left edge (centered lines, an indent), and a line of one character.
+  // Another size, another left edge (an indent), and a line of one character.
   CHECK(names(line(72, 300, "First") + line(72, 284, "second", "F1", 14)).size() == 2);
   CHECK(names(line(72, 300, "First") + line(90, 281.6, "second")).size() == 2);
   CHECK(names(line(72, 300, "1") + line(72, 281.6, "2") + line(72, 263.2, "3")) == (PanelNames{"1", "2", "3"}));
@@ -1917,6 +1918,86 @@ void pdf_vector_import_joins_even_lines_into_a_paragraph() {
   };
   CHECK(blocks_of("ab", 10.0, 0.0) == 1 && blocks_of("ab", 0.0, 12.0) == 1);
   CHECK(blocks_of("\xD7\x90\xD7\x91", 10.0, 0.0) == 2 && blocks_of("\xD7\x90\xD7\x91", 0.0, 12.0) == 2);
+}
+
+// Even lines that share their center, or else their right edge, are one layer with that
+// alignment, which hangs from the shared point (the issue 859 follow-up).
+void pdf_vector_import_joins_centered_and_right_aligned_lines() {
+  const auto names = [](const std::string& content) { return panel_names(read_text_page(content)); };
+  // Every character is half an em wide: 8 at 16 pt.
+  const auto line = [](double x, double y, const std::string& text, const char* font = "F1", double size = 16) {
+    return text_show(font, size, x, y, text);
+  };
+  const auto centered = [&line](double y, const std::string& text, double size = 16) {
+    return line(300.0 - static_cast<double>(text.size()) * size / 4.0, y, text, "F1", size);
+  };
+  const auto right = [&line](double y, const std::string& text) {
+    return line(500.0 - static_cast<double>(text.size()) * 8.0, y, text);
+  };
+  struct Aligned {
+    std::string text;
+    int justification;
+    double anchor;
+  };
+  const auto check_layer = [](const patchy::pdf::VectorReadResult& result, const Aligned& expected) {
+    CHECK(result.document.layers().size() == 1);
+    if (result.document.layers().size() != 1) {
+      return;
+    }
+    const auto& layer = result.document.layers()[0];
+    const auto& metadata = layer.metadata();
+    CHECK(metadata.at(patchy::kLayerMetadataText) == expected.text);
+    CHECK(metadata.at(patchy::kLayerMetadataTextFlow) == "point");
+    CHECK(metadata.at(patchy::kLayerMetadataTextLayoutMode) == patchy::kTextLayoutModePhotoshop);
+    const auto matrix = listed_numbers(metadata.at(patchy::kLayerMetadataPdfTextXfrm));
+    CHECK(matrix.size() == 6);
+    if (matrix.size() == 6) {
+      CHECK(std::abs(matrix[4] - expected.anchor) < 1e-6);
+      CHECK(std::abs(matrix[5] - 100.0) < 1e-6);  // 300 pt up a page of 400
+    }
+    for (const auto& paragraph : patchy::psd::text_paragraph_runs_from_layer(layer)) {
+      CHECK(paragraph.justification == expected.justification);
+    }
+    for (const auto& run : patchy::psd::text_style_runs_from_layer(layer)) {
+      CHECK(run.leading.has_value() && std::abs(*run.leading - 18.4) < 1e-6);
+    }
+    // Each line still counts from its own left edge.
+    const auto starts = listed_numbers(metadata.at(patchy::kLayerMetadataPdfTextCharacterStarts));
+    CHECK(starts.size() == expected.text.size());
+    for (std::size_t index = 0, column = 0; index < std::min(starts.size(), expected.text.size()); ++index) {
+      CHECK(std::abs(starts[index] - static_cast<double>(column) * 8.0) < 1e-6);
+      column = expected.text[index] == '\n' ? 0 : column + 1;
+    }
+  };
+  check_layer(read_text_page(centered(300, "Centered") + centered(281.6, "on one") + centered(263.2, "middle line")),
+              {"Centered\non one\nmiddle line", 2, 300.0});
+  check_layer(read_text_page(right(300, "To the right") + right(281.6, "edge") + right(263.2, "of it all")),
+              {"To the right\nedge\nof it all", 1, 500.0});
+  // The spaces a word processor leaves at the end of a line are no part of it, whether they are
+  // in the line's own text or painted after it.
+  check_layer(read_text_page(centered(300, "Centered") + line(332, 300, " ") + line(276, 281.6, "on one  ") +
+                             centered(263.2, "middle line")),
+              {"Centered\non one\nmiddle line", 2, 300.0});
+
+  // Lines with one left edge stay left aligned, also where they share their center too.
+  const auto same = read_text_page(line(72, 300, "Equal") + line(72, 281.6, "lines"));
+  CHECK(panel_names(same) == PanelNames{"Equal\nlines"});
+  if (same.document.layers().size() == 1) {
+    for (const auto& paragraph : patchy::psd::text_paragraph_runs_from_layer(same.document.layers()[0])) {
+      CHECK(paragraph.justification == 0);
+    }
+  }
+  // Justified text: the indented first line ends where the others do, and stays apart.
+  CHECK(names(line(88, 300, "Indented first") + line(72, 281.6, "a full line here") + line(72, 263.2, "and the end")) ==
+        (PanelNames{"Indented first", "a full line here\nand the end"}));
+  // Another size, uneven steps, and the space between two centered paragraphs.
+  CHECK(names(centered(300, "Centered") + centered(281.6, "on one", 14)) == (PanelNames{"Centered", "on one"}));
+  CHECK(names(centered(300, "Centered") + centered(281.6, "on one") + centered(262.2, "middle line")) ==
+        (PanelNames{"Centered\non one", "middle line"}));
+  CHECK(names(centered(300, "Centered") + centered(281.6, "on one") + centered(255, "Another") +
+              centered(236.6, "paragraph")) == (PanelNames{"Centered\non one", "Another\nparagraph"}));
+  // A twentieth of an em off the center is no center.
+  CHECK(names(centered(300, "Centered") + line(276.8, 281.6, "on one")) == (PanelNames{"Centered", "on one"}));
 }
 
 // A page of text lists its layers from the top of the page down, as far as nothing that
@@ -2005,6 +2086,47 @@ void pdf_local_writer_document_reads_as_paragraphs_if_available() {
       CHECK(!body.empty() && body[0].leading.has_value() && std::abs(*body[0].leading - 18.4) < 1e-3);
     }
   }
+}
+
+// A page exported by Word: two centered paragraphs, a right aligned one, a left aligned one and
+// a justified one with an indented first line.
+void pdf_local_word_paragraphs_keep_their_alignment_if_available() {
+  const auto path = patchy::test::local_format_fixture_path("pdf", "issue-859-centered-paragraphs.pdf");
+  patchy::test::skip_unless_exists(path);
+  std::ifstream stream(path, std::ios::binary);
+  CHECK(stream.good());
+  const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+  patchy::pdf::VectorReadOptions options;
+  options.pixels_per_point = 2.0;
+  const auto result = patchy::pdf::read_page_as_vectors(bytes, options);
+  // Each text layer from the top of the page down: its lines and its justification.
+  std::vector<std::pair<int, int>> found;
+  std::vector<double> anchors;
+  const auto& layers = result.document.layers();
+  for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer) {
+    const auto& text = layer->metadata().at(patchy::kLayerMetadataText);
+    const auto paragraphs = patchy::psd::text_paragraph_runs_from_layer(*layer);
+    const int justification = paragraphs.empty() ? 0 : paragraphs.front().justification;
+    found.emplace_back(1 + static_cast<int>(std::count(text.begin(), text.end(), '\n')), justification);
+    const auto matrix = listed_numbers(layer->metadata().at(patchy::kLayerMetadataPdfTextXfrm));
+    CHECK(matrix.size() == 6);
+    anchors.push_back(matrix.size() == 6 ? matrix[4] : 0.0);
+    std::cout << "[INFO] lines " << found.back().first << " justification " << justification << " anchor "
+              << anchors.back() << " \"" << text.substr(0, 40) << "\"\n";
+  }
+  CHECK(found.size() == 6);
+  if (found.size() != 6) {
+    return;
+  }
+  CHECK(found[0] == std::make_pair(4, 2));
+  CHECK(found[1].first >= 2 && found[1].second == 2);
+  CHECK(found[2] == std::make_pair(4, 1));
+  CHECK(found[3].first >= 2 && found[3].second == 0);
+  CHECK(found[4] == std::make_pair(1, 0));
+  CHECK(found[5].first >= 2 && found[5].second == 0);
+  // One column: both centers in its middle, the right edge as far from it as the left one.
+  CHECK(std::abs(anchors[0] - anchors[1]) < 1.0);
+  CHECK(std::abs((anchors[2] + anchors[3]) / 2.0 - anchors[0]) < 1.0);
 }
 
 // Issue 778's follow-up: a form XObject with a transparency group is one object. The blend
@@ -4984,9 +5106,13 @@ std::vector<patchy::test::TestCase> pdf_tests() {
       {"pdf_vector_import_leaves_out_clips_that_cut_nothing", pdf_vector_import_leaves_out_clips_that_cut_nothing},
       {"pdf_vector_import_joins_a_line_across_fonts_and_clips", pdf_vector_import_joins_a_line_across_fonts_and_clips},
       {"pdf_vector_import_joins_even_lines_into_a_paragraph", pdf_vector_import_joins_even_lines_into_a_paragraph},
+      {"pdf_vector_import_joins_centered_and_right_aligned_lines",
+       pdf_vector_import_joins_centered_and_right_aligned_lines},
       {"pdf_vector_import_lists_text_from_the_top_of_the_page", pdf_vector_import_lists_text_from_the_top_of_the_page},
       {"pdf_local_writer_document_reads_as_paragraphs_if_available",
        pdf_local_writer_document_reads_as_paragraphs_if_available},
+      {"pdf_local_word_paragraphs_keep_their_alignment_if_available",
+       pdf_local_word_paragraphs_keep_their_alignment_if_available},
       {"pdf_local_stamp_text_keeps_the_files_baselines_if_available",
        pdf_local_stamp_text_keeps_the_files_baselines_if_available},
       {"pdf_local_brochure_interprets_to_shapes_and_text_if_available", pdf_local_brochure_interprets_to_shapes_and_text_if_available},

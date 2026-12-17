@@ -51,11 +51,19 @@ struct RunLine {
   [[nodiscard]] bool blank() const;
 };
 
-// One text layer: lines under each other from one left edge. `leading` is the distance from
-// baseline to baseline in ems of the first run, zero for a single line.
+// What the lines of a block have in common: their left edge, their center or their right edge.
+enum class LineAlign { Left, Center, Right };
+
+// One text layer: lines under each other. `leading` is the distance from baseline to baseline
+// in ems of the first run, zero for a single line. `anchor` is where the shared edge or center
+// lies along the first line's baseline, in ems of the first run from its start: zero for a left
+// edge. The lines of a centered or right aligned block end at their last letter, without the
+// spaces after it.
 struct TextBlock {
   std::vector<RunLine> lines;
   double leading{0.0};
+  LineAlign align{LineAlign::Left};
+  double anchor{0.0};
 };
 
 // Gathers the runs painted one straight after the other and splits them into text layers, in

@@ -11986,7 +11986,9 @@ namespace {
 
 // Where the layout a text layer's render draws puts its lines (render_pending_pdf_text_layers).
 struct PdfTextLayout {
-  QPointF origin;  // local: x where the first letter starts, y the first baseline
+  // Local: y the first baseline, x the point of the first line its alignment holds in place
+  // (where its first letter starts, its middle, or its end).
+  QPointF origin;
   // Start of the line to the end of its last character, trailing spaces included, which is
   // what the PDF's advance covers. Unset when the text is not one line.
   std::optional<double> advance;
@@ -11998,8 +12000,9 @@ struct PdfTextLayout {
 
 // `shape` is the turn and size the layer is drawn with, without its translation: the Photoshop
 // line model lays text out at the whole pixel size that gives, and what it lays out is measured
-// back in the layer's own units.
-std::optional<PdfTextLayout> measure_pdf_text_layout(const LayerTextRenderInputs& inputs, const QTransform& shape) {
+// back in the layer's own units. `alignment_factor` is layer_anchor_alignment_factor's.
+std::optional<PdfTextLayout> measure_pdf_text_layout(const LayerTextRenderInputs& inputs, const QTransform& shape,
+                                                     double alignment_factor) {
   const bool sized_by_shape = inputs.settings.photoshop_layout && shape.isInvertible();
   const auto plan = build_text_render_plan(inputs.settings, inputs.color, inputs.max_width, inputs.paragraph_runs,
                                            inputs.rich_text_runs, std::nullopt, 1.0,
@@ -12039,14 +12042,15 @@ std::optional<PdfTextLayout> measure_pdf_text_layout(const LayerTextRenderInputs
   };
   const auto& first = lines.front();
   const double start = line_start(first);
-  result.origin = to_local.map(
-      QPointF(first.block_origin.x() + start, first.block_origin.y() + first.line.y() + first.line.ascent()));
+  const double first_advance =
+      std::abs(first.line.cursorToX(first.line.textStart() + first.line.textLength()) - start);
+  result.origin = to_local.map(QPointF(first.block_origin.x() + start + alignment_factor * first_advance,
+                                       first.block_origin.y() + first.line.y() + first.line.ascent()));
   if (!std::isfinite(result.origin.x()) || !std::isfinite(result.origin.y())) {
     return std::nullopt;
   }
   if (lines.size() == 1U) {
-    const double advance =
-        std::abs(first.line.cursorToX(first.line.textStart() + first.line.textLength()) - start) * to_local.m11();
+    const double advance = first_advance * to_local.m11();
     if (advance > 1e-6) {
       result.advance = advance;
     }
@@ -12324,7 +12328,9 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       const auto& t = *transform;
       const QTransform glyph_shape(t[0] / layout_size, t[1] / layout_size, -t[2] / layout_size, -t[3] / layout_size,
                                    0.0, 0.0);
-      auto laid_out = measure_pdf_text_layout(*inputs, glyph_shape);
+      // Centered and right aligned paragraphs: the reader's origin is their center or right edge.
+      const double alignment_factor = layer_anchor_alignment_factor(std::as_const(layer));
+      auto laid_out = measure_pdf_text_layout(*inputs, glyph_shape, alignment_factor);
 
       // A substituted font's advances differ from the embedded original's, so the
       // run would come out the wrong length. The PDF recorded the intended width;
@@ -12354,7 +12360,7 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
           // The tracking changed the layout: draw, and take the line's origin, from the new one.
           if (auto refreshed = text_render_inputs_from_layer(layer)) {
             inputs = std::move(refreshed);
-            laid_out = measure_pdf_text_layout(*inputs, glyph_shape);
+            laid_out = measure_pdf_text_layout(*inputs, glyph_shape, alignment_factor);
           }
         }
       } else if (intended_width > 0.0) {

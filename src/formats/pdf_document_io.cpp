@@ -584,6 +584,7 @@ private:
       psd::PsdTextParagraphRun line_paragraph;
       line_paragraph.start = line_start;
       line_paragraph.length = utf16_length(text) - line_start;
+      line_paragraph.justification = block.align == LineAlign::Center ? 2 : block.align == LineAlign::Right ? 1 : 0;
       paragraphs.push_back(line_paragraph);
     }
 
@@ -608,7 +609,13 @@ private:
     // The Qt side finishes the job: it needs font metrics to rasterize and to
     // correct tracking against the width the PDF laid the run out at.
     metadata[kLayerMetadataPdfPendingText] = "1";
-    metadata[kLayerMetadataPdfTextXfrm] = format_affine(first.transform);
+    // Centered and right aligned lines hang from their shared center or right edge, so a font of
+    // other widths keeps them on it.
+    Affine anchored = first.transform;
+    const auto anchor = formats::map_point(first.transform, block.anchor, 0.0);
+    anchored.e = anchor[0];
+    anchored.f = anchor[1];
+    metadata[kLayerMetadataPdfTextXfrm] = format_affine(anchored);
     if (width_is_known) {
       metadata[kLayerMetadataPdfTextIntendedWidth] = format_number(width);
       // One character has nothing to keep in place but its start.
