@@ -160,6 +160,8 @@ try {
   await cmd('Page.navigate', { url: `${origin}/leave-check-start` });
   await sleep(500);
   await evaluate(`localStorage.setItem('qt-v0-Patchy-Patchy-preferences/guiScalePercent', '${scale}')`);
+  // A stored setting makes the profile look like an upgrade; What's New would take the keys.
+  await evaluate(`localStorage.setItem('qt-v0-Patchy-Patchy-updates/neverShowReleaseNotes', 'true')`);
   await cmd('Page.navigate', { url: `${origin}/${page}` });
 
   // Patchy is up when its screen element shows (in the scaled iframe when there is one).
