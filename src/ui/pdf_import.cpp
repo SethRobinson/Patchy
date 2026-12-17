@@ -203,7 +203,7 @@ QImage on_white_page(const QImage& page) {
     return page;
   }
   QImage paper(page.size(), QImage::Format_RGB32);
-  paper.fill(Qt::white);
+  paper.fill(Qt::white);  // color-literal-ok: the PDF page's paper, not chrome
   QPainter painter(&paper);
   painter.drawImage(0, 0, page);
   painter.end();
@@ -260,7 +260,7 @@ QIcon page_thumbnail_icon(const QImage& page, bool on_white) {
   QImage backed;
   if (on_white) {
     backed = QImage(page.size(), QImage::Format_RGB32);
-    backed.fill(Qt::white);  // the page's paper, not chrome
+    backed.fill(Qt::white);  // color-literal-ok: the page's paper, not chrome
     QPainter painter(&backed);
     painter.drawImage(0, 0, page);
     painter.end();

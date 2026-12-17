@@ -71,7 +71,6 @@ src/ui/palette_panel.cpp 3
 src/ui/pattern_library.cpp 3
 src/ui/pattern_manager_dialog.cpp 6
 src/ui/pdf_export_editable.cpp 1
-src/ui/pdf_import.cpp 1
 src/ui/perspective_planes_dialog.cpp 18
 src/ui/perspective_planes_dialog.hpp 1
 src/ui/print_dialog.cpp 12
