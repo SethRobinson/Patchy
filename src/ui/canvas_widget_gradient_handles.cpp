@@ -1605,6 +1605,7 @@ bool CanvasWidget::move_gradient_fill_handle(QMouseEvent* event) {
   if (part.kind == PartKind::None) {
     if (was_hovering || gradient_handle_cursor_ != GradientHandleCursor::None) {
       gradient_handle_cursor_ = GradientHandleCursor::None;
+      last_mouse_position_ = event->pos();  // the cursor is asked for here, not for the handle just left
       update_tool_cursor();
     }
     return false;

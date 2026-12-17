@@ -494,6 +494,7 @@ void CanvasWidget::update_tool_cursor() {
         return;
       }
     }
+    gradient_handle_cursor_ = GradientHandleCursor::None;
     if (apply_guide_press_cursor(last_mouse_position_, hover_modifiers())) {
       return;
     }
