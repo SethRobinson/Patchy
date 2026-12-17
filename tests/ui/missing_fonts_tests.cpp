@@ -2523,10 +2523,13 @@ void ui_missing_font_replacement_keeps_the_last_line_of_a_tight_box() {
   const SettingsValueRestorer recent(QString::fromLatin1(patchy::ui::kFontPickerRecentFamiliesKey));
   // Four lines of 40 px type, 48 px apart. Liberation Sans's fourth baseline fits in 174 px,
   // Oswald's taller letters put theirs a few pixels lower.
-  const auto edit = [](const QString& family, int box_height) {
+  // `picture_height`: how far down the imported picture's text reaches.
+  const auto edit = [](const QString& family, int box_height, int picture_height) {
     auto document = white_document();
     auto layer = missing_font_text_layer(document, "Box", QStringLiteral("PatchyDefinitelyMissingFont844f"), 20);
     auto& metadata = layer.metadata();
+    layer.set_pixels(solid_pixels(200, picture_height, patchy::PixelFormat::rgba8(), QColor(20, 20, 20)));
+    layer.set_bounds(patchy::Rect{40, 20, 200, picture_height});
     metadata[patchy::kLayerMetadataText] = "One\nTwo\nThree\nFour";
     metadata[patchy::kLayerMetadataTextSize] = "40";
     metadata[patchy::kLayerMetadataTextFlow] = "box";
@@ -2557,12 +2560,15 @@ void ui_missing_font_replacement_keeps_the_last_line_of_a_tight_box() {
                 result.second ? ", lines hidden" : "");
     return result;
   };
-  const auto same = edit(QStringLiteral("Liberation Sans"), 174);
+  const auto same = edit(QStringLiteral("Liberation Sans"), 174, 173);
   CHECK(same.first == 174 && !same.second);
-  const auto taller = edit(QStringLiteral("Oswald"), 174);
+  const auto taller = edit(QStringLiteral("Oswald"), 174, 173);
   CHECK(taller.first > 174 && taller.first <= 174 + 14 && !taller.second);
-  const auto far_too_small = edit(QStringLiteral("Oswald"), 90);
+  const auto far_too_small = edit(QStringLiteral("Oswald"), 90, 85);
   CHECK(far_too_small.first == 90 && far_too_small.second);
+  // The picture never showed the fourth line: the box hid it in the original font too.
+  const auto hidden_before = edit(QStringLiteral("Oswald"), 174, 125);
+  CHECK(hidden_before.first == 174 && hidden_before.second);
 }
 
 // Picking a font in the options bar for a layer whose font is missing is no question, and the row

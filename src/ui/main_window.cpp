@@ -443,7 +443,7 @@ VerticalRenderPlan vertical_render_plan_for_editor(const QTextEdit& editor, cons
 
 QTextDocument* text_editor_document_space_layout(const QTextEdit& editor, double& zoom_out);
 bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom);
-bool grow_text_box_for_replaced_font(QTextEdit& editor, double zoom);
+bool grow_text_box_for_replaced_font(QTextEdit& editor, const Layer& source, double zoom);
 std::optional<QRectF> valid_text_local_rect(QRectF rect);
 
 // Faux bold rides column 11 of the v4+ patchy.text.runs blob (earlier versions have no faux
@@ -8816,7 +8816,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
           scale.has_value()) {
         set_text_editor_metric_scale(*editor, *scale);
       }
-      if (fonts_replaced && boxed_text && grow_text_box_for_replaced_font(*editor, canvas_->zoom())) {
+      if (fonts_replaced && boxed_text && grow_text_box_for_replaced_font(*editor, *layer, canvas_->zoom())) {
         document_editor_height = editor->property("patchy.documentTextHeight").toInt();
         // Against the raster again: it has the line the first pass could not see.
         if (const auto scale =
@@ -8827,8 +8827,11 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       }
     }
   } else if (fonts_replaced && boxed_text && editing_layer.has_value() && !area_text && !path_text &&
-             !editing_layer_is_warped_text && grow_text_box_for_replaced_font(*editor, canvas_->zoom())) {
-    document_editor_height = editor->property("patchy.documentTextHeight").toInt();
+             !editing_layer_is_warped_text) {
+    if (const auto* layer = std::as_const(document()).find_layer(*editing_layer);
+        layer != nullptr && grow_text_box_for_replaced_font(*editor, *layer, canvas_->zoom())) {
+      document_editor_height = editor->property("patchy.documentTextHeight").toInt();
+    }
   }
   if ((area_text || path_text) && editing_layer) {
     if (const auto* layer = std::as_const(document()).find_layer(*editing_layer)) {
@@ -13999,8 +14002,17 @@ bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom) {
 // A font put in place of a missing one can have slightly taller letters, and in a tight box that
 // alone hides the last line. The box then grows by what it lacks, at most a third of the text size,
 // and only when every line shows afterwards: a story that is really longer than its box stays cut.
-bool grow_text_box_for_replaced_font(QTextEdit& editor, double zoom) {
+// So does a line the layer's own picture does not show (Photoshop hid it too): the picture's ink
+// then ends most of a line above the frame's bottom instead of near it.
+bool grow_text_box_for_replaced_font(QTextEdit& editor, const Layer& source, double zoom) {
   if (!text_editor_render_hides_lines(editor, zoom)) {
+    return false;
+  }
+  const auto ink = visible_alpha_local_bounds(source.pixels());
+  const double frame_bottom =
+      editor.property("patchy.documentTextY").toDouble() + editor.property("patchy.documentTextHeight").toDouble();
+  const double text_size = editor.property("patchy.documentTextSize").toDouble() * text_editor_size_display_scale(editor);
+  if (!ink.has_value() || source.bounds().y + ink->y + ink->height < frame_bottom - 0.45 * text_size) {
     return false;
   }
   const int height = editor.property("patchy.documentTextHeight").toInt();
