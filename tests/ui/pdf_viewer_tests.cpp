@@ -2433,9 +2433,10 @@ void ui_pdf_local_stamp_ai_imports_like_the_pdf_if_available() {
       ++images;
     }
   }
-  // 18 lines of text: the ten letters of "RÉPUBLIQUE", each a point text of its own at its
-  // own height, are one layer with baseline shifts (issue 778, round 4).
-  CHECK(text_layers == 18);
+  // 15 text layers: the ten letters of "RÉPUBLIQUE", each a point text of its own at its
+  // own height, are one layer with baseline shifts (issue 778, round 4), and the two legal notes are one
+  // paragraph each (issue 859).
+  CHECK(text_layers == 15);
   CHECK(images == 3);
   CHECK(saw_trademark_line);
   CHECK(QFileInfo(MainWindowTestAccess::active_session_path(window)) == QFileInfo(stamp));

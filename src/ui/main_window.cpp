@@ -11958,69 +11958,93 @@ QStringList MainWindow::offer_painted_gimp_text_conversion(DocumentSession& targ
 
 namespace {
 
-// Where the layout a text layer's render draws puts its one line (render_pending_pdf_text_layers).
-struct PdfTextLine {
-  QPointF origin;  // local: x where the first letter starts, y the baseline
+// Where the layout a text layer's render draws puts its lines (render_pending_pdf_text_layers).
+struct PdfTextLayout {
+  QPointF origin;  // local: x where the first letter starts, y the first baseline
   // Start of the line to the end of its last character, trailing spaces included, which is
   // what the PDF's advance covers. Unset when the text is not one line.
   std::optional<double> advance;
-  // Where each UTF-16 unit of the text starts, from the first letter's start, and the line's
-  // end as one more entry. Empty when the text is not one line laid out left to right.
+  // Where each UTF-16 unit of the text starts, from its own line's start, and the last line's
+  // end as one more entry; a line break stands where its line ends. Empty when some line is
+  // not laid out left to right as one line.
   std::vector<double> starts;
 };
 
-std::optional<PdfTextLine> measure_pdf_text_line(const LayerTextRenderInputs& inputs) {
+// `shape` is the turn and size the layer is drawn with, without its translation: the Photoshop
+// line model lays text out at the whole pixel size that gives, and what it lays out is measured
+// back in the layer's own units.
+std::optional<PdfTextLayout> measure_pdf_text_layout(const LayerTextRenderInputs& inputs, const QTransform& shape) {
+  const bool sized_by_shape = inputs.settings.photoshop_layout && shape.isInvertible();
   const auto plan = build_text_render_plan(inputs.settings, inputs.color, inputs.max_width, inputs.paragraph_runs,
-                                           inputs.rich_text_runs, std::nullopt, 1.0, QTransform(), 1.0);
+                                           inputs.rich_text_runs, std::nullopt, 1.0,
+                                           sized_by_shape ? shape : QTransform(), 1.0);
   if (plan.vertical || plan.path || plan.built.document == nullptr) {
     return std::nullopt;
   }
+  const QTransform to_local = sized_by_shape ? plan.document_transform * shape.inverted() : QTransform();
+  struct PlacedLine {
+    QTextLine line;
+    QPointF block_origin;
+  };
+  std::vector<PlacedLine> lines;
   // The plan lists its lines only when it draws them one by one (bars, baseline shifts,
-  // OpenType features); plain point text is drawn from the document's own layout, at the
-  // place that layout gives each block.
-  QTextLine line;
-  QPointF block_origin;
-  bool one_line = false;
+  // OpenType features, a fixed leading); plain point text is drawn from the document's own
+  // layout, at the place that layout gives each block.
   if (!plan.line_render_items.empty()) {
-    line = plan.line_render_items.front().line;
-    block_origin = plan.line_render_items.front().block_origin;
-    one_line = plan.line_render_items.size() == 1;
+    for (const auto& item : plan.line_render_items) {
+      lines.push_back({item.line, item.block_origin});
+    }
   } else {
     // Asking for the size lays the document out.
     static_cast<void>(plan.built.document->documentLayout()->documentSize());
-    const auto* layout = plan.built.document->firstBlock().layout();
-    if (layout == nullptr || layout->lineCount() < 1) {
-      return std::nullopt;
+    for (auto block = plan.built.document->begin(); block.isValid(); block = block.next()) {
+      const auto* layout = block.layout();
+      for (int index = 0; layout != nullptr && index < layout->lineCount(); ++index) {
+        lines.push_back({layout->lineAt(index), layout->position()});
+      }
     }
-    line = layout->lineAt(0);
-    block_origin = layout->position();
-    one_line = plan.built.document->blockCount() == 1 && layout->lineCount() == 1;
   }
-  if (!line.isValid()) {
+  if (lines.empty() || !lines.front().line.isValid()) {
     return std::nullopt;
   }
-  PdfTextLine result;
-  const double start = line.cursorToX(line.textStart());
-  result.origin = QPointF(block_origin.x() + start, block_origin.y() + line.y() + line.ascent());
+  PdfTextLayout result;
+  const auto line_start = [](const PlacedLine& placed) {
+    return static_cast<double>(placed.line.cursorToX(placed.line.textStart()));
+  };
+  const auto& first = lines.front();
+  const double start = line_start(first);
+  result.origin = to_local.map(
+      QPointF(first.block_origin.x() + start, first.block_origin.y() + first.line.y() + first.line.ascent()));
   if (!std::isfinite(result.origin.x()) || !std::isfinite(result.origin.y())) {
     return std::nullopt;
   }
-  if (!one_line) {
+  if (lines.size() == 1U) {
+    const double advance =
+        std::abs(first.line.cursorToX(first.line.textStart() + first.line.textLength()) - start) * to_local.m11();
+    if (advance > 1e-6) {
+      result.advance = advance;
+    }
+  }
+  const QStringList texts = inputs.settings.text.split(QLatin1Char('\n'));
+  if (static_cast<std::size_t>(texts.size()) != lines.size()) {
     return result;
   }
-  const double advance = std::abs(line.cursorToX(line.textStart() + line.textLength()) - start);
-  if (advance > 1e-6) {
-    result.advance = advance;
-  }
-  const int length = static_cast<int>(inputs.settings.text.size());
-  if (line.textStart() == 0 && line.textLength() >= length) {
-    result.starts.reserve(static_cast<std::size_t>(length) + 1U);
+  result.starts.reserve(static_cast<std::size_t>(inputs.settings.text.size()) + 1U);
+  for (std::size_t number = 0; number < lines.size(); ++number) {
+    const auto& line = lines[number].line;
+    const int length = static_cast<int>(texts[static_cast<qsizetype>(number)].size());
+    if (!line.isValid() || line.textStart() != 0 || line.textLength() < length) {
+      result.starts.clear();
+      return result;
+    }
+    const double left = line_start(lines[number]);
     double previous = 0.0;
+    // The last round is the line's end, which is where its line break stands.
     for (int index = 0; index <= length; ++index) {
-      const double x = line.cursorToX(index) - start;
+      const double x = (line.cursorToX(index) - left) * to_local.m11();
       if (!std::isfinite(x) || x < previous - 1e-6) {
         result.starts.clear();  // right-to-left or reordered: the PDF's order is not the line's
-        break;
+        return result;
       }
       result.starts.push_back(x);
       previous = x;
@@ -12034,12 +12058,14 @@ std::optional<PdfTextLine> measure_pdf_text_line(const LayerTextRenderInputs& in
 // right: the words of a menu line written with runs of spaces between them each landed a little
 // off, by more the further along the line (issue 778). `intended` is where the file starts each
 // UTF-16 unit of the text, and `measured` where this font does, both in the layout's units from
-// the first letter's start, with the end of the text as the last entry.
+// the start of the unit's own line, with the end of the text as the last entry and each line
+// break where its line ends.
 //
 // Returns the x scale that makes the letters as wide as the file's on average (clamped), and
 // adds tracking to the layer's style runs so each word starts where the file starts it: on the
 // spaces before the word, shared evenly, or, where a letter sits at another height than the
-// one before it (the reader's baseline steps), on the letter before it. Tracking is the gap
+// one before it (the reader's baseline steps) or is set in another font, size or color (runs
+// the reader joined into one line), on the letter before it. Tracking is the gap
 // after a character, in Patchy and in Photoshop. Nothing is written when the font already
 // puts the words within a hundredth of an em of the file.
 double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::span<const double> intended,
@@ -12065,6 +12091,18 @@ double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::
     return 1.0;  // the runs do not cover the text: leave it to the plain width correction
   }
   const auto shift_of = [&](std::size_t index) { return runs[run_of[index]].baseline_shift; };
+  // A letter in another style than the one before it: the file placed the two on their own.
+  const auto changes_style = [&](std::size_t index) {
+    const auto& style = runs[run_of[index]];
+    const auto& before = runs[run_of[index - 1U]];
+    return style.family != before.family || style.style != before.style || style.bold != before.bold ||
+           style.italic != before.italic || std::abs(style.size - before.size) > 1e-6 ||
+           style.color.red != before.color.red || style.color.green != before.color.green ||
+           style.color.blue != before.color.blue;
+  };
+  const auto breaks_line = [&](std::size_t index) {
+    return text[static_cast<qsizetype>(index)] == QLatin1Char('\n');
+  };
 
   // An anchor is a character the file's position is kept for; the characters before it that
   // take the difference are [first, anchor).
@@ -12074,15 +12112,15 @@ double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::
   };
   std::vector<Anchor> anchors;
   for (std::size_t index = 1; index < length; ++index) {
-    if (text[static_cast<qsizetype>(index)].isSpace()) {
-      continue;
+    if (text[static_cast<qsizetype>(index)].isSpace() || breaks_line(index - 1U)) {
+      continue;  // a line starts at the left edge by itself
     }
     std::size_t first = index;
     if (text[static_cast<qsizetype>(index - 1U)].isSpace()) {
-      while (first > 0U && text[static_cast<qsizetype>(first - 1U)].isSpace()) {
+      while (first > 0U && text[static_cast<qsizetype>(first - 1U)].isSpace() && !breaks_line(first - 1U)) {
         --first;
       }
-    } else if (std::abs(shift_of(index) - shift_of(index - 1U)) > 1e-6) {
+    } else if (std::abs(shift_of(index) - shift_of(index - 1U)) > 1e-6 || changes_style(index)) {
       first = index - 1U;
     } else {
       continue;
@@ -12118,8 +12156,14 @@ double fit_pdf_text_to_character_starts(Layer& layer, const QString& text, std::
   // Tracking each character gains, in thousandths of an em.
   std::vector<double> added(length, 0.0);
   bool any = false;
-  double moved = 0.0;  // how far the tracking so far has moved what follows
+  double moved = 0.0;  // how far the tracking so far has moved what follows on the line
+  std::size_t passed = 0;
   for (const auto& anchor : anchors) {
+    for (; passed < anchor.at; ++passed) {
+      if (breaks_line(passed)) {
+        moved = 0.0;
+      }
+    }
     const double difference = intended[anchor.at] / scale - (measured[anchor.at] + moved);
     const auto& style = runs[run_of[anchor.first]];
     const double em = style.size * style.horizontal_scale;
@@ -12219,6 +12263,10 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
         }
       }
 
+      // The reader's bounds only mark the place. A layer that ends up without pixels has no
+      // area either: bounds without pixels make a PSD Photoshop refuses to open.
+      const auto place = std::as_const(layer).bounds();
+      layer.set_bounds(Rect{place.x, place.y, 0, 0});
       auto inputs = text_render_inputs_from_layer(layer);
       if (!transform.has_value() || !inputs.has_value()) {
         continue;  // stays an empty but editable text layer
@@ -12247,7 +12295,10 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       // places a run by its baseline, so an ascent taken from the other face moved every
       // line up or down by the difference (issue 778). The layout also carries the style
       // runs, tracking and baseline shifts.
-      auto laid_out = measure_pdf_text_line(*inputs);
+      const auto& t = *transform;
+      const QTransform glyph_shape(t[0] / layout_size, t[1] / layout_size, -t[2] / layout_size, -t[3] / layout_size,
+                                   0.0, 0.0);
+      auto laid_out = measure_pdf_text_layout(*inputs, glyph_shape);
 
       // A substituted font's advances differ from the embedded original's, so the
       // run would come out the wrong length. The PDF recorded the intended width;
@@ -12257,11 +12308,10 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       // percent of that difference, so where the file says where each character starts,
       // its words are kept there too (fit_pdf_text_to_character_starts).
       double width_correction = 1.0;
-      const auto& t = *transform;
       // Document pixels per layout unit along the baseline, before the correction.
       const double document_per_local = std::hypot(t[0], t[1]) / layout_size;
-      const bool measured_line = laid_out.has_value() && laid_out->starts.size() >= 2U;
-      if (intended_width > 0.0 && measured_line && document_per_local > 1e-9 &&
+      const bool measured_lines = laid_out.has_value() && laid_out->starts.size() >= 2U;
+      if (intended_width > 0.0 && measured_lines && document_per_local > 1e-9 &&
           character_starts.size() + 1U == laid_out->starts.size()) {
         std::vector<double> intended;
         intended.reserve(character_starts.size() + 1U);
@@ -12278,7 +12328,7 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
           // The tracking changed the layout: draw, and take the line's origin, from the new one.
           if (auto refreshed = text_render_inputs_from_layer(layer)) {
             inputs = std::move(refreshed);
-            laid_out = measure_pdf_text_line(*inputs);
+            laid_out = measure_pdf_text_layout(*inputs, glyph_shape);
           }
         }
       } else if (intended_width > 0.0) {
@@ -12298,6 +12348,12 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       const QTransform glyph_to_document(t[0], t[1], t[2], t[3], t[4], t[5]);
       const QTransform combined = local_to_glyph * glyph_to_document;
       if (auto rendered = render_text_layer_pixels_through_transform(layer, combined)) {
+        // The raster is trimmed to its ink, so its top row is not where the layout starts. The
+        // PSD writer finds the first baseline from that row (kLayerMetadataTextRasterTop);
+        // without it Photoshop moved the text up by an ascent as soon as it was edited there.
+        if (rendered->metrics.raster_top.has_value() && std::abs(combined.m22()) > 1e-9) {
+          rendered->metrics.raster_top = (rendered->bounds.y - combined.dy()) / combined.m22();
+        }
         layer.set_pixels(std::move(rendered->pixels));
         layer.set_bounds(rendered->bounds);
         store_text_layout_metrics(layer, rendered->metrics);

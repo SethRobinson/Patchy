@@ -3,6 +3,7 @@
 #include "psd/psd_text_runs.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <cctype>
 #include <charconv>
@@ -565,6 +566,11 @@ Font load_font(const File& file, const Object& font_dict) {
     if (const auto missing = file.get(descriptor, "MissingWidth"); missing.is_number()) {
       font.default_width = missing.number(font.default_width);
     }
+    // Some writers give the descent without its sign.
+    const double ascent = file.get(descriptor, "Ascent").number(0.0) / 1000.0;
+    const double descent = std::abs(file.get(descriptor, "Descent").number(0.0)) / 1000.0;
+    font.ascent = ascent > 0.0 && ascent < 2.0 ? ascent : 0.0;
+    font.descent = descent < 1.0 ? descent : 0.0;
   }
 
   // --- Widths --------------------------------------------------------------

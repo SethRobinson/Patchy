@@ -794,6 +794,7 @@ add_library(patchy_formats
   src/formats/pdf_fonts.cpp
   src/formats/pdf_function.cpp
   src/formats/pdf_syntax.cpp
+  src/formats/pdf_text_layers.cpp
   src/formats/pdf_text_merge.cpp
   src/formats/pdf_transparency_groups.cpp
   src/formats/pdf_finish.cpp

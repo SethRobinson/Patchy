@@ -7,6 +7,7 @@
 #include "core/layer_metadata.hpp"
 #include "import_print_resolution_test_support.hpp"
 #include "local_psd_fixtures.hpp"
+#include "psd/psd_document_io.hpp"
 #include "psd/psd_text_runs.hpp"
 #include "test_fonts.hpp"
 #include "test_harness.hpp"
@@ -16,6 +17,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/missing_fonts_dialog.hpp"
+#include "ui/qt_paths.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
@@ -77,6 +79,12 @@ const patchy::Layer* text_layer_named(const std::vector<patchy::Layer>& layers, 
   return found.empty() ? nullptr : found.front();
 }
 
+// A text layer's metadata value, or "" when it has none.
+std::string text_metadata(const patchy::Layer& layer, const char* key) {
+  const auto found = layer.metadata().find(key);
+  return found == layer.metadata().end() ? std::string() : found->second;
+}
+
 // The runs of ink along a text layer's own pixels: [first, last] columns (layer-local) of each
 // stretch of columns that hold ink; up to `join` empty columns between two stretches make
 // them one.
@@ -119,13 +127,15 @@ using namespace patchy::test::ui::import_print_resolution_support;
 
 // Opens `path` through the Import PDF dialog as editable shapes and text at 144 ppi (two
 // pixels per point), untrimmed, on a white page.
-void import_editable_at_144(patchy::ui::MainWindow& window, const QString& path) {
+// `target` is the dialog's Open pages as choice: "documents", "layers" or "artboards".
+void import_editable_at_144(patchy::ui::MainWindow& window, const QString& path,
+                            const QString& pages_target = QStringLiteral("documents")) {
   // The whole page, whatever an earlier test left ticked; the box is put back afterwards.
   const auto trim_key = QStringLiteral("imports/pdfTrimToContent");
   const auto trim_before = patchy::ui::app_settings().value(trim_key);
   auto clicked = std::make_shared<bool>(false);
   auto step = std::make_shared<std::function<bool()>>();
-  *step = [clicked] {
+  *step = [clicked, pages_target] {
     auto* dialog = find_top_level_dialog(QStringLiteral("pdfImportDialog"));
     if (dialog == nullptr) {
       return false;
@@ -137,7 +147,7 @@ void import_editable_at_144(patchy::ui::MainWindow& window, const QString& path)
     if (resolution == nullptr || mode == nullptr || import_button == nullptr || target == nullptr) {
       return false;
     }
-    target->setCurrentIndex(std::max(0, target->findData(QStringLiteral("documents"))));
+    target->setCurrentIndex(std::max(0, target->findData(pages_target)));
     mode->setCurrentIndex(std::max(0, mode->findData(QStringLiteral("editable"))));
     resolution->setCurrentText(QStringLiteral("144"));
     if (auto* paper = dialog->findChild<QCheckBox*>(QStringLiteral("pdfImportWhiteBackgroundCheck"))) {
@@ -314,6 +324,92 @@ void ui_pdf_import_keeps_each_word_where_the_file_starts_it() {
   CHECK(spaces_tracked);
 }
 
+// Lines that follow each other evenly are one layer (GitHub issue 859). The stand-in font for
+// this made-up one has other widths and another line height, so the layer's leading has to put
+// each line on its own baseline and the tracking each word where the file starts it, line by
+// line.
+void ui_pdf_import_keeps_paragraph_lines_where_the_file_puts_them() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  // Codes 32 to 66: the space is 1000, A and B are 600.
+  std::string widths = "1000";
+  for (int code = 33; code <= 64; ++code) {
+    widths += " 0";
+  }
+  widths += " 600 600";
+  // 25 pt at 144 ppi is a 50 px em, 31 pt from line to line is 62 px. The lines start 20 pt
+  // (40 px) in, on baselines 100, 162 and 224 px down. The file writes the size as 2.5 under a
+  // matrix of 10: the layer's own whole-number size must not stretch the letters or the leading.
+  const auto path = write_text_pdf("ui_pdf_text_paragraph.pdf", "PatchyNoSuchFontQQ", 32, widths,
+                                   "BT /F1 2.5 Tf 10 0 0 10 20 150 Tm (AA BB) Tj 0 -3.1 Td (B    A) Tj 0 -3.1 Td (ABAB A) Tj ET");
+  patchy::ui::MainWindow window;
+  show_window(window);
+  import_editable_at_144(window, path);
+  const auto& opened = MainWindowTestAccess::document(window);
+  const auto* layer = text_layer_named(std::as_const(opened).layers(), "AA BB\nB    A\nABAB A");
+  CHECK(layer != nullptr);
+  if (layer == nullptr) {
+    return;
+  }
+  CHECK(patchy::ui::qimage_from_document(opened, false).save(QStringLiteral("test-artifacts/ui_pdf_text_paragraph.png")));
+  struct Line {
+    int baseline;
+    double second_word;  // ems from the left edge, letters 0.6 and spaces 1
+  };
+  const std::array<Line, 3> lines{{{100, 2.2}, {162, 4.6}, {224, 3.4}}};
+  const auto image = patchy::ui::qimage_from_pixel_buffer(layer->pixels()).convertToFormat(QImage::Format_ARGB32);
+  for (const auto& line : lines) {
+    // The ink of one line: capitals only, so it stands on the baseline and ends there.
+    const int top = line.baseline - 45 - layer->bounds().y;
+    std::vector<std::pair<int, int>> words;
+    int feet = -1;
+    int head = opened.height();
+    for (int x = 0; x < image.width(); ++x) {
+      bool ink = false;
+      for (int y = std::max(0, top); y < std::min(image.height(), top + 60); ++y) {
+        if (qAlpha(image.pixel(x, y)) > 110) {
+          ink = true;
+          feet = std::max(feet, y + layer->bounds().y + 1);
+          head = std::min(head, y + layer->bounds().y);
+        }
+      }
+      if (ink && !words.empty() && x - words.back().second <= 30) {
+        words.back().second = x;
+      } else if (ink) {
+        words.emplace_back(x, x);
+      }
+    }
+    CHECK(feet >= line.baseline - 1 && feet <= line.baseline + 1);
+    // Capitals are 0.65 to 0.75 em tall in the fonts that stand in.
+    CHECK(feet - head >= 32 && feet - head <= 38);
+    CHECK(words.size() == 2);
+    if (words.size() == 2) {
+      const double first_start = layer->bounds().x + words[0].first;
+      const double second_start = layer->bounds().x + words[1].first;
+      CHECK(first_start >= 38.0 && first_start <= 46.0);
+      CHECK(second_start >= 40.0 + line.second_word * 50.0 - 2.0 && second_start <= 40.0 + line.second_word * 50.0 + 6.0);
+    }
+  }
+
+  // Photoshop puts the first baseline on the anchor of a saved text layer, so the anchor is the
+  // file's own origin. It used to be the top of the layout, and the text jumped up by an ascent
+  // when it was edited there.
+  const auto psd = QStringLiteral("test-artifacts/ui_pdf_text_paragraph.psd");
+  QFile::remove(psd);
+  CHECK(MainWindowTestAccess::save_document_to_path(window, psd));
+  const auto reopened = patchy::psd::DocumentIo::read_file(patchy::ui::to_filesystem_path(psd));
+  const auto* saved = text_layer_named(reopened.layers(), "AA BB\nB    A\nABAB A");
+  CHECK(saved != nullptr);
+  if (saved != nullptr) {
+    const auto matrix = QString::fromStdString(text_metadata(*saved, patchy::kLayerMetadataPsdTextTransform))
+                            .split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    CHECK(matrix.size() == 6);
+    if (matrix.size() == 6) {
+      CHECK(std::abs(matrix[4].toDouble() - 40.0) <= 1.0);
+      CHECK(std::abs(matrix[5].toDouble() - 100.0) <= 1.0);
+    }
+  }
+}
+
 // Issue 778, round 4, on the issue's own file, through the Import PDF dialog: the words of the
 // menu line start where the file starts them, the capitals of the stamps stand on their
 // baselines, NIPPON's letters fit under its clip, and RÉPUBLIQUE is one layer whose letters
@@ -450,12 +546,6 @@ void ui_pdf_local_stamp_text_sits_where_the_file_puts_it_if_available() {
   QFile::remove(psd);
   CHECK(MainWindowTestAccess::save_document_to_path(window, psd));
   CHECK(QFile(psd).size() > 0);
-}
-
-// A text layer's metadata value, or "" when it has none.
-std::string text_metadata(const patchy::Layer& layer, const char* key) {
-  const auto found = layer.metadata().find(key);
-  return found == layer.metadata().end() ? std::string() : found->second;
 }
 
 // A text layer's bold or italic flag.
@@ -603,6 +693,86 @@ void ui_pdf_local_times_new_roman_faces_are_not_missing_if_available() {
   if (installed) {
     CHECK(!*dialog_seen);
   }
+}
+
+// GitHub issue 859's own file: a three-page LibreOffice Writer PDF whose lines end in a text
+// object of their own, whose page number follows a change of clip, and whose clips are the page
+// and table-like rows. The composite of page 1, the layer listing, the Layers panel and a PSD
+// for Photoshop's open check go to test-artifacts/ui_pdf_859_*.
+void ui_pdf_local_writer_document_imports_as_paragraphs_if_available() {
+  const auto fixture_path = patchy::test::local_format_fixture_path("pdf", "issue-859-scramble-doc.pdf");
+  patchy::test::skip_unless_exists(fixture_path);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::TimesNewRomanFaces);
+  ensure_artifact_dir();
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1500, 1700);
+  import_editable_at_144(window, QString::fromStdString(fixture_path.string()), QStringLiteral("layers"));
+  process_events_for(300);
+  const auto& opened = MainWindowTestAccess::document(window);
+  CHECK(patchy::ui::qimage_from_document(opened, false).save(QStringLiteral("test-artifacts/ui_pdf_859_page1.png")));
+
+  // Top of the panel first, as the Layers panel lists them.
+  QFile listing(QStringLiteral("test-artifacts/ui_pdf_859_layers.txt"));
+  CHECK(listing.open(QIODevice::WriteOnly | QIODevice::Truncate));
+  const auto list = [&listing](auto&& self, const std::vector<patchy::Layer>& layers, int depth) -> void {
+    for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer) {
+      const auto bounds = layer->bounds();
+      listing.write(QStringLiteral("%1%2%3\t%4,%5 %6x%7\t%8\n")
+                        .arg(QString(depth * 2, QLatin1Char(' ')),
+                             QLatin1String(patchy::layer_is_text(*layer) ? "text" : layer->children().empty() ? "layer" : "group"),
+                             QLatin1String(layer->vector_mask() != nullptr ? " masked" : ""))
+                        .arg(bounds.x)
+                        .arg(bounds.y)
+                        .arg(bounds.width)
+                        .arg(bounds.height)
+                        .arg(patchy::layer_is_text(*layer)
+                                 ? QString::fromStdString(text_metadata(*layer, patchy::kLayerMetadataText))
+                                       .replace(QLatin1Char('\n'), QStringLiteral("\\n"))
+                                 : QString::fromStdString(layer->name()))
+                        .toUtf8());
+      self(self, layer->children(), depth + 1);
+    }
+  };
+  list(list, std::as_const(opened).layers(), 0);
+  listing.close();
+  if (auto* dock = window.findChild<QWidget*>(QStringLiteral("layersDock")); dock != nullptr) {
+    save_widget_artifact("ui_pdf_859_layers_panel", *dock);
+  }
+  save_widget_artifact("ui_pdf_859_window", window);
+  const auto psd = QStringLiteral("test-artifacts/ui_pdf_859.psd");
+  QFile::remove(psd);
+  CHECK(MainWindowTestAccess::save_document_to_path(window, psd));
+
+  // Page 1: the paper, the footer with its number, and the headings and paragraphs above it.
+  const auto& folders = std::as_const(opened).layers();
+  CHECK(folders.size() == 3);
+  if (folders.size() != 3) {
+    return;
+  }
+  const auto& page = folders.back().children();
+  CHECK(page.size() == 15);
+  if (page.size() != 15) {
+    return;
+  }
+  int top = opened.height();
+  for (std::size_t index = 1; index < page.size(); ++index) {
+    CHECK(patchy::layer_is_text(page[index]));
+    CHECK(page[index].vector_mask() == nullptr);
+    CHECK(page[index].bounds().y < top);  // each stands higher on the page than the one below it
+    top = page[index].bounds().y;
+  }
+  CHECK(text_metadata(page[1], patchy::kLayerMetadataText) == "Page | 1 ");
+  CHECK(text_metadata(page[11], patchy::kLayerMetadataText).ends_with("(2007\xE2\x80\x93" "2027)"));
+  // The five-line paragraph: baselines 572.15 to 645.75 pt down the page, 1144.3 to 1291.5 px,
+  // and the last line's commas hang below it.
+  const auto paragraph = text_metadata(page[3], patchy::kLayerMetadataText);
+  CHECK(std::count(paragraph.begin(), paragraph.end(), '\n') == 4);
+  const auto bounds = page[3].bounds();
+  CHECK(bounds.x >= 142 && bounds.x <= 146);
+  CHECK(bounds.y >= 1119 && bounds.y <= 1125);
+  CHECK(bounds.y + bounds.height >= 1295 && bounds.y + bounds.height <= 1301);
 }
 
 #endif  // PATCHY_HAVE_QT_PDF
@@ -771,11 +941,15 @@ std::vector<patchy::test::TestCase> pdf_text_placement_ui_tests() {
        ui_pdf_import_puts_text_on_its_baseline_in_a_substitute_font},
       {"ui_pdf_import_keeps_each_word_where_the_file_starts_it",
        ui_pdf_import_keeps_each_word_where_the_file_starts_it},
+      {"ui_pdf_import_keeps_paragraph_lines_where_the_file_puts_them",
+       ui_pdf_import_keeps_paragraph_lines_where_the_file_puts_them},
       {"ui_pdf_local_stamp_text_sits_where_the_file_puts_it_if_available",
        ui_pdf_local_stamp_text_sits_where_the_file_puts_it_if_available},
       {"ui_pdf_import_names_monotype_faces_by_their_family", ui_pdf_import_names_monotype_faces_by_their_family},
       {"ui_pdf_local_times_new_roman_faces_are_not_missing_if_available",
        ui_pdf_local_times_new_roman_faces_are_not_missing_if_available},
+      {"ui_pdf_local_writer_document_imports_as_paragraphs_if_available",
+       ui_pdf_local_writer_document_imports_as_paragraphs_if_available},
 #endif
       {"ui_text_character_panel_baseline_shift_raises_the_selection",
        ui_text_character_panel_baseline_shift_raises_the_selection},

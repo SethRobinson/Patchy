@@ -75,6 +75,10 @@ struct Font {
   // correct tracking against them.
   bool has_widths{false};
   double default_width{500.0};
+  // The descriptor's /Ascent and /Descent as heights above and below the baseline in ems;
+  // zero when the file gives none or something no font has.
+  double ascent{0.0};
+  double descent{0.0};
   // Type3 fonts carry their own glyph procedures and matrix; they are rasterized
   // rather than turned into text layers.
   double font_matrix[6]{0.001, 0.0, 0.0, 0.001, 0.0, 0.0};
