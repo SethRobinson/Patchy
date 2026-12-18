@@ -215,6 +215,16 @@ This project was developed with significant assistance from AI tools. I mean, yo
 
 Note: All included textures/materials are real images taken by humans, not AI generated.
 
+## Donate font measurements
+
+When a document uses a font you don't have, Patchy's FontMatch suggests a free Google Fonts look-alike. It knows about 6,800 font names so far. If you have fonts it doesn't know, commercial collections especially, you can help:
+
+1. Download [PatchyFontDonation.zip](https://rtsoft.com/patchy/PatchyFontDonation.zip) (67 MB, Windows 10/11, signed), unzip it and run `Patchy Font Donation.exe`.
+2. Click **Start measuring**. It takes a minute or two.
+3. Email the zip file it makes to seth@rtsoft.com.
+
+Your fonts never leave your computer and nothing is sent automatically. The zip holds font names and measurements only: no font files, pictures of letters, folder names or user name. The program shows you what is in it before you send it.
+
 ## Missing features / contributions?
 
 AI has reached the point where you can use your favorite AI agent to add the missing feature you want.
