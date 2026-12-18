@@ -900,6 +900,20 @@ if(PATCHY_BUILD_APP)
   if(NOT EMSCRIPTEN)
     find_package(Qt6Pdf QUIET)
   endif()
+  # A release must not fall back to the stub quietly (the macOS dmgs through 1.56 shipped
+  # without PDF import because the mac kit lacked the add-on). build-release.bat configures
+  # Windows x64 with PATCHY_REQUIRE_PDF_IMPORT=ON; make-dmg.sh refuses a tree whose cache
+  # does not record PATCHY_PDF_IMPORT_ENABLED.
+  option(PATCHY_REQUIRE_PDF_IMPORT "Fail the configure when the Qt PDF add-on is not found (release packaging)" OFF)
+  if(TARGET Qt6::Pdf)
+    set(PATCHY_PDF_IMPORT_ENABLED TRUE CACHE INTERNAL "Qt PDF was found: PDF import is built")
+  else()
+    set(PATCHY_PDF_IMPORT_ENABLED FALSE CACHE INTERNAL "Qt PDF was found: PDF import is built")
+    if(PATCHY_REQUIRE_PDF_IMPORT)
+      message(FATAL_ERROR "PDF import is required but the Qt kit in CMAKE_PREFIX_PATH has no Qt PDF add-on. "
+                          "Add it to the kit with aqt install-qt ... -m qtpdf --noarchives (docs/building.md).")
+    endif()
+  endif()
   if(Qt6_FOUND)
     if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
       # Qt 6.8's FindWrapOpenGL.cmake links the long-dead AGL framework: the OS still

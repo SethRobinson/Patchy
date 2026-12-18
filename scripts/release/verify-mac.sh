@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Release verification on the mac build host (docs/release-process.md): the MCP client
-# suite against the built connector and against the connector inside the release dmg, and
-# the downloadable text recognition engine inside the dmg.
+# suite against the built connector and against the connector inside the release dmg, the
+# package self-test (codecs with PDF import, fonts, automatic selection) and the
+# downloadable text recognition engine inside the dmg.
 # scripts/release/verify-remote.ps1 -Target mac pipes this script over ssh after the full
 # native suites; it can also run on the host by hand:
 #   bash scripts/release/verify-mac.sh <version>
@@ -26,6 +27,39 @@ for notice in LICENSE NOTICE-THIRD-PARTY.md; do
   cmp "$notice" "$licenses/$notice"
 done
 cmp build/mac-release/Patchy.app/Contents/Resources/licenses/libomp-LICENSE.txt "$licenses/libomp-LICENSE.txt"
+for qt_module in qtbase qtdeclarative qtimageformats qtsvg qtpdf; do
+  cmp ".deps/Qt/6.8.3/macos/sbom/$qt_module-6.8.3.spdx" "$licenses/qt/$qt_module-6.8.3.spdx"
+done
+echo '== DMG PACKAGE SELF-TEST =='
+# packaging/package-selftest.js, as verify-windows-package.ps1 runs it on the unpacked
+# Windows package: every codec writes and reads back (PDF included, so a dmg built without
+# Qt PDF fails here), the bundled font, translations and automatic selection. macOS ships
+# no timeout(1), hence the watchdog; its sleep is killed first so no orphan holds the
+# ssh session's stdout open.
+selftest_work="$HOME/patchy/src/build/verify-selftest"
+rm -rf "$HOME/patchy/src/build/verify-selftest"
+mkdir -p "$selftest_work/settings"
+: > "$selftest_work/output.txt"
+PATCHY_SETTINGS_DIR="$selftest_work/settings" PATCHY_NO_SOUND=1 \
+  nice -n 10 "$mount_dir/Patchy.app/Contents/MacOS/Patchy" --headless \
+  --run-script "$PWD/packaging/package-selftest.js" --script-output "$selftest_work/output.txt" \
+  --script-arg "work=$selftest_work/work" --script-arg "version=$VERSION" \
+  > "$selftest_work/console.txt" 2>&1 &
+selftest_pid=$!
+( sleep 300 && kill -9 "$selftest_pid" 2>/dev/null ) 2>/dev/null &
+selftest_watchdog=$!
+selftest_status=0
+wait "$selftest_pid" || selftest_status=$?
+pkill -P "$selftest_watchdog" 2>/dev/null || true
+kill "$selftest_watchdog" 2>/dev/null || true
+wait "$selftest_watchdog" 2>/dev/null || true
+if [ "$selftest_status" != "0" ] || [ "$(tail -n 1 "$selftest_work/output.txt")" != "[done]" ]; then
+  echo "[FAIL] package self-test in the dmg (exit $selftest_status):"
+  tail -n 20 "$selftest_work/output.txt"
+  tail -n 20 "$selftest_work/console.txt"
+  exit 1
+fi
+echo "[PASS] dmg package self-test: $(grep -c '^codec ok' "$selftest_work/output.txt") codecs, PDF import included"
 echo '== DMG TEXT RECOGNITION ENGINE =='
 # The downloadable PP-OCR engine inside the package (docs/ocr-engines.md, "PP-OCR"): listed
 # as a download while its models folder is empty, then reading drawn text from this host's

@@ -50,8 +50,15 @@ succeeds and the feature is left out of the app.
 
 Install Qt 6.8.3 into `.deps/Qt` (for example `pip install aqtinstall && aqt install-qt
 mac desktop 6.8.3 -m qtimageformats qtpdf -O .deps/Qt`, or `linux desktop 6.8.3
-linux_gcc_64` on Linux), then build the matching preset. The `qtpdf` module is optional:
-without it Patchy still exports PDF, it just cannot open one.
+linux_gcc_64` on Linux), then build the matching preset. The `qtpdf` module is optional
+for development: without it the build compiles `pdf_import_stub.cpp`, so Patchy still exports
+PDF but cannot open one, and the PDF viewer and Print as Book are left out. Releases
+require it (Windows ARM64 excepted: Qt 6.8.3 has no qtpdf there): `-DPATCHY_REQUIRE_PDF_IMPORT=ON`
+turns a missing module into a configure error (`build-release.bat` sets it for x64), and
+`make-dmg.sh` refuses a tree whose `CMakeCache.txt` lacks `PATCHY_PDF_IMPORT_ENABLED:INTERNAL=TRUE`.
+To add the module to an existing kit, install only it: `aqt install-qt mac desktop 6.8.3 -m
+qtpdf --noarchives -O .deps/Qt` (`linux desktop 6.8.3 linux_gcc_64` on Linux). The setup
+scripts do this when an existing kit lacks it.
 
 ```sh
 cmake --preset mac-release      # or linux-release

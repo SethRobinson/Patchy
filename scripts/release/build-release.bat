@@ -69,6 +69,7 @@ set "INSTALLER_WORK_NAME=installer"
 set "VERIFY_WORK_NAME=verify"
 set "QT_SBOM_MODULES=qtbase qtdeclarative qtimageformats qtsvg qtpdf"
 set "CONFIGURE_EXTRA="
+set "REQUIRE_PDF_IMPORT=ON"
 rem The ARM64 kit, aqt's win64_msvc2022_arm64_cross_compiled per docs/building.md, has no
 rem qtpdf: PDF import is the stub there and its SPDX notice is not shipped. cmd.exe is
 rem native on every Windows, so PROCESSOR_ARCHITECTURE names the real processor here; an
@@ -86,6 +87,7 @@ if /i "%PATCHY_ARCH%"=="arm64" (
   set "VERIFY_WORK_NAME=verify-arm64"
   set "QT_SBOM_MODULES=qtbase qtdeclarative qtimageformats qtsvg"
   set "CONFIGURE_EXTRA=-DQT_HOST_PATH=%QT_HOST_PREFIX:\=/%"
+  set "REQUIRE_PDF_IMPORT=OFF"
   if /i not "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "CAN_RUN_PACKAGE=0"
 )
 
@@ -150,7 +152,7 @@ for %%E in (patchy.exe patchy-mcp.exe patchy-8bf-host32.exe patchy-8bf-host64.ex
 )
 
 echo Configuring %PATCHY_ARCH% release build ^(preset %PRESET%^)...
-"%CMAKE_EXE%" --preset %PRESET% -DPATCHY_BUILD_APP=ON -DPATCHY_REQUIRE_AI_SELECTION=ON -DPATCHY_REQUIRE_GEGL=ON -DPATCHY_GMIC_THREADS=ON -DCMAKE_PREFIX_PATH="%QT_PREFIX%" %CONFIGURE_EXTRA%
+"%CMAKE_EXE%" --preset %PRESET% -DPATCHY_BUILD_APP=ON -DPATCHY_REQUIRE_AI_SELECTION=ON -DPATCHY_REQUIRE_GEGL=ON -DPATCHY_REQUIRE_PDF_IMPORT=%REQUIRE_PDF_IMPORT% -DPATCHY_GMIC_THREADS=ON -DCMAKE_PREFIX_PATH="%QT_PREFIX%" %CONFIGURE_EXTRA%
 if not "!ERRORLEVEL!"=="0" goto fail
 
 echo Building %PRESET% preset...

@@ -76,6 +76,10 @@ QT_DIR="$SRC/.deps/Qt/$QT_VER/gcc_64"
 if [ ! -d "$QT_DIR" ]; then
   echo "== Installing Qt $QT_VER into $SRC/.deps/Qt (downloads ~1 GB) =="
   "$HOME/.local/bin/aqt" install-qt linux desktop "$QT_VER" linux_gcc_64 -m qtimageformats qtpdf -O "$SRC/.deps/Qt"
+elif [ ! -e "$QT_DIR/lib/libQt6Pdf.so.6" ]; then
+  # A kit installed before qtpdf joined the list above: add only the module.
+  echo "== Adding the qtpdf module to $QT_DIR =="
+  "$HOME/.local/bin/aqt" install-qt linux desktop "$QT_VER" linux_gcc_64 -m qtpdf --noarchives -O "$SRC/.deps/Qt"
 fi
 
 echo "== Versions =="

@@ -14,8 +14,8 @@ Smallwood HD License.
 
 ## Qt 6
 
-The Windows packages include the following Qt 6 modules and their runtime
-dependencies from the Qt installation used for the build.
+The Windows and macOS packages include the following Qt 6 modules and their
+runtime dependencies from the Qt installation used for the build.
 
 - Qt Core
 - Qt GUI
@@ -32,9 +32,10 @@ Qt PDF bundles a snapshot of PDFium, which is distributed under a BSD 3-Clause
 license together with Apache License 2.0 components. Patchy uses it only to
 render PDF pages to images when opening a `.pdf` file; PDF writing goes through
 Qt GUI's own QPdfWriter and needs no part of it. The full component list and
-license text ship in `licenses/qt/qtpdf-<version>.spdx`.
+license text ship in `licenses/qt/qtpdf-<version>.spdx` (in the macOS app,
+`Contents/Resources/licenses/qt/`).
 
-The package also includes the Qt plugins needed by the current app:
+The Windows package also includes the Qt plugins needed by the current app:
 
 - `platforms/qwindows.dll`
 - `styles/qmodernwindowsstyle.dll`
@@ -45,8 +46,10 @@ The package also includes the Qt plugins needed by the current app:
 - `imageformats/qwebp.dll`
 
 Qt is available under a commercial Qt license or under open-source licenses.
-The Windows packages use dynamic Qt DLLs. The SPDX notices under `licenses/qt/`
-identify the Qt build, its third-party components, and their license texts.
+The Windows packages use dynamic Qt DLLs and the macOS app dynamic Qt
+frameworks. The SPDX notices under `licenses/qt/` (macOS:
+`Contents/Resources/licenses/qt/`) identify the Qt build, its third-party
+components, and their license texts.
 The Qt QML and Qt Quick notices are in `qtdeclarative-<version>.spdx`.
 
 The macOS app's Qt cocoa platform plugin (`platforms/libqcocoa.dylib`) is a

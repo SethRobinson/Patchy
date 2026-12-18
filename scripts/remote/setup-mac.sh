@@ -30,6 +30,11 @@ QT_DIR="$SRC/.deps/Qt/$QT_VER/macos"
 if [ ! -d "$QT_DIR" ]; then
   echo "== Installing Qt $QT_VER into $SRC/.deps/Qt (downloads ~1 GB) =="
   "$TOOLS/bin/aqt" install-qt mac desktop "$QT_VER" -m qtimageformats qtpdf -O "$SRC/.deps/Qt"
+elif [ ! -d "$QT_DIR/lib/QtPdf.framework" ]; then
+  # A kit installed before qtpdf joined the list above: add only the module. Without it the
+  # build compiles the PDF import stub and make-dmg.sh refuses to package.
+  echo "== Adding the qtpdf module to $QT_DIR =="
+  "$TOOLS/bin/aqt" install-qt mac desktop "$QT_VER" -m qtpdf --noarchives -O "$SRC/.deps/Qt"
 fi
 
 echo "== OpenMP runtime for the G'MIC engine (docs/gmic.md, Threads) =="

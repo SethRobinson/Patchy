@@ -1,9 +1,11 @@
 # macOS packaging
 
 `make-dmg.sh` turns a built `build/mac-release/Patchy.app` into
-`build/package/Patchy-<version>.dmg` (drag-to-Applications layout): it runs
+`build/package/Patchy-<version>.dmg` (drag-to-Applications layout): it refuses a tree
+built without Qt PDF (no PDF import; [building.md](../../docs/building.md#macos-and-linux)), runs
 `macdeployqt` to bundle the Qt frameworks/plugins, copies `libqoffscreen.dylib` in by
 hand (macdeployqt bundles only the cocoa platform, and `--headless` needs offscreen),
+copies the kit's Qt SPDX notices into `Contents/Resources/licenses/qt`,
 code-signs and notarizes when the environment is configured (see below), runs a
 `--headless --run-script` smoke check on the staged bundle, and images the result with
 `hdiutil`.
