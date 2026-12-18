@@ -17686,6 +17686,39 @@ Czy chcesz go zastąpić?</translation>
         <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
         <translation>Odczytaj tekst służy tylko do znalezienia czcionki, więc jego tekst nigdy nie trafia do warstwy. Utwórz warstwę tekstową rozpoczyna pustą warstwę tekstową nad zaznaczonym wierszem, w wybranej czcionce, rozmiarze i kolorze, gotową do wpisania wiersza. Aby warstwa była wypełniona, wyczyść pole Tekst i wpisz wiersz samodzielnie. (Niektóre ograniczenia tej funkcji wynikają z istniejących patentów.)</translation>
     </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 jest najbardziej podobna, do bezpłatnego pobrania</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>Zna tę czcionkę, ale żadna bezpłatna czcionka nie jest do niej podobna</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>Nie zna tej czcionki</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>Na początek %1, czcionka domyślna</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>Na początek %1 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>Pobierz i użyj</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

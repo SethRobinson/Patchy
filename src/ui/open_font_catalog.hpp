@@ -60,7 +60,11 @@ struct StandIn {
   int closeness{0};  // 0: the same drawing; larger is further
 };
 [[nodiscard]] std::vector<StandIn> stand_ins(const QString& name);
-// Reads that list's text: a name, then pairs of a family and its closeness, tab separated.
+// FontMatch (the user-facing name of this lookup) knows the font: the list has its name, with stand-ins
+// or, for a name alone on its line, with nothing close enough to offer. Looked up like stand_ins.
+[[nodiscard]] bool font_match_knows(const QString& name);
+// Reads that list's text: a name, then pairs of a family and its closeness, tab separated; a name alone
+// has no pairs (known, nothing close).
 [[nodiscard]] std::vector<std::pair<QString, std::vector<StandIn>>> parse_stand_ins(const QByteArray& text);
 
 // Tests: replaces the list (an empty vector brings the built-in one back).

@@ -1112,7 +1112,8 @@ std::vector<TextFontSubstitute> installed_text_font_substitutes(const QString& f
       QStringList missing;
       append_missing_text_family(missing, *installed, demanded);
       if (missing.isEmpty()) {
-        substitutes.push_back(TextFontSubstitute{*installed, *installed, FontSubstituteMatch::lookalike});
+        substitutes.push_back(
+            TextFontSubstitute{*installed, *installed, FontSubstituteMatch::lookalike, FontClass::unknown, true});
       }
     }
   }

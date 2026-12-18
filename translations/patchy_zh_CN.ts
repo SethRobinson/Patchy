@@ -17560,6 +17560,39 @@ Do you want to replace it?</source>
         <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
         <translation>“读取文字”只用于帮助查找字体，因此它得到的文字绝不会放入图层。“创建文字图层”会在所选行上方以选定的字体、大小和颜色开始一个空的文字图层，可直接输入该行。要让图层带有文字，请清空“文本”栏并自己输入该行。（此功能的部分限制源于现有专利。）</translation>
     </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 最接近，可免费下载</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>认识此字体，但没有相似的免费字体</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>不认识此字体</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>先使用默认字体 %1</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>先使用 %1（%2）</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch：</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>下载并使用</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

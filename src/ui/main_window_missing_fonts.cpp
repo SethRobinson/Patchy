@@ -127,6 +127,43 @@ void sort_missing_fonts_by_name(std::vector<DocumentMissingFont>& fonts) {
   }
 }
 
+// What FontMatch says about a row that starts on neither a stand-in it measured nor a hand-written
+// pair (FontMatchStatus): by the font's name alone, like every missing-font suggestion
+// (docs/legal-constraints-scanning.md, "Missing fonts and font downloads").
+void set_font_match_status(MissingFontEntry& entry, const DocumentMissingFont& font) {
+  entry.font_match = FontMatchStatus::none;
+  entry.font_match_family.clear();
+  const bool pair_or_match = !entry.candidates.empty() && (entry.candidates.front().font_match ||
+                                                           entry.candidates.front().kind != MissingFontSuggestion::same_type);
+  // The hand-written table answers for the fonts it lists, the download offer included.
+  const auto table = find_font_substitutes(font.family.toStdString());
+  if (font.no_glyphs || pair_or_match || entry.suggestion == MissingFontSuggestion::no_symbol_match ||
+      (table.has_value() && table->entry != nullptr) || text_font_class(font.family) == FontClass::symbol ||
+      open_fonts::find_family(font.family) != nullptr) {
+    return;
+  }
+  const auto stand_ins = open_fonts::stand_ins(font.family);
+  if (stand_ins.empty()) {
+    entry.font_match =
+        open_fonts::font_match_knows(font.family) ? FontMatchStatus::no_close_match : FontMatchStatus::unknown;
+    return;
+  }
+  // Stand-ins exist but none is here to draw the text: the closest one to download, where Patchy can.
+  if (!open_fonts::downloads_supported()) {
+    return;
+  }
+  for (const auto& stand_in : stand_ins) {
+    if (available_text_family_match(stand_in.family).has_value()) {
+      return;  // here, but it cannot draw this text: nothing to download for it
+    }
+    if (const auto* family = open_fonts::find_family(stand_in.family); family != nullptr) {
+      entry.font_match = FontMatchStatus::download;
+      entry.font_match_family = family->family;
+      return;
+    }
+  }
+}
+
 // The dialog's row for one missing family, with the stand-in its picker starts on. Replace All
 // Missing Fonts takes the same recommendation without showing the dialog.
 MissingFontEntry missing_font_entry(const DocumentMissingFont& font) {
@@ -144,7 +181,7 @@ MissingFontEntry missing_font_entry(const DocumentMissingFont& font) {
       } else if (substitute.match == FontSubstituteMatch::newer_release) {
         kind = MissingFontSuggestion::newer_release;
       }
-      entry.candidates.push_back(MissingFontCandidate{substitute.family, kind, substitute.same_type});
+      entry.candidates.push_back(MissingFontCandidate{substitute.family, kind, substitute.same_type, substitute.font_match});
     }
     const auto& best = entry.candidates.front();
     entry.suggested = best.family;
@@ -164,6 +201,7 @@ MissingFontEntry missing_font_entry(const DocumentMissingFont& font) {
     }
   }
   entry.recommended = entry.suggested;
+  set_font_match_status(entry, font);
   // The replacements chosen for this font before (issue 692). The row's picker lists the ones still
   // installed, and the row starts on the one chosen last that is installed and draws the text; an
   // older pick answers when that one cannot, and the built-in recommendation when none can.
@@ -520,7 +558,8 @@ bool MainWindow::confirm_missing_font_text_edit(const QStringList& missing_fonts
       return true;
     }
     kept = result.kept_rows;
-    if (run_open_font_download_dialog(this, offers) > 0) {
+    // Download and Use: the window starts at once, on the user's click on that button.
+    if (run_open_font_download_dialog(this, offers, OpenFontDownloadStart::at_once) > 0) {
       refresh_after_fonts_added();
       for (const auto& font : fonts) {
         for (const auto& offer : open_font_offers_before(font, offers)) {
@@ -535,6 +574,29 @@ bool MainWindow::confirm_missing_font_text_edit(const QStringList& missing_fonts
         append_missing_text_family(still, font.family, text);
         return still.isEmpty();
       });
+      // Every other font now has its download or the user's own pick: the edit goes on in them
+      // without asking again. Otherwise the question comes back with the new fonts suggested.
+      const auto answered = [&](const DocumentMissingFont& font) {
+        const auto key = text_font_replacement_key(font.family);
+        return downloaded.contains(key) || (kept.contains(key) && !kept.value(key).picked_by_hand.isEmpty());
+      };
+      if (std::ranges::all_of(fonts, answered)) {
+        MissingFontsDialogResult used;
+        std::vector<MissingFontEntry> now;
+        for (const auto& font : fonts) {
+          const auto key = text_font_replacement_key(font.family);
+          now.push_back(missing_font_entry(font));
+          if (const auto pick = kept.constFind(key); pick != kept.constEnd() && !pick->picked_by_hand.isEmpty()) {
+            used.replacements.insert(key, pick->picked_by_hand);
+            used.picked_by_hand.insert(key);
+          } else {
+            used.replacements.insert(key, downloaded.value(key));
+          }
+        }
+        remember_font_replacements(now, used);
+        chosen = used.replacements;
+        return true;
+      }
     }
   }
   return true;

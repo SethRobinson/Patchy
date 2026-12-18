@@ -19,6 +19,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -178,7 +179,8 @@ QString open_font_link_problem(const QUrl& url) {
 
 void set_open_font_link_opener_for_testing(OpenFontLinkOpener opener) { link_opener() = std::move(opener); }
 
-int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOffer>& offers) {
+int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOffer>& offers,
+                                  OpenFontDownloadStart start) {
   DownloadFontsDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("openFontDownloadDialog"));
   dialog.setWindowTitle(QObject::tr("Download Fonts"));
@@ -433,7 +435,14 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
       refresh();
     }
   };
-  downloader.finished = refresh;
+  downloader.finished = [&] {
+    refresh();
+    // Started by the user's own button before the window: done once everything arrived.
+    if (start == OpenFontDownloadStart::at_once && count(DownloadState::added) > 0 &&
+        count(DownloadState::failed) + count(DownloadState::cancelled) == 0) {
+      dialog.accept();
+    }
+  };
   for (const auto& row : rows) {
     QObject::connect(row.pick, &QCheckBox::toggled, &dialog, [&refresh](bool) { refresh(); });
   }
@@ -479,6 +488,9 @@ int run_open_font_download_dialog(QWidget* parent, const std::vector<OpenFontOff
   scroll->setMinimumHeight(std::min(hint.height(), row_height * kRowsWithoutScrolling) + 4);
   dialog.resize(std::max(620, dialog.sizeHint().width()), dialog.sizeHint().height());
   remember_dialog_position(dialog);
+  if (start == OpenFontDownloadStart::at_once) {
+    QTimer::singleShot(0, download_button, &QPushButton::click);
+  }
   exec_dialog(dialog);
   return count(DownloadState::added);
 }

@@ -17686,6 +17686,39 @@ Do you want to replace it?</source>
         <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
         <translation>«Прочитать текст» только помогает найти шрифт, поэтому полученный текст никогда не помещается в слой. «Создать текстовый слой» начинает пустой текстовый слой поверх выделенной строки с выбранными шрифтом, размером и цветом, готовый к вводу строки. Чтобы слой был заполнен, очистите поле «Текст» и введите строку сами. (Некоторые ограничения этой функции связаны с действующими патентами.)</translation>
     </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 ближе всего, можно скачать бесплатно</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>Шрифт известен, но похожих бесплатных шрифтов нет</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>Шрифт неизвестен</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>Начинается с %1, шрифта по умолчанию</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>Начинается с %1 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>Скачать и использовать</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

@@ -254,20 +254,32 @@ std::vector<std::pair<QString, std::vector<StandIn>>> parse_stand_ins(const QByt
         families.push_back(StandIn{fields[i], closeness});
       }
     }
-    if (!fields[0].isEmpty() && !families.empty()) {
+    // A name alone is one FontMatch knows with nothing close; a line whose pairs are all unusable is skipped.
+    if (!fields[0].isEmpty() && (!families.empty() || fields.size() == 1)) {
       entries.emplace_back(fields[0], std::move(families));
     }
   }
   return entries;
 }
 
-std::vector<StandIn> stand_ins(const QString& name) {
+namespace {
+
+// The first entry with stand-ins in the order below; else the first known name with nothing close, so a
+// name the list knows only that way never hides stand-ins listed for a shorter form of it.
+const std::vector<StandIn>* stand_in_entry(const QString& name) {
   const auto& table = current_stand_ins();
+  const std::vector<StandIn>* known = nullptr;
+  const auto take = [&known](const std::vector<StandIn>& entry) {
+    if (known == nullptr || known->empty()) {
+      known = &entry;
+    }
+    return !entry.empty();
+  };
   const auto utf8 = name.trimmed().toStdString();
   for (const auto& form : {utf8, split_font_family_and_style(utf8).family}) {
     auto key = QByteArray::fromStdString(font_substitute_key(form));
-    if (const auto found = table.constFind(key); found != table.constEnd()) {
-      return *found;
+    if (const auto found = table.constFind(key); found != table.constEnd() && take(*found)) {
+      return known;
     }
     // Marks a maker or a format adds to a family's name. Each is dropped only when the shorter name
     // is in the list, so a family whose own name ends that way is never cut to another one unseen.
@@ -278,16 +290,25 @@ std::vector<StandIn> stand_ins(const QString& name) {
         if (key.size() > static_cast<qsizetype>(qstrlen(mark)) + 3 && key.endsWith(mark)) {
           key.chop(static_cast<qsizetype>(qstrlen(mark)));
           dropped = true;
-          if (const auto found = table.constFind(key); found != table.constEnd()) {
-            return *found;
+          if (const auto found = table.constFind(key); found != table.constEnd() && take(*found)) {
+            return known;
           }
           break;
         }
       }
     }
   }
-  return {};
+  return known;
 }
+
+}  // namespace
+
+std::vector<StandIn> stand_ins(const QString& name) {
+  const auto* entry = stand_in_entry(name);
+  return entry != nullptr ? *entry : std::vector<StandIn>{};
+}
+
+bool font_match_knows(const QString& name) { return stand_in_entry(name) != nullptr; }
 
 void set_stand_ins_for_testing(const QByteArray& text) {
   if (text.isEmpty()) {

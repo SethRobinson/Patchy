@@ -13,6 +13,7 @@
 #include "ui/font_matcher.hpp"
 #include "ui/font_family_filters.hpp"
 #include "ui/font_picker.hpp"
+#include "ui/font_replacement_memory.hpp"
 #include "ui/main_window.hpp"
 #include "ui/open_font_catalog.hpp"
 #include "ui/open_font_download.hpp"
@@ -277,12 +278,18 @@ void ui_open_font_stand_ins_are_in_the_catalog() {
   CHECK(!open_fonts::stand_ins(QStringLiteral("Helvetica")).empty());  // registers the resource
   CHECK(file.open(QIODevice::ReadOnly));
   const auto entries = open_fonts::parse_stand_ins(file.readAll());
-  CHECK(entries.size() > 3000U);
+  CHECK(entries.size() > 6000U);
   QSet<QString> seen;
+  std::size_t known_only = 0;
   for (const auto& [name, families] : entries) {
     CHECK(!seen.contains(name));
     seen.insert(name);
-    CHECK(!families.empty() && families.size() <= 3U);
+    CHECK(families.size() <= 3U);
+    // A name alone: FontMatch knows the font, with nothing close to offer.
+    if (families.empty()) {
+      ++known_only;
+      CHECK(open_fonts::font_match_knows(name));
+    }
     int last = 0;
     for (const auto& stand_in : families) {
       const auto* family = open_fonts::find_family(stand_in.family);
@@ -304,17 +311,28 @@ void ui_open_font_stand_ins_are_in_the_catalog() {
   for (const auto* name : {"PatchyDefinitelyMissingFont123456", "Wingdings", "Webdings", "Std", ""}) {
     CHECK(stand_in_names(name).isEmpty());
   }
+  CHECK(known_only > 3000U && known_only < entries.size() / 2 + 500U);
+  CHECK(open_fonts::font_match_knows(QStringLiteral("Trajan")));
+  CHECK(!open_fonts::font_match_knows(QStringLiteral("PatchyDefinitelyMissingFont123456")));
 }
 
 void ui_open_font_stand_ins_skip_unusable_lines() {
   const auto parsed = open_fonts::parse_stand_ins(
       "# note\nTesta Sans\tOne\t12\tTwo\t30\nNothing\nBad\tOne\tx\n\tOne\t5\nHalf\tOne\t7\tTwo\n");
-  CHECK(parsed.size() == 2U);
-  if (parsed.size() == 2U) {
+  // "Nothing" alone is a known name with nothing close; "Bad" has pairs, none usable.
+  CHECK(parsed.size() == 3U);
+  if (parsed.size() == 3U) {
     CHECK(parsed[0].first == QStringLiteral("Testa Sans") && parsed[0].second.size() == 2U &&
           parsed[0].second[1].family == QStringLiteral("Two") && parsed[0].second[1].closeness == 30);
-    CHECK(parsed[1].first == QStringLiteral("Half") && parsed[1].second.size() == 1U);
+    CHECK(parsed[1].first == QStringLiteral("Nothing") && parsed[1].second.empty());
+    CHECK(parsed[2].first == QStringLiteral("Half") && parsed[2].second.size() == 1U);
   }
+  // A known name never hides the stand-ins of a shorter form of it.
+  open_fonts::set_stand_ins_for_testing("Testa\tOne\t12\nTesta Std\nAlone\n");
+  const auto reset = qScopeGuard([] { open_fonts::set_stand_ins_for_testing({}); });
+  CHECK(stand_in_names("Testa Std") == QStringList{QStringLiteral("One")});
+  CHECK(open_fonts::font_match_knows(QStringLiteral("Alone-Bold")) && stand_in_names("Alone").isEmpty());
+  CHECK(!open_fonts::font_match_knows(QStringLiteral("Elsewhere")));
 }
 
 // One family failing never stops the others, says why, keeps nothing, and can be tried again.
@@ -1027,6 +1045,7 @@ void ui_missing_fonts_dialog_uses_a_measured_stand_in() {
     when_dialog_visible(QStringLiteral("missingFontsDialog"), [&](QDialog& again) {
       CHECK(again.findChild<QPushButton*>(QStringLiteral("missingFontsDownloadButton")) == nullptr);
       CHECK(child<QLabel>(again, "missingFontSuggestion", 0).text() == QStringLiteral("Qobster (similar design)"));
+      CHECK(child<QLabel>(again, "missingFontNoteLabel", 0).text() == QStringLiteral("FontMatch:"));
       resolved = true;
       child<QPushButton>(again, QStringLiteral("missingFontsResolveButton")).click();
     });
@@ -1041,6 +1060,103 @@ void ui_missing_fonts_dialog_uses_a_measured_stand_in() {
   CHECK(resolved);
   const auto* layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(id);
   CHECK(layer != nullptr && layer->metadata().at(patchy::kLayerMetadataTextFont) == "Qobster");
+}
+
+// A row FontMatch has no installed stand-in for says what FontMatch knows, so a default font in the
+// list never looks like a match: a free font to download, known with nothing close, or unknown.
+void ui_missing_fonts_dialog_says_what_font_match_knows() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  FontServer server;
+  const CatalogReset catalog_reset;
+  open_fonts::set_catalog_for_testing({server.family("Fmbster", "fmbster", {lobster_as("Fmbster")})});
+  open_fonts::set_stand_ins_for_testing("Testa Known Face\nTesta Offered Face\tFmbster\t21\n");
+  const auto stand_in_reset = qScopeGuard([] { open_fonts::set_stand_ins_for_testing({}); });
+
+  patchy::Document document(320, 240, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  document.add_layer(text_layer_in(document, "Known", "Testa Known Face", 20));
+  document.add_layer(text_layer_in(document, "Offered", "Testa Offered Face", 80));
+  document.add_layer(text_layer_in(document, "Unknown", "Testa Unknown Face 844", 140));
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("FontMatch"));
+  QApplication::processEvents();
+
+  bool seen = false;
+  when_dialog_visible(QStringLiteral("missingFontsDialog"), [&](QDialog& dialog) {
+    seen = true;
+    // Rows by name: Known, Offered, Unknown.
+    const auto status = [&dialog](int row) { return child<QLabel>(dialog, "missingFontMatchStatus", row).text(); };
+    for (int row = 0; row < 3; ++row) {
+      CHECK(child<QLabel>(dialog, "missingFontNoteLabel", row).text() == QStringLiteral("FontMatch:"));
+      CHECK(status(row).contains(QStringLiteral("\nStarting on ")));
+    }
+    CHECK(status(0).startsWith(QStringLiteral("Knows this font, but no free font looks close")));
+    CHECK(status(1).startsWith(QStringLiteral("Fmbster looks closest, free to download")));
+    CHECK(status(2).startsWith(QStringLiteral("Does not know this font")));
+    CHECK(child<QLabel>(dialog, QStringLiteral("missingFontsDownloadLabel")).text().contains(QStringLiteral("Fmbster")));
+    save_widget_artifact("ui_missing_fonts_dialog_font_match", dialog);
+    dialog.reject();
+  });
+  auto* action = window.findChild<QAction*>(QStringLiteral("typeResolveMissingFontsAction"));
+  CHECK(action != nullptr);
+  if (action != nullptr) {
+    action->trigger();
+  }
+  process_events_for(200);
+  CHECK(seen && !listed("Fmbster"));
+}
+
+// Download and Use: one click downloads the stand-in FontMatch names and the edit goes on in it,
+// without the Download Fonts window's own button or a second question.
+void ui_missing_font_edit_prompt_downloads_and_uses_a_stand_in() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const SettingsValueRestorer remembered(QString::fromLatin1(patchy::ui::kMissingFontReplacementsKey));
+  FontServer server;
+  const CatalogReset catalog_reset;
+  open_fonts::set_catalog_for_testing({server.family("Fmtbstr", "fmtbstr", {lobster_as("Fmtbstr")})});
+  open_fonts::set_stand_ins_for_testing("Testa Use Face\tFmtbstr\t18\n");
+  const auto stand_in_reset = qScopeGuard([] { open_fonts::set_stand_ins_for_testing({}); });
+  patchy::Document document(320, 240, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  const auto id = document.add_layer(text_layer_in(document, "Text", "Testa Use Face", 40)).id();
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Download and Use"));
+  QApplication::processEvents();
+  int asked = 0;
+  bool window_seen = false;
+  when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&](QDialog& question) {
+    ++asked;
+    CHECK(child<QLabel>(question, QStringLiteral("missingTextFontNote0"))
+              .text()
+              .startsWith(QStringLiteral("FontMatch: Fmtbstr looks closest, free to download\nStarting on ")));
+    auto& button = child<QPushButton>(question, QStringLiteral("missingTextFontDownloadButton"));
+    CHECK(button.text() == QStringLiteral("Download and Use"));
+    when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [&window_seen](QDialog&) { window_seen = true; });
+    button.click();
+  });
+  MainWindowTestAccess::edit_text_layer(window, id);
+  auto* editor = MainWindowTestAccess::canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  CHECK(wait_until([&] {
+    editor = MainWindowTestAccess::canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+    return editor != nullptr;
+  }));
+  CHECK(asked == 1 && window_seen && listed("Fmtbstr"));
+  CHECK(find_top_level_dialog(QStringLiteral("openFontDownloadDialog")) == nullptr);
+  CHECK(find_top_level_dialog(QStringLiteral("missingTextFontDialog")) == nullptr);
+  if (editor != nullptr) {
+    editor->insertPlainText(QStringLiteral("x"));
+    auto* apply = window.findChild<QAbstractButton*>(QStringLiteral("textApplyButton"));
+    CHECK(apply != nullptr);
+    if (apply != nullptr) {
+      apply->click();
+    }
+    process_events_for(100);
+  }
+  const auto* layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(id);
+  CHECK(layer != nullptr && layer->metadata().at(patchy::kLayerMetadataTextFont) == "Fmtbstr");
+  user_fonts::clear_user_font_store();
 }
 
 // Registering a font refills every font combo. With a layer in a missing font selected, the options
@@ -1638,16 +1754,13 @@ void ui_missing_font_edit_prompt_downloads_the_font() {
   when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&](QDialog& question) {
     ++asked;
     CHECK(child<QLabel>(question, QStringLiteral("missingTextFontDownloadLabel")).text().contains(QStringLiteral("Jobster")));
-    when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [&](QDialog& offer) {
-      auto& close = child<QPushButton>(offer, QStringLiteral("openFontCloseButton"));
-      child<QPushButton>(offer, QStringLiteral("openFontDownloadButton")).click();
-      CHECK(wait_until([&close] { return close.text() == QStringLiteral("Close"); }));
-      close.click();
-    });
+    // Download and Use: the window starts by itself and closes once the font arrived.
     child<QPushButton>(question, QStringLiteral("missingTextFontDownloadButton")).click();
   });
   MainWindowTestAccess::edit_text_layer(window, id);
-  process_events_for(200);
+  CHECK(wait_until([&window] {
+    return MainWindowTestAccess::canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr;
+  }));
   CHECK(asked == 1 && listed("Jobster"));
   CHECK(find_top_level_dialog(QStringLiteral("missingTextFontDialog")) == nullptr);
   auto* editor = MainWindowTestAccess::canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
@@ -1865,6 +1978,9 @@ std::vector<patchy::test::TestCase> open_font_tests() {
       {"ui_find_matching_font_create_text_layer_waits_for_the_download",
        ui_find_matching_font_create_text_layer_waits_for_the_download},
       {"ui_missing_font_edit_prompt_downloads_the_font", ui_missing_font_edit_prompt_downloads_the_font},
+      {"ui_missing_fonts_dialog_says_what_font_match_knows", ui_missing_fonts_dialog_says_what_font_match_knows},
+      {"ui_missing_font_edit_prompt_downloads_and_uses_a_stand_in",
+       ui_missing_font_edit_prompt_downloads_and_uses_a_stand_in},
       {"ui_preferences_downloads_and_deletes_the_google_fonts_list",
        ui_preferences_downloads_and_deletes_the_google_fonts_list},
       {"ui_adding_a_font_never_edits_the_selected_layer", ui_adding_a_font_never_edits_the_selected_layer},

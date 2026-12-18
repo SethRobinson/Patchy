@@ -2874,14 +2874,15 @@ void ui_missing_fonts_dialog_offers_a_same_type_default_for_unlisted_fonts() {
           auto* check = dialog.findChild<QCheckBox*>(QStringLiteral("missingFontReplaceCheck%1").arg(row));
           auto* picker = dialog.findChild<patchy::ui::FontPickerCombo*>(
               QStringLiteral("missingFontReplacementCombo%1").arg(row));
-          auto* line = dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion%1").arg(row));
+          // FontMatch does not know these names, so the row says so before the default it starts on.
+          auto* line = dialog.findChild<QLabel*>(QStringLiteral("missingFontMatchStatus%1").arg(row));
           CHECK(check != nullptr && check->isChecked());
           CHECK(picker != nullptr && picker->currentFont().family() == expected_family);
-          CHECK(line != nullptr && line->text() == expected_line);
+          CHECK(line != nullptr && line->text() == QStringLiteral("Does not know this font\n") + expected_line);
         };
-        check_row(kMissingSerif, serif.family, QStringLiteral("%1 (also a serif font)").arg(serif.family));
+        check_row(kMissingSerif, serif.family, QStringLiteral("Starting on %1 (also a serif font)").arg(serif.family));
         check_row(kMissingMono, mono.family,
-                  QStringLiteral("%1 (also a monospaced font)").arg(mono.family));
+                  QStringLiteral("Starting on %1 (also a monospaced font)").arg(mono.family));
         const auto other_row = missing_font_row(dialog, kMissing);
         CHECK(other_row >= 0);
         CHECK(dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion%1").arg(other_row)) == nullptr);
@@ -2978,7 +2979,8 @@ void ui_missing_font_type_psds_suggest_a_same_type_font() {
     const auto artifact = QStringLiteral("ui_missing_fonts_dialog_%1_psd").arg(item.stem.toLower()).toStdString();
     handle_missing_fonts_dialog(
         [&line_text, artifact](QDialog& dialog) {
-          auto* line = dialog.findChild<QLabel*>(QStringLiteral("missingFontSuggestion0"));
+          // FontMatch does not know these names: its line comes first, then the same-type default.
+          auto* line = dialog.findChild<QLabel*>(QStringLiteral("missingFontMatchStatus0"));
           line_text = line == nullptr ? QString() : line->text();
           save_widget_artifact(artifact, dialog);
           dialog.reject();
@@ -2987,7 +2989,8 @@ void ui_missing_font_type_psds_suggest_a_same_type_font() {
     MainWindowTestAccess::open_document_path(window, path);
     process_events_for(200);
     CHECK(*seen == 1);
-    CHECK(line_text == QStringLiteral("%1 (also a %2 font)").arg(substitute.family, item.line));
+    CHECK(line_text == QStringLiteral("Does not know this font\nStarting on %1 (also a %2 font)")
+                           .arg(substitute.family, item.line));
   }
 }
 

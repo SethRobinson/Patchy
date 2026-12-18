@@ -65,6 +65,8 @@ struct TextFontSubstitute {
   // The requested font's type when this is a same-type default rather than a table pair;
   // unknown for table pairs.
   FontClass same_type{FontClass::unknown};
+  // One of the open fonts FontMatch measured as looking like it (open_fonts::stand_ins).
+  bool font_match{false};
 };
 // Installed stand-ins for `family` that draw `demanded` (empty: availability only), best first:
 // the table's metric pairs, its newer releases, its look-alikes, then the open fonts measured as

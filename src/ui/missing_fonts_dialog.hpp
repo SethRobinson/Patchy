@@ -35,7 +35,17 @@ struct MissingFontCandidate {
   QString family;
   MissingFontSuggestion kind{MissingFontSuggestion::lookalike};  // metric, newer_release, lookalike or same_type
   FontClass font_type{FontClass::unknown};                       // the missing font's type, for same_type
+  bool font_match{false};  // a stand-in FontMatch measured (docs/open-fonts.md, "Stand-ins"), a lookalike
 };
+
+// What FontMatch (the built-in list of font names, docs/open-fonts.md "Stand-ins") says about a
+// missing font whose row starts on no FontMatch stand-in and no hand-written pair, shown under the
+// row so a default suggestion never looks like a match. none: nothing to say (the font itself is
+// free to download, a symbol font, an installed font without the glyphs, or the hand-written table
+// lists the font).
+// download: `font_match_family` looks closest and is free to download. no_close_match: known, but
+// no open font looks close. unknown: not in the list. By name only; not persisted.
+enum class FontMatchStatus { none, download, no_close_match, unknown };
 
 // What the user had set in a row when a download made the dialog open again.
 struct MissingFontRowState {
@@ -59,6 +69,8 @@ struct MissingFontEntry {
   QStringList chosen_before_families{};  // every remembered family still installed, most often chosen first
   std::vector<MissingFontCandidate> candidates{};  // every installed built-in candidate, best first
   std::optional<MissingFontRowState> kept{};       // from before a download
+  FontMatchStatus font_match{FontMatchStatus::none};
+  QString font_match_family{};  // with FontMatchStatus::download: the open font to download
 };
 
 struct MissingFontsDialogResult {

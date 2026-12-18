@@ -17623,6 +17623,39 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
         <translation>„Text lesen“ hilft nur beim Finden der Schrift, daher wird sein Text nie in eine Ebene gesetzt. „Textebene erstellen“ beginnt eine leere Textebene über der ausgewählten Zeile in der gewählten Schrift, Größe und Farbe, bereit zum Eintippen der Zeile. Soll die Ebene ausgefüllt werden, leeren Sie das Textfeld und tippen Sie die Zeile selbst ein. (Einige Einschränkungen dieser Funktion gehen auf bestehende Patente zurück.)</translation>
     </message>
+    <message>
+        <source>%1 looks closest, free to download</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them). %1 is a free font.</extracomment>
+        <translation>%1 kommt am nächsten, kostenlos herunterladbar</translation>
+    </message>
+    <message>
+        <source>Knows this font, but no free font looks close</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): the list has this font, but no free font in it looks close.</extracomment>
+        <translation>Kennt diese Schrift, aber keine kostenlose Schrift sieht ähnlich aus</translation>
+    </message>
+    <message>
+        <source>Does not know this font</source>
+        <extracomment>Missing font rows, after &quot;FontMatch:&quot; (Patchy&apos;s list of font names and the free fonts that look like them): this font&apos;s name is not in the list.</extracomment>
+        <translation>Kennt diese Schrift nicht</translation>
+    </message>
+    <message>
+        <source>Starting on %1, the default font</source>
+        <translation>Beginnt mit %1, der Standardschrift</translation>
+    </message>
+    <message>
+        <source>Starting on %1 (%2)</source>
+        <translation>Beginnt mit %1 (%2)</translation>
+    </message>
+    <message>
+        <source>FontMatch:</source>
+        <extracomment>Missing Fonts dialog, under &quot;Replace with:&quot;: FontMatch, Patchy&apos;s list of font names and the free fonts that look like them, names the font under the font list.</extracomment>
+        <translation>FontMatch:</translation>
+    </message>
+    <message>
+        <source>Download and Use</source>
+        <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
+        <translation>Herunterladen und verwenden</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
