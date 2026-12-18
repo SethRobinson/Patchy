@@ -49,7 +49,7 @@ bool downloads_supported() {
 FontDownloader::FontDownloader(std::vector<CatalogFamily> families, QObject* parent) : QObject(parent) {
   downloads_.reserve(families.size());
   for (auto& family : families) {
-    downloads_.push_back(FamilyDownload{std::move(family), {}, {}, {}, 0, {}});
+    downloads_.push_back(FamilyDownload{std::move(family), {}, {}, {}, 0, {}, {}});
   }
 }
 
@@ -84,6 +84,7 @@ void FontDownloader::start(const std::vector<bool>& wanted, bool retry) {
       download.failure = DownloadFailure::none;
       download.error.clear();
       download.received = 0;
+      download.install = {};
       queue_.push_back(i);
     }
   }
@@ -107,6 +108,9 @@ void FontDownloader::next() {
   job_.reset();
   if (queue_.empty()) {
     running_ = false;
+    if (std::exchange(announce_installs_, false)) {
+      announce_font_installs();
+    }
     if (finished) {
       finished();
     }
@@ -183,6 +187,17 @@ void FontDownloader::family_finished(const ModelDownloadResult& result) {
     return;
   }
   download.families = added.added_families;
+  if (install_for_all_apps_) {
+    download.install = install_open_font_family(family);
+    if (download.install.state == InstallState::installed ||
+        download.install.state == InstallState::already_installed) {
+      // Other programs have the family now: it is no longer Patchy's alone.
+      auto listed = download.families;
+      listed.push_back(user_fonts::open_font_listed_family(family.folder));
+      user_fonts::note_families_installed_for_all_apps(listed);
+      announce_installs_ = announce_installs_ || download.install.state == InstallState::installed;
+    }
+  }
   finish_family(DownloadState::added, DownloadFailure::none, {});
 }
 

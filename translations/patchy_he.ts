@@ -17136,10 +17136,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>קריאת טקסט</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>מילוי הטקסט באמצעות זיהוי טקסט</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>טקסט:</translation>
     </message>
@@ -17493,6 +17489,139 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>התיקייה &quot;%1&quot; מוסתרת, ולכן השכבה הזו אינה מוצגת.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>הגדרות קריאת טקסט...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>בחרו את מנוע זיהוי הטקסט והשפה שבהם משתמשת קריאת טקסט, או הורידו את PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>הבחירה מכילה יותר משורת טקסט אחת. שורה אחת נותנת את ההתאמה הקרובה ביותר: בדקו את הטקסט או בחרו שורה אחת בלבד.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>בחירת שורה אחת...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>לבחירה שמכילה כמה שורות טקסט: גררו מסגרת סביב השורה האחת להשוואה</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>כל הבחירה</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>השוואה מחדש של כל מה שנבחר</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>הבחירה מכילה כמה שורות טקסט, והתאמה צריכה שורה אחת. לחצו על בחירת שורה אחת וגררו מסגרת סביב שורה, או בחרו שורה אחת.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>הקלידו את הטקסט של השורה שסימנתם, או לחצו על קריאת טקסט.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>הקלידו את הטקסט של השורה שסימנתם.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>בחירת שורה אחת</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>גררו מסגרת סביב שורת טקסט אחת. רק השורה הזאת מושווית לגופנים.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>שימוש בשורה הזאת</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>הגופנים החינמיים האלה מגיעים מ-Google Fonts. הם נוספים ל-Patchy ומותקנים גם לתוכנות האחרות שלך.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>נוסף ל-Patchy והותקן לכל היישומים</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>נוסף ל-Patchy. הוא כבר היה מותקן לכל היישומים.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>נוסף ל-Patchy בלבד. קובץ גופן אחר באותו שם כבר מותקן.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>נוסף ל-Patchy בלבד. המערכת שלך לא קיבלה את הגופן.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>נוסף ל-Patchy בלבד. לא ניתן היה להעתיק את הגופן לתיקיית הגופנים שלך.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>להתקין גם לכל היישומים</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>מעתיק גם כל גופן שהורד לתיקיית הגופנים שלך, כדי שהתוכנות האחרות שלך יוכלו להשתמש בו. אין צורך בהרשאות מנהל.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>הותקנו לכל היישומים: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>לא הותקנו לכל היישומים: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>יצירת שכבת טקסט</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>מתחיל שכבת טקסט מעל השורה שנבחרה, בגופן, בגודל ובצבע שנבחרו</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>להוריד וליצור שכבת טקסט...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>״יצירת שכבת טקסט״ מתחילה שכבת טקסט ריקה מעל השורה שנבחרה, בגופן, בגודל ובצבע שנבחרו, מוכנה להקלדה.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>״יצירת שכבת טקסט״ יוצרת מעל השורה שנבחרה שכבת טקסט עם הטקסט שהקלדתם, בגופן, בגודל ובצבע שנבחרו.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>מילוי הטקסט באמצעות זיהוי טקסט כדי לעזור במציאת הגופן. הטקסט שנקרא לעולם אינו מוכנס לשכבה.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>לא נוצרה שכבת טקסט: הגופן %1 אינו זמין.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>״קריאת טקסט״ רק עוזרת למצוא את הגופן, ולכן הטקסט שלה לעולם אינו מוכנס לשכבה. ״יצירת שכבת טקסט״ מתחילה שכבת טקסט ריקה מעל השורה שנבחרה, בגופן, בגודל ובצבע שנבחרו, מוכנה להקלדת השורה. כדי שהשכבה תמולא, נקו את שדה הטקסט והקלידו את השורה בעצמכם. (חלק מהמגבלות של תכונה זו נובעות מפטנטים קיימים.)</translation>
     </message>
 </context>
 <context>
@@ -39630,6 +39759,38 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
         <translation>התיקייה &quot;%1&quot; מוסתרת. יש להציג אותה כדי לראות את השכבה הזו.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>קריאת טקסט ממלאת את הטקסט שבבחירה באמצעות המנוע והשפה האלה.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>קריאת טקסט משתמשת ב-%1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>לא ניתן היה להתחיל את שכבת הטקסט.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>הקלידו את השורה: שכבת הטקסט החדשה משתמשת ב-%1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>לא נוצרה שכבת טקסט: %1 אינו מצייר דבר מהטקסט הזה.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>יצירת שכבת טקסט</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>נוצרה שכבת טקסט בגופן %1. לחצו עליה עם כלי הטקסט כדי לערוך אותה.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>הקלידו את השורה: שכבת הטקסט החדשה משתמשת ב-%1. ״קריאת טקסט״ רק עוזרת למצוא את הגופן, ולכן הטקסט שלה אינו מוכנס לשכבה. (חלק מהמגבלות של תכונה זו נובעות מפטנטים קיימים.)</translation>
     </message>
 </context>
 <context>

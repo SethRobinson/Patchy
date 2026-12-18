@@ -28,8 +28,9 @@ struct FontMatchFace {
   QString style;
 };
 
-// Every installed, bundled and user-added family (private families left out) with each of its
-// styles, in the database's family order.
+// Every installed, bundled and user-added family (private families and the ones that draw no
+// letters left out: font_match_family_draws_no_letters) with each of its styles, in the
+// database's family order.
 [[nodiscard]] std::vector<FontMatchFace> font_match_faces();
 
 struct FontMatchRequest {
@@ -80,6 +81,11 @@ struct FontMatchOutcome {
 [[nodiscard]] std::optional<patchy::FontMatchInk> render_font_match_text(const FontMatchFace& face,
                                                                          const QString& text, int pixel_size,
                                                                          double tracking);
+
+// The part of `text` a result row draws when the whole line is too long to read there: all of
+// it when `fits` says so, else its longest run of whole words from the start that fits, and at
+// least the first word. For display only: the comparison always uses the whole text.
+[[nodiscard]] QString font_match_row_text(const QString& text, const std::function<bool(const QString&)>& fits);
 
 // The selection as the scorer compares it. Empty with a translated `error` when it holds no text.
 [[nodiscard]] std::optional<patchy::FontMatchTarget> prepare_font_match_target(const FontMatchRequest& request,

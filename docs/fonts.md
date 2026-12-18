@@ -210,7 +210,9 @@ window registers them for immediate use and persists them:
   (listed, removable, restored on a machine without it) and nothing is registered. Different
   bytes under the same names, a face Qt does not list, and the offscreen platform (which lists
   no system font it has not registered) keep the plain registration. Pinned by
-  `ui_user_font_copy_of_installed_face_keeps_family_styles` (a copy of Arial Bold).
+  `ui_user_font_copy_of_installed_face_keeps_family_styles` (a copy of Arial Bold). A downloaded
+  family the user also installed for other programs ([open-fonts.md](open-fonts.md#install-for-all-apps))
+  is such a copy from the next launch on.
 - The wasm restore and store glue (`src/ui/user_fonts_wasm.cpp`) follows the
   pinned poll pattern: page-side JS only writes plain state or the database,
   and a QTimer drains it (see the platform findings in [wasm.md](wasm.md)).

@@ -1,6 +1,7 @@
 #include "core/font_match.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace patchy {
@@ -142,7 +143,52 @@ std::vector<double> comparison_grid(const FontMatchInk& ink, const FontMatchBox&
   return normalized_grid(font_match_resample(ink, box, grid_width, grid_height), grid_width, grid_height, margin, sigma);
 }
 
+// Families that draw no letters, lower case (docs/font-matching.md, "Fonts left out", lists them
+// with what each one draws). A name here also covers "<name> <anything>".
+constexpr std::array<std::string_view, 17> kFamiliesWithoutLetters{
+    // Placeholders: every character is a bar, a blot, a scribble or nothing.
+    "adobe blank",
+    "adobe notdef",
+    "blokk",
+    "flow block",
+    "flow circular",
+    "flow rounded",
+    "redacted",
+    // Bars and waves for barcodes and charts.
+    "libre barcode",
+    "linefont",
+    "wavefont",
+    // Symbol sets on the letter keys.
+    "bookshelf symbol 7",
+    "marlett",
+    "ms reference specialty",
+    "mt extra",
+    "webdings",
+    "wingdings",
+    "yarndings",
+};
+
+constexpr char ascii_lower(char c) noexcept {
+  return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+}
+
 }  // namespace
+
+bool font_match_family_draws_no_letters(std::string_view family) {
+  while (!family.empty() && family.front() == ' ') {
+    family.remove_prefix(1);
+  }
+  while (!family.empty() && family.back() == ' ') {
+    family.remove_suffix(1);
+  }
+  return std::any_of(kFamiliesWithoutLetters.begin(), kFamiliesWithoutLetters.end(), [family](std::string_view listed) {
+    if (family.size() < listed.size() || (family.size() > listed.size() && family[listed.size()] != ' ')) {
+      return false;
+    }
+    return std::equal(listed.begin(), listed.end(), family.begin(),
+                      [](char a, char b) { return a == ascii_lower(b); });
+  });
+}
 
 FontMatchInk font_match_ink_from_rgba(const std::uint8_t* rgba, int width, int height, std::size_t stride) {
   FontMatchInk ink;

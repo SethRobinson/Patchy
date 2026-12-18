@@ -17196,10 +17196,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Odczytaj tekst</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>Wypełnij tekst za pomocą rozpoznawania tekstu</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>Tekst:</translation>
     </message>
@@ -17556,6 +17552,139 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>Folder „%1” jest ukryty, więc ta warstwa nie jest widoczna.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>Ustawienia odczytu tekstu...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>Wybierz silnik rozpoznawania tekstu i język używane przez Odczytaj tekst albo pobierz PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>Zaznaczenie zawiera więcej niż jeden wiersz tekstu. Jeden wiersz daje najbliższe dopasowanie: sprawdź tekst albo zaznacz pojedynczy wiersz.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>Wybierz jeden wiersz...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>Dla zaznaczenia z kilkoma wierszami tekstu: przeciągnij ramkę wokół jednego wiersza do porównania</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>Całe zaznaczenie</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>Ponownie porównuj wszystko, co jest zaznaczone</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>Zaznaczenie zawiera kilka wierszy tekstu, a dopasowanie wymaga jednego. Naciśnij Wybierz jeden wiersz i przeciągnij ramkę wokół wiersza albo zaznacz pojedynczy wiersz.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>Wpisz tekst zaznaczonego wiersza albo naciśnij Odczytaj tekst.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>Wpisz tekst zaznaczonego wiersza.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>Wybierz jeden wiersz</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>Przeciągnij ramkę wokół jednego wiersza tekstu. Tylko ten wiersz jest porównywany z czcionkami.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>Użyj tego wiersza</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>Te bezpłatne czcionki pochodzą z Google Fonts. Są dodawane do Patchy i instalowane także dla innych programów.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Dodano do Patchy i zainstalowano dla wszystkich aplikacji</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Dodano do Patchy. Była już zainstalowana dla wszystkich aplikacji.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Dodano tylko do Patchy. Inny plik czcionki o tej samej nazwie jest już zainstalowany.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Dodano tylko do Patchy. System nie przyjął czcionki.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Dodano tylko do Patchy. Nie udało się skopiować czcionki do folderu czcionek.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>Zainstaluj także dla wszystkich aplikacji</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>Kopiuje także każdą pobraną czcionkę do Twojego folderu czcionek, aby inne programy mogły jej używać. Uprawnienia administratora nie są potrzebne.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>Zainstalowane dla wszystkich aplikacji: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>Niezainstalowane dla wszystkich aplikacji: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Utwórz warstwę tekstową</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>Rozpoczyna warstwę tekstową nad zaznaczonym wierszem, w wybranej czcionce, rozmiarze i kolorze</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>Pobierz i utwórz warstwę tekstową...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>Utwórz warstwę tekstową rozpoczyna pustą warstwę tekstową nad zaznaczonym wierszem, w wybranej czcionce, rozmiarze i kolorze, gotową do pisania.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>Utwórz warstwę tekstową tworzy nad zaznaczonym wierszem warstwę tekstową z wpisanym przez Ciebie tekstem, w wybranej czcionce, rozmiarze i kolorze.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>Wypełnij tekst za pomocą rozpoznawania tekstu, aby pomóc znaleźć czcionkę. Odczytany tekst nigdy nie trafia do warstwy.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>Nie utworzono warstwy tekstowej: czcionka %1 jest niedostępna.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Odczytaj tekst służy tylko do znalezienia czcionki, więc jego tekst nigdy nie trafia do warstwy. Utwórz warstwę tekstową rozpoczyna pustą warstwę tekstową nad zaznaczonym wierszem, w wybranej czcionce, rozmiarze i kolorze, gotową do wpisania wiersza. Aby warstwa była wypełniona, wyczyść pole Tekst i wpisz wiersz samodzielnie. (Niektóre ograniczenia tej funkcji wynikają z istniejących patentów.)</translation>
     </message>
 </context>
 <context>
@@ -39779,6 +39908,38 @@ Tak czy inaczej, Patchy pisze kopię; otwarty dokument zachowuje swoje warstwy i
     <message>
         <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
         <translation>Folder „%1” jest ukryty. Pokaż go, aby zobaczyć tę warstwę.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>Odczytaj tekst wypełnia tekst zaznaczenia za pomocą tego silnika i języka.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>Odczytaj tekst używa: %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>Nie udało się rozpocząć warstwy tekstowej.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>Wpisz wiersz: nowa warstwa tekstowa używa czcionki %1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>Nie utworzono warstwy tekstowej: czcionka %1 nie rysuje niczego z tego tekstu.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Utwórz warstwę tekstową</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>Utworzono warstwę tekstową czcionką %1. Kliknij ją narzędziem Tekst, aby ją edytować.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Wpisz wiersz: nowa warstwa tekstowa używa czcionki %1. Odczytaj tekst służy tylko do znalezienia czcionki, więc jego tekst nie trafia do warstwy. (Niektóre ograniczenia tej funkcji wynikają z istniejących patentów.)</translation>
     </message>
 </context>
 <context>

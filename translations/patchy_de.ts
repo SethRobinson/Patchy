@@ -17136,10 +17136,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Text lesen</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>Den Text per Texterkennung eintragen</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>Text:</translation>
     </message>
@@ -17493,6 +17489,139 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>Der Ordner &quot;%1&quot; ist ausgeblendet, daher wird diese Ebene nicht angezeigt.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>Einstellungen für Text lesen...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>Wählen Sie das Texterkennungsmodul und die Sprache für Text lesen aus oder laden Sie PP-OCR herunter</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>Die Auswahl enthält mehr als eine Textzeile. Eine einzelne Zeile ergibt die beste Übereinstimmung: Prüfen Sie den Text oder wählen Sie eine einzelne Zeile aus.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>Eine Zeile auswählen...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>Für eine Auswahl mit mehreren Textzeilen: Ziehen Sie einen Rahmen um die eine Zeile, die verglichen werden soll</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>Gesamte Auswahl</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>Wieder alles Ausgewählte vergleichen</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>Die Auswahl enthält mehrere Textzeilen, und ein Vergleich braucht eine. Klicken Sie auf Eine Zeile auswählen und ziehen Sie einen Rahmen um eine Zeile, oder wählen Sie eine einzelne Zeile aus.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>Geben Sie den Text der markierten Zeile ein oder klicken Sie auf Text lesen.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>Geben Sie den Text der markierten Zeile ein.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>Eine Zeile auswählen</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>Ziehen Sie einen Rahmen um eine Textzeile. Nur diese Zeile wird mit den Schriften verglichen.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>Diese Zeile verwenden</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>Diese kostenlosen Schriftarten stammen von Google Fonts. Sie werden zu Patchy hinzugefügt und auch für Ihre anderen Programme installiert.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Zu Patchy hinzugefügt und für alle Programme installiert</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Zu Patchy hinzugefügt. Sie war bereits für alle Programme installiert.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Nur zu Patchy hinzugefügt. Eine andere Schriftdatei mit demselben Namen ist bereits installiert.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Nur zu Patchy hinzugefügt. Ihr System hat die Schriftart nicht angenommen.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Nur zu Patchy hinzugefügt. Die Schriftart konnte nicht in Ihren Schriftartenordner kopiert werden.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>Auch für alle Programme installieren</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>Kopiert jede heruntergeladene Schriftart auch in Ihren eigenen Schriftartenordner, damit Ihre anderen Programme sie verwenden können. Administratorrechte sind nicht nötig.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>Für alle Programme installiert: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>Nicht für alle Programme installiert: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Textebene erstellen</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>Beginnt eine Textebene über der ausgewählten Zeile in der gewählten Schrift, Größe und Farbe</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>Herunterladen und Textebene erstellen...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>„Textebene erstellen“ beginnt eine leere Textebene über der ausgewählten Zeile in der gewählten Schrift, Größe und Farbe, bereit zum Tippen.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>„Textebene erstellen“ legt über der ausgewählten Zeile eine Textebene mit dem von Ihnen eingetippten Text an, in der gewählten Schrift, Größe und Farbe.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>Den Text per Texterkennung eintragen, um die Schrift zu finden. Der gelesene Text wird nie in eine Ebene gesetzt.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>Es wurde keine Textebene erstellt: Die Schrift %1 ist nicht verfügbar.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>„Text lesen“ hilft nur beim Finden der Schrift, daher wird sein Text nie in eine Ebene gesetzt. „Textebene erstellen“ beginnt eine leere Textebene über der ausgewählten Zeile in der gewählten Schrift, Größe und Farbe, bereit zum Eintippen der Zeile. Soll die Ebene ausgefüllt werden, leeren Sie das Textfeld und tippen Sie die Zeile selbst ein. (Einige Einschränkungen dieser Funktion gehen auf bestehende Patente zurück.)</translation>
     </message>
 </context>
 <context>
@@ -39630,6 +39759,38 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
     <message>
         <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
         <translation>Ordner &quot;%1&quot; ist ausgeblendet. Blenden Sie ihn ein, um diese Ebene zu sehen.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>Text lesen trägt den Text der Auswahl mit diesem Modul und dieser Sprache ein.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>Text lesen verwendet %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>Die Textebene konnte nicht begonnen werden.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>Tippen Sie die Zeile ein: Die neue Textebene verwendet %1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>Es wurde keine Textebene erstellt: %1 stellt nichts von diesem Text dar.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Textebene erstellen</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>Textebene in %1 erstellt. Klicken Sie mit dem Textwerkzeug darauf, um sie zu bearbeiten.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Tippen Sie die Zeile ein: Die neue Textebene verwendet %1. „Text lesen“ hilft nur beim Finden der Schrift, daher wird sein Text nicht in eine Ebene gesetzt. (Einige Einschränkungen dieser Funktion gehen auf bestehende Patente zurück.)</translation>
     </message>
 </context>
 <context>

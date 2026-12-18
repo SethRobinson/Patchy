@@ -17136,10 +17136,6 @@ Sostituirlo?</translation>
         <translation>Leggi testo</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>Compila il testo con il riconoscimento del testo</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>Testo:</translation>
     </message>
@@ -17493,6 +17489,139 @@ Sostituirlo?</translation>
     <message>
         <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>La cartella &quot;%1&quot; è nascosta, quindi questo livello non viene mostrato.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>Impostazioni di Leggi testo...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>Scegli il motore di riconoscimento del testo e la lingua usati da Leggi testo, oppure scarica PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>La selezione contiene più di una riga di testo. Una sola riga dà la corrispondenza più vicina: controlla il testo o seleziona una sola riga.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>Scegli una riga...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>Per una selezione con più righe di testo: trascina un riquadro attorno alla riga da confrontare</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>Intera selezione</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>Confronta di nuovo tutto ciò che è selezionato</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>La selezione contiene più righe di testo, e il confronto ne richiede una. Premi Scegli una riga e trascina un riquadro attorno a una riga, oppure seleziona una sola riga.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>Digita il testo della riga che hai segnato, oppure premi Leggi testo.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>Digita il testo della riga che hai segnato.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>Scegli una riga</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>Trascina un riquadro attorno a una riga di testo. Solo quella riga viene confrontata con i font.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>Usa questa riga</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>Questi font gratuiti provengono da Google Fonts. Vengono aggiunti a Patchy e installati anche per gli altri programmi.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Aggiunto a Patchy e installato per tutte le app</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Aggiunto a Patchy. Era già installato per tutte le app.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Aggiunto solo a Patchy. È già installato un file di font diverso con lo stesso nome.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Aggiunto solo a Patchy. Il sistema non ha accettato il font.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Aggiunto solo a Patchy. Impossibile copiare il font nella cartella dei font.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>Installa anche per tutte le app</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>Copia anche ogni font scaricato nella tua cartella dei font, così gli altri programmi possono usarlo. Non servono diritti di amministratore.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>Installati per tutte le app: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>Non installati per tutte le app: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Crea livello di testo</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>Avvia un livello di testo sopra la riga selezionata con il font, la dimensione e il colore scelti</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>Scarica e crea livello di testo...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>Crea livello di testo avvia un livello di testo vuoto sopra la riga selezionata con il font, la dimensione e il colore scelti, pronto per la digitazione.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>Crea livello di testo crea sopra la riga selezionata un livello di testo con il testo che hai digitato, con il font, la dimensione e il colore scelti.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>Compila il testo con il riconoscimento del testo per aiutare a trovare il font. Il testo letto non viene mai inserito in un livello.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>Nessun livello di testo creato: il font %1 non è disponibile.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Leggi testo serve solo a trovare il font, quindi il suo testo non viene mai inserito in un livello. Crea livello di testo avvia un livello di testo vuoto sopra la riga selezionata con il font, la dimensione e il colore scelti, pronto per digitare la riga. Per avere il livello già compilato, svuota il campo Testo e digita tu la riga. (Alcuni limiti di questa funzione sono dovuti a brevetti esistenti.)</translation>
     </message>
 </context>
 <context>
@@ -39630,6 +39759,38 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
     <message>
         <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
         <translation>La cartella &quot;%1&quot; è nascosta. Mostrala per vedere questo livello.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>Leggi testo compila il testo della selezione con questo motore e questa lingua.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>Leggi testo usa %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>Impossibile avviare il livello di testo.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>Digita la riga: il nuovo livello di testo usa %1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>Nessun livello di testo creato: %1 non disegna nulla di questo testo.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Crea livello di testo</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>Livello di testo creato in %1. Fai clic su di esso con lo strumento Testo per modificarlo.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Digita la riga: il nuovo livello di testo usa %1. Leggi testo serve solo a trovare il font, quindi il suo testo non viene inserito in un livello. (Alcuni limiti di questa funzione sono dovuti a brevetti esistenti.)</translation>
     </message>
 </context>
 <context>

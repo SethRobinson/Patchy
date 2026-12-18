@@ -17196,10 +17196,6 @@ Do you want to replace it?</source>
         <translation>Прочитать текст</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>Заполнить текст с помощью распознавания текста</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>Текст:</translation>
     </message>
@@ -17556,6 +17552,139 @@ Do you want to replace it?</source>
     <message>
         <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>Папка «%1» скрыта, поэтому этот слой не отображается.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>Настройки чтения текста...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>Выберите движок распознавания текста и язык для команды «Прочитать текст» или скачайте PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>В выделении больше одной строки текста. Одна строка даёт самое близкое совпадение: проверьте текст или выделите одну строку.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>Выбрать одну строку...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>Для выделения с несколькими строками текста: обведите рамкой одну строку для сравнения</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>Всё выделение</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>Снова сравнивать всё выделенное</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>В выделении несколько строк текста, а для подбора нужна одна. Нажмите «Выбрать одну строку» и обведите строку рамкой или выделите одну строку.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>Введите текст отмеченной строки или нажмите «Прочитать текст».</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>Введите текст отмеченной строки.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>Выбрать одну строку</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>Обведите рамкой одну строку текста. Со шрифтами сравнивается только она.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>Использовать эту строку</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>Эти бесплатные шрифты взяты с Google Fonts. Они добавляются в Patchy и устанавливаются также для других программ.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Добавлен в Patchy и установлен для всех программ</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Добавлен в Patchy. Он уже был установлен для всех программ.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Добавлен только в Patchy. Другой файл шрифта с таким же именем уже установлен.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Добавлен только в Patchy. Система не приняла шрифт.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Добавлен только в Patchy. Не удалось скопировать шрифт в вашу папку шрифтов.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>Также установить для всех программ</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>Также копирует каждый скачанный шрифт в вашу папку шрифтов, чтобы им могли пользоваться другие программы. Права администратора не нужны.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>Установлено для всех программ: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>Не установлено для всех программ: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Создать текстовый слой</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>Начинает текстовый слой поверх выделенной строки с выбранными шрифтом, размером и цветом</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>Скачать и создать текстовый слой...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>«Создать текстовый слой» начинает пустой текстовый слой поверх выделенной строки с выбранными шрифтом, размером и цветом, готовый к вводу.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>«Создать текстовый слой» создаёт поверх выделенной строки текстовый слой с введённым вами текстом, с выбранными шрифтом, размером и цветом.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>Заполнить текст с помощью распознавания текста, чтобы помочь найти шрифт. Прочитанный текст никогда не помещается в слой.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>Текстовый слой не создан: шрифт %1 недоступен.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>«Прочитать текст» только помогает найти шрифт, поэтому полученный текст никогда не помещается в слой. «Создать текстовый слой» начинает пустой текстовый слой поверх выделенной строки с выбранными шрифтом, размером и цветом, готовый к вводу строки. Чтобы слой был заполнен, очистите поле «Текст» и введите строку сами. (Некоторые ограничения этой функции связаны с действующими патентами.)</translation>
     </message>
 </context>
 <context>
@@ -39779,6 +39908,38 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
         <translation>Папка «%1» скрыта. Покажите её, чтобы увидеть этот слой.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>«Прочитать текст» заполняет текст выделения с помощью этого движка и языка.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>«Прочитать текст» использует: %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>Не удалось начать текстовый слой.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>Введите строку: новый текстовый слой использует шрифт %1.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>Текстовый слой не создан: шрифт %1 не отображает ничего из этого текста.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>Создать текстовый слой</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>Текстовый слой создан шрифтом %1. Щёлкните по нему инструментом «Текст», чтобы изменить его.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>Введите строку: новый текстовый слой использует шрифт %1. «Прочитать текст» только помогает найти шрифт, поэтому полученный текст не помещается в слой. (Некоторые ограничения этой функции связаны с действующими патентами.)</translation>
     </message>
 </context>
 <context>

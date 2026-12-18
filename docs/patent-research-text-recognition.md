@@ -51,10 +51,3 @@ Earlier work on invisible text over a scan: Adobe US 5625711, US 5729637, US 638
 Microsoft US 8565474 B2 (read in full; active, to 2031-08-04). Claims 1 and 9 require "classifying the input image as a first or second page type" and "classifying all textual lines ... as a beginning paragraph line or a continuation paragraph line". Claim 16 has no page-type step and instead requires that line classification "based at least in part on a page layout of each page of the image"; the specification says lines are classified "based at least in part on a layout of each textual line relative to the other textual lines on the page" (paragraph 59), and dependents add poem or text page layouts.
 
 Patchy classifies no line: a block is a connected set of lines under a pairwise spacing rule, and a first line is not told from a continuation line. Facts that would change the comparison: any test of indentation, a short last line, or margins relative to the page to find where a paragraph starts; any page-level mode feeding the grouping. Earlier work on block segmentation by spacing: the run-length smoothing algorithm (Wong, Casey and Wahl, 1982), recursive X-Y cuts (Nagy and Seth, 1984), docstrum (O'Gorman, 1993), ALTO `ParagraphStyle` and hOCR `ocr_par` above. Microsoft US 9946690 (single-line paragraph alignment against page margins) lapsed 2026-04-17; Patchy derives alignment only inside a multi-line block.
-
-## Watch items
-
-- Canva US 2025/0218083 A1 and US 2026/0024366 A1 (pending): read the granted claims when they issue.
-- Twelfth-year fee dates of the two nearest patents: US 9442899 on 2028-03-13, US 9576348 on 2028-08-21 (each with a six-month grace period).
-- Recent lapses to re-check for reinstatement: Microsoft US 9946690, Xerox US 8768061, Fuji Xerox US 8391606.
-- Identified, claims not read: Konica Minolta US 12293143; Monotype US 11537262 and US 12650755; the non-first independent claims of most font-identification patents.

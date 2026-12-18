@@ -17076,10 +17076,6 @@ Do you want to replace it?</source>
         <translation>读取文字</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>用文字识别填写文字</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>文字：</translation>
     </message>
@@ -17430,6 +17426,139 @@ Do you want to replace it?</source>
     <message>
         <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>文件夹“%1”已隐藏，因此不会显示此图层。</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>读取文字设置...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>选择“读取文字”使用的文字识别引擎和语言，或下载 PP-OCR</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>选区中有多行文字。只选一行时匹配最接近：请检查文字，或只选择一行。</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>选取一行...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>选区包含多行文字时：拖出一个方框围住要比较的那一行</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>整个选区</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>重新比较选中的全部内容</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>选区包含多行文字，而匹配需要一行。请按“选取一行”并拖出方框围住一行，或只选择一行。</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>输入所标出那一行的文字，或按“读取文字”。</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>输入所标出那一行的文字。</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>选取一行</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>拖出一个方框围住一行文字。只有这一行会与字体比较。</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>使用这一行</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>这些免费字体来自 Google Fonts。它们会添加到 Patchy，也会为其他程序安装。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>已添加到 Patchy 并为所有应用安装</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>已添加到 Patchy。此前已为所有应用安装。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>仅添加到 Patchy。已安装了另一个同名的字体文件。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>仅添加到 Patchy。系统未接受该字体。</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>仅添加到 Patchy。无法将字体复制到您的字体文件夹。</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>同时为所有应用安装</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>同时将每个下载的字体复制到您自己的字体文件夹，让其他程序也能使用。不需要管理员权限。</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>已为所有应用安装：%1。</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>未为所有应用安装：%1。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>创建文字图层</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>在所选行上方以选定的字体、大小和颜色开始一个文字图层</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>下载并创建文字图层...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>“创建文字图层”会在所选行上方以选定的字体、大小和颜色开始一个空的文字图层，可直接输入。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>“创建文字图层”会在所选行上方用您输入的文字创建一个文字图层，使用选定的字体、大小和颜色。</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>用文字识别填写文字，以帮助查找字体。读取的文字绝不会放入图层。</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>未创建文字图层：字体 %1 不可用。</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>“读取文字”只用于帮助查找字体，因此它得到的文字绝不会放入图层。“创建文字图层”会在所选行上方以选定的字体、大小和颜色开始一个空的文字图层，可直接输入该行。要让图层带有文字，请清空“文本”栏并自己输入该行。（此功能的部分限制源于现有专利。）</translation>
     </message>
 </context>
 <context>
@@ -39481,6 +39610,38 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
         <translation>文件夹“%1”已隐藏。显示该文件夹即可看到此图层。</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>“读取文字”使用此引擎和语言填写选区中的文字。</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>“读取文字”使用 %1。</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>无法开始文字图层。</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>请输入该行：新的文字图层使用 %1。</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>未创建文字图层：%1 无法绘制这段文字的任何部分。</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>创建文字图层</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>已用 %1 创建文字图层。用文字工具单击它即可编辑。</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>请输入该行：新的文字图层使用 %1。“读取文字”只用于帮助查找字体，因此它得到的文字不会放入图层。（此功能的部分限制源于现有专利。）</translation>
     </message>
 </context>
 <context>

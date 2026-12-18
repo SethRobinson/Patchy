@@ -11,10 +11,11 @@ Three parts: the Missing Fonts dialog offers downloads by name, Find Matching Fo
 - `src/ui/open_font_catalog.*`: reads both on first use; `find_family` and `stand_ins` look a name up.
 - `src/ui/open_font_download.*`: `FontDownloader`, one family after another through `start_model_download`.
 - `src/ui/open_font_download_dialog.*`: the Download Fonts window.
+- `src/ui/open_font_install.*`: the install for other programs ("Install for all apps" below).
 - `src/ui/user_fonts.*`: the store and `is_patchy_only_family`.
 - `src/core/font_match_index.*` (Qt-free) and `src/ui/open_font_index.*`: the Google Fonts list ("The Google Fonts list" below), written by `scripts/dev/make-open-font-index.py`.
 - `open_font_offers` (`main_window_missing_fonts.cpp`): what the Missing Fonts dialog offers.
-- Tests: `tests/ui/open_font_tests.cpp` (`ui_open_font_`, `ui_missing_fonts_dialog_offers_open_fonts`, `ui_missing_fonts_dialog_uses_a_measured_stand_in`, `ui_missing_font_edit_prompt_picks_the_font`, `ui_font_picker_marks_fonts_only_patchy_has`). Downloads in tests come from files on disk: `set_catalog_for_testing` and `set_stand_ins_for_testing`, never the network. `ui_open_font_download_live` is the exception, skipped unless `PATCHY_OPEN_FONT_LIVE=1`: run it after changing the list or the addresses (`ui_find_matching_font_google_fonts_live`, the same for a new index). The index: `font_index_` (core), `ui_open_font_index_`, `ui_find_matching_font_searches_google_fonts`; `tests/font_index_writer.hpp` writes a small one from fixture fonts.
+- Tests: `tests/ui/open_font_tests.cpp` (`ui_open_font_`, `ui_missing_fonts_dialog_offers_open_fonts`, `ui_missing_fonts_dialog_uses_a_measured_stand_in`, `ui_missing_font_edit_prompt_picks_the_font`, `ui_font_picker_marks_fonts_only_patchy_has`). The install: `ui_open_font_install_copies_a_family_for_other_programs`, `ui_open_font_dialog_installs_for_all_apps_when_ticked`. Downloads in tests come from files on disk: `set_catalog_for_testing` and `set_stand_ins_for_testing`, never the network. `ui_open_font_download_live` is the exception, skipped unless `PATCHY_OPEN_FONT_LIVE=1`: run it after changing the list or the addresses (`ui_find_matching_font_google_fonts_live`, the same for a new index). The index: `font_index_` (core), `ui_open_font_index_`, `ui_find_matching_font_searches_google_fonts`; `tests/font_index_writer.hpp` writes a small one from fixture fonts.
 
 ## Names
 
@@ -61,9 +62,20 @@ The optional one-time download (about 38 MB) behind "Also search Google Fonts" i
 
 ## The window
 
-One list before, during and after: a tick box, the size, a license tag (OFL, Apache, UFL; it opens the license text saved with the font, else its address), the state, and after a download Install for All Apps.... Cancel and Escape stop a running download and leave the window open on what was added. Try Again runs the failed ones once more.
+One list before, during and after: a tick box, the size, a license tag (OFL, Apache, UFL; it opens the license text saved with the font, else its address), the state, and after a download Install for All Apps.... Under the list is "Also install for all apps". Cancel and Escape stop a running download and leave the window open on what was added. Try Again runs the failed ones once more.
 
-**Install for All Apps...** opens the font file, or the folder of a family with several files, with the system's own program. Patchy never installs a font itself.
+**Install for All Apps...** (the button beside an added font) opens the font file, or the folder of a family with several files, with the system's own program. It shows for every added font that was not installed through the box.
+
+## Install for all apps
+
+"Also install for all apps" (`openFontInstallForAllAppsCheck`, stored as `openFonts/installForAllApps`, off until the user ticks it; Seth, December 2026: the choice belongs in the window before the download, not after it). The first line of the window says which of the two will happen. The first click on Download Fonts settles it for that window. Limits: [legal-constraints-scanning.md](legal-constraints-scanning.md#missing-fonts-and-font-downloads).
+
+- **What it does.** `FontDownloader::set_install_for_all_apps`: each family that arrived whole and loaded goes through `install_open_font_family`, which copies its font files from Patchy's store, unchanged (`write_file_bytes_atomically`), into the current user's font folder. No administrator rights, nothing for other users, no license text or record beside the copies. The store keeps its own files: Patchy never draws from the installed copy in that session.
+- **Where.** Windows: `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, one value per file under the user's `Software\Microsoft\Windows NT\CurrentVersion\Fonts` key (the faces' full names plus "(TrueType)" or "(OpenType)", the absolute path, as Windows writes it for a font installed without elevation), `AddFontResourceW` for the running session, and one posted `WM_FONTCHANGE` after the run (posted, so a program that does not answer cannot hold Patchy up). macOS: `~/Library/Fonts`, which the system watches. Linux: `$XDG_DATA_HOME/fonts`, else `~/.local/share/fonts`, then a detached `fc-cache` on that folder when there is one. The Flatpak has the real home folder, so it writes `~/.local/share/fonts` there and runs no `fc-cache`.
+- **Where it is not offered.** `font_install_target()` gives nothing, and the box is hidden, in the web version, in a Snap, and on the offscreen platform (`--headless` and the suites, which must never reach the real font folder; tests set a scratch target with `set_font_install_target_for_testing`).
+- **Never over another font.** Every file of the family is checked before one is copied. The same bytes under the same name count as there already ("It was already installed for all apps"). Anything else under that name, or a system entry of that title pointing at another file, stays as it is, nothing of the family is copied, and the row reads "Added to Patchy only. A different font file with the same name is already installed." with the file's name as its tooltip. A copy that fails removes that run's copies; a file the system refuses goes again with those after it.
+- **Afterwards.** The row says what happened, the summary counts the installed and the not installed, and `note_families_installed_for_all_apps` takes the family's P mark away. From the next launch on Windows the store's copy is a copy of an installed font and is no longer registered ([fonts.md](fonts.md#user-added-fonts-drag-and-drop)); on macOS and Linux both copies give the same names, so the family is listed once. The installed copy is the user's own font from then on: Remove Added Fonts and the uninstaller leave it.
+- **Not covered by a test.** The Windows registry value, `AddFontResourceW` and the broadcast, and `fc-cache`: tests replace those steps.
 
 ## Downloads and failures
 

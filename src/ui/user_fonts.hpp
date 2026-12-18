@@ -52,6 +52,9 @@ void apply_pending_user_font_removals(const QString& directory);
 // True for a family Patchy draws from a font of its own store that this computer has not
 // installed: added by the user, or downloaded. Other programs do not have it.
 [[nodiscard]] bool is_patchy_only_family(const QString& family);
+// The user had these families installed for their other programs (ui/open_font_install.hpp): they
+// are no longer Patchy's alone. Empty names are ignored.
+void note_families_installed_for_all_apps(const QStringList& families);
 
 // Open fonts downloaded on the user's request (docs/open-fonts.md). Each family has a folder in
 // <store>/open-fonts with its font files, its license text and a record (kOpenFontRecordFileName)

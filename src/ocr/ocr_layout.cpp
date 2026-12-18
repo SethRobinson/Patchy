@@ -325,6 +325,68 @@ std::vector<Block> group_lines_into_blocks(const Result& result) {
   return blocks;
 }
 
+std::vector<std::string> texts_by_row(const Result& result) {
+  const std::size_t count = result.lines.size();
+  std::vector<std::pair<std::size_t, std::size_t>> mates;
+  for (std::size_t first = 0; first < count; ++first) {
+    for (std::size_t second = first + 1; second < count; ++second) {
+      const Line& a = result.lines[first];
+      const Line& b = result.lines[second];
+      if (!a.vertical && !b.vertical && lines_share_row(a, b)) {
+        mates.emplace_back(first, second);
+      }
+    }
+  }
+  struct Row {
+    std::string text;
+    bool vertical{false};
+    double centre{0.0};  // across the lines, the mean of its pieces
+    double left{0.0};
+  };
+  std::vector<Row> rows;
+  for (auto& members : connected_sets(count, mates)) {
+    // Left to right; the index breaks ties so the order is total.
+    std::sort(members.begin(), members.end(), [&](std::size_t left, std::size_t right) {
+      const double a = result.lines[left].box.x;
+      const double b = result.lines[right].box.x;
+      return a != b ? a < b : left < right;
+    });
+    Row row;
+    row.vertical = result.lines[members.front()].vertical;
+    row.left = result.lines[members.front()].box.x;
+    for (const std::size_t member : members) {
+      const Line& line = result.lines[member];
+      row.centre += (line.box.y + line.box.height / 2.0) / static_cast<double>(members.size());
+      if (line.text.empty()) {
+        continue;
+      }
+      if (!row.text.empty()) {
+        row.text += ' ';
+      }
+      row.text += line.text;
+    }
+    if (!row.text.empty()) {
+      rows.push_back(std::move(row));
+    }
+  }
+  // Level rows top to bottom; columns after them, as given (connected_sets keeps that order).
+  std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) {
+    if (a.vertical != b.vertical) {
+      return !a.vertical;
+    }
+    if (a.vertical) {
+      return false;
+    }
+    return a.centre != b.centre ? a.centre < b.centre : a.left < b.left;
+  });
+  std::vector<std::string> texts;
+  texts.reserve(rows.size());
+  for (auto& row : rows) {
+    texts.push_back(std::move(row.text));
+  }
+  return texts;
+}
+
 std::vector<Block> lines_as_blocks(const Result& result) {
   std::vector<Block> blocks;
   blocks.reserve(result.lines.size());

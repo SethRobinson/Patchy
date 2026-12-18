@@ -4,7 +4,7 @@ The text bar's font family control (`FontPickerCombo`, `src/ui/font_picker.*`) i
 whose popup is Patchy's own: a search box, Style and Language filters, the Favorites toggle, a
 pane with the Recent section above a divider the user drags ("Recent pane" below), the family list
 under it (or only the Favorites) and a hover/keyboard preview pane. The Resolve Missing Fonts dialog uses the same
-control, with two sections of its own above Recent ("Extra sections" below). Text-session rules for the popup (its objectName, picks that must apply) are in
+control (so does Recognize Text's Font row, with no sections of its own), with two sections of its own above Recent ("Extra sections" below). Text-session rules for the popup (its objectName, picks that must apply) are in
 [text-tool.md](text-tool.md#options-bar-while-an-editor-is-open).
 
 ## Rows

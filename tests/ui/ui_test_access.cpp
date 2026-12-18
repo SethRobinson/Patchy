@@ -590,6 +590,11 @@ TextReplaceCounts MainWindowTestAccess::replace_text(MainWindow& window, const Q
   return window.replace_text_in_layers(find, replacement, TextFindOptions{}, layers);
 }
 
+void MainWindowTestAccess::create_matched_font_text_layer(MainWindow& window, QPoint selection_origin,
+                                                          const FindMatchingFontChoice& picked) {
+  window.create_matched_font_text_layer(selection_origin, picked);
+}
+
 std::size_t MainWindowTestAccess::active_session_undo_depth(MainWindow& window) {
   return window.session().history.undo_stack().size();
 }

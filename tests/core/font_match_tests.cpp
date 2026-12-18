@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstring>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -291,6 +292,26 @@ FontMatchInk shape_line(const std::string& text, double em, double tracking, con
   return ink;
 }
 
+// Placeholder, barcode and symbol faces are no candidates, by family name alone.
+void font_match_leaves_out_families_that_draw_no_letters() {
+  for (const auto* family :
+       {"Redacted", "Redacted Script", "redacted script", " Redacted Script Bold ", "Flow Block", "Flow Circular",
+        "Flow Rounded", "Adobe Blank", "Adobe Blank 2", "Adobe NotDef", "BLOKK", "BLOKK Neue", "Linefont", "Wavefont",
+        "Libre Barcode 39", "Libre Barcode EAN13 Text", "Webdings", "Wingdings", "Wingdings 3", "Marlett",
+        "MS Reference Specialty", "Yarndings 12 Charted"}) {
+    if (!patchy::font_match_family_draws_no_letters(family)) {
+      throw std::runtime_error(std::string("still a candidate: ") + family);
+    }
+  }
+  // A listed name is a whole name or a whole first part: never the start of another word.
+  for (const auto* family : {"", "Flow", "Flower Power", "Flow Blocks", "Redactedly", "Wingdings2", "Arial", "Jost",
+                             "Alien Block", "Porter Sans Block", "Futura XBlkIt BT", "Symbol", "Barcode"}) {
+    if (patchy::font_match_family_draws_no_letters(family)) {
+      throw std::runtime_error(std::string("left out: ") + family);
+    }
+  }
+}
+
 void font_index_finds_the_style_a_line_is_drawn_in() {
   const std::string letters = "loH";
   const auto raw = patchy::test::font_index_block(
@@ -391,6 +412,7 @@ std::vector<patchy::test::TestCase> font_match_tests() {
       {"font_match_a_wider_drawing_pays_the_ratio_penalty", font_match_a_wider_drawing_pays_the_ratio_penalty},
       {"font_match_scores_are_deterministic_and_need_ink", font_match_scores_are_deterministic_and_need_ink},
       {"font_match_resample_keeps_the_mean", font_match_resample_keeps_the_mean},
+      {"font_match_leaves_out_families_that_draw_no_letters", font_match_leaves_out_families_that_draw_no_letters},
       {"font_index_finds_the_style_a_line_is_drawn_in", font_index_finds_the_style_a_line_is_drawn_in},
       {"font_index_applies_kerning", font_index_applies_kerning},
       {"font_index_refuses_damaged_files", font_index_refuses_damaged_files},

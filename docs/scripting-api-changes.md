@@ -17,6 +17,12 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-18 (behavior): `findMatchingFonts` no longer ranks families that draw no letters (placeholder, barcode
+and symbol fonts such as Redacted Script, Flow Block, Libre Barcode 39 and Wingdings), installed or from the
+Google Fonts list, also when `families` names one; they used to be compared like any font
+([font-matching.md](font-matching.md#fonts-left-out)). Pinned by
+`font_match_leaves_out_families_that_draw_no_letters`.
+
 2026-12-17 (behavior): a script that edits imported text whose font is missing (`layer.text`, `setTextRuns`,
 `rerenderText`, `doc.replaceText`) works in the substitute font without a question in every run; in a visible
 window it used to open the missing-font question or fail. Pinned by

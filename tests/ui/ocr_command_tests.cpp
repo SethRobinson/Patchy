@@ -11,6 +11,7 @@
 #include "test_harness.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/font_picker.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/ocr_controls.hpp"
@@ -258,6 +259,8 @@ void ui_recognize_text_dialog_remembers_its_options() {
     }
     if (auto* font = child<QFontComboBox>(dialog, "recognizeTextFontCombo"); font != nullptr) {
       CHECK(!font->isEnabled());
+      // The Type tool's searchable picker, with its Recent pane.
+      CHECK(qobject_cast<patchy::ui::FontPickerCombo*>(font) != nullptr);
     }
     choose(dialog, "recognizeTextResultCombo", QStringLiteral("hidden"));
     choose(dialog, "recognizeTextGroupingCombo", QStringLiteral("lines"));

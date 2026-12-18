@@ -6,6 +6,7 @@
 // "Missing fonts and font downloads" in docs/legal-constraints-scanning.md.
 
 #include "ui/open_font_catalog.hpp"
+#include "ui/open_font_install.hpp"
 
 #include <QObject>
 #include <QString>
@@ -36,6 +37,7 @@ struct FamilyDownload {
   QString error;          // English diagnostic
   qint64 received{0};     // while downloading
   QStringList families;   // the names the added fonts are listed under (empty when they were there already)
+  FontInstallResult install;  // for the user's other programs, when the run asked for it
 };
 
 class FontDownloader final : public QObject {
@@ -52,6 +54,9 @@ public:
   // limits the run to some families (empty: all); the others keep their state.
   void start(const std::vector<bool>& wanted = {}, bool retry = false);
   void cancel();
+  // Also installs every family the next runs add for the user's other programs
+  // (ui/open_font_install.hpp). Off by default; the window sets it from its tick box.
+  void set_install_for_all_apps(bool install) noexcept { install_for_all_apps_ = install; }
   [[nodiscard]] bool running() const noexcept { return running_; }
   [[nodiscard]] const std::vector<FamilyDownload>& downloads() const noexcept { return downloads_; }
 
@@ -66,6 +71,8 @@ private:
   std::shared_ptr<ModelDownload> job_;
   bool running_{false};
   bool cancelled_{false};
+  bool install_for_all_apps_{false};
+  bool announce_installs_{false};
 };
 
 }  // namespace patchy::ui::open_fonts

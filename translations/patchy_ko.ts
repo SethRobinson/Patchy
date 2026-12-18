@@ -17076,10 +17076,6 @@ Do you want to replace it?</source>
         <translation>텍스트 읽기</translation>
     </message>
     <message>
-        <source>Fill in the text with text recognition</source>
-        <translation>텍스트 인식으로 텍스트 채우기</translation>
-    </message>
-    <message>
         <source>Text:</source>
         <translation>텍스트:</translation>
     </message>
@@ -17430,6 +17426,139 @@ Do you want to replace it?</source>
     <message>
         <source>The folder &quot;%1&quot; is hidden, so this layer does not show.</source>
         <translation>&quot;%1&quot; 폴더가 숨겨져 있어 이 레이어는 표시되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Read Text Settings...</source>
+        <translation>텍스트 읽기 설정...</translation>
+    </message>
+    <message>
+        <source>Choose the text recognition engine and language Read Text uses, or download PP-OCR</source>
+        <translation>[텍스트 읽기]에서 사용할 텍스트 인식 엔진과 언어를 선택하거나 PP-OCR을 다운로드합니다</translation>
+    </message>
+    <message>
+        <source>The selection holds more than one line of text. One line gives the closest match: check the text, or select a single line.</source>
+        <translation>선택 영역에 텍스트가 두 줄 이상 있습니다. 한 줄일 때 가장 가까운 결과가 나옵니다. 텍스트를 확인하거나 한 줄만 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Pick One Line...</source>
+        <translation>한 줄 고르기...</translation>
+    </message>
+    <message>
+        <source>For a selection that holds several lines of text: drag a box around the one line to compare</source>
+        <translation>여러 줄의 텍스트가 있는 선택 영역의 경우: 비교할 한 줄 둘레에 상자를 드래그합니다</translation>
+    </message>
+    <message>
+        <source>Whole Selection</source>
+        <translation>전체 선택 영역</translation>
+    </message>
+    <message>
+        <source>Compare everything that is selected again</source>
+        <translation>선택한 전체를 다시 비교합니다</translation>
+    </message>
+    <message>
+        <source>The selection holds several lines of text, and a match needs one. Press Pick One Line and drag a box around a line, or select a single line.</source>
+        <translation>선택 영역에 여러 줄의 텍스트가 있으며, 일치 검색에는 한 줄이 필요합니다. [한 줄 고르기]를 누르고 한 줄 둘레에 상자를 드래그하거나 한 줄만 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked, or press Read Text.</source>
+        <translation>표시한 줄의 텍스트를 입력하거나 [텍스트 읽기]를 누르세요.</translation>
+    </message>
+    <message>
+        <source>Type the text of the line you marked.</source>
+        <translation>표시한 줄의 텍스트를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Pick One Line</source>
+        <translation>한 줄 고르기</translation>
+    </message>
+    <message>
+        <source>Drag a box around one line of text. Only that line is compared with the fonts.</source>
+        <translation>텍스트 한 줄 둘레에 상자를 드래그하세요. 그 줄만 글꼴과 비교됩니다.</translation>
+    </message>
+    <message>
+        <source>Use This Line</source>
+        <translation>이 줄 사용</translation>
+    </message>
+    <message>
+        <source>These free fonts come from Google Fonts. They are added to Patchy and installed for your other programs too.</source>
+        <extracomment>Download Fonts window, first line, while &quot;Also install for all apps&quot; is ticked.</extracomment>
+        <translation>이 무료 글꼴은 Google Fonts에서 제공합니다. Patchy에 추가되고 다른 프로그램에서도 쓸 수 있게 설치됩니다.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy and installed for all apps</source>
+        <extracomment>Download Fonts window, beside a font that was downloaded and also installed for the user&apos;s other programs.</extracomment>
+        <translation>Patchy에 추가되고 모든 앱에 설치됨</translation>
+    </message>
+    <message>
+        <source>Added to Patchy. It was already installed for all apps.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that the user&apos;s other programs had already.</extracomment>
+        <translation>Patchy에 추가됨. 모든 앱에는 이미 설치되어 있었습니다.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. A different font file with the same name is already installed.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs: the user&apos;s fonts folder holds another font under the same file name, which is left alone.</extracomment>
+        <translation>Patchy에만 추가됨. 같은 이름의 다른 글꼴 파일이 이미 설치되어 있습니다.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. Your system did not accept the font.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Patchy에만 추가됨. 시스템에서 이 글꼴을 받아들이지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Added to Patchy only. The font could not be copied to your fonts folder.</source>
+        <extracomment>Download Fonts window, beside a downloaded font that was not installed for other programs.</extracomment>
+        <translation>Patchy에만 추가됨. 글꼴을 글꼴 폴더에 복사하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Also install for all apps</source>
+        <extracomment>Tick box of the Download Fonts window, above its Download Fonts button.</extracomment>
+        <translation>모든 앱에도 설치</translation>
+    </message>
+    <message>
+        <source>Also copies each downloaded font into your own fonts folder, so your other programs can use it. No administrator rights are needed.</source>
+        <translation>다운로드한 각 글꼴을 내 글꼴 폴더에도 복사하여 다른 프로그램에서 쓸 수 있게 합니다. 관리자 권한은 필요하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts the user&apos;s other programs can use too.</extracomment>
+        <translation>모든 앱에 설치됨: %1.</translation>
+    </message>
+    <message>
+        <source>Not installed for all apps: %1.</source>
+        <extracomment>Download Fonts window, after the download. %1 is how many of the added fonts could not be installed for the user&apos;s other programs.</extracomment>
+        <translation>모든 앱에 설치하지 못함: %1.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>텍스트 레이어 만들기</translation>
+    </message>
+    <message>
+        <source>Starts a text layer over the selected line in the picked font, size and color</source>
+        <translation>선택한 줄 위에 고른 글꼴, 크기, 색상으로 텍스트 레이어를 시작합니다</translation>
+    </message>
+    <message>
+        <source>Download and Create Text Layer...</source>
+        <translation>다운로드 후 텍스트 레이어 만들기...</translation>
+    </message>
+    <message>
+        <source>Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type.</source>
+        <translation>텍스트 레이어 만들기는 선택한 줄 위에 고른 글꼴, 크기, 색상으로 빈 텍스트 레이어를 시작하며, 바로 입력할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer makes a text layer with the text you typed over the selected line, in the picked font, size and color.</source>
+        <translation>텍스트 레이어 만들기는 선택한 줄 위에 직접 입력한 텍스트로 텍스트 레이어를 고른 글꼴, 크기, 색상으로 만듭니다.</translation>
+    </message>
+    <message>
+        <source>Fill in the text with text recognition to help find the font. The text it reads is never put into a layer.</source>
+        <translation>텍스트 인식으로 텍스트를 채워 글꼴 찾기를 돕습니다. 읽은 텍스트는 레이어에 들어가지 않습니다.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: the font %1 is not available.</source>
+        <translation>텍스트 레이어를 만들지 않았습니다: %1 글꼴을 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Read Text only helps find the font, so its text is never put into a layer. Create Text Layer starts an empty text layer over the selected line in the picked font, size and color, ready for you to type the line. To have the layer filled in, clear the Text field and type the line yourself. (Some limits to this feature are due to existing patents.)</source>
+        <translation>텍스트 읽기는 글꼴 찾기를 돕는 용도일 뿐이므로, 읽은 텍스트는 레이어에 들어가지 않습니다. 텍스트 레이어 만들기는 선택한 줄 위에 고른 글꼴, 크기, 색상으로 빈 텍스트 레이어를 시작하며, 바로 줄을 입력할 수 있습니다. 레이어를 채워서 만들려면 텍스트 입력란을 비우고 줄을 직접 입력하세요. (이 기능의 일부 제한은 기존 특허 때문입니다.)</translation>
     </message>
 </context>
 <context>
@@ -39481,6 +39610,38 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
     <message>
         <source>Folder &quot;%1&quot; is hidden. Show it to see this layer.</source>
         <translation>&quot;%1&quot; 폴더가 숨겨져 있습니다. 이 레이어를 보려면 폴더를 표시하세요.</translation>
+    </message>
+    <message>
+        <source>Read Text fills in the text of the selection with this engine and language.</source>
+        <translation>[텍스트 읽기]는 이 엔진과 언어로 선택 영역의 텍스트를 채웁니다.</translation>
+    </message>
+    <message>
+        <source>Read Text uses %1.</source>
+        <translation>[텍스트 읽기]에서 사용: %1.</translation>
+    </message>
+    <message>
+        <source>The text layer could not be started.</source>
+        <translation>텍스트 레이어를 시작할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1.</source>
+        <translation>줄을 입력하세요: 새 텍스트 레이어는 %1을(를) 사용합니다.</translation>
+    </message>
+    <message>
+        <source>No text layer was made: %1 draws none of this text.</source>
+        <translation>텍스트 레이어를 만들지 않았습니다: %1(으)로는 이 텍스트가 전혀 그려지지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Create Text Layer</source>
+        <translation>텍스트 레이어 만들기</translation>
+    </message>
+    <message>
+        <source>Text layer made in %1. Click it with the Type tool to edit it.</source>
+        <translation>%1(으)로 텍스트 레이어를 만들었습니다. 편집하려면 문자 도구로 클릭하세요.</translation>
+    </message>
+    <message>
+        <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
+        <translation>줄을 입력하세요: 새 텍스트 레이어는 %1을(를) 사용합니다. 텍스트 읽기는 글꼴 찾기를 돕는 용도일 뿐이므로, 읽은 텍스트는 레이어에 들어가지 않습니다. (이 기능의 일부 제한은 기존 특허 때문입니다.)</translation>
     </message>
 </context>
 <context>

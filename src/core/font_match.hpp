@@ -18,9 +18,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace patchy {
+
+// True for a family that is never a candidate because it draws no letters (docs/font-matching.md,
+// "Fonts left out"): placeholder faces that draw every character as a bar or a scribble, bar and
+// wave faces for barcodes and charts, and symbol sets. Decided by the family's name alone (UTF-8,
+// ASCII case ignored): the name itself, or the name followed by a space and more ("Wingdings 2",
+// "Redacted Script", a style a system lists as a family of its own). Nothing is measured: the
+// comparison stays one of whole lines.
+[[nodiscard]] bool font_match_family_draws_no_letters(std::string_view family);
 
 // Ink coverage, row-major, each value 0..1.
 struct FontMatchInk {

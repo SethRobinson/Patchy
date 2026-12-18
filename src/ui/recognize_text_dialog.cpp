@@ -2,6 +2,7 @@
 
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/font_picker.hpp"
 #include "ui/ocr_controls.hpp"
 #include "ui/ui_text_size.hpp"
 
@@ -9,7 +10,6 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QFontComboBox>
 #include <QFormLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -177,7 +177,9 @@ std::optional<RecognizeTextChoice> request_recognize_text(QWidget* parent,
   grouping->setCurrentIndex(std::max(0, grouping->findData(ocr_grouping_token(stored.grouping))));
   form->addRow(QObject::tr("Text layers:"), grouping);
 
-  auto* font = new QFontComboBox(&dialog);
+  // The Type tool's searchable picker (docs/font-picker.md): search, filters, Favorites and the
+  // Recent pane. A pick there joins Recent like any other.
+  auto* font = new FontPickerCombo(&dialog);
   font->setObjectName(QStringLiteral("recognizeTextFontCombo"));
   const auto start_family = stored.font_family.isEmpty() ? context.type_tool_family : stored.font_family;
   if (!start_family.isEmpty()) {

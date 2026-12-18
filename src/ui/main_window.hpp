@@ -138,6 +138,7 @@ struct OcrRecognitionOutcome;
 struct OcrRecognitionRequest;
 struct OcrSourceImage;
 struct RecognizeTextChoice;         // recognize_text_dialog.hpp
+struct FindMatchingFontChoice;      // find_matching_font_dialog.hpp
 struct RecognizeTextDialogContext;
 enum class OcrLayerMode;
 }  // namespace patchy::ui
@@ -3875,6 +3876,13 @@ private:
   void copy_text_from_image();
   // Type > Find Matching Font... (main_window_ocr.cpp, docs/font-matching.md).
   void find_matching_font();
+  // Find Matching Font's Create Text Layer (docs/font-matching.md, "Create Text Layer"), after
+  // the pick became the Type tool's font: a point text layer in that face over the selected
+  // line, whose selection starts at `selection_origin`. With the text the user typed it is made
+  // whole, as one undo step. Without text (Read Text filled the field: that text never leaves
+  // the dialog) an empty text session opens there for the user to type. Lives in
+  // main_window.cpp with the text metadata writers it needs.
+  void create_matched_font_text_layer(QPoint selection_origin, const FindMatchingFontChoice& picked);
   // Chosen with nothing selected, the command waits for one box with the marquee, then opens.
   // Another tool, document or a Deselect ends the wait.
   bool find_matching_font_waits_{false};

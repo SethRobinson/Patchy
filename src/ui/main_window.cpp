@@ -172,6 +172,8 @@
 #include "ui/gegl_filters.hpp"
 #endif
 #include "ui/document_float_window.hpp"
+#include "ui/find_matching_font_dialog.hpp"
+#include "ui/font_match_text_layer.hpp"
 #include "ui/font_picker.hpp"
 #include "ui/hotkey_editor.hpp"
 #include "ui/tool_modifier_style.hpp"
@@ -12477,6 +12479,108 @@ std::optional<Layer> MainWindow::make_recognized_text_group(Document& document, 
   }
   group.set_visible(options.mode != OcrLayerMode::Hidden);
   return group;
+}
+
+// Find Matching Font's Create Text Layer (docs/font-matching.md, "Create Text Layer"). Binding
+// rules (docs/legal-constraints-scanning.md, "Font matching"): the layer holds only text the
+// user typed; it is ordinary point text at full opacity; the image under it is not changed.
+void MainWindow::create_matched_font_text_layer(QPoint selection_origin, const FindMatchingFontChoice& picked) {
+  if (canvas_ == nullptr || !has_active_document() || !picked.layer.has_value()) {
+    return;
+  }
+  const auto& request = *picked.layer;
+  const QPoint origin = selection_origin + request.origin;
+  const QString face_name = request.style.isEmpty()
+                                ? picked.family
+                                : QObject::tr("%1 %2", "font family, then style").arg(picked.family, request.style);
+  // Only in the picked font: when it is not there (a download that did not arrive), no layer is
+  // made or started, rather than one in whatever font the text engine would put in its place.
+  if (!font_match_family_available(picked.family)) {
+    show_status_error(font_match_missing_family_message(picked.family));
+    return;
+  }
+  if (request.text.isEmpty()) {
+    // Nothing the user typed: an empty layer in the face, open for typing where the line starts.
+    // The field's text is not here to use (the dialog keeps what Read Text filled in).
+    if (const auto active = document().active_layer_id(); active.has_value()) {
+      if (const auto* layer = std::as_const(document()).find_layer(*active); layer != nullptr && layer_is_text(*layer)) {
+        // add_text_at would open a text layer under the point; a new one is wanted.
+        document().clear_active_layer();
+      }
+    }
+    add_text_at(origin);
+    auto* editor = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+    if (editor == nullptr) {
+      show_status_error(tr("The text layer could not be started."));
+      return;
+    }
+    if (request.color.isValid()) {
+      editor->setProperty("patchy.documentTextColor", request.color);
+      apply_text_color_to_editor(*editor, request.color);
+    }
+    if (const double tracking = font_match_engine_tracking(request.tracking); std::abs(tracking) > 0.0001) {
+      mutate_text_editor_character_formats(*editor, [tracking](QTextCharFormat& format) {
+        format.setProperty(kTextTrackingFormatProperty, tracking);
+        const auto size_basis = character_format_size_basis(format);
+        const auto horizontal = character_format_scale_property(format, kTextHorizontalScaleFormatProperty);
+        auto font = format.font();
+        font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * size_basis * horizontal);
+        format.setFont(font);
+      });
+    }
+    // A new session shows Patchy's placeholder word, selected. Here the user reads the line under
+    // the layer while typing it, so the session starts empty: the placeholder goes, and its
+    // character format (face, size, color, spacing) stays for what is typed.
+    {
+      QTextCursor cursor(editor->document());
+      cursor.select(QTextCursor::Document);
+      const QTextCharFormat typing_format = cursor.charFormat();
+      cursor.removeSelectedText();
+      cursor.setBlockCharFormat(typing_format);
+      editor->setTextCursor(cursor);
+      editor->setCurrentCharFormat(typing_format);
+    }
+    editor->setFocus();
+    statusBar()->showMessage(
+        request.text_was_read
+            ? tr("Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is "
+                 "not put into a layer. (Some limits to this feature are due to existing patents.)")
+                  .arg(face_name)
+            : tr("Type the line: the new text layer uses %1.").arg(face_name));
+    return;
+  }
+
+  FontMatchTextFace face;
+  face.family = picked.family;
+  face.style = request.style;
+  face.pixel_size = picked.pixel_size;
+  face.tracking = request.tracking;
+  face.anti_alias = text_anti_alias_;
+  if (request.color.isValid()) {
+    face.color = request.color;
+  }
+  auto line = draw_font_match_text_line(request.text, face);
+  if (!line.has_value()) {
+    show_status_error(tr("No text layer was made: %1 draws none of this text.").arg(face_name));
+    return;
+  }
+  push_undo_snapshot(tr("Create Text Layer"));
+  Layer layer(document().allocate_layer_id(), text_layer_auto_name(request.text).toStdString(), LayerKind::Pixel);
+  store_patchy_text_metadata(layer, line->settings, line->color, line->rich_text_runs, line->paragraph_runs,
+                             std::max(1, line->pixels.width()), std::max(1, line->pixels.height()));
+  const Rect bounds{origin.x() + line->raster_offset.x(), origin.y() + line->raster_offset.y(), line->pixels.width(),
+                    line->pixels.height()};
+  layer.set_pixels(convert_pixel_buffer_depth(line->pixels, document().color_state().bit_depth, SampleKind::Color));
+  layer.set_bounds(bounds);
+  store_text_layout_metrics(layer, line->metrics);
+  const auto id = layer.id();
+  document().add_layer(std::move(layer));
+  refresh_layer_list();
+  reveal_layer_in_layer_list(id);
+  refresh_layer_controls();
+  refresh_document_info();
+  canvas_->document_changed();
+  statusBar()->showMessage(tr("Text layer made in %1. Click it with the Type tool to edit it.").arg(face_name));
 }
 
 // Writer-made PSDs (ag-psd's test files, GitHub issue 272) can carry a type layer whose raster is

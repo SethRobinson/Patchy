@@ -12,6 +12,7 @@
 #include "ocr/ocr_engine.hpp"
 
 #include <cstddef>
+#include <string>
 #include <vector>
 
 namespace patchy::ocr {
@@ -53,5 +54,15 @@ struct Block {
 
 // Every line as its own block, in the same reading order: the "one layer per line" choice.
 [[nodiscard]] std::vector<Block> lines_as_blocks(const Result& result);
+
+// The text of each row, for a caller that wants what a row says rather than where its pieces
+// are (Find Matching Font's Read Text). An engine may report one row in pieces, each a line
+// of its own: the model engine does for words set apart, and for large heavy lettering
+// ("120" and "fps!"). Level lines that share a row (their boxes overlap across the lines by
+// at least half the thinner one, the row test of the grouping above), directly or through
+// a line between them, are one row: its pieces from left to right with one space between
+// them. Rows come top to bottom; a column of vertical text is a row of its own, after the
+// level rows, in the order given. Only the boxes decide, as in the grouping above.
+[[nodiscard]] std::vector<std::string> texts_by_row(const Result& result);
 
 }  // namespace patchy::ocr

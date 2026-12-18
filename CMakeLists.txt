@@ -1663,6 +1663,10 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/font_matcher.cpp
       src/ui/find_matching_font_dialog.hpp
       src/ui/find_matching_font_dialog.cpp
+      src/ui/font_match_line_picker.hpp
+      src/ui/font_match_line_picker.cpp
+      src/ui/font_match_text_layer.hpp
+      src/ui/font_match_text_layer.cpp
       src/ui/ocr_recognition.hpp
       src/ui/ocr_recognition.cpp
       src/ui/ocr_text_layers.hpp
@@ -1994,6 +1998,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/open_font_catalog.cpp
       src/ui/open_font_download.hpp
       src/ui/open_font_download.cpp
+      src/ui/open_font_install.hpp
+      src/ui/open_font_install.cpp
       src/ui/open_font_index.hpp
       src/ui/open_font_index.cpp
       src/ui/open_font_download_dialog.hpp

@@ -2,6 +2,8 @@
 
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/font_match_line_picker.hpp"
+#include "ui/font_match_text_layer.hpp"
 #include "ui/model_download_dialog.hpp"
 #include "ui/open_font_download.hpp"
 #include "ui/open_font_download_dialog.hpp"
@@ -33,6 +35,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <functional>
+#include <memory>
 
 namespace patchy::ui {
 
@@ -48,6 +52,9 @@ constexpr int kResultCount = 30;
 constexpr double kWeakMatch = 0.09;
 constexpr int kInstalledKept = 8;  // results that Google Fonts never push out of the list
 constexpr int kPreviewHeight = 40;
+// A result row draws the typed line no lower than this. A line too long for that shows its first
+// words only (font_match_row_text); the comparison is of the whole line either way.
+constexpr int kReadableHeight = 28;
 
 // Enter on a result uses it. A plain list passes the key on, and the dialog's default button would
 // search again.
@@ -68,6 +75,10 @@ protected:
 };
 
 constexpr int kDownloadRole = Qt::UserRole + 1;  // the row's font has to be downloaded first
+constexpr int kShownTextRole = kFindMatchingFontShownTextRole;
+constexpr int kCutRole = kFindMatchingFontCutRole;
+
+QString ellipsis() { return QString(QChar(0x2026)); }
 
 QString state_tag(bool download) {
   return download
@@ -75,6 +86,14 @@ QString state_tag(bool download) {
              ? QObject::tr("Download")
              //: Tag beside a font in Find Matching Font's results: it is on this computer already.
              : QObject::tr("Installed");
+}
+
+// The width a result row of `item_width` has for its drawn line.
+int result_line_room(int item_width, const QFontMetrics& metrics) {
+  const int row_width = item_width - 14;
+  const int tag_room =
+      std::max(metrics.horizontalAdvance(state_tag(true)), metrics.horizontalAdvance(state_tag(false))) + 18;
+  return (row_width - tag_room - 20) * 58 / 100;
 }
 
 // A result in three columns: the drawn line, the font's name over its size, and the tag.
@@ -115,14 +134,22 @@ public:
     painter->drawText(tag_box, Qt::AlignCenter, tag);
 
     const int space = row.width() - tag_room - 20;
-    const int line_room = space * 58 / 100;
+    const int line_room = result_line_room(item.rect.width(), metrics);
+    const bool cut = index.data(kCutRole).toBool();
+    const int dots_room = cut ? metrics.horizontalAdvance(ellipsis()) + 4 : 0;
     const auto picture = item.icon.pixmap(QSize(4096, kPreviewHeight), item.widget != nullptr ? item.widget->devicePixelRatioF() : 1.0);
     if (!picture.isNull()) {
       QSizeF size = picture.deviceIndependentSize();
-      size.scale(QSizeF(line_room, row.height()), Qt::KeepAspectRatio);
+      size.scale(QSizeF(line_room - dots_room, row.height()), Qt::KeepAspectRatio);
       size = size.boundedTo(picture.deviceIndependentSize());
-      painter->drawPixmap(QRectF(row.left(), row.center().y() - size.height() / 2.0, size.width(), size.height()), picture,
-                          QRectF(picture.rect()));
+      const QRectF drawn(row.left(), row.center().y() - size.height() / 2.0, size.width(), size.height());
+      painter->drawPixmap(drawn, picture, QRectF(picture.rect()));
+      if (cut) {
+        // The line goes on: the dots are the dialog's, not the font's, so every row has them.
+        painter->setPen(selected ? theme().list_selection_text : theme().text_secondary);
+        painter->drawText(QRectF(drawn.right() + 4, drawn.top(), dots_room, drawn.height()),
+                          Qt::AlignLeft | Qt::AlignBottom | Qt::TextSingleLine, ellipsis());
+      }
     }
     const QRect words(row.left() + line_room + 10, row.top(), space - line_room, row.height());
     const auto lines = index.data(Qt::DisplayRole).toString().split(QLatin1Char('\n'));
@@ -246,6 +273,24 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
   selection->setAlignment(Qt::AlignCenter);
   selection->setMinimumHeight(kPreviewHeight);
   layout->addWidget(selection);
+  // The comparison is of one line. A selection that holds several is narrowed by hand: the user
+  // drags a box around one line (font_match_line_picker.hpp), and that box is compared.
+  auto* line_row = new QHBoxLayout();
+  line_row->addStretch(1);
+  auto* pick_line = new QPushButton(QObject::tr("Pick One Line..."), &dialog);
+  pick_line->setObjectName(QStringLiteral("findMatchingFontPickLineButton"));
+  pick_line->setAutoDefault(false);
+  pick_line->setToolTip(
+      QObject::tr("For a selection that holds several lines of text: drag a box around the one line to compare"));
+  line_row->addWidget(pick_line);
+  auto* whole_selection = new QPushButton(QObject::tr("Whole Selection"), &dialog);
+  whole_selection->setObjectName(QStringLiteral("findMatchingFontWholeSelectionButton"));
+  whole_selection->setAutoDefault(false);
+  whole_selection->setToolTip(QObject::tr("Compare everything that is selected again"));
+  whole_selection->setVisible(false);
+  line_row->addWidget(whole_selection);
+  line_row->addStretch(1);
+  layout->addLayout(line_row);
 
   auto* form = new QFormLayout();
   auto* text_row = new QHBoxLayout();
@@ -257,10 +302,16 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
   auto* read = new QPushButton(QObject::tr("Read Text"), &dialog);
   read->setObjectName(QStringLiteral("findMatchingFontReadTextButton"));
   read->setAutoDefault(false);
-  read->setEnabled(static_cast<bool>(context.read_text));
-  read->setToolTip(context.read_text ? QObject::tr("Fill in the text with text recognition")
-                                     : context.read_text_unavailable);
   text_row->addWidget(read);
+  QPushButton* read_settings = nullptr;
+  if (context.read_text_settings) {
+    read_settings = new QPushButton(QObject::tr("Read Text Settings..."), &dialog);
+    read_settings->setObjectName(QStringLiteral("findMatchingFontReadTextSettingsButton"));
+    read_settings->setAutoDefault(false);
+    read_settings->setToolTip(
+        QObject::tr("Choose the text recognition engine and language Read Text uses, or download PP-OCR"));
+    text_row->addWidget(read_settings);
+  }
   form->addRow(QObject::tr("Text:"), text_row);
   QCheckBox* all_layers = nullptr;
   if (!context.active_layer.isNull()) {
@@ -316,15 +367,35 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
   list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   layout->addWidget(list, 1);
 
+  // What Create Text Layer will do with the row that is picked: said in full, because it depends
+  // on where the text in the field came from.
+  auto* layer_note = new QLabel(&dialog);
+  layer_note->setObjectName(QStringLiteral("findMatchingFontLayerNote"));
+  layer_note->setWordWrap(true);
+  layer_note->setVisible(false);
+  layout->addWidget(layer_note);
+
   auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+  auto* create_layer = buttons->addButton(QObject::tr("Create Text Layer"), QDialogButtonBox::ActionRole);
+  create_layer->setObjectName(QStringLiteral("findMatchingFontCreateLayerButton"));
+  create_layer->setAutoDefault(false);
+  create_layer->setEnabled(false);
+  create_layer->setToolTip(QObject::tr("Starts a text layer over the selected line in the picked font, size and color"));
   auto* use = buttons->addButton(QObject::tr("Use Font"), QDialogButtonBox::AcceptRole);
   use->setObjectName(QStringLiteral("findMatchingFontUseButton"));
   use->setAutoDefault(false);
   use->setEnabled(false);
   layout->addWidget(buttons);
 
-  const auto current_image = [&context, all_layers] {
+  // The box the user dragged around one line, in the selection's pixels; empty: all of it.
+  QRect line_box;
+  const auto selected_image = [&context, all_layers] {
     return all_layers == nullptr || all_layers->isChecked() ? context.all_layers : context.active_layer;
+  };
+  const auto current_image = [&] {
+    const QImage image = selected_image();
+    const QRect box = line_box.intersected(image.rect());
+    return box.isEmpty() ? image : image.copy(box);
   };
   const auto show_selection = [&] { selection->setPixmap(selection_pixmap(current_image(), ui_text_length(560))); };
   show_selection();
@@ -333,12 +404,53 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
   // event loop between faces (run_font_match's pump): Stop, or closing the dialog, sets
   // `cancel` from there.
   bool running = false;
+  // Read Text is on while an engine can run; without one its tooltip says why.
+  bool can_read = false;
+  const auto show_read_state = [&] {
+    const QString problem = context.read_text && context.read_text_problem ? context.read_text_problem() : QString();
+    can_read = static_cast<bool>(context.read_text) && problem.isEmpty();
+    read->setEnabled(can_read && !running);
+    read->setToolTip(can_read ? QObject::tr("Fill in the text with text recognition to help find the font. The text "
+                                            "it reads is never put into a layer.")
+                              : problem);
+  };
+  show_read_state();
   std::atomic<bool> cancel{false};
   std::atomic<int> done{0};
   std::atomic<int> total{0};
   std::vector<FontMatchCandidate> found;
   QString found_text;
   std::shared_ptr<const OpenFontIndex> index;  // loaded by the first search that uses it
+  // The field holds text that Read Text filled in. Editing that text keeps it so: only a field
+  // the user emptied holds the user's own typing again. Create Text Layer never puts such text
+  // into a layer (docs/legal-constraints-scanning.md, "Font matching").
+  bool field_was_read = false;
+  std::optional<FindMatchingFontLayer> layer_request;
+  const auto show_layer_state = [&] {
+    const int row = list->currentRow();
+    const bool picked = row >= 0 && !running;
+    create_layer->setEnabled(picked);
+    create_layer->setText(picked && list->item(row)->data(kDownloadRole).toBool()
+                              ? QObject::tr("Download and Create Text Layer...")
+                              : QObject::tr("Create Text Layer"));
+    layer_note->setVisible(row >= 0);
+    if (row < 0) {
+      return;
+    }
+    if (field_was_read) {
+      layer_note->setText(
+          QObject::tr("Read Text only helps find the font, so its text is never put into a layer. Create Text Layer "
+                      "starts an empty text layer over the selected line in the picked font, size and color, ready "
+                      "for you to type the line. To have the layer filled in, clear the Text field and type the "
+                      "line yourself. (Some limits to this feature are due to existing patents.)"));
+    } else if (text->text().simplified().isEmpty()) {
+      layer_note->setText(QObject::tr("Create Text Layer starts an empty text layer over the selected line in the "
+                                      "picked font, size and color, ready for you to type."));
+    } else {
+      layer_note->setText(QObject::tr("Create Text Layer makes a text layer with the text you typed over the "
+                                      "selected line, in the picked font, size and color."));
+    }
+  };
 
   const auto show_open_fonts_state = [&] {
     if (open_fonts_check == nullptr) {
@@ -374,11 +486,17 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     find->setAutoDefault(!now);
     progress->setVisible(now);
     text->setEnabled(!now);
-    read->setEnabled(!now && static_cast<bool>(context.read_text));
+    read->setEnabled(!now && can_read);
+    pick_line->setEnabled(!now);
+    whole_selection->setEnabled(!now);
+    if (read_settings != nullptr) {
+      read_settings->setEnabled(!now);
+    }
     if (all_layers != nullptr) {
       all_layers->setEnabled(!now);
     }
     show_open_fonts_state();
+    show_layer_state();
   };
   const auto finish = [&](FontMatchOutcome outcome, const QString& note) {
     set_running(false);
@@ -396,16 +514,52 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
                         : QObject::tr("%n installed fonts compared. Google Fonts were not searched.", nullptr,
                                       outcome.faces_tried));
     const QColor ink = theme().text_primary;
-    const auto open_lines = index != nullptr ? index->draw(found, found_text, kPreviewHeight * 2)
-                                             : std::vector<std::optional<patchy::FontMatchInk>>(found.size());
+    // A row draws the line no lower than kReadableHeight: a long line shows its first words, with
+    // dots after them. Only the picture is cut; the fonts were compared on the whole line.
+    const QFontMetrics metrics(list->font());
+    // The whole line has the row's full room; a part leaves room for the dots after it.
+    const int whole_room = result_line_room(list->viewport()->width() - 2 * list->spacing(), metrics);
+    const int part_room = whole_room - metrics.horizontalAdvance(ellipsis()) - 4;
     for (std::size_t row = 0; row < found.size(); ++row) {
       const auto& candidate = found[row];
+      std::optional<patchy::FontMatchInk> drawn;
+      QString drawn_text;
+      bool drew = false;
+      const auto draw = [&](const QString& part) {
+        if (drew && part == drawn_text) {
+          return;
+        }
+        drew = true;
+        drawn_text = part;
+        drawn.reset();
+        if (!candidate.is_open_font()) {
+          drawn = render_font_match_text({candidate.family, candidate.style}, part, kPreviewHeight * 2,
+                                         candidate.tracking);
+        } else if (index != nullptr) {
+          if (auto lines = index->draw({candidate}, part, kPreviewHeight * 2); !lines.empty()) {
+            drawn = std::move(lines.front());
+          }
+        }
+      };
+      const auto fits = [&](const QString& part) {
+        draw(part);
+        if (!drawn.has_value()) {
+          return false;
+        }
+        const auto box = font_match_ink_box(*drawn, 0.02f);
+        const int room = part == found_text ? whole_room : part_room;
+        return box.has_value() && box->width() * kReadableHeight <= room * box->height();
+      };
+      QString shown = font_match_row_text(found_text, fits);
+      draw(shown);  // the search may have ended on another part
+      if (!drawn.has_value() && shown != found_text) {
+        shown = found_text;  // the part could not be drawn: the whole line, small
+        draw(shown);
+      }
       auto* item = new QListWidgetItem(list);
-      item->setIcon(QIcon(ink_pixmap(candidate.is_open_font()
-                                         ? open_lines[row]
-                                         : render_font_match_text({candidate.family, candidate.style}, found_text,
-                                                                  kPreviewHeight * 2, candidate.tracking),
-                                     ink)));
+      item->setIcon(QIcon(ink_pixmap(drawn, ink)));
+      item->setData(kShownTextRole, shown);
+      item->setData(kCutRole, shown != found_text);
       QString label = face_name(candidate);
       if (context.points_for_pixels) {
         const int pixels = std::max(1, static_cast<int>(std::lround(candidate.pixel_size)));
@@ -435,6 +589,7 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     if (!note.isEmpty()) {
       status->setText(status->text() + QLatin1Char('\n') + note);
     }
+    show_layer_state();
   };
   const auto start = [&] {
     if (running) {
@@ -472,6 +627,7 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     found_text = typed;
     list->clear();
     use->setEnabled(false);
+    show_layer_state();
     status->clear();
     progress->setRange(0, std::max(1, total.load()));
     progress->setValue(0);
@@ -504,24 +660,94 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     }
   };
   QObject::connect(find, &QPushButton::clicked, &dialog, start);
-  QObject::connect(read, &QPushButton::clicked, &dialog, [&] {
-    if (!context.read_text) {
+  // Asks the user to drag a box around one line of the selection. True when one was marked: the
+  // box is then what the preview shows, Read Text reads and Find Fonts compares.
+  const auto pick_one_line = [&] {
+    const auto box = request_font_match_line(&dialog, selected_image(), line_box);
+    if (!box.has_value()) {
+      return false;
+    }
+    line_box = *box;
+    whole_selection->setVisible(true);
+    show_selection();
+    // The results were for other pixels.
+    found.clear();
+    list->clear();
+    use->setEnabled(false);
+    show_layer_state();
+    return true;
+  };
+  // Reads the text of what is compared into the field. A selection that holds several rows is
+  // not joined into one line any more (a whole page gave a line no font draws like the page):
+  // the user is asked to mark one line, and that line is read. `ask_for_a_line` is off for that
+  // second reading, so a box that still holds two rows fills in both and says so.
+  const std::function<void(bool)> read_text = [&](bool ask_for_a_line) {
+    if (!can_read) {
       return;
     }
     read->setEnabled(false);
     status->setText(QObject::tr("Reading the text..."));
     QString error;
     const QString recognized = context.read_text(current_image(), &error);
-    read->setEnabled(!running);
-    // One line is compared: the first line the engine read.
-    const QString line = recognized.section(QLatin1Char('\n'), 0, 0).simplified();
+    read->setEnabled(!running && can_read);
+    const auto rows = recognized.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    const QString line = rows.join(QLatin1Char(' ')).simplified();
     if (line.isEmpty()) {
       status->setText(error.isEmpty() ? QObject::tr("No text was recognized in the selection.") : error);
       return;
     }
+    if (rows.size() > 1 && ask_for_a_line) {
+      status->setText(QObject::tr("The selection holds several lines of text, and a match needs one. Press Pick "
+                                  "One Line and drag a box around a line, or select a single line."));
+      if (pick_one_line()) {
+        read_text(false);
+      }
+      return;
+    }
     text->setText(line);
-    status->setText(QObject::tr("Check the text, then press Find Fonts."));
+    field_was_read = true;
+    show_layer_state();
+    status->setText(rows.size() > 1
+                        ? QObject::tr("The selection holds more than one line of text. One line gives the closest "
+                                      "match: check the text, or select a single line.")
+                        : QObject::tr("Check the text, then press Find Fonts."));
+  };
+  QObject::connect(read, &QPushButton::clicked, &dialog, [&] { read_text(true); });
+  QObject::connect(pick_line, &QPushButton::clicked, &dialog, [&] {
+    if (!running && pick_one_line()) {
+      status->setText(can_read ? QObject::tr("Type the text of the line you marked, or press Read Text.")
+                               : QObject::tr("Type the text of the line you marked."));
+      text->setFocus();
+    }
   });
+  QObject::connect(whole_selection, &QPushButton::clicked, &dialog, [&] {
+    line_box = {};
+    whole_selection->setVisible(false);
+    show_selection();
+    found.clear();
+    list->clear();
+    use->setEnabled(false);
+    show_layer_state();
+    status->clear();
+  });
+  // Typing: a field the user emptied is the user's own again. The line edit's undo history goes
+  // with it (setText drops it), so Undo cannot bring the read text back as if it were typed.
+  QObject::connect(text, &QLineEdit::textEdited, &dialog, [&](const QString& now) {
+    if (field_was_read && now.isEmpty()) {
+      field_was_read = false;
+      text->setText(QString());
+    }
+    show_layer_state();
+  });
+  if (read_settings != nullptr) {
+    QObject::connect(read_settings, &QPushButton::clicked, &dialog, [&] {
+      const QString now_used = context.read_text_settings(&dialog);
+      show_read_state();  // an engine may have been downloaded, or another one picked
+      if (!now_used.isEmpty()) {
+        status->setText(now_used);
+      }
+    });
+  }
   if (all_layers != nullptr) {
     QObject::connect(all_layers, &QCheckBox::toggled, &dialog, [&](bool checked) {
       app_settings().setValue(kAllLayersKey, checked);
@@ -561,6 +787,7 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     use->setEnabled(row >= 0 && !running);
     use->setText(row >= 0 && list->item(row)->data(kDownloadRole).toBool() ? QObject::tr("Download and Use Font...")
                                                                           : QObject::tr("Use Font"));
+    show_layer_state();
   });
   const auto use_font = [&] {
     const auto* item = list->currentItem();
@@ -578,6 +805,59 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
     }
     dialog.accept();
   };
+  // Create Text Layer: the pick as Use Font makes it, plus where a line in that face starts and
+  // the lettering's colour. The text goes along only when the user typed it. Only in the picked
+  // face: a font that could not be added (the download failed or was closed) makes no layer.
+  QObject::connect(create_layer, &QPushButton::clicked, &dialog, [&] {
+    const auto* item = list->currentItem();
+    if (item == nullptr || running) {
+      return;
+    }
+    auto& picked = found[static_cast<std::size_t>(item->data(Qt::UserRole).toInt())];
+    const QImage reference = current_image();
+    FontMatchRequest probe;
+    probe.selection = reference;
+    probe.text = found_text;
+    QString problem;
+    const auto target = prepare_font_match_target(probe, problem);
+    if (!target.has_value()) {
+      status->setText(problem);
+      return;
+    }
+    if (picked.is_open_font()) {
+      const auto listed = context.add_open_font(&dialog, picked.family);
+      if (listed.isEmpty()) {
+        return;
+      }
+      picked.family = listed;
+    }
+    if (!font_match_family_available(picked.family)) {
+      status->setText(font_match_missing_family_message(picked.family));
+      return;
+    }
+    const QRect box = line_box.intersected(selected_image().rect());
+    // No marked line (an empty box): the reference is the whole selection, from its corner.
+    const QPoint ink_top_left = (box.isEmpty() ? QPoint() : box.topLeft()) + QPoint(target->box.x0, target->box.y0);
+    FontMatchTextFace face;
+    face.family = picked.family;
+    face.style = font_match_face_style(picked.family, picked.style);
+    face.pixel_size = std::max(1, static_cast<int>(std::lround(picked.pixel_size)));
+    face.tracking = picked.tracking;
+    face.anti_alias = context.text_anti_alias;
+    face.color = font_match_text_color(reference);
+    FindMatchingFontLayer request;
+    // The line the rows were compared on, drawn in the face only to measure where it starts.
+    // Unmeasured (the text engine drew nothing): the top of the line's ink.
+    const auto measured = draw_font_match_text_line(found_text, face);
+    request.origin = measured.has_value() ? font_match_text_origin(*measured, ink_top_left) : ink_top_left;
+    request.style = face.style;
+    request.color = face.color;
+    request.tracking = picked.tracking;
+    request.text_was_read = field_was_read;
+    request.text = field_was_read ? QString() : text->text().simplified();
+    layer_request = std::move(request);
+    dialog.accept();
+  });
   QObject::connect(list, &QListWidget::itemDoubleClicked, &dialog, use_font);
   list->on_enter = use_font;
   QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, use_font);
@@ -595,7 +875,8 @@ std::optional<FindMatchingFontChoice> request_find_matching_font(QWidget* parent
   }
   const auto& picked = found[static_cast<std::size_t>(list->currentItem()->data(Qt::UserRole).toInt())];
   return FindMatchingFontChoice{picked.family, picked.style,
-                                std::max(1, static_cast<int>(std::lround(picked.pixel_size))), picked.is_open_font()};
+                                std::max(1, static_cast<int>(std::lround(picked.pixel_size))), picked.is_open_font(),
+                                std::move(layer_request)};
 }
 
 }  // namespace patchy::ui

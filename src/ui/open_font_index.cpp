@@ -230,7 +230,9 @@ FontMatchOutcome OpenFontIndex::match(const FontMatchRequest& request, const std
           family = style.family;
           family_order = index * 100000U + i;
           const auto key = text_of(family).toCaseFolded();
-          skip_family = added.contains(key) || (request.open_families.has_value() && !wanted.contains(key));
+          // A placeholder, barcode or symbol face is no candidate (docs/font-matching.md, "Fonts left out").
+          skip_family = added.contains(key) || (request.open_families.has_value() && !wanted.contains(key)) ||
+                        patchy::font_match_family_draws_no_letters(family);
         }
         if (skip_family || installed.contains(face_key(text_of(family), text_of(style.name)))) {
           continue;

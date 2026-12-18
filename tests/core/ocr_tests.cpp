@@ -632,6 +632,53 @@ void ocr_blocks_hold_one_line_per_row() {
 // and was drawn about 200 px off, and the buttons under two paragraphs joined them. Now
 // the three paragraphs are blocks of exactly their own lines and every title, label and
 // button stands alone.
+// texts_by_row: what a row says when the engine reported it in pieces.
+void ocr_texts_by_row_join_the_pieces_of_a_row() {
+  const auto piece = [](const char* text, double x, double y, double width, double height, bool vertical = false) {
+    auto line = line_at(x, y, width, height, vertical);
+    line.text = text;
+    return line;
+  };
+  using Texts = std::vector<std::string>;
+  CHECK(patchy::ocr::texts_by_row(patchy::ocr::Result{}).empty());
+
+  // The boxes the model engine gave for "120 fps!" in heavy slanted lettering 420 px high: two
+  // lines, the second one taller (its f, p and !) with its centre lower.
+  patchy::ocr::Result heading;
+  heading.lines.push_back(piece("120", 237, 184, 780, 325));
+  heading.lines.push_back(piece("fps!", 1213, 116, 865, 494));
+  CHECK(heading.text() == "120\nfps!");
+  CHECK((patchy::ocr::texts_by_row(heading) == Texts{"120 fps!"}));
+  // Whatever order the engine lists them in, the left piece is first.
+  std::swap(heading.lines[0], heading.lines[1]);
+  CHECK((patchy::ocr::texts_by_row(heading) == Texts{"120 fps!"}));
+
+  // Two rows stay two, top to bottom, each with its pieces left to right; a piece that reads
+  // as nothing adds no space.
+  patchy::ocr::Result rows;
+  rows.lines.push_back(piece("world", 300, 102, 200, 40));
+  rows.lines.push_back(piece("second row", 20, 180, 400, 40));
+  rows.lines.push_back(piece("hello", 20, 100, 200, 40));
+  rows.lines.push_back(piece("", 560, 100, 30, 40));
+  rows.lines.push_back(piece("again", 600, 98, 150, 44));
+  CHECK((patchy::ocr::texts_by_row(rows) == Texts{"hello world again", "second row"}));
+
+  // Lines that only touch (less than half the thinner one's thickness in common) are rows of
+  // their own.
+  patchy::ocr::Result stacked;
+  stacked.lines.push_back(piece("above", 20, 100, 200, 40));
+  stacked.lines.push_back(piece("below", 300, 125, 200, 40));
+  CHECK((patchy::ocr::texts_by_row(stacked) == Texts{"above", "below"}));
+
+  // Columns of vertical text are never joined with each other or with a level row, and come
+  // after the level rows in the order given.
+  patchy::ocr::Result mixed;
+  mixed.lines.push_back(piece("column one", 500, 20, 40, 300, true));
+  mixed.lines.push_back(piece("column two", 440, 20, 40, 300, true));
+  mixed.lines.push_back(piece("level", 20, 100, 200, 40));
+  CHECK((patchy::ocr::texts_by_row(mixed) == Texts{"level", "column one", "column two"}));
+}
+
 void ocr_blocks_keep_labels_off_paragraphs() {
   struct Detected {
     double x;
@@ -783,6 +830,7 @@ std::vector<patchy::test::TestCase> ocr_tests() {
       {"ocr_blocks_judge_size_by_length_per_character", ocr_blocks_judge_size_by_length_per_character},
       {"ocr_blocks_hold_one_line_per_row", ocr_blocks_hold_one_line_per_row},
       {"ocr_blocks_keep_labels_off_paragraphs", ocr_blocks_keep_labels_off_paragraphs},
+      {"ocr_texts_by_row_join_the_pieces_of_a_row", ocr_texts_by_row_join_the_pieces_of_a_row},
   };
   tests.insert(tests.end(), std::make_move_iterator(model_tests.begin()), std::make_move_iterator(model_tests.end()));
   return tests;

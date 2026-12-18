@@ -425,6 +425,12 @@ bool is_patchy_only_family(const QString& family) {
   return patchy_only_families().contains(family.toCaseFolded());
 }
 
+void note_families_installed_for_all_apps(const QStringList& families) {
+  for (const auto& family : families) {
+    patchy_only_families().remove(family.toCaseFolded());
+  }
+}
+
 QString open_fonts_directory() {
 #ifdef Q_OS_WASM
   return {};

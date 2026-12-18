@@ -771,7 +771,7 @@ if (patchy.ocr.available) {
 
 ### Find Matching Font
 
-Ranks the installed fonts (bundled and user-added ones included, each style on its own) by how closely each draws a given text like one line of text in the image. The script passes the text the line shows; Patchy draws it in every font that has all its characters, fits each drawing to the line's ink and compares the two after a slight blur. Works best on clean digital text (screenshots, flat graphics) of five or more characters; photos and decorative lettering match poorly. Nothing is guessed from the image except the comparison itself, and nothing leaves the computer.
+Ranks the installed fonts (bundled and user-added ones included, each style on its own) by how closely each draws a given text like one line of text in the image. The script passes the text the line shows; Patchy draws it in every font that has all its characters (placeholder, barcode and symbol fonts, which draw no letters, are left out), fits each drawing to the line's ink and compares the two after a slight blur. Works best on clean digital text (screenshots, flat graphics) of five or more characters; photos and decorative lettering match poorly. Nothing is guessed from the image except the comparison itself, and nothing leaves the computer.
 
 | Member | Meaning |
 | --- | --- |
