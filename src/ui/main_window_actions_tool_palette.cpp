@@ -78,6 +78,7 @@
 #include <QTimer>
 #include <QVariant>
 #include <QWheelEvent>
+#include <QWindow>
 #include <QTabWidget>
 #include <QToolBar>
 #include <QToolButton>
@@ -730,6 +731,15 @@ protected:
         if (available.isValid()) {
           target.setY(std::clamp(target.y(), available.top(),
                                  std::max(available.top(), available.bottom() - menu->height() + 1)));
+        }
+        // QToolButton opens its menu through QMenu::exec, which creates the menu's window before
+        // the menu is sized, at a new child widget's default 100 x 30; the size QMenu then sets
+        // stays on the hidden widget. move() reaches the window as QWindow::setPosition, which
+        // keeps that stale size: native platforms resize the window again as it maps, but the web
+        // build kept 100 x 30, so a group's first flyout showed one row (desk card local-086).
+        // Giving the window the whole rect first leaves move() no stale size to send.
+        if (auto* window = menu->windowHandle(); window != nullptr && window->size() != menu->size()) {
+          window->setGeometry(QRect(target, menu->size()));
         }
         menu->move(target);
       }

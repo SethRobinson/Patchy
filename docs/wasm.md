@@ -376,6 +376,12 @@ section in a new tab (`desktop_download_url`); OK closes the box. Code:
   only moves the frame back on screen. This is also why dialogs
   are shown through `exec_dialog`/`run_non_modal_dialog`, never a bare
   `QDialog::exec`.
+- **A window moved in its Show event keeps a stale size.** `QMenu::exec` (every
+  QToolButton menu) creates the window at a new widget's default 100 x 30 before the
+  menu is sized; a `move()` while the menu shows reaches the window as
+  `QWindow::setPosition` with that size, and the wasm plugin keeps it where native
+  platforms resize again as the window maps. Give the window the whole rect first
+  (`ToolFlyoutMenuPlacement`, [tool-flyouts.md](tool-flyouts.md)).
 - **Right panel toggles repaint the whole window.** The wasm backing
   store keeps stale pixels where a relayout moved content, so `create_docks`
   calls `update()` whenever a panel expands, collapses, closes or reopens

@@ -99,6 +99,7 @@
 #include <QTableWidget>
 #include <QTest>
 #include <QTimer>
+#include <QWindow>
 #include <QToolBar>
 #include <QToolButton>
 #include <list>
@@ -9247,6 +9248,77 @@ void ui_tool_flyout_opens_beside_its_button_with_palette_size_icons() {
   }
 }
 
+// Desk card local-086: in the web build a group's first flyout showed one row. QMenu::exec
+// creates the menu's window at a new widget's default 100 x 30 before the menu is sized, and
+// the move beside the button reached the window with that stale size, which Qt for
+// WebAssembly kept. When the placement moves the menu, its window must already have the
+// menu's size, and the menu opens at its full size, on every group's first open.
+void ui_tool_flyout_window_has_the_menu_size_when_it_moves() {
+  class MoveSizeProbe final : public QObject {
+  public:
+    using QObject::QObject;
+    // Menu size and window size at each Move made while the menu shows (Qt's pending Move from
+    // the hidden setGeometry comes before the Show event, when the window is not touched).
+    std::vector<std::pair<QSize, QSize>> moves;
+    bool showing{false};
+  protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+      const auto type = event->type();
+      if (type == QEvent::Show || type == QEvent::Move || type == QEvent::Resize) {
+        auto* menu = static_cast<QWidget*>(watched);
+        const QRect window = menu->windowHandle() != nullptr ? menu->windowHandle()->geometry() : QRect();
+        std::printf("    %s: menu %dx%d at %d,%d; window %dx%d at %d,%d\n",
+                    type == QEvent::Show ? "show" : type == QEvent::Move ? "move" : "resize", menu->width(),
+                    menu->height(), menu->x(), menu->y(), window.width(), window.height(), window.x(), window.y());
+        if (type == QEvent::Show) {
+          showing = true;
+        } else if (type == QEvent::Move && showing) {
+          moves.emplace_back(menu->size(), window.size());
+        }
+      }
+      return QObject::eventFilter(watched, event);
+    }
+  };
+  auto&& [window, canvas] = ShownWindowFixture{};
+  for (const char* name : {"gradientToolButton", "healingToolButton", "shapeToolButton"}) {
+    auto* button = window.findChild<QToolButton*>(QString::fromLatin1(name));
+    CHECK(button != nullptr && button->menu() != nullptr);
+    if (button == nullptr || button->menu() == nullptr) {
+      continue;
+    }
+    auto* menu = button->menu();
+    CHECK(menu->windowHandle() == nullptr);  // never opened yet: this is its first open
+    MoveSizeProbe probe;
+    menu->installEventFilter(&probe);
+    QSize shown_size;
+    QSize shown_window_size;
+    QSize hint;
+    QTimer::singleShot(0, [&] {
+      shown_size = menu->size();
+      shown_window_size = menu->windowHandle() != nullptr ? menu->windowHandle()->size() : QSize();
+      hint = menu->sizeHint();
+      menu->close();
+    });
+    button->showMenu();
+    QApplication::processEvents();
+    menu->removeEventFilter(&probe);
+    std::printf("  %s: %zu move(s); shown %dx%d, window %dx%d, size hint %dx%d\n", name, probe.moves.size(),
+                shown_size.width(), shown_size.height(), shown_window_size.width(), shown_window_size.height(),
+                hint.width(), hint.height());
+    CHECK(!probe.moves.empty());
+    for (const auto& [menu_size, window_size] : probe.moves) {
+      if (menu_size != window_size) {
+        std::printf("  moved with menu %dx%d, window %dx%d\n", menu_size.width(), menu_size.height(),
+                    window_size.width(), window_size.height());
+      }
+      CHECK(menu_size == window_size);
+    }
+    CHECK(shown_size == hint);
+    CHECK(shown_window_size == shown_size);
+    CHECK(shown_size.height() > 2 * menu->actionGeometry(button->defaultAction()).height());
+  }
+}
+
 // GitHub issue 284 follow-up: the flyout marks the tool its button shows with a small
 // accent square a few pixels before its icon, and the mark moves when another tool is
 // picked. Marked and unmarked rows keep their icons and names at the same place. The
@@ -15637,6 +15709,8 @@ std::vector<patchy::test::TestCase> canvas_view_tools_tests() {
       {"ui_tool_button_right_click_selects_plain_tool", ui_tool_button_right_click_selects_plain_tool},
       {"ui_tool_flyout_opens_beside_its_button_with_palette_size_icons",
        ui_tool_flyout_opens_beside_its_button_with_palette_size_icons},
+      {"ui_tool_flyout_window_has_the_menu_size_when_it_moves",
+       ui_tool_flyout_window_has_the_menu_size_when_it_moves},
       {"ui_tool_flyout_marks_the_tool_its_button_shows", ui_tool_flyout_marks_the_tool_its_button_shows},
       {"ui_tool_palette_crop_icon_has_large_center", ui_tool_palette_crop_icon_has_large_center},
       {"ui_tool_palette_icons_render_sheet", ui_tool_palette_icons_render_sheet},
