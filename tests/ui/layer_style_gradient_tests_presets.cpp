@@ -2541,7 +2541,10 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     {
       QImage lines(220, 120, QImage::Format_RGBA8888);
       lines.fill(Qt::white);
-      (void)patchy::ui::request_font_match_line(nullptr, lines, QRect(20, 30, 160, 30));
+      // Opened from the themed Find Matching Font dialog in the app: an unthemed one took the theme
+      // only at the capture, which then saw the default button widen before the row evened again.
+      const auto line_parent = make_themed_dialog_parent();
+      (void)patchy::ui::request_font_match_line(line_parent.get(), lines, QRect(20, 30, 160, 30));
     }
     // The color picker is a top-level widget, not a dialog.
     patchy::ui::PatchyColorPicker picker(QColor(120, 60, 30));
