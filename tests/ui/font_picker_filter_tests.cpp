@@ -2075,10 +2075,12 @@ void ui_font_picker_symbol_faces_show_a_readable_name() {
 }
 
 // A popup with enough families that the current one sits far down the full list.
+// Every face of each family: a role that registers part of an installed family (TimesNewRoman's
+// Regular and Bold) leaves the process listing only those faces, and later tests lose the others.
 void register_many_test_fonts() {
   for (const auto role : {TestFontRole::UiDefault, TestFontRole::CenturyGothic, TestFontRole::Verdana,
                           TestFontRole::ArialBlack, TestFontRole::Candara, TestFontRole::Georgia,
-                          TestFontRole::BookmanOldStyle, TestFontRole::TimesNewRoman, TestFontRole::CourierNew,
+                          TestFontRole::BookmanOldStyle, TestFontRole::TimesNewRomanFaces, TestFontRole::CourierNew,
                           TestFontRole::FranklinGothicMedium, TestFontRole::ScriptFeatures}) {
     register_test_fonts(role);
   }
