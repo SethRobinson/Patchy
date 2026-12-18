@@ -39825,6 +39825,18 @@ En ambos casos Patchy escribe una copia; el documento abierto conserva sus capas
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Escribe la línea: la nueva capa de texto usa %1. Leer texto solo ayuda a encontrar la fuente, así que su texto no se pone en una capa. (Algunos límites de esta función se deben a patentes existentes.)</translation>
     </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>Patchy %1 está disponible. Está usando la versión %2.
+
+Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga de Patchy y ejecútelo en Terminal:
+
+%3</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

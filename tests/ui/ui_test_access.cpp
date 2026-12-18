@@ -61,6 +61,10 @@ void MainWindowTestAccess::set_self_update_override(MainWindow& window, std::opt
   window.self_update_override_for_tests_ = value;
 }
 
+void MainWindowTestAccess::set_homebrew_install_override(MainWindow& window, std::optional<bool> value) {
+  window.homebrew_install_override_for_tests_ = value;
+}
+
 void MainWindowTestAccess::set_update_download_folder(MainWindow& window, const QString& folder) {
   window.update_download_folder_for_tests_ = folder;
 }

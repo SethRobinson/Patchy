@@ -58,6 +58,8 @@ public:
   // not), download into a scratch folder, and capture the installer launch instead of
   // starting a process.
   static void set_self_update_override(MainWindow& window, std::optional<bool> value);
+  // Treat this copy as one a Homebrew cask installed (or not), for the macOS prompt.
+  static void set_homebrew_install_override(MainWindow& window, std::optional<bool> value);
   static void set_update_download_folder(MainWindow& window, const QString& folder);
   static void set_update_installer_launcher(MainWindow& window,
                                             std::function<UpdateLaunchResult(const UpdateInstallerLaunch&)> launcher);

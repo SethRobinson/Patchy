@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
+#include <algorithm>
 #include <filesystem>
 #include <system_error>
 
@@ -63,6 +64,53 @@ bool installed_copy_can_self_update() {
   const auto application_dir = QCoreApplication::applicationDirPath();
   return install_location_matches(registered_location, application_dir) &&
          QFileInfo(QDir(application_dir).filePath(QStringLiteral("UninstallPatchy.exe"))).isFile();
+#else
+  return false;
+#endif
+}
+
+QString homebrew_upgrade_command() {
+  // The cask's token in Homebrew/homebrew-cask.
+  return QStringLiteral("brew upgrade --cask patchy");
+}
+
+bool homebrew_cask_owns_app(const QString& app_bundle_path, const QStringList& homebrew_prefixes,
+                            const QStringList& application_folders) {
+  const auto normalized = [](const QString& path) {
+    return QDir::cleanPath(QString(path).trimmed().replace(QLatin1Char('\\'), QLatin1Char('/')));
+  };
+  if (app_bundle_path.trimmed().isEmpty()) {
+    return false;
+  }
+  const QFileInfo bundle(normalized(app_bundle_path));
+  if (bundle.fileName().compare(QStringLiteral("Patchy.app"), Qt::CaseInsensitive) != 0 || !bundle.isDir()) {
+    return false;
+  }
+  const auto bundle_folder = normalized(bundle.absolutePath());
+  const bool in_application_folder =
+      std::any_of(application_folders.begin(), application_folders.end(), [&](const QString& folder) {
+        return !folder.trimmed().isEmpty() && normalized(folder).compare(bundle_folder, Qt::CaseInsensitive) == 0;
+      });
+  if (!in_application_folder) {
+    return false;
+  }
+  return std::any_of(homebrew_prefixes.begin(), homebrew_prefixes.end(), [&](const QString& prefix) {
+    return !prefix.trimmed().isEmpty() &&
+           QFileInfo(QDir(normalized(prefix)).filePath(QStringLiteral("Caskroom/patchy"))).isDir();
+  });
+}
+
+bool running_copy_installed_by_homebrew() {
+#ifdef Q_OS_MACOS
+  // The executable is Patchy.app/Contents/MacOS/patchy; a build run from anywhere else (a
+  // development tree, a mounted dmg) is no cask install.
+  const auto executable_dir = QDir::cleanPath(QCoreApplication::applicationDirPath());
+  if (!executable_dir.endsWith(QStringLiteral(".app/Contents/MacOS"), Qt::CaseInsensitive)) {
+    return false;
+  }
+  const auto bundle = QDir::cleanPath(executable_dir + QStringLiteral("/../.."));
+  return homebrew_cask_owns_app(bundle, {QStringLiteral("/opt/homebrew"), QStringLiteral("/usr/local")},
+                                {QStringLiteral("/Applications"), QDir::homePath() + QStringLiteral("/Applications")});
 #else
   return false;
 #endif

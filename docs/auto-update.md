@@ -7,7 +7,8 @@ On Windows, a copy of Patchy that the installer put there can update itself from
 prompt: **Update Now** downloads the installer, closes Patchy through the normal save
 prompts, installs into the same folder, and starts Patchy again. The Linux AppImage does
 the same by replacing its own file ("AppImage" below). Everything else keeps the browser
-download: the portable zip, a development build, macOS, the Flatpak (whose prompt shows
+download: the portable zip, a development build, macOS (a Homebrew copy's prompt shows
+`brew upgrade`, [auto-update-homebrew.md](auto-update-homebrew.md)), the Flatpak (whose prompt shows
 the `flatpak update` command), an AppImage in a read-only folder, and any manifest that
 does not carry the pinned keys.
 
@@ -185,7 +186,7 @@ copy `appimage_url`, else `kAppImageDownloadUrl`.
   stays the default button.
 - **Download** (no self-update: portable zip, development build, macOS, read-only AppImage)
   opens `download_url`, or the AppImage URL above for an AppImage. The Flatpak prompt has
-  Copy Command instead.
+  Copy Command instead; a Homebrew copy's has Copy Command as its default and Download too.
 - **The failure boxes** (`updateDownloadFailedMessageBox`, `updateInstallFailedMessageBox`,
   via `UpdateInstallerLaunch::browser_download_url`) open the direct URL too.
 
@@ -371,3 +372,4 @@ had not loaded yet would be the new build.
 ## Related documents
 
 - [Release notes after an upgrade](auto-update-upgrade-notes.md)
+- [Homebrew on macOS](auto-update-homebrew.md): the cask detection and the `brew upgrade` prompt

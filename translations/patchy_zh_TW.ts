@@ -39676,6 +39676,18 @@ Either way Patchy writes a copy; the open document keeps its layers and unsaved 
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>請輸入該行：新的文字圖層使用 %1。「讀取文字」只用於協助尋找字型，因此它得到的文字不會放入圖層。（此功能的部分限制源於現有專利。）</translation>
     </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>Patchy %1 已經推出，您目前使用的是 %2 版。
+
+此副本是透過 Homebrew 安裝的。若要更新，請複製此指令，結束 Patchy，然後在「終端機」中執行：
+
+%3</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

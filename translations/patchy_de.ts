@@ -39825,6 +39825,18 @@ In beiden Fällen schreibt Patchy eine Kopie; das geöffnete Dokument behält se
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Tippen Sie die Zeile ein: Die neue Textebene verwendet %1. „Text lesen“ hilft nur beim Finden der Schrift, daher wird sein Text nicht in eine Ebene gesetzt. (Einige Einschränkungen dieser Funktion gehen auf bestehende Patente zurück.)</translation>
     </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>Patchy %1 ist verfügbar. Sie verwenden Version %2.
+
+Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diesen Befehl, beenden Sie Patchy und führen Sie ihn im Terminal aus:
+
+%3</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

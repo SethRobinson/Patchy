@@ -9,6 +9,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 #include <QtGlobal>
 
@@ -55,6 +56,19 @@ struct UpdateLaunchResult {
 // uninstall entry names the application folder and UninstallPatchy.exe sits beside
 // patchy.exe. Always false off Windows.
 [[nodiscard]] bool installed_copy_can_self_update();
+
+// The command a Homebrew copy updates with (docs/auto-update.md, "Homebrew on macOS").
+[[nodiscard]] QString homebrew_upgrade_command();
+// True when `app_bundle_path` (a Patchy.app) is the copy a Homebrew cask put there: the
+// bundle is Patchy.app directly inside one of `application_folders` (where the cask moves
+// apps), and one of `homebrew_prefixes` holds the cask's Caskroom/patchy folder. Reads the
+// file system; never runs brew. Separators, a trailing separator and letter case do not matter.
+[[nodiscard]] bool homebrew_cask_owns_app(const QString& app_bundle_path, const QStringList& homebrew_prefixes,
+                                          const QStringList& application_folders);
+// homebrew_cask_owns_app for the running Patchy.app, with the standard prefixes
+// (/opt/homebrew on Apple silicon, /usr/local on Intel) and /Applications or
+// ~/Applications. Always false off macOS.
+[[nodiscard]] bool running_copy_installed_by_homebrew();
 
 [[nodiscard]] QString update_installer_file_name();
 // <per-user app data>/updates/patchy-update-<version>, where the installer for `version` is

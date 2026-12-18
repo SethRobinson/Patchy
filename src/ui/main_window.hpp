@@ -5780,6 +5780,8 @@ private:
   void request_application_exit();
   std::optional<UpdateInstallerLaunch> pending_update_install_;
   std::optional<bool> self_update_override_for_tests_;
+  // MainWindowTestAccess: stands in for running_copy_installed_by_homebrew() (macOS prompt).
+  std::optional<bool> homebrew_install_override_for_tests_;
   QAction* appimage_menu_entry_action_{nullptr};
   // The open startup offer; while it shows, the central widget is a holder with the bar
   // above workspace_splitter_.

@@ -2590,6 +2590,100 @@ void ui_update_available_dialog_offers_appimage_download() {
 #endif
 }
 
+// A Homebrew cask install (docs/auto-update.md, "Homebrew on macOS") is Patchy.app directly in
+// an applications folder plus the cask's Caskroom/patchy folder under a Homebrew prefix.
+// Anything less (no cask folder, another cask, the bundle elsewhere or renamed) is a dmg copy.
+void update_homebrew_cask_detection_needs_the_cask_folder_and_the_moved_app() {
+  CHECK(patchy::ui::homebrew_upgrade_command() == QStringLiteral("brew upgrade --cask patchy"));
+  const auto root = patchy::ui::to_qstring(
+      std::filesystem::absolute(patchy::test::unicode_artifact_dir(u8"homebrew-cask")));
+  CHECK(remove_test_scratch_dir(root));  // a clean tree, whatever an earlier run left
+  const QDir dir(root);
+  CHECK(dir.mkpath(QStringLiteral("brew/Caskroom/patchy/1.56")));
+  CHECK(dir.mkpath(QStringLiteral("other-brew/Caskroom/some-other-app")));
+  CHECK(dir.mkpath(QStringLiteral("empty-brew")));
+  CHECK(dir.mkpath(QStringLiteral("file-brew/Caskroom")));
+  {
+    QFile not_a_folder(dir.filePath(QStringLiteral("file-brew/Caskroom/patchy")));
+    CHECK(not_a_folder.open(QIODevice::WriteOnly));
+  }
+  CHECK(dir.mkpath(QStringLiteral("Applications/Patchy.app/Contents/MacOS")));
+  CHECK(dir.mkpath(QStringLiteral("Applications/Patchy 2.app/Contents/MacOS")));
+  CHECK(dir.mkpath(QStringLiteral("Downloads/Patchy.app/Contents/MacOS")));
+
+  const auto brew = dir.filePath(QStringLiteral("brew"));
+  const auto applications = dir.filePath(QStringLiteral("Applications"));
+  const auto bundle = dir.filePath(QStringLiteral("Applications/Patchy.app"));
+  const QStringList no_cask{dir.filePath(QStringLiteral("empty-brew")), dir.filePath(QStringLiteral("other-brew")),
+                            dir.filePath(QStringLiteral("file-brew"))};
+  using patchy::ui::homebrew_cask_owns_app;
+  CHECK(homebrew_cask_owns_app(bundle, {brew}, {applications}));
+  // Either standard prefix may hold the cask; the first missing one does not matter.
+  CHECK(homebrew_cask_owns_app(bundle, no_cask + QStringList{brew}, {QStringLiteral("/nowhere"), applications}));
+  // Separators, a trailing separator and letter case do not matter.
+  CHECK(homebrew_cask_owns_app(QDir::toNativeSeparators(bundle) + QStringLiteral("/"),
+                               {brew.toUpper() + QStringLiteral("/")}, {applications.toLower()}));
+  CHECK(!homebrew_cask_owns_app(bundle, no_cask, {applications}));
+  CHECK(!homebrew_cask_owns_app(bundle, {}, {applications}));
+  CHECK(!homebrew_cask_owns_app(bundle, {QString(), QStringLiteral("  ")}, {applications}));
+  CHECK(!homebrew_cask_owns_app(bundle, {brew}, {}));
+  CHECK(!homebrew_cask_owns_app(bundle, {brew}, {QString()}));
+  CHECK(!homebrew_cask_owns_app(dir.filePath(QStringLiteral("Downloads/Patchy.app")), {brew}, {applications}));
+  CHECK(!homebrew_cask_owns_app(dir.filePath(QStringLiteral("Applications/Patchy 2.app")), {brew}, {applications}));
+  CHECK(!homebrew_cask_owns_app(dir.filePath(QStringLiteral("Applications/Missing.app")), {brew}, {applications}));
+  CHECK(!homebrew_cask_owns_app(QString(), {brew}, {applications}));
+  // This suite runs from a build tree, never a cask's Patchy.app.
+  CHECK(!patchy::ui::running_copy_installed_by_homebrew());
+  CHECK(remove_test_scratch_dir(root));
+}
+
+// The macOS prompt for a Homebrew copy shows the brew command with Copy Command as its
+// default and keeps Download as the fallback; a dmg copy keeps the drag-to-Applications advice.
+void ui_update_available_dialog_offers_brew_upgrade_for_homebrew_copy() {
+#if defined(Q_OS_MACOS)
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const patchy::ui::UpdateInfo update{
+      QStringLiteral("macos"), QStringLiteral("9.9"),
+      QUrl(QStringLiteral("https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyMacOS.dmg"))};
+  const auto show = [&](bool homebrew) {
+    patchy::ui::MainWindowTestAccess::set_homebrew_install_override(window, homebrew);
+    bool saw_dialog = false;
+    QTimer::singleShot(0, guarded([&] {
+      auto* dialog = qobject_cast<patchy::ui::UpdateAvailableDialog*>(
+          find_top_level_dialog(QStringLiteral("updateAvailableMessageBox")));
+      CHECK(dialog != nullptr);
+      if (dialog == nullptr) {
+        return;
+      }
+      auto* copy = dialog->findChild<QAbstractButton*>(QStringLiteral("updateCopyCommandButton"));
+      auto* download = dialog->findChild<QAbstractButton*>(QStringLiteral("updateDownloadButton"));
+      CHECK(download != nullptr);
+      if (homebrew) {
+        CHECK(dialog->text().contains(QStringLiteral("installed with Homebrew")));
+        CHECK(dialog->text().contains(QStringLiteral("brew upgrade --cask patchy")));
+        CHECK(!dialog->text().contains(QStringLiteral("drag the new Patchy")));
+        CHECK(copy != nullptr && dialog->defaultButton() == copy);
+        (void)capture_widget_artifact("update_available_homebrew", *dialog);
+      } else {
+        CHECK(dialog->text().contains(QStringLiteral("drag the new Patchy into Applications")));
+        CHECK(!dialog->text().contains(QStringLiteral("brew")));
+        CHECK(copy == nullptr);
+        CHECK(dialog->defaultButton() == download);
+      }
+      saw_dialog = true;
+      dialog->reject();
+    }));
+    window.show_update_available(update);
+    CHECK(saw_dialog);
+  };
+  show(true);
+  show(false);
+#else
+  patchy::test::skip("macOS only (Homebrew update prompt)");
+#endif
+}
+
 // The AppImage half of a one-click update (docs/auto-update.md, "AppImage"): the download is
 // checked once more and renamed over the running file, which only then holds the new bytes;
 // a damaged or missing download leaves the running file alone.
@@ -6047,6 +6141,10 @@ std::vector<patchy::test::TestCase> app_shell_tests_part2() {
       {"appimage_environment_names_the_appimage_file", appimage_environment_names_the_appimage_file},
       {"ui_update_available_dialog_offers_appimage_download", ui_update_available_dialog_offers_appimage_download},
       {"update_appimage_replacement_checks_and_renames", update_appimage_replacement_checks_and_renames},
+      {"update_homebrew_cask_detection_needs_the_cask_folder_and_the_moved_app",
+       update_homebrew_cask_detection_needs_the_cask_folder_and_the_moved_app},
+      {"ui_update_available_dialog_offers_brew_upgrade_for_homebrew_copy",
+       ui_update_available_dialog_offers_brew_upgrade_for_homebrew_copy},
       {"ui_update_one_click_replaces_appimage_on_close", ui_update_one_click_replaces_appimage_on_close},
       {"update_installer_is_checked_again_before_it_runs", update_installer_is_checked_again_before_it_runs},
       {"ui_update_one_click_downloads_installer_and_hands_over_on_close", ui_update_one_click_downloads_installer_and_hands_over_on_close},

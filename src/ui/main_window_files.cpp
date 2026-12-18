@@ -8343,9 +8343,20 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   // The install advice is artifact-specific: Windows ships an installer exe, macOS a
   // drag-to-Applications DMG, Linux a Flatpak that updates from its repository.
 #if defined(Q_OS_MACOS)
-  const auto update_text = tr("Patchy %1 is available. You are using version %2.\n\n"
-                              "Download the DMG, quit Patchy, and drag the new Patchy into Applications.")
-                               .arg(update.version, QStringLiteral(PATCHY_VERSION));
+  // A copy the Homebrew cask installed (docs/auto-update.md, "Homebrew on macOS") updates
+  // with brew: a dmg installed by hand would leave brew's record behind. Download stays as a
+  // fallback.
+  const bool homebrew = homebrew_install_override_for_tests_.value_or(running_copy_installed_by_homebrew());
+  const auto install_command = homebrew_upgrade_command();
+  const auto update_text =
+      homebrew ? tr("Patchy %1 is available. You are using version %2.\n\n"
+                    "This copy was installed with Homebrew. To update, copy this command, "
+                    "quit Patchy, and run it in Terminal:\n\n%3")
+                     .arg(update.version, QStringLiteral(PATCHY_VERSION), install_command)
+               : tr("Patchy %1 is available. You are using version %2.\n\n"
+                    "Download the DMG, quit Patchy, and drag the new Patchy into Applications.")
+                     .arg(update.version, QStringLiteral(PATCHY_VERSION));
+  const bool offer_copy_command = homebrew;
 #elif defined(Q_OS_LINUX)
   // Every install from 1.05 on has the Patchy repository as its origin: the flatpakref
   // names it, and the bundle carries it as --repo-url, which also rewrites the origin of
@@ -8375,6 +8386,7 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
                       .arg(update.version, QStringLiteral(PATCHY_VERSION), appimage);
   }
   const auto download_url = appimage.isEmpty() ? update.download_url : update_direct_download_url(update, true);
+  const bool offer_copy_command = appimage.isEmpty();
 #else
   const auto update_text =
       (self_update ? tr("Patchy %1 is available. You are using version %2.\n\n"
@@ -8388,8 +8400,8 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   // asks again, and the start panel and About window keep reporting the update.
   UpdateAvailableDialog dialog(update_text, tr("Don't ask again about version %1").arg(update.version), this);
   QPushButton* copy_button = nullptr;
-#if defined(Q_OS_LINUX)
-  if (appimage.isEmpty()) {
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+  if (offer_copy_command) {
     copy_button = dialog.addButton(tr("Copy Command"), QDialogButtonBox::AcceptRole);
     copy_button->setObjectName(QStringLiteral("updateCopyCommandButton"));
     dialog.setDefaultButton(copy_button);
@@ -8443,7 +8455,7 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
   if (skip_check->isChecked()) {
     set_stored_update_skipped_version(update.version);
   }
-#if defined(Q_OS_LINUX)
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
   if (copy_button != nullptr && dialog.clickedButton() == copy_button) {
     if (auto* clipboard = QApplication::clipboard(); clipboard != nullptr) {
       clipboard->setText(install_command);
@@ -8451,7 +8463,8 @@ void MainWindow::show_update_available(const UpdateInfo& update) {
     statusBar()->showMessage(tr("Install command copied to the clipboard"));
     return;
   }
-#else
+#endif
+#if !defined(Q_OS_LINUX)
   const auto& download_url = update.download_url;
 #endif
   QUrl browser_url;

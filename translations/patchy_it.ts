@@ -39825,6 +39825,18 @@ In entrambi i casi Patchy scrive una copia; il documento aperto conserva i livel
         <source>Type the line: the new text layer uses %1. Read Text only helps find the font, so its text is not put into a layer. (Some limits to this feature are due to existing patents.)</source>
         <translation>Digita la riga: il nuovo livello di testo usa %1. Leggi testo serve solo a trovare il font, quindi il suo testo non viene inserito in un livello. (Alcuni limiti di questa funzione sono dovuti a brevetti esistenti.)</translation>
     </message>
+    <message>
+        <source>Patchy %1 is available. You are using version %2.
+
+This copy was installed with Homebrew. To update, copy this command, quit Patchy, and run it in Terminal:
+
+%3</source>
+        <translation>È disponibile Patchy %1. Stai usando la versione %2.
+
+Questa copia è stata installata con Homebrew. Per aggiornare, copia questo comando, esci da Patchy ed eseguilo nel Terminale:
+
+%3</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
