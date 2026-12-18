@@ -79,6 +79,14 @@ grep -q '^PATCHY_GMIC_OPENMP_ENABLED:INTERNAL=TRUE$' "$BUILD_DIR/CMakeCache.txt"
   echo "ERROR: $BUILD_DIR has a single-threaded G'MIC engine; run PATCHY_MAC_ARCH=$MAC_ARCH bash scripts/setup-openmp-mac.sh, then rebuild."
   exit 1
 }
+# A release opens PDFs: without the kit's Qt PDF add-on the build quietly compiles the
+# stub (the dmgs through 1.56 shipped that way). docs/building.md, "macOS and Linux".
+grep -q '^PATCHY_PDF_IMPORT_ENABLED:INTERNAL=TRUE$' "$BUILD_DIR/CMakeCache.txt" || {
+  echo "ERROR: $BUILD_DIR was built without PDF import (no Qt PDF in .deps/Qt/6.8.3/macos); run"
+  echo "  ~/.patchy-tools/bin/aqt install-qt mac desktop 6.8.3 -m qtpdf --noarchives -O \"$ROOT/.deps/Qt\""
+  echo "then rebuild the $PRESET preset."
+  exit 1
+}
 # A release carries Patchy's own GEGL, its licenses, and a SOURCES.txt whose archives are all
 # in sources.lock (docs/gegl-filters.md, "Bundled GEGL" and "Sources").
 if [ "$WITHOUT_GEGL" = "1" ]; then
@@ -129,6 +137,21 @@ rm -f "${STAGE:?}/Patchy.app/Contents/MacOS/patchy-gimp-host"
 
 echo "== macdeployqt (bundling Qt frameworks and plugins) =="
 "$QT_BIN/macdeployqt" "$STAGE/Patchy.app" -executable="$STAGE/Patchy.app/Contents/MacOS/patchy-mcp"
+[ -d "$STAGE/Patchy.app/Contents/Frameworks/QtPdf.framework" ] || {
+  echo "ERROR: macdeployqt bundled no QtPdf.framework; the app cannot open PDFs." >&2
+  exit 1
+}
+
+# The Qt module notices Windows ships too (scripts/release/build-release.bat): the SPDX
+# documents from the kit, which name each module's third-party parts (PDFium in Qt PDF)
+# and carry their license texts. Before codesign, which seals Resources.
+echo "== Qt license notices =="
+QT_SBOM_DIR=".deps/Qt/6.8.3/macos/sbom"
+mkdir -p "$STAGE/Patchy.app/Contents/Resources/licenses/qt"
+for qt_module in qtbase qtdeclarative qtimageformats qtsvg qtpdf; do
+  [ -f "$QT_SBOM_DIR/$qt_module-6.8.3.spdx" ] || { echo "ERROR: $QT_SBOM_DIR/$qt_module-6.8.3.spdx not found." >&2; exit 1; }
+  cp "$QT_SBOM_DIR/$qt_module-6.8.3.spdx" "$STAGE/Patchy.app/Contents/Resources/licenses/qt/"
+done
 
 # macdeployqt bundles libqcocoa only; the offscreen platform is what --headless loads,
 # so it is copied by hand. It lands before codesign so the hardened-runtime signature
