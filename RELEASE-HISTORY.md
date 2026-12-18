@@ -3,6 +3,16 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.55 - December 16, 2026
+
+- **Filter dialogs.** Built-in and GEGL filter dialogs, and new Smart Filters, open with the settings you last applied in them, kept across restarts; Reset returns to the defaults. From 100% up, the dialog's preview shows the result at real size. ([Issue 846](https://github.com/SethRobinson/Patchy/issues/846))
+- **Canvas under a filter dialog.** With a filter dialog open, Space pans the canvas and Ctrl+Space zooms as they do without the dialog, the status bar warning no longer flickers while a key is held, and a refused drag leaves no marquee behind. ([Issue 847](https://github.com/SethRobinson/Patchy/issues/847))
+- **JPEG, JPEG XL and JPEG 2000 options.** The options dialogs of Save As and Export get Quality with - and + buttons and quality presets. JPEG adds Progressive and Optimize coding (off until you choose them, then remembered), JPEG XL explains Effort under its field, and JPEG 2000 saves Lossless (the default) or a smaller lossy file at a quality you pick. ([Issue 845](https://github.com/SethRobinson/Patchy/issues/845))
+- **Layers panel.** A layer's right-click New menu has New Fill Layer above New Adjustment Layer, with the same entries as Layer > New Fill Layer. ([Issue 848](https://github.com/SethRobinson/Patchy/issues/848))
+- **View menu.** Proof Colors and Gamut Warning moved into a View > Proof submenu and the seamless tiling views into a View > Seamless Tiling submenu, so the menu fits a small screen. Their shortcuts stay the same. ([Issue 827](https://github.com/SethRobinson/Patchy/issues/827))
+- **PDF Options.** The dialog fits a short screen: its settings scroll when the screen is too short, the password fields show only once Security is ticked, and the file name line is gone (the Save dialog just showed it). The page choices list groups before artboards. ([Issue 831](https://github.com/SethRobinson/Patchy/issues/831))
+- **Move tool.** With Ctrl (Cmd on macOS) held to turn snapping off, the alignment guide still shows when an edge lines up exactly. After a file opens, the active text layer's path or frame outline stays hidden along with the Move box until you pick a layer. ([Issue 843](https://github.com/SethRobinson/Patchy/issues/843), [issue 785](https://github.com/SethRobinson/Patchy/issues/785))
+
 ## 1.54 - December 15, 2026
 
 - **Find Matching Font.** Type > Find Matching Font: select one line of text in an image and type what it says (Read Text fills it in with text recognition), and Patchy lists the installed fonts that draw it most alike, each shown in your text at the size that fits. Use Font sets the Type tool to that font and size. It runs on your computer with no AI model or online service and works best on clean text from screenshots and graphics. Scripts get `doc.findMatchingFonts` and `layer.findMatchingFonts`. ([Issue 844](https://github.com/SethRobinson/Patchy/issues/844))

@@ -309,27 +309,27 @@
          the release drivers fail when it is behind docs/images/screenshots (packaging/linux/README.md). -->
     <screenshot type="default">
       <caption>Adjustment layers, Smart Filters and editable text in a layered document</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.54/docs/images/screenshots/smart_filters.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.56/docs/images/screenshots/smart_filters.png</image>
     </screenshot>
     <screenshot>
       <caption>Layer styles with several effects and blending controls</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.54/docs/images/screenshots/layer_styles.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.56/docs/images/screenshots/layer_styles.png</image>
     </screenshot>
     <screenshot>
       <caption>Editable vector paths with gradient and pattern paint</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.54/docs/images/screenshots/vector_tools.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.56/docs/images/screenshots/vector_tools.png</image>
     </screenshot>
     <screenshot>
       <caption>Warped text, mixed fonts in one paragraph and vertical Japanese</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.54/docs/images/screenshots/warp_text.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.56/docs/images/screenshots/warp_text.png</image>
     </screenshot>
     <screenshot>
       <caption>Palette mode for indexed-color pixel art</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.54/docs/images/screenshots/palette_mode.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.56/docs/images/screenshots/palette_mode.png</image>
     </screenshot>
     <screenshot>
       <caption>Brush tips and dynamics</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.54/docs/images/screenshots/brush_tips.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.56/docs/images/screenshots/brush_tips.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
@@ -339,6 +339,18 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.56" date="2026-12-19">
+      <description>
+        <ul>
+          <li>Missing fonts can be downloaded free from Google Fonts, or a free font that looks alike.</li>
+          <li>Find Matching Font can search Google Fonts and create a text layer in the matched font.</li>
+          <li>Recent fonts sit in their own pane above the font list.</li>
+          <li>Import PDF brings text in as fewer, more editable text layers.</li>
+          <li>WebP, AVIF, JPEG XL and PNG export options get presets, and the options show the file size.</li>
+          <li>A double-click inside the crop box applies the crop.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.55" date="2026-12-16">
       <description>
         <ul>
