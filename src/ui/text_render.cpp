@@ -20,6 +20,7 @@
 #include <QImage>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QPaintEngine>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
@@ -812,17 +813,37 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
 // outlines instead, which is what Qt itself does above 64 px; a glyph with no outline (a colour
 // emoji bitmap) keeps the engine's image. No run carries Qt's decoration flags: Patchy draws
 // underline and strikethrough as its own bars (text_decorations_for_lines).
-#ifdef Q_OS_MACOS
-constexpr bool kFillGlyphOutlines = true;
+// The fill is for painters that rasterize. Vector output (an editable PDF, an SVG, a printer)
+// keeps real glyph runs: there the fill turned every letter into a path, so a macOS PDF export
+// held no text to select or search (only the spaces, which have no outline, went out as text;
+// docs/pdf-editable-export.md).
+bool painter_fills_glyph_outlines([[maybe_unused]] const QPainter& painter) {
+#ifndef Q_OS_MACOS
+  return false;
 #else
-constexpr bool kFillGlyphOutlines = false;
+  const auto* engine = painter.paintEngine();
+  if (engine == nullptr) {
+    return true;
+  }
+  switch (engine->type()) {
+    case QPaintEngine::Pdf:
+    case QPaintEngine::SVG:
+    case QPaintEngine::MacPrinter:
+    case QPaintEngine::CoreGraphics:
+      return false;
+    default:
+      return true;
+  }
 #endif
+}
 
 void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGlyphRun& run, const QColor& color) {
   painter.setPen(color);
-#ifndef Q_OS_MACOS
-  painter.drawGlyphRun(origin, run);
-#else
+  if (!painter_fills_glyph_outlines(painter)) {
+    painter.drawGlyphRun(origin, run);
+    return;
+  }
+#ifdef Q_OS_MACOS
   const auto raw_font = run.rawFont();
   const auto indexes = run.glyphIndexes();
   const auto positions = run.positions();
@@ -1258,7 +1279,8 @@ void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter) {
         draw_line_glyphs_pixel_aligned(document.findBlock(item.block_position), item, plan.document_transform,
                                        painter, true, plan.strong_stroke);
       } else if (const auto block = document.findBlock(item.block_position);
-                 kFillGlyphOutlines || plan.strong_stroke > 0.0 || line_has_render_features(block, item.line)) {
+                 painter_fills_glyph_outlines(painter) || plan.strong_stroke > 0.0 ||
+                 line_has_render_features(block, item.line)) {
         draw_line_glyphs_pixel_aligned(block, item, plan.document_transform, painter, false, plan.strong_stroke);
       } else {
         item.line.draw(&painter, item.block_origin);
@@ -1272,7 +1294,7 @@ void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter) {
     }
   } else {
     // Only text with no faux italic run gets here: document_needs_line_items asks for line items.
-    if constexpr (kFillGlyphOutlines) {
+    if (painter_fills_glyph_outlines(painter)) {
       // The lines drawContents would draw, as outline fills (draw_document_glyph_run). Nothing here
       // needs bars or features, and the plan's placement and bounds stay as they are.
       for (const auto& item : natural_line_items(document, plan.local_rect)) {
