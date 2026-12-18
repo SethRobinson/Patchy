@@ -1125,7 +1125,6 @@ void ui_missing_font_edit_prompt_downloads_and_uses_a_stand_in() {
   window.add_document_session(std::move(document), QStringLiteral("Download and Use"));
   QApplication::processEvents();
   int asked = 0;
-  bool window_seen = false;
   when_dialog_visible(QStringLiteral("missingTextFontDialog"), [&](QDialog& question) {
     ++asked;
     CHECK(child<QLabel>(question, QStringLiteral("missingTextFontNote0"))
@@ -1133,7 +1132,8 @@ void ui_missing_font_edit_prompt_downloads_and_uses_a_stand_in() {
               .startsWith(QStringLiteral("FontMatch: Fmtbstr looks closest, free to download\nStarting on ")));
     auto& button = child<QPushButton>(question, QStringLiteral("missingTextFontDownloadButton"));
     CHECK(button.text() == QStringLiteral("Download and Use"));
-    when_dialog_visible(QStringLiteral("openFontDownloadDialog"), [&window_seen](QDialog&) { window_seen = true; });
+    // The Download Fonts window opens and closes by itself; a local download can finish between
+    // two polls (macOS), so the font arriving is the proof, not a sighting of the window.
     button.click();
   });
   MainWindowTestAccess::edit_text_layer(window, id);
@@ -1142,7 +1142,8 @@ void ui_missing_font_edit_prompt_downloads_and_uses_a_stand_in() {
     editor = MainWindowTestAccess::canvas(window)->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
     return editor != nullptr;
   }));
-  CHECK(asked == 1 && window_seen && listed("Fmtbstr"));
+  CHECK(asked == 1);
+  CHECK(listed("Fmtbstr"));
   CHECK(find_top_level_dialog(QStringLiteral("openFontDownloadDialog")) == nullptr);
   CHECK(find_top_level_dialog(QStringLiteral("missingTextFontDialog")) == nullptr);
   if (editor != nullptr) {
