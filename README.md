@@ -219,7 +219,9 @@ Note: All included textures/materials are real images taken by humans, not AI ge
 
 When a document uses a font you don't have, Patchy's FontMatch suggests a free Google Fonts look-alike. It knows about 6,800 font names so far. If you have fonts it doesn't know, commercial collections especially, you can help:
 
-1. Download [PatchyFontDonation.zip](https://rtsoft.com/patchy/PatchyFontDonation.zip) (67 MB, Windows 10/11, signed), unzip it and run `Patchy Font Donation.exe`.
+1. Download the Patchy Font Donation program for your system and unzip it:
+   - Windows 10/11: [PatchyFontDonation.zip](https://rtsoft.com/patchy/PatchyFontDonation.zip) (67 MB, signed), then run `Patchy Font Donation.exe`.
+   - macOS 12+ (Apple Silicon): [PatchyFontDonationMac.zip](https://rtsoft.com/patchy/PatchyFontDonationMac.zip) (57 MB, signed and notarized), then open `Patchy Font Donation`.
 2. Click **Start measuring**. It takes a minute or two.
 3. Email the zip file it makes to seth@rtsoft.com.
 
