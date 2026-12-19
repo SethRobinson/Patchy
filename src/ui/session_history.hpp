@@ -86,6 +86,8 @@ public:
                                                const QRect& document_dirty);
   [[nodiscard]] std::size_t retained_bytes(const Document& document) const;
   void evict_oldest_undo();
+  // Drops every redo state (app.discardChanges: the states its rollback stepped past).
+  void clear_redo() noexcept { redo_stack_.clear(); }
   void trim_undo(std::size_t keep);
 
 private:

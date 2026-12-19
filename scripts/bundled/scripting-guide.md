@@ -349,6 +349,7 @@ Field types: `number`, `slider`, `checkbox`, `choice`, `text`, `color`, `folder`
 | `app.exportPdf(documents, path, options)` | Writes one PDF with a page per document (an array, or one document), each page sized from that document's pixels and resolution. Options: `lossless` (default true; false writes JPEG), `imageQuality` (`"lossless"`, `"high"`, `"medium"`, or `"low"`; wins over `lossless`), `keepOriginalImageData` (default true: an unchanged page imported from a PDF keeps its original image bytes), `searchableText` (default true: recognized text in the document's Recognized Text groups is written invisibly over each page image so PDF readers can search it), `editableLayers` (keep shapes and text as PDF objects, default false), `missingFontsAsImages`. Throws on bad arguments or a write failure. A folder of files becomes a PDF by opening each with `app.open` and passing the documents here. |
 | `app.buildBookPdf(folder, path, options)` | Writes the PDF of a book scan project folder (the folder File > Import > Scan a Book to PDF keeps its scans and `book.json` in): every page the same size, in the project's page order. Options override the saved output settings for this export only: `mode` (`"color"`, `"gray"`, or `"bw"` for one bit per pixel), `threshold` (1 to 255, black and white only), `dpi` (0 keeps the scan resolution), `imageQuality`, `pageSize` (`"median"`: the median of the measured pages, grown to fit every clearly larger page; `"largest"`, `"cover"`, or `[width, height]` in inches), `title`, `author`, `searchable` (recognize the text of every page and write it invisibly over the page image so PDF readers can search it; default: the project's saved choice), `ocrEngine` and `ocrLanguage` (default: the stored picks). A page given its own output in the review step keeps it; `mode` sets the rest. Returns the page count; throws on bad arguments, an unreadable project, a write failure, or when `searchable` is on and no text recognition engine can run. |
 | `app.undoEnabled` | Set `false` before the first edit to skip the undo snapshot for speed (games, huge batches). Those edits cannot be undone. Resets to `true` each run. |
+| `app.discardChanges()` | Rolls back every edit the run made so far, in every document it edited, and leaves no History state: the document, its History and its modified mark are as they were before the run's first edit. Use it for a Cancel button after a live preview. Layers the run added are gone, so their objects throw; edits after the call make a new History state. Returns false when some edit could not be rolled back and stays (made with `undoEnabled` false, older than the History holds, or a drag, transform or text edit open on that document). A save during the run still counts, so the document is then modified. |
 | `app.version` / `app.apiVersion` | Patchy's version string and the scripting API version (currently 1). |
 
 ### Documents
@@ -680,6 +681,8 @@ patchy.ui.viewCenter = {x: c.x + 200, y: c.y}; // pan right, same zoom
 | `onMove(x, y)` | Runs after the window moved (by the user or `moveTo`), with the new position; a drag reports a few times a second, not every pixel. |
 | `onWheel(x, y, deltaX, deltaY)` | The mouse wheel over the surface: `x`, `y` in surface pixels, the deltas in wheel steps (1 is one notch; a trackpad gives fractions). A positive `deltaY` is the wheel rolled away from you. Several events in one pass arrive summed. The wheel never scrolls anything else while it is over the window. Check `win.isKeyDown("Control")` or `"Shift"` for zoom or sideways scrolling; `"Control"` is the Command key on macOS. |
 | `onMouseDown`, `onMouseUp`, `onMouseMove` | `(x, y, button)`: the button that changed for down and up (1 left, 2 right, 4 middle), and for a move every button held, added together (0 when none is). |
+| `onKeyDown(key)`, `onKeyUp(key)` | Key names as Qt writes them (`"Left"`, `"Space"`, `"A"`, `"Del"`, `"Tab"`). While the window has the keyboard, every key typed without Ctrl, Alt or Command (Shift is fine) comes to the script and never runs a Patchy hotkey, so Delete, Tab and tool letters are the script's. With Ctrl, Alt or Command held a Patchy hotkey runs (Ctrl+S saves, Ctrl+Q quits), and a combination no hotkey uses comes to the script. |
+| `onClose()` | Runs once after the window closed, whether by its title-bar X or `win.close()`, before the run can end, so the script can still edit and close documents (remove preview layers, close a helper document, or call `app.discardChanges()`). It is not called when the run is stopped or fails. |
 
 Every position is kept on a connected screen: a window placed or moved off screen moves back onto the nearest one. On Linux under Wayland the compositor places windows itself, so `x`, `y`, `moveTo` and `rememberPosition` have no effect there.
 
@@ -695,6 +698,23 @@ win.onResize = function (width, height) { draw(); };
 win.onWheel = function (x, y, dx, dy) { zoom = Math.max(0.1, zoom * Math.pow(1.1, dy)); draw(); win.present(); };
 win.onMove = function (x, y) { console.log("now at " + x + ", " + y + " on " + win.screen); };
 draw();
+```
+
+A tool with a live preview and OK and Cancel buttons cleans up when its window closes:
+
+```js
+var doc = app.activeDocument;
+var preview = doc.addLayer("(preview)");
+var accepted = false;
+var win = patchy.ui.createCanvas({width: 240, height: 80, title: "Tool"});
+// ... draw buttons; OK sets accepted = true and calls win.close(), Cancel just calls win.close()
+win.onClose = function () {
+  if (accepted) {
+    preview.name = "Result";             // keep the edit: one History state
+  } else {
+    app.discardChanges();                // the X or Cancel: no History state, no modified mark
+  }
+};
 ```
 
 Sound is best-effort per platform: Windows and macOS play through the OS directly, Linux needs `paplay`, `pw-play`, or `aplay` on the PATH (most desktops have one). No sound device just means silence, never an error, and setting the environment variable `PATCHY_NO_SOUND=1` mutes scripts entirely.

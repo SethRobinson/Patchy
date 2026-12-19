@@ -1,12 +1,16 @@
 // Script canvas windows (src/ui/script_canvas_window.cpp, docs/scripting.md): the wheel,
 // held buttons on moves, fixed and resizable sizes, position, moveTo, onMove and
-// rememberPosition (GitHub issues 790, 791, 792), and the bundled games that use them.
+// rememberPosition (GitHub issues 790, 791, 792), keys that never run Patchy's hotkeys,
+// onClose, app.discardChanges, and the bundled games that use them.
+#include "core/document.hpp"
 #include "scripting_test_support.hpp"
 #include "test_harness.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/canvas_widget.hpp"
 #include "ui/main_window.hpp"
 #include "ui/script_canvas_window.hpp"
 #include "ui/script_engine.hpp"
+#include "ui/ui_test_access.hpp"
 #include "ui_test_support.hpp"
 
 #include <QApplication>
@@ -22,6 +26,7 @@
 #include <QTest>
 #include <QWheelEvent>
 
+#include <cstdint>
 #include <iostream>
 #include <vector>
 
@@ -391,6 +396,193 @@ void ui_script_canvas_window_bundled_games_run() {
   }
 }
 
+using patchy::ui::MainWindowTestAccess;
+
+// The first byte (red) of the top-left pixel of the layer named `name`, or -1.
+int layer_red(patchy::ui::MainWindow& window, const char* name) {
+  const auto* layer = layer_named(MainWindowTestAccess::document(window), name);
+  if (layer == nullptr || std::as_const(*layer).pixels().empty()) {
+    return -1;
+  }
+  return std::as_const(*layer).pixels().data()[0];
+}
+
+// A document with a red layer "Red" on top, made by a finished script run (one History state).
+void open_document_with_red_layer(patchy::ui::MainWindow& window) {
+  MainWindowTestAccess::create_document(window, 64, 48);
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    var doc = app.activeDocument;
+    var red = doc.addLayer('Red');
+    red.fill('#ff0000');
+    doc.activeLayer = red;
+  )JS")));
+  CHECK(layer_red(window, "Red") == 255);
+}
+
+// local-091: every main window hotkey is an application shortcut, so Delete in a script
+// window ran Edit > Clear on the document behind it, Tab hid the panels and P picked the Pen
+// tool. Plain and Shift keys now reach the script's onKeyDown and never a hotkey.
+void ui_script_canvas_window_keys_never_run_hotkeys() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  open_document_with_red_layer(window);
+  auto* canvas = MainWindowTestAccess::canvas(window);
+  CHECK(canvas != nullptr);
+  if (canvas == nullptr) {
+    return;
+  }
+  canvas->set_tool(patchy::ui::CanvasTool::Move);
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  const auto label = MainWindowTestAccess::current_history_label(window);
+  CHECK(!window.panels_hidden());
+  auto& host = start_script(window, QStringLiteral(R"JS(
+    var win = patchy.ui.createCanvas({width: 160, height: 120, title: 'Keys'});
+    win.onKeyDown = function (key) { console.log('down=' + key); };
+    win.onKeyUp = function (key) { console.log('up=' + key); };
+  )JS"));
+  CHECK(host.run_active());
+  auto* dialog = canvas_dialog(window);
+  auto* surface = canvas_surface(dialog);
+  CHECK(surface != nullptr);
+  if (surface == nullptr) {
+    host.stop_active_run();
+    wait_for_run_end(host);
+    return;
+  }
+  QTest::keyClick(surface, Qt::Key_Delete);
+  QTest::keyClick(surface, Qt::Key_Tab);
+  QTest::keyClick(surface, Qt::Key_P);
+  QTest::keyClick(surface, Qt::Key_P, Qt::ShiftModifier);
+  pump(80);
+  CHECK(backlog_contains(window, QStringLiteral("down=Del")));
+  CHECK(backlog_contains(window, QStringLiteral("up=Del")));
+  CHECK(backlog_contains(window, QStringLiteral("down=Tab")));
+  CHECK(backlog_contains(window, QStringLiteral("down=P")));
+  CHECK(layer_red(window, "Red") == 255);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
+  CHECK(MainWindowTestAccess::current_history_label(window) == label);
+  CHECK(!window.panels_hidden());
+  CHECK(canvas->tool() == patchy::ui::CanvasTool::Move);
+  if (!backlog_contains(window, QStringLiteral("down=Del"))) {
+    print_backlog(window, QStringLiteral("down="));
+  }
+  dialog->close();
+  wait_for_run_end(host);
+  CHECK(!host.last_run_had_error());
+}
+
+// local-092: onClose runs after the title-bar X and after close() from script code, before the
+// run ends, and can still edit the document: here it removes the run's helper layer.
+void ui_script_canvas_window_on_close_cleans_up() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  MainWindowTestAccess::create_document(window, 64, 48);
+  const auto layers_before = MainWindowTestAccess::document(window).layers().size();
+  const QString script = QStringLiteral(R"JS(
+    var doc = app.activeDocument;
+    var helper = doc.addLayer('(helper)');
+    var win = patchy.ui.createCanvas({width: 120, height: 80, title: 'Close'});
+    win.onClose = function () {
+      console.log('onClose ran');
+      helper.remove();
+    };
+    if (patchy.args.selfClose === 'yes') {
+      setTimeout(function () { win.close(); console.log('after close()'); }, 30);
+    }
+  )JS");
+  // The title-bar X (QDialog::close from outside script code).
+  {
+    auto& host = start_script(window, script);
+    CHECK(host.run_active());
+    auto* dialog = canvas_dialog(window);
+    CHECK(dialog != nullptr);
+    CHECK(layer_named(MainWindowTestAccess::document(window), "(helper)") != nullptr);
+    if (dialog != nullptr) {
+      dialog->close();
+    }
+    wait_for_run_end(host);
+    CHECK(!host.run_active());
+    CHECK(!host.last_run_had_error());
+    CHECK(backlog_contains(window, QStringLiteral("onClose ran")));
+    CHECK(layer_named(MainWindowTestAccess::document(window), "(helper)") == nullptr);
+    CHECK(MainWindowTestAccess::document(window).layers().size() == layers_before);
+  }
+  // close() inside a timer callback: onClose waits until that callback has returned.
+  {
+    auto& host = window.script_engine_host();
+    patchy::ui::ScriptEngineHost::RunOptions options;
+    options.name = QStringLiteral("test-script");
+    options.args = {QStringLiteral("selfClose=yes")};
+    (void)host.run_source(script, std::move(options));
+    wait_for_run_end(host);
+    CHECK(!host.run_active());
+    CHECK(!host.last_run_had_error());
+    const auto backlog = window.script_engine_host().message_backlog();
+    const auto last_line_with = [&backlog](const QString& needle) {
+      for (auto i = backlog.size() - 1; i >= 0; --i) {
+        if (backlog.at(i).contains(needle)) {
+          return i;
+        }
+      }
+      return qsizetype{-1};
+    };
+    const auto after_close = last_line_with(QStringLiteral("after close()"));
+    const auto closed = last_line_with(QStringLiteral("onClose ran"));
+    CHECK(after_close >= 0);
+    CHECK(closed > after_close);
+    CHECK(layer_named(MainWindowTestAccess::document(window), "(helper)") == nullptr);
+    CHECK(MainWindowTestAccess::document(window).layers().size() == layers_before);
+  }
+}
+
+// local-093: app.discardChanges() rolls the run's edits back with no "Script" History state and
+// the saved document unmodified again; a later edit in the run makes a fresh state, and edits
+// made with undo off cannot be rolled back.
+void ui_script_discard_changes_leaves_no_history_state() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  open_document_with_red_layer(window);
+  MainWindowTestAccess::mark_active_session_saved(window);
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  const auto label = MainWindowTestAccess::current_history_label(window);
+  const auto layers_before = MainWindowTestAccess::document(window).layers().size();
+  CHECK(!MainWindowTestAccess::active_session_is_modified(window));
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    var doc = app.activeDocument;
+    doc.activeLayer.fill('#0000ff');
+    doc.addLayer('(preview)').fill('#00ff00');
+    console.log('layers=' + doc.layers.length);
+    console.log('discard=' + app.discardChanges());
+  )JS")));
+  CHECK(backlog_contains(window, QStringLiteral("discard=true")));
+  CHECK(layer_red(window, "Red") == 255);
+  CHECK(layer_named(MainWindowTestAccess::document(window), "(preview)") == nullptr);
+  CHECK(MainWindowTestAccess::document(window).layers().size() == layers_before);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
+  CHECK(MainWindowTestAccess::active_session_redo_depth(window) == 0);
+  CHECK(MainWindowTestAccess::current_history_label(window) == label);
+  CHECK(!MainWindowTestAccess::active_session_is_modified(window));
+  // An edit after the discard is the run's one History state again.
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    var doc = app.activeDocument;
+    doc.activeLayer.fill('#0000ff');
+    app.discardChanges();
+    doc.activeLayer.fill('#000000');
+  )JS")));
+  CHECK(layer_red(window, "Red") == 0);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+  CHECK(MainWindowTestAccess::current_history_label(window) == QStringLiteral("Script: test-script"));
+  CHECK(MainWindowTestAccess::active_session_is_modified(window));
+  // With undo off nothing was recorded, so the edit stays.
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    app.undoEnabled = false;
+    app.activeDocument.activeLayer.fill('#ff0000');
+    console.log('unrecorded=' + app.discardChanges());
+  )JS")));
+  CHECK(backlog_contains(window, QStringLiteral("unrecorded=false")));
+  CHECK(layer_red(window, "Red") == 255);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> script_canvas_window_tests() {
@@ -404,5 +596,8 @@ std::vector<patchy::test::TestCase> script_canvas_window_tests() {
       {"ui_script_canvas_window_position_and_move", ui_script_canvas_window_position_and_move},
       {"ui_script_canvas_window_remembers_position", ui_script_canvas_window_remembers_position},
       {"ui_script_canvas_window_bundled_games_run", ui_script_canvas_window_bundled_games_run},
+      {"ui_script_canvas_window_keys_never_run_hotkeys", ui_script_canvas_window_keys_never_run_hotkeys},
+      {"ui_script_canvas_window_on_close_cleans_up", ui_script_canvas_window_on_close_cleans_up},
+      {"ui_script_discard_changes_leaves_no_history_state", ui_script_discard_changes_leaves_no_history_state},
   };
 }

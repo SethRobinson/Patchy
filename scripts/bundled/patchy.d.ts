@@ -1711,6 +1711,16 @@ interface PatchyApp {
    * Connector sessions reject false to preserve recoverable edit history.
    */
   undoEnabled: boolean;
+  /**
+   * Rolls back every edit this run made so far, in every document it edited, with no
+   * History state left behind: the document, its History and its modified mark are as
+   * they were before the run's first edit (a save during the run still counts, so the
+   * document is then modified). Layers the run added are gone, so their objects throw.
+   * Later edits in the same run make a new History state. Returns false when some edit
+   * could not be rolled back and stays: made with undoEnabled false, older than the
+   * History holds, or a drag, transform or text edit is open on that document.
+   */
+  discardChanges(): boolean;
   /** Opens a file; throws on failure. A Photoshop template (.psdt) opens as an untitled document with an empty path. RAW opens read the photo's .rawprefs sidecar or use defaults, without writing settings. Unattended PDF opens use default import settings. */
   open(path: string): PatchyDocument;
   /**
@@ -1983,7 +1993,9 @@ interface PatchyCanvasWindow {
   /** ~60fps tick; dt is milliseconds since the previous frame. The surface is
    *  presented automatically after each onFrame call. */
   onFrame: ((dt: number) => void) | undefined;
-  /** Key names follow Qt: "Up", "Down", "Space", "A", ... */
+  /** Key names follow Qt: "Up", "Down", "Space", "A", ... Keys typed without Ctrl, Alt or
+   *  Command (Shift is fine) always come here, never to Patchy's hotkeys; with one of those
+   *  held a Patchy hotkey (Ctrl+S) runs instead, and an unbound combination comes here. */
   onKeyDown: ((key: string) => void) | undefined;
   onKeyUp: ((key: string) => void) | undefined;
   /** Button values: 1 left, 2 right, 4 middle; move reports held buttons as a bit mask (0 when none). */
@@ -1999,6 +2011,10 @@ interface PatchyCanvasWindow {
   onResize: ((width: number, height: number) => void) | undefined;
   /** After the window moved (user drag or moveTo): the frame's new top-left corner. */
   onMove: ((x: number, y: number) => void) | undefined;
+  /** Once after the window closed (its title-bar X or close()), before the run can end:
+   *  the documents are still open for clean-up edits. Not called when the run is stopped
+   *  or fails. */
+  onClose: (() => void) | undefined;
   /** Moves the frame's top-left corner to a screen position, kept on a connected screen. */
   moveTo(x: number, y: number): void;
   close(): void;

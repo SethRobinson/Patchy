@@ -17,6 +17,16 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-19 (addition): `app.discardChanges()` rolls back every edit the run made, with no "Script: name"
+History state and the modified mark as before the run (a Cancel after a live preview); false when an edit
+cannot be rolled back. Script windows get `onClose`, run after the title-bar X or `close()` while the
+documents can still be edited. Permanent identifiers. Pinned by
+`ui_script_discard_changes_leaves_no_history_state` and `ui_script_canvas_window_on_close_cleans_up`.
+
+2026-12-19 (behavior): keys typed in a script window without Ctrl, Alt or Command reach `onKeyDown` and
+never run a Patchy hotkey; Delete used to run Edit > Clear on the active document, Tab hid the panels and
+tool letters picked tools. Pinned by `ui_script_canvas_window_keys_never_run_hotkeys`.
+
 2026-12-18 (behavior): `findMatchingFonts` no longer ranks families that draw no letters (placeholder, barcode
 and symbol fonts such as Redacted Script, Flow Block, Libre Barcode 39 and Wingdings), installed or from the
 Google Fonts list, also when `families` names one; they used to be compared like any font

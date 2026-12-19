@@ -339,6 +339,39 @@ void MainWindow::redo() {
   fire_theme_event(ThemeSoundEvent::Redo);
 }
 
+bool MainWindow::discard_history_to_state(DocumentSession& target_session, std::int64_t state_id) {
+  auto& history = target_session.history;
+  if (history.current_state_id() == state_id) {
+    history.clear_redo();
+    update_undo_redo_actions();
+    refresh_history_panel();
+    return true;
+  }
+  const auto& undo_stack = history.undo_stack();
+  const bool state_kept = std::any_of(undo_stack.begin(), undo_stack.end(),
+                                      [state_id](const auto& state) { return state.state_id == state_id; });
+  if (!state_kept || &target_session != active_session() || canvas_ == nullptr ||
+      canvas_->pointer_gesture_active() || open_text_session_editor(canvas_) != nullptr ||
+      canvas_->path_transform_active() || canvas_->free_transform_active() || canvas_->warp_transform_active()) {
+    return false;
+  }
+  cancel_layer_blend_preview();
+  finish_pending_shape_appearance_edit();
+  finish_pending_layer_opacity_edit();
+  finish_pending_layer_fill_opacity_edit();
+  finish_pending_layer_blend_edit();
+  auto live_selection = canvas_->capture_selection_snapshot();
+  HistoryRefreshRegion changed;
+  while (history.current_state_id() != state_id && !history.undo_stack().empty()) {
+    rotate_history_state(target_session, /*backward=*/true, live_selection, changed);
+  }
+  // The redo stack holds only the states just stepped past: the script's first edit
+  // cleared it, and Undo is refused while a script owns the session.
+  history.clear_redo();
+  apply_history_restore_tail(target_session, changed, std::move(live_selection), tr("Undo"));
+  return history.current_state_id() == state_id;
+}
+
 void MainWindow::push_undo_snapshot(QString label) {
   push_undo_snapshot(session(), std::move(label));
 }

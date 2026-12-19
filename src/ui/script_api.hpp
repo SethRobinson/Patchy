@@ -484,6 +484,8 @@ public:
   [[nodiscard]] bool undo_enabled() const;
   void set_undo_enabled(bool enabled);
 
+  // Rolls back every edit this run made, with no History state left (docs/scripting-engine.md).
+  Q_INVOKABLE bool discardChanges();
   Q_INVOKABLE QJSValue open(const QString& path);
   // The images embedded in a PDF (docs/pdf-import.md, "Images"): pdfImages lists them,
   // openPdfImages opens the numbered ones (all without `numbers`) as untitled documents;

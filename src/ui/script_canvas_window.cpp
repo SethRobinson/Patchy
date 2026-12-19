@@ -4,7 +4,10 @@
 // input events and the ~60fps frame tick enter script code exclusively through
 // ScriptEngineHost::call_script_callback so every entry shares the watchdog and
 // error handling. An open window keeps the script run alive. Wheel, resize and
-// move notifications are coalesced into one delivery per notify_timer_ pass.
+// move notifications are coalesced into one delivery per notify_timer_ pass. Keys
+// typed in the window go to the script, not to Patchy's hotkeys
+// (script_window_claims_key), and onClose runs after any close but the run's own
+// teardown, before the run ends.
 
 #include "ui/script_canvas_window.hpp"
 
@@ -76,6 +79,19 @@ constexpr double kWheelPixelsPerStep = 50.0;
 // Wheel, resize and move notifications wait this long, so a stream of them reaches
 // the script as one call per pass with the latest values.
 constexpr int kNotifyCoalesceMs = 16;
+
+// How often onClose tries again while script code is on the stack.
+constexpr int kCloseRetryMs = 16;
+
+// Patchy's hotkeys are application shortcuts, so without this a key typed in a script
+// window runs a main window command (Delete clears the active document's layer, P picks
+// the Pen tool, Tab hides the panels) and never reaches the script. The window claims, at
+// the ShortcutOverride, every key typed without Ctrl, Alt or Command (Shift and keypad keys
+// included). With one of those held a Patchy hotkey still runs (Ctrl+S, Ctrl+Q), and a
+// combination no hotkey uses reaches the script as before.
+bool script_window_claims_key(const QKeyEvent& event) {
+  return (event.modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) == Qt::NoModifier;
+}
 
 bool frame_on_any_screen(const QRect& frame) {
   const auto screens = QGuiApplication::screens();
@@ -219,6 +235,10 @@ ScriptCanvasWindow::ScriptCanvasWindow(ScriptEngineHost& host, const ScriptCanva
   notify_timer_->setSingleShot(true);
   notify_timer_->setInterval(kNotifyCoalesceMs);
   connect(notify_timer_, &QTimer::timeout, this, &ScriptCanvasWindow::deliver_notifications);
+
+  close_timer_ = new QTimer(this);
+  close_timer_->setSingleShot(true);
+  connect(close_timer_, &QTimer::timeout, this, &ScriptCanvasWindow::deliver_close);
 
   frame_timer_ = new QTimer(this);
   frame_timer_->setInterval(16);
@@ -408,6 +428,8 @@ void ScriptCanvasWindow::set_on_frame(const QJSValue& callback) {
 
 bool ScriptCanvasWindow::is_open() const { return dialog_ != nullptr && dialog_->isVisible(); }
 
+bool ScriptCanvasWindow::keeps_run_alive() const { return close_pending_ || is_open(); }
+
 void ScriptCanvasWindow::close() {
   if (dialog_ != nullptr && dialog_->isVisible()) {
     dialog_->close();
@@ -431,8 +453,10 @@ void ScriptCanvasWindow::release_script_state() {
     save_remembered_position();
   }
   closing_ = true;
+  close_pending_ = false;
   frame_timer_->stop();
   notify_timer_->stop();
+  close_timer_->stop();
   on_frame_ = QJSValue();
   on_key_down_ = QJSValue();
   on_key_up_ = QJSValue();
@@ -442,6 +466,7 @@ void ScriptCanvasWindow::release_script_state() {
   on_wheel_ = QJSValue();
   on_resize_ = QJSValue();
   on_move_ = QJSValue();
+  on_close_ = QJSValue();
   if (dialog_ != nullptr && dialog_->isVisible()) {
     dialog_->close();
   }
@@ -483,8 +508,33 @@ void ScriptCanvasWindow::handle_closed() {
   notify_timer_->stop();
   wheel_pending_ = false;
   keys_down_.clear();
+  if (closing_) {
+    return;  // the run's teardown: no script code runs any more
+  }
+  if (on_close_.isCallable()) {
+    // Deferred, also for the title-bar X: close() called from script code closes the
+    // window with that code still on the stack, and the engine is not reentrant.
+    close_pending_ = true;
+    close_timer_->start(0);
+  }
+  host_.canvas_window_closed(this);
+}
+
+void ScriptCanvasWindow::deliver_close() {
+  if (closing_ || !close_pending_) {
+    return;
+  }
+  if (!host_.script_callback_ready()) {
+    close_timer_->start(kCloseRetryMs);  // script code is on the stack: try again
+    return;
+  }
+  close_pending_ = false;
+  const QJSValue callback = on_close_;
+  if (callback.isCallable()) {
+    host_.call_script_callback(callback, QJSValueList{});
+  }
   if (!closing_) {
-    host_.canvas_window_closed(this);
+    host_.canvas_window_closed(this);  // the run may end now
   }
 }
 
@@ -493,6 +543,14 @@ bool ScriptCanvasWindow::eventFilter(QObject* watched, QEvent* event) {
     return QObject::eventFilter(watched, event);
   }
   switch (event->type()) {
+    case QEvent::ShortcutOverride: {
+      auto* key_event = static_cast<QKeyEvent*>(event);
+      if (script_window_claims_key(*key_event)) {
+        key_event->accept();  // no hotkey: the press comes to this window as a KeyPress
+        return true;
+      }
+      break;
+    }
     case QEvent::KeyPress: {
       auto* key_event = static_cast<QKeyEvent*>(event);
       const auto name = key_name(key_event->key());

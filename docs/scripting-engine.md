@@ -14,6 +14,15 @@ Split from [scripting.md](scripting.md). Script and API identifiers are permanen
   sessions are still marked modified so closing protects the work. Connector sessions
   reject it so failed edits remain recoverable. `patchy.ui.slowMode` instead separates
   native strokes and undoable edits ([automation-feedback.md](automation-feedback.md#slow-mode)).
+- **`app.discardChanges()` leaves no History state.** `prepare_mutation` records, per session,
+  the History state id from before the run's first snapshot (`rollback_states`);
+  `discard_run_changes` activates each such session and calls
+  `MainWindow::discard_history_to_state`, which rotates back to that state as one restore and
+  clears the redo stack (it holds only those states: the first snapshot cleared it and Undo is
+  refused during a run), so revision, modified mark and History rows are the pre-run ones.
+  The session's run bookkeeping is reset, so a later edit pushes a new snapshot. Edits made
+  with undo off, or whose state was evicted, stay and make it return false. Pinned by
+  `ui_script_discard_changes_leaves_no_history_state`.
 - **Wrappers hold ids, never pointers.** Layer wrappers keep session id + LayerId and
   re-resolve on every access, throwing a JS error when the target is gone (a stored
   `Layer*` is the historical use-after-free pattern). Reads resolve through const
