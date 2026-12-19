@@ -2611,6 +2611,201 @@ void ui_png_options_type_palette_and_memory() {
   stored.sync();
 }
 
+// GitHub issue 863: GIF Options starts with Export for Web's Colors, Dither and Palette rows, above
+// the single-or-animation radios. The File size and the swatches follow them, the GIF written has
+// at most that many colors, the choice is remembered for the next GIF Options (Cancel stores
+// nothing) but never reaches a save without the dialog, Export As GIF of a one-layer document
+// opens the same rows without the radios, and a Palette mode document shows its own palette's
+// note instead.
+void ui_gif_options_palette_rows_and_memory() {
+  auto stored = patchy::ui::app_settings();
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+  const auto gif = QStringLiteral("gif");
+  const auto dialog_name = QStringLiteral("gifSaveOptionsDialog");
+  const auto seed = patchy::ui::load_image_save_option_defaults();
+  const QTemporaryDir folder;
+  struct Rows {
+    QSpinBox* colors;
+    QComboBox* dither;
+    QSpinBox* amount;
+    QWidget* swatches;
+    [[nodiscard]] bool complete() const { return colors && dither && amount && swatches; }
+    [[nodiscard]] int shown() const { return swatches->property("webExportPaletteCount").toInt(); }
+  };
+  const auto find_rows = [](QDialog& dialog) {
+    const Rows rows{dialog.findChild<QSpinBox*>(QStringLiteral("gifColorsSpin")),
+                    dialog.findChild<QComboBox*>(QStringLiteral("gifDitherCombo")),
+                    dialog.findChild<QSpinBox*>(QStringLiteral("gifDitherAmountSpin")),
+                    dialog.findChild<QWidget*>(QStringLiteral("gifPaletteSwatches"))};
+    CHECK(rows.complete());
+    return rows;
+  };
+  // The distinct opaque colors of a GIF written with `options`.
+  const auto written_colors = [&](const patchy::Document& document, const patchy::ui::ImageSaveOptions& options) {
+    const auto path = folder.filePath(QStringLiteral("written.gif"));
+    patchy::ui::write_flat_image_file(document, path, gif, options);
+    QFile file(path);
+    CHECK(file.open(QIODevice::ReadOnly));
+    const auto data = file.readAll();
+    const auto image = patchy::ui::decode_web_export_bytes(
+        WebExportFormat::Gif, std::span(reinterpret_cast<const std::uint8_t*>(data.constData()),
+                                        static_cast<std::size_t>(data.size())));
+    std::set<QRgb> colors;
+    for (int y = 0; y < image.height(); ++y) {
+      for (int x = 0; x < image.width(); ++x) {
+        if (qAlpha(image.pixel(x, y)) == 255) colors.insert(image.pixel(x, y));
+      }
+    }
+    return colors.size();
+  };
+
+  // Save As of a layered document: the rows above the radios, at their defaults.
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const auto layered = animation_fixture_document(window);
+  const auto photo = textured_document(320, 200);
+  std::optional<patchy::ui::ImageSaveOptions> chosen;
+  QString size_text;
+  with_save_options_dialog(
+      dialog_name,
+      [&] { chosen = patchy::ui::prompt_gif_save_options(nullptr, seed, true, false, true, QSize(), &photo); },
+      [&](QDialog& dialog) {
+        const auto rows = find_rows(dialog);
+        auto* label = file_size_label(dialog);
+        auto* flatten = dialog.findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio"));
+        CHECK(label != nullptr && flatten != nullptr);
+        if (!rows.complete() || label == nullptr || flatten == nullptr) return;
+        CHECK(rows.colors->minimum() == 2 && rows.colors->maximum() == 256 && rows.colors->value() == 256);
+        CHECK(rows.dither->currentData().toString() == QStringLiteral("none"));
+        CHECK(!rows.amount->isEnabled() && rows.amount->value() == 100);
+        CHECK(rows.colors->buttonSymbols() != QAbstractSpinBox::NoButtons);
+        CHECK(rows.swatches->mapTo(&dialog, QPoint(0, rows.swatches->height())).y() <=
+              flatten->mapTo(&dialog, QPoint()).y());
+        CHECK(dialog.findChild<QLabel*>(QStringLiteral("gifPaletteNote")) == nullptr);
+        CHECK(wait_until([&] { return shows_a_file_size(label) && rows.shown() > 32; }));
+        const int full_height = dialog.height();
+        const auto changes_the_size = [&](const std::function<void()>& change) {
+          const auto before = label->text();
+          change();
+          CHECK(label->text() == before + QStringLiteral(" ..."));
+          CHECK(wait_until([&] { return shows_a_file_size(label); }));
+          CHECK(label->text() != before);
+        };
+        changes_the_size([&] { rows.colors->setValue(16); });
+        CHECK(wait_until([&] { return rows.shown() > 2 && rows.shown() <= 16; }));
+        // Room for 16 colors is one row of cells: the dialog gave the other seven back.
+        CHECK(dialog.height() < full_height);
+        changes_the_size([&] { rows.dither->setCurrentIndex(1); });
+        CHECK(rows.amount->isEnabled());
+        changes_the_size([&] { rows.amount->setValue(60); });
+        size_text = label->text();
+        CHECK(wait_until([&] { return clipped_labels(dialog).isEmpty(); }));
+        patchy::test::ui::save_widget_artifact("i863_gif_options_save_as", dialog);
+        dialog.accept();
+      });
+  CHECK(chosen.has_value() && !chosen->gif_animate && chosen->palette_colors == 16 && chosen->palette_dither &&
+        chosen->palette_dither_amount == 60);
+  if (chosen.has_value()) {
+    CHECK(size_text == saved_file_size_label(photo, gif, *chosen));
+    const auto used = written_colors(photo, *chosen);
+    CHECK(used > 2 && used <= 16);
+  }
+
+  // Remembered, for a Cancel too (which stores nothing), the animation form included; the
+  // animation takes the same colors.
+  for (int pass = 0; pass < 2; ++pass) {
+    with_save_options_dialog(
+        dialog_name,
+        [&] {
+          (void)patchy::ui::prompt_gif_save_options(nullptr, seed, pass == 0, false, true, QSize(), &layered);
+        },
+        [&](QDialog& dialog) {
+          const auto rows = find_rows(dialog);
+          if (!rows.complete()) return;
+          CHECK(rows.colors->value() == 16 && rows.dither->currentData().toString() == QStringLiteral("diffusion"));
+          CHECK(rows.amount->isEnabled() && rows.amount->value() == 60);
+          if (pass == 0) {
+            auto* animation = dialog.findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
+            CHECK(animation != nullptr);
+            if (animation != nullptr) animation->click();
+            QApplication::processEvents();
+          }
+          CHECK(wait_until([&] { return shows_a_file_size(file_size_label(dialog)) && rows.shown() > 0; }));
+          CHECK(rows.shown() <= 16);
+          CHECK(wait_until([&] { return clipped_labels(dialog).isEmpty(); }));
+          if (pass == 0) patchy::test::ui::save_widget_artifact("i863_gif_options_animation", dialog);
+          rows.colors->setValue(4);
+        });
+  }
+  const auto defaults = patchy::ui::load_image_save_option_defaults();
+  CHECK(defaults.palette_colors == 256 && !defaults.palette_dither);
+  CHECK(written_colors(photo, defaults) > 16);
+
+  // Export As GIF of a one-layer document: GIF Options without the radios or the Animation group.
+  stored.setValue(QStringLiteral("saveOptions/gifSaveMode"), QStringLiteral("animation"));
+  stored.sync();
+  chosen.reset();
+  with_save_options_dialog(
+      dialog_name,
+      [&] {
+        chosen = patchy::ui::prompt_image_save_options(nullptr, gif, seed, /*for_export*/ true,
+                                                       QSize(photo.width(), photo.height()), &photo);
+      },
+      [&](QDialog& dialog) {
+        const auto rows = find_rows(dialog);
+        if (!rows.complete()) return;
+        bool titled = false;
+        for (const auto* label : dialog.findChildren<QLabel*>()) {
+          titled = titled || label->text() == QStringLiteral("GIF Options");
+        }
+        CHECK(titled);
+        CHECK(dialog.findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio")) == nullptr);
+        CHECK(dialog.findChild<QGroupBox*>(QStringLiteral("gifAnimationGroup")) == nullptr);
+        CHECK(dialog.findChild<QComboBox*>(QStringLiteral("exportScaleCombo")) != nullptr);
+        CHECK(rows.colors->value() == 16);
+        rows.colors->setValue(32);
+        CHECK(wait_until([&] { return shows_a_file_size(file_size_label(dialog)) && rows.shown() > 16; }));
+        CHECK(wait_until([&] { return clipped_labels(dialog).isEmpty(); }));
+        patchy::test::ui::save_widget_artifact("i863_gif_options_export", dialog);
+        dialog.accept();
+      });
+  CHECK(chosen.has_value() && !chosen->gif_animate && chosen->palette_colors == 32 && chosen->palette_dither);
+  stored.sync();
+  CHECK(stored.value(QStringLiteral("saveOptions/gifPaletteColors")).toInt() == 32);
+  CHECK(stored.value(QStringLiteral("saveOptions/gifSaveMode")).toString() == QStringLiteral("animation"));
+
+  // A Palette mode document keeps its own colors: the note instead of Colors and Dither, and the
+  // remembered choice stays as it was.
+  auto indexed = textured_document(64, 48);
+  patchy::DocumentPaletteEditing editing;
+  editing.palette.colors = {patchy::RgbColor{0, 0, 0}, patchy::RgbColor{255, 255, 255}, patchy::RgbColor{200, 40, 40}};
+  editing.palette_revision = 1;
+  indexed.palette_editing() = editing;
+  chosen.reset();
+  with_save_options_dialog(
+      dialog_name,
+      [&] { chosen = patchy::ui::prompt_gif_save_options(nullptr, seed, true, false, true, QSize(), &indexed); },
+      [&](QDialog& dialog) {
+        const auto rows = find_rows(dialog);
+        auto* note = dialog.findChild<QLabel*>(QStringLiteral("gifPaletteNote"));
+        CHECK(note != nullptr);
+        if (!rows.complete() || note == nullptr) return;
+        CHECK(!rows.colors->isVisible() && !rows.dither->isVisible() && !rows.amount->isVisible());
+        CHECK(note->isVisible() && note->text().contains(QStringLiteral("3")));
+        CHECK(wait_until([&] { return shows_a_file_size(file_size_label(dialog)) && rows.shown() > 0; }));
+        CHECK(rows.shown() <= 3);
+        CHECK(clipped_labels(dialog).isEmpty());
+        patchy::test::ui::save_widget_artifact("i863_gif_options_palette_mode", dialog);
+        dialog.accept();
+      });
+  CHECK(chosen.has_value());
+  stored.sync();
+  CHECK(stored.value(QStringLiteral("saveOptions/gifPaletteColors")).toInt() == 32);
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+}
+
 void ui_save_options_file_size_close_while_encoding() {
   auto stored = patchy::ui::app_settings();
   stored.remove(QStringLiteral("saveOptions"));
@@ -3309,6 +3504,7 @@ std::vector<patchy::test::TestCase> web_export_tests() {
       {"ui_save_options_file_size_follows_the_choices", ui_save_options_file_size_follows_the_choices},
       {"ui_save_options_file_size_png_jp2_avif_jxl", ui_save_options_file_size_png_jp2_avif_jxl},
       {"ui_png_options_type_palette_and_memory", ui_png_options_type_palette_and_memory},
+      {"ui_gif_options_palette_rows_and_memory", ui_gif_options_palette_rows_and_memory},
       {"ui_save_options_file_size_close_while_encoding", ui_save_options_file_size_close_while_encoding},
       {"ui_web_export_defaults_and_options", ui_web_export_defaults_and_options},
       {"ui_web_export_jpeg_progressive_and_optimize_read_back", ui_web_export_jpeg_progressive_and_optimize_read_back},

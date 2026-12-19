@@ -1583,6 +1583,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/image_save_option_keys.hpp
       src/ui/image_save_option_keys.cpp
       src/ui/image_save_options_dialog.cpp
+      src/ui/palette_swatches.hpp
+      src/ui/palette_swatches.cpp
       src/ui/web_export.hpp
       src/ui/web_export.cpp
       src/ui/layer_style_dialog.cpp

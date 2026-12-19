@@ -18,6 +18,7 @@
 #include "ui/image_save_option_keys.hpp"
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/main_window_shared.hpp"
+#include "ui/palette_swatches.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
@@ -1331,7 +1332,12 @@ WebExportResult WebExportPreviewEngine::encode(const Document& narrowed_source, 
     bytes = encode_flat_image_bytes(source, extension, options, &result.notices);
   }
   if (job.size_only) {
-    // The File size of the save options dialogs needs only the bytes.
+    // The File size of the save options dialogs needs only the bytes, and GIF Options its
+    // Palette swatches (GitHub issue 863): the colors of the file read back, the first frame's
+    // for an animation, as Export for Web shows them.
+    if (job.format == WebExportFormat::Gif) {
+      result.palette = used_colors(decode_web_export_bytes(job.format, bytes));
+    }
     result.bytes = std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes));
     return result;
   }
@@ -1705,44 +1711,6 @@ private:
   bool dragging_divider_{false};
 };
 
-// The colors a GIF or palette PNG uses, as a grid of small cells (32 per row, so 256 colors
-// take 8 rows). The cells show image colors (user data); the frame is a theme role.
-class PaletteSwatches final : public QWidget {
-public:
-  explicit PaletteSwatches(QWidget* parent) : QWidget(parent) {
-    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    set_colors({});
-  }
-
-  void set_colors(std::vector<QRgb> colors) {
-    colors_ = std::move(colors);
-    setProperty("webExportPaletteCount", static_cast<int>(colors_.size()));
-    const int rows = std::max(1, static_cast<int>((colors_.size() + kColumns - 1) / kColumns));
-    setFixedHeight(rows * kPitch + 3);
-    update();
-  }
-
-  [[nodiscard]] QSize sizeHint() const override { return {kColumns * kPitch + 3, height()}; }
-
-protected:
-  void paintEvent(QPaintEvent*) override {
-    QPainter painter(this);
-    painter.fillRect(rect(), theme().field_bg);
-    painter.setPen(theme().group_box_border);
-    painter.drawRect(rect().adjusted(0, 0, -1, -1));
-    for (std::size_t index = 0; index < colors_.size(); ++index) {
-      const auto column = static_cast<int>(index % kColumns);
-      const auto row = static_cast<int>(index / kColumns);
-      painter.fillRect(QRect(2 + column * kPitch, 2 + row * kPitch, kPitch - 1, kPitch - 1), QColor(colors_[index]));
-    }
-  }
-
-private:
-  static constexpr int kColumns = 32;
-  static constexpr int kPitch = 9;
-  std::vector<QRgb> colors_;
-};
-
 // The shared Colors and Dither rows plus the swatches of one palette format.
 struct PaletteRows : PaletteColorRows {
   PaletteSwatches* swatches{nullptr};
@@ -1751,10 +1719,7 @@ struct PaletteRows : PaletteColorRows {
 PaletteRows add_palette_rows(QFormLayout* form, QWidget* parent, const QString& prefix, int colors, bool dither,
                              int amount) {
   PaletteRows rows{add_palette_color_rows(form, parent, prefix, colors, dither, amount)};
-  rows.swatches = new PaletteSwatches(parent);
-  rows.swatches->setObjectName(prefix + QStringLiteral("PaletteSwatches"));
-  rows.swatches->setToolTip(QObject::tr("The colors the file uses"));
-  form->addRow(QObject::tr("Palette:"), rows.swatches);
+  rows.swatches = add_palette_swatches_row(form, parent, prefix);
   return rows;
 }
 
