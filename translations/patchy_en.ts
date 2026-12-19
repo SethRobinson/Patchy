@@ -11233,10 +11233,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Search all templates</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17703,6 +17699,10 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Built-in look:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

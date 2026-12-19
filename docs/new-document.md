@@ -19,8 +19,9 @@ for presets) and the `colorMode` tokens `rgb` and `cmykProof` are contracts too;
 
 ## Templates, Recent row and search
 
-Layout (GitHub issues 342 and 497): one row across the top holds the search field (160 to
-400 px, it gives up width first) and the group chips (a fixed-size `QHBoxLayout` row in
+Layout (GitHub issues 342 and 497): one row across the top holds the search field (260 to
+400 px, it gives up width first; issue 862: wide enough for its whole hint, "Search all templates
+(%CTRL%+F)" with the platform's modifier name, also in German and Russian) and the group chips (a fixed-size `QHBoxLayout` row in
 `newDocumentChipRow` that never wraps: chips that do not fit beside the narrowest search field,
 a longer translation or a larger font, widen the dialog); below it the template list frame and
 the settings pane start at the same top, and the settings grid's top margin (measured where the

@@ -7,6 +7,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/main_window.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/modifier_names.hpp"
 #include "ui/new_document_dialog.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/theme_palette.hpp"
@@ -46,6 +47,7 @@
 #include <functional>
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -788,6 +790,66 @@ void ui_new_document_layout_lines_up_labels_fields_and_summary() {
   }));
 }
 
+// GitHub issue 862: the search field's hint names its shortcut with the platform's modifier
+// name (Ctrl+F, Cmd+F on macOS), and the field is wide enough to show the whole hint, in English
+// and in the long German and Russian translations, at the dialog's opening and minimum widths,
+// with every chip still on one row inside the dialog.
+void ui_new_document_search_hint_names_the_shortcut() {
+  NewDocumentSettingsScope scope;
+  LanguageRestorer language_restorer;
+  patchy::ui::MainWindow window;
+  show_window(window);
+  const QString shortcut = patchy::ui::resolve_modifier_names(QStringLiteral("%CTRL%+F"));
+  for (const auto* language : {"en", "de", "ru"}) {
+    patchy::ui::LocalizationManager::instance().set_language(QString::fromLatin1(language), false);
+    QApplication::processEvents();
+    CHECK(with_new_document_dialog(window, [&](QDialog& dialog) {
+      QApplication::processEvents();
+      auto* search = dialog.findChild<QLineEdit*>(QStringLiteral("newDocumentSearchEdit"));
+      auto* chip_row = dialog.findChild<QWidget*>(QStringLiteral("newDocumentChipRow"));
+      CHECK(search != nullptr && chip_row != nullptr);
+      if (search == nullptr || chip_row == nullptr) {
+        dialog.reject();
+        return;
+      }
+      const QString hint = search->placeholderText();
+      CHECK(hint.contains(shortcut));
+      CHECK(!hint.contains(QStringLiteral("%CTRL%")));
+      if (std::string_view(language) == "en") {
+        CHECK(hint == QStringLiteral("Search all templates (") + shortcut + QLatin1Char(')'));
+      }
+      CHECK(search->minimumWidth() >= 240);
+      const auto in_dialog = [&dialog](const QWidget* widget) {
+        return QRect(widget->mapTo(&dialog, QPoint(0, 0)), widget->size());
+      };
+      const auto check_top_row = [&] {
+        CHECK(search->width() >= 240);
+        // The whole hint fits beside the frame, padding and the clear button's spot.
+        CHECK(search->fontMetrics().horizontalAdvance(hint) + 36 <= search->width());
+        CHECK(in_dialog(search).right() < in_dialog(chip_row).left());
+        int chip_top = -1;
+        bool one_row = true;
+        for (auto* chip : chip_row->findChildren<QToolButton*>()) {
+          if (!chip->property("newDocumentChip").toBool() || chip->isHidden()) {
+            continue;
+          }
+          one_row = one_row && (chip_top < 0 || chip->y() == chip_top);
+          chip_top = chip->y();
+          CHECK(in_dialog(chip).right() < dialog.width());
+          CHECK(chip->width() >= chip->sizeHint().width());
+        }
+        CHECK(one_row);
+      };
+      check_top_row();
+      save_widget_artifact(std::string("issue_862_new_document_search_") + language, dialog);
+      dialog.resize(dialog.minimumSizeHint());
+      QApplication::processEvents();
+      check_top_row();
+      dialog.reject();
+    }));
+  }
+}
+
 // Keyboard order (GitHub issue 862): the dialog opens in Width with its number selected; Tab
 // and Shift+Tab follow the layout top to bottom; the chips are one Tab stop that Left, Right,
 // Home and End move through, checking each chip at once; a card list reached by Tab gets a
@@ -987,6 +1049,7 @@ std::vector<patchy::test::TestCase> new_document_options_ui_tests() {
        ui_new_document_layout_lines_up_labels_fields_and_summary},
       {"ui_new_document_name_reaches_tab_and_save_as", ui_new_document_name_reaches_tab_and_save_as},
       {"ui_new_document_save_preset_and_reload", ui_new_document_save_preset_and_reload},
+      {"ui_new_document_search_hint_names_the_shortcut", ui_new_document_search_hint_names_the_shortcut},
       {"ui_new_document_tab_order_follows_the_layout", ui_new_document_tab_order_follows_the_layout},
       {"ui_new_document_templates_show_their_unit", ui_new_document_templates_show_their_unit},
       {"ui_script_new_document_options", ui_script_new_document_options},

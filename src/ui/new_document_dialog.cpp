@@ -993,13 +993,14 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
   left->setSpacing(8);
   body->addLayout(left, 1);
 
-  // Searches every group at once (GitHub issue 223); %CTRL%+F focuses it.
+  // Searches every group at once (GitHub issue 223); %CTRL%+F focuses it, and the hint says so
+  // (GitHub issue 862), wide enough to show the whole hint.
   auto* search = new QLineEdit(&dialog);
   search->setObjectName(QStringLiteral("newDocumentSearchEdit"));
-  search->setPlaceholderText(QObject::tr("Search all templates"));
+  search->setPlaceholderText(resolve_modifier_names(QObject::tr("Search all templates (%CTRL%+F)")));
   search->setToolTip(resolve_modifier_names(QObject::tr("Search every template group by name or size (%CTRL%+F)")));
   search->setClearButtonEnabled(true);
-  search->setMinimumWidth(160);
+  search->setMinimumWidth(260);
   search->setMaximumWidth(400);
   top->addWidget(search, 1, Qt::AlignVCenter);
 

@@ -11280,10 +11280,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Шапка магазина игр</translation>
     </message>
     <message>
-        <source>Search all templates</source>
-        <translation>Искать во всех шаблонах</translation>
-    </message>
-    <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>Искать во всех группах шаблонов по названию или размеру (%CTRL%+F)</translation>
     </message>
@@ -17786,6 +17782,10 @@ Do you want to replace it?</source>
     <message>
         <source>Built-in look:</source>
         <translation>Встроенный образ:</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>Искать во всех шаблонах (%CTRL%+F)</translation>
     </message>
 </context>
 <context>

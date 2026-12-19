@@ -11214,10 +11214,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>게임 스토어 헤더</translation>
     </message>
     <message>
-        <source>Search all templates</source>
-        <translation>모든 템플릿 검색</translation>
-    </message>
-    <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>이름이나 크기로 모든 템플릿 그룹 검색 (%CTRL%+F)</translation>
     </message>
@@ -17658,6 +17654,10 @@ Do you want to replace it?</source>
     <message>
         <source>Built-in look:</source>
         <translation>기본 제공 룩:</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>모든 템플릿 검색 (%CTRL%+F)</translation>
     </message>
 </context>
 <context>

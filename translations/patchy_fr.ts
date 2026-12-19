@@ -11247,10 +11247,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>En-tête de boutique de jeux</translation>
     </message>
     <message>
-        <source>Search all templates</source>
-        <translation>Rechercher dans tous les modèles</translation>
-    </message>
-    <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>Rechercher dans tous les groupes de modèles par nom ou par taille (%CTRL%+F)</translation>
     </message>
@@ -17722,6 +17718,10 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Built-in look:</source>
         <translation>Look intégré :</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>Rechercher dans tous les modèles (%CTRL%+F)</translation>
     </message>
 </context>
 <context>

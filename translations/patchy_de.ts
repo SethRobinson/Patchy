@@ -11247,10 +11247,6 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
         <translation>Spiele-Store-Header</translation>
     </message>
     <message>
-        <source>Search all templates</source>
-        <translation>Alle Vorlagen durchsuchen</translation>
-    </message>
-    <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>Alle Vorlagengruppen nach Name oder Größe durchsuchen (%CTRL%+F)</translation>
     </message>
@@ -17722,6 +17718,10 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Built-in look:</source>
         <translation>Integrierter Look:</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>Alle Vorlagen durchsuchen (%CTRL%+F)</translation>
     </message>
 </context>
 <context>

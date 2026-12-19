@@ -12830,10 +12830,6 @@ Flow: %6
         <translation>מסמך חדש</translation>
     </message>
     <message>
-        <source>Search all templates</source>
-        <translation>חיפוש בכל תבניות המסמך</translation>
-    </message>
-    <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>חיפוש בכל קבוצות תבניות המסמך לפי שם או גודל (%CTRL%+F)</translation>
     </message>
@@ -17722,6 +17718,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Built-in look:</source>
         <translation>מראה מובנה:</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>חיפוש בכל תבניות המסמך (%CTRL%+F)</translation>
     </message>
 </context>
 <context>

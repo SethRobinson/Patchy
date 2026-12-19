@@ -12938,10 +12938,6 @@ Flow: %6
         <translation>مستند جديد</translation>
     </message>
     <message>
-        <source>Search all templates</source>
-        <translation>البحث في كل القوالب</translation>
-    </message>
-    <message>
         <source>Search every template group by name or size (%CTRL%+F)</source>
         <translation>البحث في كل مجموعات القوالب بالاسم أو الحجم (%CTRL%+F)</translation>
     </message>
@@ -17978,6 +17974,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Built-in look:</source>
         <translation>مظهر مدمج:</translation>
+    </message>
+    <message>
+        <source>Search all templates (%CTRL%+F)</source>
+        <translation>البحث في كل القوالب (%CTRL%+F)</translation>
     </message>
 </context>
 <context>
