@@ -12,6 +12,8 @@ Related documents:
 - [legal-constraints-selection.md](legal-constraints-selection.md): the selection tool and command entries (Quick Select, automatic selection, Magnetic Lasso, Selection Brush, Color Range), the Color Replacement tool and the Background Eraser, indexed below under "Selection tools".
 - [legal-licensing.md](legal-licensing.md): licensing, file formats and codecs, trademarks, bundled assets, the GEGL bundle and the Flatpak's scanner and camera libraries.
 
+A rule here follows the claims it rests on, not caution for its own sake (2026-12-19). When a record or new research shows a rule is wrong, or stricter than the live claims require (a patent that expired or lapsed, a claim element the design never meets, a narrower design that meets no claim), narrow or correct the rule and its record in the same change, citing the patent numbers, claim elements and dates.
+
 Compatibility records: [smart-objects.md](smart-objects.md), [selection-tools.md](selection-tools.md), [liquify.md](liquify.md), [brushes.md](brushes.md), [vector-tools.md](vector-tools.md), [image-trace.md](image-trace.md), [file-formats.md](file-formats.md), [af-format.md](af-format.md), [pdn-format.md](pdn-format.md).
 
 ## Selection tools
