@@ -73,6 +73,7 @@
 #include "ui/text_layer_painter.hpp"
 #include "ui/text_outline.hpp"
 #include "ui/text_document.hpp"
+#include "core/builtin_color_lookups.hpp"
 #include "core/document_path.hpp"
 #include "core/rect_utils.hpp"
 #include "ui/watermark_scan_report.hpp"
@@ -4972,6 +4973,28 @@ QJSValue ScriptAppObject::listFonts() {
       scripts.setProperty(script_index++, QFontDatabase::writingSystemName(system));
     }
     entry.setProperty(QStringLiteral("writingSystems"), scripts);
+    result.setProperty(index++, entry);
+  }
+  return result;
+}
+
+QJSValue ScriptAppObject::listBuiltinLuts() {
+  const ScriptApiCall api_call(host_);
+  auto* engine = host_.engine();
+  auto result = engine->newArray();
+  // An empty folder name stays empty: QDir("") would be the current folder.
+  const auto folder_path = MainWindow::bundled_luts_directory();
+  const QDir folder(folder_path);
+  quint32 index = 0;
+  for (const auto& look : builtin_color_lookups()) {
+    const auto file_name = QString::fromStdString(builtin_color_lookup_file_name(look));
+    const auto path = folder_path.isEmpty() || !folder.exists(file_name)
+                          ? QString()
+                          : QDir::fromNativeSeparators(folder.absoluteFilePath(file_name));
+    auto entry = engine->newObject();
+    entry.setProperty(QStringLiteral("id"), QString::fromLatin1(look.id));
+    entry.setProperty(QStringLiteral("name"), translate_data_text(look.name));
+    entry.setProperty(QStringLiteral("path"), path);
     result.setProperty(index++, entry);
   }
   return result;

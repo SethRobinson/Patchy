@@ -511,6 +511,8 @@ public:
   Q_INVOKABLE int buildBookPdf(const QString& folder, const QString& path, const QJSValue& options = QJSValue());
   Q_INVOKABLE QStringList commandIds();
   Q_INVOKABLE QJSValue listFonts();
+  // Patchy's built-in Color Lookup tables (docs/builtin-luts.md): id, display name, path.
+  Q_INVOKABLE QJSValue listBuiltinLuts();
   // One entry per screen with its HDR capability (ui/display_hdr_info.hpp).
   Q_INVOKABLE QJSValue displayInfo();
   // The working CMYK space (docs/cmyk.md): what it is, and single colors through it.

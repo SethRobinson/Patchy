@@ -17599,6 +17599,66 @@ Do you want to replace it?</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>다운로드 후 사용</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>따뜻한 페이드</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>차가운 페이드</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>스플릿 톤 따뜻하게/차갑게</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>스플릿 톤 골드/틸</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>부드러운 대비</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>차분하게</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>선명하게</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>흑백 중립</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>흑백 빨강 필터</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>흑백 초록 필터</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>파랑 톤</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>낮을 밤처럼</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>룩 선택</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchy 자체 룩입니다. 표는 불러온 LUT 파일처럼 문서에 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>기본 제공 룩:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

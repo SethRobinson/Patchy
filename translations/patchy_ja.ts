@@ -17599,6 +17599,66 @@ Do you want to replace it?</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>ダウンロードして使用</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>暖色フェード</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>寒色フェード</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>スプリットトーン 暖色/寒色</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>スプリットトーン ゴールド/ティール</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>ソフトなコントラスト</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>落ち着いた色</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>鮮やか</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>白黒 ニュートラル</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>白黒 レッドフィルター</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>白黒 グリーンフィルター</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>ブルートーン</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>擬似夜景</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>ルックを選択</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchy 独自のルックです。テーブルは読み込んだ LUT ファイルと同じようにドキュメントに保存されます。</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>組み込みルック:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

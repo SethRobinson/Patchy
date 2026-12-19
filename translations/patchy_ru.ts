@@ -17727,6 +17727,66 @@ Do you want to replace it?</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Скачать и использовать</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Тёплое выцветание</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Холодное выцветание</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Раздельное тонирование тёплое/холодное</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Раздельное тонирование золото/бирюза</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Мягкий контраст</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Приглушённый</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Яркий</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Черно-белое нейтральное</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Черно-белое с красным фильтром</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Черно-белое с зеленым фильтром</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Синее тонирование</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>День за ночь</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Выберите образ</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Собственные образы Patchy. Таблица сохраняется в документе как загруженный файл LUT.</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Встроенный образ:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

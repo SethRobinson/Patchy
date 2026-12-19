@@ -17,7 +17,9 @@
 #include "ui/qt_paths.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/theme_palette.hpp"
+#include "core/builtin_color_lookups.hpp"
 #include "core/pixel_depth.hpp"
+#include "ui/localization.hpp"
 #include "ui/filter_workflows_internal.hpp"
 #include "ui/icon_theme.hpp"
 #include "ui/gradient_stops_editor.hpp"
@@ -47,6 +49,7 @@
 #include <QHBoxLayout>
 #include <QHideEvent>
 #include <QIcon>
+#include <QImage>
 #include <QToolButton>
 #include <QLabel>
 #include <QLinearGradient>
@@ -2932,6 +2935,57 @@ std::optional<VibranceSettings> request_vibrance_settings(
       });
 }
 
+namespace {
+
+// A built-in look's table, built from its formula: the same bytes as its shipped .cube file
+// (builtin_color_lookup_files_match_their_formulas), parsed as Load LUT parses a file, so the
+// document embeds it exactly as it would embed that file (docs/builtin-luts.md).
+std::shared_ptr<const ColorLookupTable> builtin_color_lookup_table(const BuiltinColorLookup& look) {
+  const auto text = builtin_color_lookup_cube_text(look);
+  return parse_color_lookup_file(
+             std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(text.data()), text.size()), "cube")
+      .table;
+}
+
+// The built-in look a lookup holds: its file name and its table both match, or nullptr.
+const BuiltinColorLookup* builtin_color_lookup_of(const ColorLookupSettings& settings) {
+  if (settings.table == nullptr) {
+    return nullptr;
+  }
+  for (const auto& look : builtin_color_lookups()) {
+    if (settings.name != builtin_color_lookup_file_name(look)) {
+      continue;
+    }
+    const auto table = builtin_color_lookup_table(look);
+    return table != nullptr && table->id == settings.table->id ? &look : nullptr;
+  }
+  return nullptr;
+}
+
+// A small strip of the look: a hue sweep over a gray ramp, through its formula. Content
+// colors, like a swatch, so they stay the same in every theme.
+QIcon builtin_color_lookup_icon(const BuiltinColorLookup& look) {
+  constexpr int width = 32;
+  constexpr int height = 16;
+  QImage image(width, height, QImage::Format_RGB32);
+  for (int y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+      const double t = static_cast<double>(x) / (width - 1);
+      QColor input;
+      if (y < height / 2) {
+        input = QColor::fromHsvF(static_cast<float>(t * 0.999), 0.75F, 0.85F);
+      } else {
+        input = QColor::fromRgbF(static_cast<float>(t), static_cast<float>(t), static_cast<float>(t));
+      }
+      const auto out = builtin_color_lookup_color(look, input.redF(), input.greenF(), input.blueF());
+      image.setPixel(x, y, qRgb(qRound(out[0] * 255.0), qRound(out[1] * 255.0), qRound(out[2] * 255.0)));
+    }
+  }
+  return QIcon(QPixmap::fromImage(image));
+}
+
+}  // namespace
+
 std::optional<ColorLookupSettings> request_color_lookup_settings(
     QWidget* parent, std::function<void(bool, const ColorLookupSettings&)> preview_changed,
     ColorLookupSettings initial) {
@@ -2942,6 +2996,20 @@ std::optional<ColorLookupSettings> request_color_lookup_settings(
       QStringLiteral("colorLookupPreviewCheck"), {}, build_settings, std::move(preview_changed), {},
       [state](QDialog& dialog, QFormLayout* form, const std::vector<QSpinBox*>&,
               const std::function<void()>& flush_preview) {
+        // Patchy's own looks (docs/builtin-luts.md). Picking one loads its table as Load LUT
+        // loads a file; the placeholder shows while the table is a file or none.
+        auto* builtin = new QComboBox(&dialog);
+        builtin->setObjectName(QStringLiteral("colorLookupBuiltinCombo"));
+        builtin->setPlaceholderText(QObject::tr("Choose a look"));
+        builtin->setToolTip(QObject::tr("Patchy's own looks. The table is saved in the document like a loaded LUT file."));
+        builtin->setMaxVisibleItems(20);
+        builtin->setIconSize(QSize(32, 16));
+        for (const auto& look : builtin_color_lookups()) {
+          builtin->addItem(builtin_color_lookup_icon(look), translate_data_text(look.name), QString::fromLatin1(look.id));
+        }
+        builtin->setCurrentIndex(-1);
+        form->insertRow(0, QObject::tr("Built-in look:"), builtin);
+
         auto* row = new QWidget(&dialog);
         auto* row_layout = new QHBoxLayout(row);
         row_layout->setContentsMargins(0, 0, 0, 0);
@@ -2952,15 +3020,35 @@ std::optional<ColorLookupSettings> request_color_lookup_settings(
         load->setObjectName(QStringLiteral("colorLookupLoadButton"));
         row_layout->addWidget(name, 1);
         row_layout->addWidget(load);
-        form->insertRow(0, QObject::tr("3D LUT:"), row);
+        form->insertRow(1, QObject::tr("3D LUT:"), row);
         // Without a table the lookup is identity, as an empty Photoshop Color Lookup is.
-        // Long file names elide in the middle (keeping the extension); the tooltip has the whole name.
-        const auto show = [state, name] {
+        // Long file names elide in the middle (keeping the extension); the tooltip has the whole
+        // name. A built-in look shows its display name and selects its entry.
+        const auto show = [state, name, builtin] {
+          const auto* look = builtin_color_lookup_of(*state);
           const auto full = state->table != nullptr ? QString::fromStdString(state->name) : QObject::tr("None");
-          name->setText(name->fontMetrics().elidedText(full, Qt::ElideMiddle, name->minimumWidth()));
+          const auto shown = look != nullptr ? translate_data_text(look->name) : full;
+          name->setText(name->fontMetrics().elidedText(shown, Qt::ElideMiddle, name->minimumWidth()));
           name->setToolTip(full);
+          const QSignalBlocker blocker(builtin);
+          builtin->setCurrentIndex(look != nullptr ? builtin->findData(QString::fromLatin1(look->id)) : -1);
         };
         show();
+        QObject::connect(builtin, &QComboBox::activated, &dialog, [state, builtin, show, flush_preview](int index) {
+          const auto* look = find_builtin_color_lookup(builtin->itemData(index).toString().toStdString());
+          if (look == nullptr) {
+            return;
+          }
+          auto table = builtin_color_lookup_table(*look);
+          if (table == nullptr) {
+            return;
+          }
+          register_color_lookup_table(table);
+          state->table = std::move(table);
+          state->name = builtin_color_lookup_file_name(*look);
+          show();
+          flush_preview();
+        });
         QObject::connect(load, &QPushButton::clicked, &dialog, [&dialog, state, show, flush_preview] {
           const auto path = get_open_file_name(&dialog, QObject::tr("Load 3D LUT"), QString(),
                                                QObject::tr("3D LUT files (*.cube *.3dl)"), nullptr,

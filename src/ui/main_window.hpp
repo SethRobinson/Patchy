@@ -533,6 +533,9 @@ public:
   // live under the per-user app-data folder (created on first use).
   [[nodiscard]] static QString bundled_scripts_directory();
   [[nodiscard]] static QString user_scripts_directory();
+  // The built-in Color Lookup tables shipped beside the binary (docs/builtin-luts.md), or
+  // empty where the build has none (the web build).
+  [[nodiscard]] static QString bundled_luts_directory();
   // Every extension File > Open lists in this build (file_format_entries' open
   // extensions). The installers' "Open with" lists are checked against it.
   [[nodiscard]] static QStringList openable_file_extensions();

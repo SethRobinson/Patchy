@@ -178,6 +178,23 @@ QString MainWindow::bundled_scripts_directory() {
   return {};
 }
 
+QString MainWindow::bundled_luts_directory() {
+  QStringList candidates;
+  candidates << QCoreApplication::applicationDirPath() + QStringLiteral("/luts");
+#ifdef Q_OS_MACOS
+  candidates << QCoreApplication::applicationDirPath() + QStringLiteral("/../Resources/luts");
+#endif
+#ifdef Q_OS_LINUX
+  candidates << QCoreApplication::applicationDirPath() + QStringLiteral("/../share/patchy/luts");
+#endif
+  for (const auto& candidate : candidates) {
+    if (QDir(candidate).exists()) {
+      return QDir(candidate).absolutePath();
+    }
+  }
+  return {};
+}
+
 QString MainWindow::user_scripts_directory() {
   // Isolation knob like PATCHY_USER_FONTS_DIR: the UI suite points every test process at
   // a scratch folder, so a developer's real scripts (and their @hotkey defaults) never

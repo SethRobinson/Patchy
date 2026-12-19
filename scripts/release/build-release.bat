@@ -217,6 +217,12 @@ mkdir "%STAGE_DIR%\plugins" || goto fail
 copy /Y "%REPO%\packaging\plugins\README.txt" "%STAGE_DIR%\plugins\README.txt" >nul || goto fail
 xcopy /E /I /Y "%BUILD_DIR%\ai" "%STAGE_DIR%\ai" >nul || goto fail
 xcopy /E /I /Y "%BUILD_DIR%\scripts" "%STAGE_DIR%\scripts" >nul || goto fail
+rem The built-in Color Lookup tables (docs/builtin-luts.md).
+if not exist "%BUILD_DIR%\luts\patchy-warm.cube" (
+  echo The built-in Color Lookup tables were not staged in "%BUILD_DIR%\luts".
+  goto fail
+)
+xcopy /E /I /Y "%BUILD_DIR%\luts" "%STAGE_DIR%\luts" >nul || goto fail
 rem Automatic selection (docs/ai-selection-models.md): ONNX Runtime beside patchy.exe and the
 rem models with their license texts in ai-models\. The configure above requires them.
 for %%F in (onnxruntime.dll onnxruntime_providers_shared.dll) do (

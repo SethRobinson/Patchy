@@ -17663,6 +17663,66 @@ Möchten Sie die Datei ersetzen?</translation>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Herunterladen und verwenden</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Warm verblasst</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Kühl verblasst</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Teiltonung Warm/Kühl</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Teiltonung Gold/Petrol</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Weicher Kontrast</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Gedämpft</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Lebendig</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Schwarzweiß neutral</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Schwarzweiß mit Rotfilter</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Schwarzweiß mit Grünfilter</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Blautonung</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>Tag-für-Nacht</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Look wählen</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchys eigene Looks. Die Tabelle wird wie eine geladene LUT-Datei im Dokument gespeichert.</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Integrierter Look:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

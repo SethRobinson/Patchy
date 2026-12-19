@@ -17663,6 +17663,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>הורדה ושימוש</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>דהייה חמה</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>דהייה קרה</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>גוון מפוצל חם/קר</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>גוון מפוצל זהב/כחלחל</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>ניגודיות רכה</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>מעומעם</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>עז</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>שחור-לבן ניטרלי</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>שחור-לבן עם מסנן אדום</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>שחור-לבן עם מסנן ירוק</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>גוון כחול</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>יום כלילה</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>בחירת מראה</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>המראות של Patchy עצמו. הטבלה נשמרת במסמך כמו קובץ LUT שנטען.</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>מראה מובנה:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

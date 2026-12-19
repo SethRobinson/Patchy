@@ -1840,6 +1840,14 @@ interface PatchyApp {
    */
   listFonts(): {family: string; styles: string[]; writingSystems: string[]}[];
   /**
+   * Patchy's built-in Color Lookup tables, the looks the Color Lookup dialog lists, in that
+   * order: `id` is permanent ("patchy-warm-fade"; the file is id + ".cube"), `name` the
+   * display name in the interface language, `path` the absolute path of the 17-point .cube
+   * file shipped beside Patchy ("/" separators), "" where the build ships no files (the web
+   * build). Read a file with patchy.io.readTextFile, or pass its path to a tool that takes a LUT.
+   */
+  listBuiltinLuts(): {id: string; name: string; path: string}[];
+  /**
    * Every screen, the primary first, with its geometry (device-independent pixels)
    * and HDR capability, read fresh on each call. hdrQueried is false where Patchy
    * cannot ask the system (Linux, the web build, offscreen and headless runs); the

@@ -17,6 +17,10 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-19 (addition): `app.listBuiltinLuts()` lists Patchy's built-in Color Lookup tables as `{id, name, path}`:
+the permanent id, the translated display name and the absolute path of the shipped `.cube` file
+([builtin-luts.md](builtin-luts.md)). Permanent identifiers. Pinned by `ui_script_list_builtin_luts`.
+
 2026-12-18 (behavior): `findMatchingFonts` no longer ranks families that draw no letters (placeholder, barcode
 and symbol fonts such as Redacted Script, Flow Block, Libre Barcode 39 and Wingdings), installed or from the
 Google Fonts list, also when `families` names one; they used to be compared like any font

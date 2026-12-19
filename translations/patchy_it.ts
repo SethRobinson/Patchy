@@ -17663,6 +17663,66 @@ Sostituirlo?</translation>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Scarica e usa</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Sbiadito caldo</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Sbiadito freddo</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Viraggio diviso caldo/freddo</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Viraggio diviso oro/verde acqua</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Contrasto morbido</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Smorzato</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Vivace</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Bianco e nero neutro</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Bianco e nero con filtro rosso</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Bianco e nero con filtro verde</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Viraggio blu</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>Notte americana</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Scegli un look</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>I look di Patchy. La tabella viene salvata nel documento come un file LUT caricato.</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Look integrato:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

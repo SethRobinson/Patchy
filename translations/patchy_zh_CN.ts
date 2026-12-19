@@ -17599,6 +17599,66 @@ Do you want to replace it?</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>下载并使用</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>暖色褪色</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>冷色褪色</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>分离色调 暖/冷</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>分离色调 金/青</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>柔和对比度</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>低饱和</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>鲜艳</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>黑白 中性</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>黑白 红色滤镜</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>黑白 绿色滤镜</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>蓝色调</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>日景夜拍</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>选择风格</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchy 自带的风格。表格会像载入的 LUT 文件一样保存在文档中。</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>内置风格:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

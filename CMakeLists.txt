@@ -160,6 +160,12 @@ if(NOT MSVC)
     src/core/blend_math.cpp
     PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
   )
+  # The built-in Color Lookup tables are sampled from formulas; the shipped .cube bytes
+  # are pinned (builtin_color_lookup_files_match_their_formulas, docs/builtin-luts.md).
+  set_source_files_properties(
+    src/core/builtin_color_lookups.cpp
+    PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
+  )
   # The factory brush tips are float coverage math; their masks are pinned
   # (ui_default_brush_tip_masks_digest_is_pinned) and must match MSVC's everywhere.
   set_source_files_properties(
@@ -188,6 +194,7 @@ add_library(patchy_core
   src/core/invisible_watermark.cpp
   src/core/trustmark_payload.cpp
   src/core/blend_math.cpp
+  src/core/builtin_color_lookups.cpp
   src/core/aseprite_blend.cpp
   src/core/splitmix64.hpp
   src/core/blend_math_deep.cpp
@@ -285,6 +292,15 @@ add_library(patchy_core
   src/core/warp_mesh.cpp
 )
 patchy_configure_target(patchy_core)
+
+# Writes packaging/luts from the built-in look formulas (scripts/dev/generate-builtin-luts.ps1,
+# docs/builtin-luts.md). Dev tooling: built only on request, never shipped.
+if(NOT EMSCRIPTEN)
+  add_executable(patchy_write_builtin_luts EXCLUDE_FROM_ALL
+    scripts/dev/builtin-luts/write_builtin_luts.cpp
+    src/core/builtin_color_lookups.cpp)
+  patchy_configure_target(patchy_write_builtin_luts)
+endif()
 
 include(cmake/patchy_mac_arch.cmake)
 include(cmake/patchy_ai.cmake)
@@ -1322,6 +1338,34 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     function(patchy_copy_bundled_scripts target)
       if(TARGET patchy_bundled_scripts)
         add_dependencies(${target} patchy_bundled_scripts)
+      endif()
+    endfunction()
+    # The built-in Color Lookup tables (docs/builtin-luts.md): packaging/luts/*.cube, staged
+    # as luts/ beside the binaries for scripts and Load LUT (macOS: Contents/Resources/luts,
+    # Linux install: share/patchy/luts). The Color Lookup dialog builds each table from its
+    # formula and does not read these files. The web build leaves them out (no file paths
+    # to hand a script there).
+    set(PATCHY_BUILTIN_LUTS_DIR "${PROJECT_SOURCE_DIR}/packaging/luts")
+    if(NOT EMSCRIPTEN AND EXISTS "${PATCHY_BUILTIN_LUTS_DIR}")
+      file(GLOB PATCHY_BUILTIN_LUT_FILES CONFIGURE_DEPENDS "${PATCHY_BUILTIN_LUTS_DIR}/*.cube")
+      set(PATCHY_LUTS_STAMP "${CMAKE_BINARY_DIR}/CMakeFiles/patchy_builtin_luts.stamp")
+      set(PATCHY_LUTS_INPUT_MANIFEST "${CMAKE_BINARY_DIR}/CMakeFiles/patchy_luts_inputs.txt")
+      patchy_write_input_manifest("${PATCHY_LUTS_INPUT_MANIFEST}" ${PATCHY_BUILTIN_LUT_FILES})
+      add_custom_command(
+        OUTPUT "${PATCHY_LUTS_STAMP}"
+        # Clean first so a removed table never lingers in an existing build tree.
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_BINARY_DIR}/luts"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/luts"
+        COMMAND ${CMAKE_COMMAND} -E copy ${PATCHY_BUILTIN_LUT_FILES} "${CMAKE_BINARY_DIR}/luts/"
+        COMMAND ${CMAKE_COMMAND} -E touch "${PATCHY_LUTS_STAMP}"
+        DEPENDS ${PATCHY_BUILTIN_LUT_FILES} "${PATCHY_LUTS_INPUT_MANIFEST}"
+        COMMENT "Copying the built-in Color Lookup tables into the build directory"
+      )
+      add_custom_target(patchy_builtin_luts DEPENDS "${PATCHY_LUTS_STAMP}")
+    endif()
+    function(patchy_copy_builtin_luts target)
+      if(TARGET patchy_builtin_luts)
+        add_dependencies(${target} patchy_builtin_luts)
       endif()
     endfunction()
     # One writer assembles the installable skill, including the authoritative API docs.
@@ -2422,6 +2466,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
       patchy_copy_qt_runtime(patchy-mcp)
       patchy_copy_bundled_fonts(patchy-mcp)
       patchy_copy_bundled_scripts(patchy-mcp)
+      patchy_copy_builtin_luts(patchy-mcp)
       patchy_copy_ai_runtime(patchy-mcp)
       add_dependencies(patchy-mcp patchy_agent_kit)
       if(WIN32)
@@ -2452,6 +2497,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
     patchy_copy_qt_runtime(patchy)
     patchy_copy_bundled_fonts(patchy)
     patchy_copy_bundled_scripts(patchy)
+    patchy_copy_builtin_luts(patchy)
     patchy_copy_ai_runtime(patchy)
     # Test translation units the translation checker and the UI suite both need, compiled
     # once (ui_test_support.cpp alone is about 50 s). The harness body with <windows.h> and the
@@ -2593,6 +2639,13 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
       if(DEFINED PATCHY_SCRIPTS_STAMP)
         list(APPEND PATCHY_BUNDLE_RESOURCE_DEPS "${PATCHY_SCRIPTS_STAMP}")
       endif()
+      set(PATCHY_BUNDLE_LUT_COMMANDS "")
+      if(DEFINED PATCHY_LUTS_STAMP)
+        list(APPEND PATCHY_BUNDLE_RESOURCE_DEPS "${PATCHY_LUTS_STAMP}")
+        set(PATCHY_BUNDLE_LUT_COMMANDS
+          COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_BINARY_DIR}/luts"
+                  "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/luts")
+      endif()
       # Automatic selection: the models in Resources/ai-models and the ONNX Runtime dylib
       # in Frameworks, where the engine loads it at run time (make-dmg.sh signs it with the
       # bundle).
@@ -2662,6 +2715,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/fonts"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/translations"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/scripts"
+                "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/luts"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/ai"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/ai-models"
         COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -2679,6 +2733,7 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/MacOS/patchy-gegl-host"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_BINARY_DIR}/ai"
                 "$<TARGET_BUNDLE_CONTENT_DIR:patchy>/Resources/ai"
+        ${PATCHY_BUNDLE_LUT_COMMANDS}
         ${PATCHY_BUNDLE_AI_COMMANDS}
         ${PATCHY_BUNDLE_LICENSE_COMMANDS}
         COMMAND ${CMAKE_COMMAND} -E touch "${PATCHY_BUNDLE_RESOURCES_STAMP}"
@@ -2720,6 +2775,9 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
       if(EXISTS "${PATCHY_BUNDLED_SCRIPTS_DIR}")
         install(DIRECTORY "${PATCHY_BUNDLED_SCRIPTS_DIR}/"
                 DESTINATION "${CMAKE_INSTALL_DATADIR}/patchy/scripts")
+      endif()
+      if(PATCHY_BUILTIN_LUT_FILES)
+        install(FILES ${PATCHY_BUILTIN_LUT_FILES} DESTINATION "${CMAKE_INSTALL_DATADIR}/patchy/luts")
       endif()
       install(FILES ${PATCHY_QM_FILES} ${PATCHY_GMIC_QM_FILES}
               DESTINATION "${CMAKE_INSTALL_DATADIR}/patchy/translations")
@@ -2775,6 +2833,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/psd_test_support.cpp
     tests/core/smart_filter_descriptors_test_support.cpp
     tests/core/adjustments_curves_tests.cpp
+    tests/core/builtin_color_lookups_tests.cpp
     tests/core/adjustment_preset_files_tests.cpp
     tests/core/af_tests.cpp
     tests/core/pdn_tests.cpp
@@ -3080,6 +3139,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/folder_open_export_tests.cpp
       tests/ui/artboard_tests.cpp
       tests/ui/image_adjustments_curves_tests.cpp
+      tests/ui/builtin_luts_tests.cpp
       tests/ui/adjustment_presets_tests.cpp
       tests/ui/contour_editor_tests.cpp
       tests/ui/selection_engines_tests.cpp
@@ -3189,6 +3249,7 @@ if(PATCHY_BUILD_TESTS)
     patchy_copy_qt_runtime(patchy_ui_visual_tests)
     patchy_copy_bundled_fonts(patchy_ui_visual_tests)
     patchy_copy_bundled_scripts(patchy_ui_visual_tests)
+    patchy_copy_builtin_luts(patchy_ui_visual_tests)
     patchy_copy_ai_runtime(patchy_ui_visual_tests)
     add_test(NAME patchy_ui_visual_tests COMMAND patchy_ui_visual_tests)
     set_tests_properties(patchy_ui_visual_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

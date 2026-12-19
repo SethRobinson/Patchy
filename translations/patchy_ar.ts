@@ -17919,6 +17919,66 @@ Each item&apos;s own View setting still applies.</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>تنزيل واستخدام</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>تلاشي دافئ</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>تلاشي بارد</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>تدرج منفصل دافئ/بارد</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>تدرج منفصل ذهبي/أزرق مخضر</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>تباين ناعم</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>باهت</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>زاهٍ</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>أبيض وأسود محايد</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>أبيض وأسود بمرشح أحمر</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>أبيض وأسود بمرشح أخضر</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>تدرج أزرق</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>نهار كأنه ليل</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>اختر مظهرًا</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>مظاهر Patchy الخاصة. يُحفظ الجدول في المستند مثل ملف LUT محمّل.</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>مظهر مدمج:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

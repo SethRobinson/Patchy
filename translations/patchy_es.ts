@@ -17663,6 +17663,66 @@ Do you want to replace it?</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Descargar y usar</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Desvanecido cálido</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Desvanecido frío</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Virado partido cálido/frío</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Virado partido dorado/turquesa</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Contraste suave</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Apagado</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Intenso</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Blanco y negro neutro</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Blanco y negro con filtro rojo</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Blanco y negro con filtro verde</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Virado azul</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>Noche americana</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Elegir un aspecto</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Aspectos propios de Patchy. La tabla se guarda en el documento como un archivo LUT cargado.</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Aspecto integrado:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

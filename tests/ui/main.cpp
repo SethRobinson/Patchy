@@ -528,6 +528,7 @@ int main(int argc, char* argv[]) {
            folder_open_export_tests,
            artboard_ui_tests,
            image_adjustments_curves_tests,
+           builtin_luts_ui_tests,
            adjustment_presets_tests,
            contour_editor_tests,
            selection_engines_tests,

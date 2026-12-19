@@ -17727,6 +17727,66 @@ Czy chcesz go zastąpić?</translation>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>Pobierz i użyj</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>Ciepłe wyblaknięcie</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>Chłodne wyblaknięcie</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>Tonowanie dzielone ciepłe/chłodne</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>Tonowanie dzielone złoto/morskie</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>Łagodny kontrast</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Stonowany</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>Żywy</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>Czarno-białe neutralne</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>Czarno-białe z filtrem czerwonym</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>Czarno-białe z filtrem zielonym</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>Tonowanie niebieskie</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>Dzień za noc</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>Wybierz efekt</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Własne efekty Patchy. Tabela jest zapisywana w dokumencie jak wczytany plik LUT.</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>Wbudowany efekt:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

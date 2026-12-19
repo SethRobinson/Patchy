@@ -6,10 +6,11 @@ These docs and the records they link are engineering comparisons: each states wh
 
 Related documents:
 
-- [legal-constraints-scanning.md](legal-constraints-scanning.md): the Divide Scanned Photos, Scan a Book to PDF, text recognition (OCR) and Find Matching Font entries, indexed below under "Scanned-photo division", "Book scanning" and "Text recognition".
+- [legal-constraints-scanning.md](legal-constraints-scanning.md): the Divide Scanned Photos, Scan a Book to PDF, text recognition (OCR) and Find Matching Font entries.
 - [legal-constraints-interface.md](legal-constraints-interface.md): the canvas context menu, Layers panel filter, Home Screen recent files, Assets panel, Painted Pixel Outline, Shape drag points and alignment snapping entries.
-- [legal-constraints-filters.md](legal-constraints-filters.md): the filter, Smart Object, retouching and G'MIC entries, indexed below under "Filters and Smart Objects" and "G'MIC engine".
-- [legal-constraints-selection.md](legal-constraints-selection.md): the selection tool and command entries (Quick Select, automatic selection, Magnetic Lasso, Selection Brush, Color Range), the Color Replacement tool and the Background Eraser, indexed below under "Selection tools".
+- [legal-constraints-filters.md](legal-constraints-filters.md): the filter, Smart Object, retouching and G'MIC entries.
+- [legal-constraints-adjustments.md](legal-constraints-adjustments.md): the adjustment layer entries.
+- [legal-constraints-selection.md](legal-constraints-selection.md): the selection tool and command entries (Quick Select, automatic selection, Magnetic Lasso, Selection Brush, Color Range), the Color Replacement tool and the Background Eraser.
 - [legal-licensing.md](legal-licensing.md): licensing, file formats and codecs, trademarks, bundled assets, the GEGL bundle and the Flatpak's scanner and camera libraries.
 
 A rule here follows the claims it rests on, not caution for its own sake (2026-12-19). When a record or new research shows a rule is wrong, or stricter than the live claims require (a patent that expired or lapsed, a claim element the design never meets, a narrower design that meets no claim), narrow or correct the rule and its record in the same change, citing the patent numbers, claim elements and dates.
@@ -101,16 +102,12 @@ Alignment snapping snaps edges and centers only, never spacing, with every edge 
 
 ## Adjustment layers
 
-- **Black & White mixes only the user's six weights** (October 2026, [record](patent-research-adjustments.md)). Never derive the weights or the gray from image content, such as an Auto button (Adobe US 7706606, to 2029), and never drive the weights from one control along a path (Apple US 9092893, to 2032), without a new review.
-- **Vibrance's gain stays a fixed function of each pixel's own values** (claim comparison of 2026-11-02, [record](patent-research-adjustments.md)). Until 2032-03-22 (Apple US 8638338; continuation US 9639965 to 2028-09-29), never a slider that gives colors outside a protected color region the plain saturation amount and colors inside it an amount scaled by distance from reference colors (skin tones or any other), and never a nearest-reference-color search, without a new review. Hue/Saturation's band ranges keep Photoshop's pre-2007 range-and-falloff form. GEGL's `gegl:vibrance` (one chroma offset for every pixel) stays inside this boundary.
-- **Photoshop 27's layers: Temperature and Tint, the newer Vibrance and the eyedropper are built; Clarity and Dehaze, and Grain are placeholders** (GitHub issue 802, claims read 2026-12-10 and 2026-12-14, [record](patent-research-adjustments-photoshop-27.md), [format](adjustment-kinds-photoshop-27.md)). Limits:
-  - Temperature and Tint are two user sliders driving one fixed per-pixel map. Never, without a new review: a white balance chosen or estimated from the image (training images, Adobe US 11044450, to 2039-09-12), an automatic choice among color balance modes (Apple US 8885936, to 2033-04-27), a cast color measured from the image and removed by a luminance-weighted shift along one direction (Apple US 9099024, to 2033-05-16), colors matched between images or frames through this path (NVIDIA US 12462447, to 2044-02-26), or a color profile made from the slider white (Adobe US 7684080, to 2027-07-24).
-  - The White Balance eyedropper only sets the two sliders from one clicked color (no second estimate, averaged or edge cast, or mode list: US 9099024).
-  - The newer Vibrance keeps the Vibrance boundary above (a smooth hue weight, no color table).
-  - Dehaze is not built as haze removal. Until 2031-06-23 (Microsoft US 8340461) and 2035-03-14 (Adobe US 9508126; US 9305339 to 2034-07-01, US 9508129 and US 9646364 to 2035-11-06): no transmission, haze thickness or atmospheric light estimated from the image, per pixel or per patch, and no trained haze model. A uniform veil amount set only by the user is the one form open without a new review.
-  - Clarity is one fixed-radius local contrast term: lightness minus its blur, scaled by the slider and a fixed midtone weight. No base layer compression or range split (Adobe US 8831340 family, to 2034-11-06), no model image (MIT US 8081838, to 2029-12-10), and no edge-aware or multi-scale decomposition without a new sweep.
-  - Grain is position-hashed noise with Amount, Size and Roughness. Until 2035-02-12 (Apple US 9652867): no film speed or ISO control, no grain field made by blurring and then unsharp-masking a noise field from one control value, no blend-then-average second pass.
-- **Color Lookup applies only the table in the user's own file or a LUT file the user picks** (October 2026, [record](patent-research-adjustments.md)). Patchy reads the LUT text a `clrL` block keeps (`.cube`, `.3dl`, `.look`) and its embedded ICC device-link or abstract profile, and applies the table unmodified by fixed interpolation. A LUT file the user picks, in those formats only, is embedded in the user's document as Photoshop embeds it. Never ship, copy, recreate, fetch, or list by name the looks Photoshop or any third party bundles. An unedited `clrL` block is written back byte for byte. Never add, without a new review: LUT generation from image content, learned looks, look matching between images, table editing, or LUT export.
+These entries are in [legal-constraints-adjustments.md](legal-constraints-adjustments.md); one index line per feature:
+
+- [Black & White: only the user's six weights](legal-constraints-adjustments.md#adjustment-layers)
+- [Vibrance: a fixed function of each pixel's own values](legal-constraints-adjustments.md#adjustment-layers), until 2032-03-22
+- [Photoshop 27's layers](legal-constraints-adjustments.md#adjustment-layers): Temperature and Tint, the newer Vibrance and the eyedropper built; Clarity and Dehaze, and Grain placeholders
+- [Color Lookup](legal-constraints-adjustments.md#adjustment-layers): the table in the user's file or a LUT the user picks, applied unmodified; Patchy's own formula-sampled looks ([builtin-luts.md](builtin-luts.md))
 
 ## Soft proof and gamut warning
 

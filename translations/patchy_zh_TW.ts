@@ -17599,6 +17599,66 @@ Do you want to replace it?</source>
         <extracomment>Button of the question before editing text in a missing font: downloads the free fonts offered above and edits the text in them.</extracomment>
         <translation>下載並使用</translation>
     </message>
+    <message>
+        <source>Warm Fade</source>
+        <translation>暖色褪色</translation>
+    </message>
+    <message>
+        <source>Cool Fade</source>
+        <translation>冷色褪色</translation>
+    </message>
+    <message>
+        <source>Split Tone Warm/Cool</source>
+        <translation>分割色調 暖/冷</translation>
+    </message>
+    <message>
+        <source>Split Tone Gold/Teal</source>
+        <translation>分割色調 金/青</translation>
+    </message>
+    <message>
+        <source>Soft Contrast</source>
+        <translation>柔和對比</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>低飽和</translation>
+    </message>
+    <message>
+        <source>Vivid</source>
+        <translation>鮮豔</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Neutral</source>
+        <translation>黑白 中性</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Red Filter</source>
+        <translation>黑白 紅色濾鏡</translation>
+    </message>
+    <message>
+        <source>Black &amp; White Green Filter</source>
+        <translation>黑白 綠色濾鏡</translation>
+    </message>
+    <message>
+        <source>Blue Tone</source>
+        <translation>藍色調</translation>
+    </message>
+    <message>
+        <source>Day for Night</source>
+        <translation>日景夜拍</translation>
+    </message>
+    <message>
+        <source>Choose a look</source>
+        <translation>選擇外觀</translation>
+    </message>
+    <message>
+        <source>Patchy&apos;s own looks. The table is saved in the document like a loaded LUT file.</source>
+        <translation>Patchy 自有的外觀。表格會像載入的 LUT 檔案一樣儲存在文件中。</translation>
+    </message>
+    <message>
+        <source>Built-in look:</source>
+        <translation>內建外觀:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
