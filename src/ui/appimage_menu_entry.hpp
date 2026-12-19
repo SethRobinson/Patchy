@@ -43,6 +43,9 @@ struct AppImageMenuEntryPaths {
   [[nodiscard]] QString desktop_file() const;
   // Every icon file Add may write, as paths below data_home.
   [[nodiscard]] QStringList icon_files() const;
+  // The shared-mime-info package Add copies (mime/packages/com.rtsoft.patchy.xml: the
+  // .patchyscript type, so a double-click opens the script install dialog).
+  [[nodiscard]] QString mime_package_file() const;
 };
 
 // The paths for this process: appimage_file is appimage_file_path(), the bundled files
@@ -101,18 +104,19 @@ struct AppImageMenuEntryResult {
   QString error;        // English detail for the status bar when !ok
 };
 
-// Writes the desktop file and copies the AppImage's icons (only files whose bytes differ),
-// icons first so the entry never appears without them. Refuses when the state is
+// Writes the desktop file and copies the AppImage's icons and its mime package (only files
+// whose bytes differ), those first so the entry never appears without them. Refuses when the state is
 // Unavailable or AddedElsewhere.
 [[nodiscard]] AppImageMenuEntryResult add_appimage_menu_entry(const AppImageMenuEntryPaths& paths);
-// Removes the desktop file and icons Add writes, and nothing else. Refuses unless the
+// Removes the desktop file, icons and mime package Add writes, and nothing else. Refuses unless the
 // state is Added.
 [[nodiscard]] AppImageMenuEntryResult remove_appimage_menu_entry(const AppImageMenuEntryPaths& paths);
 // At launch, when the entry is Added: rewrites it if the AppImage moved or a new release
 // ships a different desktop file or icons. Consent was given when it was added.
 [[nodiscard]] AppImageMenuEntryResult refresh_appimage_menu_entry(const AppImageMenuEntryPaths& paths);
 
-// Asks the desktop to notice the change: update-desktop-database; a new modification
+// Asks the desktop to notice the change: update-desktop-database; update-mime-database
+// on the user's mime folder when it has a packages folder; a new modification
 // time on the user's icons/hicolor folder (GTK and Qt rescan an icon theme whose folder
 // changed); gtk-update-icon-cache only for an icon cache that already exists, since a new
 // user cache would hide icons other programs add later without refreshing it; and the

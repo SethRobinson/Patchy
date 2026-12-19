@@ -1,10 +1,12 @@
 // Install Script from URL / from File (docs/scripting-packages.md): the https rule and
 // the GitHub rewrites, content detection, the zip entry checks, the package layouts,
 // version comparison, the risk box that is asked every time, cancel writing nothing,
-// the menu refresh, the author link, the .patchyscript drop and the download path
+// the menu refresh, the author link, the .patchyscript drop and double-click and the download path
 // through a loopback test server (no network).
 
+#include "core/document.hpp"
 #include "formats/ora_document_io.hpp"
+#include "psd/psd_document_io.hpp"
 #include "test_harness.hpp"
 #include "ui/main_window.hpp"
 #include "ui/package_info.hpp"
@@ -15,6 +17,7 @@
 #include "ui/script_install.hpp"
 #include "ui/script_install_dialog.hpp"
 #include "ui/script_install_download.hpp"
+#include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
 #include "unicode_path_names.hpp"
@@ -36,6 +39,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMimeData>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStatusBar>
@@ -57,6 +61,7 @@ using namespace patchy::test::ui;
 namespace scripting_support = patchy::test::ui::scripting_support;
 using patchy::ui::PackageVersionOrder;
 using patchy::ui::ScriptInstallKind;
+using patchy::ui::MainWindowTestAccess;
 
 std::vector<std::uint8_t> to_vector(const QByteArray& bytes) {
   const auto* data = reinterpret_cast<const std::uint8_t*>(bytes.constData());
@@ -823,6 +828,71 @@ void ui_script_install_drop_routes_patchyscript_and_zip() {
   CHECK(remove_test_scratch_dir(sources));
 }
 
+// A double-clicked .patchyscript (the command line, single-instance forwarding and the
+// macOS open event all reach open_command_line_files) opens the install dialog with the
+// risk box unticked, one dialog per package in order; Cancel writes nothing; a .psd in the
+// same request still opens as a document. The packages sit in a Unicode folder.
+void ui_script_install_forwarded_packages_open_the_install_dialog() {
+  ScriptsFolderScope scope(QStringLiteral("forwarded"));
+  const auto dir_name = patchy::ui::to_qstring(std::filesystem::path(patchy::test::kUnicodeDirName));
+  const auto sources = QDir(scope.root).absoluteFilePath(QStringLiteral("../forwarded-sources/") + dir_name);
+  CHECK(QDir().mkpath(sources));
+  const auto stem = patchy::ui::to_qstring(std::filesystem::path(patchy::test::kUnicodePathStems.front()));
+  const auto first = sources + QLatin1Char('/') + stem + QStringLiteral(".patchyscript");
+  write_file(first, zip_of({{"First/f.js", script_source("First")}}));
+  const auto second = sources + QStringLiteral("/Second.PatchyScript");
+  write_file(second, zip_of({{"Second/s.js", script_source("Second")}}));
+  const auto document = sources + QStringLiteral("/forwarded.psd");
+  {
+    patchy::Document psd(8, 6, patchy::PixelFormat::rgba8());
+    psd.add_pixel_layer("Paint", solid_pixels(8, 6, patchy::PixelFormat::rgba8(), QColor(200, 40, 40)));
+    patchy::psd::DocumentIo::write_layered_rgb8_file(psd, patchy::ui::to_filesystem_path(document));
+  }
+  const auto before = listing(scope.root);
+  patchy::ui::MainWindow window;
+  show_window_empty(window);
+  const auto sessions_before = MainWindowTestAccess::session_count(window);
+
+  // Each dialog as it shows: its heading, the box unticked and Install disabled, then
+  // ticked (Install enabled) and Cancel.
+  QStringList asked;
+  QTimer probe;
+  QObject::connect(&probe, &QTimer::timeout, &probe, [&asked] {
+    auto* dialog = find_top_level_dialog(QStringLiteral("installScriptDialog"));
+    if (dialog == nullptr || !dialog->isVisible()) {
+      return;
+    }
+    auto* heading = dialog->findChild<QLabel*>(QStringLiteral("installScriptHeading"));
+    auto* trust = dialog->findChild<QCheckBox*>(QStringLiteral("installScriptTrustCheckBox"));
+    auto* install = dialog->findChild<QPushButton*>(QStringLiteral("installScriptInstallButton"));
+    CHECK(heading != nullptr && trust != nullptr && install != nullptr);
+    if (heading == nullptr || trust == nullptr || install == nullptr) {
+      dialog->reject();
+      return;
+    }
+    asked << heading->text();
+    CHECK(!trust->isChecked());
+    CHECK(!install->isEnabled());
+    trust->setChecked(true);
+    CHECK(install->isEnabled());
+    dialog->reject();
+  });
+  probe.start(10);
+  window.activate_for_second_instance({first, document, second, first});
+  probe.stop();
+  CHECK(asked == (QStringList{QStringLiteral("Install First?"), QStringLiteral("Install Second?")}));
+  CHECK(listing(scope.root) == before);
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 1);
+  CHECK(QFileInfo(MainWindowTestAccess::active_session_path(window)).fileName() == QStringLiteral("forwarded.psd"));
+
+  // Ticked and Install: the package lands in the user scripts folder.
+  answer_confirmation(true, true);
+  window.open_command_line_files({second});
+  CHECK(QFileInfo(scope.root + QStringLiteral("/Second/s.js")).isFile());
+  CHECK(MainWindowTestAccess::session_count(window) == sessions_before + 1);
+  CHECK(remove_test_scratch_dir(QDir(scope.root).absoluteFilePath(QStringLiteral("../forwarded-sources"))));
+}
+
 // Unicode everywhere: the scripts folder, the picked file and the package's folder and
 // file names.
 void ui_script_install_unicode_paths() {
@@ -930,6 +1000,36 @@ void ui_script_install_capture_shots() {
     (void)capture_widget_artifact("script-install-scripts-menu", *scripts_menu);
     scripts_menu->hide();
   }
+
+  // Card local-096: a double-clicked 1.4 (what a file manager hands Patchy, through
+  // single-instance forwarding) opens the update confirmation over the window. The From
+  // line shows a sample Downloads path so no test folder appears in the shot.
+  const auto forwarded_dir = QDir(scope.root).absoluteFilePath(QStringLiteral("../shots-forwarded"));
+  const auto forwarded = forwarded_dir + QStringLiteral("/version-demo-1.4.patchyscript");
+  write_file(forwarded, demo("1.4"));
+  bool shot = false;
+  when_dialog_visible(QStringLiteral("installScriptDialog"), [&](QDialog& dialog) {
+    if (auto* source_line = dialog.findChild<QLabel*>(QStringLiteral("installScriptSource")); source_line != nullptr) {
+      CHECK(source_line->text().endsWith(QStringLiteral("version-demo-1.4.patchyscript")));
+      source_line->setText(QStringLiteral("From: C:\\Users\\you\\Downloads\\version-demo-1.4.patchyscript"));
+    }
+    QApplication::processEvents();
+    const auto dialog_image = capture_widget_artifact("script-install-forwarded-dialog", dialog);
+    auto composite = capture_widget_artifact("script-install-forwarded-window", window);
+    if (!composite.isNull() && !dialog_image.isNull()) {
+      QPainter painter(&composite);
+      painter.drawImage(QPoint((composite.width() - dialog_image.width()) / 2,
+                               (composite.height() - dialog_image.height()) / 2),
+                        dialog_image);
+      painter.end();
+      save_image_artifact("script-install-forwarded-over-window", composite);
+    }
+    shot = true;
+    dialog.reject();
+  });
+  window.activate_for_second_instance({forwarded});
+  CHECK(shot);
+  CHECK(remove_test_scratch_dir(forwarded_dir));
 }
 
 }  // namespace
@@ -953,6 +1053,8 @@ std::vector<patchy::test::TestCase> script_install_tests() {
       {"ui_script_install_downloads_through_a_loopback_server", ui_script_install_downloads_through_a_loopback_server},
       {"ui_script_install_author_homepage_links", ui_script_install_author_homepage_links},
       {"ui_script_install_drop_routes_patchyscript_and_zip", ui_script_install_drop_routes_patchyscript_and_zip},
+      {"ui_script_install_forwarded_packages_open_the_install_dialog",
+       ui_script_install_forwarded_packages_open_the_install_dialog},
       {"ui_script_install_unicode_paths", ui_script_install_unicode_paths},
       {"ui_script_install_capture_shots", ui_script_install_capture_shots},
   };

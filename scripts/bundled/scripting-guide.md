@@ -951,7 +951,7 @@ When a GUI run stays busy for more than half a second, Patchy shows a progress p
 
 ## Publishing a script
 
-Users install your script with File > Scripts > **Install Script from URL...** (an `https://` address) or **Install Script from File...**, or by dropping a `.patchyscript` file on Patchy. Before anything is written, Patchy shows the script's name, author, version and description, the files, and what an installed script can do, and asks the user to confirm. Nothing runs during the install.
+Users install your script with File > Scripts > **Install Script from URL...** (an `https://` address) or **Install Script from File...**, or by dropping a `.patchyscript` file on Patchy or double-clicking it. Before anything is written, Patchy shows the script's name, author, version and description, the files, and what an installed script can do, and asks the user to confirm. Nothing runs during the install.
 
 - **One script**: publish the `.js` file with its header lines (`@name`, `@author`, `@homepage`, `@description`, `@version`, `@minPatchyVersion`). A GitHub file page or a gist page works as the address; Patchy downloads the raw file.
 - **A package** (several scripts, or a script with data such as LUTs): put the `.js` files and their folders in one folder, add a `script.json`, zip the folder and rename the zip to `.patchyscript`. A plain `.zip` works too. The files sit either at the zip root or inside exactly one top folder. Limits: 2048 files, 16 MB a file, 64 MB in all.

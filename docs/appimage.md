@@ -185,13 +185,17 @@ Code: `ui/appimage_menu_entry.{hpp,cpp}` (files), `main_window_appimage_menu_ent
   `Icon` set to the full path of the copied 256 px PNG instead of the themed name
   (`appimage_menu_entry_icon_file`; the themed name only resolves once every desktop program
   has reloaded its icon theme, see below) and the marker `X-Patchy-AppImage=true`. Then the hicolor icons from `$APPDIR/usr/share`
-  (7 PNG sizes and the scalable SVG, `appimage_menu_entry_icon_names`), icons first. Only
+  (7 PNG sizes and the scalable SVG, `appimage_menu_entry_icon_names`) and the mime package
+  `mime/packages/com.rtsoft.patchy.xml` (the `.patchyscript` type,
+  [scripting-packages.md](scripting-packages.md#double-click-install); skipped when the
+  AppImage has none), those first. Only
   files whose bytes differ are written, all through `write_file_bytes_atomically`.
-- **Remove** deletes exactly those 9 paths (built from the fixed name list, no listing or
+- **Remove** deletes exactly those 10 paths (built from the fixed name list, no listing or
   wildcard), only when the desktop file carries the marker. Folders stay. Removing also sets
   `appimage/menuEntryPromptDeclined`.
 - After a change (`refresh_desktop_menu_caches`, best effort, nothing new written) Patchy runs
-  `update-desktop-database -q <applications>` when installed; sets the user `icons/hicolor`
+  `update-desktop-database -q <applications>` when installed; `update-mime-database <data
+  home>/mime` when that folder has a `packages` folder; sets the user `icons/hicolor`
   folder's modification time to now (`mark_icon_theme_changed`: GTK and Qt rescan a theme
   whose folder changed); runs `gtk-update-icon-cache` only when `icons/hicolor/icon-theme.cache`
   already exists (GTK trusts a cache newer than the theme folder, so a new user cache would

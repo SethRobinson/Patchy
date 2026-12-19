@@ -30,8 +30,53 @@
 	<true/>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
+	<!-- Patchy's own script package (docs/scripting-packages.md): a zip inside, declared as
+	     plain data, not public.zip-archive, so Archive Utility never claims it and Safari's
+	     "Open safe files" never unzips a download. com.rtsoft.patchy.script-package is a
+	     persisted identifier. -->
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.rtsoft.patchy.script-package</string>
+			<key>UTTypeDescription</key>
+			<string>Patchy Script Package</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeIconFile</key>
+			<string>patchy.icns</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>patchyscript</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-patchyscript</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
+		<dict>
+			<!-- Opening one shows the script install dialog; it never runs the script. -->
+			<key>CFBundleTypeName</key>
+			<string>Patchy Script Package</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>CFBundleTypeIconFile</key>
+			<string>patchy.icns</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.rtsoft.patchy.script-package</string>
+			</array>
+		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
 			<string>Adobe Photoshop Document</string>

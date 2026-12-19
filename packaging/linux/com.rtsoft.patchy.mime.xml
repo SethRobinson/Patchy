@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Patchy's script package (docs/scripting-packages.md): a zip that opens Patchy's script
+     install dialog; opening one never runs the script. Installed as
+     share/mime/packages/com.rtsoft.patchy.xml (CMakeLists.txt) for the Flatpak and the
+     AppImage. application/x-patchyscript is a persisted identifier. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-patchyscript">
+    <comment>Patchy script package</comment>
+    <sub-class-of type="application/zip"/>
+    <icon name="com.rtsoft.patchy"/>
+    <glob pattern="*.patchyscript"/>
+  </mime-type>
+</mime-info>

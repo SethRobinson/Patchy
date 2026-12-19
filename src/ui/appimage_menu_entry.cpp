@@ -42,6 +42,11 @@ QString desktop_file_name() {
   return QString::fromLatin1(kAppImageMenuEntryId) + QStringLiteral(".desktop");
 }
 
+// Relative to a share folder, as CMake installs it (packaging/linux/com.rtsoft.patchy.mime.xml).
+QString mime_package_name() {
+  return QStringLiteral("mime/packages/") + QString::fromLatin1(kAppImageMenuEntryId) + QStringLiteral(".xml");
+}
+
 QString applications_dir(const QString& share) {
   return QDir(share).filePath(QStringLiteral("applications"));
 }
@@ -224,6 +229,11 @@ AppImageMenuEntryResult write_entry(const AppImageMenuEntryPaths& paths) {
     result.error = AppImageMenuEntryStrings::tr("This AppImage contains no Patchy icons");
     return result;
   }
+  // Releases before the .patchyscript type ship no mime package.
+  if (const auto mime = read_small_file(QDir(paths.bundled_share).filePath(mime_package_name()), kMaxDesktopFileBytes);
+      mime && !write_if_changed(paths.mime_package_file(), *mime, result.changed, result.error)) {
+    return result;
+  }
   if (!write_if_changed(paths.desktop_file(), *entry, result.changed, result.error)) {
     return result;
   }
@@ -243,6 +253,10 @@ QStringList AppImageMenuEntryPaths::icon_files() const {
     files.push_back(QDir(data_home).filePath(name));
   }
   return files;
+}
+
+QString AppImageMenuEntryPaths::mime_package_file() const {
+  return QDir(data_home).filePath(mime_package_name());
 }
 
 QString appimage_menu_entry_icon_file(const AppImageMenuEntryPaths& paths) {
@@ -462,6 +476,7 @@ AppImageMenuEntryResult remove_appimage_menu_entry(const AppImageMenuEntryPaths&
   // Exactly the files Add writes, each a checked full path; the folders stay.
   QStringList files{paths.desktop_file()};
   files += paths.icon_files();
+  files += paths.mime_package_file();
   for (const auto& file : files) {
     if (!QFileInfo::exists(file)) {
       continue;
@@ -523,6 +538,14 @@ void refresh_desktop_menu_caches(const AppImageMenuEntryPaths& paths) {
 #ifdef Q_OS_LINUX
   if (const auto tool = QStandardPaths::findExecutable(QStringLiteral("update-desktop-database")); !tool.isEmpty()) {
     (void)QProcess::startDetached(tool, {QStringLiteral("-q"), applications_dir(paths.data_home)});
+  }
+  // The .patchyscript type: after Add copied the package, and after Remove so the user
+  // database forgets it. Never creates a user mime folder that has no packages.
+  const auto user_mime = QDir(paths.data_home).filePath(QStringLiteral("mime"));
+  if (QFileInfo(QDir(user_mime).filePath(QStringLiteral("packages"))).isDir()) {
+    if (const auto tool = QStandardPaths::findExecutable(QStringLiteral("update-mime-database")); !tool.isEmpty()) {
+      (void)QProcess::startDetached(tool, {user_mime});
+    }
   }
   // Before the cache tool, so a refreshed cache ends up newer than the folder again.
   (void)mark_icon_theme_changed(paths);

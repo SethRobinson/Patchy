@@ -108,6 +108,8 @@ void populate_bundled_share(const QString& share) {
   }
   write_bytes(QDir(share).filePath(QStringLiteral("icons/hicolor/scalable/apps/com.rtsoft.patchy.svg")),
               read_bytes(QStringLiteral(PATCHY_SOURCE_DIR "/packaging/branding/patchy-logo-folded.svg")));
+  write_bytes(QDir(share).filePath(QStringLiteral("mime/packages/com.rtsoft.patchy.xml")),
+              read_bytes(QStringLiteral(PATCHY_SOURCE_DIR "/packaging/linux/com.rtsoft.patchy.mime.xml")));
 }
 
 // One [Desktop Entry] value, unescaped only for the backslash pair the tests use.
@@ -234,6 +236,10 @@ void appimage_menu_entry_writes_and_removes_only_its_files() {
   }
   CHECK(QFileInfo::exists(
       QDir(paths.data_home).filePath(QStringLiteral("icons/hicolor/scalable/apps/com.rtsoft.patchy.svg"))));
+  // The .patchyscript type, so a double-click reaches the script install dialog.
+  CHECK(paths.mime_package_file() == QDir(paths.data_home).filePath(QStringLiteral("mime/packages/com.rtsoft.patchy.xml")));
+  CHECK(read_bytes(paths.mime_package_file()) ==
+        read_bytes(QStringLiteral(PATCHY_SOURCE_DIR "/packaging/linux/com.rtsoft.patchy.mime.xml")));
 
   // A second Add finds everything in place and writes nothing.
   const auto again = patchy::ui::add_appimage_menu_entry(paths);
@@ -245,6 +251,7 @@ void appimage_menu_entry_writes_and_removes_only_its_files() {
   for (const auto& target : targets) {
     CHECK(!QFileInfo::exists(target));
   }
+  CHECK(!QFileInfo::exists(paths.mime_package_file()));
   for (const auto& file : unrelated) {
     CHECK(QFileInfo::exists(file));
   }

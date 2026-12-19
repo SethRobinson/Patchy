@@ -72,11 +72,16 @@ The installer lists Patchy under Explorer's "Open with" for the image types it o
 - the `Patchy.Image` ProgID (a persisted identifier) with the same open command;
 - a `Patchy.Image` value in each extension's `OpenWithProgids` list. This is what puts Patchy in the "Open with" submenu: the `Applications` key alone only reaches "Choose another app" (measured with `SHAssocEnumHandlers` on Windows 11, October 2026).
 
+It also registers `.patchyscript`, Patchy's own script package type ([scripting-packages.md](../../docs/scripting-packages.md#double-click-install)), so a double-click opens the script install dialog:
+
+- the `Patchy.Script` ProgID (a persisted identifier): default value and `FriendlyTypeName` `Patchy Script Package`, `DefaultIcon` = `"<install>\patchy.exe",0`, and the same open command;
+- `.patchyscript` with `Patchy.Script` as its default value and in its `OpenWithProgids` list. It is not in `SupportedTypes`, which lists image types.
+
 An `SHChangeNotify` follows so Explorer sees it at once.
 
-This registration must stay passive: no extension's default value, `UserChoice`, or Default Apps entry is written, and nothing goes to HKLM. A type that already has a default program keeps it. A type no installed program handles (on a machine without Photoshop, `.psd`; `.rttex` almost everywhere) has Patchy as its only candidate, so a double-click offers it. A failure to register only warns.
+This registration must stay passive for image types: no image extension's default value, `UserChoice`, or Default Apps entry is written, and nothing goes to HKLM. Only `.patchyscript`, which no other program opens, gets Patchy as its default. A type that already has a default program keeps it. A type no installed program handles (on a machine without Photoshop, `.psd`; `.rttex` almost everywhere) has Patchy as its only candidate, so a double-click offers it. A failure to register only warns.
 
-The uninstaller removes all of it when the registered command points into the install being removed, taking only its own value out of each `OpenWithProgids` list and deleting an extension key only when that leaves it empty. The portable zip registers nothing.
+The uninstaller removes all of it when the registered command points into the install being removed (`Patchy.Script` judged by its own command), taking only its own value out of each `OpenWithProgids` list, clearing `.patchyscript`'s default only while it still names `Patchy.Script`, and deleting an extension key only when that leaves it empty. The portable zip registers nothing.
 
 Every Windows app build embeds `FileDescription = Patchy Image Editor` and
 `ProductName = Patchy` in its version resource, so a portable copy also has a display
@@ -91,7 +96,7 @@ After signing, `build-release.bat` runs `scripts\release\verify-windows-package.
 
 - unpacks the installer with IExpress's extract-only switches (`/Q /C /T:<folder>`) and checks that its payload is complete, carries the same zip as the portable download, and names the expected version;
 - runs the unpacked `InstallPatchy.ps1` with the launcher's arguments plus `-SmokeTest`, which builds the whole wizard, shows it invisibly, and closes it. A wizard that cannot open fails here (issue 55);
-- runs it again with `-OpenWithCheckRoot <scratch key>`, which writes the "Open with" registration under that key instead of the real Classes tree, and checks the name, the command, the type list, and that an extension gets the ProgID in `OpenWithProgids` with no default value;
+- runs it again with `-OpenWithCheckRoot <scratch key>`, which writes the "Open with" registration under that key instead of the real Classes tree, and checks the name, the command, the type list, that an extension gets the ProgID in `OpenWithProgids` with no default value, and that `.patchyscript` defaults to `Patchy.Script` with its type name, icon and the same command;
 - runs it with `-LocationCheckRoot <scratch folder>`, which checks the install folder rules and the Browse rule on cases built inside that folder;
 - runs it with `-UpdateCheckRoot <scratch folder>`, which checks update mode's wait for the closing Patchy and the locked-file check on stand-in files inside that folder;
 - runs it with `-ArchitectureCheck`, which tests the processor rule above and the wrong-processor message in every language, and checks that the payload's `PatchyArchitecture.txt` names the package's architecture;

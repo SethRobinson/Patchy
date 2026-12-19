@@ -1124,6 +1124,44 @@ $PatchyOpenWithExtensions = @(
 # UninstallPatchy.cs and installed machines know it by this name.
 $PatchyOpenWithProgId = "Patchy.Image"
 
+# Patchy owns .patchyscript (a script package, docs/scripting-packages.md): its own ProgID
+# is the extension's default, so a double-click opens Patchy's script install dialog (it
+# never runs the script). Persisted identifiers, like Patchy.Image: UninstallPatchy.cs and
+# installed machines know them by these names.
+$PatchyScriptExtension = ".patchyscript"
+$PatchyScriptProgId = "Patchy.Script"
+$PatchyScriptTypeName = "Patchy Script Package"
+
+# Deletes a key's default value (Remove-ItemProperty cannot name it). HKCU keys only.
+function Remove-PatchyDefaultValue {
+    param([string]$Key)
+    $name = (Get-Item -LiteralPath $Key).Name
+    if ($name -notlike "HKEY_CURRENT_USER\*") {
+        throw "Not a HKCU key: $name"
+    }
+    $handle = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($name.Substring("HKEY_CURRENT_USER\".Length), $true)
+    try {
+        $handle.DeleteValue("", $false)
+    } finally {
+        $handle.Close()
+    }
+}
+
+# Deletes each key in turn (an extension's OpenWithProgids, then the extension) while it
+# is empty, stopping at the first one that still holds something.
+function Remove-PatchyEmptyKeys {
+    param([string[]]$Keys)
+    foreach ($emptyCandidate in $Keys) {
+        if (-not (Test-Path -LiteralPath $emptyCandidate)) { continue }
+        $key = Get-Item -LiteralPath $emptyCandidate
+        if ($key.ValueCount -eq 0 -and $key.SubKeyCount -eq 0) {
+            Remove-Item -LiteralPath $emptyCandidate -Force
+        } else {
+            break
+        }
+    }
+}
+
 # Removes what Register-PatchyOpenWith wrote. The extensions come from the registered
 # SupportedTypes list, so an upgrade also clears types a newer list no longer has. An
 # extension key is deleted only when removing Patchy's value leaves it empty.
@@ -1141,18 +1179,25 @@ function Unregister-PatchyOpenWith {
             $progIdsKey = Join-Path $extensionKey "OpenWithProgids"
             if (-not (Test-Path -LiteralPath $progIdsKey)) { continue }
             Remove-ItemProperty -LiteralPath $progIdsKey -Name $PatchyOpenWithProgId -ErrorAction SilentlyContinue
-            foreach ($emptyCandidate in @($progIdsKey, $extensionKey)) {
-                $key = Get-Item -LiteralPath $emptyCandidate
-                if ($key.ValueCount -eq 0 -and $key.SubKeyCount -eq 0) {
-                    Remove-Item -LiteralPath $emptyCandidate -Force
-                } else {
-                    break
-                }
-            }
+            Remove-PatchyEmptyKeys -Keys @($progIdsKey, $extensionKey)
         }
     }
 
-    foreach ($ownedKey in @($applicationKey, (Join-Path $ClassesRoot $PatchyOpenWithProgId))) {
+    # .patchyscript: its default goes only while it still names Patchy.Script (another
+    # program may have taken it since), then Patchy's OpenWithProgids entry.
+    $scriptExtensionKey = Join-Path $ClassesRoot $PatchyScriptExtension
+    if (Test-Path -LiteralPath $scriptExtensionKey) {
+        if ((Get-Item -LiteralPath $scriptExtensionKey).GetValue("") -eq $PatchyScriptProgId) {
+            Remove-PatchyDefaultValue -Key $scriptExtensionKey
+        }
+        $scriptProgIdsKey = Join-Path $scriptExtensionKey "OpenWithProgids"
+        if (Test-Path -LiteralPath $scriptProgIdsKey) {
+            Remove-ItemProperty -LiteralPath $scriptProgIdsKey -Name $PatchyScriptProgId -ErrorAction SilentlyContinue
+        }
+        Remove-PatchyEmptyKeys -Keys @($scriptProgIdsKey, $scriptExtensionKey)
+    }
+
+    foreach ($ownedKey in @($applicationKey, (Join-Path $ClassesRoot $PatchyOpenWithProgId), (Join-Path $ClassesRoot $PatchyScriptProgId))) {
         if (Test-Path -LiteralPath $ownedKey) {
             Remove-Item -LiteralPath $ownedKey -Recurse -Force
         }
@@ -1163,7 +1208,8 @@ function Unregister-PatchyOpenWith {
 # default for any of them. Two parts: the Applications\<exe> key names the app, and a
 # Patchy ProgID added to each extension's OpenWithProgids list is what puts it in the
 # "Open with" submenu (the Applications key alone only reaches "Choose another app").
-# An extension's own default value and the user's choice are never written.
+# An extension's own default value and the user's choice are never written, except for
+# .patchyscript, which only Patchy opens: Patchy.Script is its default.
 # UninstallPatchy.exe removes all of it.
 function Register-PatchyOpenWith {
     param(
@@ -1194,6 +1240,27 @@ function Register-PatchyOpenWith {
         }
         New-ItemProperty -Path $progIdsKey -Name $PatchyOpenWithProgId -Value "" -PropertyType String -Force | Out-Null
     }
+
+    # .patchyscript: a type of its own with Patchy's icon, opened by default.
+    $scriptProgIdKey = Join-Path $ClassesRoot $PatchyScriptProgId
+    $scriptCommandKey = Join-Path $scriptProgIdKey "shell\open\command"
+    New-Item -Path $scriptCommandKey -Force | Out-Null
+    Set-ItemProperty -Path $scriptCommandKey -Name "(default)" -Value $command
+    Set-ItemProperty -Path $scriptProgIdKey -Name "(default)" -Value $PatchyScriptTypeName
+    New-ItemProperty -Path $scriptProgIdKey -Name "FriendlyTypeName" -Value $PatchyScriptTypeName -PropertyType String -Force | Out-Null
+    $scriptIconKey = Join-Path $scriptProgIdKey "DefaultIcon"
+    New-Item -Path $scriptIconKey -Force | Out-Null
+    Set-ItemProperty -Path $scriptIconKey -Name "(default)" -Value "`"$InstalledExe`",0"
+    $scriptExtensionKey = Join-Path $ClassesRoot $PatchyScriptExtension
+    if (-not (Test-Path -LiteralPath $scriptExtensionKey)) {
+        New-Item -Path $scriptExtensionKey -Force | Out-Null
+    }
+    Set-ItemProperty -Path $scriptExtensionKey -Name "(default)" -Value $PatchyScriptProgId
+    $scriptProgIdsKey = Join-Path $scriptExtensionKey "OpenWithProgids"
+    if (-not (Test-Path -LiteralPath $scriptProgIdsKey)) {
+        New-Item -Path $scriptProgIdsKey -Force | Out-Null
+    }
+    New-ItemProperty -Path $scriptProgIdsKey -Name $PatchyScriptProgId -Value "" -PropertyType String -Force | Out-Null
 }
 
 # Tells Explorer the registration changed, so the entry appears without a sign-out.

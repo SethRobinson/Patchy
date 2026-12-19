@@ -106,6 +106,13 @@ if command -v appstreamcli >/dev/null; then
 else
   echo "NOTE: appstreamcli is not installed; the metainfo was not validated" >&2
 fi
+# The .patchyscript type (docs/scripting-packages.md): Flatpak exports a mime package only
+# under the app id, so a misnamed one would silently leave double-clicks unregistered.
+MIME_PACKAGE="$BUILD_DIR/export/share/mime/packages/$APP_ID.xml"
+[ -f "$MIME_PACKAGE" ] || { echo "ERROR: the Flatpak exports no mime package ($MIME_PACKAGE)" >&2; exit 1; }
+if command -v xmllint >/dev/null; then
+  xmllint --noout "$MIME_PACKAGE" || { echo "ERROR: the Flatpak's mime package is not well-formed XML" >&2; exit 1; }
+fi
 for notice in LICENSE NOTICE-THIRD-PARTY.md; do
   cmp "$ROOT/$notice" "$BUILD_DIR/files/share/licenses/$APP_ID/$notice"
 done

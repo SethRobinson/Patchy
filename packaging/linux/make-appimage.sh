@@ -105,6 +105,9 @@ if command -v appstreamcli >/dev/null; then
   appstreamcli validate --no-net "$APPDIR/usr/share/metainfo/com.rtsoft.patchy.metainfo.xml" \
     || { echo "ERROR: the AppImage's metainfo fails appstreamcli validate" >&2; exit 1; }
 fi
+# The .patchyscript type Help > Add Patchy to Applications Menu copies (docs/appimage.md).
+[ -f "$APPDIR/usr/share/mime/packages/com.rtsoft.patchy.xml" ] \
+  || { echo "ERROR: the AppImage carries no mime package" >&2; exit 1; }
 
 # The same checks as inside the container, now through the AppImage runtime's own FUSE
 # mount on this (newer) distro: what a user's double-click does.

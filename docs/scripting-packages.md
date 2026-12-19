@@ -2,8 +2,9 @@
 
 File > Scripts > Install Script from URL... (`file.scripts.install_from_url`) and Install
 Script from File... (`file.scripts.install_from_file`) put a script or a script package into
-the user scripts folder. Dropping a `.patchyscript` file on the main window runs the file
-install. Parent: [scripting.md](scripting.md).
+the user scripts folder. Dropping a `.patchyscript` file on the main window, or
+double-clicking one where Patchy is installed, runs the file install. Parent:
+[scripting.md](scripting.md).
 
 ## Where things live
 
@@ -20,7 +21,8 @@ install. Parent: [scripting.md](scripting.md).
   `compare_package_versions`, `patchy_older_than`, which `theme_needs_newer_patchy` uses),
   `homepage_url` and `set_author_link_label`.
 - `MainWindow::install_script_from_url`, `install_script_from_file`, `install_script_bytes`
-  (main_window_scripting.cpp); the drop in `open_dropped_files` (main_window_files.cpp).
+  (main_window_scripting.cpp); the drop in `open_dropped_files` and the double-click in
+  `open_command_line_files` (main_window_files.cpp).
 - Tests: `tests/ui/script_install_tests.cpp` (`ui_script_install_*`), the two dialogs in
   `ui_offscreen_dialog_sweep_is_themed_in_both_schemes`.
 
@@ -73,10 +75,42 @@ install. Parent: [scripting.md](scripting.md).
 - **Files.** A picked or dropped file is the user's choice, so a network folder is allowed
   (the network-path invariant covers paths read from files); a device path is refused.
 - **Drops.** Only `.patchyscript` opens the installer; a dropped `.zip` stays a font drop
-  (`ui_script_install_drop_routes_patchyscript_and_zip`). Registering the extension with
-  the installers is a separate change.
+  (`ui_script_install_drop_routes_patchyscript_and_zip`).
 - **Web build.** Both commands are hidden: the scripts folder there lives in the tab's
   memory and is gone on reload, and a browser fetch is held to other sites' CORS rules.
+
+## Double-click install
+
+Each installer makes `.patchyscript` Patchy's own type, so opening one from a file manager
+starts Patchy, or reaches the running instance, with the file. Every way a file arrives
+(command line, single-instance forwarding, the macOS `QFileOpenEvent`) ends in
+`MainWindow::open_command_line_files`, which picks out `.patchyscript` names (by name, before
+any stat), opens the documents first, then calls `install_script_from_file` for each package
+in order: one confirmation at a time, the risk box unticked every time, never the document
+open path or a script run. A launch with only a package still shows the main window behind
+the dialog. An unattended run (`--headless`, export, `--run-script`) installs nothing and
+says so on stderr. The **Files** rule above applies: a double-clicked package on a network
+share is the user's choice, like a double-clicked document; device paths are refused.
+Test: `ui_script_install_forwarded_packages_open_the_install_dialog` (Unicode folder).
+
+The registrations, all persisted identifiers
+(`open_with_registration_claims_script_packages` checks them):
+
+- **Windows** ([packaging/windows/README.md](../packaging/windows/README.md)): ProgID
+  `Patchy.Script` ("Patchy Script Package", Patchy's icon, the same open command as
+  `Patchy.Image`) is the default of `HKCU\Software\Classes\.patchyscript`. The portable zip
+  registers nothing.
+- **macOS** (`packaging/macos/Info.plist.in`): exported type
+  `com.rtsoft.patchy.script-package`, conforming to `public.data` only. A zip archive type
+  would let Archive Utility claim the file and Safari's "Open safe files" unzip a download
+  into a folder. A document type claims it with `LSHandlerRank` Owner, role Viewer.
+- **Linux**: `packaging/linux/com.rtsoft.patchy.mime.xml` declares
+  `application/x-patchyscript` (glob `*.patchyscript`, sub-class of `application/zip`), and
+  CMake installs it as `share/mime/packages/com.rtsoft.patchy.xml` for the Flatpak (which
+  exports only app-id-named packages) and the AppImage. The desktop file's `MimeType` lists
+  it. An AppImage registers nothing by itself: Help > Add Patchy to Applications Menu copies
+  the package into the user's `mime/packages` and runs `update-mime-database`
+  ([appimage.md](appimage.md)).
 
 ## Author home page
 

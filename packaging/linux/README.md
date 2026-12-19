@@ -146,7 +146,10 @@ The committed manifest is never rewritten by packaging.
 - The source is `type: dir`, skipping build output and root `test-artifacts` (Unix
   sockets left by interrupted MCP tests are not a packaging input).
 
-`com.rtsoft.patchy.desktop`, `com.rtsoft.patchy.metainfo.xml` and `icons/hicolor/*` are
+`com.rtsoft.patchy.desktop`, `com.rtsoft.patchy.metainfo.xml`, `icons/hicolor/*` and the
+mime package `com.rtsoft.patchy.mime.xml` (the `.patchyscript` type
+`application/x-patchyscript`, installed as `share/mime/packages/com.rtsoft.patchy.xml`:
+Flatpak exports only app-id-named packages; [scripting-packages.md](../../docs/scripting-packages.md#double-click-install)) are
 installed by CMake's `UNIX AND NOT APPLE` rules (binary in `bin/`, resources under
 `share/patchy/`, licenses under `share/licenses/com.rtsoft.patchy`). The PNG icons and
 scalable SVG share the folded source artwork; regenerate with

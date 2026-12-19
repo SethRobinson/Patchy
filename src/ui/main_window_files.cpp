@@ -4095,19 +4095,44 @@ void MainWindow::show_user_font_drop_result(const user_fonts::AddFontsResult& re
 }
 
 void MainWindow::open_command_line_files(const QStringList& paths) {
-  begin_open_batch();
-  const auto open_batch = qScopeGuard([this] { end_open_batch(); });
-  for (const auto& path : paths) {
-    if (path.isEmpty()) {
+  // A .patchyscript, told by its name before anything stats it, opens the script install
+  // dialog: never the document open path, never a script run. Double-clicks, the macOS open
+  // event and single-instance forwarding all arrive here (docs/scripting-packages.md,
+  // "Double-click install"). The packages ask one after another, after the documents.
+  QStringList script_packages;
+  {
+    begin_open_batch();
+    const auto open_batch = qScopeGuard([this] { end_open_batch(); });
+    for (const auto& path : paths) {
+      if (path.isEmpty()) {
+        continue;
+      }
+      if (is_script_package_file_name(path)) {
+        if (!script_packages.contains(path)) {
+          script_packages.push_back(path);
+        }
+        continue;
+      }
+      const QFileInfo info(path);
+      // A directory argument opens its images as tabs (File > Open Folder).
+      if (info.isDir()) {
+        open_folder_path(info.absoluteFilePath());
+        continue;
+      }
+      open_document_path(info.absoluteFilePath());
+    }
+  }
+  for (const auto& package : script_packages) {
+    if (shutting_down_) {
+      return;  // an install dialog ran an event loop
+    }
+    if (unattended_automation()) {
+      // Nobody is there to read the risks and tick the box.
+      fprintf(stderr, "Not installing %s: a script package installs only after a person confirms it\n",
+              QDir::toNativeSeparators(package).toUtf8().constData());
       continue;
     }
-    const QFileInfo info(path);
-    // A directory argument opens its images as tabs (File > Open Folder).
-    if (info.isDir()) {
-      open_folder_path(info.absoluteFilePath());
-      continue;
-    }
-    open_document_path(info.absoluteFilePath());
+    (void)install_script_from_file(package);
   }
 }
 

@@ -5,7 +5,7 @@
 // platform claims it or the exception is written down below.
 //
 // Also the Linux launcher search words (GitHub issue 821): the desktop file's Keywords
-// lines against the AppStream metainfo's <keywords>.
+// lines against the AppStream metainfo's <keywords>, and the .patchyscript type on each.
 #include "ui/main_window.hpp"
 #include "test_harness.hpp"
 #include "ui_test_groups.hpp"
@@ -191,6 +191,7 @@ const QHash<QString, QStringList>& macos_type_identifier_extensions() {
       {QStringLiteral("public.tiff"), {QStringLiteral("tif"), QStringLiteral("tiff")}},
       {QStringLiteral("org.webmproject.webp"), {QStringLiteral("webp")}},
       {QStringLiteral("public.jpeg-xl"), {QStringLiteral("jxl")}},
+      {QStringLiteral("com.rtsoft.patchy.script-package"), {QStringLiteral("patchyscript")}},
   };
   return extensions;
 }
@@ -317,6 +318,66 @@ void open_with_lists_claim_every_openable_extension() {
   CHECK(macos_missing.isEmpty());
 }
 
+// The .patchyscript script package (docs/scripting-packages.md) is Patchy's own type on
+// every platform, so a double-click opens the script install dialog: the Windows
+// installer's Patchy.Script ProgID, the macOS exported type and its Owner document type,
+// the Linux mime package CMake installs and the desktop file's MimeType. The identifiers
+// are persisted.
+void open_with_registration_claims_script_packages() {
+  const auto script = read_source_text("packaging/windows/InstallPatchy.ps1");
+  CHECK(script.contains(QStringLiteral(R"($PatchyScriptExtension = ".patchyscript")")));
+  CHECK(script.contains(QStringLiteral(R"($PatchyScriptProgId = "Patchy.Script")")));
+  const auto uninstaller = read_source_text("packaging/windows/UninstallPatchy.cs");
+  CHECK(uninstaller.contains(QStringLiteral(R"(ScriptExtension = ".patchyscript")")));
+  CHECK(uninstaller.contains(QStringLiteral(R"(ScriptProgId = "Patchy.Script")")));
+  // Not an "Open with" image type: the list the openable-extension check reads.
+  CHECK(!windows_open_with_extensions().contains(QStringLiteral("patchyscript")));
+
+  const auto plist = read_source_text("packaging/macos/Info.plist.in");
+  const auto exported = QRegularExpression(
+      QStringLiteral(R"(<key>UTExportedTypeDeclarations</key>\s*<array>(.*?)</array>\s*<key>CFBundleDocumentTypes)"),
+      QRegularExpression::DotMatchesEverythingOption).match(plist);
+  CHECK(exported.hasMatch());
+  const auto declaration = exported.captured(1);
+  CHECK(declaration.contains(QStringLiteral("<string>com.rtsoft.patchy.script-package</string>")));
+  CHECK(declaration.contains(QStringLiteral("<string>patchyscript</string>")));
+  CHECK(declaration.contains(QStringLiteral("<string>public.data</string>")));
+  CHECK(!declaration.contains(QStringLiteral("public.zip-archive")));
+  const auto owner = QRegularExpression(
+      QStringLiteral(R"(<key>LSHandlerRank</key>\s*<string>Owner</string>.*?<key>LSItemContentTypes</key>\s*<array>\s*)"
+                     R"(<string>com\.rtsoft\.patchy\.script-package</string>)"),
+      QRegularExpression::DotMatchesEverythingOption).match(plist);
+  CHECK(owner.hasMatch());
+  QStringList unknown_identifiers;
+  CHECK(macos_document_type_extensions(unknown_identifiers).contains(QStringLiteral("patchyscript")));
+
+  CHECK(desktop_mime_types().contains(QStringLiteral("application/x-patchyscript")));
+  QXmlStreamReader xml(read_source_text("packaging/linux/com.rtsoft.patchy.mime.xml"));
+  QString type;
+  QString parent;
+  QString glob;
+  while (!xml.atEnd()) {
+    xml.readNext();
+    if (!xml.isStartElement()) {
+      continue;
+    }
+    if (xml.name() == QStringLiteral("mime-type")) {
+      type = xml.attributes().value(QStringLiteral("type")).toString();
+    } else if (xml.name() == QStringLiteral("sub-class-of")) {
+      parent = xml.attributes().value(QStringLiteral("type")).toString();
+    } else if (xml.name() == QStringLiteral("glob")) {
+      glob = xml.attributes().value(QStringLiteral("pattern")).toString();
+    }
+  }
+  CHECK(!xml.hasError());
+  CHECK(type == QStringLiteral("application/x-patchyscript"));
+  CHECK(parent == QStringLiteral("application/zip"));
+  CHECK(glob == QStringLiteral("*.patchyscript"));
+  // Installed under the app id: the Flatpak exports only such mime packages.
+  CHECK(read_source_text("CMakeLists.txt")
+            .contains(QStringLiteral(R"(DESTINATION "${CMAKE_INSTALL_DATADIR}/mime/packages" RENAME com.rtsoft.patchy.xml)")));
+}
+
 // One list value of the desktop file ("a;b;c;") as its entries; `found` says whether the
 // key is there and its value ends in the separator the Desktop Entry specification asks for.
 QStringList desktop_list_value(const QString& desktop, const QString& key, bool& found) {
@@ -418,6 +479,7 @@ void ui_linux_desktop_keywords_match_the_metainfo() {
 std::vector<patchy::test::TestCase> open_with_registration_tests() {
   return {
       {"open_with_lists_claim_every_openable_extension", open_with_lists_claim_every_openable_extension},
+      {"open_with_registration_claims_script_packages", open_with_registration_claims_script_packages},
       {"ui_linux_desktop_keywords_match_the_metainfo", ui_linux_desktop_keywords_match_the_metainfo},
   };
 }

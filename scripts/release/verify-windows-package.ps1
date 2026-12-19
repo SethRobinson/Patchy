@@ -242,8 +242,8 @@ $archCheck = Invoke-Bounded -FilePath $powershellExe -Arguments $archArgs -Timeo
 $archOk = (-not $archCheck.TimedOut) -and ($archCheck.ExitCode -eq 0) -and ($archCheck.Output -match "architecture check passed \(payload $Arch,")
 Write-Step $archOk "installer processor rule" $(if ($archCheck.TimedOut) { "timed out" } elseif (-not $archOk) { "exit code " + $archCheck.ExitCode + "; " + $archCheck.Output } else { "" })
 
-# 3b. The "Open with" registration, written under a scratch key so the real
-#     HKCU:\Software\Classes tree is never touched, then removed again.
+# 3b. The "Open with" registration and the .patchyscript type, written under a scratch key
+#     so the real HKCU:\Software\Classes tree is never touched, then removed again.
 $openWithRoot = "HKCU:\Software\PatchyVerify-" + [guid]::NewGuid().ToString("N")
 try {
     $openWithArgs = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File " + (Quote (Join-Path $payloadDir "InstallPatchy.ps1")) +
@@ -279,6 +279,29 @@ try {
                 $openWithProblem = ".psd key has values: " + ($psdKey.GetValueNames() -join " ")
             } elseif (Test-Path -LiteralPath (Join-Path $openWithRoot ".pdf")) {
                 $openWithProblem = ".pdf is registered"
+            } else {
+                # .patchyscript is Patchy's own type (docs/scripting-packages.md): Patchy.Script
+                # is its default, with its own name, icon and the same open command.
+                $scriptProgIdKey = Join-Path $openWithRoot "Patchy.Script"
+                $scriptKey = Get-Item -Path (Join-Path $openWithRoot ".patchyscript")
+                $scriptProgIds = @((Get-Item -Path (Join-Path $openWithRoot ".patchyscript\OpenWithProgids")).GetValueNames())
+                $scriptTypeName = (Get-Item -Path $scriptProgIdKey).GetValue("")
+                $scriptFriendly = (Get-ItemProperty -Path $scriptProgIdKey).FriendlyTypeName
+                $scriptIcon = (Get-Item -Path (Join-Path $scriptProgIdKey "DefaultIcon")).GetValue("")
+                $scriptCommand = (Get-Item -Path (Join-Path $scriptProgIdKey "shell\open\command")).GetValue("")
+                if ($scriptKey.GetValue("") -ne "Patchy.Script") {
+                    $openWithProblem = ".patchyscript default is '" + $scriptKey.GetValue("") + "'"
+                } elseif ($scriptProgIds -notcontains "Patchy.Script") {
+                    $openWithProblem = ".patchyscript OpenWithProgids lacks Patchy.Script"
+                } elseif ($scriptCommand -ne $command) {
+                    $openWithProblem = "Patchy.Script command is $scriptCommand"
+                } elseif (($scriptTypeName -ne "Patchy Script Package") -or ($scriptFriendly -ne "Patchy Script Package")) {
+                    $openWithProblem = "Patchy.Script type name is '$scriptTypeName' / '$scriptFriendly'"
+                } elseif ($scriptIcon -notmatch '^"[^"]+\\patchy\.exe",0$') {
+                    $openWithProblem = "Patchy.Script icon is $scriptIcon"
+                } elseif (@((Get-Item -Path (Join-Path $openWithRoot "Applications\patchy.exe\SupportedTypes")).GetValueNames()) -contains ".patchyscript") {
+                    $openWithProblem = ".patchyscript is in SupportedTypes"
+                }
             }
         }
     }

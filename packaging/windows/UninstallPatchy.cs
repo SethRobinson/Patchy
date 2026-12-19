@@ -15,6 +15,9 @@ internal static class UninstallPatchy
     private const string OpenWithKeyPath = ClassesKeyPath + @"\Applications\patchy.exe";
     // Matches $PatchyOpenWithProgId in InstallPatchy.ps1.
     private const string OpenWithProgId = "Patchy.Image";
+    // Match $PatchyScriptExtension and $PatchyScriptProgId: .patchyscript defaults to it.
+    private const string ScriptExtension = ".patchyscript";
+    private const string ScriptProgId = "Patchy.Script";
     private const string ShortcutRelativePath = @"Microsoft\Windows\Start Menu\Programs\Patchy.lnk";
     private const string DesktopShortcutName = "Patchy.lnk";
     // Object Selection's downloaded High Quality model (docs/ai-selection-models.md), the
@@ -348,30 +351,24 @@ internal static class UninstallPatchy
     // Removes the "Open with" registration InstallPatchy.ps1 wrote, but only when its
     // command points into this install: Windows creates the same Applications key by
     // itself when a user browses to some other patchy.exe from "Choose another app".
+    // The .patchyscript type follows the same rule, judged by its own command.
     private static void RemoveOpenWithEntry(string installRoot)
     {
         try
         {
             using (RegistryKey currentUser = Registry.CurrentUser)
             {
-                string command = null;
-                using (RegistryKey commandKey = currentUser.OpenSubKey(OpenWithKeyPath + @"\shell\open\command"))
-                {
-                    if (commandKey != null)
-                    {
-                        command = commandKey.GetValue(null) as string;
-                    }
-                }
-
                 string ownCommandPrefix = "\"" + installRoot + Path.DirectorySeparatorChar;
-                if (command == null || !command.StartsWith(ownCommandPrefix, StringComparison.OrdinalIgnoreCase))
+                if (CommandPointsInto(currentUser, OpenWithKeyPath, ownCommandPrefix))
                 {
-                    return;
+                    RemoveOpenWithProgIdValues(currentUser);
+                    currentUser.DeleteSubKeyTree(OpenWithKeyPath, false);
+                    currentUser.DeleteSubKeyTree(ClassesKeyPath + @"\" + OpenWithProgId, false);
                 }
-
-                RemoveOpenWithProgIdValues(currentUser);
-                currentUser.DeleteSubKeyTree(OpenWithKeyPath, false);
-                currentUser.DeleteSubKeyTree(ClassesKeyPath + @"\" + OpenWithProgId, false);
+                if (CommandPointsInto(currentUser, ClassesKeyPath + @"\" + ScriptProgId, ownCommandPrefix))
+                {
+                    RemoveScriptType(currentUser);
+                }
             }
 
             // SHCNE_ASSOCCHANGED, SHCNF_IDLIST
@@ -425,6 +422,47 @@ internal static class UninstallPatchy
                 }
             }
         }
+    }
+
+    private static bool CommandPointsInto(RegistryKey currentUser, string ownerPath, string ownCommandPrefix)
+    {
+        using (RegistryKey commandKey = currentUser.OpenSubKey(ownerPath + @"\shell\open\command"))
+        {
+            string command = commandKey == null ? null : commandKey.GetValue(null) as string;
+            return command != null && command.StartsWith(ownCommandPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    // Takes back .patchyscript: its default only while it still names Patchy.Script (another
+    // program may have taken it since), Patchy's OpenWithProgids entry, the keys this leaves
+    // empty, and the Patchy.Script ProgID.
+    private static void RemoveScriptType(RegistryKey currentUser)
+    {
+        string extensionPath = ClassesKeyPath + @"\" + ScriptExtension;
+        string progIdsPath = extensionPath + @"\OpenWithProgids";
+        using (RegistryKey extension = currentUser.OpenSubKey(extensionPath, true))
+        {
+            if (extension != null && string.Equals(extension.GetValue(null) as string, ScriptProgId, StringComparison.OrdinalIgnoreCase))
+            {
+                extension.DeleteValue("", false);
+            }
+        }
+        using (RegistryKey progIds = currentUser.OpenSubKey(progIdsPath, true))
+        {
+            if (progIds != null)
+            {
+                progIds.DeleteValue(ScriptProgId, false);
+            }
+        }
+        if (IsEmptyKey(currentUser, progIdsPath))
+        {
+            currentUser.DeleteSubKey(progIdsPath, false);
+        }
+        if (IsEmptyKey(currentUser, extensionPath))
+        {
+            currentUser.DeleteSubKey(extensionPath, false);
+        }
+        currentUser.DeleteSubKeyTree(ClassesKeyPath + @"\" + ScriptProgId, false);
     }
 
     private static bool IsEmptyKey(RegistryKey currentUser, string path)

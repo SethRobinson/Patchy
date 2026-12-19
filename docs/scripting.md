@@ -14,7 +14,7 @@ Related documents:
 
 - [scripting-engine.md](scripting-engine.md): the binding engine design rules.
 - [scripting-api-changes.md](scripting-api-changes.md): the API change log, and the one-line list of earlier behavioral changes it rolls into.
-- [scripting-packages.md](scripting-packages.md): Install Script from URL / File, the `.patchyscript` package format, versions, the risk box, and publishing for script authors.
+- [scripting-packages.md](scripting-packages.md): Install Script from URL / File, the `.patchyscript` package format and its double-click registration, versions, the risk box, and publishing for script authors.
 
 ## Where things live
 

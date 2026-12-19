@@ -2809,6 +2809,10 @@ exec \"$(dirname \"$(readlink -f \"$0\")\")/patchy\" --mcp-connector \"$@\"
               DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
       install(FILES "${PROJECT_SOURCE_DIR}/packaging/linux/com.rtsoft.patchy.metainfo.xml"
               DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
+      # The .patchyscript type (application/x-patchyscript): named after the app id, as the
+      # Flatpak exports only such mime packages.
+      install(FILES "${PROJECT_SOURCE_DIR}/packaging/linux/com.rtsoft.patchy.mime.xml"
+              DESTINATION "${CMAKE_INSTALL_DATADIR}/mime/packages" RENAME com.rtsoft.patchy.xml)
       # Flathub requires each module's license files here; the notice covers the
       # vendored libraries and the bundled font.
       install(FILES "${PROJECT_SOURCE_DIR}/LICENSE"
