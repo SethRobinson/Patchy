@@ -323,7 +323,7 @@ void open_with_lists_claim_every_openable_extension() {
 // installer's Patchy.Script ProgID, the macOS exported type and its Owner document type,
 // the Linux mime package CMake installs and the desktop file's MimeType. The identifiers
 // are persisted.
-void open_with_registration_claims_script_packages() {
+void ui_installers_register_script_packages() {
   const auto script = read_source_text("packaging/windows/InstallPatchy.ps1");
   CHECK(script.contains(QStringLiteral(R"($PatchyScriptExtension = ".patchyscript")")));
   CHECK(script.contains(QStringLiteral(R"($PatchyScriptProgId = "Patchy.Script")")));
@@ -479,7 +479,7 @@ void ui_linux_desktop_keywords_match_the_metainfo() {
 std::vector<patchy::test::TestCase> open_with_registration_tests() {
   return {
       {"open_with_lists_claim_every_openable_extension", open_with_lists_claim_every_openable_extension},
-      {"open_with_registration_claims_script_packages", open_with_registration_claims_script_packages},
+      {"ui_installers_register_script_packages", ui_installers_register_script_packages},
       {"ui_linux_desktop_keywords_match_the_metainfo", ui_linux_desktop_keywords_match_the_metainfo},
   };
 }

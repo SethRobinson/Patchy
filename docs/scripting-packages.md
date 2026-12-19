@@ -94,7 +94,7 @@ share is the user's choice, like a double-clicked document; device paths are ref
 Test: `ui_script_install_forwarded_packages_open_the_install_dialog` (Unicode folder).
 
 The registrations, all persisted identifiers
-(`open_with_registration_claims_script_packages` checks them):
+(`ui_installers_register_script_packages` checks them):
 
 - **Windows** ([packaging/windows/README.md](../packaging/windows/README.md)): ProgID
   `Patchy.Script` ("Patchy Script Package", Patchy's icon, the same open command as
