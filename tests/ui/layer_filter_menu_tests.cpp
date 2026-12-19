@@ -367,7 +367,7 @@ void ui_layer_filter_menu_each_layer_has_one_type() {
   CHECK(listed_once == 10);
 }
 
-// Properties > Linked lists the layers that have a link partner; Has Smart Filters the layers
+// Properties > Linked lists the layers that have a link partner; Smart Filters the layers
 // carrying a Smart Filter stack.
 void ui_layer_filter_menu_linked_and_smart_filters() {
   FilterFixture fixture;
@@ -439,7 +439,91 @@ void ui_layer_filter_menu_linked_and_smart_filters() {
   CHECK(!require_action(window, "layerFilterSmartFiltersAction")->isChecked());
 }
 
-// Properties > Has a Blend Mode lists the layers set to a mode other than the one their kind
+// The Properties entries' order and wording (GitHub issue 866): no "Has" prefixes, what a
+// layer carries before its state, and Clipped right after Mask.
+// Clipped lists a layer that shows clipped to the one below: never its base, and never a flagged
+// layer with nothing below it to clip to. Mask keeps meaning the layer's own mask.
+void ui_layer_filter_menu_properties_order_and_clipped() {
+  FilterFixture fixture;
+  auto& window = fixture.window;
+  auto& list = *fixture.list;
+  const auto& ids = fixture.ids;
+
+  auto* menu = window.findChild<QMenu*>(QStringLiteral("layerFilterMenu"));
+  CHECK(menu != nullptr);
+  if (menu != nullptr) {
+    const std::vector<std::pair<const char*, QString>> expected = {
+        {"layerFilterMaskAction", QStringLiteral("Mask")},
+        {"layerFilterClippedAction", QStringLiteral("Clipped")},
+        {"layerFilterStyleAction", QStringLiteral("Layer Styles")},
+        {"layerFilterBlendModeAction", QStringLiteral("Blend Mode")},
+        {"layerFilterSmartFiltersAction", QStringLiteral("Smart Filters")},
+        {"layerFilterHiddenAction", QStringLiteral("Hidden")},
+        {"layerFilterLockedAction", QStringLiteral("Locked")},
+        {"layerFilterLinkedAction", QStringLiteral("Linked")},
+    };
+    const auto actions = menu->actions();
+    const auto header = actions.indexOf(require_action(window, "layerFilterPropertiesHeader"));
+    CHECK(header >= 0);
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+      const auto index = header + 1 + static_cast<qsizetype>(i);
+      auto* action = require_action(window, expected[i].first);
+      CHECK(index < actions.size() && actions.at(index) == action);
+      if (action != nullptr && action->text() != expected[i].second) {
+        std::cout << "[INFO] " << expected[i].first << " reads '" << action->text().toStdString() << "'\n";
+      }
+      CHECK(action != nullptr && action->text() == expected[i].second);
+    }
+  }
+
+  {
+    auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+    // Paint clips to the Background below it. Masked is the folder's bottom layer: its flag has
+    // nothing to clip to, so it renders (and lists) unclipped.
+    doc.find_layer(ids.paint)->set_clipped(true);
+    doc.find_layer(ids.masked)->set_clipped(true);
+    patchy::ui::MainWindowTestAccess::refresh_layer_ui(window);
+    QApplication::processEvents();
+  }
+  set_filter(window, "layerFilterClippedAction", true);
+  check_listed(list, {QStringLiteral("Paint")});
+  auto* panel = window.findChild<QWidget*>(QStringLiteral("layersPanel"));
+  CHECK(panel != nullptr);
+  if (panel != nullptr) {
+    save_widget_artifact("issue_866_clipped_filter", *panel);
+  }
+  if (menu != nullptr) {
+    filter_button(window)->click();
+    QApplication::processEvents();
+    CHECK(menu->isVisible());
+    save_widget_artifact("issue_866_filter_menu", *menu);
+    menu->close();
+    QApplication::processEvents();
+  }
+  set_filter(window, "layerFilterClippedAction", false);
+
+  // Mask lists the layers with their own mask, not a clipped layer without one.
+  set_filter(window, "layerFilterMaskAction", true);
+  check_listed(list, {QStringLiteral("Group"), QStringLiteral("Masked")});
+  // Within Properties any ticked entry matches.
+  set_filter(window, "layerFilterClippedAction", true);
+  check_listed(list, {QStringLiteral("Group"), QStringLiteral("Masked"), QStringLiteral("Paint")});
+  set_filter(window, "layerFilterMaskAction", false);
+
+  // Releasing the clip takes the layer out of the list.
+  {
+    auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+    doc.find_layer(ids.paint)->set_clipped(false);
+    patchy::ui::MainWindowTestAccess::refresh_layer_ui(window);
+    QApplication::processEvents();
+  }
+  CHECK(list.count() == 0);
+  require_action(window, "layerFilterClearAction")->trigger();
+  QApplication::processEvents();
+  CHECK(!require_action(window, "layerFilterClippedAction")->isChecked());
+}
+
+// Properties > Blend Mode lists the layers set to a mode other than the one their kind
 // starts with (issue 671 follow-up): Normal for a layer and an artboard, Pass Through for a
 // folder. A folder set to Normal counts; Pass Through never does.
 void ui_layer_filter_menu_has_blend_mode() {
@@ -454,7 +538,7 @@ void ui_layer_filter_menu_has_blend_mode() {
     patchy::ui::MainWindowTestAccess::refresh_layer_ui(window);
     QApplication::processEvents();
   }
-  // The entry sits right after Has a Layer Style.
+  // The entry sits right after Layer Styles.
   auto* menu = window.findChild<QMenu*>(QStringLiteral("layerFilterMenu"));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
@@ -464,7 +548,7 @@ void ui_layer_filter_menu_has_blend_mode() {
     CHECK(style_index + 1 < actions.size() &&
           actions.at(style_index + 1) == require_action(window, "layerFilterBlendModeAction"));
   }
-  CHECK(require_action(window, "layerFilterBlendModeAction")->text() == QStringLiteral("Has a Blend Mode"));
+  CHECK(require_action(window, "layerFilterBlendModeAction")->text() == QStringLiteral("Blend Mode"));
 
   // Every layer is Normal and the folder Pass Through: nothing is listed.
   set_filter(window, "layerFilterBlendModeAction", true);
@@ -881,6 +965,7 @@ std::vector<patchy::test::TestCase> layer_filter_menu_tests() {
       {"ui_layer_filter_menu_each_layer_has_one_type", ui_layer_filter_menu_each_layer_has_one_type},
       {"ui_layer_filter_menu_linked_and_smart_filters", ui_layer_filter_menu_linked_and_smart_filters},
       {"ui_layer_filter_menu_has_blend_mode", ui_layer_filter_menu_has_blend_mode},
+      {"ui_layer_filter_menu_properties_order_and_clipped", ui_layer_filter_menu_properties_order_and_clipped},
       {"ui_layer_filter_menu_groups_and_name_text_combine", ui_layer_filter_menu_groups_and_name_text_combine},
       {"ui_layer_filter_menu_blocks_drag_reorder", ui_layer_filter_menu_blocks_drag_reorder},
       {"ui_layer_filter_menu_canvas_reveal_clears_criteria", ui_layer_filter_menu_canvas_reveal_clears_criteria},

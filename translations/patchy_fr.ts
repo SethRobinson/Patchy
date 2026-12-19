@@ -38539,14 +38539,6 @@ Verrouillé : %1</translation>
         <translation>Objet dynamique</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>A un masque</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>A un style de calque</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Verrouillés</translation>
     </message>
@@ -38862,10 +38854,6 @@ Verrouillé : %1</translation>
         <translation>Remplissage ou réglage</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>A des filtres dynamiques</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Faire pivoter le pinceau vers la gauche</translation>
     </message>
@@ -39028,10 +39016,6 @@ Verrouillé : %1</translation>
     <message>
         <source>Show Panel Titles</source>
         <translation>Afficher les titres des panneaux</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>A un mode de fusion</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40222,6 +40206,18 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>%1 installé. Ses scripts sont dans Fichier &gt; Scripts.</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>Masque</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Masque d&apos;écrêtage</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Filtres dynamiques</translation>
     </message>
 </context>
 <context>
