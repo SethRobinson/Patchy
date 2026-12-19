@@ -78,10 +78,10 @@ with the suite's 8-bit reference renderings (within 3 and 1 code values).
   full-canvas layer per coalesced frame, frame 1 on top, named "Frame N 0.25s" with the
   delay token GIF and WebP use; the loop count goes to metadata `jxl.loop_count` (0
   forever). A still multi-frame (layered) file is coalesced into one layer.
-- Export: Save As and Export offer "Animation from visible layers" when the document has
-  two or more layers, exactly as WebP does: "Single flattened image" first and chosen until
-  an animation is (`saveOptions/jxlSaveMode` remembers the choice), the timing rows in an
-  Animation group shown only for the animation ([animation.md](animation.md#save-as-and-export-as-dialogs)). `write_animated_layers` renders each visible top-level layer, applies the export
+- Export: Save As and Export offer an "Animation from visible layers" check when the document
+  has two or more layers, exactly as WebP does: unticked (one flattened image) until an
+  animation is chosen (`saveOptions/jxlSaveMode` remembers the choice), the timing rows in an
+  Animation group shown only while it is ticked ([animation.md](animation.md#save-as-and-export-as-dialogs)). `write_animated_layers` renders each visible top-level layer, applies the export
   transforms per frame, and feeds `jxl::AnimationEncoder` (ticks are milliseconds, frames
   RGBA). A layer name's time token overrides the default delay. Animated export is 8-bit:
   a 16 or 32-bit document is narrowed first (`flat_writer_needs_8bit_document`).
@@ -100,8 +100,9 @@ with the suite's 8-bit reference renderings (within 3 and 1 code values).
   `quality`, `lossless`, `effort`, `animate`, `frameDelayMs`, `loopCount`, `keepEarlierFrames`, `metadata`.
   The registry writer uses the defaults. The JPEG XL Options dialog starts with Compression,
   Quality and Effort (GitHub issue 854): Compression is a combo, Lossy (smaller file) or
-  Lossless (larger file) (`make_lossless_compression_combo`, still `jxlLossless`), with the
-  patch and dot note behind the info mark by its label (`jxlSaveNoteInfoButton`); Quality and
+  Lossless (larger file) (`make_lossless_compression_combo`, still `jxlLossless`) under a plain
+  label; the patch and dot note is behind an info mark at the left of OK and Cancel, before File
+  size, as in AVIF Options (`jxlSaveNoteInfoButton`, GitHub issue 856); Quality and
   Effort are slider rows with - and + buttons, Quality has the presets chevron
   (`add_quality_presets_button`) and Effort keeps the chevron's room so the fields line up, and
   Effort's explanation sits under the field (`jxlEffortHint`, GitHub issue 845). Export for

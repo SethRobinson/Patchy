@@ -5351,10 +5351,6 @@
         <translation>由可见图层生成动画</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>单张拼合图像</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> 秒</translation>
     </message>

@@ -9242,10 +9242,6 @@ Do you want to replace it?</source>
         <translation>אנימציה מהשכבות הנראות</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>תמונה משוטחת יחידה</translation>
-    </message>
-    <message>
         <source>Lossless (larger file)</source>
         <translation>ללא אובדן (קובץ גדול יותר)</translation>
     </message>

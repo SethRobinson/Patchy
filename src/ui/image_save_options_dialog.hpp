@@ -183,15 +183,15 @@ void save_image_save_option_defaults(const ImageSaveOptions& options);
 // GIF options dialog, deliberately outside image_save_options_apply_to_extension so only
 // its three call sites raise it (Save As and Export Flat Image with a 2+ layer document,
 // and the Export Layers as Animated GIF action); prompt_image_save_options' Export As GIF
-// opens its still form (no radios, no Animation group) for other documents. Colors, Dither
+// opens its still form (no animation check, no Animation group) for other documents. Colors, Dither
 // and the Palette swatches come first (GitHub issue 863, docs/web-export.md "GIF Options"),
 // remembered as saveOptions/gif* and read only by this dialog. offer_flatten_choice shows the
-// single-image-vs-animation radios (Save As / Export form, remembered as
-// saveOptions/gifSaveMode; "Single flattened image" until an animation was chosen, GitHub
-// issue 854, as in the WebP and JPEG XL dialogs) and shows the Animation group only for the
-// animation; false is the animated-export form: no radios, gif_animate always true. for_export adds the shared Export section (applied per frame when
+// "Animation from visible layers" check under them (Save As / Export form, remembered as
+// saveOptions/gifSaveMode; unticked, one flattened image, until an animation was chosen, GitHub
+// issues 854 and 863, as in the WebP and JPEG XL dialogs) and shows the Animation group only
+// while it is ticked; false is the animated-export form: no check, gif_animate always true. for_export adds the shared Export section (applied per frame when
 // animating); document_size drives its Resize row. has_visible_frames false disables the
-// animation radio and forces the flattened choice. Returns options with gif_animate,
+// animation check and forces the flattened choice. Returns options with gif_animate,
 // gif_frame_delay_cs, and the export fields set, or nullopt on cancel. With `document` the
 // dialog shows "File size:" for the GIF it would write, animation included (GitHub issue 855).
 [[nodiscard]] std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSaveOptions options,

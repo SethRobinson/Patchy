@@ -9310,10 +9310,6 @@ Do you want to replace it?</source>
         <translation>حركة من الطبقات المرئية</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>صورة واحدة مسطحة</translation>
-    </message>
-    <message>
         <source>Lossless (larger file)</source>
         <translation>بلا فقد (ملف أكبر)</translation>
     </message>

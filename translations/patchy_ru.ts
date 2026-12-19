@@ -5547,10 +5547,6 @@
         <translation>Анимация из видимых слоев</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>Одно сведённое изображение</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> с</translation>
     </message>

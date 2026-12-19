@@ -313,9 +313,9 @@ void check_animation_options_dialog(patchy::ui::MainWindow& window, const QStrin
     auto* dialog = find_top_level_dialog(object_name);
     CHECK(dialog != nullptr);
     if (dialog == nullptr) return;
-    for (auto* radio : dialog->findChildren<QRadioButton*>()) {
-      if (radio->objectName().endsWith(QStringLiteral("AnimationRadio")) && !radio->isChecked()) {
-        radio->click();
+    for (auto* animation : dialog->findChildren<QCheckBox*>()) {
+      if (animation->objectName().endsWith(QStringLiteral("AnimationCheck")) && !animation->isChecked()) {
+        animation->click();
         QApplication::processEvents();
       }
     }
@@ -1045,9 +1045,9 @@ void ui_animated_export_keeps_earlier_frames() {
       CHECK(dialog != nullptr);
       if (dialog == nullptr) return;
       // The Animation group shows once the animation is picked (GitHub issue 854).
-      for (auto* radio : dialog->findChildren<QRadioButton*>()) {
-        if (radio->objectName().endsWith(QStringLiteral("AnimationRadio")) && !radio->isChecked()) {
-          radio->click();
+      for (auto* animation : dialog->findChildren<QCheckBox*>()) {
+        if (animation->objectName().endsWith(QStringLiteral("AnimationCheck")) && !animation->isChecked()) {
+          animation->click();
           QApplication::processEvents();
         }
       }

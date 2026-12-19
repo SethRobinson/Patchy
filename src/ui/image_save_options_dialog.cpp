@@ -1495,8 +1495,8 @@ void dim_quality_row_while_lossless(QDialog& dialog, QFormLayout* form, QWidget*
       });
 }
 
-// The patch and dot note of JPEG XL Options, behind an info mark by the Compression label
-// (GitHub issue 854). The encoder's patch and dot tools stay off on every save
+// The patch and dot note of JPEG XL Options, behind an info mark at the left of OK and Cancel
+// (GitHub issues 854 and 856). The encoder's patch and dot tools stay off on every save
 // (docs/legal-licensing.md); files made elsewhere with them still open normally.
 QString jxl_patch_dot_note() {
   return QObject::tr("Patchy does not use JPEG XL's patch and dot coding tools, so images with "
@@ -1594,27 +1594,21 @@ PaletteColorRows add_palette_color_rows(QFormLayout* form, QWidget* parent, cons
 
 namespace {
 
-// The mode radios of the WebP, JPEG XL and GIF options dialogs for a document with frames to
-// offer (GitHub issue 854): "Single flattened image" first and chosen unless the remembered
-// `mode_key` says "animation", then "Animation from visible layers" beside the Animation group
-// it opens. Without visible layers the animation radio disables and flatten is forced.
-QRadioButton* add_animation_mode_radios(QVBoxLayout* content, QDialog& dialog, const QString& prefix,
-                                        const QString& mode_key, bool has_visible_frames) {
-  auto* flatten = new QRadioButton(QObject::tr("Single flattened image"), &dialog);
-  flatten->setObjectName(prefix + QStringLiteral("FlattenRadio"));
-  auto* animation = new QRadioButton(QObject::tr("Animation from visible layers"), &dialog);
-  animation->setObjectName(prefix + QStringLiteral("AnimationRadio"));
-  auto* modes = new QButtonGroup(&dialog);
-  modes->addButton(flatten);
-  modes->addButton(animation);
+// The "Animation from visible layers" check of the WebP, JPEG XL and GIF options dialogs for a
+// document with frames to offer, a row of their form lined up with the fields above it (GitHub
+// issues 854 and 863). Unticked writes one flattened image; it starts ticked only when the
+// remembered `mode_key` says "animation" ("flatten" otherwise, the values keep their meaning).
+// Without visible layers it disables and the flattened image is forced.
+QCheckBox* add_animation_check_row(QFormLayout* form, QDialog& dialog, const QString& prefix,
+                                   const QString& mode_key, bool has_visible_frames) {
+  auto* animation = new QCheckBox(QObject::tr("Animation from visible layers"), &dialog);
+  animation->setObjectName(prefix + QStringLiteral("AnimationCheck"));
   const bool animate =
       has_visible_frames &&
       app_settings().value(mode_key, QStringLiteral("flatten")).toString() == QStringLiteral("animation");
   animation->setChecked(animate);
-  flatten->setChecked(!animate);
   animation->setEnabled(has_visible_frames);
-  content->addWidget(flatten);
-  content->addWidget(animation);
+  add_form_check_row(form, animation);
   return animation;
 }
 
@@ -1635,15 +1629,15 @@ QGroupBox* add_animation_group(QVBoxLayout* content, QDialog& dialog, const Anim
   return group;
 }
 
-// The Animation group shows only while "Animation from visible layers" is chosen, and the
-// dialog takes the height its rows need each time (GitHub issue 854). Without the radios (an
+// The Animation group shows only while "Animation from visible layers" is ticked, and the
+// dialog takes the height its rows need each time (GitHub issue 854). Without the check (an
 // animation-only form) it always shows.
-void show_animation_group_while_chosen(QDialog& dialog, QGroupBox* group, QRadioButton* animation_radio) {
-  if (animation_radio == nullptr) {
+void show_animation_group_while_chosen(QDialog& dialog, QGroupBox* group, QCheckBox* animation_check) {
+  if (animation_check == nullptr) {
     return;
   }
-  group->setVisible(animation_radio->isChecked());
-  QObject::connect(animation_radio, &QRadioButton::toggled, &dialog, [&dialog, group](bool on) {
+  group->setVisible(animation_check->isChecked());
+  QObject::connect(animation_check, &QCheckBox::toggled, &dialog, [&dialog, group](bool on) {
     group->setVisible(on);
     fit_options_dialog_height(dialog);
   });
@@ -2020,20 +2014,20 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     lossless->setObjectName(QStringLiteral("webpLosslessCheck"));
     lossless->setChecked(options.webp_lossless);
     add_form_check_row(form, lossless);
+    QCheckBox* animation_check = nullptr;
+    if (options.offer_animation) {
+      animation_check = add_animation_check_row(form, dialog, QStringLiteral("webp"),
+                                                QStringLiteral("saveOptions/webpSaveMode"), options.has_visible_frames);
+    }
     content->addLayout(form);
 
-    QRadioButton* animation_radio = nullptr;
-    if (options.offer_animation) {
-      animation_radio = add_animation_mode_radios(content, dialog, QStringLiteral("webp"),
-                                                  QStringLiteral("saveOptions/webpSaveMode"), options.has_visible_frames);
-    }
     std::optional<AnimationTimingControls> timing;
     if (options.offer_animation || options.webp_animate) {
       timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Webp, QStringLiteral("webp"),
                                                 options.animation_frame_delay_ms, options.webp_loop_count,
                                                 options.animation_keep_earlier_frames, /*explanation_label*/ false);
       auto* group = add_animation_group(content, dialog, *timing, QStringLiteral("webp"));
-      show_animation_group_while_chosen(dialog, group, animation_radio);
+      show_animation_group_while_chosen(dialog, group, animation_check);
     }
 
     auto* size_label = make_file_size_label(dialog, document);
@@ -2044,7 +2038,7 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
       current.webp_quality = quality->value();
       current.webp_lossless = lossless->isChecked();
       if (timing.has_value()) {
-        current.webp_animate = animation_radio == nullptr || animation_radio->isChecked();
+        current.webp_animate = animation_check == nullptr || animation_check->isChecked();
         current.animation_frame_delay_ms = animation_timing_delay_ms(*timing);
         current.webp_loop_count = animation_timing_loop_count(*timing);
         current.animation_keep_earlier_frames = timing->keep_earlier_check->isChecked();
@@ -2063,12 +2057,12 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
       return std::nullopt;
     }
     if (timing.has_value()) {
-      options.webp_animate = animation_radio == nullptr || animation_radio->isChecked();
+      options.webp_animate = animation_check == nullptr || animation_check->isChecked();
       options.animation_frame_delay_ms = animation_timing_delay_ms(*timing);
       options.gif_frame_delay_cs = std::min(65535, (options.animation_frame_delay_ms + 5) / 10);
       options.webp_loop_count = animation_timing_loop_count(*timing);
       options.animation_keep_earlier_frames = timing->keep_earlier_check->isChecked();
-      if (animation_radio != nullptr && options.has_visible_frames) {
+      if (animation_check != nullptr && options.has_visible_frames) {
         app_settings().setValue(QStringLiteral("saveOptions/webpSaveMode"),
             options.webp_animate ? QStringLiteral("animation") : QStringLiteral("flatten"));
       }
@@ -2092,15 +2086,10 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     form->setContentsMargins(0, 0, 0, 0);
     form->setHorizontalSpacing(10);
     form->setVerticalSpacing(8);
-    // Lossy or Lossless as one row (saveOptions/jxlLossless keeps its meaning). The note on the
-    // patch and dot coding tools, which the encoder keeps off on every save
-    // (docs/legal-licensing.md), sits behind the info mark by its label.
+    // Lossy or Lossless as one row (saveOptions/jxlLossless keeps its meaning).
     auto* compression = make_lossless_compression_combo(&dialog, QStringLiteral("jxlCompressionCombo"),
                                                         options.jxl_lossless);
-    auto* compression_label =
-        make_info_marked_form_label(&dialog, QObject::tr("Compression:"), QStringLiteral("jxlCompressionLabel"),
-                                    QStringLiteral("jxlSaveNoteInfoButton"), jxl_patch_dot_note());
-    form->addRow(compression_label, compression);
+    form->addRow(QObject::tr("Compression:"), compression);
     auto* quality = add_dialog_slider_spin_row(form, &dialog, QObject::tr("Quality:"),
                                                QStringLiteral("jxlQualitySlider"), QStringLiteral("jxlQualitySpin"),
                                                1, 100, std::clamp(options.jxl_quality, 1, 100),
@@ -2119,31 +2108,36 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     effort_hint->setWordWrap(true);
     set_themed_style(*effort_hint, QStringLiteral("color: @hint_text;"));
     form->addRow(QString(), effort_hint);
+    QCheckBox* animation_check = nullptr;
+    if (options.offer_animation) {
+      animation_check = add_animation_check_row(form, dialog, QStringLiteral("jxl"),
+                                                QStringLiteral("saveOptions/jxlSaveMode"), options.has_visible_frames);
+    }
     content->addLayout(form);
 
-    QRadioButton* animation_radio = nullptr;
-    if (options.offer_animation) {
-      animation_radio = add_animation_mode_radios(content, dialog, QStringLiteral("jxl"),
-                                                  QStringLiteral("saveOptions/jxlSaveMode"), options.has_visible_frames);
-    }
     std::optional<AnimationTimingControls> timing;
     if (options.offer_animation || options.jxl_animate) {
       timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Jxl, QStringLiteral("jxl"),
                                                 options.animation_frame_delay_ms, options.jxl_loop_count,
                                                 options.animation_keep_earlier_frames, /*explanation_label*/ false);
       auto* group = add_animation_group(content, dialog, *timing, QStringLiteral("jxl"));
-      show_animation_group_while_chosen(dialog, group, animation_radio);
+      show_animation_group_while_chosen(dialog, group, animation_check);
     }
+    // The note on the patch and dot coding tools, which the encoder keeps off on every save
+    // (docs/legal-licensing.md), behind an info mark at the left of OK and Cancel, as in AVIF
+    // Options (GitHub issue 856).
+    auto* note = make_info_tip_mark(&dialog, QStringLiteral("jxlSaveNoteInfoButton"), jxl_patch_dot_note(),
+                                    QObject::tr("JPEG XL Options"), /*beside_group_title*/ false);
     auto* size_label = make_file_size_label(dialog, document);
     const auto section =
-        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, {size_label});
+        finish_options_dialog(content, dialog, for_export, extension, document_size, nullptr, {note, size_label});
     start_file_size_estimate(dialog, size_label, document, QStringLiteral("jxl"), [&, base = options] {
       auto current = base;
       current.jxl_quality = quality->value();
       current.jxl_effort = effort->value();
       current.jxl_lossless = compression->currentData().toBool();
       if (timing.has_value()) {
-        current.jxl_animate = animation_radio == nullptr || animation_radio->isChecked();
+        current.jxl_animate = animation_check == nullptr || animation_check->isChecked();
         current.animation_frame_delay_ms = animation_timing_delay_ms(*timing);
         current.jxl_loop_count = animation_timing_loop_count(*timing);
         current.animation_keep_earlier_frames = timing->keep_earlier_check->isChecked();
@@ -2162,12 +2156,12 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
       return std::nullopt;
     }
     if (timing.has_value()) {
-      options.jxl_animate = animation_radio == nullptr || animation_radio->isChecked();
+      options.jxl_animate = animation_check == nullptr || animation_check->isChecked();
       options.animation_frame_delay_ms = animation_timing_delay_ms(*timing);
       options.gif_frame_delay_cs = std::min(65535, (options.animation_frame_delay_ms + 5) / 10);
       options.jxl_loop_count = animation_timing_loop_count(*timing);
       options.animation_keep_earlier_frames = timing->keep_earlier_check->isChecked();
-      if (animation_radio != nullptr && options.has_visible_frames) {
+      if (animation_check != nullptr && options.has_visible_frames) {
         app_settings().setValue(QStringLiteral("saveOptions/jxlSaveMode"),
             options.jxl_animate ? QStringLiteral("animation") : QStringLiteral("flatten"));
       }
@@ -3050,15 +3044,14 @@ std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOpt
     swatches = add_palette_swatches_row(form_layout, &dialog, QStringLiteral("gif"));
     swatches->set_reserved_colors(own_colors > 0 ? own_colors : rows.colors->value());
   }
-  content->addLayout(form_layout);
-
-  // Single flattened image first and chosen unless the remembered saveOptions/gifSaveMode says
-  // animation (GitHub issue 854); the Animation group shows only for the animation.
-  QRadioButton* animation_radio = nullptr;
+  // Unticked (one flattened image) unless the remembered saveOptions/gifSaveMode says animation
+  // (GitHub issues 854 and 863); the Animation group shows only while it is ticked.
+  QCheckBox* animation_check = nullptr;
   if (form == GifOptionsForm::Choice) {
-    animation_radio = add_animation_mode_radios(content, dialog, QStringLiteral("gif"),
-                                                QStringLiteral("saveOptions/gifSaveMode"), has_visible_frames);
+    animation_check = add_animation_check_row(form_layout, dialog, QStringLiteral("gif"),
+                                              QStringLiteral("saveOptions/gifSaveMode"), has_visible_frames);
   }
+  content->addLayout(form_layout);
 
   std::optional<AnimationTimingControls> timing;
   if (form != GifOptionsForm::Still) {
@@ -3067,14 +3060,14 @@ std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOpt
                                               options.animation_keep_earlier_frames,
                                               /*explanation_label*/ false);
     auto* group = add_animation_group(content, dialog, *timing, QStringLiteral("gif"));
-    show_animation_group_while_chosen(dialog, group, animation_radio);
+    show_animation_group_while_chosen(dialog, group, animation_check);
   }
   const auto section = finish_options_dialog(content, dialog, for_export, QStringLiteral("gif"), document_size,
                                              nullptr, {size_label});
   const auto read = [&, base = options](bool persist) {
     auto current = base;
     current.gif_animate = form == GifOptionsForm::AnimationOnly ||
-                          (animation_radio != nullptr && animation_radio->isChecked());
+                          (animation_check != nullptr && animation_check->isChecked());
     if (timing.has_value()) {
       current.gif_frame_delay_cs =
           static_cast<int>(std::clamp<long long>(std::llround(timing->frame_delay->value() * 100.0), 0, 0xffff));
