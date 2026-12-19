@@ -385,32 +385,8 @@ ICONS["Effects/photo-frame"] = function (s) {
   s.tri(14, 42, 22, 34, 38, 42, hex("#c8a058"));
 };
 
-ICONS["Effects/patchy-suite-core"] = function (s) {
-  background(s);
-  // A tool list on the left (one picked), a photo on the right: its left half as
-  // shot, its right half after the tools (bluer sky, brighter land), and a slider.
-  s.rrect(5, 8, 14, 48, 2, hex("#232b3b"));
-  var dots = [BLUE, BLUE, hex("#4a525c"), BLUE, hex("#4a525c")];
-  for (var i = 0; i < dots.length; i++) {
-    if (i === 1) { s.rrect(6, 11 + i * 9, 12, 7, 1.5, hex("#2f3a48")); s.rect(6, 11 + i * 9, 1.5, 7, BLUE); }
-    s.circle(10, 14.5 + i * 9, 1.6, dots[i]);
-    s.rect(13, 14 + i * 9, 4, 1.2, hex("#8a949e"), 0.8);
-  }
-  // The photo, before (left) and after (right).
-  s.rect(23, 8, 18, 22, hex("#8a9aae"));
-  s.rect(41, 8, 18, 22, hex("#3d8ae6"));
-  s.circle(48, 15, 3.2, hex("#f4e8c0"));
-  s.tri(23, 30, 33, 19, 41, 30, hex("#5e5448"));
-  s.tri(41, 30, 41, 21.5, 49, 30, hex("#8a6a48"));
-  s.tri(39, 30, 50, 22, 59, 30, hex("#a07850"));
-  s.rect(23, 30, 18, 12, hex("#4a4a40"));
-  s.rect(41, 30, 18, 12, hex("#6e7a3c"));
-  s.rect(40.5, 8, 1, 34, WHITE, 0.9);   // the before/after line
-  // A slider row under the photo.
-  s.rect(23, 50, 36, 2.5, hex("#454c55"));
-  s.rect(23, 50, 22, 2.5, BLUE);
-  s.circle(45, 51.2, 3, WHITE);
-};
+// Effects/patchy-suite-core.png is not drawn here: Patchy Suite Core shares its icon with
+// Mike Bertrand's full Patchy Suite package, drawn by scripts/dev/make-patchy-suite-icon.py.
 
 ICONS["Utilities/watermark"] = function (s) {
   // A muted "photo" with the big transparent (c) stamped over its corner.
