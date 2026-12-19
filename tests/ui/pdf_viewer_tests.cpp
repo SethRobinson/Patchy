@@ -3013,6 +3013,22 @@ void ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table() {
   const auto text = [](const char* utf8) { return QString::fromUtf8(utf8); };
   CHECK(details.texts.contains(text("\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E")));  // day, book, word
   CHECK(details.texts.contains(QStringLiteral("Pa")));
+  // The vertical run below is recovered only when the PDF library itself reads it. Qt 6.8.3's
+  // PDFium does; Qt 6.11.3's, the Flatpak's (from Flathub's QtWebEngine base app), reads no
+  // text from this vertical run, so the import has no answer to learn from
+  // (docs/pdf-import-fonts.md). Then the horizontal runs above are the only text, and the
+  // notice names the font whose vertical text stayed unrecovered.
+  QPdfDocument library;
+  CHECK(library.load(path) == QPdfDocument::Error::None);
+  if (!library.getAllText(0).text().contains(text("\xE3\x81\xAE"))) {
+    std::cout << "  this Qt PDF (" << qVersion() << ") reads no vertical text from a font without a Unicode table;"
+              << " vertical checks left out\n";
+    CHECK(details.texts.size() == 2);
+    CHECK(std::any_of(notes.cbegin(), notes.cend(), [](const QString& note) {
+      return note.contains(QStringLiteral("no Unicode mapping")) && note.contains(QStringLiteral("KozGoPr6N-Regular"));
+    }));
+    return;
+  }
   // Hiragana no, katakana te and ki, each its own layer down the page.
   CHECK(details.texts.count(text("\xE3\x81\xAE")) == 1);
   CHECK(details.texts.count(text("\xE3\x83\x86")) == 1);

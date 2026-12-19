@@ -1,0 +1,20 @@
+Qt PDF in Patchy's Flatpak
+
+Patchy opens PDF files through Qt PDF (libQt6Pdf), which renders pages with PDFium. The
+Flatpak's KDE runtime has no Qt PDF, so the Flatpak carries libQt6Pdf from Flathub's
+io.qt.qtwebengine.BaseApp, the Qt WebEngine and Qt PDF build Flathub makes for the same
+runtime and Qt version. Only libQt6Pdf is taken from it; no Qt WebEngine code ships.
+
+Licenses: Qt PDF is available under the GNU Lesser General Public License version 3 (and
+under GPL 2 or 3, or a commercial Qt license); PDFium is under a BSD 3-Clause license with
+Apache License 2.0 components, and the Chromium code Qt PDF includes is under Chromium's
+BSD-style license (qtpdf-LICENSE.Chromium.txt in this folder, the copy Flathub ships with the
+base app). qt/qtpdf-<version>.spdx in this folder is Qt's SPDX document for the module's
+own packages.
+
+Source code: qtpdf-baseapp-manifest.json in this folder is the build recipe of the exact
+Qt PDF library in this Flatpak. It names the qtwebengine release tag and git commit it was
+built from (Qt's own source, https://code.qt.io/qt/qtwebengine.git, also published as
+qtwebengine-everywhere-src-<version> at https://download.qt.io/official_releases/qt/) and
+the patches applied to it, which are in Flathub's repository for the base app:
+https://github.com/flathub/io.qt.qtwebengine.BaseApp (branch "branch/<Qt major.minor>").

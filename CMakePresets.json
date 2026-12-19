@@ -156,7 +156,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "PATCHY_BUILD_APP": "ON",
-        "PATCHY_BUILD_TESTS": "ON"
+        "PATCHY_BUILD_TESTS": "ON",
+        "PATCHY_REQUIRE_PDF_IMPORT": "ON"
       }
     },
     {

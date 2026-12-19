@@ -34,24 +34,24 @@ shift
 
 # linux-flatpak-qt builds and tests against the Qt Linux users actually run: the
 # org.kde.Sdk the Flatpak manifest names (compiler, Qt and fonts all come from it, never
-# from .deps or the host). Re-run this script inside that sandbox; /.flatpak-info marks
-# being inside. The SDK is the one make-flatpak.sh already needs installed.
+# from .deps or the host), with the Flatpak's Qt PDF from its base app as /app
+# (flatpak-sdk.sh). Re-run this script inside that sandbox; /.flatpak-info marks being
+# inside. The SDK and the base app are the ones make-flatpak.sh already needs installed.
 if [ "$PRESET" = "linux-flatpak-qt" ] && [ ! -f /.flatpak-info ]; then
-  MANIFEST="$HOME/patchy/src/packaging/linux/flatpak/com.rtsoft.patchy.yml"
-  SDK=$(sed -nE 's/^sdk:[[:space:]]*([A-Za-z0-9._-]+).*$/\1/p' "$MANIFEST" | head -1)
-  SDK_VERSION=$(sed -nE "s/^runtime-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$MANIFEST" | head -1)
-  if [ -z "$SDK" ] || [ -z "$SDK_VERSION" ]; then
-    echo "ERROR: could not read sdk and runtime-version from $MANIFEST" >&2
-    exit 1
-  fi
+  . "$HOME/patchy/src/scripts/remote/flatpak-sdk.sh"
+  patchy_flatpak_sdk "$HOME/patchy/src" || exit 1
   SANDBOX_NETWORK=""
   for ARG in "$@"; do
     if [ "$ARG" = "--test-env" ]; then SANDBOX_NETWORK="--share=network"; fi
   done
-  echo "== entering $SDK//$SDK_VERSION${SANDBOX_NETWORK:+ with the network shared} =="
+  echo "== entering $PATCHY_SDK_REF with Qt PDF${SANDBOX_NETWORK:+ and the network shared} =="
   # shellcheck disable=SC2086 # one plain option, or nothing
-  exec flatpak run --user --filesystem=home $SANDBOX_NETWORK --command=bash "$SDK//$SDK_VERSION" \
-    "$HOME/patchy/src/scripts/remote/build-and-test.sh" "$PRESET" "$@"
+  exec flatpak run --user --filesystem=home $SANDBOX_NETWORK --app-path="$PATCHY_SDK_APP_PATH" \
+    --command=bash "$PATCHY_SDK_REF" "$HOME/patchy/src/scripts/remote/build-and-test.sh" "$PRESET" "$@"
+fi
+# Inside the SDK, CMake finds the Qt PDF package in /app (the preset requires it).
+if [ "$PRESET" = "linux-flatpak-qt" ] && [ -f /.flatpak-info ]; then
+  export CMAKE_PREFIX_PATH="/app${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
 fi
 
 FILTER=""

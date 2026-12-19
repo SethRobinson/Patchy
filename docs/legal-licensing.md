@@ -42,6 +42,17 @@ Decision of 2026-11-05 (PR #648): keep the Flatpak libraries bundled and publish
 - **Keep the source as long as the binaries.** Never delete a GitHub release's source zips while its bundles stay downloadable there.
 - **Version bumps.** A new sane-backends or libgphoto2 version is a manifest edit; the zip follows it, since the script reads the modules from the manifest. A patch added to either module must be a `type: patch` or `type: file` source in the manifest so the script packs it.
 
+## Qt PDF in the Flatpak
+
+Added 2026-12-20, so the Flatpak opens PDFs like the other desktop packages. Design: [packaging/linux/README.md](../packaging/linux/README.md#qt-pdf).
+
+- **What ships.** The Flatpak carries `libQt6Pdf` alone, the unmodified binary from Flathub's `io.qt.qtwebengine.BaseApp` (built for the runtime's Qt release); its build deletes every other base app file, so no QtWebEngine or Chromium code ships. Windows x64, macOS and the AppImage ship Qt's own qtpdf binaries from their aqt kits.
+- **Licenses.** Qt PDF is LGPL-3 (or GPL-2/3, or commercial) and bundles PDFium (BSD-3 with Apache-2.0 components) and Chromium code under Chromium's BSD-style license. Qt's SPDX document for the module lists only Qt's own packages, not PDFium (true of the 6.8.3 kits' copy too). Patchy links it dynamically as a separate shared library that a user can replace, as with the KDE runtime's Qt.
+- **Notices in the package** (`share/licenses/com.rtsoft.patchy/`): `qt/qtpdf-<version>.spdx` (the base app's copy of Qt's document), `qtpdf-LICENSE.Chromium.txt` (the Chromium license Flathub ships with the base app), `qtpdf-baseapp-manifest.json` (the base app's manifest: the qtwebengine tag and commit and every patch) and `qtpdf-SOURCES.txt` (where the source is). `make-flatpak.sh` refuses a package without them.
+- **Source.** The binary is Flathub's build of Qt's qtwebengine release with Flathub's patches; the patch list of 2026-12-20 (branch 6.11) changes WebEngine, Chromium's sandbox and paths, WebRTC, V8 and brotli, none of it in Qt PDF's `src/pdf` or PDFium. `qtpdf-SOURCES.txt` points to Qt's repository and release tarballs and to Flathub's repository with the patches (LGPL-3 section 4(d)(0) through GPL-3 section 6(d) allows source on a third party's server with clear directions).
+- **Open (temporary, for Seth, 2026-12-20): PDFium's own notice.** No package ships PDFium's `LICENSE` text (BSD-3 asks for its copyright notice with binaries); `NOTICE-THIRD-PARTY.md` names the license but says the SPDX file carries it, which it does not. Not fixed here because it concerns every package.
+- **Open decision (temporary, for Seth, 2026-12-20).** The scanner libraries' rule above publishes their source with every release. Whether Qt PDF's corresponding source (qtwebengine's tarball, several hundred MB, plus the base app's manifest and patches) is mirrored the same way is not decided; until it is, the pointer above is the Flatpak's only source offer for Qt PDF.
+
 ## Bundled scripts
 
 - Bundled scripts under `scripts/bundled/` ship under Patchy's MIT License. A script written by someone else is bundled only with the author's agreement to that license, keeps the author's name in its `@author` line (the Script Manager's hover card and File > Scripts show it) and gets an entry in `NOTICE-THIRD-PARTY.md` naming the author and the copyright. Its icon is Patchy's own generated art ([scripting.md](scripting.md#script-icons-and-metadata)).

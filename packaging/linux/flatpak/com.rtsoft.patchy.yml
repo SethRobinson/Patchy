@@ -3,6 +3,12 @@ app-id: com.rtsoft.patchy
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
+# Qt PDF (README.md here, "Qt PDF"): the KDE runtime has none, so the app starts from
+# Flathub's QtWebEngine base app, built from qtwebengine for this runtime's Qt. The first
+# module records the base app's files and the cleanup-commands delete all of them but
+# libQt6Pdf: no QtWebEngine ships. Keep base-version equal to runtime-version.
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.11'
 command: patchy
 # GEGL's catalogs stay in the app: a separate .Locale extension is missing from the
 # single-file bundle, and GEGL's filter names would fall back to English there.
@@ -27,7 +33,21 @@ cleanup:
   - /include
   - /lib/cmake
   - /onnxruntime
+cleanup-commands:
+  - sh /app/.patchy-baseapp/baseapp-qtpdf.sh drop
+  - rm -f /app/.patchy-baseapp/baseapp-qtpdf.sh
+  - rmdir /app/.patchy-baseapp
 modules:
+  # Must stay the first module: it lists /app while it holds only the base app's files.
+  - name: qtpdf-from-baseapp
+    buildsystem: simple
+    sources:
+      - type: file
+        path: ../../../packaging/linux/flatpak/baseapp-qtpdf.sh
+      - type: file
+        path: ../../../packaging/linux/flatpak/qtpdf-SOURCES.txt
+    build-commands:
+      - sh baseapp-qtpdf.sh record
   # Automatic selection (docs/ai-selection-models.md): the pinned ONNX Runtime CPU package. The
   # headers and link library stay under /onnxruntime for the patchy build (cleaned up
   # afterwards); the shared library goes to /app/lib, where the loader finds it. Keep the
@@ -153,6 +173,8 @@ modules:
       - -DCMAKE_BUILD_TYPE=Release
       - -DPATCHY_BUILD_TESTS=OFF
       - -DPATCHY_REQUIRE_AI_SELECTION=ON
+      # Qt PDF from the base app (above); a build without it fails here.
+      - -DPATCHY_REQUIRE_PDF_IMPORT=ON
       - -DPATCHY_GMIC_THREADS=ON
       - -DPATCHY_ONNXRUNTIME_DIR=/app/onnxruntime
       - -DPATCHY_AI_MODELS_DIR=/run/build/patchy/ai-models-pinned

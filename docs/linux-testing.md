@@ -23,19 +23,36 @@ against the Qt 6.8.3 desktop kit can miss a regression specific to the runtime.
 
 `-Target linux` selects the `linux-flatpak-qt` preset (`build/linux-flatpak-qt`, Release,
 tests on, no `CMAKE_PREFIX_PATH`). `scripts/remote/build-and-test.sh` sees that preset,
-reads `sdk` and `runtime-version` from the manifest, and re-runs itself inside the SDK:
+reads `sdk` and `runtime-version` from the manifest, and re-runs itself inside the SDK
+with the Flatpak's Qt PDF as `/app` ([below](#qt-pdf-in-the-sdk)):
 
-    flatpak run --user --filesystem=home --command=bash org.kde.Sdk//<version> \
+    flatpak run --user --filesystem=home --app-path=<Qt PDF stage> --command=bash org.kde.Sdk//<version> \
       ~/patchy/src/scripts/remote/build-and-test.sh linux-flatpak-qt [--filter ...]
 
 Inside the sandbox (`/.flatpak-info` exists) the script skips the host tool path and the
 dpkg sysroot, so cmake, ninja, the compiler (GCC 15.2.0 for 6.11), Qt and the fonts all
 come from the SDK. The source tree and `.deps` (ONNX Runtime, AI models) are the host's,
 through `--filesystem=home`. The only prerequisite is the SDK `make-flatpak.sh` already
-needs: `flatpak install --user -y flathub org.kde.Platform//<version> org.kde.Sdk//<version>`.
+needs: `flatpak install --user -y flathub org.kde.Platform//<version> org.kde.Sdk//<version>
+io.qt.qtwebengine.BaseApp//<version>`.
 
-To run one test by hand, enter the same sandbox and run the binary from
-`build/linux-flatpak-qt` with `QT_QPA_PLATFORM=offscreen`.
+To run one test by hand, enter the same sandbox (with the same `--app-path`) and run the
+binary from `build/linux-flatpak-qt` with `QT_QPA_PLATFORM=offscreen`.
+
+### Qt PDF in the SDK
+
+The SDK has no Qt PDF; the Flatpak takes `libQt6Pdf` from its base app
+([packaging/linux/README.md](../packaging/linux/README.md#qt-pdf)). `scripts/remote/flatpak-sdk.sh`
+(`patchy_flatpak_sdk <root>`) reads the SDK and the base app from the manifest, copies only
+Qt PDF's library, headers and CMake package from the installed base into
+`.deps/flatpak-qtpdf/<arch>-<base commit>/` (once per commit) and returns it for
+`flatpak run --app-path`, so the build and its tests see Qt PDF at `/app` as the Flatpak
+does, and nothing else of the base (QtWebEngine, its PDF image format plug-in). Inside,
+`build-and-test.sh` adds `/app` to `CMAKE_PREFIX_PATH`, and the `linux-flatpak-qt` preset
+sets `PATCHY_REQUIRE_PDF_IMPORT=ON`, so a build without Qt PDF fails to configure. Every
+script that runs a `build/linux-flatpak-qt` binary in the SDK uses the helper:
+`verify-linux.sh`, `kwin-rig.sh` (`BUILD=`) and the `wayland-popups/live-*.sh` rigs. A
+binary of that build run in the bare SDK fails to load `libQt6Pdf.so.6`.
 
 `-NativeQt` selects the older `linux-release` preset (system GCC, the aqt Qt 6.8.3 in
 `.deps`). Use it only for tools that need a host binary: the `linux-asan` sync, or a

@@ -88,6 +88,19 @@ timeout 300 flatpak run --user --env=PATCHY_SETTINGS_DIR="$SMOKE/settings" --env
   > "$SMOKE/console.txt" 2>&1 < /dev/null || { cat "$SMOKE/console.txt" >&2; exit 1; }
 [ "$(tail -n 1 "$SMOKE/out.txt")" = "[done]" ] || { cat "$SMOKE/out.txt" >&2; exit 1; }
 cat "$SMOKE/out.txt"
+# packaging/package-selftest.js, as verify-linux.sh runs it on x86_64: every codec writes and
+# reads back, PDF opening included (Qt PDF from the manifest's base app).
+mkdir -p "$SMOKE/selftest-settings" "$SMOKE/selftest"
+cp "$HOME/patchy/src/packaging/package-selftest.js" "$SMOKE/selftest.js"
+timeout 300 flatpak run --user --env=PATCHY_SETTINGS_DIR="$SMOKE/selftest-settings" --env=PATCHY_NO_SOUND=1 \
+  com.rtsoft.patchy --headless --run-script "$SMOKE/selftest.js" --script-output "$SMOKE/selftest-out.txt" \
+  --script-arg "work=$SMOKE/selftest" > "$SMOKE/selftest-console.txt" 2>&1 < /dev/null \
+  || { tail -n 20 "$SMOKE/selftest-console.txt" >&2; exit 1; }
+if [ "$(tail -n 1 "$SMOKE/selftest-out.txt")" != "[done]" ] || ! grep -qx 'codec ok: pdf' "$SMOKE/selftest-out.txt"; then
+  tail -n 20 "$SMOKE/selftest-out.txt" >&2
+  exit 1
+fi
+echo "package self-test passed (PDF opening included)"
 timeout 120 flatpak run --user --command=patchy-mcp com.rtsoft.patchy --check < /dev/null
 echo "aarch64 bundle checks passed"
 EOF

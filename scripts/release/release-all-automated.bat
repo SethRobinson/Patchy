@@ -42,7 +42,7 @@ if defined EARLY_ONLY goto ssh_preflight
 rem Preflight: the Linux metainfo (screenshot URLs pinned to a release tag, the <release>
 rem entry) must describe the version in CMakeLists.txt before anything is built or
 rem uploaded. 1.17 and 1.18 shipped with the screenshots still pinned to v1.16 because
-rem nothing checked (docs/release-process.md, "Release safety checks").
+rem nothing checked (docs/release-process-safety-checks.md).
 python "%~dp0check-metainfo.py"
 if not "%ERRORLEVEL%"=="0" goto metainfo_failed
 :ssh_preflight

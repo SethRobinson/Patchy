@@ -12,7 +12,8 @@
 # Prerequisites (one-time):
 #   sudo apt-get install -y flatpak flatpak-builder ostree
 #   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-#   flatpak install --user -y flathub org.kde.Platform//6.11 org.kde.Sdk//6.11
+#   flatpak install --user -y flathub org.kde.Platform//6.11 org.kde.Sdk//6.11 io.qt.qtwebengine.BaseApp//6.11
+#   (the base app supplies Qt PDF: README.md here, "Qt PDF")
 # The repository needs a GPG signing key (one-time setup in README.md here), named by
 # PATCHY_FLATPAK_GPG_KEY (PATCHY_FLATPAK_GPG_HOMEDIR for a keyring outside ~/.gnupg).
 # Without a key only an update-less bundle is built; PATCHY_REQUIRE_FLATPAK_REPO=1, which
@@ -75,6 +76,34 @@ if [ "${#IMPORT_ARCHES[@]}" -gt 0 ] && [ -z "$GPG_KEY" ]; then
   exit 1
 fi
 
+# Qt PDF comes from the manifest's base app (README.md here, "Qt PDF"), which flatpak-builder
+# takes from this user's installation like the SDK: checked before the long build. Its files
+# are also the list the package is checked against below.
+MANIFEST="$ROOT/packaging/linux/flatpak/$APP_ID.yml"
+BASE_APP=$(sed -nE 's/^base:[[:space:]]*([A-Za-z0-9._-]+).*$/\1/p' "$MANIFEST" | head -1)
+BASE_VERSION=$(sed -nE "s/^base-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$MANIFEST" | head -1)
+[ -n "$BASE_APP" ] && [ -n "$BASE_VERSION" ] || { echo "ERROR: could not read base and base-version from $MANIFEST" >&2; exit 1; }
+BASE_REF="$BASE_APP//$BASE_VERSION"
+if ! flatpak info --user "$BASE_REF" >/dev/null 2>&1; then
+  echo "ERROR: the base app $BASE_REF (Qt PDF) is not installed. Install it with:" >&2
+  echo "  flatpak install --user -y flathub $BASE_REF" >&2
+  exit 1
+fi
+BASE_FILES="$(flatpak info --user --show-location "$BASE_REF")/files"
+[ -d "$BASE_FILES/lib" ] || { echo "ERROR: no files at $BASE_FILES" >&2; exit 1; }
+# libQt6Pdf links Qt's private API, which has no compatibility promise across Qt releases:
+# the base app's Qt PDF must come from the very Qt release the SDK (and so the runtime) has.
+SDK_REF="$(sed -nE 's/^sdk:[[:space:]]*([A-Za-z0-9._-]+).*$/\1/p' "$MANIFEST" | head -1)//$(sed -nE "s/^runtime-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$MANIFEST" | head -1)"
+qt_release() { local found=("$@"); [ -e "${found[0]}" ] && basename "${found[0]}" | sed -E 's/^.*\.so\.//'; }
+SDK_QT=$(qt_release "$(flatpak info --user --show-location "$SDK_REF")"/files/lib/*-linux-gnu/libQt6Core.so.6.*.*) || true
+BASE_QT=$(qt_release "$BASE_FILES"/lib/*-linux-gnu/libQt6Pdf.so.6.*.*) || true
+if [ -z "$SDK_QT" ] || [ "$SDK_QT" != "$BASE_QT" ]; then
+  echo "ERROR: $BASE_REF has Qt PDF ${BASE_QT:-(none)} but $SDK_REF has Qt ${SDK_QT:-(not found)}." >&2
+  echo "Update both (flatpak update --user $SDK_REF $BASE_REF) and wait for Flathub's base app to catch up with the runtime." >&2
+  exit 1
+fi
+echo "== Qt PDF $BASE_QT from $BASE_REF, commit $(flatpak info --user --show-commit "$BASE_REF") =="
+
 mkdir -p "$PACKAGE_DIR"
 # Every core but four (at least one), so the remote machine stays usable. A dedicated
 # build VM passes PATCHY_FLATPAK_JOBS to use all of its cores; a machine that only builds
@@ -120,6 +149,31 @@ done
 # manifest's separate-locales: false; a .Locale extension is not in the bundle).
 [ -f "$BUILD_DIR/files/share/locale/de/LC_MESSAGES/gegl-0.4.mo" ] && [ ! -L "$BUILD_DIR/files/share/locale/de" ] \
   || { echo "ERROR: GEGL's German catalog is not inside the Flatpak's files" >&2; exit 1; }
+# Qt PDF (README.md here, "Qt PDF"): the library and its notices ship, and nothing else of the
+# base app does (a base file still in the package, unchanged, means the manifest's cleanup
+# step missed it: QtWebEngine must never ship).
+LICENSE_DIR="$BUILD_DIR/files/share/licenses/$APP_ID"
+for required in "$BUILD_DIR/files/lib/libQt6Pdf.so.6" "$LICENSE_DIR/qtpdf-SOURCES.txt" "$LICENSE_DIR/qtpdf-baseapp-manifest.json" \
+    "$LICENSE_DIR/qtpdf-LICENSE.Chromium.txt"; do
+  [ -e "$required" ] || { echo "ERROR: the Flatpak has no $required (Qt PDF)" >&2; exit 1; }
+done
+for spdx in "$BASE_FILES"/lib/sbom/qtpdf-*.spdx; do
+  cmp "$spdx" "$LICENSE_DIR/qt/$(basename "$spdx")" || { echo "ERROR: the Flatpak's Qt PDF SPDX notice differs from the base app's" >&2; exit 1; }
+done
+LEFTOVER=$(cd "$BASE_FILES" && find . -mindepth 1 ! -type d | LC_ALL=C sort | while IFS= read -r rel; do
+  case "$rel" in ./lib/libQt6Pdf.so.*|./lib/*-linux-gnu/libQt6Pdf.so.*) continue ;; esac
+  shipped="$BUILD_DIR/files/${rel#./}"
+  if [ -L "$rel" ]; then
+    if [ -L "$shipped" ] && [ "$(readlink "$shipped")" = "$(readlink "$rel")" ]; then echo "$rel"; fi
+  elif [ -f "$shipped" ] && [ ! -L "$shipped" ] && cmp -s "$rel" "$shipped"; then
+    echo "$rel"
+  fi
+done)
+if [ -n "$LEFTOVER" ]; then
+  echo "ERROR: base app files are still in the Flatpak (baseapp-qtpdf.sh drop missed them):" >&2
+  echo "$LEFTOVER" | head -20 >&2
+  exit 1
+fi
 
 # Proves the sandboxed app runs with no display before any bundle exists. The Qt
 # offscreen platform comes from the org.kde.Platform runtime, not from this repo, so
@@ -152,6 +206,39 @@ if [ "$(tail -n 1 "$SMOKE/smoke-output.txt" 2>/dev/null)" != "[done]" ]; then
 fi
 echo "Headless smoke check passed."
 timeout 180 flatpak-builder --run "$BUILD_DIR" "$RELEASE_MANIFEST" patchy-mcp --check
+
+# Every library the package's own programs and libraries link must resolve in the sandbox:
+# a module that linked a base app library the cleanup then removed fails here.
+echo "== linked libraries resolve in the sandbox =="
+UNRESOLVED=$(timeout 300 flatpak-builder --run "$BUILD_DIR" "$RELEASE_MANIFEST" sh -c \
+  'find /app \( -name "*.so*" -o -path "/app/bin/*" \) -type f | while IFS= read -r f; do ldd "$f" 2>/dev/null | sed -n "s|^[[:space:]]*\([^[:space:]]*\) => not found.*|$f: \1|p"; done')
+if [ -n "$UNRESOLVED" ]; then
+  echo "ERROR: libraries the Flatpak links are missing in its sandbox:" >&2
+  echo "$UNRESOLVED" >&2
+  exit 1
+fi
+
+# packaging/package-selftest.js, as the Windows and macOS packages run it: every codec writes
+# and reads back, PDF included, so a Flatpak without PDF import is refused here (as
+# make-dmg.sh refuses a tree built without Qt PDF), plus fonts, automatic selection and G'MIC.
+echo "== package self-test (PDF opening included) =="
+cp "$ROOT/packaging/package-selftest.js" "$SMOKE/selftest.js"
+mkdir -p "$SMOKE/selftest-settings" "$SMOKE/selftest"
+selftest_status=0
+timeout 300 flatpak-builder --run "$BUILD_DIR" "$RELEASE_MANIFEST" \
+  env PATCHY_SETTINGS_DIR="$SMOKE/selftest-settings" PATCHY_NO_SOUND=1 \
+  patchy --headless --run-script "$SMOKE/selftest.js" --script-output "$SMOKE/selftest-output.txt" \
+  --script-arg "work=$SMOKE/selftest" --script-arg "version=$VERSION" \
+  > "$SMOKE/selftest-console.txt" 2>&1 || selftest_status=$?
+if [ "$selftest_status" != "0" ] || [ "$(tail -n 1 "$SMOKE/selftest-output.txt" 2>/dev/null)" != "[done]" ]; then
+  echo "ERROR: the package self-test failed in the Flatpak (exit $selftest_status):" >&2
+  tail -n 20 "$SMOKE/selftest-output.txt" >&2 2>/dev/null || true
+  tail -n 20 "$SMOKE/selftest-console.txt" >&2
+  exit 1
+fi
+grep -qx "codec ok: pdf" "$SMOKE/selftest-output.txt" \
+  || { echo "ERROR: the package self-test did not open a PDF in the Flatpak" >&2; exit 1; }
+echo "Package self-test passed (PDF import works)."
 
 # --runtime-repo records where org.kde.Platform lives in the bundle metadata. A
 # single-file bundle has no origin remote, so without it `flatpak install` on a machine

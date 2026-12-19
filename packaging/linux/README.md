@@ -181,6 +181,47 @@ line. The metainfo holds the same words apart: untranslated `<keyword>` elements
 ("PSD" is the file format). `ui_linux_desktop_keywords_match_the_metainfo` fails when the
 two files disagree or a `GenericName` language has no keywords.
 
+## Qt PDF
+
+The KDE runtime has no Qt PDF, so the manifest's `base` is Flathub's
+`io.qt.qtwebengine.BaseApp` at `base-version` (keep it equal to `runtime-version`). Flathub
+builds it from qtwebengine for the same runtime and Qt release (6.11.3 in December 2026);
+its `/app` holds QtWebEngine and Qt PDF. Only `libQt6Pdf` ships (about 4 MB), never
+QtWebEngine or the base's PDF image format plug-in (Patchy reads PDF through `QPdfDocument`).
+
+- The first module, `qtpdf-from-baseapp`, runs `flatpak/baseapp-qtpdf.sh record`: it lists
+  every base file with its SHA-256 or link target in `/app/.patchy-baseapp/files.txt` and
+  installs the notices in `share/licenses/com.rtsoft.patchy`: `qt/qtpdf-<version>.spdx`
+  (the base's `lib/sbom` copy), `qtpdf-LICENSE.Chromium.txt` (the base's qtwebengine license
+  copy), `qtpdf-baseapp-manifest.json` (the base's own manifest: the
+  qtwebengine tag, commit and patches) and `qtpdf-SOURCES.txt` ([legal-licensing.md](../../docs/legal-licensing.md#qt-pdf-in-the-flatpak)).
+- The other modules build against the full base, Patchy with `-DPATCHY_REQUIRE_PDF_IMPORT=ON`.
+  `cleanup-commands` then runs `baseapp-qtpdf.sh drop`: every listed file but
+  `libQt6Pdf.so.*` is deleted, then the base's folders left empty. A listed file a later
+  module changed stops the build, so no module may install over a base file.
+- `libQt6Pdf` links Qt's private API, so it must come from the runtime's exact Qt release.
+  `make-flatpak.sh` refuses to start when the installed base is missing or its Qt PDF
+  release differs from the SDK's Qt, and prints the base commit it uses. After the build it
+  checks that the package holds `libQt6Pdf.so.6` and the notices, that the SPDX copy matches
+  the base's, that no other base file shipped unchanged, that every library in `/app`
+  resolves in the sandbox (`ldd`), and that `packaging/package-selftest.js` passes there (a
+  PDF written and opened). `verify-linux.sh` runs the self-test in the installed Flatpak and
+  `linux-arm64-vm.sh verify` in the installed aarch64 bundle.
+- Each build host (the linux build host and the aarch64 VM) installs the base once, like the
+  SDK: `flatpak install --user -y flathub io.qt.qtwebengine.BaseApp//6.11`. flatpak-builder
+  uses whichever commit is installed (a manifest cannot pin a base commit), so update it
+  with the SDK before a release: `flatpak update --user org.kde.Sdk//6.11
+  io.qt.qtwebengine.BaseApp//6.11`. When Flathub's runtime moves to a new Qt release before
+  the base does, the release check above fails until the base catches up. A runtime bump
+  moves `base-version` too: check that Flathub has that branch first
+  (`flatpak remote-info --user flathub io.qt.qtwebengine.BaseApp//<branch>`).
+- A user who updates the runtime keeps the Qt PDF the package was built with until the next
+  Patchy release: the same exposure every Flathub app built on this base has.
+- The SDK suites get the same library: `scripts/remote/flatpak-sdk.sh` stages only Qt PDF
+  (library, headers, CMake package) from the installed base in
+  `.deps/flatpak-qtpdf/<arch>-<commit>/` and passes it as `flatpak run --app-path`
+  ([linux-testing.md](../../docs/linux-testing.md#qt-pdf-in-the-sdk)).
+
 ## aarch64
 
 The same manifest builds for aarch64 (ONNX Runtime has an `only-arches: [aarch64]` source;
@@ -196,8 +237,9 @@ How a release makes it (`scripts/remote/release-linux.ps1`):
    `scripts/remote/linux-arm64-vm.sh build` on the mac: it starts the VM if needed, checks
    the snapshot out in the VM's own `~/patchy/src` (the bare repo is mounted read-only at
    the same path) and runs `make-flatpak.sh` with no signing key and
-   `PATCHY_FLATPAK_JOBS=$(nproc)`. That build runs the sandboxed headless smoke check and
-   `patchy-mcp --check`, then writes the unsigned `Patchy-<version>-aarch64.flatpak`.
+   `PATCHY_FLATPAK_JOBS=$(nproc)`. That build runs the sandboxed headless smoke check,
+   `patchy-mcp --check` and the package self-test ([Qt PDF](#qt-pdf)), then writes the
+   unsigned `Patchy-<version>-aarch64.flatpak`.
 2. The unsigned bundle goes to the linux build host's `build/flatpak-import/`, and
    `make-flatpak.sh` there runs with
    `PATCHY_FLATPAK_IMPORT_BUNDLES=aarch64=<path>`: it imports the bundle into
@@ -206,8 +248,8 @@ How a release makes it (`scripts/remote/release-linux.ps1`):
    run's arches are published, never a stale aarch64 ref left by an earlier run. The
    signing key never leaves the linux build host.
 3. `linux-arm64-vm.sh verify` installs the signed aarch64 bundle in the VM, checks that its
-   origin carries the repository URL, and runs the GEGL smoke script and
-   `patchy-mcp --check` again.
+   origin carries the repository URL, and runs the GEGL smoke script, the package self-test
+   (PDF opening included) and `patchy-mcp --check` again.
 
 Every bundled ELF must have LOAD segments aligned to at least 0x4000: Raspberry Pi OS on the
 Pi 5 and Asahi Linux run 16K-page kernels, which cannot map a library aligned for 4K pages.
@@ -228,7 +270,8 @@ with `vm.yaml` holding `base: template:ubuntu-24.04`, `vmType: vz`, `cpus: 8`,
 (`limactl shell patchy-linux-arm64`): `sudo apt-get install -y flatpak flatpak-builder ostree
 git python3 python3-yaml desktop-file-utils appstream binutils`, then the Flathub remote and
 `org.kde.Sdk//<version>` and `org.kde.Platform//<version>` as in the `make-flatpak.sh`
-header. A runtime bump needs the new SDK in the VM too.
+header, and the base app `io.qt.qtwebengine.BaseApp//<version>` ([Qt PDF](#qt-pdf)). A
+runtime bump needs the new SDK and base app in the VM too.
 
 ## Sandbox notes
 

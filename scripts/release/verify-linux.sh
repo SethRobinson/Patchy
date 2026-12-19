@@ -42,12 +42,11 @@ echo '== NATIVE MCP SUITE (linux-flatpak-qt, inside its SDK) =='
 # The build the full suites just made, run in the SDK it was built in. Not linux-release:
 # nothing rebuilds that preset any more, so this suite checked a weeks-old binary until the
 # 1.20 settings folder change broke its recent-history test.
-MANIFEST=packaging/linux/flatpak/com.rtsoft.patchy.yml
-SDK=$(sed -nE 's/^sdk:[[:space:]]*([A-Za-z0-9._-]+).*$/\1/p' "$MANIFEST" | head -1)
-SDK_VERSION=$(sed -nE "s/^runtime-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$MANIFEST" | head -1)
-[ -n "$SDK" ] && [ -n "$SDK_VERSION" ] || { echo "could not read the SDK from $MANIFEST" >&2; exit 1; }
+# Its Qt PDF is the base app's, as /app (scripts/remote/flatpak-sdk.sh).
+. scripts/remote/flatpak-sdk.sh
+patchy_flatpak_sdk "$PWD"
 [ -x build/linux-flatpak-qt/patchy ] || { echo 'missing build/linux-flatpak-qt/patchy (run the full suites first)' >&2; exit 1; }
-nice -n 10 flatpak run --user --filesystem=home --command=bash "$SDK//$SDK_VERSION" -c \
+nice -n 10 flatpak run --user --filesystem=home --app-path="$PATCHY_SDK_APP_PATH" --command=bash "$PATCHY_SDK_REF" -c \
   'cd "$HOME/patchy/src" && .deps/mcp-client-flatpak/bin/python tests/mcp_client_tests.py build/linux-flatpak-qt/patchy-mcp'
 
 if flatpak ps --columns=application | grep -qx com.rtsoft.patchy; then
@@ -70,6 +69,26 @@ if flatpak info --user com.rtsoft.patchy >/dev/null 2>&1; then
   flatpak uninstall --user -y --noninteractive com.rtsoft.patchy
 fi
 flatpak install --user -y "$FLATPAK_BUNDLE"
+
+echo '== FLATPAK PACKAGE SELF-TEST =='
+# packaging/package-selftest.js in the installed Flatpak, as verify-mac.sh runs it in the
+# dmg: every codec writes and reads back, so a Flatpak whose Qt PDF (from the base app,
+# packaging/linux/README.md) is missing fails on the PDF, plus the font, automatic
+# selection, GEGL and G'MIC.
+selftest_work="$PWD/build/verify-selftest/flatpak"
+mkdir -p "$selftest_work/settings" "$selftest_work/work"
+: > "$selftest_work/output.txt"
+nice -n 10 timeout 300 flatpak run --user --env=PATCHY_SETTINGS_DIR="$selftest_work/settings" --env=PATCHY_NO_SOUND=1 \
+  com.rtsoft.patchy --headless --run-script "$PWD/packaging/package-selftest.js" \
+  --script-output "$selftest_work/output.txt" --script-arg "work=$selftest_work/work" \
+  --script-arg "version=$VERSION" > "$selftest_work/console.txt" 2>&1 || true
+if [ "$(tail -n 1 "$selftest_work/output.txt")" != "[done]" ] || ! grep -qx 'codec ok: pdf' "$selftest_work/output.txt"; then
+  echo '[FAIL] package self-test in the installed Flatpak:'
+  tail -n 20 "$selftest_work/output.txt"
+  tail -n 20 "$selftest_work/console.txt"
+  exit 1
+fi
+echo '[PASS] package self-test in the installed Flatpak (PDF opening included)'
 
 # The downloadable PP-OCR engine inside a package (docs/ocr-engines.md, "PP-OCR"): listed as
 # a download while its models folder is empty, then reading drawn text from this host's

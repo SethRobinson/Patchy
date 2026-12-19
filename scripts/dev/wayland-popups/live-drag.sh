@@ -15,7 +15,10 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 [ -n "$ROOT" ] && [ -f "$ROOT/CMakeLists.txt" ] || { echo "ERROR: could not find the repository root" >&2; exit 1; }
 POP=$ROOT/build/wayland-popups
 WD=$(cat "$POP/display")
-SDK="org.kde.Sdk//$(sed -nE "s/^runtime-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$ROOT/packaging/linux/flatpak/com.rtsoft.patchy.yml" | head -1)"
+# The SDK, and the Flatpak's Qt PDF as /app for the perf binary (scripts/remote/flatpak-sdk.sh).
+. "$ROOT/scripts/remote/flatpak-sdk.sh"
+patchy_flatpak_sdk "$ROOT" || exit 1
+SDK=$PATCHY_SDK_REF
 OUT=$ROOT/build/wayland-popups/live-drag
 mkdir -p "$OUT"
 mode=$1
@@ -30,7 +33,7 @@ rm -f "$OUT/ready"
 WAYLAND_DISPLAY=$WD "${PIN[@]}" flatpak run --user --socket=wayland --filesystem=home \
   --env=QT_QPA_PLATFORM=wayland --env=QT_SCALE_FACTOR="${SCALE:-1}" --env=PATCHY_PERF_ONSCREEN=1 --env=PATCHY_PERF_LIVE_READY="$OUT/ready" \
   --env=PATCHY_PERF_LIVE_COALESCE="$mode" --env=PATCHY_PERF_LIVE_SECONDS=120 \
-  --command="$ROOT/build/linux-flatpak-qt/patchy_perf_tests" "$SDK" textdrag_live > "$OUT/perf-$tag.log" 2>&1 &
+  --command="$ROOT/build/linux-flatpak-qt/patchy_perf_tests" --app-path="$PATCHY_SDK_APP_PATH" "$SDK" textdrag_live > "$OUT/perf-$tag.log" 2>&1 &
 pid=$!
 for _ in $(seq 240); do [ -s "$OUT/ready" ] && break; sleep 0.5; done
 if [ ! -s "$OUT/ready" ]; then

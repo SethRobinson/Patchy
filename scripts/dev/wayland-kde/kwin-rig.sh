@@ -50,7 +50,15 @@ case "$1" in
     rm -rf "$OUT/settings"; mkdir -p "$OUT/settings"
     file=${3:-}
     if [ "$2" = flatpak ]; then
-      if [ -n "${BUILD:-}" ]; then app=(--command="$BUILD/patchy" org.kde.Sdk//6.11); else app=(com.rtsoft.patchy); fi
+      if [ -n "${BUILD:-}" ]; then
+        # The build's tree names the SDK and stages its Qt PDF as /app (scripts/remote/flatpak-sdk.sh).
+        tree=$(cd "$BUILD/../.." && pwd)
+        . "$tree/scripts/remote/flatpak-sdk.sh"
+        patchy_flatpak_sdk "$tree" || exit 1
+        app=(--app-path="$PATCHY_SDK_APP_PATH" --command="$BUILD/patchy" "$PATCHY_SDK_REF")
+      else
+        app=(com.rtsoft.patchy)
+      fi
       setsid nohup flatpak run --user --filesystem=home --env=WAYLAND_DISPLAY="$SOCKET" --env=QT_QPA_PLATFORM=wayland \
         --env=XDG_CURRENT_DESKTOP=KDE --env=PATCHY_SETTINGS_DIR="$OUT/settings" --env=PATCHY_NO_SINGLE_INSTANCE=1 \
         "${app[@]}" ${file:+"$file"} > "$OUT/patchy.log" 2>&1 < /dev/null &

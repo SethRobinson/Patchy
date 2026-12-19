@@ -11,7 +11,7 @@
 # for the DLL step (found on PATH, or through scripts\vs-env.bat). An ARM64 package checked
 # on an x64 PC skips the two steps that run its executables; verify-remote.ps1 -Target
 # windows-arm64 runs this script with -RequireRun on the ARM64 host. See
-# docs/release-process.md, "Release safety checks".
+# docs/release-process-safety-checks.md.
 [CmdletBinding()]
 param(
     [string]$Installer,
