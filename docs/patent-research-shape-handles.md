@@ -12,6 +12,7 @@ engineering record of the design and of the published patents considered, in the
 Related documents:
 
 - [patent-research-shape-handles-values.md](patent-research-shape-handles-values.md): the values a polygon takes in fields, never on the canvas (Corner radius, GitHub #798; a star's Inner radius and curved sides, GitHub #820)
+- [patent-research-shape-handles-guides.md](patent-research-shape-handles-guides.md): the Move tool's alignment guide for snapped shape points and line ends (GitHub #864), with US 9442623 read in full
 
 Question: may a shape tool show, in place of the eight-handle box, (a) a live Polygon's center
 and first vertex as two drag points, the vertex setting radius and angle exactly as the
