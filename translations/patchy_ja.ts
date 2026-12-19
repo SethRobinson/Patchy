@@ -18040,6 +18040,279 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>スクリプトが 16 MB を超えています。</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>これはスクリプトでもスクリプトパッケージでもありません。</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>このアドレスはスクリプトではなく Web ページを返しました。ファイルの raw リンクを使ってください。</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>スクリプトが空です。</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>スクリプトパッケージが 64 MB を超えています。</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>スクリプトパッケージは読み取れる zip ファイルではありません。</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>スクリプトパッケージがパッケージの上限 (合計 64 MB、1 ファイル 16 MB、2048 ファイル) を超えています。</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>スクリプトパッケージには、Patchy が読めない暗号化または圧縮方式が使われています。</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>スクリプトパッケージ内のファイルが壊れています。</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>スクリプトパッケージにパッケージ外を指すパスがあります: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>スクリプトパッケージが空です。</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>パッケージの script.json が有効な JSON オブジェクトではありません。</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>パッケージ内の %1 はテキストファイルではありません。</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>これはテーマパッケージです。環境設定 &gt; テーマから追加してください。</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>スクリプトパッケージにスクリプト (.js ファイル) がありません。</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>この zip ファイルには script.json も .js ファイルもありません。</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>%1 に書き込めませんでした: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>スクリプトまたはスクリプトパッケージのアドレスを入力してください。</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy は https:// のアドレスからのみスクリプトをインストールします。</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>ファイルが空です。</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>「%1」は付属スクリプトのフォルダー名で、付属スクリプトを編集したコピーが保存されています。パッケージ名を変えてもう一度試してください。</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>スクリプトフォルダーが見つかりません。</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>同じ名前のフォルダーがあります</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>同じ名前のファイルがあります</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>フォルダーを作成できませんでした</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>%1 を置き換えられませんでした。中のファイルを使っているプログラムを閉じて、もう一度試してください。</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>フォルダーの名前を変更できませんでした</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>アドレスの移動先が https:// ではないページでした。</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>%1 に接続できませんでした。</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>ダウンロードが %1 MB を超えています。</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>アドレスのリダイレクトが多すぎます。</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>サーバーは %2 に対して %1 を返しました。</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>%1 をダウンロードできませんでした: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(なし)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>%1 をインストールしますか？</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>インストール</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>置き換え</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>スクリプトフォルダーにはすでに %1 という名前のものがあります。置き換えますか？</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>%1 を %2 から %3 に更新しますか？</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 はすでにインストールされています。もう一度インストールしますか？</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>再インストール</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>インストール済みのバージョンは %1 です。これは %2 で、古いバージョンです。それでも置き換えますか？</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 はすでにインストールされています (インストール済み: %2、このバージョン: %3)。置き換えますか？</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1、バージョン %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>作者: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>ほか %n 個のスクリプト</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>URL からスクリプトをインストール</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>スクリプト (.js) またはスクリプトパッケージ (.patchyscript または .zip) の https:// アドレス。GitHub のファイルページや gist のページも使えます。</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>まだ何もインストールも実行もされません。次の手順でダウンロードの内容が表示されます。</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>ダウンロード</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>スクリプトをインストール</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>インストール済みフォルダー %1 の中身はすべて置き換えられます。</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>入手元: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>「%1」は Patchy %2 以降用に作られています。この Patchy は %3 なので、一部が正しく動かない可能性があります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n 個のファイル、合計 %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>インストールの前に</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>開いているドキュメントの内容を変更または削除する</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>あなたのユーザーアカウントがアクセスできるあらゆるファイルを、このコンピューター上でも、届くネットワークフォルダー内でも、読み取り、書き込み、削除する</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>Patchy 独自の AI モデルファイルのダウンロードを開始する (その他の Web アドレスに使えるコマンドはありません)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>インストール後、スクリプトはあなたが選ぶたびにあなたの権限で実行されます。スクリプトにできること:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>どこにでもファイルを書き込めるため、有害なスクリプトは、あなたが実行するどのプログラムとも同じくらいの被害を与えられます。Patchy はこのスクリプトを確認していません。インストール中に実行されるものはありません。</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>リスクを理解し、このスクリプトの入手元を信頼します</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage が http または https のアドレスではありません (無視します): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion は 1.20 のようなバージョンにしてください (無視します): %1</translation>
+    </message>
+</context>
+<context>
     <name>ThemeFile</name>
     <message>
         <source>Not a valid theme file: %1</source>
@@ -18192,6 +18465,10 @@ Do you want to replace it?</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>アイコン &quot;%1&quot; は外部のファイルまたはアドレスを参照しています (無視しました)。</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>&quot;homepage&quot; は http または https のアドレスにしてください (無視します)。</translation>
     </message>
 </context>
 <context>
@@ -24411,6 +24688,14 @@ Do you want to replace it?</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>選択した文字に似たインストール済みの書体を一覧表示</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>Web アドレスからスクリプトやスクリプトパッケージをダウンロードして追加します</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>スクリプトまたはスクリプトパッケージのファイルを自分のスクリプトに追加します</translation>
     </message>
 </context>
 <context>
@@ -39753,6 +40038,38 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 このコピーは Homebrew でインストールされています。更新するには、このコマンドをコピーして Patchy を終了し、ターミナルで実行してください:
 
 %3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>URL からスクリプトをインストール(&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>ファイルからスクリプトをインストール(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>ファイルからスクリプトをインストール</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>スクリプトとスクリプトパッケージ (*.js *.patchyscript *.zip);;すべてのファイル (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>スクリプトをインストール</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 はファイルではありません。</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 は 64 MB を超えています。</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>%1 をインストールしました。スクリプトは ファイル &gt; スクリプト にあります。</translation>
     </message>
 </context>
 <context>

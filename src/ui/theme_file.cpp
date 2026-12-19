@@ -1,6 +1,7 @@
 #include "ui/theme_file.hpp"
 
 #include "patchy_version.hpp"
+#include "ui/package_info.hpp"
 #include "ui/theme_package.hpp"
 
 #include <QCoreApplication>
@@ -142,10 +143,10 @@ void parse_package_options(const QJsonObject& object, ThemePackageOptions& optio
   return QStringLiteral("tile");
 }
 
-// "version", "author", "minPatchyVersion" and "description": text, trimmed and capped so
+// "version", "author", "homepage", "minPatchyVersion" and "description": text, trimmed and capped so
 // a list row stays readable; a bad value is a warning and the key stays empty. Only the
 // description keeps its line breaks (the details panel wraps it).
-void parse_theme_info(const QJsonObject& object, ThemeInfo& info, QStringList& warnings) {
+void parse_theme_info_impl(const QJsonObject& object, ThemeInfo& info, QStringList& warnings) {
   const auto text = [&object, &warnings](const QString& key, qsizetype limit, bool multiline = false) {
     const auto value = object.value(key);
     if (value.isUndefined()) {
@@ -167,9 +168,15 @@ void parse_theme_info(const QJsonObject& object, ThemeInfo& info, QStringList& w
   info.version = text(QStringLiteral("version"), 32);
   info.author = text(QStringLiteral("author"), 100);
   info.description = text(QStringLiteral("description"), kThemeDescriptionMaxLength, true);
+  const auto homepage = text(QStringLiteral("homepage"), 2048);
+  if (const auto url = homepage_url(homepage); url.isValid()) {
+    info.homepage = url.toString(QUrl::FullyEncoded);
+  } else if (!homepage.isEmpty()) {
+    warnings.push_back(QCoreApplication::translate(
+        "ThemeFile", "\"homepage\" must be an http or https address (ignored)."));
+  }
   const auto minimum = text(QStringLiteral("minPatchyVersion"), 32);
-  static const QRegularExpression dotted(QStringLiteral("^\\d{1,4}(\\.\\d{1,4}){0,3}$"));
-  if (dotted.match(minimum).hasMatch()) {
+  if (is_dotted_version(minimum)) {
     info.min_patchy_version = minimum;
   } else if (!minimum.isEmpty()) {
     warnings.push_back(QCoreApplication::translate(
@@ -289,6 +296,7 @@ QByteArray serialize_theme_to_json(const ThemePalette& palette, ColorScheme base
   if (info != nullptr) {
     for (const auto& [key, value] : {std::pair{QStringLiteral("version"), info->version},
                                      std::pair{QStringLiteral("author"), info->author},
+                                     std::pair{QStringLiteral("homepage"), info->homepage},
                                      std::pair{QStringLiteral("minPatchyVersion"), info->min_patchy_version},
                                      std::pair{QStringLiteral("description"), info->description}}) {
       if (!value.isEmpty()) {
@@ -315,11 +323,15 @@ QByteArray serialize_theme_to_json(const ThemePalette& palette, ColorScheme base
   return QJsonDocument(object).toJson(QJsonDocument::Indented);
 }
 
+void parse_theme_info(const QJsonObject& object, ThemeInfo& info, QStringList& warnings) {
+  parse_theme_info_impl(object, info, warnings);
+}
+
 bool is_serialized_theme_key(const QString& key) {
   static const QSet<QString> keys{
       QStringLiteral("format"),       QStringLiteral("name"),        QStringLiteral("base"),
       QStringLiteral("roles"),        QStringLiteral("version"),     QStringLiteral("author"),
-      QStringLiteral("description"),  QStringLiteral("minPatchyVersion"),
+      QStringLiteral("description"),  QStringLiteral("minPatchyVersion"), QStringLiteral("homepage"),
       QStringLiteral("recolorIcons"), QStringLiteral("iconScaling"), QStringLiteral("backdrop"),
   };
   return keys.contains(key);
@@ -328,11 +340,7 @@ bool is_serialized_theme_key(const QString& key) {
 QString running_patchy_version() { return QStringLiteral(PATCHY_VERSION); }
 
 bool theme_needs_newer_patchy(const ThemeInfo& info) {
-  if (info.min_patchy_version.isEmpty()) {
-    return false;
-  }
-  return QVersionNumber::fromString(info.min_patchy_version) >
-         QVersionNumber::fromString(running_patchy_version());
+  return patchy_older_than(info.min_patchy_version);
 }
 
 bool is_bundled_theme_id(const QString& id) { return id.startsWith(kBundledThemeIdPrefix); }

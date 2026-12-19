@@ -2,6 +2,7 @@
 // @description Builds a contact sheet from a folder of images: thumbnails in a
 // @description grid, each on its own layer, with optional filename captions.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 // @window
 // @cli --script-arg folder=C:\photos --script-arg columns=4
 //

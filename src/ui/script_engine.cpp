@@ -154,6 +154,9 @@ constexpr const char* kBootstrapSource = R"JS(
     },
     isMainScript: function() { return !host.scriptIsIncluded(); }
   };
+  Object.defineProperty(g.patchy, 'scriptFolder', {
+    get: function() { return host.scriptFolder(); }, enumerable: true
+  });
   g.patchy.brushes = {};
   ['listTips','getTip','listPresets','getPreset','getCurrent','resolve','renderPreview',
    'createTip','importAbr','savePreset','updatePreset','duplicatePreset','removePreset','activate'].forEach(function(name) {
@@ -1011,6 +1014,13 @@ void ScriptEngineHost::includeScript(const QString& path) {
 
 bool ScriptEngineHost::scriptIsIncluded() const {
   return run_ != nullptr && run_->include_depth > 0;
+}
+
+QString ScriptEngineHost::scriptFolder() const {
+  if (run_ == nullptr || run_->path.isEmpty()) {
+    return {};
+  }
+  return QDir::fromNativeSeparators(QFileInfo(run_->path).absolutePath());
 }
 
 void ScriptEngineHost::play_tone(double frequency_hz, int duration_ms, double volume,

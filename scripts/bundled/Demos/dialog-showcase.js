@@ -3,6 +3,7 @@
 // @description plus app.prompt and the file pickers. Your answers are rendered
 // @description as a name badge so you can see how values come back to scripts.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // This demo deliberately uses raw patchy.ui.showDialog (not showOptions) so it
 // also demonstrates cancellation; see patchy.d.ts for both APIs. Scripts with

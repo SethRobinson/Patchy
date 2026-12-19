@@ -3,6 +3,7 @@
 // @description take the shadow color, bright areas the highlight color. The
 // @description classic poster / album-cover look.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // Alpha is preserved; one undo restores the original.
 

@@ -18168,6 +18168,283 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>Скрипт больше 16 МБ.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>Это не скрипт и не пакет скриптов.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>По этому адресу находится веб-страница, а не скрипт. Используйте прямую (raw) ссылку на файл.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>Скрипт пуст.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>Пакет скриптов больше 64 МБ.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>Пакет скриптов не является читаемым zip-файлом.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>Пакет скриптов превышает ограничения (всего 64 МБ, 16 МБ на файл, 2048 файлов).</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>В пакете скриптов используется шифрование или метод сжатия, который Patchy не может прочитать.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>Файл в пакете скриптов повреждён.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>Пакет скриптов содержит путь за пределами пакета: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>Пакет скриптов пуст.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>Файл script.json пакета не является корректным объектом JSON.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>%1 в пакете не является текстовым файлом.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>Это пакет темы. Добавьте его в разделе Настройки &gt; Темы.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>Пакет скриптов не содержит скриптов (файлов .js).</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>Этот zip-файл не содержит ни script.json, ни файлов .js.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>Не удалось записать %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>Введите адрес скрипта или пакета скриптов.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy устанавливает скрипты только с адресов https://.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>Файл пуст.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>«%1» — имя папки встроенных скриптов, где хранятся ваши изменённые копии встроенных скриптов. Переименуйте пакет и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>Папка скриптов не найдена.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>с таким именем уже есть папка</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>с таким именем уже есть файл</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>не удалось создать папку</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>Не удалось заменить %1. Закройте программы, использующие файлы в этой папке, и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>не удалось переименовать папку</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>Адрес привёл на страницу без https://.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>Не удалось подключиться к %1.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>Загружаемый файл больше %1 МБ.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>Слишком много перенаправлений по этому адресу.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>Сервер ответил %1 на запрос %2.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>Не удалось скачать %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(нет)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>Установить %1?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Установить</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Заменить</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>В папке скриптов уже есть элемент с именем %1. Заменить его?</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>Обновить %1 с %2 до %3?</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 уже установлен. Установить ещё раз?</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>Переустановить</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>У вас установлена версия %1. Это %2, более старая версия. Всё равно заменить?</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 уже установлен (установленная версия: %2, эта версия: %3). Заменить?</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1, версия %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>автор: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>и ещё %n скрипт</numerusform>
+            <numerusform>и ещё %n скрипта</numerusform>
+            <numerusform>и ещё %n скриптов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>Установить скрипт по URL</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>Адрес https:// скрипта (.js) или пакета скриптов (.patchyscript или .zip). Подойдёт и страница файла на GitHub или страница gist.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>Пока ничего не устанавливается и не запускается: на следующем шаге будет показано содержимое загрузки.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Скачать</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Установить скрипт</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>Всё содержимое установленной папки %1 будет заменено.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>Источник: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>«%1» сделан для Patchy %2 или новее. Это Patchy %3, поэтому некоторые его части могут работать не так, как задумано.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n файл, всего %1:</numerusform>
+            <numerusform>%n файла, всего %1:</numerusform>
+            <numerusform>%n файлов, всего %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>Перед установкой</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>изменять или удалять содержимое открытых документов</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>читать, записывать и удалять любые файлы, доступные вашей учётной записи, на этом компьютере и в доступных сетевых папках</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>запускать загрузку собственных файлов моделей ИИ Patchy (команд для других веб-адресов у него нет)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>После установки скрипт запускается с вашими правами каждый раз, когда вы его выбираете. Он может:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>Поскольку он может записывать файлы куда угодно, вредоносный скрипт способен причинить столько же вреда, сколько любая запускаемая вами программа. Patchy не проверял этот скрипт. Во время установки ничего не запускается.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>Я понимаю риски и доверяю источнику этого скрипта</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage не является адресом http или https (пропущено): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion должна быть версией вида 1.20 (пропущено): %1</translation>
+    </message>
+</context>
+<context>
     <name>ThemeFile</name>
     <message>
         <source>Not a valid theme file: %1</source>
@@ -18320,6 +18597,10 @@ Do you want to replace it?</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>Значок &quot;%1&quot; ссылается на внешние файлы или адреса (пропущен).</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>«homepage» должен быть адресом http или https (пропущено).</translation>
     </message>
 </context>
 <context>
@@ -24585,6 +24866,14 @@ Do you want to replace it?</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Показать установленные гарнитуры, похожие на выделенный текст</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>Скачать скрипт или пакет скриптов по веб-адресу и добавить его</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>Добавить файл скрипта или пакета скриптов к вашим скриптам</translation>
     </message>
 </context>
 <context>
@@ -40053,6 +40342,38 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 Эта копия установлена через Homebrew. Для обновления скопируйте эту команду, выйдите из Patchy и выполните её в Терминале:
 
 %3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>Установить скрипт по &amp;URL...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>Установить скрипт из &amp;файла...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>Установить скрипт из файла</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>Скрипты и пакеты скриптов (*.js *.patchyscript *.zip);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Установить скрипт</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 не является файлом.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 больше 64 МБ.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>%1 установлен. Его скрипты находятся в меню Файл &gt; Скрипты.</translation>
     </message>
 </context>
 <context>

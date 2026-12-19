@@ -549,6 +549,13 @@ public:
   // Scans the script folders, refreshes the commands, and rebuilds an open Script
   // Manager tree: what every path that changes the folders calls afterwards.
   ScriptScan rescan_scripts();
+  // File > Scripts > Install Script from URL / from File (script_install.hpp,
+  // docs/scripting-packages.md): the download or the picked file, the confirmation with
+  // its risk box, the write, then a rescan so the menu lists the new scripts. An empty
+  // `path` asks for a file; a dropped .patchyscript passes its path. Return the installed
+  // path, empty when nothing was installed.
+  QString install_script_from_url();
+  QString install_script_from_file(const QString& path = QString());
   // Last opens the page the dialog was closed on (preferences/lastPage).
   enum class PreferencesPage { Last, Application, Hotkeys };
   // Preferences opened on the Hotkeys page with its search field prefilled (the Script
@@ -1786,6 +1793,8 @@ private:
   // edit, show in folder, command line, hotkey, icon, revert) for that entry.
   void show_script_context_menu(QMenu* menu, const QPoint& position);
   void browse_user_scripts_folder();
+  // The shared tail of both installs: inspect, confirm, write, rescan.
+  QString install_script_bytes(const QByteArray& bytes, const QString& name_hint, const QString& source);
   // Legacy Photoshop plug-ins (main_window_plugins.cpp, docs/plugins.md). A
   // scan is a pure file read of each plug-in's property list; running one goes
   // through the out-of-process host.

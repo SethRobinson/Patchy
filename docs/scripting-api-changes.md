@@ -17,6 +17,13 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-19 (addition): `patchy.scriptFolder`, the folder of the script file the run started from ("" without a
+file); `homepage` and `version` on `patchy.scripts.list()` entries; the header lines `// @homepage` (http or https
+only, anything else ignored with a warning), `// @version` and `// @minPatchyVersion`; the `.patchyscript` package
+format and its `script.json` keys (`name`, `version`, `author`, `homepage`, `description`, `minPatchyVersion`),
+which File > Scripts > Install Script from URL / File reads ([scripting-packages.md](scripting-packages.md)).
+Permanent identifiers. Pinned by `ui_script_install_script_folder_finds_package_files` and
+`ui_script_install_author_homepage_links`.
 2026-12-19 (addition): `app.listBuiltinLuts()` lists Patchy's built-in Color Lookup tables as `{id, name, path}`:
 the permanent id, the translated display name and the absolute path of the shipped `.cube` file
 ([builtin-luts.md](builtin-luts.md)). Permanent identifiers. Pinned by `ui_script_list_builtin_luts`.

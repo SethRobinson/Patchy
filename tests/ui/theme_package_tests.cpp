@@ -1330,7 +1330,10 @@ void ui_theme_info_shows_version_author_and_minimum_patchy() {
     CHECK(warnings_seen == 1);
     auto* meta = dialog->findChild<QLabel*>(QStringLiteral("preferencesThemeMeta"));
     auto* compatibility = dialog->findChild<QLabel*>(QStringLiteral("preferencesThemeCompatibility"));
-    CHECK(meta != nullptr && meta->textFormat() == Qt::PlainText && meta->text().contains(QStringLiteral("by Ann <b>")));
+    // The author has a label of its own, escaped (it may become a link to "homepage").
+    auto* author = dialog->findChild<QLabel*>(QStringLiteral("preferencesThemeAuthor"));
+    CHECK(meta != nullptr && meta->textFormat() == Qt::PlainText && !meta->text().contains(QStringLiteral("Ann")));
+    CHECK(author != nullptr && author->isVisible() && author->text().contains(QStringLiteral("by Ann &lt;b&gt;")));
     CHECK(compatibility != nullptr && compatibility->isVisible() &&
           compatibility->text().contains(QStringLiteral("999.0")));
     CHECK(select_preferences_theme(*dialog, QStringLiteral("dark")));

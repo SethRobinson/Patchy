@@ -92,6 +92,7 @@
 #include "ui/raw_develop_dialog.hpp"
 #include "ui/raw_develop_settings.hpp"
 #include "ui/script_engine.hpp"
+#include "ui/script_install.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/dialog_utils.hpp"
 #include <QAbstractButton>
@@ -1147,6 +1148,30 @@ QStringList font_or_zip_local_paths(const QMimeData* mime_data) {
       paths.push_back(path);
     }
   }
+  return paths;
+}
+
+// Dropped .patchyscript files: each opens the install dialog (docs/scripting-packages.md).
+// A dropped .zip stays a font drop (font_or_zip_local_paths); the web build has no
+// script install.
+QStringList script_package_local_paths(const QMimeData* mime_data) {
+  QStringList paths;
+#ifndef Q_OS_WASM
+  if (mime_data == nullptr || !mime_data->hasUrls()) {
+    return paths;
+  }
+  for (const auto& url : mime_data->urls()) {
+    if (!url.isLocalFile()) {
+      continue;
+    }
+    const auto path = QDir::toNativeSeparators(url.toLocalFile());
+    if (is_script_package_file_name(path) && QFileInfo(path).isFile() && !paths.contains(path)) {
+      paths.push_back(path);
+    }
+  }
+#else
+  Q_UNUSED(mime_data);
+#endif
   return paths;
 }
 
@@ -3714,6 +3739,7 @@ bool MainWindow::accept_open_file_drag(QDropEvent* event) {
   }
   if (event == nullptr || (supported_local_open_paths(event->mimeData()).isEmpty() &&
                            font_or_zip_local_paths(event->mimeData()).isEmpty() &&
+                           script_package_local_paths(event->mimeData()).isEmpty() &&
                            dropped_directory_paths(event->mimeData()).isEmpty())) {
     if (event != nullptr) {
       event->ignore();
@@ -3958,7 +3984,8 @@ bool MainWindow::open_dropped_files(QDropEvent* event, std::optional<std::int64_
   const auto paths = supported_local_open_paths(event->mimeData());
   const auto font_paths = font_or_zip_local_paths(event->mimeData());
   const auto directories = dropped_directory_paths(event->mimeData());
-  if (paths.isEmpty() && font_paths.isEmpty() && directories.isEmpty()) {
+  const auto script_packages = script_package_local_paths(event->mimeData());
+  if (paths.isEmpty() && font_paths.isEmpty() && directories.isEmpty() && script_packages.isEmpty()) {
     event->ignore();
     show_status_error(tr("Drop a supported image, Photoshop document, or font"));
     return false;
@@ -3975,7 +4002,7 @@ bool MainWindow::open_dropped_files(QDropEvent* event, std::optional<std::int64_
   // Windows Explorer waits for its OLE drop call to return, including any nested
   // RAW/PDF/import dialog loop entered here. Own the paths, never the event or
   // its source-owned mime data, and cancel delivery if this window is destroyed.
-  QTimer::singleShot(0, this, [this, paths, font_paths, directories, place_target_session_id] {
+  QTimer::singleShot(0, this, [this, paths, font_paths, directories, script_packages, place_target_session_id] {
     if (shutting_down_ || !isVisible()) {
       return;
     }
@@ -3985,6 +4012,12 @@ bool MainWindow::open_dropped_files(QDropEvent* event, std::optional<std::int64_
     }
     if (!font_paths.isEmpty()) {
       show_user_font_drop_result(user_fonts::add_user_fonts(font_paths));
+    }
+    for (const auto& package : script_packages) {
+      (void)install_script_from_file(package);
+      if (shutting_down_ || !isVisible()) {
+        return;  // the install dialog ran an event loop
+      }
     }
     // A canvas drop that places smart objects (GitHub issue 749) keeps only the files
     // Place Embedded does not take; they open below like any other drop. The target is

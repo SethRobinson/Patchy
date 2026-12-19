@@ -3,6 +3,7 @@
 // @description and ball are live layers on a real canvas. A small controller
 // @description window takes the keys (Left/Right or A/D, Space to launch).
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 // @window
 //
 // Drawn incrementally: the bricks render once into their own layer and a

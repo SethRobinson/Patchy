@@ -8,6 +8,7 @@
 // WAV and theme JavaScript; the scripts run only in the locked-down theme engine
 // (theme_script_host.hpp), once the user allows them.
 
+#include "ui/package_archive.hpp"
 #include "ui/theme_file.hpp"
 
 #include <QByteArray>
@@ -64,19 +65,19 @@ struct ThemeAssets {
 // another format, or past `max_side` pixels a side.
 [[nodiscard]] QImage theme_package_image(const ThemeAssets& assets, const QString& path, int max_side = 4096);
 
+// The size and count limits are the shared package ones (package_archive.hpp).
 struct ThemePackageLimits {
-  qint64 max_package_bytes = 64LL * 1024 * 1024;  // a zip file as stored
-  qint64 max_entry_bytes = 16LL * 1024 * 1024;    // one file inside
-  qint64 max_total_bytes = 64LL * 1024 * 1024;    // everything read from one package
-  int max_entries = 2048;                         // files read from one package
+  qint64 max_package_bytes = PackageArchiveLimits{}.max_package_bytes;  // a zip file as stored
+  qint64 max_entry_bytes = PackageArchiveLimits{}.max_entry_bytes;      // one file inside
+  qint64 max_total_bytes = PackageArchiveLimits{}.max_total_bytes;      // everything read from one package
+  int max_entries = PackageArchiveLimits{}.max_entries;                 // files read from one package
   int max_icon_side = 1024;                       // pixels, a bitmap icon
   int max_backdrop_side = 8192;                   // pixels, the backdrop image
 };
 
 // ".zip", any case.
 [[nodiscard]] bool is_theme_package_zip_name(const QString& file_name);
-// A package-relative path that stays inside the package: no "..", no absolute or
-// drive path, no backslash, not empty.
+// is_safe_package_path (package_archive.hpp), the rule every package shares.
 [[nodiscard]] bool is_safe_theme_package_path(const QString& path);
 // True when a theme's SVG icon reaches nothing outside itself. QtSvg loads an
 // <image> href as a file path (a network path on Windows sends the user's login

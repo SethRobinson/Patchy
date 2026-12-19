@@ -13,6 +13,7 @@
 
 #include <QByteArray>
 #include <QColor>
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 
@@ -46,6 +47,7 @@ struct ThemePackageOptions {
 struct ThemeInfo {
   QString version;             // "version": the theme's own version, free text ("1.2")
   QString author;              // "author"
+  QString homepage;            // "homepage": the author's page, a validated http(s) address
   QString min_patchy_version;  // "minPatchyVersion": dotted digits ("1.20"), validated
   QString description;         // "description": a few sentences, line breaks kept
 };
@@ -89,6 +91,11 @@ struct ThemeLoadResult {
 // roles, the ThemeInfo keys and the ThemePackageOptions keys). Export Theme Package
 // copies every other key of the source theme.json as written.
 [[nodiscard]] bool is_serialized_theme_key(const QString& key);
+
+// Reads "version", "author", "homepage", "minPatchyVersion" and "description" from a
+// theme.json or a script package's script.json (docs/scripting-packages.md): text,
+// trimmed and capped; a bad value is a warning in `warnings` and its key stays empty.
+void parse_theme_info(const QJsonObject& object, ThemeInfo& info, QStringList& warnings);
 
 // True when the theme names a "minPatchyVersion" newer than this build.
 [[nodiscard]] bool theme_needs_newer_patchy(const ThemeInfo& info);

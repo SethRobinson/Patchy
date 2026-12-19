@@ -3,6 +3,7 @@
 // @description tear sideways, color channels drift apart, and scanlines darken
 // @description every third row. Every run tears differently.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // One undo restores the original.
 

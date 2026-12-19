@@ -3,6 +3,7 @@
 // @description width, color, and optional subdivisions. Handy for layout
 // @description guides, pixel-art tiles, and comic panels.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // Delete or hide the "Grid" layer when you are done with it.
 

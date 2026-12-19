@@ -591,6 +591,27 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_hotkey(browse_scripts_action, "file.scripts.browse_folder");
   connect(browse_scripts_action, &QAction::triggered, this, [this] { browse_user_scripts_folder(); });
   bind_action_text(browse_scripts_action, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Browse Scripts Folder..."));
+  // Install a script or script package (docs/scripting-packages.md). Hidden in the web
+  // build: its scripts folder lives in the tab's memory and is gone on reload, and the
+  // browser fetch is held to other sites' cross-origin rules.
+  auto* install_script_url_action = scripts_menu_->addAction(tr("Install Script from &URL..."));
+  install_script_url_action->setObjectName(QStringLiteral("fileInstallScriptFromUrlAction"));
+  install_script_url_action->setMenuRole(QAction::NoRole);
+  register_hotkey(install_script_url_action, "file.scripts.install_from_url");
+  connect(install_script_url_action, &QAction::triggered, this, [this] { (void)install_script_from_url(); });
+  bind_action_text(install_script_url_action,
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Install Script from &URL..."));
+  auto* install_script_file_action = scripts_menu_->addAction(tr("Install Script from &File..."));
+  install_script_file_action->setObjectName(QStringLiteral("fileInstallScriptFromFileAction"));
+  install_script_file_action->setMenuRole(QAction::NoRole);
+  register_hotkey(install_script_file_action, "file.scripts.install_from_file");
+  connect(install_script_file_action, &QAction::triggered, this, [this] { (void)install_script_from_file(); });
+  bind_action_text(install_script_file_action,
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Install Script from &File..."));
+#ifdef Q_OS_WASM
+  install_script_url_action->setVisible(false);
+  install_script_file_action->setVisible(false);
+#endif
   scripts_menu_->addSeparator();
   connect(scripts_menu_, &QMenu::aboutToShow, this, [this] { rebuild_scripts_menu(); });
   file_menu->addSeparator();

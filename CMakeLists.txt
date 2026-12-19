@@ -1942,6 +1942,12 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/canvas_widget_script_stroke.cpp
       src/ui/script_folders.hpp
       src/ui/script_folders.cpp
+      src/ui/script_install.hpp
+      src/ui/script_install.cpp
+      src/ui/script_install_dialog.hpp
+      src/ui/script_install_dialog.cpp
+      src/ui/script_install_download.hpp
+      src/ui/script_install_download.cpp
       src/ui/selection_outline.hpp
       src/ui/selection_mask_ops.hpp
       src/ui/selection_mask_ops.cpp
@@ -1984,6 +1990,10 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/theme_backdrop.cpp
       src/ui/theme_package.hpp
       src/ui/theme_package.cpp
+      src/ui/package_archive.hpp
+      src/ui/package_archive.cpp
+      src/ui/package_info.hpp
+      src/ui/package_info.cpp
       src/ui/theme_sounds.hpp
       src/ui/theme_sounds.cpp
       src/ui/theme_effects.hpp
@@ -3214,6 +3224,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/open_with_registration_tests.cpp
       tests/ui/composite_render_tests.cpp
       tests/ui/theme_package_tests.cpp
+      tests/ui/script_install_tests.cpp
       tests/ui/theme_script_tests.cpp
       tests/ui/theme_guide_screenshot_tests.cpp
       tests/ui/painted_chrome_scheme_tests.cpp

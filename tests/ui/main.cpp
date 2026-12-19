@@ -600,6 +600,7 @@ int main(int argc, char* argv[]) {
            open_with_registration_tests,
            composite_render_tests,
            theme_package_tests,
+           script_install_tests,
            theme_script_tests,
            theme_guide_screenshot_tests,
            painted_chrome_scheme_tests,

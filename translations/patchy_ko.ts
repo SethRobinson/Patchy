@@ -18040,6 +18040,279 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>스크립트가 16MB보다 큽니다.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>스크립트도 스크립트 패키지도 아닙니다.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>이 주소는 스크립트가 아니라 웹 페이지를 돌려주었습니다. 파일의 raw 링크를 사용하세요.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>스크립트가 비어 있습니다.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>스크립트 패키지가 64MB보다 큽니다.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>스크립트 패키지가 읽을 수 있는 zip 파일이 아닙니다.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>스크립트 패키지가 패키지 한도(전체 64MB, 파일당 16MB, 파일 2048개)를 넘습니다.</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>스크립트 패키지에 Patchy가 읽을 수 없는 암호화나 압축 방식이 쓰였습니다.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>스크립트 패키지의 파일이 손상되었습니다.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>스크립트 패키지에 패키지 밖을 가리키는 경로가 있습니다: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>스크립트 패키지가 비어 있습니다.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>패키지의 script.json이 올바른 JSON 객체가 아닙니다.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>패키지 안의 %1은(는) 텍스트 파일이 아닙니다.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>테마 패키지입니다. 환경 설정 &gt; 테마에서 추가하세요.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>스크립트 패키지에 스크립트(.js 파일)가 없습니다.</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>이 zip 파일에는 script.json도 .js 파일도 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>%1을(를) 쓸 수 없습니다: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>스크립트나 스크립트 패키지의 주소를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy는 https:// 주소에서만 스크립트를 설치합니다.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>파일이 비어 있습니다.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>&quot;%1&quot;은(는) 기본 제공 스크립트 폴더의 이름이며, 기본 제공 스크립트를 편집한 사본이 여기에 보관됩니다. 패키지 이름을 바꾸고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>스크립트 폴더를 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>같은 이름의 폴더가 있습니다</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>같은 이름의 파일이 있습니다</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>폴더를 만들 수 없습니다</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>%1을(를) 바꿀 수 없습니다. 그 안의 파일을 쓰는 프로그램을 닫고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>폴더 이름을 바꿀 수 없습니다</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>주소가 https://가 아닌 페이지로 이어졌습니다.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>%1에 연결할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>다운로드가 %1MB보다 큽니다.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>주소가 너무 여러 번 리디렉션되었습니다.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>서버가 %2에 대해 %1(으)로 응답했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>%1을(를) 다운로드할 수 없습니다: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(없음)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>%1을(를) 설치할까요?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>설치</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>바꾸기</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>스크립트 폴더에 이미 %1(이)라는 항목이 있습니다. 바꿀까요?</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>%1을(를) %2에서 %3(으)로 업데이트할까요?</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>업데이트</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2은(는) 이미 설치되어 있습니다. 다시 설치할까요?</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>다시 설치</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>설치된 버전은 %1입니다. 이것은 %2, 더 오래된 버전입니다. 그래도 바꿀까요?</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1은(는) 이미 설치되어 있습니다(설치된 버전: %2, 이 버전: %3). 바꿀까요?</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1, 버전 %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>제작: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>외 스크립트 %n개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>URL에서 스크립트 설치</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>스크립트(.js)나 스크립트 패키지(.patchyscript 또는 .zip)의 https:// 주소입니다. GitHub 파일 페이지나 gist 페이지도 됩니다.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>아직 아무것도 설치하거나 실행하지 않습니다. 다음 단계에서 다운로드 내용을 보여 줍니다.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>다운로드</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>스크립트 설치</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>설치된 폴더 %1의 내용이 모두 바뀝니다.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>출처: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>&quot;%1&quot;은(는) Patchy %2 이상용입니다. 이 Patchy는 %3이므로 일부가 의도대로 동작하지 않을 수 있습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>파일 %n개, 전체 %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>설치하기 전에</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>열려 있는 문서의 내용을 바꾸거나 지우기</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>사용자 계정이 접근할 수 있는 모든 파일을 이 컴퓨터와 닿을 수 있는 네트워크 폴더에서 읽고, 쓰고, 지우기</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>Patchy 자체 AI 모델 파일의 다운로드 시작하기(다른 웹 주소에 쓸 명령은 없음)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>설치한 뒤에는 스크립트를 고를 때마다 사용자 권한으로 실행됩니다. 스크립트가 할 수 있는 일:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>어디에나 파일을 쓸 수 있으므로, 해로운 스크립트는 사용자가 실행하는 어떤 프로그램만큼이나 피해를 줄 수 있습니다. Patchy는 이 스크립트를 검토하지 않았습니다. 설치하는 동안에는 아무것도 실행되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>위험을 이해하며 이 스크립트의 출처를 신뢰합니다</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage가 http 또는 https 주소가 아닙니다(무시됨): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion은 1.20 같은 버전이어야 합니다(무시됨): %1</translation>
+    </message>
+</context>
+<context>
     <name>ThemeFile</name>
     <message>
         <source>Not a valid theme file: %1</source>
@@ -18192,6 +18465,10 @@ Do you want to replace it?</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>아이콘 &quot;%1&quot;이(가) 외부 파일이나 주소를 참조합니다(무시됨).</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>&quot;homepage&quot;는 http 또는 https 주소여야 합니다(무시됨).</translation>
     </message>
 </context>
 <context>
@@ -24411,6 +24688,14 @@ Do you want to replace it?</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>선택한 텍스트와 비슷한 설치된 서체 나열</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>웹 주소에서 스크립트나 스크립트 패키지를 다운로드해 추가합니다</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>스크립트나 스크립트 패키지 파일을 내 스크립트에 추가합니다</translation>
     </message>
 </context>
 <context>
@@ -39753,6 +40038,38 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 이 사본은 Homebrew로 설치되었습니다. 업데이트하려면 이 명령을 복사하고 Patchy를 종료한 후 터미널에서 실행하세요.
 
 %3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>URL에서 스크립트 설치(&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>파일에서 스크립트 설치(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>파일에서 스크립트 설치</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>스크립트 및 스크립트 패키지 (*.js *.patchyscript *.zip);;모든 파일 (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>스크립트 설치</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1은(는) 파일이 아닙니다.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1이(가) 64MB보다 큽니다.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>%1을(를) 설치했습니다. 스크립트는 파일 &gt; 스크립트에 있습니다.</translation>
     </message>
 </context>
 <context>

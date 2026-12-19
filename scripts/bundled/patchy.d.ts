@@ -12,6 +12,10 @@
 //   // @name Breakout        display name shown instead of the file name
 //   // @description ...      hover-card blurb (repeat the line to continue it)
 //   // @author Jane Doe      hover-card credit line
+//   // @homepage https://...  the author's page (http or https only): the
+//                            author name links to it
+//   // @version 1.2          the script's own version (installs compare it)
+//   // @minPatchyVersion 1.20 the oldest Patchy the script is made for
 //   // @window               the script creates its own window or document
 //                            (shown as a window badge; scripts without it
 //                            work on the active document)
@@ -2306,6 +2310,10 @@ interface PatchyScriptEntry {
   modified: boolean;
   description: string;
   author: string;
+  /** The "// @homepage" address (http or https), "" when none or refused. */
+  homepage: string;
+  /** The "// @version" line, "" when absent. */
+  version: string;
   /** The shortcut in effect (Qt portable spelling such as "Ctrl+Alt+D"), "" when none. */
   hotkey: string;
   /** The script's own "// @hotkey" line, "" when absent. */
@@ -2651,6 +2659,13 @@ interface PatchyNamespace {
    *   if (patchy.isMainScript()) { ... }
    */
   isMainScript(): boolean;
+  /**
+   * The folder of the script file the user ran ("/" separators), so a script finds
+   * the files it ships with (a package's luts/); "" for a run without a file (an MCP
+   * source run, an untitled Script Manager buffer). Inside an include()d file it is
+   * still the folder of the script that was run.
+   */
+  readonly scriptFolder: string;
 }
 
 declare const app: PatchyApp;

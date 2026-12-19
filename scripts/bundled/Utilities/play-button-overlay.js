@@ -3,6 +3,7 @@
 // @description document, for thumbnails that link to a video: generic dark
 // @description rounded or circle styles, or YouTube red.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // Made for thumbnails that open a video link (for example a GitHub README
 // image that launches a YouTube video). The badge is rendered by math onto

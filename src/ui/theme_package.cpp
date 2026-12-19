@@ -3,6 +3,7 @@
 #include "formats/ora_document_io.hpp"
 #include "formats/zip_entry_reader.hpp"
 #include "ui/icon_theme.hpp"
+#include "ui/package_archive.hpp"
 #include "ui/sound_effects.hpp"
 #include "ui/theme_sounds.hpp"
 
@@ -307,7 +308,7 @@ ThemeLoadResult load_zip(const QByteArray& zip, const ThemePackageLimits& limits
     // Every name is checked, not only the ones read: a package carrying a path that
     // climbs out of it is refused as a whole.
     for (const auto& name : names) {
-      if (!formats::safe_zip_entry_path(name) || !is_safe_theme_package_path(QString::fromUtf8(name))) {
+      if (!is_safe_package_zip_entry(name)) {
         return package_error(
             QCoreApplication::translate("ThemeFile", "The theme package holds a path outside the package: %1")
                 .arg(QString::fromUtf8(name)));
@@ -427,14 +428,7 @@ bool is_safe_theme_svg(const QByteArray& svg) {
   return !reader.hasError();
 }
 
-bool is_safe_theme_package_path(const QString& path) {
-  if (path.isEmpty() || path.startsWith(QLatin1Char('/')) || path.contains(QLatin1Char('\\')) ||
-      path.contains(QLatin1Char(':'))) {
-    return false;
-  }
-  const auto pieces = path.split(QLatin1Char('/'));
-  return std::none_of(pieces.begin(), pieces.end(), [](const QString& piece) { return piece == QStringLiteral(".."); });
-}
+bool is_safe_theme_package_path(const QString& path) { return is_safe_package_path(path); }
 
 ThemeLoadResult load_theme_package_directory(const QString& directory, const ThemePackageLimits& limits) {
   const QDir root(QFileInfo(directory).absoluteFilePath());

@@ -18040,6 +18040,279 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>指令碼大於 16 MB。</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>這既不是指令碼，也不是指令碼套件。</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>此位址傳回的是網頁，而不是指令碼。請使用檔案的 raw 連結。</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>指令碼是空的。</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>指令碼套件大於 64 MB。</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>指令碼套件不是可讀取的 zip 檔案。</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>指令碼套件超出套件限制（總共 64 MB、每個檔案 16 MB、2048 個檔案）。</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>指令碼套件使用了 Patchy 無法讀取的加密或壓縮方式。</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>指令碼套件中有一個檔案已損毀。</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>指令碼套件中有指向套件外的路徑：%1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>指令碼套件是空的。</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>套件中的 script.json 不是有效的 JSON 物件。</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>套件中的 %1 不是文字檔。</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>這是佈景主題套件。請改在「偏好設定 &gt; 佈景主題」中新增。</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>指令碼套件中沒有指令碼（.js 檔案）。</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>此 zip 檔案中沒有 script.json 或 .js 檔案。</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>無法寫入 %1：%2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>請輸入指令碼或指令碼套件的位址。</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy 只會從 https:// 位址安裝指令碼。</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>檔案是空的。</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>「%1」是內建指令碼資料夾的名稱，您編輯過的內建指令碼副本會存放在那裡。請重新命名套件後再試一次。</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>找不到指令碼資料夾。</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>已有同名資料夾</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>已有同名檔案</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>無法建立資料夾</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>無法取代 %1。請關閉正在使用其中檔案的程式後再試一次。</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>無法重新命名資料夾</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>此位址導向了一個不是 https:// 的頁面。</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>無法連線至 %1。</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>下載內容大於 %1 MB。</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>此位址重新導向的次數過多。</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>伺服器對 %2 回應了 %1。</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>無法下載 %1：%2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>（無）</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>要安裝 %1 嗎？</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>安裝</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>取代</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>指令碼資料夾中已有名為 %1 的項目。要取代嗎？</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>要將 %1 從 %2 更新至 %3 嗎？</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 已經安裝。要重新安裝嗎？</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>重新安裝</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>您已安裝 %1。這是 %2，是較舊的版本。仍要取代嗎？</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 已經安裝（已安裝版本：%2，此版本：%3）。要取代嗎？</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1，版本 %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>作者：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>以及另外 %n 個指令碼</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>從 URL 安裝指令碼</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>指令碼（.js）或指令碼套件（.patchyscript 或 .zip）的 https:// 位址。GitHub 檔案頁面或 gist 頁面也可以。</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>目前還不會安裝或執行任何內容：下一步會顯示下載的內容。</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>下載</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>安裝指令碼</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>已安裝資料夾 %1 中的所有內容都會被取代。</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>來源：%1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>「%1」適用於 Patchy %2 或更新版本。目前是 Patchy %3，因此其中部分功能可能無法正常運作。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n 個檔案，共 %1：</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>安裝之前</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>變更或刪除已開啟文件的內容</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>讀取、寫入和刪除您的使用者帳戶可存取的任何檔案，包括這台電腦上和它能存取的網路資料夾中的檔案</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>開始下載 Patchy 自己的 AI 模型檔案（沒有用於其他網址的命令）</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>安裝後，每當您選擇指令碼時，它都會以您的權限執行。它可以：</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>由於它可以在任何位置寫入檔案，有害的指令碼造成的損害可以與您執行的任何程式一樣大。Patchy 沒有審查過此指令碼。安裝期間不會執行任何內容。</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>我了解風險，並信任此指令碼的來源</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage 不是 http 或 https 位址（已忽略）：%1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion 必須是 1.20 這樣的版本（已忽略）：%1</translation>
+    </message>
+</context>
+<context>
     <name>ThemeFile</name>
     <message>
         <source>Not a valid theme file: %1</source>
@@ -18192,6 +18465,10 @@ Do you want to replace it?</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>圖示 &quot;%1&quot; 參照了其外部的檔案或位址(已忽略)。</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>「homepage」必須是 http 或 https 位址（已忽略）。</translation>
     </message>
 </context>
 <context>
@@ -24411,6 +24688,14 @@ Do you want to replace it?</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>列出與所選文字相似的已安裝字型</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>從網址下載指令碼或指令碼套件並新增</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>將指令碼或指令碼套件檔案新增至您的指令碼</translation>
     </message>
 </context>
 <context>
@@ -39753,6 +40038,38 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 此副本是透過 Homebrew 安裝的。若要更新，請複製此指令，結束 Patchy，然後在「終端機」中執行：
 
 %3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>從 URL 安裝指令碼(&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>從檔案安裝指令碼(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>從檔案安裝指令碼</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>指令碼和指令碼套件 (*.js *.patchyscript *.zip);;所有檔案 (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>安裝指令碼</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 不是檔案。</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 大於 64 MB。</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>已安裝 %1。其指令碼位於「檔案 &gt; 指令碼」。</translation>
     </message>
 </context>
 <context>

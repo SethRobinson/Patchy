@@ -291,7 +291,8 @@ section in a new tab (`desktop_download_url`); OK closes the box. Code:
 - **Still hidden:** File > Open from Clipboard (Qt's browser clipboard is a cache
   filled by paste events, so the command could open stale pixels; Ctrl+V pastes),
   Window > Arrange > Dock to Tabs and Consolidate All to Tabs (they could never be
-  enabled), the tab menu's Rename File, and options inside dialogs (Object
+  enabled), the tab menu's Rename File, File > Scripts > Install Script from URL and
+  from File (the scripts folder is in MEMFS, gone on reload), and options inside dialogs (Object
   Selection's High Quality model, the watermark models, Choose Profile File, the
   theme import buttons).
 - **Shared pieces:** the PDF open failure adds the same button through

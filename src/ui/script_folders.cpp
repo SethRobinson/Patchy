@@ -8,6 +8,7 @@
 
 #include "ui/hotkey_editor.hpp"
 #include "ui/image_document_io.hpp"
+#include "ui/package_info.hpp"
 
 #include <QCoreApplication>
 #include <QKeySequence>
@@ -44,6 +45,9 @@ void scan_into(const QDir& dir, const QString& prefix, std::vector<ScriptFolderE
   const auto folders =
       dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Readable, QDir::Name);
   for (const auto& folder : folders) {
+    if (folder.fileName().startsWith(kScriptInstallStagingPrefix)) {
+      continue;  // an install's staging or replaced folder (script_install.hpp)
+    }
     ScriptFolderEntry entry;
     entry.name = folder.fileName();
     entry.relative_path = prefix + folder.fileName();
@@ -67,6 +71,8 @@ void scan_into(const QDir& dir, const QString& prefix, std::vector<ScriptFolderE
     entry.display_name = meta.name.isEmpty() ? entry.name : meta.name;
     entry.description = meta.description;
     entry.author = meta.author;
+    entry.homepage = meta.homepage;
+    entry.version = meta.version;
     entry.cli_example = meta.cli_example;
     entry.hotkey = meta.hotkey;
     entry.opens_window = meta.opens_window;
@@ -105,6 +111,8 @@ void apply_overrides(std::vector<ScriptFolderEntry>& bundled, const QString& use
       entry.display_name = meta.name.isEmpty() ? entry.name : meta.name;
       entry.description = meta.description;
       entry.author = meta.author;
+      entry.homepage = meta.homepage;
+      entry.version = meta.version;
       entry.cli_example = meta.cli_example;
       entry.hotkey = meta.hotkey;
       entry.opens_window = meta.opens_window;
@@ -139,12 +147,18 @@ void prune_overrides(std::vector<ScriptFolderEntry>& entries, const std::set<QSt
 }  // namespace
 
 ScriptMetadata read_script_metadata(const QString& path) {
-  ScriptMetadata meta;
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-    return meta;
+    return {};
   }
-  QTextStream stream(&file);
+  // The header block is at most 30 lines of at most 512 characters each.
+  return parse_script_metadata(QString::fromUtf8(file.read(64 * 1024)));
+}
+
+ScriptMetadata parse_script_metadata(const QString& source) {
+  ScriptMetadata meta;
+  QString buffer = source;
+  QTextStream stream(&buffer, QIODevice::ReadOnly);
   for (int line_number = 0; line_number < 30 && !stream.atEnd(); ++line_number) {
     const auto line = stream.readLine(512).trimmed();
     if (line.isEmpty()) {
@@ -163,6 +177,31 @@ ScriptMetadata read_script_metadata(const QString& path) {
           meta.description.isEmpty() ? text : meta.description + QLatin1Char(' ') + text;
     } else if (body.startsWith(QLatin1String("@author "))) {
       meta.author = body.mid(8).trimmed().toString();
+    } else if (body.startsWith(QLatin1String("@homepage "))) {
+      // http and https only: anything else (javascript:, file:, a bare word) is ignored
+      // with a warning, so a header never makes the author link open something else.
+      const auto value = body.mid(10).trimmed().toString();
+      const auto url = homepage_url(value);
+      if (url.isValid()) {
+        meta.homepage = url.toString(QUrl::FullyEncoded);
+      } else {
+        meta.warnings.push_back(
+            QCoreApplication::translate("ScriptMetadata",
+                                        "@homepage is not an http or https address (ignored): %1")
+                .arg(value.left(200)));
+      }
+    } else if (body.startsWith(QLatin1String("@version "))) {
+      meta.version = body.mid(9).trimmed().left(32).toString();
+    } else if (body.startsWith(QLatin1String("@minPatchyVersion "))) {
+      const auto value = body.mid(18).trimmed().toString();
+      if (is_dotted_version(value)) {
+        meta.min_patchy_version = value;
+      } else {
+        meta.warnings.push_back(
+            QCoreApplication::translate("ScriptMetadata",
+                                        "@minPatchyVersion must be a version such as 1.20 (ignored): %1")
+                .arg(value.left(40)));
+      }
     } else if (body.startsWith(QLatin1String("@cli "))) {
       // Repeated @cli lines continue the token list.
       const auto text = body.mid(5).trimmed().toString();

@@ -3,6 +3,7 @@
 // @description pattern, optionally scales each to fit a maximum size, and
 // @description exports them into another folder in the chosen format.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 // @cli --script-output result.txt --script-arg folder=C:\photos
 // @cli --script-arg out=C:\photos\converted --script-arg format=jpg
 //

@@ -3,6 +3,7 @@
 // @description arrows, W/S or the mouse wheel; first to 5 wins. Resize the window
 // @description for a bigger court; it reopens where you left it. Close the window to quit.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 // @window
 
 // ---------------------------------------------------------------------------

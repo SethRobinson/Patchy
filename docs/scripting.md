@@ -14,6 +14,7 @@ Related documents:
 
 - [scripting-engine.md](scripting-engine.md): the binding engine design rules.
 - [scripting-api-changes.md](scripting-api-changes.md): the API change log, and the one-line list of earlier behavioral changes it rolls into.
+- [scripting-packages.md](scripting-packages.md): Install Script from URL / File, the `.patchyscript` package format, versions, the risk box, and publishing for script authors.
 
 ## Where things live
 
@@ -90,6 +91,11 @@ Header directives live in the `//` comment block at the top of a script, read by
   menu (falls back to the file base name). Files sort by display name.
 - `// @description ...`: the hover-card blurb; repeated lines join with a space.
 - `// @author ...`: the hover-card credit line.
+- `// @homepage https://...`, `// @version 1.2`, `// @minPatchyVersion 1.20`: the author's
+  page (a link on the author name, http and https only), the script's own version and the
+  oldest Patchy it is made for; installs compare them
+  ([scripting-packages.md](scripting-packages.md)). A refused value goes to
+  `ScriptMetadata::warnings`, printed in the Script Manager console when the script loads.
 - `// @window`: the script creates its own window or document (a window badge); scripts
   without it work on the active document. Set on the three Games plus contact-sheet.js.
 - `// @cli ...`: the argument part of the command-line example, everything after
@@ -317,7 +323,8 @@ shell, on Windows only; POSIX shells run a quoted first token.
 Scripts run with the application's privileges, like Photoshop or Affinity scripts: the
 sandbox is "only run scripts you trust", not a permission system. The engine exposes no
 file, network, or process API beyond the documented `patchy.io` and `patchy.scripts`
-helpers and document save/export paths. The single-instance pipe is per-user. Theme
+helpers and document save/export paths. The single-instance pipe is per-user. The install
+confirmation states this to the user before every install ([scripting-packages.md](scripting-packages.md#rules)). Theme
 packages' scripts are the exception: they run in a separate locked-down engine with only
 `patchy.theme` (no files, documents or user-script globals), a per-call time budget, rate
 limits and a trust prompt ([theme-files-scripts.md](theme-files-scripts.md#theme-scripts)).
@@ -343,6 +350,6 @@ limits and a trust prompt ([theme-files-scripts.md](theme-files-scripts.md#theme
 
 Not built: document/save/command hooks for user scripts with a reentrancy design (theme
 scripts have event hooks in their own engine, [theme-files-scripts.md](theme-files-scripts.md#theme-scripts)),
-persistent script storage, macro recording, non-blocking batches, script packaging, an editor REPL.
+persistent script storage, macro recording, non-blocking batches, an editor REPL.
 Anti-goals: never freeze or fork the API surface, no undocumented escape hatches, and
 scripts stay plain user-editable files.

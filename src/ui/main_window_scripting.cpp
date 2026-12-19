@@ -23,6 +23,11 @@
 #include "ui/script_editor_dialog.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/script_folders.hpp"
+#include "ui/script_install.hpp"
+#include "ui/script_install_dialog.hpp"
+#include "support/network_path.hpp"
+#include "support/path_utils.hpp"
+#include "ui/qt_paths.hpp"
 #include "ui/update_checker.hpp"
 
 #include <QAction>
@@ -439,6 +444,72 @@ void MainWindow::run_script_from_menu(const QString& path) {
 
 void MainWindow::browse_user_scripts_folder() {
   QDesktopServices::openUrl(QUrl::fromLocalFile(user_scripts_directory()));
+}
+
+QString MainWindow::install_script_from_url() {
+  const auto downloaded = request_script_install_download(this);
+  if (!downloaded) {
+    return {};
+  }
+  return install_script_bytes(downloaded->bytes, downloaded->name_hint, downloaded->source);
+}
+
+QString MainWindow::install_script_from_file(const QString& path) {
+  auto chosen = path;
+  if (chosen.isEmpty()) {
+    chosen = get_open_file_name(this, tr("Install Script from File"), QString(),
+                                tr("Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)"),
+                                nullptr, QStringLiteral("installScriptFileDialog"));
+    if (chosen.isEmpty()) {
+      return {};
+    }
+  }
+  // The user picked or dropped this file, so a network folder is theirs to choose; a
+  // device path (\\.\pipe and the like) is never opened.
+  if (classify_path_location(path_to_utf8(to_filesystem_path(chosen))).kind == PathLocationKind::Device) {
+    show_critical_message(this, tr("Install Script"), tr("%1 is not a file.").arg(QDir::toNativeSeparators(chosen)),
+                          QStringLiteral("installScriptErrorMessageBox"));
+    return {};
+  }
+  QFile file(chosen);
+  const auto limit = PackageArchiveLimits{}.max_package_bytes;
+  if (!file.open(QIODevice::ReadOnly) || file.size() > limit) {
+    show_critical_message(this, tr("Install Script"),
+                          file.isOpen() ? tr("%1 is larger than 64 MB.").arg(QDir::toNativeSeparators(chosen))
+                                        : tr("Could not read %1").arg(QDir::toNativeSeparators(chosen)),
+                          QStringLiteral("installScriptErrorMessageBox"));
+    return {};
+  }
+  const auto bytes = file.read(limit + 1);
+  file.close();
+  return install_script_bytes(bytes, QFileInfo(chosen).fileName(), QDir::toNativeSeparators(QFileInfo(chosen).absoluteFilePath()));
+}
+
+QString MainWindow::install_script_bytes(const QByteArray& bytes, const QString& name_hint, const QString& source) {
+  const auto inspection = inspect_script_install(bytes, name_hint, source);
+  if (!inspection.plan) {
+    show_critical_message(this, tr("Install Script"), inspection.error, QStringLiteral("installScriptErrorMessageBox"));
+    return {};
+  }
+  const auto& plan = *inspection.plan;
+  if (const auto conflict = script_install_name_conflict(plan, bundled_scripts_directory()); !conflict.isEmpty()) {
+    show_critical_message(this, tr("Install Script"), conflict, QStringLiteral("installScriptErrorMessageBox"));
+    return {};
+  }
+  const auto user_root = user_scripts_directory();
+  const auto target = script_install_target(plan, user_root);
+  if (!request_script_install_confirmation(this, plan, target)) {
+    return {};
+  }
+  QString error;
+  QString installed;
+  if (!install_script_plan(plan, user_root, &error, &installed)) {
+    show_critical_message(this, tr("Install Script"), error, QStringLiteral("installScriptErrorMessageBox"));
+    return {};
+  }
+  rescan_scripts();
+  statusBar()->showMessage(tr("Installed %1. Its scripts are in File > Scripts.").arg(plan.display_name));
+  return installed;
 }
 
 void MainWindow::open_scripting_guide() {

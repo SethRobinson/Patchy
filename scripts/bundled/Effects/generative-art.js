@@ -3,6 +3,7 @@
 // @description particle trails wander a smooth vector field. Re-run (or change
 // @description the seed) for endless variations.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // The trails draw in batches so the canvas shows the artwork building up and
 // the app stays responsive (each batch write pumps the busy indicator).

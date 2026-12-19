@@ -18360,6 +18360,289 @@ Each item&apos;s own View setting still applies.</source>
     </message>
 </context>
 <context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>حجم السكربت أكبر من 16 ميغابايت.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>هذا ليس سكربتًا ولا حزمة سكربتات.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>أعاد هذا العنوان صفحة ويب وليس سكربتًا. استخدم الرابط الخام (raw) للملف.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>السكربت فارغ.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>حجم حزمة السكربتات أكبر من 64 ميغابايت.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>حزمة السكربتات ليست ملف zip قابلًا للقراءة.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>تتجاوز حزمة السكربتات حدود الحزم (64 ميغابايت إجمالًا، و16 ميغابايت للملف، و2048 ملفًا).</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>تستخدم حزمة السكربتات تشفيرًا أو طريقة ضغط لا يستطيع Patchy قراءتها.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>أحد الملفات في حزمة السكربتات تالف.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>تحتوي حزمة السكربتات على مسار خارج الحزمة: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>حزمة السكربتات فارغة.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>ملف script.json في الحزمة ليس كائن JSON صالحًا.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>%1 في الحزمة ليس ملفًا نصيًا.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>هذه حزمة سمة. أضفها من التفضيلات &gt; السمات بدلًا من ذلك.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>لا تحتوي حزمة السكربتات على سكربتات (ملفات .js).</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>لا يحتوي ملف zip هذا على script.json ولا على ملفات .js.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>تعذرت كتابة %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>أدخل عنوان سكربت أو حزمة سكربتات.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>لا يثبّت Patchy السكربتات إلا من عناوين https://.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>الملف فارغ.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>&quot;%1&quot; هو اسم مجلد سكربتات مضمّنة، تُحفظ فيه نسخك المعدّلة من السكربتات المضمّنة. أعد تسمية الحزمة وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>تعذر العثور على مجلد السكربتات.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>يوجد مجلد بهذا الاسم</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>يوجد ملف بهذا الاسم</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>تعذر إنشاء المجلد</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>تعذر استبدال %1. أغلق أي برنامج يستخدم ملفًا فيه وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>تعذرت إعادة تسمية المجلد</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>أدى العنوان إلى صفحة لا تستخدم https://.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>تعذر الوصول إلى %1.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>حجم التنزيل أكبر من %1 ميغابايت.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>أُعيد توجيه العنوان مرات كثيرة جدًا.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>أجاب الخادم بالرمز %1 للعنوان %2.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>تعذر تنزيل %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(لا يوجد)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>هل تريد تثبيت %1؟</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>تثبيت</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>استبدال</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>يوجد بالفعل عنصر باسم %1 في مجلد السكربتات. هل تريد استبداله؟</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>هل تريد تحديث %1 من %2 إلى %3؟</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>تحديث</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 مثبّت بالفعل. هل تريد تثبيته مرة أخرى؟</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>إعادة التثبيت</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>لديك الإصدار %1 مثبّتًا. هذا هو الإصدار %2، وهو إصدار أقدم. هل تريد الاستبدال على أي حال؟</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 مثبّت بالفعل (الإصدار المثبّت: %2، هذا الإصدار: %3). هل تريد استبداله؟</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1، الإصدار %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>بواسطة %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>ولا سكربتات أخرى (%n)</numerusform>
+            <numerusform>وسكربت واحد آخر (%n)</numerusform>
+            <numerusform>وسكربتان آخران (%n)</numerusform>
+            <numerusform>و%n سكربتات أخرى</numerusform>
+            <numerusform>و%n سكربتًا آخر</numerusform>
+            <numerusform>و%n سكربت آخر</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>تثبيت سكربت من عنوان URL</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>عنوان https:// لسكربت (.js) أو لحزمة سكربتات (.patchyscript أو .zip). تصلح أيضًا صفحة ملف على GitHub أو صفحة gist.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>لا يُثبَّت أو يُشغَّل أي شيء بعد: تعرض الخطوة التالية محتويات التنزيل.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>تنزيل</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>تثبيت سكربت</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>يُستبدل كل ما في المجلد المثبّت %1.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>المصدر: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>&quot;%1&quot; مصمَّم لـ Patchy %2 أو أحدث. هذا Patchy %3، لذا قد لا تعمل بعض أجزائه كما يجب.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n ملف، %1 إجمالًا:</numerusform>
+            <numerusform>ملف واحد (%n)، %1 إجمالًا:</numerusform>
+            <numerusform>ملفان (%n)، %1 إجمالًا:</numerusform>
+            <numerusform>%n ملفات، %1 إجمالًا:</numerusform>
+            <numerusform>%n ملفًا، %1 إجمالًا:</numerusform>
+            <numerusform>%n ملف، %1 إجمالًا:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>قبل التثبيت</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>تغيير محتويات مستنداتك المفتوحة أو حذفها</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>قراءة أي ملف يصل إليه حساب المستخدم الخاص بك وكتابته وحذفه، على هذا الكمبيوتر وفي مجلدات الشبكة التي يمكنه الوصول إليها</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>بدء تنزيل ملفات نماذج الذكاء الاصطناعي الخاصة بـ Patchy (ولا يملك أمرًا لعناوين ويب أخرى)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>بعد التثبيت، يعمل السكربت بصلاحياتك كلما اخترته. ويمكنه:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>لأنه يستطيع كتابة الملفات في أي مكان، يمكن لسكربت ضار أن يُحدث ضررًا بقدر أي برنامج تشغّله. لم يراجع Patchy هذا السكربت. لا يُشغَّل أي شيء أثناء التثبيت.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>أفهم المخاطر وأثق بمصدر هذا السكربت</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage ليس عنوان http أو https (تم تجاهله): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>يجب أن يكون @minPatchyVersion إصدارًا مثل 1.20 (تم تجاهله): %1</translation>
+    </message>
+</context>
+<context>
     <name>ThemeFile</name>
     <message>
         <source>&quot;recolorIcons&quot; must be true or false (ignored).</source>
@@ -18512,6 +18795,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Could not write &quot;%1&quot;.</source>
         <translation>تعذرت كتابة &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>يجب أن يكون &quot;homepage&quot; عنوان http أو https (تم تجاهله).</translation>
     </message>
 </context>
 <context>
@@ -24846,6 +25133,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>عرض الخطوط المثبتة التي تشبه النص المحدد</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>تنزيل سكربت أو حزمة سكربتات من عنوان ويب وإضافتها</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>إضافة ملف سكربت أو حزمة سكربتات إلى سكربتاتك</translation>
     </message>
 </context>
 <context>
@@ -40503,6 +40798,38 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 ثُبّتت هذه النسخة باستخدام Homebrew. للتحديث، انسخ هذا الأمر، ثم اخرج من Patchy، وشغّله في الطرفية:
 
 %3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>تثبيت سكربت من عنوان URL (&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>تثبيت سكربت من ملف (&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>تثبيت سكربت من ملف</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>السكربتات وحزم السكربتات (*.js *.patchyscript *.zip);;كل الملفات (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>تثبيت سكربت</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 ليس ملفًا.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>حجم %1 أكبر من 64 ميغابايت.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>تم تثبيت %1. سكربتاته في ملف &gt; السكربتات.</translation>
     </message>
 </context>
 <context>

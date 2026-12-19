@@ -176,6 +176,7 @@ std::vector<patchy::test::TestCase> file_manager_reveal_tests();
 std::vector<patchy::test::TestCase> open_with_registration_tests();
 std::vector<patchy::test::TestCase> composite_render_tests();
 std::vector<patchy::test::TestCase> theme_package_tests();
+std::vector<patchy::test::TestCase> script_install_tests();
 std::vector<patchy::test::TestCase> theme_script_tests();
 std::vector<patchy::test::TestCase> theme_guide_screenshot_tests();
 std::vector<patchy::test::TestCase> painted_chrome_scheme_tests();

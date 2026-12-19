@@ -2,11 +2,17 @@
 
 #include <QIcon>
 #include <QImage>
+#include <QLatin1StringView>
 #include <QString>
+#include <QStringList>
 
 #include <vector>
 
 namespace patchy::ui {
+
+// Folders below the user scripts root whose names start with this are an install's
+// staging or replaced copies (script_install.cpp): never scanned, never listed.
+inline constexpr QLatin1StringView kScriptInstallStagingPrefix{".patchy-"};
 
 // One node of the script browser model shared by the File > Scripts menu and
 // the Script Manager tree (docs/scripting.md). Folders carry children; files
@@ -22,6 +28,8 @@ struct ScriptFolderEntry {
   QString display_name;   // "@name" header directive; falls back to `name`
   QString description;    // "@description" header directive (may span lines)
   QString author;         // "@author" header directive
+  QString homepage;       // "@homepage" header directive, a validated http(s) address; empty when none
+  QString version;        // "@version" header directive (free text, "1.2")
   QString cli_example;    // "@cli" header directive (example command-line tokens)
   QString hotkey;         // "@hotkey" header directive, PortableText; empty = no default shortcut
   QString icon_path;      // sidecar icon PNG (user copy wins); empty = none
@@ -39,16 +47,28 @@ struct ScriptFolderEntry {
 // script's command-line example (repeated lines join with a space), and
 // "// @hotkey Ctrl+Alt+D" is the script's DEFAULT shortcut (a Preferences >
 // Hotkeys override always wins; see docs/scripting.md "Script hotkeys").
+// "// @homepage https://..." is the author's page (http or https only, script_install.hpp
+// docs/scripting-packages.md), "// @version 1.2" the script's own version and
+// "// @minPatchyVersion 1.20" the oldest Patchy it is made for (dotted digits).
 // Parsing stops at the first non-comment line (30 lines max).
 struct ScriptMetadata {
   QString name;
   QString description;
   QString author;
+  QString homepage;            // validated http(s) address; empty when absent or refused
+  QString version;             // trimmed, at most 32 characters
+  QString min_patchy_version;  // dotted digits ("1.20"); empty when absent or invalid
   QString cli_example;
   QString hotkey;  // validated PortableText ("Ctrl+Alt+D"); empty when absent or invalid
   bool opens_window{false};
+  // Header lines that were ignored (a refused @homepage, a malformed @minPatchyVersion),
+  // translated, one line each. The Script Manager prints them when it loads the script and
+  // the install dialog lists them.
+  QStringList warnings;
 };
 [[nodiscard]] ScriptMetadata read_script_metadata(const QString& path);
+// The same directives read from a script's text (the install dialog reads a download).
+[[nodiscard]] ScriptMetadata parse_script_metadata(const QString& source);
 
 // The HotkeyRegistry command id of a script: "script." plus its relative path
 // percent-encoded ("Utilities/foo.js" -> "script.Utilities%2Ffoo.js"). A
@@ -80,7 +100,8 @@ enum class CliShell { CommandPrompt, PowerShell };
 
 // Recursively scans one scripts root: *.js files plus subfolders, folders
 // first (by name), then files sorted by display name case-insensitively.
-// Empty folders are dropped. File entries carry their header metadata and the
+// Empty folders are dropped, and so are the ".patchy-" folders an install stages
+// in (script_install.hpp). File entries carry their header metadata and the
 // sibling <base>.png icon when present.
 [[nodiscard]] std::vector<ScriptFolderEntry> scan_script_folder(const QString& root);
 

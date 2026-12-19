@@ -18168,6 +18168,283 @@ Czy chcesz go zastąpić?</translation>
     </message>
 </context>
 <context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>Skrypt jest większy niż 16 MB.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>To nie jest skrypt ani pakiet skryptów.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>Ten adres zwrócił stronę internetową, a nie skrypt. Użyj bezpośredniego linku (raw) do pliku.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>Skrypt jest pusty.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>Pakiet skryptów jest większy niż 64 MB.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>Pakiet skryptów nie jest czytelnym plikiem zip.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>Pakiet skryptów przekracza limity (łącznie 64 MB, 16 MB na plik, 2048 plików).</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>Pakiet skryptów używa szyfrowania lub metody kompresji, której Patchy nie potrafi odczytać.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>Plik w pakiecie skryptów jest uszkodzony.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>Pakiet skryptów zawiera ścieżkę poza pakietem: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>Pakiet skryptów jest pusty.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>Plik script.json pakietu nie jest prawidłowym obiektem JSON.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>%1 w pakiecie nie jest plikiem tekstowym.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>To jest pakiet motywu. Dodaj go w Preferencje &gt; Motywy.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>Pakiet skryptów nie zawiera skryptów (plików .js).</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>Ten plik zip nie zawiera pliku script.json ani plików .js.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>Nie można zapisać %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>Wpisz adres skryptu lub pakietu skryptów.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy instaluje skrypty tylko z adresów https://.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>Plik jest pusty.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>„%1” to nazwa folderu dołączonych skryptów, w którym są przechowywane Twoje edytowane kopie dołączonych skryptów. Zmień nazwę pakietu i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>Nie znaleziono folderu skryptów.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>folder ma tę nazwę</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>plik ma tę nazwę</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>nie można utworzyć folderu</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>Nie można zastąpić %1. Zamknij programy używające plików z tego folderu i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>nie można zmienić nazwy folderu</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>Adres prowadził do strony, która nie używa https://.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>Nie można połączyć się z %1.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>Pobierany plik jest większy niż %1 MB.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>Adres przekierowywał zbyt wiele razy.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>Serwer odpowiedział %1 dla %2.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>Nie można pobrać %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(brak)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>Zainstalować %1?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Zainstaluj</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Zastąp</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>W folderze skryptów jest już element o nazwie %1. Zastąpić go?</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>Zaktualizować %1 z %2 do %3?</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Zaktualizuj</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 jest już zainstalowany. Zainstalować ponownie?</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>Zainstaluj ponownie</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>Masz zainstalowaną wersję %1. To jest %2, starsza wersja. Mimo to zastąpić?</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 jest już zainstalowany (wersja zainstalowana: %2, ta wersja: %3). Zastąpić?</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1, wersja %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>przez %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>i jeszcze %n skrypt</numerusform>
+            <numerusform>i jeszcze %n skrypty</numerusform>
+            <numerusform>i jeszcze %n skryptów</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>Zainstaluj skrypt z adresu URL</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>Adres https:// skryptu (.js) lub pakietu skryptów (.patchyscript lub .zip). Działa też strona pliku w GitHub lub strona gist.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>Nic nie jest jeszcze instalowane ani uruchamiane: następny krok pokaże zawartość pobranego pliku.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Pobierz</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Zainstaluj skrypt</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>Cała zawartość zainstalowanego folderu %1 zostanie zastąpiona.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>Źródło: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>„%1” jest przeznaczony dla Patchy %2 lub nowszego. To jest Patchy %3, więc niektóre jego części mogą nie działać zgodnie z oczekiwaniami.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n plik, łącznie %1:</numerusform>
+            <numerusform>%n pliki, łącznie %1:</numerusform>
+            <numerusform>%n plików, łącznie %1:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>Przed instalacją</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>zmieniać lub usuwać zawartość otwartych dokumentów</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>odczytywać, zapisywać i usuwać każdy plik dostępny dla Twojego konta użytkownika, na tym komputerze i w osiągalnych folderach sieciowych</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>uruchamiać pobieranie plików modeli AI samego Patchy (nie ma polecenia dla innych adresów internetowych)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>Po zainstalowaniu skrypt działa z Twoimi uprawnieniami za każdym razem, gdy go wybierzesz. Może:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>Ponieważ może zapisywać pliki w dowolnym miejscu, szkodliwy skrypt może wyrządzić tyle szkód co każdy uruchomiony program. Patchy nie sprawdził tego skryptu. Podczas instalacji nic nie jest uruchamiane.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>Rozumiem ryzyko i ufam źródłu tego skryptu</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage nie jest adresem http ani https (zignorowano): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion musi być wersją, np. 1.20 (zignorowano): %1</translation>
+    </message>
+</context>
+<context>
     <name>ThemeFile</name>
     <message>
         <source>Not a valid theme file: %1</source>
@@ -18320,6 +18597,10 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>Ikona &quot;%1&quot; odwołuje się do plików lub adresów spoza niej (zignorowano).</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>„homepage” musi być adresem http lub https (zignorowano).</translation>
     </message>
 </context>
 <context>
@@ -24585,6 +24866,14 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>Wyświetl zainstalowane kroje podobne do zaznaczonego tekstu</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>Pobierz skrypt lub pakiet skryptów z adresu internetowego i dodaj go</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>Dodaj plik skryptu lub pakietu skryptów do swoich skryptów</translation>
     </message>
 </context>
 <context>
@@ -40053,6 +40342,38 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to polecenie, zamknij Patchy i uruchom je w Terminalu:
 
 %3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>Zainstaluj skrypt z &amp;URL...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>Zainstaluj skrypt z p&amp;liku...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>Zainstaluj skrypt z pliku</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>Skrypty i pakiety skryptów (*.js *.patchyscript *.zip);;Wszystkie pliki (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>Zainstaluj skrypt</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 nie jest plikiem.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 jest większy niż 64 MB.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>Zainstalowano %1. Jego skrypty są w Plik &gt; Skrypty.</translation>
     </message>
 </context>
 <context>

@@ -6,6 +6,7 @@
 #include "core/contour_presets.hpp"
 #include "core/gradient_presets.hpp"
 #include "core/pattern_presets.hpp"
+#include "ui/script_install_dialog.hpp"
 #include "ui/hdr_color_controls.hpp"
 #include "ui/update_available_dialog.hpp"
 #include "ui/web_export.hpp"
@@ -2471,6 +2472,23 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
       perspective.planes.push_back({1, {{{10.0, 10.0}, {80.0, 16.0}, {84.0, 60.0}, {8.0, 64.0}}}, 0.0, std::nullopt});
       (void)patchy::ui::run_perspective_planes_workspace(nullptr, std::move(perspective));
     }
+    grab_dialog(QStringLiteral("installScriptUrlDialog"), "install_script_url");
+    (void)patchy::ui::request_script_install_download(nullptr);
+    grab_dialog(QStringLiteral("installScriptDialog"), "install_script");
+    {
+      patchy::ui::ScriptInstallPlan plan;
+      plan.source = QStringLiteral("https://example.com/sweep.js");
+      plan.install_name = QStringLiteral("sweep.js");
+      plan.display_name = QStringLiteral("Sweep Script");
+      plan.info.version = QStringLiteral("1.2");
+      plan.info.author = QStringLiteral("Sweep Author");
+      plan.info.homepage = QStringLiteral("https://example.com/");
+      plan.info.description = QStringLiteral("A script for the dialog sweep.");
+      plan.files.push_back({QStringLiteral("sweep.js"), QByteArrayLiteral("// sweep")});
+      plan.total_bytes = 8;
+      plan.scripts.push_back({QString(), QStringLiteral("Sweep Script"), {}});
+      (void)patchy::ui::request_script_install_confirmation(nullptr, plan, {});
+    }
     grab_dialog(QStringLiteral("patchySplashScreen"), "about");
     patchy::ui::show_about_splash();
     // Scan a Book to PDF on the test scanner, so the sweep never opens real hardware.
@@ -2583,7 +2601,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     find_replace.close();
     QApplication::processEvents();
   }
-  CHECK(captured == 80);
+  CHECK(captured == 84);
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {

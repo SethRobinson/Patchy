@@ -3,6 +3,7 @@
 // @description the bottom of the document with gravity and bounce. The letters
 // @description stay editable text layers after they settle.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // Undo removes the whole run in one step.
 

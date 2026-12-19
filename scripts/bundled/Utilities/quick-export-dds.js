@@ -3,6 +3,7 @@
 // @description with the compression and mipmap choices below. No dialog: one
 // @description keypress, one file. Shows how to pass save options from a script.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 // @cli --script-arg compression=bc1 example.png
 //
 // Runs instantly. Open a saved document, run the script (or press its hotkey)

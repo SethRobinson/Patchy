@@ -23,6 +23,7 @@
 #include "ui/js_syntax_highlighter.hpp"
 #include "ui/localization.hpp"
 #include "ui/main_window.hpp"
+#include "ui/package_info.hpp"
 #include "ui/qt_text_file.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/script_folders.hpp"
@@ -76,6 +77,7 @@ constexpr int kScriptRelativePathRole = Qt::UserRole + 4;  // below its root ("G
 constexpr int kScriptWindowRole = Qt::UserRole + 5;        // @window: creates its own window
 constexpr int kScriptDescriptionRole = Qt::UserRole + 6;   // @description (hover card)
 constexpr int kScriptAuthorRole = Qt::UserRole + 7;        // @author (hover card)
+constexpr int kScriptHomepageRole = Qt::UserRole + 8;      // @homepage (hover card address line)
 
 // Two-line script rows (32px icon, display name over the filename with an
 // amber "modified" tag, a window badge for @window scripts) and single-line
@@ -222,6 +224,7 @@ public:
     QIcon icon;
     QString name;
     QString author;       // shown as "by <author>" when present
+    QString homepage;     // the author's page, shown as plain text under the author
     QString description;
     QString file_name;
     QString window_note;  // translated, empty when not a @window script
@@ -245,6 +248,9 @@ public:
                                           Qt::TextWordWrap, content_.name)
                             .height();
     if (!content_.author.isEmpty()) {
+      header_height += 4 + small_metrics.height();
+    }
+    if (!content_.homepage.isEmpty()) {
       header_height += 4 + small_metrics.height();
     }
     if (!content_.window_note.isEmpty()) {
@@ -292,6 +298,12 @@ protected:
       painter.drawText(QRect(text_left, y, text_width, small_metrics.height()),
                        Qt::TextSingleLine,
                        small_metrics.elidedText(content_.author, Qt::ElideRight, text_width));
+      y += small_metrics.height() + 4;
+    }
+    if (!content_.homepage.isEmpty()) {
+      painter.setPen(theme().script_detail_text);
+      painter.drawText(QRect(text_left, y, text_width, small_metrics.height()), Qt::TextSingleLine,
+                       small_metrics.elidedText(content_.homepage, Qt::ElideMiddle, text_width));
       y += small_metrics.height() + 4;
     }
     if (!content_.window_note.isEmpty()) {
@@ -489,6 +501,11 @@ ScriptEditorDialog::ScriptEditorDialog(MainWindow& window, ScriptEngineHost& hos
   toolbar->addWidget(cli_button_);
   toolbar->addWidget(help_button);
   toolbar->addStretch(1);
+  author_label_ = new QLabel(this);
+  author_label_->setObjectName(QStringLiteral("scriptEditorAuthorLabel"));
+  author_label_->hide();
+  toolbar->addWidget(author_label_);
+  toolbar->addSpacing(8);
   toolbar->addWidget(file_label_);
   root->addLayout(toolbar);
 
@@ -623,6 +640,9 @@ void ScriptEditorDialog::show_script_hover_card(QTreeWidgetItem* item) {
   const auto author = item->data(0, kScriptAuthorRole).toString();
   if (!author.isEmpty()) {
     content.author = tr("by %1").arg(author);
+    // The address as text: the card is a tooltip window, so the link to click is the
+    // author label in the toolbar once the script is loaded.
+    content.homepage = QUrl(item->data(0, kScriptHomepageRole).toString()).toDisplayString();
   }
   content.description = item->data(0, kScriptDescriptionRole).toString();
   content.file_name = item->data(0, kScriptFileNameRole).toString();
@@ -689,6 +709,7 @@ void ScriptEditorDialog::refresh_script_tree(const QString& select_path) {
           item->setData(0, kScriptWindowRole, entry.opens_window);
           item->setData(0, kScriptDescriptionRole, entry.description);
           item->setData(0, kScriptAuthorRole, entry.author);
+          item->setData(0, kScriptHomepageRole, entry.homepage);
           if (entry.is_override) {
             item->setData(0, kScriptBundledPathRole, entry.bundled_path);
           }
@@ -931,12 +952,26 @@ void ScriptEditorDialog::load_script(const QString& path) {
   editor_->setPlainText(QString::fromUtf8(file.readAll()));
   editor_->document()->setModified(false);
   set_current_path(path);
+  // Header lines the parser ignored (a refused @homepage, a malformed
+  // @minPatchyVersion) are reported where script messages go.
+  for (const auto& warning : read_script_metadata(path).warnings) {
+    append_console(1, QStringLiteral("%1: %2").arg(QFileInfo(path).fileName(), warning));
+  }
 }
 
 void ScriptEditorDialog::set_current_path(const QString& path) {
   current_path_ = path;
   update_file_label();
   update_cli_button_enabled();
+  update_author_label();
+}
+
+void ScriptEditorDialog::update_author_label() {
+  if (author_label_ == nullptr) {
+    return;
+  }
+  const auto meta = current_path_.isEmpty() ? ScriptMetadata{} : read_script_metadata(current_path_);
+  set_author_link_label(*author_label_, tr("by %1"), meta.author, homepage_url(meta.homepage));
 }
 
 void ScriptEditorDialog::update_file_label() {

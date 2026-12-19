@@ -5208,6 +5208,8 @@ QJSValue ScriptLibraryObject::entries_value(const ScriptScan& scan) {
           object.setProperty(QStringLiteral("modified"), entry.is_override);
           object.setProperty(QStringLiteral("description"), entry.description);
           object.setProperty(QStringLiteral("author"), entry.author);
+          object.setProperty(QStringLiteral("homepage"), entry.homepage);
+          object.setProperty(QStringLiteral("version"), entry.version);
           object.setProperty(QStringLiteral("hotkey"), host_.script_hotkey(entry.relative_path));
           object.setProperty(QStringLiteral("defaultHotkey"), entry.hotkey);
           object.setProperty(QStringLiteral("commandId"), script_hotkey_command_id(entry.relative_path));

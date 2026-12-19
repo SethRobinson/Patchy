@@ -18104,6 +18104,281 @@ Each item&apos;s own View setting still applies.</source>
     </message>
 </context>
 <context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>הסקריפט גדול מ-16 MB.</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>זה אינו סקריפט ואינו חבילת סקריפטים.</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>הכתובת הזו החזירה דף אינטרנט, לא סקריפט. השתמשו בקישור הגולמי (raw) לקובץ.</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>הסקריפט ריק.</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>חבילת הסקריפטים גדולה מ-64 MB.</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>חבילת הסקריפטים אינה קובץ zip קריא.</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>חבילת הסקריפטים חורגת ממגבלות החבילה (64 MB בסך הכול, 16 MB לקובץ, 2048 קבצים).</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>חבילת הסקריפטים משתמשת בהצפנה או בשיטת דחיסה ש-Patchy אינו יכול לקרוא.</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>קובץ בחבילת הסקריפטים פגום.</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>חבילת הסקריפטים מכילה נתיב מחוץ לחבילה: %1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>חבילת הסקריפטים ריקה.</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>קובץ script.json של החבילה אינו אובייקט JSON תקין.</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>%1 בחבילה אינו קובץ טקסט.</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>זוהי חבילת ערכת נושא. הוסיפו אותה דרך העדפות &gt; ערכות נושא.</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>חבילת הסקריפטים אינה מכילה סקריפטים (קובצי .js).</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>קובץ ה-zip הזה אינו מכיל script.json או קובצי .js.</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>לא ניתן לכתוב את %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>הזינו כתובת של סקריפט או של חבילת סקריפטים.</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy מתקין סקריפטים רק מכתובות https://.</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>הקובץ ריק.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>&quot;%1&quot; הוא שם של תיקיית סקריפטים מובנים, שבה נשמרים העותקים הערוכים שלכם של הסקריפטים המובנים. שנו את שם החבילה ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>תיקיית הסקריפטים לא נמצאה.</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>קיימת תיקייה בשם הזה</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>קיים קובץ בשם הזה</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>לא ניתן ליצור את התיקייה</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>לא ניתן להחליף את %1. סגרו כל תוכנה שמשתמשת בקובץ שבתוכה ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>לא ניתן לשנות את שם התיקייה</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>הכתובת הובילה לדף שאינו https://.</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>לא ניתן להגיע אל %1.</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>ההורדה גדולה מ-%1 MB.</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>הכתובת הפנתה מחדש יותר מדי פעמים.</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>השרת השיב %1 עבור %2.</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>לא ניתן להוריד את %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>(אין)</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>להתקין את %1?</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>התקנה</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>החלפה</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>כבר יש פריט בשם %1 בתיקיית הסקריפטים. להחליף אותו?</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>לעדכן את %1 מ-%2 ל-%3?</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>עדכון</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 כבר מותקן. להתקין שוב?</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>התקנה מחדש</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>מותקנת אצלכם גרסה %1. זוהי גרסה %2, גרסה ישנה יותר. להחליף בכל זאת?</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 כבר מותקן (הגרסה המותקנת: %2, הגרסה הזו: %3). להחליף?</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1, גרסה %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>מאת %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>ועוד סקריפט %n</numerusform>
+            <numerusform>ועוד %n סקריפטים</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>התקנת סקריפט מכתובת URL</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>כתובת https:// של סקריפט (.js) או של חבילת סקריפטים (.patchyscript או .zip). גם דף קובץ ב-GitHub או דף gist מתאימים.</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>עדיין לא מותקן או מופעל דבר: השלב הבא מציג מה מכילה ההורדה.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>הורדה</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>התקנת סקריפט</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>כל מה שבתיקייה המותקנת %1 יוחלף.</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>מקור: %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>&quot;%1&quot; נועד ל-Patchy %2 ומעלה. זהו Patchy %3, ולכן חלקים ממנו עלולים לא לפעול כמצופה.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>קובץ %n, %1 בסך הכול:</numerusform>
+            <numerusform>%n קבצים, %1 בסך הכול:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>לפני ההתקנה</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>לשנות או למחוק את התוכן של המסמכים הפתוחים</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>לקרוא, לכתוב ולמחוק כל קובץ שחשבון המשתמש שלכם יכול, במחשב הזה ובתיקיות רשת שהוא יכול להגיע אליהן</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>להתחיל את ההורדות של קובצי מודלי הבינה המלאכותית של Patchy עצמו (אין לו פקודה לכתובות אינטרנט אחרות)</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>לאחר ההתקנה, סקריפט פועל עם ההרשאות שלכם בכל פעם שתבחרו בו. הוא יכול:</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>מכיוון שהוא יכול לכתוב קבצים בכל מקום, סקריפט מזיק יכול לגרום נזק רב כמו כל תוכנה שאתם מפעילים. Patchy לא בדק את הסקריפט הזה. דבר אינו מופעל במהלך ההתקנה.</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>אני מבין את הסיכונים וסומך על המקור של הסקריפט הזה</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage אינה כתובת http או https (לא בשימוש): %1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion חייבת להיות גרסה כמו 1.20 (לא בשימוש): %1</translation>
+    </message>
+</context>
+<context>
     <name>ThemeFile</name>
     <message>
         <source>&quot;recolorIcons&quot; must be true or false (ignored).</source>
@@ -18256,6 +18531,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Could not write &quot;%1&quot;.</source>
         <translation>לא ניתן לכתוב את &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>&quot;homepage&quot; חייבת להיות כתובת http או https (לא בשימוש).</translation>
     </message>
 </context>
 <context>
@@ -24498,6 +24777,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>הצגת גופנים מותקנים שנראים כמו הטקסט הנבחר</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>הורדת סקריפט או חבילת סקריפטים מכתובת אינטרנט והוספתם</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>הוספת קובץ סקריפט או חבילת סקריפטים לסקריפטים שלכם</translation>
     </message>
 </context>
 <context>
@@ -39903,6 +40190,38 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 עותק זה הותקן באמצעות Homebrew. כדי לעדכן, יש להעתיק את הפקודה הזו, לצאת מ-Patchy ולהריץ אותה במסוף:
 
 %3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>התקנת סקריפט מכתובת URL (&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>התקנת סקריפט מקובץ (&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>התקנת סקריפט מקובץ</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>סקריפטים וחבילות סקריפטים (*.js *.patchyscript *.zip);;כל הקבצים (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>התקנת סקריפט</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 אינו קובץ.</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 גדול מ-64 MB.</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>%1 הותקן. הסקריפטים שלו נמצאים בקובץ &gt; סקריפטים.</translation>
     </message>
 </context>
 <context>

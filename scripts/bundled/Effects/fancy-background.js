@@ -4,6 +4,7 @@
 // @description specks. Also a library other scripts include() for their own
 // @description backgrounds.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // Library AND standalone script: defines drawFancyBackground(layer, width,
 // height, options). Other scripts use it with

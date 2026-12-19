@@ -2,6 +2,7 @@
 // @description Crops the document to the smallest rectangle that still
 // @description contains every visible pixel of every layer.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // Runs instantly (no dialog) - it needs no choices beyond the options below.
 

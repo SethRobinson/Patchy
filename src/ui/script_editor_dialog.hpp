@@ -111,6 +111,7 @@ private:
   void show_cli_example();
   [[nodiscard]] QString cli_example_target_path() const;
   void update_cli_button_enabled();
+  void update_author_label();
   void new_script();
   bool save_script();
   bool save_script_as();
@@ -135,6 +136,10 @@ private:
   QTimer* status_timer_{nullptr};
   QElapsedTimer run_elapsed_;
   QLabel* file_label_{nullptr};
+  // "by <author>" for the loaded script, a link to its @homepage when it has one: the
+  // clickable place for the link, since the hover card is a tooltip window that closes
+  // before a click lands (docs/scripting-packages.md).
+  QLabel* author_label_{nullptr};
   QString current_path_;
   QWidget* hover_card_{nullptr};  // ScriptHoverCard (cpp-local type)
   QTimer* hover_timer_{nullptr};

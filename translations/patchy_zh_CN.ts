@@ -18040,6 +18040,279 @@ Do you want to replace it?</source>
     </message>
 </context>
 <context>
+    <name>ScriptInstall</name>
+    <message>
+        <source>The script is larger than 16 MB.</source>
+        <translation>脚本大于 16 MB。</translation>
+    </message>
+    <message>
+        <source>This is not a script or a script package.</source>
+        <translation>这既不是脚本，也不是脚本包。</translation>
+    </message>
+    <message>
+        <source>This address returned a web page, not a script. Use the raw link to the file.</source>
+        <translation>该地址返回的是网页，而不是脚本。请使用文件的 raw 链接。</translation>
+    </message>
+    <message>
+        <source>The script is empty.</source>
+        <translation>脚本为空。</translation>
+    </message>
+    <message>
+        <source>The script package is larger than 64 MB.</source>
+        <translation>脚本包大于 64 MB。</translation>
+    </message>
+    <message>
+        <source>The script package is not a readable zip file.</source>
+        <translation>脚本包不是可读取的 zip 文件。</translation>
+    </message>
+    <message>
+        <source>The script package is past the package limits (64 MB in all, 16 MB a file, 2048 files).</source>
+        <translation>脚本包超出了包的限制（总计 64 MB，每个文件 16 MB，2048 个文件）。</translation>
+    </message>
+    <message>
+        <source>The script package uses encryption or a compression method Patchy cannot read.</source>
+        <translation>脚本包使用了 Patchy 无法读取的加密或压缩方式。</translation>
+    </message>
+    <message>
+        <source>A file in the script package is damaged.</source>
+        <translation>脚本包中有一个文件已损坏。</translation>
+    </message>
+    <message>
+        <source>The script package holds a path outside the package: %1</source>
+        <translation>脚本包中有指向包外的路径：%1</translation>
+    </message>
+    <message>
+        <source>The script package is empty.</source>
+        <translation>脚本包为空。</translation>
+    </message>
+    <message>
+        <source>The package&apos;s script.json is not a valid JSON object.</source>
+        <translation>包中的 script.json 不是有效的 JSON 对象。</translation>
+    </message>
+    <message>
+        <source>%1 in the package is not a text file.</source>
+        <translation>包中的 %1 不是文本文件。</translation>
+    </message>
+    <message>
+        <source>This is a theme package. Add it in Preferences &gt; Themes instead.</source>
+        <translation>这是主题包。请改在“首选项 &gt; 主题”中添加。</translation>
+    </message>
+    <message>
+        <source>The script package holds no scripts (.js files).</source>
+        <translation>脚本包中没有脚本（.js 文件）。</translation>
+    </message>
+    <message>
+        <source>This zip file holds no script.json or .js files.</source>
+        <translation>此 zip 文件中没有 script.json 或 .js 文件。</translation>
+    </message>
+    <message>
+        <source>Could not write %1: %2</source>
+        <translation>无法写入 %1：%2</translation>
+    </message>
+    <message>
+        <source>Enter the address of a script or script package.</source>
+        <translation>请输入脚本或脚本包的地址。</translation>
+    </message>
+    <message>
+        <source>Patchy installs scripts only from https:// addresses.</source>
+        <translation>Patchy 只从 https:// 地址安装脚本。</translation>
+    </message>
+    <message>
+        <source>The file is empty.</source>
+        <translation>文件为空。</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is the name of a bundled scripts folder, where your edited copies of bundled scripts are kept. Rename the package and try again.</source>
+        <translation>“%1”是内置脚本文件夹的名称，你编辑过的内置脚本副本保存在那里。请重命名该包后重试。</translation>
+    </message>
+    <message>
+        <source>The scripts folder could not be found.</source>
+        <translation>找不到脚本文件夹。</translation>
+    </message>
+    <message>
+        <source>a folder has that name</source>
+        <translation>已有同名文件夹</translation>
+    </message>
+    <message>
+        <source>a file has that name</source>
+        <translation>已有同名文件</translation>
+    </message>
+    <message>
+        <source>the folder could not be made</source>
+        <translation>无法创建文件夹</translation>
+    </message>
+    <message>
+        <source>Could not replace %1. Close any program that uses a file in it and try again.</source>
+        <translation>无法替换 %1。请关闭正在使用其中文件的程序后重试。</translation>
+    </message>
+    <message>
+        <source>the folder could not be renamed</source>
+        <translation>无法重命名文件夹</translation>
+    </message>
+    <message>
+        <source>The address led to a page that is not https://.</source>
+        <translation>该地址指向了一个不是 https:// 的页面。</translation>
+    </message>
+    <message>
+        <source>Could not reach %1.</source>
+        <translation>无法连接 %1。</translation>
+    </message>
+    <message>
+        <source>The download is larger than %1 MB.</source>
+        <translation>下载内容大于 %1 MB。</translation>
+    </message>
+    <message>
+        <source>The address redirected too many times.</source>
+        <translation>该地址重定向次数过多。</translation>
+    </message>
+    <message>
+        <source>The server answered %1 for %2.</source>
+        <translation>服务器对 %2 返回了 %1。</translation>
+    </message>
+    <message>
+        <source>Could not download %1: %2</source>
+        <translation>无法下载 %1：%2</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptInstallDialog</name>
+    <message>
+        <source>(none)</source>
+        <translation>（无）</translation>
+    </message>
+    <message>
+        <source>Install %1?</source>
+        <translation>要安装 %1 吗？</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>安装</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>替换</translation>
+    </message>
+    <message>
+        <source>Something named %1 is already in your scripts folder. Replace it?</source>
+        <translation>脚本文件夹中已有名为 %1 的项目。要替换吗？</translation>
+    </message>
+    <message>
+        <source>Update %1 from %2 to %3?</source>
+        <translation>要将 %1 从 %2 更新到 %3 吗？</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <source>%1 %2 is already installed. Install it again?</source>
+        <translation>%1 %2 已安装。要重新安装吗？</translation>
+    </message>
+    <message>
+        <source>Reinstall</source>
+        <translation>重新安装</translation>
+    </message>
+    <message>
+        <source>You have %1 installed. This is %2, an older version. Replace it anyway?</source>
+        <translation>你已安装 %1。这是 %2，是较旧的版本。仍要替换吗？</translation>
+    </message>
+    <message>
+        <source>%1 is already installed (installed version: %2, this version: %3). Replace it?</source>
+        <translation>%1 已安装（已安装版本：%2，此版本：%3）。要替换吗？</translation>
+    </message>
+    <message>
+        <source>%1, version %2</source>
+        <translation>%1，版本 %2</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>作者：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more script(s)</source>
+        <translation>
+            <numerusform>以及另外 %n 个脚本</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install Script from URL</source>
+        <translation>从 URL 安装脚本</translation>
+    </message>
+    <message>
+        <source>The https:// address of a script (.js) or a script package (.patchyscript or .zip). A GitHub file page or a gist page works too.</source>
+        <translation>脚本（.js）或脚本包（.patchyscript 或 .zip）的 https:// 地址。GitHub 文件页面或 gist 页面也可以。</translation>
+    </message>
+    <message>
+        <source>Nothing is installed or run yet: the next step shows what the download holds.</source>
+        <translation>现在还不会安装或运行任何内容：下一步会显示下载的内容。</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>下载</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>安装脚本</translation>
+    </message>
+    <message>
+        <source>Everything in the installed folder %1 is replaced.</source>
+        <translation>已安装文件夹 %1 中的所有内容都会被替换。</translation>
+    </message>
+    <message>
+        <source>From: %1</source>
+        <translation>来源：%1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is made for Patchy %2 or later. This is Patchy %3, so parts of it may not work as intended.</source>
+        <translation>“%1”适用于 Patchy %2 或更高版本。当前是 Patchy %3，因此其中部分功能可能无法正常工作。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s), %1 in all:</source>
+        <translation>
+            <numerusform>%n 个文件，共 %1：</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Before you install</source>
+        <translation>安装之前</translation>
+    </message>
+    <message>
+        <source>change or delete the contents of your open documents</source>
+        <translation>更改或删除已打开文档的内容</translation>
+    </message>
+    <message>
+        <source>read, write and delete any file your user account can, on this computer and in network folders it can reach</source>
+        <translation>读取、写入和删除你的用户帐户可访问的任何文件，包括这台电脑上和它能访问的网络文件夹中的文件</translation>
+    </message>
+    <message>
+        <source>start the downloads of Patchy&apos;s own AI model files (it has no command for other web addresses)</source>
+        <translation>开始下载 Patchy 自己的 AI 模型文件（没有用于其他网址的命令）</translation>
+    </message>
+    <message>
+        <source>Once installed, a script runs with your permissions whenever you choose it. It can:</source>
+        <translation>安装后，每当你选择脚本时，它都会以你的权限运行。它可以：</translation>
+    </message>
+    <message>
+        <source>Because it can write files anywhere, a harmful script can do as much damage as any program you run. Patchy has not reviewed this script. Nothing runs during the install.</source>
+        <translation>由于它可以在任何位置写入文件，有害脚本造成的损害可以与你运行的任何程序一样大。Patchy 没有审查过此脚本。安装期间不会运行任何内容。</translation>
+    </message>
+    <message>
+        <source>I understand the risks and trust where this script came from</source>
+        <translation>我了解风险，并信任此脚本的来源</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptMetadata</name>
+    <message>
+        <source>@homepage is not an http or https address (ignored): %1</source>
+        <translation>@homepage 不是 http 或 https 地址（已忽略）：%1</translation>
+    </message>
+    <message>
+        <source>@minPatchyVersion must be a version such as 1.20 (ignored): %1</source>
+        <translation>@minPatchyVersion 必须是 1.20 这样的版本号（已忽略）：%1</translation>
+    </message>
+</context>
+<context>
     <name>ThemeFile</name>
     <message>
         <source>Not a valid theme file: %1</source>
@@ -18192,6 +18465,10 @@ Do you want to replace it?</source>
     <message>
         <source>Icon &quot;%1&quot; refers to files or addresses outside itself (ignored).</source>
         <translation>图标 &quot;%1&quot; 引用了其外部的文件或地址(已忽略)。</translation>
+    </message>
+    <message>
+        <source>&quot;homepage&quot; must be an http or https address (ignored).</source>
+        <translation>“homepage”必须是 http 或 https 地址（已忽略）。</translation>
     </message>
 </context>
 <context>
@@ -24411,6 +24688,14 @@ Do you want to replace it?</source>
     <message>
         <source>List installed typefaces that look like the selected text</source>
         <translation>列出与所选文字相似的已安装字体</translation>
+    </message>
+    <message>
+        <source>Download a script or script package from a web address and add it</source>
+        <translation>从网址下载脚本或脚本包并添加</translation>
+    </message>
+    <message>
+        <source>Add a script or script package file to your scripts</source>
+        <translation>将脚本或脚本包文件添加到你的脚本中</translation>
     </message>
 </context>
 <context>
@@ -39753,6 +40038,38 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
 此副本是通过 Homebrew 安装的。要更新，请复制此命令，退出 Patchy，然后在“终端”中运行它:
 
 %3</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;URL...</source>
+        <translation>从 URL 安装脚本(&amp;U)...</translation>
+    </message>
+    <message>
+        <source>Install Script from &amp;File...</source>
+        <translation>从文件安装脚本(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Install Script from File</source>
+        <translation>从文件安装脚本</translation>
+    </message>
+    <message>
+        <source>Scripts and script packages (*.js *.patchyscript *.zip);;All files (*)</source>
+        <translation>脚本和脚本包 (*.js *.patchyscript *.zip);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>Install Script</source>
+        <translation>安装脚本</translation>
+    </message>
+    <message>
+        <source>%1 is not a file.</source>
+        <translation>%1 不是文件。</translation>
+    </message>
+    <message>
+        <source>%1 is larger than 64 MB.</source>
+        <translation>%1 大于 64 MB。</translation>
+    </message>
+    <message>
+        <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation>已安装 %1。其脚本位于“文件 &gt; 脚本”。</translation>
     </message>
 </context>
 <context>

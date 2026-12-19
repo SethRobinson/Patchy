@@ -3,6 +3,7 @@
 // @description matte with an accent line, or a polaroid with a wide bottom and
 // @description an optional caption. The picture itself is untouched.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 //
 // Grows the canvas and adds the frame as its own layer on top.
 

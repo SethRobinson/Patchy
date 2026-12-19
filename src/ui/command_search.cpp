@@ -130,6 +130,10 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"file.page_setup", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Choose paper size and orientation")},
     {"file.scripts.editor", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Run, edit and organize scripts")},
     {"file.scripts.browse_folder", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show the scripts folder on disk")},
+    {"file.scripts.install_from_url",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Download a script or script package from a web address and add it")},
+    {"file.scripts.install_from_file",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Add a script or script package file to your scripts")},
     {"file.close_all", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Close every open document")},
     // Edit
     {"edit.undo", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Take back the last change")},

@@ -3,6 +3,7 @@
 // @description document: watch every generation live on the canvas. When it
 // @description stops, the final state is an ordinary layer.
 // @author Seth A. Robinson
+// @homepage https://rtsoft.com
 // @window
 //
 // One undo removes the whole run.

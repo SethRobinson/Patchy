@@ -4,6 +4,7 @@
 // previews it live; OK keeps it and any other way out puts the entry theme back.
 
 #include "ui/main_window.hpp"
+#include "ui/package_info.hpp"
 #include "ui/preferences_themes_page.hpp"
 
 #include "support/atomic_file_write.hpp"
@@ -304,6 +305,7 @@ class ThemesPage final {
   QLabel* preview_ = nullptr;
   QLabel* name_ = nullptr;
   QLabel* meta_ = nullptr;
+  QLabel* author_ = nullptr;  // "by <author>", a link to theme.json's "homepage" when set
   QLabel* compatibility_ = nullptr;
   QLabel* problems_heading_ = nullptr;
   QLabel* problems_list_ = nullptr;
@@ -357,6 +359,12 @@ void ThemesPage::build(QVBoxLayout* layout, const std::function<void(QFrame*)>& 
   }
   name_->setFont(name_font);
   details_layout->addWidget(name_);
+  author_ = new QLabel(details);
+  author_->setObjectName(QStringLiteral("preferencesThemeAuthor"));
+  author_->setWordWrap(true);
+  set_themed_style(*author_, QStringLiteral("color: @text_secondary;"));
+  author_->hide();
+  details_layout->addWidget(author_);
   meta_ = new QLabel(details);
   meta_->setObjectName(QStringLiteral("preferencesThemeMeta"));
   meta_->setTextFormat(Qt::PlainText);
@@ -814,9 +822,6 @@ void ThemesPage::refresh_details() {
     if (!custom->info.version.isEmpty()) {
       lines << MainWindow::tr("Version %1").arg(custom->info.version);
     }
-    if (!custom->info.author.isEmpty()) {
-      lines << MainWindow::tr("by %1").arg(custom->info.author);
-    }
     lines << (custom->base == ColorScheme::Light ? MainWindow::tr("Based on Light") : MainWindow::tr("Based on Dark"));
     if (const auto* assets = custom->assets.get(); assets != nullptr) {
       QStringList parts;
@@ -867,6 +872,8 @@ void ThemesPage::refresh_details() {
     compatibility_->hide();
   }
   meta_->setText(lines.join(QLatin1Char('\n')));
+  set_author_link_label(*author_, MainWindow::tr("by %1"), custom != nullptr ? custom->info.author : QString(),
+                        custom != nullptr ? homepage_url(custom->info.homepage) : QUrl());
   // "Problems found": what the load left out, one line each, the first few when a theme
   // has many (a whole icon folder under the wrong names).
   const auto problems = custom != nullptr ? problems_.value(current_custom_id()) : QStringList();

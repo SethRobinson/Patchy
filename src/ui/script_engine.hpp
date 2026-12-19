@@ -749,6 +749,10 @@ public:
   // True while an include()d file's top-level code runs (patchy.isMainScript
   // is its negation - the `if __name__ == "__main__"` pattern).
   Q_INVOKABLE bool scriptIsIncluded() const;
+  // patchy.scriptFolder: the folder of the script file the run started from ("/"
+  // separators), so a package's script finds the folders it ships (luts/); "" for a run
+  // without a file (MCP source, an untitled Script Manager buffer).
+  Q_INVOKABLE QString scriptFolder() const;
 
   // Runs a stored JS callback under the watchdog with error trapping. Used by
   // the timer registry and the canvas windows so every entry into script code

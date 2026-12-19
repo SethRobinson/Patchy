@@ -255,6 +255,8 @@ A comment block at the top of a script describes it to the Script Manager and th
 // @description Converts a whole folder of images: opens every file matching
 // @description a pattern and exports it in the chosen format.
 // @author Jane Doe
+// @homepage https://example.com/jane
+// @version 1.2
 // @cli --script-arg folder=C:\photos --script-arg out=C:\photos\converted
 ```
 
@@ -263,6 +265,9 @@ A comment block at the top of a script describes it to the Script Manager and th
 | `@name` | Display name shown instead of the file name. |
 | `@description` | Hover-card blurb. Repeat the line to continue the text. |
 | `@author` | Credit line on the hover card. |
+| `@homepage` | The author's web page (`http://` or `https://` only). The author name becomes a link to it in the Script Manager and the install dialog; any other value is ignored with a warning in the Script Manager console. |
+| `@version` | The script's own version, such as `1.2`. Installing a script compares it with the installed copy. |
+| `@minPatchyVersion` | The oldest Patchy the script is made for, such as `1.20`. An older Patchy warns before installing it. |
 | `@window` | The script creates its own window or document (shown as a window badge). Scripts without it are expected to work on the active document. |
 | `@cli` | The argument part of the script's command-line example: everything after `--run-script <script>`. Repeat the line to continue it. Shown by the Script Manager's **C:\\** button; without it the example falls back to a plain `example.png` placeholder. |
 | `@hotkey` | The script's default keyboard shortcut in Qt's portable spelling (`Ctrl+Alt+D`, `Shift+F6`). See "Hotkeys for scripts" below. |
@@ -319,7 +324,7 @@ Field types: `number`, `slider`, `checkbox`, `choice`, `text`, `color`, `folder`
 | Global | What it is |
 | --- | --- |
 | `app` | The application: documents, dialogs, commands. |
-| `patchy` | The application (`patchy.app`, also available as `app`), workspace tools (`patchy.ui`, `patchy.io`, `patchy.scripts`, `patchy.recovery`, `patchy.brushes`, `patchy.ocr`, `patchy.perspective`), and filters (`patchy.plugins`, `patchy.gegl`, `patchy.gmic`). Scripts also use `patchy.args`, `patchy.setResult()`, `patchy.isMainScript()`, `patchy.version` and `patchy.apiVersion`. |
+| `patchy` | The application (`patchy.app`, also available as `app`), workspace tools (`patchy.ui`, `patchy.io`, `patchy.scripts`, `patchy.recovery`, `patchy.brushes`, `patchy.ocr`, `patchy.perspective`), and filters (`patchy.plugins`, `patchy.gegl`, `patchy.gmic`). Scripts also use `patchy.args`, `patchy.setResult()`, `patchy.isMainScript()`, `patchy.scriptFolder`, `patchy.version` and `patchy.apiVersion`. |
 | `console` | `log`, `info`, `warn`, `error`; output goes to the Script Manager console and to `--script-output`. |
 | `setTimeout` / `setInterval` / `clearTimeout` / `clearInterval` / `requestAnimationFrame` | Timers, like in a browser. The run stays alive while timers are pending. |
 | `include(path)` | Runs another script file in the same scope. Relative paths resolve against the running script, then your user scripts folder, then the bundled scripts, so `include("Effects/fancy-background.js")` works from anywhere. Your script's `OPTIONS` object is protected: an included file's own OPTIONS block does not replace it. |
@@ -886,7 +891,7 @@ patchy.scripts.install("Mine/flatten-and-export.js",
 | Member | Meaning |
 | --- | --- |
 | `patchy.scripts.userFolder`, `bundledFolder` | The two script folders ("/" separators). |
-| `patchy.scripts.list()` / `rescan()` | Every script, bundled first: `{name, fileName, relativePath, path, bundled, modified, description, author, hotkey, defaultHotkey, commandId}`. Both rescan the folders and refresh the menu and hotkey commands. |
+| `patchy.scripts.list()` / `rescan()` | Every script, bundled first: `{name, fileName, relativePath, path, bundled, modified, description, author, homepage, version, hotkey, defaultHotkey, commandId}`. Both rescan the folders and refresh the menu and hotkey commands. |
 | `patchy.scripts.install(relativePath, source, {hotkey})` | Writes the file below `userFolder` (folders created as needed), rescans, binds the shortcut when given, and returns the entry. Throws for a path outside the folder, a non-.js name, a write failure, or a shortcut Patchy cannot bind. |
 | `patchy.scripts.setHotkey(relativePath, shortcut)` | The Preferences > Hotkeys override for the script (`""` clears it, restoring a `// @hotkey` line); returns the shortcut in effect, `""` when another override already owns the key. |
 | `patchy.scripts.getHotkey(relativePath)` | The shortcut in effect. |
@@ -895,7 +900,7 @@ A `// @hotkey` line in the source is the script's default; `install`'s `hotkey` 
 
 ### Command-line arguments (patchy.args)
 
-Each `--script-arg key=value` on the command line becomes `patchy.args.key` (always a string). `patchy.isMainScript()` is `true` in the script the user ran and `false` inside an `include()`d file, so one file can be both a library and a runnable script.
+Each `--script-arg key=value` on the command line becomes `patchy.args.key` (always a string). `patchy.isMainScript()` is `true` in the script the user ran and `false` inside an `include()`d file, so one file can be both a library and a runnable script. `patchy.scriptFolder` is the folder of the script file the user ran ("/" separators, `""` for a run without a file), so a script finds the files it ships with: `patchy.io.listFiles(patchy.scriptFolder + "/luts", "*.cube")`.
 
 
 ## Command line
@@ -939,9 +944,29 @@ When a GUI run stays busy for more than half a second, Patchy shows a progress p
 
 ## Where scripts live
 
-- **Your scripts**: the user scripts folder (File > Scripts > Browse Scripts Folder). Subfolders become submenus.
+- **Your scripts**: the user scripts folder (File > Scripts > Browse Scripts Folder). Subfolders become submenus. **Install Script from URL...** and **Install Script from File...** put a script or a script package there for you (see "Publishing a script" below).
 - **Bundled scripts**: shipped read-only next to the application, in `Games/`, `Demos/`, `Effects/`, and `Utilities/`.
 - **Editing a bundled script** never touches the shipped file: Save writes a copy into your user folder at the same relative path, and that copy runs instead, tagged "modified". Right-click it for **Revert to Bundled**.
+
+## Publishing a script
+
+Users install your script with File > Scripts > **Install Script from URL...** (an `https://` address) or **Install Script from File...**, or by dropping a `.patchyscript` file on Patchy. Before anything is written, Patchy shows the script's name, author, version and description, the files, and what an installed script can do, and asks the user to confirm. Nothing runs during the install.
+
+- **One script**: publish the `.js` file with its header lines (`@name`, `@author`, `@homepage`, `@description`, `@version`, `@minPatchyVersion`). A GitHub file page or a gist page works as the address; Patchy downloads the raw file.
+- **A package** (several scripts, or a script with data such as LUTs): put the `.js` files and their folders in one folder, add a `script.json`, zip the folder and rename the zip to `.patchyscript`. A plain `.zip` works too. The files sit either at the zip root or inside exactly one top folder. Limits: 2048 files, 16 MB a file, 64 MB in all.
+
+```json
+{
+  "name": "Patchy Suite",
+  "version": "1.3",
+  "author": "Jane Doe",
+  "homepage": "https://example.com/jane",
+  "description": "All our adjustments in one window.",
+  "minPatchyVersion": "1.20"
+}
+```
+
+Every key is optional text. The package installs into a folder of your user scripts folder named after `"name"` (else the zip's one top folder, else the file name), and each `.js` in it appears in File > Scripts. Read your package's own files through `patchy.scriptFolder`, for example `patchy.scriptFolder + "/luts"`. To ship an update, keep the same `"name"` and raise `"version"`: Patchy offers to update from the installed version, and warns when the file is older. An update replaces the folder whole, so keep settings the user changes outside it, for example in `patchy.scripts.userFolder`.
 
 The bundled scripts double as examples. Good starting points: `Effects/duotone.js` (pixel processing), `Utilities/watermark.js` (text layers and options), `Utilities/batch-export.js` (folder batch work), `Utilities/quick-export-dds.js` (save options and a script on a hotkey), `Games/pong.js` (interactive windows).
 
