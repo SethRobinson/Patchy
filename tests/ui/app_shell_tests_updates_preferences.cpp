@@ -2620,9 +2620,11 @@ void update_homebrew_cask_detection_needs_the_cask_folder_and_the_moved_app() {
   CHECK(homebrew_cask_owns_app(bundle, {brew}, {applications}));
   // Either standard prefix may hold the cask; the first missing one does not matter.
   CHECK(homebrew_cask_owns_app(bundle, no_cask + QStringList{brew}, {QStringLiteral("/nowhere"), applications}));
-  // Separators, a trailing separator and letter case do not matter.
+  // Separators, a trailing separator and the applications folder's letter case do not matter.
+  // The prefix keeps its case: its Caskroom folder is looked up on disk, and the Linux run of
+  // this suite has a case-sensitive file system.
   CHECK(homebrew_cask_owns_app(QDir::toNativeSeparators(bundle) + QStringLiteral("/"),
-                               {brew.toUpper() + QStringLiteral("/")}, {applications.toLower()}));
+                               {QDir::toNativeSeparators(brew) + QStringLiteral("/")}, {applications.toLower()}));
   CHECK(!homebrew_cask_owns_app(bundle, no_cask, {applications}));
   CHECK(!homebrew_cask_owns_app(bundle, {}, {applications}));
   CHECK(!homebrew_cask_owns_app(bundle, {QString(), QStringLiteral("  ")}, {applications}));
