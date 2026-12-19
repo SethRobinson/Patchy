@@ -36,6 +36,11 @@ cannot be rolled back. Script windows get `onClose`, run after the title-bar X o
 documents can still be edited. Permanent identifiers. Pinned by
 `ui_script_discard_changes_leaves_no_history_state` and `ui_script_canvas_window_on_close_cleans_up`.
 
+2026-12-19 (behavior): keys and clicks that reach a script window while script code is running (a busy
+callback that pumps events, a pause, a processing wait) reach `onKeyDown`, `onKeyUp` and the mouse callbacks
+once that code returns, in arrival order, queued moves coalesced to the latest; they used to be dropped.
+Pinned by `ui_script_canvas_window_input_waits_for_busy_script`.
+
 2026-12-19 (behavior): keys typed in a script window without Ctrl, Alt or Command reach `onKeyDown` and
 never run a Patchy hotkey; Delete used to run Edit > Clear on the active document, Tab hid the panels and
 tool letters picked tools. Pinned by `ui_script_canvas_window_keys_never_run_hotkeys`.

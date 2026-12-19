@@ -45,6 +45,10 @@ Related documents:
   Command combinations still run their hotkeys. `onClose` runs after any close but the run's
   teardown, deferred through `close_timer_` until no script code is on the stack (`close()`
   closes from inside a callback); `keeps_run_alive` holds the run open until it has run.
+  Keys and clicks the engine would refuse (script code on the stack, a pause, a processing
+  wait) wait in `pending_input_` and reach the script in arrival order once it is free
+  (`input_timer_`); a queued move gives way to a newer one, the queue holds 64 at most, and
+  a close or the run's end drops it. `keys_down_` (isKeyDown) updates at once.
   Tests: `tests/ui/scripting_tests_canvas_window.cpp`.
 - `src/ui/script_editor_dialog.{hpp,cpp}` + `src/ui/js_syntax_highlighter.{hpp,cpp}`: the
   Script Manager UI (folder tree, shadow-override saves, context menu, run status area).

@@ -11,6 +11,7 @@
 #include <QSize>
 #include <QString>
 
+#include <deque>
 #include <optional>
 
 class QDialog;
@@ -163,6 +164,16 @@ private:
   void schedule_notifications();
   void deliver_notifications();
   void deliver_close();
+  enum class InputKind { KeyDown, KeyUp, MouseDown, MouseMove, MouseUp };
+  struct PendingInput {
+    InputKind kind{InputKind::KeyDown};
+    QString key;
+    QPointF position;
+    int buttons{0};
+  };
+  void deliver_input(PendingInput input);
+  void deliver_pending_input();
+  void call_input_callback(const PendingInput& input);
   void save_remembered_position() const;
   [[nodiscard]] QPoint on_screen_position(QPoint position) const;
   [[nodiscard]] static QString key_name(int key);
@@ -203,6 +214,12 @@ private:
   // close from inside a callback, through close()); until then the run stays alive.
   QTimer* close_timer_{nullptr};
   bool close_pending_{false};
+  // Keys and clicks that arrive while script code is on the stack (a busy callback pumping
+  // events, a pause, a processing wait) wait here in arrival order and reach the script once
+  // it is free; a queued move gives way to a newer one. Dropped when the window closes or
+  // the run ends.
+  std::deque<PendingInput> pending_input_;
+  QTimer* input_timer_{nullptr};
 };
 
 }  // namespace patchy::ui

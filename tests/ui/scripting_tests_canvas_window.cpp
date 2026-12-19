@@ -27,8 +27,10 @@
 #include <QScreen>
 #include <QSettings>
 #include <QTest>
+#include <QTimer>
 #include <QWheelEvent>
 
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <vector>
@@ -586,6 +588,91 @@ void ui_script_discard_changes_leaves_no_history_state() {
   CHECK(layer_red(window, "Red") == 255);
 }
 
+// Index of the first console line containing `needle` from `from` on, or -1.
+qsizetype backlog_index(patchy::ui::MainWindow& window, const QString& needle, qsizetype from = 0) {
+  const auto backlog = window.script_engine_host().message_backlog();
+  for (auto i = from; i < backlog.size(); ++i) {
+    if (backlog.at(i).contains(needle)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+// local-099: a key or click that reaches the window while script code is on the stack (here
+// onKeyDown("B") pumping events through patchy.ui.present) used to be dropped. It now arrives
+// once that code returns, in order, with queued moves coalesced to the latest; isKeyDown sees
+// the key at once; and input queued when the window closes never runs.
+void ui_script_canvas_window_input_waits_for_busy_script() {
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto& host = start_script(window, QStringLiteral(R"JS(
+    var win = patchy.ui.createCanvas({width: 160, height: 120, title: 'Busy'});
+    win.onKeyDown = function (key) {
+      console.log('down=' + key);
+      if (key === 'B' || key === 'C') {
+        patchy.ui.present(300);
+        console.log('busy done ' + key + ' held=' + win.isKeyDown('X'));
+        if (key === 'C') {
+          win.close();
+        }
+      }
+    };
+    win.onKeyUp = function (key) { console.log('up=' + key); };
+    win.onMouseDown = function (x, y, b) { console.log('mdown=' + x + ',' + y + ',' + b); };
+    win.onMouseMove = function (x, y, b) { console.log('move=' + x + ',' + y + ',' + b); };
+    win.onMouseUp = function (x, y, b) { console.log('mup=' + x + ',' + y + ',' + b); };
+    win.onClose = function () { console.log('closed'); };
+  )JS"));
+  CHECK(host.run_active());
+  auto* dialog = canvas_dialog(window);
+  auto* surface = canvas_surface(dialog);
+  CHECK(surface != nullptr);
+  if (surface == nullptr) {
+    host.stop_active_run();
+    wait_for_run_end(host);
+    return;
+  }
+  // Input sent from inside the busy callback's pump.
+  QTimer::singleShot(60, surface, [surface] {
+    QTest::keyPress(surface, Qt::Key_X);
+    send_mouse(surface, QEvent::MouseButtonPress, QPointF(10, 10), Qt::LeftButton, Qt::LeftButton);
+    send_mouse(surface, QEvent::MouseMove, QPointF(11, 10), Qt::NoButton, Qt::LeftButton);
+    send_mouse(surface, QEvent::MouseMove, QPointF(12, 10), Qt::NoButton, Qt::LeftButton);
+    send_mouse(surface, QEvent::MouseButtonRelease, QPointF(12, 10), Qt::LeftButton, Qt::NoButton);
+    QTest::keyPress(surface, Qt::Key_Return);
+  });
+  QTest::keyPress(surface, Qt::Key_B);  // returns once onKeyDown("B") has
+  QTest::keyRelease(surface, Qt::Key_B);
+  QTest::keyRelease(surface, Qt::Key_X);
+  pump(150);
+  const auto busy = backlog_index(window, QStringLiteral("busy done B held=true"));
+  CHECK(busy >= 0);
+  qsizetype at = busy;
+  for (const auto* expected : {"down=X", "mdown=10,10,1", "move=12,10,1", "mup=12,10,1", "down=Return", "up=B",
+                               "up=X"}) {
+    const auto next = backlog_index(window, QString::fromLatin1(expected), std::max<qsizetype>(at, 0));
+    if (next < 0 || next <= at) {
+      std::cerr << "  missing or out of order after the busy callback: " << expected << '\n';
+      print_backlog(window, QStringLiteral("="));
+    }
+    CHECK(next > at);
+    at = next;
+  }
+  CHECK(!backlog_contains(window, QStringLiteral("move=11,10")));  // coalesced
+  CHECK(host.run_active());
+
+  // A key queued while the window closes from the same busy callback never runs.
+  QTimer::singleShot(60, surface, [surface] { QTest::keyClick(surface, Qt::Key_Z); });
+  QTest::keyClick(surface, Qt::Key_C);
+  wait_for_run_end(host);
+  CHECK(!host.run_active());
+  CHECK(!host.last_run_had_error());
+  CHECK(backlog_contains(window, QStringLiteral("busy done C")));
+  CHECK(backlog_contains(window, QStringLiteral("closed")));
+  CHECK(!backlog_contains(window, QStringLiteral("down=Z")));
+}
+
 bool has_layer_containing(patchy::ui::MainWindow& window, const QString& part) {
   for (const auto& layer : MainWindowTestAccess::document(window).layers()) {
     if (QString::fromStdString(layer.name()).contains(part)) {
@@ -706,7 +793,8 @@ std::vector<patchy::test::TestCase> script_canvas_window_tests() {
       {"ui_script_canvas_window_bundled_games_run", ui_script_canvas_window_bundled_games_run},
       {"ui_script_canvas_window_keys_never_run_hotkeys", ui_script_canvas_window_keys_never_run_hotkeys},
       {"ui_script_canvas_window_on_close_cleans_up", ui_script_canvas_window_on_close_cleans_up},
-      {"ui_script_discard_changes_leaves_no_history_state", ui_script_discard_changes_leaves_no_history_state},
+      {"ui_script_canvas_window_input_waits_for_busy_script", ui_script_canvas_window_input_waits_for_busy_script},
+    {"ui_script_discard_changes_leaves_no_history_state", ui_script_discard_changes_leaves_no_history_state},
       {"ui_script_ui_unattended_and_suite_core_finishes", ui_script_ui_unattended_and_suite_core_finishes},
   };
 }
