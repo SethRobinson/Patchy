@@ -339,6 +339,18 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.57" date="2026-12-19">
+      <description>
+        <ul>
+          <li>Install scripts and .patchyscript packages from a web address or a file, with a confirmation first.</li>
+          <li>Patchy Suite Core: eight photo tools in one window, in File, Scripts, Effects.</li>
+          <li>Color Lookup has 18 built-in looks.</li>
+          <li>GIF Options gets Colors, Dither and a palette preview.</li>
+          <li>Tab moves through New Document in layout order.</li>
+          <li>Keys in a script window always go to the script.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.56" date="2026-12-19">
       <description>
         <ul>
