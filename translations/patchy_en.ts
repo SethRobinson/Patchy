@@ -8801,10 +8801,6 @@ RGB: %2, %3, %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>One page per open document</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Move Up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16979,6 +16975,17 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

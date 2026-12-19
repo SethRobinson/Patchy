@@ -8809,10 +8809,6 @@ RGB: %2, %3, %4</translation>
         <translation>Seiten</translation>
     </message>
     <message>
-        <source>One page per open document</source>
-        <translation>Eine Seite pro geöffnetem Dokument</translation>
-    </message>
-    <message>
         <source>Move Up</source>
         <translation>Nach oben</translation>
     </message>
@@ -16998,6 +16994,17 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>Bilder über 150 Pixel pro Zoll werden auf 150 verkleinert, JPEG-Qualität 75. Für E-Mail und Bildschirme.</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>Eine Seite pro geöffnetem Dokument (%n Dokument)</numerusform>
+            <numerusform>Eine Seite pro geöffnetem Dokument (%n Dokumente)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>Eine Seite pro geöffnetem Dokument (nur eines ist geöffnet)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>

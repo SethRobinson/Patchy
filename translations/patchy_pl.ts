@@ -7372,10 +7372,6 @@ Przepływ:%6
         <source>Pages</source>
         <translation>Strony</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>Jedna strona na każdy otwarty dokument</translation>
-    </message>
     <message numerus="yes">
         <source>One page per top-level layer group of the current document (%n group(s))</source>
         <translation>
@@ -17057,6 +17053,18 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>Obrazy powyżej 150 pikseli na cal są zmniejszane do 150, jakość JPEG 75. Do poczty i na ekrany.</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>Jedna strona na każdy otwarty dokument (%n dokument)</numerusform>
+            <numerusform>Jedna strona na każdy otwarty dokument (%n dokumenty)</numerusform>
+            <numerusform>Jedna strona na każdy otwarty dokument (%n dokumentów)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>Jedna strona na każdy otwarty dokument (otwarty jest tylko jeden)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>

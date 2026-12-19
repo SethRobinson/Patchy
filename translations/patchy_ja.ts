@@ -8785,10 +8785,6 @@ Mixed selection</source>
         <translation>ページ</translation>
     </message>
     <message>
-        <source>One page per open document</source>
-        <translation>開いているドキュメントごとに 1 ページ</translation>
-    </message>
-    <message>
         <source>Move Up</source>
         <translation>上へ</translation>
     </message>
@@ -16939,6 +16935,16 @@ Do you want to replace it?</source>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>150 ピクセル/インチを超える画像は 150 に縮小、JPEG 画質 75。メールや画面表示向け。</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>開いているドキュメントごとに 1 ページ (%n 個のドキュメント)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>開いているドキュメントごとに 1 ページ (開いているのは 1 つだけです)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>

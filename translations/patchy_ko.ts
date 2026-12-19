@@ -7348,10 +7348,6 @@ Flow: %6
         <source>Pages</source>
         <translation>페이지</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>열려 있는 문서당 한 페이지</translation>
-    </message>
     <message numerus="yes">
         <source>One page per top-level layer group of the current document (%n group(s))</source>
         <translation>
@@ -16939,6 +16935,16 @@ Do you want to replace it?</source>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>인치당 150픽셀을 넘는 이미지는 150으로 줄이고, JPEG 품질 75. 이메일과 화면용.</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>열려 있는 문서당 한 페이지 (문서 %n개)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>열려 있는 문서당 한 페이지 (하나만 열려 있음)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
