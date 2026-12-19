@@ -7,7 +7,8 @@
 // move notifications are coalesced into one delivery per notify_timer_ pass. Keys
 // typed in the window go to the script, not to Patchy's hotkeys
 // (script_window_claims_key), and onClose runs after any close but the run's own
-// teardown, before the run ends.
+// teardown, before the run ends. Keys and clicks that arrive while script code is on the
+// stack wait in pending_input_ and reach the script, in order, once it is free.
 
 #include "ui/script_canvas_window.hpp"
 
@@ -82,6 +83,11 @@ constexpr int kNotifyCoalesceMs = 16;
 
 // How often onClose tries again while script code is on the stack.
 constexpr int kCloseRetryMs = 16;
+
+// How often queued input tries again while script code is on the stack, and how much of it
+// waits at most: a script stuck in one callback cannot grow the queue without end.
+constexpr int kInputRetryMs = 16;
+constexpr std::size_t kMaxPendingInput = 64;
 
 // Patchy's hotkeys are application shortcuts, so without this a key typed in a script
 // window runs a main window command (Delete clears the active document's layer, P picks
@@ -239,6 +245,10 @@ ScriptCanvasWindow::ScriptCanvasWindow(ScriptEngineHost& host, const ScriptCanva
   close_timer_ = new QTimer(this);
   close_timer_->setSingleShot(true);
   connect(close_timer_, &QTimer::timeout, this, &ScriptCanvasWindow::deliver_close);
+
+  input_timer_ = new QTimer(this);
+  input_timer_->setSingleShot(true);
+  connect(input_timer_, &QTimer::timeout, this, &ScriptCanvasWindow::deliver_pending_input);
 
   frame_timer_ = new QTimer(this);
   frame_timer_->setInterval(16);
@@ -457,6 +467,8 @@ void ScriptCanvasWindow::release_script_state() {
   frame_timer_->stop();
   notify_timer_->stop();
   close_timer_->stop();
+  input_timer_->stop();
+  pending_input_.clear();
   on_frame_ = QJSValue();
   on_key_down_ = QJSValue();
   on_key_up_ = QJSValue();
@@ -508,6 +520,8 @@ void ScriptCanvasWindow::handle_closed() {
   notify_timer_->stop();
   wheel_pending_ = false;
   keys_down_.clear();
+  input_timer_->stop();
+  pending_input_.clear();  // nothing queued runs after the window closed (or after onClose)
   if (closing_) {
     return;  // the run's teardown: no script code runs any more
   }
@@ -538,6 +552,63 @@ void ScriptCanvasWindow::deliver_close() {
   }
 }
 
+void ScriptCanvasWindow::call_input_callback(const PendingInput& input) {
+  QJSValue callback;
+  switch (input.kind) {
+    case InputKind::KeyDown: callback = on_key_down_; break;
+    case InputKind::KeyUp: callback = on_key_up_; break;
+    case InputKind::MouseDown: callback = on_mouse_down_; break;
+    case InputKind::MouseMove: callback = on_mouse_move_; break;
+    case InputKind::MouseUp: callback = on_mouse_up_; break;
+  }
+  if (!callback.isCallable()) {
+    return;  // nothing to deliver to
+  }
+  if (input.kind == InputKind::KeyDown || input.kind == InputKind::KeyUp) {
+    host_.call_script_callback(callback, QJSValueList{QJSValue(input.key)});
+  } else {
+    host_.call_script_callback(callback, QJSValueList{QJSValue(input.position.x()), QJSValue(input.position.y()),
+                                                      QJSValue(input.buttons)});
+  }
+}
+
+void ScriptCanvasWindow::deliver_input(PendingInput input) {
+  if (closing_ || !is_open()) {
+    return;
+  }
+  if (pending_input_.empty() && host_.script_callback_ready()) {
+    call_input_callback(input);
+    return;
+  }
+  // Script code is on the stack: the call would be refused, so the input waits its turn.
+  if (input.kind == InputKind::MouseMove && !pending_input_.empty() &&
+      pending_input_.back().kind == InputKind::MouseMove) {
+    pending_input_.back() = std::move(input);  // only the latest position of a move run matters
+  } else if (pending_input_.size() < kMaxPendingInput) {
+    pending_input_.push_back(std::move(input));
+  }
+  if (!input_timer_->isActive()) {
+    input_timer_->start(kInputRetryMs);
+  }
+}
+
+void ScriptCanvasWindow::deliver_pending_input() {
+  while (!pending_input_.empty()) {
+    if (closing_ || !is_open()) {
+      pending_input_.clear();
+      return;
+    }
+    if (!host_.script_callback_ready()) {
+      input_timer_->start(kInputRetryMs);  // still busy: try again
+      return;
+    }
+    const PendingInput input = std::move(pending_input_.front());
+    pending_input_.pop_front();
+    // The callback may close the window (which clears the queue) or end the run.
+    call_input_callback(input);
+  }
+}
+
 bool ScriptCanvasWindow::eventFilter(QObject* watched, QEvent* event) {
   if (closing_) {
     return QObject::eventFilter(watched, event);
@@ -555,9 +626,9 @@ bool ScriptCanvasWindow::eventFilter(QObject* watched, QEvent* event) {
       auto* key_event = static_cast<QKeyEvent*>(event);
       const auto name = key_name(key_event->key());
       if (!key_event->isAutoRepeat() && !name.isEmpty()) {
-        keys_down_.insert(name.toLower());
+        keys_down_.insert(name.toLower());  // isKeyDown sees it at once, even while the script is busy
         if (on_key_down_.isCallable()) {
-          host_.call_script_callback(on_key_down_, QJSValueList{QJSValue(name)});
+          deliver_input({InputKind::KeyDown, name, {}, 0});
         }
       }
       return true;
@@ -568,7 +639,7 @@ bool ScriptCanvasWindow::eventFilter(QObject* watched, QEvent* event) {
       if (!key_event->isAutoRepeat() && !name.isEmpty()) {
         keys_down_.remove(name.toLower());
         if (on_key_up_.isCallable()) {
-          host_.call_script_callback(on_key_up_, QJSValueList{QJSValue(name)});
+          deliver_input({InputKind::KeyUp, name, {}, 0});
         }
       }
       return true;
@@ -580,23 +651,22 @@ bool ScriptCanvasWindow::eventFilter(QObject* watched, QEvent* event) {
         break;  // surface-relative coordinates only
       }
       auto* mouse_event = static_cast<QMouseEvent*>(event);
-      QJSValue callback;
+      InputKind kind = InputKind::MouseUp;
+      QJSValue callback = on_mouse_up_;
       if (event->type() == QEvent::MouseButtonPress) {
+        kind = InputKind::MouseDown;
         callback = on_mouse_down_;
       } else if (event->type() == QEvent::MouseMove) {
+        kind = InputKind::MouseMove;
         callback = on_mouse_move_;
-      } else {
-        callback = on_mouse_up_;
       }
       if (callback.isCallable()) {
-        const auto position = mouse_event->position();
         // Press and release name the button that changed; a move has none, so it
         // reports every held button as a mask (#790).
         const auto buttons = event->type() == QEvent::MouseMove
                                  ? static_cast<int>(mouse_event->buttons().toInt())
                                  : static_cast<int>(mouse_event->button());
-        host_.call_script_callback(
-            callback, QJSValueList{QJSValue(position.x()), QJSValue(position.y()), QJSValue(buttons)});
+        deliver_input({kind, QString(), mouse_event->position(), buttons});
       }
       break;
     }
