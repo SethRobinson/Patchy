@@ -8785,10 +8785,6 @@ RGB：%2, %3, %4</translation>
         <translation>页面</translation>
     </message>
     <message>
-        <source>One page per open document</source>
-        <translation>每个打开的文档一页</translation>
-    </message>
-    <message>
         <source>Move Up</source>
         <translation>上移</translation>
     </message>
@@ -16939,6 +16935,16 @@ Do you want to replace it?</source>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>高于每英寸 150 像素的图像缩小到 150，JPEG 品质 75。适合电子邮件和屏幕。</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>每个打开的文档一页（%n 个文档）</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>每个打开的文档一页（只打开了一个）</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>

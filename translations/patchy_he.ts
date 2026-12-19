@@ -12466,10 +12466,6 @@ Flow: %6
         <translation>קובץ PDF שיובא כתיקיות עמודים מציג רק את העמוד הראשון שלו; העמודים המוסתרים שלו הם עדיין עמודים.</translation>
     </message>
     <message>
-        <source>One page per open document</source>
-        <translation>עמוד אחד לכל מסמך פתוח</translation>
-    </message>
-    <message>
         <source>Keep layers as editable objects</source>
         <translation>השארת השכבות כאובייקטים ניתנים לעריכה</translation>
     </message>
@@ -16998,6 +16994,17 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>תמונות מעל 150 פיקסלים לאינץ׳ מוקטנות ל-150, איכות JPEG 75. לדוא״ל ולמסכים.</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>עמוד אחד לכל מסמך פתוח (מסמך אחד)</numerusform>
+            <numerusform>עמוד אחד לכל מסמך פתוח (%n מסמכים)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>עמוד אחד לכל מסמך פתוח (רק אחד פתוח)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>

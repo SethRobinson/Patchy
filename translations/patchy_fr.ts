@@ -8809,10 +8809,6 @@ RVB : %2, %3, %4</translation>
         <translation>Pages</translation>
     </message>
     <message>
-        <source>One page per open document</source>
-        <translation>Une page par document ouvert</translation>
-    </message>
-    <message>
         <source>Move Up</source>
         <translation>Monter</translation>
     </message>
@@ -16998,6 +16994,17 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>Les images de plus de 150 pixels par pouce sont réduites à 150, qualité JPEG 75. Pour l’e-mail et les écrans.</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>Une page par document ouvert (%n document)</numerusform>
+            <numerusform>Une page par document ouvert (%n documents)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>Une page par document ouvert (un seul est ouvert)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>

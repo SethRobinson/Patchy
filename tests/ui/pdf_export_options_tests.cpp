@@ -1547,6 +1547,57 @@ void ui_pdf_options_document_list_shows_under_its_choice_only() {
   QApplication::setLayoutDirection(direction);
 }
 
+// One page per open document needs two documents: with only one open it stays, disabled and
+// saying so, a remembered "documents" starts on the whole canvas and the document list stays
+// hidden; with two it is enabled and names the count (GitHub issue 832, follow-up 5).
+void ui_pdf_options_documents_choice_needs_two_documents() {
+  PdfOptionSettings restore;
+  const auto parent = make_themed_dialog_parent();
+  for (const int open : {1, 2}) {
+    auto context = save_as_context();
+    context.title = QStringLiteral("Export Multi-Page PDF");
+    context.accept_text = QStringLiteral("Export");
+    context.default_source.reset();
+    context.documents = {{QStringLiteral("One"), 1}};
+    if (open == 2) {
+      context.documents.push_back({QStringLiteral("Two"), 2});
+    }
+    context.active_session_id = 1;
+    patchy::ui::app_settings().setValue(QStringLiteral("exportOptions/multiPagePdfSource"),
+                                        QStringLiteral("documents"));
+    bool saw = false;
+    when_dialog_visible(QStringLiteral("multiPagePdfExportDialog"), [&saw, open](QDialog& dialog) {
+      auto* documents = child<QRadioButton>(dialog, "multiPagePdfDocumentsRadio");
+      auto* canvas = child<QRadioButton>(dialog, "multiPagePdfCanvasRadio");
+      auto* list = child<QListWidget>(dialog, "multiPagePdfDocumentsList");
+      if (documents == nullptr || canvas == nullptr || list == nullptr) {
+        dialog.reject();
+        return;
+      }
+      CHECK(documents->isVisibleTo(&dialog));
+      if (open == 1) {
+        CHECK(!documents->isEnabled() && !documents->isChecked());
+        CHECK(documents->text() == QStringLiteral("One page per open document (only one is open)"));
+        CHECK(canvas->isChecked());
+        CHECK(!list->isVisibleTo(&dialog));
+        save_whole_pdf_options("ui_pdf_options_832_fu5_one_document", dialog);
+      } else {
+        CHECK(documents->isEnabled() && documents->isChecked());
+        CHECK(documents->text() == QStringLiteral("One page per open document (2 document(s))"));
+        CHECK(list->isVisibleTo(&dialog));
+        save_whole_pdf_options("ui_pdf_options_832_fu5_two_documents", dialog);
+      }
+      saw = true;
+      dialog.reject();
+    });
+    CHECK(!patchy::ui::run_pdf_options_dialog(parent.get(), context).has_value());
+    CHECK(saw);
+    // Cancel stores nothing: the remembered choice is still "documents".
+    CHECK(patchy::ui::app_settings().value(QStringLiteral("exportOptions/multiPagePdfSource")).toString() ==
+          QStringLiteral("documents"));
+  }
+}
+
 // The missing-font rows of Export Multi-Page PDF follow the documents that will be written: one
 // family counts once however many of them use it, the current document's count stands for the
 // other page choices, and Resolve Missing Fonts, which works on the current document, hides while
@@ -1888,6 +1939,7 @@ std::vector<patchy::test::TestCase> pdf_export_options_ui_tests() {
        ui_pdf_options_reopen_layers_hide_without_the_whole_canvas},
       {"ui_pdf_options_document_list_shows_under_its_choice_only",
        ui_pdf_options_document_list_shows_under_its_choice_only},
+      {"ui_pdf_options_documents_choice_needs_two_documents", ui_pdf_options_documents_choice_needs_two_documents},
       {"ui_pdf_options_missing_fonts_follow_the_selected_documents",
        ui_pdf_options_missing_fonts_follow_the_selected_documents},
       {"ui_pdf_options_section_hides_when_it_is_empty", ui_pdf_options_section_hides_when_it_is_empty},

@@ -349,7 +349,11 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   const int artboard_count = context.artboard_count;
   const bool groups_available = top_level_group_count > 0;
   const bool artboards_available = artboard_count > 0;
-  const bool documents_available = !context.documents.empty();
+  // Export lists every open document; with only one, its page is the whole canvas, so the
+  // choice stays but goes disabled like the groups and artboards ones (GitHub issue 832).
+  const bool documents_listed = !context.documents.empty();
+  const int document_count = static_cast<int>(context.documents.size());
+  const bool documents_available = document_count >= 2;
   const auto stored_source = settings.value(QLatin1String(kSourceKey), QStringLiteral("documents")).toString();
 
   QDialog dialog(parent);
@@ -440,9 +444,14 @@ std::optional<MultiPagePdfExportChoice> run_pdf_options_dialog(QWidget* parent,
   artboards_radio->setEnabled(artboards_available);
   source_layout->addWidget(artboards_radio);
 
-  auto* documents_radio = new QRadioButton(QObject::tr("One page per open document"), source_group);
+  auto* documents_radio = new QRadioButton(
+      documents_available
+          ? QObject::tr("One page per open document (%n document(s))", nullptr, document_count)
+          : QObject::tr("One page per open document (only one is open)"),
+      source_group);
   documents_radio->setObjectName(QStringLiteral("multiPagePdfDocumentsRadio"));
-  documents_radio->setVisible(documents_available);
+  documents_radio->setVisible(documents_listed);
+  documents_radio->setEnabled(documents_available);
   source_layout->addWidget(documents_radio);
   // The shared ordered checklist: Move Up/Down, Auto Sort (numbering-aware), Reverse. It belongs
   // to the choice above it, so it starts where that choice's text does and shows only while it is

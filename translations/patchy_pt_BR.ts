@@ -7360,10 +7360,6 @@ Fluxo: %6
         <source>Pages</source>
         <translation>Páginas</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>Uma página por documento aberto</translation>
-    </message>
     <message numerus="yes">
         <source>One page per top-level layer group of the current document (%n group(s))</source>
         <translation>
@@ -16998,6 +16994,17 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>Imagens acima de 150 pixels por polegada são reduzidas para 150, qualidade JPEG 75. Para e-mail e telas.</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>Uma página por documento aberto (%n documento)</numerusform>
+            <numerusform>Uma página por documento aberto (%n documentos)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>Uma página por documento aberto (só um está aberto)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>

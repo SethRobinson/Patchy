@@ -12574,10 +12574,6 @@ Flow: %6
         <translation>ملف PDF المستورد كمجلدات صفحات يعرض صفحته الأولى فقط؛ وصفحاته المخفية تبقى صفحات.</translation>
     </message>
     <message>
-        <source>One page per open document</source>
-        <translation>صفحة لكل مستند مفتوح</translation>
-    </message>
-    <message>
         <source>Keep layers as editable objects</source>
         <translation>إبقاء الطبقات ككائنات قابلة للتحرير</translation>
     </message>
@@ -17234,6 +17230,21 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>تُخفَّض الصور التي تتجاوز 150 بكسل لكل بوصة إلى 150، جودة JPEG 75. للبريد الإلكتروني والشاشات.</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>صفحة لكل مستند مفتوح (لا توجد مستندات)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (مستند واحد)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (مستندان)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (%n مستندات)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (%n مستندا)</numerusform>
+            <numerusform>صفحة لكل مستند مفتوح (%n مستند)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>صفحة لكل مستند مفتوح (مستند واحد فقط مفتوح)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>

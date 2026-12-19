@@ -7372,10 +7372,6 @@ Flow: %6
         <source>Pages</source>
         <translation>Страницы</translation>
     </message>
-    <message>
-        <source>One page per open document</source>
-        <translation>Одна страница на каждый открытый документ</translation>
-    </message>
     <message numerus="yes">
         <source>One page per top-level layer group of the current document (%n group(s))</source>
         <translation>
@@ -17057,6 +17053,18 @@ Do you want to replace it?</source>
     <message>
         <source>Images above 150 pixels per inch are reduced to 150, JPEG quality 75. For email and screens.</source>
         <translation>Изображения выше 150 пикселей на дюйм уменьшаются до 150, качество JPEG 75. Для почты и экранов.</translation>
+    </message>
+    <message numerus="yes">
+        <source>One page per open document (%n document(s))</source>
+        <translation>
+            <numerusform>Одна страница на каждый открытый документ (%n документ)</numerusform>
+            <numerusform>Одна страница на каждый открытый документ (%n документа)</numerusform>
+            <numerusform>Одна страница на каждый открытый документ (%n документов)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One page per open document (only one is open)</source>
+        <translation>Одна страница на каждый открытый документ (открыт только один)</translation>
     </message>
     <message>
         <source>Keep layers for reopening in Patchy or Photoshop</source>
