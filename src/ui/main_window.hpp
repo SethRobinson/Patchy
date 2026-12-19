@@ -3430,6 +3430,12 @@ private:
                                              const std::vector<LayerId>& editable_ids);
   void undo();
   void redo();
+  // A script's app.discardChanges() (docs/scripting-engine.md): steps the ACTIVE session's
+  // history back to the state with `state_id` as one restore and drops the redo states that
+  // leaves, so the History panel, revision and modified mark are as they were at that state.
+  // False when the state is gone (evicted), the session is not the active one, or a drag,
+  // transform or text edit holds the canvas.
+  bool discard_history_to_state(DocumentSession& target_session, std::int64_t state_id);
   void push_undo_snapshot(QString label);
   // Session-targeted overload: canvas edit callbacks resolve their OWNING session at
   // fire time, so an edit on a non-active canvas (or an async completion landing after

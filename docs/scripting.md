@@ -37,8 +37,14 @@ Related documents:
   refuses (`script_callback_ready` false) stays pending. Without `resizable` the dialog layout is
   `SetFixedSize`. Positions go through `keep_dialog_position_on_screen` (the dialog clamp);
   `rememberPosition` uses the persisted key `script_window_position_key` (the script's path
-  below the user or bundled scripts folder, so an AppImage's new mount path keeps it). Tests:
-  `tests/ui/scripting_tests_canvas_window.cpp`.
+  below the user or bundled scripts folder, so an AppImage's new mount path keeps it). Every
+  main window hotkey is a `Qt::ApplicationShortcut`, so the window claims the ShortcutOverride
+  of every key typed without Ctrl, Alt or Meta (`script_window_claims_key`): Delete, Tab and
+  tool letters reach `onKeyDown`, never Edit > Clear, Hide Panels or a tool; Ctrl, Alt and
+  Command combinations still run their hotkeys. `onClose` runs after any close but the run's
+  teardown, deferred through `close_timer_` until no script code is on the stack (`close()`
+  closes from inside a callback); `keeps_run_alive` holds the run open until it has run.
+  Tests: `tests/ui/scripting_tests_canvas_window.cpp`.
 - `src/ui/script_editor_dialog.{hpp,cpp}` + `src/ui/js_syntax_highlighter.{hpp,cpp}`: the
   Script Manager UI (folder tree, shadow-override saves, context menu, run status area).
   The C:\ button and the "Command Line Example..." entry open the copyable-command dialog

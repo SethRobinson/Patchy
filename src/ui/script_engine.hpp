@@ -317,6 +317,11 @@ public:
   // undone; sessions are still marked modified so closing protects the work.
   [[nodiscard]] bool undo_enabled() const noexcept;
   void set_undo_enabled(bool enabled) noexcept;
+  // app.discardChanges(): rolls every session this run edited back to its state before the
+  // run's first recorded edit there, leaving no "Script: name" History state and the
+  // modified mark as it was. False when an edit cannot be rolled back (made with undo off,
+  // its state evicted, or a drag, transform or text edit holds that canvas); those stay.
+  bool discard_run_changes();
   // Coalesced refresh (flushed once per event-loop turn): pixel changes mark the
   // canvas dirty (empty rect = whole canvas); structure changes also rebuild the
   // layer panel and action states.
@@ -793,6 +798,11 @@ private:
     std::set<std::int64_t> pending_mutations;
     std::set<std::int64_t> slow_mutations;
     std::map<std::int64_t, std::size_t> undo_steps;
+    // Per session, the History state id from before this run's first snapshot there (since
+    // the last discardChanges): where discardChanges rolls back to.
+    std::map<std::int64_t, std::int64_t> rollback_states;
+    // Sessions edited with app.undoEnabled = false: discardChanges cannot roll them back.
+    std::set<std::int64_t> unrecorded_sessions;
     bool undo_enabled{true};
     std::map<int, QTimer*> timers;
     int next_timer_id{1};

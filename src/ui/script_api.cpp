@@ -4581,6 +4581,11 @@ void ScriptAppObject::set_undo_enabled(bool enabled) {
   host_.set_undo_enabled(enabled);
 }
 
+bool ScriptAppObject::discardChanges() {
+  const ScriptApiCall api_call(host_);
+  return host_.discard_run_changes();
+}
+
 QJSValue ScriptAppObject::open(const QString& path) {
   const ScriptApiCall api_call(host_);
   const auto id = host_.open_document_file(path);

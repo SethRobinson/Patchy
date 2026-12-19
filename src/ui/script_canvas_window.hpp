@@ -99,6 +99,7 @@ class ScriptCanvasWindow : public QObject {
   Q_PROPERTY(QJSValue onWheel READ on_wheel WRITE set_on_wheel)
   Q_PROPERTY(QJSValue onResize READ on_resize WRITE set_on_resize)
   Q_PROPERTY(QJSValue onMove READ on_move WRITE set_on_move)
+  Q_PROPERTY(QJSValue onClose READ on_close WRITE set_on_close)
 
 public:
   ScriptCanvasWindow(ScriptEngineHost& host, const ScriptCanvasOptions& options);
@@ -129,6 +130,8 @@ public:
   void set_on_resize(const QJSValue& callback) { on_resize_ = callback; }
   [[nodiscard]] QJSValue on_move() const { return on_move_; }
   void set_on_move(const QJSValue& callback) { on_move_ = callback; }
+  [[nodiscard]] QJSValue on_close() const { return on_close_; }
+  void set_on_close(const QJSValue& callback) { on_close_ = callback; }
 
   Q_INVOKABLE void close();
   // Moves the window frame's top-left corner to a screen position, kept on a connected screen.
@@ -140,6 +143,8 @@ public:
   [[nodiscard]] QImage& surface() noexcept { return surface_; }
   [[nodiscard]] ScriptEngineHost& host() noexcept { return host_; }
   [[nodiscard]] bool is_open() const;
+  // Open, or closed with its onClose still to run: the run stays alive for either.
+  [[nodiscard]] bool keeps_run_alive() const;
   // Run teardown: drop stored JS callbacks (they must not outlive the engine)
   // and close the dialog without re-entering the host.
   void release_script_state();
@@ -157,6 +162,7 @@ private:
   void follow_surface_widget_size(QSize size);
   void schedule_notifications();
   void deliver_notifications();
+  void deliver_close();
   void save_remembered_position() const;
   [[nodiscard]] QPoint on_screen_position(QPoint position) const;
   [[nodiscard]] static QString key_name(int key);
@@ -180,6 +186,7 @@ private:
   QJSValue on_wheel_;
   QJSValue on_resize_;
   QJSValue on_move_;
+  QJSValue on_close_;
   // Wheel, resize and move reach the script coalesced: the events only record what
   // happened, and one pass of notify_timer_ delivers it (a trackpad or a window drag
   // sends a stream of events). A delivery the engine refuses (script code already on
@@ -192,6 +199,10 @@ private:
   QPoint reported_position_;
   bool position_known_{false};
   bool closing_{false};
+  // onClose runs from close_timer_ once no script code is on the stack (the window can
+  // close from inside a callback, through close()); until then the run stays alive.
+  QTimer* close_timer_{nullptr};
+  bool close_pending_{false};
 };
 
 }  // namespace patchy::ui
