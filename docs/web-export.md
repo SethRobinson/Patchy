@@ -88,7 +88,7 @@ The dialog opens at its minimum size the first time, then at the size it last cl
 - GIF: Colors 2-256 (default 256), Dither None or Diffusion with Amount 0-100% (default None,
   100%), pixels under 50% alpha transparent (`gif::kQuantizeAlphaThreshold`). GIF and palette PNG
   show the colors the file uses as swatches (`WebExportResult::palette`, the decoded result's
-  distinct colors).
+  distinct colors; `PaletteSwatches` in `src/ui/palette_swatches.hpp`, shared with GIF Options).
 - Animation (Seth, October 27, 2026: like the Layers as Animated dialogs): one group, shown for GIF,
   WebP, JPEG XL and PNG when the document has two or more layers and a visible one, or two
   or more frames (an "all" group's children). It holds the
@@ -207,6 +207,29 @@ document is always written with its own palette, so Type shows Palette, disabled
 its color count, and nothing is remembered. A 16-bit document saved as Palette becomes 8-bit.
 Test: `ui_png_options_type_palette_and_memory`.
 
+## GIF Options
+
+GIF Options (GitHub issue 863, `prompt_gif_options` in `src/ui/image_save_options_dialog.cpp`) starts
+with Export for Web's GIF rows: Colors and Dither (`add_palette_color_rows`, prefix `gif`, - and +
+buttons) and the Palette swatches (`gifPaletteSwatches`), above the Single flattened image and
+Animation radios. The options feed `palette_quantize_options`, so a still and every animation frame
+take them. The swatches come from the File size encode, which for a size-only GIF job also reads the
+file back for `WebExportResult::palette` (the first frame's colors), so there is no second encode.
+They keep room for the Colors value (`PaletteSwatches::set_reserved_colors`), so a landing result
+never grows the dialog; a Colors change that changes the rows refits it. Without a document there is
+no estimate and no swatch row.
+
+It opens from Save As and Export As with frames, Export Layers as Animated GIF, and, in its still form
+(no radios, no Animation group), from Export As GIF of a document without frames, which used to get
+the section-only Export Options. Save As of a one-layer document still has no dialog.
+
+The choice is kept as `saveOptions/gifPaletteColors` (256), `saveOptions/gifDither` (`none`,
+`diffusion`) and `saveOptions/gifDitherAmount` (100), apart from the `exportForWeb/` ones and read
+only by this dialog: a save without it, `--export` and scripts keep 256 colors without dither, and
+`gif_encoder_bytes_are_stable` is untouched. A Palette mode document is written with its own palette,
+so the rows hide behind the note `gifPaletteNote` with its color count and nothing is remembered.
+Test: `ui_gif_options_palette_rows_and_memory`.
+
 ## Scripting
 
 `doc.exportAs(path, options)` and `doc.saveAs` take `progressive`, `optimizeCoding` and
@@ -229,7 +252,7 @@ bytes are what `exportAs` would write for an RGB document (a CMYK Proof document
 
 Core: `gif_quantize_*` (`gif_quantize_large_image_is_pinned` included), `gif_encoder_bytes_are_stable`. UI: `ui_web_export_defaults_and_options`,
 `ui_web_export_layers_as_animated_open_export_for_web` (captures `web_export_layers_as_animated_gif`),
-`ui_web_export_palette_png_and_gif_read_back`, `ui_script_export_as_palette_keys`,
+`ui_web_export_palette_png_and_gif_read_back`, `ui_gif_options_palette_rows_and_memory`, `ui_script_export_as_palette_keys`,
 `ui_web_export_avif_and_jxl_read_back`, `ui_web_export_slow_encode_never_blocks_the_selected_format`,
 `ui_web_export_large_image_defers_gif_and_png` (captures `web_export_large_image_deferred`),
 `ui_script_encode_for_web`, `ui_script_export_as_png_animation`,

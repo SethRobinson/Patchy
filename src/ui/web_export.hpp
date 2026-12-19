@@ -211,7 +211,8 @@ struct WebExportResult {
   QImage original;  // the prepared image it was encoded from, same size
   QString error;    // non-empty when encoding failed
   std::vector<std::string> notices;
-  // GIF and palette PNG: the colors the file uses (from the decoded result, at most 256).
+  // GIF and palette PNG: the colors the file uses (from the decoded result, at most 256). A
+  // size-only GIF job fills it too, from its first frame (GIF Options' swatches).
   std::vector<QRgb> palette;
   // Animated results (GIF, WebP, JPEG XL with animation and 2+ frames): every frame decoded
   // from the encoded bytes with the file's own delays, and the source frames the writer

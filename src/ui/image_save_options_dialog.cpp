@@ -12,6 +12,7 @@
 #include "ui/theme_qss.hpp"
 #include "ui/title_button_group_box.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/palette_swatches.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/web_export.hpp"
 
@@ -929,11 +930,12 @@ constexpr char kFileSizeLabelName[] = "saveOptionsFileSizeLabel";
 class FileSizeEstimate final : public QObject {
 public:
   FileSizeEstimate(QDialog& dialog, QLabel& label, const Document& document, const QString& extension,
-                   std::function<ImageSaveOptions()> read)
+                   std::function<ImageSaveOptions()> read, std::function<void(const WebExportResult&)> on_result)
       : QObject(&dialog),
         label_(label),
         extension_(extension),
         read_(std::move(read)),
+        on_result_(std::move(on_result)),
         engine_(std::make_shared<const Document>(document)) {
     debounce_.setSingleShot(true);
     debounce_.setInterval(kFileSizeDebounceMs);
@@ -948,6 +950,9 @@ public:
       }
       last_ = web_export_data_size_text(result.bytes->size());
       show(last_);
+      if (on_result_) {
+        on_result_(result);
+      }
     });
     QObject::connect(&dialog, &QDialog::finished, this, [this](int) {
       // The dialog's choices are read until it closes, never while it is torn down.
@@ -1002,6 +1007,9 @@ private:
       debounce_.stop();
       last_ = web_export_data_size_text(cached->bytes->size());
       show(last_);
+      if (on_result_) {
+        on_result_(*cached);
+      }
       return;
     }
     show(last_.isEmpty() ? QObject::tr("encoding...") : last_ + QStringLiteral(" ..."));
@@ -1013,6 +1021,7 @@ private:
   QLabel& label_;
   QString extension_;
   std::function<ImageSaveOptions()> read_;
+  std::function<void(const WebExportResult&)> on_result_;
   WebExportPreviewEngine engine_;
   QTimer debounce_;
   WebExportJob current_job_;
@@ -1033,12 +1042,14 @@ QLabel* make_file_size_label(QDialog& dialog, const Document* document) {
 }
 
 // Starts the estimate once the dialog has every control (the Export section included).
+// `on_result` sees each encode of the current choices as it lands (GIF Options' swatches).
 void start_file_size_estimate(QDialog& dialog, QLabel* label, const Document* document, const QString& extension,
-                              std::function<ImageSaveOptions()> read) {
+                              std::function<ImageSaveOptions()> read,
+                              std::function<void(const WebExportResult&)> on_result = {}) {
   if (label == nullptr || document == nullptr) {
     return;
   }
-  auto* estimate = new FileSizeEstimate(dialog, *label, *document, extension, std::move(read));
+  auto* estimate = new FileSizeEstimate(dialog, *label, *document, extension, std::move(read), std::move(on_result));
   estimate->watch(dialog);
 }
 
@@ -1810,6 +1821,14 @@ void save_image_save_option_defaults(const ImageSaveOptions& options) {
 }
 
 namespace {
+
+// The three forms of GIF Options: the single-or-animation radios (Save As and Export As with
+// frames), the animated export (Export Layers as Animated GIF) and Export As GIF of a document
+// without frames.
+enum class GifOptionsForm { Choice, AnimationOnly, Still };
+std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOptions options, GifOptionsForm form,
+                                                   bool for_export, bool has_visible_frames, QSize document_size,
+                                                   const Document* document);
 
 // PNG Options, the dialog of every Export As PNG (docs/web-export.md, "PNG Options"): Type and,
 // for Palette, Export for Web's Colors and Dither rows, above the Export section. The last choice
@@ -2930,6 +2949,13 @@ std::optional<ImageSaveOptions> prompt_image_save_options(QWidget* parent, const
     return prompt_png_export_options(parent, std::move(options), document_size, document);
   }
 
+  // Export As GIF without frames: GIF Options' Colors and Dither (GitHub issue 863). Save and
+  // Save As of such a document write 256 colors without a dialog.
+  if (for_export && extension.compare(QStringLiteral("gif"), Qt::CaseInsensitive) == 0) {
+    return prompt_gif_options(parent, std::move(options), GifOptionsForm::Still, /*for_export*/ true,
+                              /*has_visible_frames*/ false, document_size, document);
+  }
+
   // Formats with no format-specific options still get the shared Export section.
   if (for_export && !is_ico_extension(extension) && !is_cur_extension(extension)) {
     QDialog dialog(parent);
@@ -2968,47 +2994,123 @@ std::optional<ImageSaveOptions> prompt_tiff_save_options(QWidget* parent, ImageS
   return options;
 }
 
-std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSaveOptions options,
-                                                        bool offer_flatten_choice, bool for_export,
-                                                        bool has_visible_frames, QSize document_size,
-                                                        const Document* document) {
+namespace {
+
+// GIF Options (GitHub issue 863): Export for Web's GIF rows, Colors, Dither with its Amount and
+// the Palette swatches, at the top, above the single-or-animation radios. The swatches show the
+// colors of the GIF the File size estimate encodes (no encode of their own), the first frame's
+// for an animation. The choice is kept as saveOptions/gifPaletteColors (256),
+// saveOptions/gifDither (`none`, `diffusion`) and saveOptions/gifDitherAmount (100), read only
+// here (never load_image_save_option_defaults), so a save without this dialog, --export and
+// scripts keep writing 256 colors without dither. A Palette mode document is written with its
+// own palette: a note gives its color count instead of the Colors and Dither rows, and nothing
+// is remembered. `form` Still is Export As GIF of a document without frames: no radios and no
+// Animation group.
+std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOptions options, GifOptionsForm form,
+                                                   bool for_export, bool has_visible_frames, QSize document_size,
+                                                   const Document* document) {
   reset_export_options(options);
+  const auto stored = app_settings();
+  const int own_colors = document != nullptr && document->palette_editing().has_value()
+                             ? static_cast<int>(document->palette_editing()->palette.colors.size())
+                             : 0;
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("gifSaveOptionsDialog"));
-  auto* content = create_options_dialog_chrome(
-      dialog, offer_flatten_choice ? QObject::tr("GIF Options") : QObject::tr("Animated GIF Options"));
-  dialog.resize(380, offer_flatten_choice ? 280 : 230);
+  auto* content = create_options_dialog_chrome(dialog, form == GifOptionsForm::AnimationOnly
+                                                           ? QObject::tr("Animated GIF Options")
+                                                           : QObject::tr("GIF Options"));
+  dialog.resize(380, form == GifOptionsForm::Choice ? 280 : 230);
+
+  auto* form_layout = new QFormLayout();
+  form_layout->setContentsMargins(0, 0, 0, 0);
+  form_layout->setHorizontalSpacing(10);
+  form_layout->setVerticalSpacing(8);
+  const auto rows = add_palette_color_rows(
+      form_layout, &dialog, QStringLiteral("gif"),
+      std::clamp(stored.value(QStringLiteral("saveOptions/gifPaletteColors"), 256).toInt(), 2, 256),
+      stored.value(QStringLiteral("saveOptions/gifDither")).toString() == QStringLiteral("diffusion"),
+      std::clamp(stored.value(QStringLiteral("saveOptions/gifDitherAmount"), 100).toInt(), 0, 100));
+  for (auto* spin : {rows.colors, rows.amount}) {
+    configure_dialog_spinbox(spin, kQualitySpinWithButtonsWidth);
+    show_dialog_spin_step_buttons(spin);
+  }
+  if (own_colors > 0) {
+    form_layout->setRowVisible(rows.colors->parentWidget(), false);
+    form_layout->setRowVisible(rows.dither->parentWidget(), false);
+    auto* note = new QLabel(QObject::tr("Uses the document's own palette. Colors: %1.").arg(own_colors), &dialog);
+    note->setObjectName(QStringLiteral("gifPaletteNote"));
+    note->setWordWrap(true);
+    set_themed_style(*note, QStringLiteral("QLabel { color: @hint_text; }"));
+    form_layout->addRow(QString(), note);
+  }
+  auto* size_label = make_file_size_label(dialog, document);
+  // Without a document (Export Layers to Files and the like) nothing is encoded to show.
+  PaletteSwatches* swatches = nullptr;
+  if (size_label != nullptr) {
+    swatches = add_palette_swatches_row(form_layout, &dialog, QStringLiteral("gif"));
+    swatches->set_reserved_colors(own_colors > 0 ? own_colors : rows.colors->value());
+  }
+  content->addLayout(form_layout);
 
   // Single flattened image first and chosen unless the remembered saveOptions/gifSaveMode says
   // animation (GitHub issue 854); the Animation group shows only for the animation.
   QRadioButton* animation_radio = nullptr;
-  if (offer_flatten_choice) {
+  if (form == GifOptionsForm::Choice) {
     animation_radio = add_animation_mode_radios(content, dialog, QStringLiteral("gif"),
                                                 QStringLiteral("saveOptions/gifSaveMode"), has_visible_frames);
   }
 
-  const auto timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Gif, QStringLiteral("gif"),
-                                                       std::clamp(options.gif_frame_delay_cs, 0, 0xffff) * 10, 0,
-                                                       options.animation_keep_earlier_frames,
-                                                       /*explanation_label*/ false);
-  auto* group = add_animation_group(content, dialog, timing, QStringLiteral("gif"));
-  show_animation_group_while_chosen(dialog, group, animation_radio);
-  auto* delay_spin = timing.frame_delay;
-  auto* size_label = make_file_size_label(dialog, document);
+  std::optional<AnimationTimingControls> timing;
+  if (form != GifOptionsForm::Still) {
+    timing = create_animation_timing_controls(&dialog, AnimationTimingKind::Gif, QStringLiteral("gif"),
+                                              std::clamp(options.gif_frame_delay_cs, 0, 0xffff) * 10, 0,
+                                              options.animation_keep_earlier_frames,
+                                              /*explanation_label*/ false);
+    auto* group = add_animation_group(content, dialog, *timing, QStringLiteral("gif"));
+    show_animation_group_while_chosen(dialog, group, animation_radio);
+  }
   const auto section = finish_options_dialog(content, dialog, for_export, QStringLiteral("gif"), document_size,
                                              nullptr, {size_label});
-  start_file_size_estimate(dialog, size_label, document, QStringLiteral("gif"), [&, base = options] {
+  const auto read = [&, base = options](bool persist) {
     auto current = base;
-    current.gif_animate = animation_radio == nullptr || animation_radio->isChecked();
-    current.gif_frame_delay_cs =
-        static_cast<int>(std::clamp<long long>(std::llround(delay_spin->value() * 100.0), 0, 0xffff));
-    current.animation_frame_delay_ms = current.gif_frame_delay_cs * 10;
-    current.animation_keep_earlier_frames = timing.keep_earlier_check->isChecked();
+    current.gif_animate = form == GifOptionsForm::AnimationOnly ||
+                          (animation_radio != nullptr && animation_radio->isChecked());
+    if (timing.has_value()) {
+      current.gif_frame_delay_cs =
+          static_cast<int>(std::clamp<long long>(std::llround(timing->frame_delay->value() * 100.0), 0, 0xffff));
+      current.animation_frame_delay_ms = current.gif_frame_delay_cs * 10;
+      current.animation_keep_earlier_frames = timing->keep_earlier_check->isChecked();
+    }
+    if (own_colors == 0) {
+      current.palette_colors = rows.colors->value();
+      current.palette_dither = rows.dither->currentData().toString() == QStringLiteral("diffusion");
+      current.palette_dither_amount = rows.amount->value();
+    }
     if (section.has_value()) {
-      apply_export_section(current, *section, /*persist*/ false);
+      apply_export_section(current, *section, persist);
     }
     return current;
-  });
+  };
+  // The swatches hold room for the colors the file may use, so a landing result never grows
+  // the dialog; a new Colors value refits it when that changes the rows.
+  const auto refit_after = [&dialog, swatches](const auto& change) {
+    const int before = swatches->height();
+    change();
+    if (swatches->height() != before) {
+      fit_options_dialog_height(dialog);
+    }
+  };
+  if (swatches != nullptr && own_colors == 0) {
+    QObject::connect(rows.colors, &QSpinBox::valueChanged, swatches, [refit_after, swatches](int value) {
+      refit_after([swatches, value] { swatches->set_reserved_colors(value); });
+    });
+  }
+  start_file_size_estimate(dialog, size_label, document, QStringLiteral("gif"), [&] { return read(false); },
+                           [refit_after, swatches](const WebExportResult& result) {
+                             if (swatches != nullptr) {
+                               refit_after([swatches, &result] { swatches->set_colors(result.palette); });
+                             }
+                           });
   if (!for_export) {
     finish_export_dialog_size(dialog);
   }
@@ -3016,26 +3118,38 @@ std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSa
   if (exec_dialog(dialog) != QDialog::Accepted) {
     return std::nullopt;
   }
-  options.gif_animate = animation_radio == nullptr || animation_radio->isChecked();
-  options.gif_frame_delay_cs =
-      static_cast<int>(std::clamp<long long>(std::llround(delay_spin->value() * 100.0), 0, 0xffff));
+  options = read(/*persist*/ true);
   auto settings = app_settings();
-  settings.setValue(QStringLiteral("saveOptions/gifFrameDelayCs"), options.gif_frame_delay_cs);
-  options.animation_frame_delay_ms = options.gif_frame_delay_cs * 10;
-  settings.setValue(QStringLiteral("saveOptions/animationFrameDelayMs"), options.animation_frame_delay_ms);
-  options.animation_keep_earlier_frames = timing.keep_earlier_check->isChecked();
-  settings.setValue(QStringLiteral("saveOptions/animationKeepEarlierFrames"), options.animation_keep_earlier_frames);
-  if (offer_flatten_choice && has_visible_frames) {
+  if (timing.has_value()) {
+    settings.setValue(QStringLiteral("saveOptions/gifFrameDelayCs"), options.gif_frame_delay_cs);
+    settings.setValue(QStringLiteral("saveOptions/animationFrameDelayMs"), options.animation_frame_delay_ms);
+    settings.setValue(QStringLiteral("saveOptions/animationKeepEarlierFrames"), options.animation_keep_earlier_frames);
+  }
+  if (form == GifOptionsForm::Choice && has_visible_frames) {
     // Only the Save As / Export form remembers the mode, and only when the choice was
     // real: the Export Layers as Animated GIF action is always an animation, and a
     // forced flatten (nothing visible) is not the user's preference.
     settings.setValue(QStringLiteral("saveOptions/gifSaveMode"),
                       options.gif_animate ? QStringLiteral("animation") : QStringLiteral("flatten"));
   }
-  if (section.has_value()) {
-    apply_export_section(options, *section);
+  if (own_colors == 0) {
+    settings.setValue(QStringLiteral("saveOptions/gifPaletteColors"), options.palette_colors);
+    settings.setValue(QStringLiteral("saveOptions/gifDither"),
+                      options.palette_dither ? QStringLiteral("diffusion") : QStringLiteral("none"));
+    settings.setValue(QStringLiteral("saveOptions/gifDitherAmount"), options.palette_dither_amount);
   }
   return options;
+}
+
+}  // namespace
+
+std::optional<ImageSaveOptions> prompt_gif_save_options(QWidget* parent, ImageSaveOptions options,
+                                                        bool offer_flatten_choice, bool for_export,
+                                                        bool has_visible_frames, QSize document_size,
+                                                        const Document* document) {
+  return prompt_gif_options(parent, std::move(options),
+                            offer_flatten_choice ? GifOptionsForm::Choice : GifOptionsForm::AnimationOnly,
+                            for_export, has_visible_frames, document_size, document);
 }
 
 }  // namespace patchy::ui
