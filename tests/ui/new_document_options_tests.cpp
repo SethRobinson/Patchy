@@ -9,6 +9,7 @@
 #include "ui/measurement_units.hpp"
 #include "ui/new_document_dialog.hpp"
 #include "ui/script_engine.hpp"
+#include "ui/theme_palette.hpp"
 #include "ui/ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
@@ -23,6 +24,7 @@
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -33,6 +35,7 @@
 #include <QPushButton>
 #include <QSet>
 #include <QStandardItemModel>
+#include <QStyleHints>
 #include <QTabWidget>
 #include <QTest>
 #include <QTimer>
@@ -785,6 +788,162 @@ void ui_new_document_layout_lines_up_labels_fields_and_summary() {
   }));
 }
 
+// Keyboard order (GitHub issue 862): the dialog opens in Width with its number selected; Tab
+// and Shift+Tab follow the layout top to bottom; the chips are one Tab stop that Left, Right,
+// Home and End move through, checking each chip at once; a card list reached by Tab gets a
+// current card with a focus ring, without changing the settings.
+void ui_new_document_tab_order_follows_the_layout() {
+  NewDocumentSettingsScope scope;
+  // Tab reaches buttons and lists only under "all controls" (macOS defaults to text fields).
+  auto* hints = QGuiApplication::styleHints();
+  const auto tab_behavior = hints->tabFocusBehavior();
+  hints->setTabFocusBehavior(Qt::TabFocusAllControls);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  // One Recent card, so the Recent row is a Tab stop and the template grid has no current card.
+  accept_new_document_dialog(800, 600);
+  require_action(window, "fileNewAction")->trigger();
+  QApplication::processEvents();
+  CHECK(with_new_document_dialog(window, [&](QDialog& dialog) {
+    dialog.activateWindow();
+    QApplication::processEvents();
+    const auto find = [&dialog](const char* object_name) {
+      auto* widget = dialog.findChild<QWidget*>(QLatin1String(object_name));
+      CHECK(widget != nullptr);
+      return widget;
+    };
+    auto* search = find("newDocumentSearchEdit");
+    auto* recent = qobject_cast<QListWidget*>(find("newDocumentRecentList"));
+    auto* presets = qobject_cast<QListWidget*>(find("newDocumentPresetList"));
+    auto* width = qobject_cast<QDoubleSpinBox*>(find("newDocumentWidthSpin"));
+    auto* summary = qobject_cast<QLabel*>(find("newDocumentSummaryLabel"));
+    auto* chip_row = find("newDocumentChipRow");
+    if (search == nullptr || recent == nullptr || presets == nullptr || width == nullptr || summary == nullptr ||
+        chip_row == nullptr) {
+      dialog.reject();
+      return;
+    }
+
+    // Opens in Width, the number selected, so a size can be typed at once.
+    CHECK(dialog.focusWidget() == width);
+    auto* width_edit = width->findChild<QLineEdit*>();
+    CHECK(width_edit != nullptr && width_edit->hasSelectedText() && width_edit->selectedText() == width_edit->text());
+
+    std::vector<QToolButton*> chips;
+    for (auto* chip : chip_row->findChildren<QToolButton*>()) {
+      if (chip->property("newDocumentChip").toBool() && !chip->isHidden()) {
+        chips.push_back(chip);
+      }
+    }
+    std::sort(chips.begin(), chips.end(), [](QToolButton* a, QToolButton* b) { return a->x() < b->x(); });
+    CHECK(chips.size() >= 7);
+    const auto checked_chip = [&chips]() -> QToolButton* {
+      const auto found = std::find_if(chips.begin(), chips.end(), [](QToolButton* chip) { return chip->isChecked(); });
+      return found != chips.end() ? *found : nullptr;
+    };
+    const auto one_chip_stop = [&chips, &checked_chip] {
+      const auto stops = std::count_if(chips.begin(), chips.end(),
+                                       [](QToolButton* chip) { return (chip->focusPolicy() & Qt::TabFocus) != 0; });
+      return stops == 1 && checked_chip() != nullptr && (checked_chip()->focusPolicy() & Qt::TabFocus) != 0;
+    };
+    CHECK(one_chip_stop());
+    CHECK(recent->count() == 1 && recent->currentItem() != nullptr && presets->currentItem() == nullptr);
+
+    // The layout's order, every enabled, shown control; one chip.
+    std::vector<QWidget*> expected{search, checked_chip(), recent, presets};
+    for (const char* object_name :
+         {"newDocumentNameEdit", "newDocumentWidthSpin", "newDocumentUnitCombo", "newDocumentHeightSpin",
+          "newDocumentSwapDimensionsButton", "newDocumentResolutionSpin", "newDocumentResolutionUnitCombo",
+          "newDocumentBackgroundCombo", "newDocumentBackgroundSwatch", "newDocumentColorModeCombo",
+          "newDocumentBitDepthCombo", "newDocumentEmptyLayerCheck", "newDocumentArtboardsCheck",
+          "newDocumentSavePresetButton", "newDocumentCreateButton", "newDocumentCancelButton"}) {
+      auto* widget = find(object_name);
+      if (widget != nullptr && widget->isVisible() && widget->isEnabled()) {
+        expected.push_back(widget);
+      }
+    }
+    CHECK(expected.size() >= 18);
+    const auto focus_is = [&dialog](QWidget* widget) {
+      auto* focused = dialog.focusWidget();
+      return focused != nullptr && widget != nullptr && (focused == widget || widget->isAncestorOf(focused));
+    };
+    const auto press = [&dialog](int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+      QTest::keyClick(dialog.focusWidget(), static_cast<Qt::Key>(key), modifiers);
+      QApplication::processEvents();
+    };
+    const auto summary_before = summary->text();
+
+    search->setFocus(Qt::TabFocusReason);
+    QApplication::processEvents();
+    for (std::size_t index = 1; index < expected.size(); ++index) {
+      press(Qt::Key_Tab);
+      if (!focus_is(expected[index])) {
+        std::cerr << "Tab step " << index << ": expected " << expected[index]->objectName().toStdString() << ", got "
+                  << (dialog.focusWidget() != nullptr ? dialog.focusWidget()->objectName().toStdString() : "none")
+                  << '\n';
+        CHECK(false);
+        break;
+      }
+      if (expected[index] == presets) {
+        // A current card without a pick: the Recent card still holds the settings.
+        CHECK(presets->currentItem() != nullptr && !presets->currentItem()->isSelected());
+        CHECK(presets->currentItem() == presets->item(0));
+        CHECK(recent->currentItem() != nullptr && recent->currentItem()->isSelected());
+        CHECK(summary->text() == summary_before);
+        // The focus ring around that card, in the theme's focus-ring color.
+        const auto shot = presets->viewport()->grab().toImage();
+        const auto cell = presets->visualItemRect(presets->item(0));
+        const QColor ring = shot.pixelColor(cell.left() + 2, cell.center().y());
+        const QColor want = patchy::ui::theme().dlg_focus_ring;
+        CHECK(std::abs(ring.red() - want.red()) <= 48 && std::abs(ring.green() - want.green()) <= 48 &&
+              std::abs(ring.blue() - want.blue()) <= 48);
+        save_widget_artifact("issue_862_new_document_focused_card", dialog);
+      }
+    }
+    // Past Cancel, Tab wraps to the search field; Shift+Tab walks the same order back.
+    press(Qt::Key_Tab);
+    CHECK(focus_is(search));
+    press(Qt::Key_Tab, Qt::ShiftModifier);
+    CHECK(focus_is(expected.back()));
+    for (auto index = static_cast<std::ptrdiff_t>(expected.size()) - 2; index >= 0; --index) {
+      press(Qt::Key_Tab, Qt::ShiftModifier);
+      auto* want = expected[static_cast<std::size_t>(index)];
+      if (!focus_is(want)) {
+        std::cerr << "Shift+Tab step " << index << ": expected " << want->objectName().toStdString() << ", got "
+                  << (dialog.focusWidget() != nullptr ? dialog.focusWidget()->objectName().toStdString() : "none")
+                  << '\n';
+        CHECK(false);
+        break;
+      }
+    }
+    CHECK(summary->text() == summary_before);
+
+    // The chips: Right checks the next chip at once and focus follows; Left goes back; End and
+    // Home jump to the ends. The Tab stop moves with the check.
+    search->setFocus(Qt::TabFocusReason);
+    press(Qt::Key_Tab);
+    auto* start = checked_chip();
+    CHECK(start != nullptr && focus_is(start));
+    const auto start_index = std::find(chips.begin(), chips.end(), start) - chips.begin();
+    press(Qt::Key_Right);
+    auto* right = chips[static_cast<std::size_t>((start_index + 1) % static_cast<std::ptrdiff_t>(chips.size()))];
+    CHECK(right->isChecked() && focus_is(right) && one_chip_stop());
+    press(Qt::Key_Left);
+    CHECK(start->isChecked() && focus_is(start) && one_chip_stop());
+    press(Qt::Key_End);
+    CHECK(chips.back()->isChecked() && focus_is(chips.back()) && one_chip_stop());
+    press(Qt::Key_Home);
+    CHECK(chips.front()->isChecked() && focus_is(chips.front()) && one_chip_stop());
+    // From the chips, Tab goes on to the Recent row in one press.
+    press(Qt::Key_Tab);
+    CHECK(focus_is(recent));
+    press(Qt::Key_Tab, Qt::ShiftModifier);
+    CHECK(focus_is(chips.front()));
+    dialog.reject();
+  }));
+  hints->setTabFocusBehavior(tab_behavior);
+}
+
 // app.newDocument's name and colorMode options.
 void ui_script_new_document_options() {
   NewDocumentSettingsScope scope;
@@ -828,6 +987,7 @@ std::vector<patchy::test::TestCase> new_document_options_ui_tests() {
        ui_new_document_layout_lines_up_labels_fields_and_summary},
       {"ui_new_document_name_reaches_tab_and_save_as", ui_new_document_name_reaches_tab_and_save_as},
       {"ui_new_document_save_preset_and_reload", ui_new_document_save_preset_and_reload},
+      {"ui_new_document_tab_order_follows_the_layout", ui_new_document_tab_order_follows_the_layout},
       {"ui_new_document_templates_show_their_unit", ui_new_document_templates_show_their_unit},
       {"ui_script_new_document_options", ui_script_new_document_options},
   };

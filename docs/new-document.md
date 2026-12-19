@@ -133,6 +133,21 @@ the Clipboard card is current: artboard documents replace the layers and clipboa
 have no Background, and neither follows the setting. `app.newDocument` has no option for it:
 script documents are a single Background regardless.
 
+## Keyboard (GitHub issue 862)
+
+The dialog opens in Width with the number selected, so a size can be typed at once; Ctrl+F
+goes to the search field. Tab follows the layout top to bottom (`setTabOrder` after the widgets
+exist): search, the chips, Recent, the template grid, Name, Width, unit, Height, swap,
+Resolution, its unit, Background, swatch, Color Mode, Bit Depth, Empty layer, Artboards,
+Save..., Create, Cancel. The chain is built while every chip is still focusable (`setTabOrder`
+skips a NoFocus widget); `refresh_chip_tab_stop` then leaves one chip as the stop (the checked
+one, during a search the group the search left), and Left/Right (mirrored right to left),
+Home and End check the next chip at once, focus following. An empty Recent row is no stop. A
+card list reached by keyboard with no current card gets one (the selected card, else the
+first) without picking it, so Tab never changes the settings; Space picks it
+(`itemSelectionChanged`). The card delegate rings the current card of a focused list in
+`dlg_focus_ring`.
+
 ## Scripting
 
 `app.newDocument(width, height, {name, colorMode})`: `name` goes through
@@ -148,6 +163,6 @@ clipboard), plus `ui_new_document_color_mode_creates_cmyk_proof`,
 `ui_new_document_color_mode_needs_a_cmyk_profile`, `ui_new_document_empty_layer_preference`,
 `ui_new_document_empty_layer_checkbox`,
 `ui_new_document_name_reaches_tab_and_save_as` (Unicode name included),
-`ui_new_document_save_preset_and_reload` and `ui_script_new_document_options`
+`ui_new_document_save_preset_and_reload`, `ui_new_document_tab_order_follows_the_layout` and `ui_script_new_document_options`
 (`tests/ui/new_document_options_tests.cpp`). `accept_new_document_dialog` (test support)
 resets Artboards and the color mode so a Last Used card from an earlier test never leaks.

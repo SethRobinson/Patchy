@@ -35,6 +35,7 @@
 #include <QDoubleSpinBox>
 #include <QFontMetrics>
 #include <QInputDialog>
+#include <QItemSelectionModel>
 #include <QGridLayout>
 #include <QIcon>
 #include <QJsonArray>
@@ -66,6 +67,8 @@
 #include <functional>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <initializer_list>
 #include <numeric>
 #include <utility>
 #include <vector>
@@ -611,6 +614,22 @@ class ResizeWatcher final : public QObject {
   QEvent::Type type_;
 };
 
+// Hands every event of the watched object to `on_event`; a true return consumes it (GitHub
+// issue 862: the chips' arrow keys, the card lists' keyboard focus).
+class EventWatcher final : public QObject {
+ public:
+  EventWatcher(QObject* parent, std::function<bool(QObject*, QEvent*)> on_event)
+      : QObject(parent), on_event_(std::move(on_event)) {}
+
+ protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    return (on_event_ && on_event_(watched, event)) || QObject::eventFilter(watched, event);
+  }
+
+ private:
+  std::function<bool(QObject*, QEvent*)> on_event_;
+};
+
 // The characters a file name cannot hold on Windows, the strictest file system.
 bool is_file_name_illegal(QChar character) {
   return character.unicode() < 0x20 || QStringLiteral("\\/:*?\"<>|").contains(character);
@@ -705,6 +724,14 @@ class PresetCardDelegate final : public QStyledItemDelegate {
     painter->fillPath(card_path, background);
     painter->setPen(QPen(border, selected ? 2.0 : 1.0));
     painter->drawPath(card_path);
+    // The list's current card while the list has keyboard focus (GitHub issue 862): a ring
+    // just outside the card, so it reads on a selected card too.
+    if ((option.state & QStyle::State_HasFocus) != 0) {
+      QPainterPath ring;
+      ring.addRoundedRect(QRectF(card).adjusted(-2.0, -2.0, 2.0, 2.0), 7.0, 7.0);
+      painter->setPen(QPen(theme().dlg_focus_ring, 2.0));
+      painter->drawPath(ring);
+    }
 
     const QRect thumb_area(card.left() + 8, card.top() + 7, card.width() - 16, 32);
     const auto size = index.data(kPresetSizeRole).toSize();
@@ -1260,6 +1287,25 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
   buttons_row->addWidget(cancel);
   right->addLayout(buttons_row);
 
+  // Tab follows the layout, top to bottom (GitHub issue 862), not the order the widgets were
+  // made in. Every chip joins the chain here, while all are still focusable (setTabOrder skips a
+  // NoFocus widget); refresh_chip_tab_stop below then leaves one chip as the Tab stop.
+  {
+    std::vector<QWidget*> tab_chain{search};
+    for (auto* chip : chip_group->buttons()) {
+      tab_chain.push_back(chip);
+    }
+    for (QWidget* widget : std::initializer_list<QWidget*>{
+             recent_list, preset_list, name, width, unit, height, swap_dimensions, resolution, resolution_unit,
+             background, background_swatch, color_mode, bit_depth, empty_layer, artboards, save_preset, create,
+             cancel}) {
+      tab_chain.push_back(widget);
+    }
+    for (std::size_t index = 1; index < tab_chain.size(); ++index) {
+      QWidget::setTabOrder(tab_chain[index - 1], tab_chain[index]);
+    }
+  }
+
   // Pixels are the stored truth; the width/height spins convert through the chosen
   // unit at the chosen resolution, like Image Size.
   struct NewDocumentState {
@@ -1509,6 +1555,8 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
                            .arg(recent.size.height())
                            .arg(QString::number(recent.ppi)));
     }
+    // An empty row (no create yet, no clipboard image) is no Tab stop (GitHub issue 862).
+    recent_list->setFocusPolicy(recent_list->count() > 0 ? Qt::StrongFocus : Qt::NoFocus);
     for (int row = 0; row < recent_list->count(); ++row) {
       if (recent_list->item(row)->data(kPresetIdRole).toString() == current_preset_id) {
         recent_list->setCurrentItem(recent_list->item(row));
@@ -1629,6 +1677,34 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
     }
     apply_preset_item(item);
   });
+  // A card list reached by keyboard (GitHub issue 862) gets a current card at once, so the
+  // arrows work from the first press and the focus ring shows where they start. It is only
+  // made current, not picked: Tab alone never changes the settings. Space picks it.
+  for (auto* list : {recent_list, preset_list}) {
+    list->installEventFilter(new EventWatcher(list, [list](QObject*, QEvent* event) {
+      if (event->type() != QEvent::FocusIn || static_cast<QFocusEvent*>(event)->reason() == Qt::MouseFocusReason ||
+          list->count() == 0 || list->currentItem() != nullptr) {
+        return false;
+      }
+      const auto selected = list->selectedItems();
+      const int row = selected.isEmpty() ? 0 : list->row(selected.front());
+      const QSignalBlocker blocker(list);
+      list->selectionModel()->setCurrentIndex(list->model()->index(row, 0), QItemSelectionModel::NoUpdate);
+      return false;
+    }));
+  }
+  const auto pick_selected_current = [&](QListWidget* list, QListWidget* other) {
+    auto* item = list->currentItem();
+    if (item == nullptr || !item->isSelected() || item->data(kPresetIdRole).toString() == current_preset_id) {
+      return;
+    }
+    clear_list_selection(other);
+    apply_preset_item(item);
+  };
+  QObject::connect(preset_list, &QListWidget::itemSelectionChanged, &dialog,
+                   [&] { pick_selected_current(preset_list, recent_list); });
+  QObject::connect(recent_list, &QListWidget::itemSelectionChanged, &dialog,
+                   [&] { pick_selected_current(recent_list, preset_list); });
   recent_list->viewport()->installEventFilter(new ResizeWatcher(recent_list, [&] { populate_recent_row(); }));
   // An image copied or cleared while the dialog is open adds or removes the Clipboard card.
   QObject::connect(QApplication::clipboard(), &QClipboard::dataChanged, &dialog, [&] {
@@ -1646,11 +1722,72 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
     }
   };
   refresh_saved_chip();
+  // The chips are one Tab stop (GitHub issue 862): the checked chip, or during a search the
+  // group the search left. Left and Right (Home, End) check the next chip at once, and focus
+  // follows it.
+  const auto refresh_chip_tab_stop = [chip_group, &browsing_category] {
+    const auto buttons = chip_group->buttons();
+    auto* stop = chip_group->checkedButton();
+    if (stop == nullptr || stop->isHidden()) {
+      stop = chip_group->button(browsing_category);
+    }
+    if (stop == nullptr || stop->isHidden()) {
+      const auto shown =
+          std::find_if(buttons.begin(), buttons.end(), [](QAbstractButton* chip) { return !chip->isHidden(); });
+      stop = shown != buttons.end() ? *shown : nullptr;
+    }
+    const bool chip_had_focus =
+        std::any_of(buttons.begin(), buttons.end(), [](QAbstractButton* chip) { return chip->hasFocus(); });
+    for (auto* chip : buttons) {
+      chip->setFocusPolicy(chip == stop ? Qt::TabFocus : Qt::NoFocus);
+    }
+    if (chip_had_focus && stop != nullptr && !stop->hasFocus()) {
+      stop->setFocus(Qt::OtherFocusReason);
+    }
+  };
+  for (auto* chip : chip_group->buttons()) {
+    chip->installEventFilter(new EventWatcher(chip, [chip, chip_group](QObject*, QEvent* event) {
+      if (event->type() != QEvent::KeyPress) {
+        return false;
+      }
+      const auto key = static_cast<QKeyEvent*>(event)->key();
+      if (key != Qt::Key_Left && key != Qt::Key_Right && key != Qt::Key_Home && key != Qt::Key_End) {
+        return false;
+      }
+      std::vector<QAbstractButton*> shown;
+      for (auto* button : chip_group->buttons()) {
+        if (!button->isHidden()) {
+          shown.push_back(button);
+        }
+      }
+      const auto here = std::find(shown.begin(), shown.end(), chip);
+      if (shown.empty() || here == shown.end()) {
+        return true;
+      }
+      const auto count = static_cast<std::ptrdiff_t>(shown.size());
+      const auto position = here - shown.begin();
+      // Right goes right on screen: the row runs the other way in a right-to-left language.
+      const bool forward = (key == Qt::Key_Right) != chip->isRightToLeft();
+      std::ptrdiff_t next = (position + (forward ? 1 : count - 1)) % count;
+      if (key == Qt::Key_Home) {
+        next = 0;
+      } else if (key == Qt::Key_End) {
+        next = count - 1;
+      }
+      auto* target = shown[static_cast<std::size_t>(next)];
+      if (!target->isChecked()) {
+        target->click();  // idToggled moves the Tab stop and the focus to it
+      }
+      target->setFocus(Qt::OtherFocusReason);
+      return true;
+    }));
+  }
   QObject::connect(chip_group, &QButtonGroup::idToggled, &dialog, [&](int id, bool checked) {
     if (!checked) {
       return;
     }
     browsing_category = id;
+    refresh_chip_tab_stop();
     // The group the user last picked opens next time, whether this dialog creates or cancels.
     app_settings().setValue(QStringLiteral("newDocument/lastCategory"),
                             preset_category_token(static_cast<PresetCategory>(id)));
@@ -1962,6 +2099,7 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
   if (auto* chip = chip_group->button(static_cast<int>(opening_category)); chip != nullptr) {
     chip->setChecked(true);
   }
+  refresh_chip_tab_stop();
   refresh_color_profile();
   populate_recent_row();
   if (auto* item = recent_list->currentItem(); item != nullptr) {
