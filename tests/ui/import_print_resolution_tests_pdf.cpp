@@ -2816,7 +2816,7 @@ void ui_pdf_local_stamp_editable_import_matches_flattened_if_available() {
 
   // The two outlined captions of the Credits layer, in page points (origin -90, 702):
   // black "artwork created with" above a black box, white "Adobe Illustrator" inside it.
-  const auto count_pixels = [&composite, kScale](double left, double bottom, double right, double top, bool dark) {
+  const auto count_pixels = [&composite](double left, double bottom, double right, double top, bool dark) {
     int count = 0;
     const int x0 = static_cast<int>(std::floor((left + 90.0) * kScale));
     const int x1 = static_cast<int>(std::ceil((right + 90.0) * kScale));
@@ -2844,7 +2844,7 @@ void ui_pdf_local_stamp_editable_import_matches_flattened_if_available() {
     double blue{0.0};
     int darkest{255};
   };
-  const auto region_color = [kScale](const QImage& image, double left, double bottom, double right, double top) {
+  const auto region_color = [](const QImage& image, double left, double bottom, double right, double top) {
     RegionColor result;
     const int x0 = std::max(0, static_cast<int>(std::floor((left + 90.0) * kScale)));
     const int x1 = std::min(image.width(), static_cast<int>(std::ceil((right + 90.0) * kScale)));
