@@ -5478,6 +5478,8 @@ void ScriptUiObject::closePanel(const QString& name) { const ScriptApiCall api_c
 
 QJSValue ScriptUiObject::panelState(const QString& name) { const ScriptApiCall api_call(host_); return host_.side_panel_state(name); }
 
+bool ScriptUiObject::unattended() const { return host_.unattended_run(); }
+
 double ScriptUiObject::zoom() const { const ScriptApiCall api_call(host_); return host_.view_zoom_percent(); }
 
 double ScriptUiObject::preview_exposure() const {

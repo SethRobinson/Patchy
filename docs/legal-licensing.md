@@ -42,6 +42,11 @@ Decision of 2026-11-05 (PR #648): keep the Flatpak libraries bundled and publish
 - **Keep the source as long as the binaries.** Never delete a GitHub release's source zips while its bundles stay downloadable there.
 - **Version bumps.** A new sane-backends or libgphoto2 version is a manifest edit; the zip follows it, since the script reads the modules from the manifest. A patch added to either module must be a `type: patch` or `type: file` source in the manifest so the script packs it.
 
+## Bundled scripts
+
+- Bundled scripts under `scripts/bundled/` ship under Patchy's MIT License. A script written by someone else is bundled only with the author's agreement to that license, keeps the author's name in its `@author` line (the Script Manager's hover card and File > Scripts show it) and gets an entry in `NOTICE-THIRD-PARTY.md` naming the author and the copyright. Its icon is Patchy's own generated art ([scripting.md](scripting.md#script-icons-and-metadata)).
+- **Patchy Suite Core** (`scripts/bundled/Effects/patchy-suite-core.js`) is Mike Bertrand's Patchy Suite, which he agreed in December 2026 to bundle under Patchy's MIT License. Patchy maintains its own copy and makes every change to it; tools that cannot ship as he wrote them are left out or changed there (the header lists what differs), and his full suite stays his to publish.
+
 ## Google Fonts catalog
 
 Terms for the font downloads and the letter-picture index (GitHub issue 844), read 2026-12-17; binding feature rules: [legal-constraints-scanning.md](legal-constraints-scanning.md#missing-fonts-and-font-downloads).

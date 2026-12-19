@@ -2038,6 +2038,13 @@ interface PatchyCanvasWindow {
 
 interface PatchyUi {
   /**
+   * True when the run is unattended: started by --run-script (also when forwarded to a
+   * running Patchy) or other command-line automation, where no one can use a dialog or
+   * a script window. A script that needs its own window should finish at once (apply
+   * nothing, or its defaults) when this is true.
+   */
+  readonly unattended: boolean;
+  /**
    * Opens a script window. resizable: the surface follows the window (onResize);
    * otherwise the window has a fixed size. x/y: the frame's screen position.
    * rememberPosition: reopen where this script's window with this title was last
