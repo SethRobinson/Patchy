@@ -17,6 +17,9 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-19 (addition): `patchy.ui.unattended` (read-only) is true in an unattended run (`--run-script`,
+forwarded or not, and other command-line automation), so a script that needs its own window can finish at
+once. Permanent identifier. Pinned by `ui_script_ui_unattended_and_suite_core_finishes`.
 2026-12-19 (addition): `app.listBuiltinLuts()` lists Patchy's built-in Color Lookup tables as `{id, name, path}`:
 the permanent id, the translated display name and the absolute path of the shipped `.cube` file
 ([builtin-luts.md](builtin-luts.md)). Permanent identifiers. Pinned by `ui_script_list_builtin_luts`.

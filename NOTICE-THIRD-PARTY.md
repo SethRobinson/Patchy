@@ -1232,6 +1232,14 @@ the name is used with Seth A. Robinson's permission. This product includes
 software developed by Seth A. Robinson ( www.rtsoft.com ). The package README
 lists the source of every file.
 
+## Patchy Suite Core (bundled script)
+
+`scripts/bundled/Effects/patchy-suite-core.js` (File > Scripts > Effects > Patchy
+Suite Core) is based on Patchy Suite by Mike Bertrand, Copyright (c) 2026 Mike
+Bertrand, contributed with his agreement under the MIT License in Patchy's
+[LICENSE](LICENSE). Patchy's copy leaves out two of his tools and changes others;
+the script's header lists the differences. Its icon is Patchy's own.
+
 ## libwebp 1.6.0 (including SharpYUV)
 
 Animated WebP import/export statically links the codec sources from

@@ -1,7 +1,8 @@
 // Script canvas windows (src/ui/script_canvas_window.cpp, docs/scripting.md): the wheel,
 // held buttons on moves, fixed and resizable sizes, position, moveTo, onMove and
 // rememberPosition (GitHub issues 790, 791, 792), keys that never run Patchy's hotkeys,
-// onClose, app.discardChanges, and the bundled games that use them.
+// onClose, app.discardChanges, patchy.ui.unattended, and the bundled scripts that use them
+// (the games and Patchy Suite Core).
 #include "core/document.hpp"
 #include "scripting_test_support.hpp"
 #include "test_harness.hpp"
@@ -10,6 +11,7 @@
 #include "ui/main_window.hpp"
 #include "ui/script_canvas_window.hpp"
 #include "ui/script_engine.hpp"
+#include "ui/script_folders.hpp"
 #include "ui/ui_test_access.hpp"
 #include "ui_test_support.hpp"
 
@@ -19,6 +21,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QGuiApplication>
+#include <QImage>
 #include <QMouseEvent>
 #include <QPointingDevice>
 #include <QScreen>
@@ -583,6 +586,111 @@ void ui_script_discard_changes_leaves_no_history_state() {
   CHECK(layer_red(window, "Red") == 255);
 }
 
+bool has_layer_containing(patchy::ui::MainWindow& window, const QString& part) {
+  for (const auto& layer : MainWindowTestAccess::document(window).layers()) {
+    if (QString::fromStdString(layer.name()).contains(part)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// True once a layer whose name contains `part` exists, pumping up to `timeout_ms`.
+bool wait_for_layer_containing(patchy::ui::MainWindow& window, const QString& part, int timeout_ms) {
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < timeout_ms) {
+    if (has_layer_containing(window, part)) {
+      return true;
+    }
+    pump(20);
+  }
+  return false;
+}
+
+// local-097: Patchy Suite Core (Mike Bertrand's suite, bundled in Effects) carries the bundled
+// script directives and icon, ends at once in an unattended run (patchy.ui.unattended), and its
+// window's X and its Cancel leave the document as before: no preview layers, no History state,
+// not modified.
+void ui_script_ui_unattended_and_suite_core_finishes() {
+  const auto path = QDir(patchy::ui::MainWindow::bundled_scripts_directory())
+                        .filePath(QStringLiteral("Effects/patchy-suite-core.js"));
+  const auto meta = patchy::ui::read_script_metadata(path);
+  CHECK(meta.name == QStringLiteral("Patchy Suite Core"));
+  CHECK(meta.author == QStringLiteral("Mike Bertrand"));
+  CHECK(!meta.description.isEmpty());
+  CHECK(meta.opens_window);
+  CHECK(meta.hotkey.isEmpty());  // bundled scripts never ship a shortcut
+  const QImage icon(QDir(patchy::ui::MainWindow::bundled_scripts_directory())
+                        .filePath(QStringLiteral("Effects/patchy-suite-core.png")));
+  CHECK(icon.size() == QSize(128, 128));
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  open_document_with_red_layer(window);
+  MainWindowTestAccess::mark_active_session_saved(window);
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  const auto label = MainWindowTestAccess::current_history_label(window);
+  const auto layers_before = MainWindowTestAccess::document(window).layers().size();
+  const auto sessions_before = MainWindowTestAccess::session_count(window);
+  auto& host = window.script_engine_host();
+  const auto unchanged = [&] {
+    CHECK(!has_layer_containing(window, QStringLiteral("(preview)")));
+    CHECK(!has_layer_containing(window, QStringLiteral("(helper)")));
+    CHECK(MainWindowTestAccess::document(window).layers().size() == layers_before);
+    CHECK(MainWindowTestAccess::session_count(window) == sessions_before);
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth);
+    CHECK(MainWindowTestAccess::current_history_label(window) == label);
+    CHECK(!MainWindowTestAccess::active_session_is_modified(window));
+    CHECK(layer_red(window, "Red") == 255);
+  };
+
+  CHECK(run_script(window, QStringLiteral("console.log('unattended=' + patchy.ui.unattended);")));
+  CHECK(backlog_contains(window, QStringLiteral("unattended=false")));
+
+  // Unattended (--run-script): ends at once and applies nothing.
+  CHECK(host.run_file(path, {}, /*unattended=*/true));
+  wait_for_run_end(host);
+  CHECK(!host.run_active());
+  CHECK(!host.last_run_had_error());
+  if (host.last_run_had_error()) {
+    print_backlog(window, QStringLiteral("rror"));
+  }
+  CHECK(canvas_dialog(window) == nullptr || !canvas_dialog(window)->isVisible());
+  CHECK(backlog_contains(window, QStringLiteral("an unattended run applies nothing")));
+  unchanged();
+
+  // The window's X, and then Cancel (Escape), after Shadows & Highlights (key 3) made its layers.
+  for (const bool use_escape : {false, true}) {
+    CHECK(host.run_file(path));
+    CHECK(host.run_active());
+    auto* dialog = canvas_dialog(window);
+    auto* surface = canvas_surface(dialog);
+    CHECK(surface != nullptr);
+    if (surface == nullptr) {
+      host.stop_active_run();
+      wait_for_run_end(host);
+      return;
+    }
+    pump(100);
+    QTest::keyClick(surface, Qt::Key_3);
+    CHECK(wait_for_layer_containing(window, QStringLiteral("(preview)"), 10000));
+    CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+    if (use_escape) {
+      QTest::keyClick(surface, Qt::Key_Escape);
+    } else {
+      dialog->close();
+    }
+    wait_for_run_end(host);
+    CHECK(!host.run_active());
+    CHECK(!host.last_run_had_error());
+    if (host.last_run_had_error()) {
+      print_backlog(window, QStringLiteral("rror"));
+    }
+    unchanged();
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> script_canvas_window_tests() {
@@ -599,5 +707,6 @@ std::vector<patchy::test::TestCase> script_canvas_window_tests() {
       {"ui_script_canvas_window_keys_never_run_hotkeys", ui_script_canvas_window_keys_never_run_hotkeys},
       {"ui_script_canvas_window_on_close_cleans_up", ui_script_canvas_window_on_close_cleans_up},
       {"ui_script_discard_changes_leaves_no_history_state", ui_script_discard_changes_leaves_no_history_state},
+      {"ui_script_ui_unattended_and_suite_core_finishes", ui_script_ui_unattended_and_suite_core_finishes},
   };
 }

@@ -37,6 +37,7 @@ These entries are in [legal-constraints-filters.md](legal-constraints-filters.md
 - [Lens Blur, Iris Blur and imported Blur Gallery](legal-constraints-filters.md#filters-and-smart-objects)
 - [Liquify](legal-constraints-filters.md#filters-and-smart-objects)
 - [Plastic Wrap](legal-constraints-filters.md#filters-and-smart-objects)
+- [Patchy Suite Core](legal-constraints-filters.md#filters-and-smart-objects) (bundled script, 2026-12-19): user-picked sky, teeth and hair; plain blur; no automatic sky or face detection
 - [Lens Flare and Flame](legal-constraints-filters.md#filters-and-smart-objects)
 - [Unsharp Mask, Motion Blur, Smart Sharpen and Sharpen Edges](legal-constraints-filters.md#filters-and-smart-objects)
 - [Auto Tone, Auto Contrast and Auto Color](legal-constraints-filters.md#filters-and-smart-objects)
