@@ -407,6 +407,68 @@ void ui_move_drag_scrolls_view_from_scroll_bars_and_layer_follows() {
   CHECK(layer != nullptr && layer->bounds().x == scene.bounds.x() && layer->bounds().y == scene.bounds.y());
 }
 
+// With the tool palette on the right (GitHub issue 865) the canvas starts at the window's left
+// edge, with no toolbox between them (philipzae's point there, GitHub issue 809). A Move drag
+// still runs past it: over the left ruler the view scrolls back, past the window's edge the
+// drag is held with the layer following the pointer, and the release drops it there as one
+// Move step. In both right-hand spots.
+void ui_move_drag_past_the_left_edge_with_the_palette_on_the_right() {
+  for (const auto position :
+       {patchy::ui::ToolPalettePosition::RightEdge, patchy::ui::ToolPalettePosition::BesidePanels}) {
+    patchy::ui::MainWindow window;
+    const auto scene = prepare_move_scene(window, 4.0);
+    window.set_tool_palette_position(position);
+    process_events_for(30);
+    auto* canvas = require_canvas(window);
+    CHECK(canvas->mapTo(&window, QPoint(0, 0)).x() <= 4);
+    const auto area = canvas->view_content_rect();
+    CHECK(area.left() >= 16.0);  // the left ruler
+    const auto origin = [canvas] { return canvas->widget_position_f(QPointF(0, 0)); };
+    const auto start = canvas->widget_position_for_document_point(scene.bounds.center());
+    const auto start_document = canvas->document_point_for_widget_position(start);
+    const auto expected_delta = [&](QPoint pointer) {
+      return canvas->document_point_for_widget_position(pointer) - start_document;
+    };
+    send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+    drag_to(*canvas, start + QPoint(30, 10));
+    // Scroll right first, so there is room to scroll back.
+    const QPoint on_vertical_bar(static_cast<int>(area.right()) + 6, start.y() + 10);
+    drag_to(*canvas, on_vertical_bar);
+    for (int step = 0; step < 8; ++step) {
+      CHECK(canvas->step_drag_edge_scroll_for_testing());
+    }
+    // Over the left ruler, at the window's edge, the view scrolls back.
+    const QPoint on_left_ruler(static_cast<int>(area.left()) - 8, start.y() + 10);
+    drag_to(*canvas, on_left_ruler);
+    CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Scrolling);
+    const auto before = origin();
+    CHECK(canvas->step_drag_edge_scroll_for_testing());
+    CHECK(origin().x() > before.x());
+    CHECK(canvas->move_drag_delta_for_testing() == expected_delta(on_left_ruler));
+    // Past the window's left edge: held, the layer under the pointer, nothing scrolls.
+    const QPoint outside = canvas->mapFrom(&window, QPoint(-60, window.height() / 2));
+    drag_to(*canvas, outside);
+    CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Paused);
+    const auto held = origin();
+    CHECK(!canvas->step_drag_edge_scroll_for_testing());
+    CHECK(origin() == held);
+    const auto final_delta = canvas->move_drag_delta_for_testing();
+    CHECK(final_delta == expected_delta(outside));
+    CHECK(final_delta.x() < 0);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, outside, Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+    CHECK(canvas->drag_edge_scroll_state() == DragEdgeScroller::State::Idle);
+    const auto* layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(scene.box);
+    CHECK(layer != nullptr && layer->bounds().x == scene.bounds.x() + final_delta.x() &&
+          layer->bounds().y == scene.bounds.y() + final_delta.y());
+    MainWindowTestAccess::undo(window);
+    QApplication::processEvents();
+    layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(scene.box);
+    CHECK(layer != nullptr && layer->bounds().x == scene.bounds.x() && layer->bounds().y == scene.bounds.y());
+    window.set_tool_palette_position(patchy::ui::ToolPalettePosition::Left);
+  }
+}
+
 // A document that fits the view has nothing to scroll to: the drag is tracked, nothing moves.
 void ui_move_drag_edge_scroll_leaves_a_fitting_document_alone() {
   patchy::ui::MainWindow window;
@@ -1008,6 +1070,8 @@ std::vector<patchy::test::TestCase> drag_edge_scroll_tests() {
        ui_move_drag_scrolls_view_from_scroll_bars_and_layer_follows},
       {"ui_move_drag_edge_scroll_leaves_a_fitting_document_alone",
        ui_move_drag_edge_scroll_leaves_a_fitting_document_alone},
+      {"ui_move_drag_past_the_left_edge_with_the_palette_on_the_right",
+       ui_move_drag_past_the_left_edge_with_the_palette_on_the_right},
       {"ui_move_drag_edge_scroll_follows_screen_directions_in_a_rotated_view",
        ui_move_drag_edge_scroll_follows_screen_directions_in_a_rotated_view},
       {"ui_move_drag_edge_scroll_coalesces_queued_moves", ui_move_drag_edge_scroll_coalesces_queued_moves},

@@ -243,6 +243,14 @@ void ToolPaletteFooter::set_center_x(double x) {
   place_controls();
 }
 
+void ToolPaletteFooter::set_border_on_left(bool on_left) {
+  if (on_left == border_on_left_) {
+    return;
+  }
+  border_on_left_ = on_left;
+  place_controls();
+}
+
 void ToolPaletteFooter::place_controls() {
   if (quick_mask_ == nullptr || swap_ == nullptr) {
     return;
@@ -253,7 +261,8 @@ void ToolPaletteFooter::place_controls() {
   // spans the palette's full width, so its last column is the palette's 1 px
   // right border. In two columns the column's cell is centered under the tools
   // (GitHub issue 499); the collapsed column's own cell has the same center.
-  int left = 0;
+  // On the right of the window the border is the cell's first column instead (GitHub issue 865).
+  int left = border_on_left_ ? kPaletteBorder : 0;
   int cell = std::min(width(), cell_width_) - kPaletteBorder;
   if (center_x_ >= 0.0) {
     left = std::clamp(qRound(center_x_ - cell_width_ / 2.0), 0, std::max(0, width() - cell_width_));

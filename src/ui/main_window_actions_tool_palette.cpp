@@ -22,6 +22,7 @@
 
 #include "ui/action_icons.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/app_style.hpp"
 #include "ui/brush_tip_manager_dialog.hpp"
 #include "ui/modifier_names.hpp"
 #include "ui/tool_modifier_style.hpp"
@@ -39,6 +40,8 @@
 #include "ui/tool_palette_customization.hpp"
 #include "ui/tool_palette_footer.hpp"
 #include "ui/tool_palette_layout.hpp"
+#include "ui/tool_palette_position.hpp"
+#include "ui/theme_qss.hpp"
 #include "ui/wayland_popup_anchor.hpp"
 
 #include <QAction>
@@ -60,7 +63,10 @@
 #include <QMouseEvent>
 #include <QObject>
 #include <QFontMetrics>
+#include <QHoverEvent>
+#include <QKeyEvent>
 #include <QPainter>
+#include <QPixmap>
 #include <QPaintEvent>
 #include <QPoint>
 #include <QPointer>
@@ -69,6 +75,7 @@
 #include <QScreen>
 #include <QShortcutEvent>
 #include <QSize>
+#include <QSplitter>
 #include <QString>
 #include <QStringLiteral>
 #include <QStyle>
@@ -87,6 +94,7 @@
 #include <QtGlobal>
 
 #include <algorithm>
+#include <cstdlib>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
@@ -726,8 +734,17 @@ protected:
       QPoint target = button_->mapToGlobal(QPoint(button_->width() + kGap, 0));
       const auto* screen = button_->screen();
       const QRect available = screen != nullptr ? screen->availableGeometry() : QRect();
-      if (!menu->isRightToLeft() &&
-          (!available.isValid() || target.x() + menu->width() - 1 <= available.right())) {
+      // A palette on the right of the window opens its flyouts to the left, toward the canvas
+      // (GitHub issue 865), and to the right only where the left has no room.
+      if (palette_on_right() && !menu->isRightToLeft()) {
+        const QPoint left_target = button_->mapToGlobal(QPoint(-kGap - menu->width(), 0));
+        if (!available.isValid() || left_target.x() >= available.left()) {
+          target = left_target;
+        }
+      }
+      const bool fits = !available.isValid() || (target.x() >= available.left() &&
+                                                  target.x() + menu->width() - 1 <= available.right());
+      if (!menu->isRightToLeft() && fits) {
         if (available.isValid()) {
           target.setY(std::clamp(target.y(), available.top(),
                                  std::max(available.top(), available.bottom() - menu->height() + 1)));
@@ -748,6 +765,16 @@ protected:
   }
 
 private:
+  bool palette_on_right() const {
+    for (const auto* widget = button_ != nullptr ? button_->parentWidget() : nullptr; widget != nullptr;
+         widget = widget->parentWidget()) {
+      if (qobject_cast<const QToolBar*>(widget) != nullptr) {
+        return widget->property(kToolPaletteOnRightProperty).toBool();
+      }
+    }
+    return false;
+  }
+
   QPointer<QToolButton> button_;
 };
 
@@ -1143,6 +1170,9 @@ private:
     // The gap between the button and a flyout beside it is part of the way across.
     if (menu_rect.left() > button_rect.right()) {
       button_rect.setRight(menu_rect.left());
+    } else if (menu_rect.right() < button_rect.left()) {
+      // A palette on the right opens its flyouts to the left (GitHub issue 865).
+      button_rect.setLeft(menu_rect.right());
     }
     if (button_rect.contains(pointer) || menu_rect.contains(pointer)) {
       outside_ms_ = 0;
@@ -1225,12 +1255,17 @@ QString tool_flyout_menu_style(int icon_extent) {
 // while collapsed (the extra columns open to the right), left while expanded.
 // QToolBarExtension takes its icon from the style only on an orientation or
 // style change, so the checked state owns it in between.
+// On the right of the window (GitHub issue 865) the columns open to the left, so both
+// directions swap. The extension's toolPaletteChevron property names the direction drawn.
 void apply_extension_chevron(QToolButton* extension) {
   if (extension == nullptr) {
     return;
   }
-  extension->setIcon(themed_svg_icon(extension->isChecked() ? QStringLiteral("chevron-left")
-                                                            : QStringLiteral("chevron-right")));
+  const auto* bar = extension->parentWidget();
+  const bool on_right = bar != nullptr && bar->property(kToolPaletteOnRightProperty).toBool();
+  const bool points_left = extension->isChecked() != on_right;
+  extension->setProperty("toolPaletteChevron", points_left ? QStringLiteral("left") : QStringLiteral("right"));
+  extension->setIcon(themed_svg_icon(points_left ? QStringLiteral("chevron-left") : QStringLiteral("chevron-right")));
 }
 
 // Qt expands the overflow columns by giving the bar a geometry wider than its
@@ -1252,6 +1287,15 @@ public:
     connect(extension, &QToolButton::toggled, this, [this](bool checked) {
       apply_extension_chevron(extension_);
       suspend_window_animation();
+      // On the right of the window (GitHub issue 865) the bar keeps its outer edge: Qt places an
+      // expanded right-area toolbar by its own wider guess (QToolBarLayout::expandedSize) from
+      // the area's right edge, so the pinned, narrower bar sat that far to the left, over the
+      // panel column. The distance from the parent's right edge is kept and restored.
+      right_inset_ = -1;
+      if (checked && palette_ != nullptr && palette_->property(kToolPaletteOnRightProperty).toBool() &&
+          palette_->parentWidget() != nullptr) {
+        right_inset_ = palette_->parentWidget()->width() - (palette_->geometry().right() + 1);
+      }
       if (checked) {
         schedule_reservation();
         return;
@@ -1290,6 +1334,10 @@ protected:
     if (event->type() == QEvent::Resize && !applying_ && extension_ != nullptr && extension_->isChecked()) {
       schedule_reservation();
     }
+    if ((event->type() == QEvent::Resize || event->type() == QEvent::Move) && extension_ != nullptr &&
+        extension_->isChecked()) {
+      keep_right_edge();
+    }
     return QObject::eventFilter(watched, event);
   }
 
@@ -1308,6 +1356,19 @@ private:
     }
     window->setAnimated(false);
     QTimer::singleShot(0, window, [window] { window->setAnimated(true); });
+  }
+
+  void keep_right_edge() {
+    if (right_inset_ < 0 || aligning_ || palette_ == nullptr || palette_->parentWidget() == nullptr) {
+      return;
+    }
+    const int left = palette_->parentWidget()->width() - right_inset_ - palette_->width();
+    if (palette_->x() == left) {
+      return;
+    }
+    aligning_ = true;
+    palette_->move(left, palette_->y());
+    aligning_ = false;
   }
 
   void schedule_reservation() {
@@ -1387,8 +1448,11 @@ private:
 
   QPointer<QToolBar> palette_;
   QPointer<QToolButton> extension_;
+  // The bar's distance from its parent's right edge while expanded on the right; -1 otherwise.
+  int right_inset_{-1};
   bool scheduled_{false};
   bool applying_{false};
+  bool aligning_{false};
 };
 
 // Keeps the footer in the toolbar layout's bottom contents margin: the layout
@@ -1500,12 +1564,38 @@ private:
     const int limit = pinned_top() - 1 - extra_reserve();
     const auto geometry = extension_->geometry();
     const int wanted_top = std::max(0, limit - geometry.height() + 1);
-    if (geometry.top() == wanted_top) {
+    const int wanted_left = right_side_left(geometry);
+    if (geometry.top() == wanted_top && geometry.x() == wanted_left) {
       return;
     }
     seating_extension_ = true;
-    extension_->move(geometry.x(), wanted_top);
+    extension_->move(wanted_left, wanted_top);
     seating_extension_ = false;
+  }
+
+  // On the right of the window (GitHub issue 865) QToolBarLayout places the button from the
+  // area's right edge by the bar's size hint, off the bar once it is pinned: center it under the
+  // first tool column, where it sits on the left. Elsewhere Qt's own x stays.
+  int right_side_left(const QRect& geometry) const {
+    if (!palette_->property(kToolPaletteOnRightProperty).toBool()) {
+      return geometry.x();
+    }
+    const QToolButton* first = nullptr;
+    for (const auto* button : palette_->findChildren<QToolButton*>()) {
+      if (button == extension_ || !button->isVisibleTo(palette_) || footer_->isAncestorOf(button) ||
+          button->width() < geometry.width() / 2) {
+        continue;
+      }
+      const int x = button->mapTo(palette_.data(), QPoint(0, 0)).x();
+      if (first == nullptr || x < first->mapTo(palette_.data(), QPoint(0, 0)).x()) {
+        first = button;
+      }
+    }
+    if (first == nullptr) {
+      return std::max(0, (palette_->width() - geometry.width()) / 2);
+    }
+    const int first_left = first->mapTo(palette_.data(), QPoint(0, 0)).x();
+    return first_left + (first->width() - geometry.width()) / 2;
   }
 
   QPointer<QToolBar> palette_;
@@ -1684,15 +1774,263 @@ QIcon tool_icon(CanvasTool tool) {
   return themed_svg_icon(QLatin1String(name));
 }
 
+// Dragging the tool palette by its grip (GitHub issue 865; docs/tool-palette-position.md).
+// The palette is a movable toolbar only so that Qt reserves and paints the grip band at its
+// top; Qt's own toolbar drag never starts, because this filter takes every press on the band.
+// Past startDragDistance a closed-hand cursor, a half-opaque copy of the palette under the
+// pointer and an outline on the nearest of the three spots follow the pointer; the release
+// moves the palette there. Escape or another button cancels. Nothing floats. The moves only
+// move the two overlays, but they come through the app-wide widget drag coalescing all the same
+// (coalesce_widget_drag_moves on the palette), so a Wayland burst applies its newest point.
+// The grip band's height at the Normal toolbar icon size.
+constexpr int kToolPaletteGripExtent = 8;
+
+class ToolPaletteDragController final : public QObject {
+public:
+  struct Hooks {
+    // The spot nearest a point in window coordinates, and that spot's rect in window coordinates.
+    std::function<ToolPalettePosition(const QPoint&)> nearest;
+    std::function<QRect(ToolPalettePosition)> spot_rect;
+    std::function<void(ToolPalettePosition)> drop;
+  };
+
+  ToolPaletteDragController(QToolBar* palette, Hooks hooks)
+      : QObject(palette), palette_(palette), hooks_(std::move(hooks)) {
+    palette->installEventFilter(this);
+    palette->setAttribute(Qt::WA_Hover, true);
+  }
+
+  // The grip band: the palette's own area above its first item (its top margin and the
+  // handle extent Qt reserves there).
+  [[nodiscard]] QRect grip_rect() const {
+    if (palette_ == nullptr) {
+      return {};
+    }
+    const auto* layout = palette_->layout();
+    const int top = layout != nullptr ? layout->contentsMargins().top() : 0;
+    const int extent = palette_->property(kToolPaletteHandleExtentProperty).toInt();
+    return {0, 0, palette_->width(), top + extent};
+  }
+  [[nodiscard]] bool dragging() const noexcept { return dragging_; }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (watched != palette_) {
+      return QObject::eventFilter(watched, event);
+    }
+    switch (event->type()) {
+      case QEvent::HoverMove:
+      case QEvent::HoverEnter: {
+        if (!pressed_) {
+          const auto* hover = static_cast<QHoverEvent*>(event);
+          if (grip_rect().contains(hover->position().toPoint())) {
+            palette_->setCursor(Qt::OpenHandCursor);
+          } else {
+            palette_->unsetCursor();
+          }
+        }
+        // QToolBar's own handler would set its move cursor over the band.
+        return true;
+      }
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonDblClick: {
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if (!grip_rect().contains(mouse->position().toPoint())) {
+          return false;
+        }
+        if (mouse->button() == Qt::LeftButton && event->type() == QEvent::MouseButtonPress) {
+          pressed_ = true;
+          press_global_ = mouse->globalPosition().toPoint();
+          press_local_ = mouse->position().toPoint();
+        }
+        // Every press on the band stays here, so QToolBar never starts its own drag; a
+        // right press still reaches the palette's context menu through its ContextMenu event.
+        return true;
+      }
+      case QEvent::MouseMove: {
+        if (!pressed_) {
+          return false;
+        }
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if ((mouse->buttons() & Qt::LeftButton) == 0) {
+          end_drag(false);
+          return true;
+        }
+        const auto global = mouse->globalPosition().toPoint();
+        if (!dragging_) {
+          if ((global - press_global_).manhattanLength() < QApplication::startDragDistance()) {
+            return true;
+          }
+          start_drag();
+        }
+        update_drag(global);
+        return true;
+      }
+      case QEvent::MouseButtonRelease: {
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if (!pressed_ || mouse->button() != Qt::LeftButton) {
+          return pressed_;
+        }
+        if (dragging_) {
+          update_drag(mouse->globalPosition().toPoint());
+        }
+        end_drag(dragging_);
+        return true;
+      }
+      default:
+        break;
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  // Escape, or a press of another button, anywhere cancels the drag. A separate object, so the
+  // app-wide filter never sees the palette's moves before the move coalescing does.
+  class Canceller final : public QObject {
+  public:
+    explicit Canceller(ToolPaletteDragController& owner) : QObject(&owner), owner_(owner) {}
+
+  protected:
+    bool eventFilter(QObject* /*watched*/, QEvent* event) override {
+      if (!owner_.dragging_) {
+        return false;
+      }
+      if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape) {
+        owner_.end_drag(false);
+        return true;
+      }
+      if (event->type() == QEvent::MouseButtonPress &&
+          static_cast<QMouseEvent*>(event)->button() != Qt::LeftButton) {
+        owner_.end_drag(false);
+        return true;
+      }
+      return false;
+    }
+
+  private:
+    ToolPaletteDragController& owner_;
+  };
+
+  // A copy of the palette at half opacity, never a window and transparent to the mouse.
+  class Ghost final : public QWidget {
+  public:
+    explicit Ghost(QWidget* parent) : QWidget(parent) {
+      setObjectName(QStringLiteral("toolPaletteDragGhost"));
+      setAttribute(Qt::WA_TransparentForMouseEvents);
+      setAttribute(Qt::WA_NoSystemBackground);
+      // The theme gives every plain QWidget an opaque background, which would paint under
+      // the copy.
+      setStyleSheet(QStringLiteral("QWidget#toolPaletteDragGhost { background: transparent; }"));
+    }
+    void set_pixmap(QPixmap pixmap) {
+      pixmap_ = std::move(pixmap);
+      resize(pixmap_.deviceIndependentSize().toSize());
+      update();
+    }
+
+  protected:
+    void paintEvent(QPaintEvent* /*event*/) override {
+      QPainter painter(this);
+      painter.setOpacity(0.5);
+      painter.drawPixmap(0, 0, pixmap_);
+    }
+
+  private:
+    QPixmap pixmap_;
+  };
+
+  void start_drag() {
+    dragging_ = true;
+    QApplication::setOverrideCursor(Qt::ClosedHandCursor);
+    if (canceller_ == nullptr) {
+      canceller_ = new Canceller(*this);
+    }
+    QApplication::instance()->installEventFilter(canceller_);
+    auto* window = palette_->window();
+    if (indicator_ == nullptr) {
+      indicator_ = new QWidget(window);
+      indicator_->setObjectName(QStringLiteral("toolPaletteDropIndicator"));
+      indicator_->setAttribute(Qt::WA_TransparentForMouseEvents);
+      indicator_->setAttribute(Qt::WA_StyledBackground, true);
+      // The panel column's merge outline (panel_column.cpp).
+      set_themed_style(*indicator_, QStringLiteral("QWidget#toolPaletteDropIndicator { background: transparent; "
+                                                   "border: 2px solid @drop_indicator_bg; border-radius: 3px; }"));
+    }
+    if (ghost_ == nullptr) {
+      ghost_ = new Ghost(window);
+    }
+    // The copy shows the visible column, not the bottom of a tall bar.
+    ghost_->set_pixmap(palette_->grab());
+    ghost_hotspot_ = press_local_;
+    ghost_->show();
+  }
+
+  void update_drag(const QPoint& global) {
+    if (palette_ == nullptr || !dragging_) {
+      return;
+    }
+    auto* window = palette_->window();
+    const auto local = window->mapFromGlobal(global);
+    target_ = hooks_.nearest ? hooks_.nearest(local) : ToolPalettePosition::Left;
+    if (indicator_ != nullptr && hooks_.spot_rect) {
+      indicator_->setGeometry(hooks_.spot_rect(target_));
+      indicator_->show();
+      indicator_->raise();
+    }
+    if (ghost_ != nullptr) {
+      ghost_->move(local - ghost_hotspot_);
+      ghost_->raise();
+    }
+  }
+
+  void end_drag(bool apply) {
+    const bool was_dragging = dragging_;
+    pressed_ = false;
+    dragging_ = false;
+    if (canceller_ != nullptr) {
+      QApplication::instance()->removeEventFilter(canceller_);
+    }
+    for (auto* overlay : {indicator_.data(), static_cast<QWidget*>(ghost_.data())}) {
+      if (overlay != nullptr) {
+        overlay->hide();
+      }
+    }
+    if (!was_dragging) {
+      return;
+    }
+    QApplication::restoreOverrideCursor();
+    if (apply && hooks_.drop) {
+      // After this event: the drop moves the palette between toolbar areas.
+      QTimer::singleShot(0, this, [this, target = target_] { hooks_.drop(target); });
+    }
+  }
+
+  QPointer<QToolBar> palette_;
+  Hooks hooks_;
+  QPointer<QWidget> indicator_;
+  QPointer<Ghost> ghost_;
+  Canceller* canceller_{nullptr};
+  QPoint press_global_;
+  QPoint press_local_;
+  QPoint ghost_hotspot_;
+  ToolPalettePosition target_{ToolPalettePosition::Left};
+  bool pressed_{false};
+  bool dragging_{false};
+};
+
 }  // namespace
 
 void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   auto* tool_palette = new QToolBar(tr("Tool Palette"), this);
   tool_palette->setObjectName(QStringLiteral("toolPalette"));
   tool_palette->setOrientation(Qt::Vertical);
-  tool_palette->setMovable(false);
+  // Movable only for the grip band Qt reserves and paints at the top (AppStyle draws it); the
+  // drag itself is ToolPaletteDragController's, which never lets Qt's toolbar drag start, so
+  // the palette never floats (GitHub issue 865; docs/tool-palette-position.md).
+  tool_palette->setProperty(kToolPaletteHandleExtentProperty, tool_palette_length(kToolPaletteGripExtent, tool_palette_factor_));
+  tool_palette->setMovable(true);
   tool_palette->setFloatable(false);
-  tool_palette->setAllowedAreas(Qt::LeftToolBarArea);
+  tool_palette->setAllowedAreas(Qt::LeftToolBarArea | Qt::RightToolBarArea);
   tool_palette->setToolButtonStyle(Qt::ToolButtonIconOnly);
   // 20 px icons at the Normal toolbar icon size (Preferences; tool_palette_factor_).
   const int icon_extent = tool_palette_length(20, tool_palette_factor_);
@@ -2597,6 +2935,14 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   connect(tool_palette, &QWidget::customContextMenuRequested, this, [this, tool_palette](const QPoint& position) {
     show_tool_palette_context_menu(tool_palette->mapToGlobal(position));
   });
+  // The grip drag (GitHub issue 865) and Window > Tool Palette Position.
+  coalesce_widget_drag_moves(*tool_palette);
+  new ToolPaletteDragController(
+      tool_palette, ToolPaletteDragController::Hooks{
+                        [this](const QPoint& point) { return nearest_tool_palette_position(point); },
+                        [this](ToolPalettePosition position) { return tool_palette_spot_rect(position); },
+                        [this](ToolPalettePosition position) { set_tool_palette_position(position); }});
+  build_tool_palette_position_menu();
   tool_palette_layout_->apply(tool_palette_customization_);
   apply_tool_palette_footer_rows();
 
@@ -2798,6 +3144,7 @@ void MainWindow::apply_tool_palette_factor(double factor) {
   palette->setIconSize(QSize(icon_extent, icon_extent));
   palette->setProperty(kToolPaletteCollapsedWidthProperty, tool_palette_collapsed_width(factor));
   palette->setMinimumWidth(tool_palette_collapsed_min_width(palette));
+  palette->setProperty(kToolPaletteHandleExtentProperty, tool_palette_length(kToolPaletteGripExtent, factor));
   if (tool_palette_footer_ != nullptr) {
     tool_palette_footer_->set_scale(factor);
   }
@@ -2808,6 +3155,139 @@ void MainWindow::apply_tool_palette_factor(double factor) {
     }
   }
   setStyleSheet(photoshop_style(factor));
+}
+
+}  // namespace patchy::ui
+
+namespace patchy::ui {
+
+void MainWindow::build_tool_palette_position_menu() {
+  // Window > Tool Palette Position (GitHub issue 865; docs/tool-palette-position.md): the
+  // keyboard and menu way to the three spots the grip drag reaches. The toolbar menus list it
+  // too (add_window_toolbar_entries).
+  tool_palette_position_menu_ = new QMenu(this);
+  tool_palette_position_menu_->setObjectName(QStringLiteral("windowToolPalettePositionMenu"));
+  tool_palette_position_menu_->menuAction()->setMenuRole(QAction::NoRole);
+  tool_palette_position_menu_->menuAction()->setProperty(kWorksWithoutDocumentProperty, true);
+  bind_action_text(tool_palette_position_menu_->menuAction(),
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Tool Palette Position"));
+  const struct {
+    ToolPalettePosition position;
+    const char* text;
+    const char* object_name;
+    const char* id;
+  } entries[] = {
+      {ToolPalettePosition::Left, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Left Edge"),
+       "windowToolPaletteLeftAction", "window.tool_palette_left"},
+      {ToolPalettePosition::RightEdge, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Right Edge"),
+       "windowToolPaletteRightEdgeAction", "window.tool_palette_right_edge"},
+      {ToolPalettePosition::BesidePanels, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Beside Panels"),
+       "windowToolPaletteBesidePanelsAction", "window.tool_palette_beside_panels"},
+  };
+  auto* group = new QActionGroup(tool_palette_position_menu_);
+  group->setExclusive(true);
+  for (const auto& entry : entries) {
+    auto* action = tool_palette_position_menu_->addAction(QString());
+    bind_action_text(action, entry.text);
+    action->setObjectName(QString::fromLatin1(entry.object_name));
+    action->setCheckable(true);
+    action->setChecked(entry.position == tool_palette_position_);
+    action->setMenuRole(QAction::NoRole);
+    action->setProperty(kWorksWithoutDocumentProperty, true);
+    register_hotkey(action, QString::fromLatin1(entry.id), QKeySequence());
+    group->addAction(action);
+    connect(action, &QAction::triggered, this,
+            [this, position = entry.position] { set_tool_palette_position(position); });
+    tool_palette_position_actions_[static_cast<std::size_t>(entry.position)] = action;
+  }
+}
+
+void MainWindow::set_tool_palette_position(ToolPalettePosition position) {
+  auto* palette = findChild<QToolBar*>(QStringLiteral("toolPalette"));
+  if (palette == nullptr) {
+    return;
+  }
+  auto* target_host = position == ToolPalettePosition::BesidePanels && workspace_canvas_host_ != nullptr
+                          ? workspace_canvas_host_
+                          : static_cast<QMainWindow*>(this);
+  const auto area = position == ToolPalettePosition::Left ? Qt::LeftToolBarArea : Qt::RightToolBarArea;
+  auto* current_host = qobject_cast<QMainWindow*>(palette->parentWidget());
+  if (current_host != target_host || current_host->toolBarArea(palette) != area) {
+    // An open overflow expansion was measured for the old spot: close it first.
+    if (auto* extension = palette->findChild<QToolButton*>(QStringLiteral("qt_toolbar_ext_button"));
+        extension != nullptr && extension->isChecked()) {
+      extension->click();
+    }
+    // removeToolBar hides the bar; a bar the user (or the Home Screen) hid stays hidden.
+    const bool hidden = palette->isHidden();
+    if (current_host != nullptr) {
+      current_host->removeToolBar(palette);
+    }
+    target_host->addToolBar(area, palette);
+    palette->setVisible(!hidden);
+  }
+  tool_palette_position_ = position;
+  const bool on_right = tool_palette_position_on_right(position);
+  if (palette->property(kToolPaletteOnRightProperty).toBool() != on_right) {
+    palette->setProperty(kToolPaletteOnRightProperty, on_right);
+    // The window sheet moves the border by this property; Qt re-reads a property selector
+    // only on a polish.
+    palette->style()->unpolish(palette);
+    palette->style()->polish(palette);
+  }
+  if (tool_palette_footer_ != nullptr) {
+    tool_palette_footer_->set_border_on_left(on_right);
+  }
+  apply_extension_chevron(palette->findChild<QToolButton*>(QStringLiteral("qt_toolbar_ext_button")));
+  if (auto* action = tool_palette_position_actions_[static_cast<std::size_t>(position)];
+      action != nullptr && !action->isChecked()) {
+    action->setChecked(true);
+  }
+}
+
+QRect MainWindow::tool_palette_spot_rect(ToolPalettePosition position) const {
+  auto* palette = findChild<QToolBar*>(QStringLiteral("toolPalette"));
+  if (palette == nullptr || workspace_splitter_ == nullptr) {
+    return {};
+  }
+  // The collapsed column's width, in the central area's band (the toolbar areas beside it span
+  // the same height). The spot the palette holds now is where it is.
+  const int width = tool_palette_collapsed_min_width(palette);
+  const QRect central(workspace_splitter_->mapTo(this, QPoint(0, 0)), workspace_splitter_->size());
+  const bool here = position == tool_palette_position_ && palette->isVisible();
+  const QRect current(palette->mapTo(this, QPoint(0, 0)), palette->size());
+  int left = central.left();
+  switch (position) {
+    case ToolPalettePosition::Left:
+      left = here ? current.left() : central.left();
+      break;
+    case ToolPalettePosition::RightEdge:
+      left = (here ? current.right() : central.right()) + 1 - width;
+      break;
+    case ToolPalettePosition::BesidePanels: {
+      int edge = central.right();
+      if (workspace_canvas_host_ != nullptr) {
+        edge = workspace_canvas_host_->mapTo(this, QPoint(workspace_canvas_host_->width(), 0)).x() - 1;
+      }
+      left = (here ? current.right() : edge) + 1 - width;
+      break;
+    }
+  }
+  return {left, central.top(), width, central.height()};
+}
+
+ToolPalettePosition MainWindow::nearest_tool_palette_position(const QPoint& window_position) const {
+  // By the horizontal distance to each spot's middle; a tie keeps the current spot.
+  auto best = tool_palette_position_;
+  int best_distance = std::abs(window_position.x() - tool_palette_spot_rect(best).center().x());
+  for (const auto position : kToolPalettePositions) {
+    const int distance = std::abs(window_position.x() - tool_palette_spot_rect(position).center().x());
+    if (distance < best_distance) {
+      best = position;
+      best_distance = distance;
+    }
+  }
+  return best;
 }
 
 }  // namespace patchy::ui

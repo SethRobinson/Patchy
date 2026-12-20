@@ -1,0 +1,501 @@
+// Where the tool palette sits (GitHub issue 865; docs/tool-palette-position.md): the left
+// edge, the right edge past the panel column, or beside the panel column. Window > Tool
+// Palette Position and the grip drag move it; the layout record keeps it; Reset Panels puts it
+// back on the left. On the right its flyouts and its overflow columns open toward the canvas.
+#include "ui/app_settings.hpp"
+#include "ui/app_style.hpp"
+#include "ui/canvas_widget.hpp"
+#include "ui/dialog_utils.hpp"
+#include "ui/main_window.hpp"
+#include "ui/tool_palette_footer.hpp"
+#include "ui/tool_palette_position.hpp"
+#include "test_harness.hpp"
+#include "ui_test_access.hpp"
+#include "ui_test_groups.hpp"
+#include "ui_test_support.hpp"
+#include "scripting_test_support.hpp"
+
+#include <QAction>
+#include <QApplication>
+#include <QCursor>
+#include <QKeyEvent>
+#include <QLayout>
+#include <QMainWindow>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QScopeGuard>
+#include <QScreen>
+#include <QSettings>
+#include <QSplitter>
+#include <QSplitterHandle>
+#include <QTabWidget>
+#include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+using namespace patchy::test::ui;
+
+namespace {
+
+using patchy::test::ui::SettingsValueRestorer;
+using patchy::ui::MainWindowTestAccess;
+using patchy::ui::ToolPalettePosition;
+
+QRect window_rect(const QWidget& widget, const QWidget& window) {
+  return {widget.mapTo(&window, QPoint(0, 0)), widget.size()};
+}
+
+const char* position_action_name(ToolPalettePosition position) {
+  switch (position) {
+    case ToolPalettePosition::RightEdge:
+      return "windowToolPaletteRightEdgeAction";
+    case ToolPalettePosition::BesidePanels:
+      return "windowToolPaletteBesidePanelsAction";
+    case ToolPalettePosition::Left:
+      break;
+  }
+  return "windowToolPaletteLeftAction";
+}
+
+const char* position_name(ToolPalettePosition position) {
+  switch (position) {
+    case ToolPalettePosition::RightEdge:
+      return "right edge";
+    case ToolPalettePosition::BesidePanels:
+      return "beside panels";
+    case ToolPalettePosition::Left:
+      break;
+  }
+  return "left";
+}
+
+struct Workspace {
+  QToolBar* palette{nullptr};
+  QTabWidget* tabs{nullptr};
+  QWidget* column{nullptr};
+  QWidget* handle{nullptr};
+  QMainWindow* host{nullptr};
+  QToolButton* extension{nullptr};
+  patchy::ui::ToolPaletteFooter* footer{nullptr};
+  [[nodiscard]] bool found() const {
+    return palette != nullptr && tabs != nullptr && column != nullptr && handle != nullptr && host != nullptr &&
+           extension != nullptr && footer != nullptr;
+  }
+};
+
+Workspace find_workspace(patchy::ui::MainWindow& window) {
+  Workspace found;
+  found.palette = window.findChild<QToolBar*>(QStringLiteral("toolPalette"));
+  found.tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+  found.column = MainWindowTestAccess::panel_column(window);
+  found.handle = window.findChild<QSplitterHandle*>(QStringLiteral("rightDockResizeHandle"));
+  found.host = window.findChild<QMainWindow*>(QStringLiteral("workspaceCanvasHost"));
+  if (found.palette != nullptr) {
+    found.extension = found.palette->findChild<QToolButton*>(QStringLiteral("qt_toolbar_ext_button"));
+    found.footer = found.palette->findChild<patchy::ui::ToolPaletteFooter*>(QStringLiteral("toolPaletteFooter"));
+  }
+  CHECK(found.found());
+  return found;
+}
+
+// The palette where `position` puts it, beside and clear of the canvas and the column.
+void check_palette_at(patchy::ui::MainWindow& window, const Workspace& workspace, ToolPalettePosition position,
+                      const std::string& context) {
+  const auto palette = window_rect(*workspace.palette, window);
+  const auto tabs = window_rect(*workspace.tabs, window);
+  const auto column = window_rect(*workspace.column, window);
+  const auto handle = window_rect(*workspace.handle, window);
+  const auto central = window_rect(*window.centralWidget(), window);
+  std::printf("  %s, %s: palette %d..%d (min %d, max %d, hint %d, extension %s), tabs %d..%d, handle %d..%d, "
+              "column %d..%d, window %d\n",
+              context.c_str(), position_name(position), palette.left(), palette.right(),
+              workspace.palette->minimumWidth(), workspace.palette->maximumWidth(),
+              workspace.palette->sizeHint().width(), workspace.extension->isVisible() ? "shown" : "hidden",
+              tabs.left(), tabs.right(), handle.left(), handle.right(), column.left(), column.right(), window.width());
+  CHECK(workspace.palette->isVisible());
+  CHECK(window.tool_palette_position() == position);
+  CHECK(require_action(window, position_action_name(position))->isChecked());
+  CHECK(!palette.intersects(tabs));
+  CHECK(!palette.intersects(column));
+  CHECK(!palette.intersects(handle));
+  // The palette spans the central area's height.
+  CHECK(palette.top() == central.top() && palette.height() == central.height());
+  const bool on_right = position != ToolPalettePosition::Left;
+  CHECK(workspace.palette->property(patchy::ui::kToolPaletteOnRightProperty).toBool() == on_right);
+  CHECK(workspace.footer->border_on_left() == on_right);
+  CHECK(workspace.extension->property("toolPaletteChevron").toString() ==
+        (on_right ? QStringLiteral("left") : QStringLiteral("right")));
+  switch (position) {
+    case ToolPalettePosition::Left:
+      CHECK(window.toolBarArea(workspace.palette) == Qt::LeftToolBarArea);
+      CHECK(palette.left() <= 2);
+      CHECK(palette.right() < tabs.left() && tabs.left() - palette.right() <= 4);
+      CHECK(handle.right() < column.left());
+      break;
+    case ToolPalettePosition::RightEdge:
+      CHECK(window.toolBarArea(workspace.palette) == Qt::RightToolBarArea);
+      CHECK(palette.right() >= window.width() - 3);
+      CHECK(column.right() < palette.left() && palette.left() - column.right() <= 4);
+      CHECK(tabs.left() <= 2);
+      break;
+    case ToolPalettePosition::BesidePanels:
+      CHECK(workspace.palette->parentWidget() == workspace.host);
+      CHECK(workspace.host->toolBarArea(workspace.palette) == Qt::RightToolBarArea);
+      CHECK(tabs.right() < palette.left() && palette.left() - tabs.right() <= 4);
+      CHECK(palette.right() < handle.left() && handle.left() - palette.right() <= 2);
+      CHECK(tabs.left() <= 2);
+      break;
+  }
+  // The drag's outline for the spot covers the palette where it now sits.
+  const auto spot = window.tool_palette_spot_rect(position);
+  CHECK(spot.left() == palette.left() && spot.width() == palette.width());
+  CHECK(spot.top() == palette.top() && spot.height() == palette.height());
+}
+
+void move_palette(patchy::ui::MainWindow& window, ToolPalettePosition position) {
+  require_action(window, position_action_name(position))->trigger();
+  QApplication::processEvents();
+  QApplication::processEvents();
+}
+
+// Each spot from the menu, at every toolbar icon size: the palette sits beside the window's
+// edge or the panel column, clear of the canvas, the canvas keeps the width it had on the left
+// and the document point at the middle of the view stays there.
+void ui_tool_palette_moves_to_each_position() {
+  const SettingsValueRestorer restore_size(QStringLiteral("preferences/toolbarIconSize"));
+  auto&& [window, canvas] = ShownWindowFixture{};
+  const auto workspace = find_workspace(window);
+  if (!workspace.found()) {
+    return;
+  }
+  const auto restore_left = qScopeGuard([&window] { window.set_tool_palette_position(ToolPalettePosition::Left); });
+  auto* menu = window.findChild<QMenu*>(QStringLiteral("windowToolPalettePositionMenu"));
+  CHECK(menu != nullptr && menu->menuAction()->menuRole() == QAction::NoRole);
+  auto* window_menu = window.findChild<QMenu*>(QStringLiteral("windowMenu"));
+  CHECK(window_menu != nullptr);
+  if (menu == nullptr || window_menu == nullptr) {
+    return;
+  }
+  emit window_menu->aboutToShow();
+  CHECK(window_menu->actions().contains(menu->menuAction()));
+  for (auto* action : menu->actions()) {
+    CHECK(action->menuRole() == QAction::NoRole && action->isCheckable());
+  }
+  CHECK(menu->actions().size() == 3);
+  check_palette_at(window, workspace, ToolPalettePosition::Left, "start");
+  const int canvas_width = canvas->width();
+  for (const auto size : patchy::ui::kToolbarIconSizes) {
+    window.apply_tool_palette_preferences(size, window.tool_flyout_open_mode());
+    QApplication::processEvents();
+    const double factor = patchy::ui::toolbar_icon_size_factor(size);
+    const std::string context = "factor " + std::to_string(factor);
+    CHECK(workspace.palette->property(patchy::ui::kToolPaletteHandleExtentProperty).toInt() ==
+          static_cast<int>(std::lround(8 * factor)));
+    move_palette(window, ToolPalettePosition::Left);
+    const int width_at_left = canvas->width();
+    const auto center = canvas->view_center_document_point();
+    for (const auto position : patchy::ui::kToolPalettePositions) {
+      move_palette(window, position);
+      check_palette_at(window, workspace, position, context);
+      CHECK(std::abs(canvas->width() - width_at_left) <= 1);
+      const auto now = canvas->view_center_document_point();
+      if (std::abs(now.x() - center.x()) > 1.0 || std::abs(now.y() - center.y()) > 1.0) {
+        std::printf("  view center moved from %.1f, %.1f to %.1f, %.1f\n", center.x(), center.y(), now.x(), now.y());
+      }
+      CHECK(std::abs(now.x() - center.x()) <= 1.0 && std::abs(now.y() - center.y()) <= 1.0);
+    }
+  }
+  window.apply_tool_palette_preferences(patchy::ui::ToolbarIconSize::Normal, window.tool_flyout_open_mode());
+  move_palette(window, ToolPalettePosition::Left);
+  CHECK(canvas->width() == canvas_width);
+  // patchy.ui.toolPalette.position reads and moves it; an unknown name throws.
+  using patchy::test::ui::scripting_support::backlog_contains;
+  using patchy::test::ui::scripting_support::run_script;
+  CHECK(run_script(window, QStringLiteral("console.log('position=' + patchy.ui.toolPalette.position);")));
+  CHECK(backlog_contains(window, QStringLiteral("position=left")));
+  CHECK(run_script(window, QStringLiteral("patchy.ui.toolPalette = {position: 'besidePanels'};"
+                                          "console.log('now=' + patchy.ui.toolPalette.position);")));
+  CHECK(backlog_contains(window, QStringLiteral("now=besidePanels")));
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::BesidePanels, "script");
+  CHECK(run_script(window, QStringLiteral("try { patchy.ui.toolPalette = {position: 'top'}; console.log('took top'); }"
+                                          " catch (e) { console.log('threw on top'); }")));
+  CHECK(backlog_contains(window, QStringLiteral("threw on top")));
+  CHECK(window.tool_palette_position() == ToolPalettePosition::BesidePanels);
+  CHECK(run_script(window, QStringLiteral("patchy.ui.toolPalette = {position: 'rightEdge'};")));
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::RightEdge, "script");
+  // A palette the user hid stays hidden when it moves, and comes back where it went.
+  workspace.palette->hide();
+  move_palette(window, ToolPalettePosition::BesidePanels);
+  CHECK(workspace.palette->isHidden());
+  workspace.palette->show();
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::BesidePanels, "shown again");
+  save_widget_artifact("ui_issue_865_palette_beside_panels", window);
+  move_palette(window, ToolPalettePosition::RightEdge);
+  save_widget_artifact("ui_issue_865_palette_right_edge", window);
+}
+
+// The layout record keeps the spot; a record without it (an older one) and Reset Panels put the
+// palette on the left, and the default writes no key.
+void ui_tool_palette_position_persists_and_resets() {
+  const SettingsValueRestorer restore_position(patchy::ui::tool_palette_position_key());
+  auto&& [window, canvas] = ShownWindowFixture{};
+  const auto workspace = find_workspace(window);
+  if (!workspace.found()) {
+    return;
+  }
+  const auto restore_left = qScopeGuard([&window] { window.set_tool_palette_position(ToolPalettePosition::Left); });
+  auto settings = patchy::ui::app_settings();
+  for (const auto position : {ToolPalettePosition::BesidePanels, ToolPalettePosition::RightEdge}) {
+    move_palette(window, position);
+    MainWindowTestAccess::write_panel_layout(window);
+    CHECK(patchy::ui::app_settings().value(patchy::ui::tool_palette_position_key()).toString() ==
+          patchy::ui::tool_palette_position_token(position));
+    move_palette(window, ToolPalettePosition::Left);
+    MainWindowTestAccess::read_panel_layout(window);
+    QApplication::processEvents();
+    check_palette_at(window, workspace, position, "restored");
+  }
+  // An unknown token and a record without the key read as the left edge.
+  patchy::ui::app_settings().setValue(patchy::ui::tool_palette_position_key(), QStringLiteral("top"));
+  MainWindowTestAccess::read_panel_layout(window);
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::Left, "unknown token");
+  move_palette(window, ToolPalettePosition::RightEdge);
+  patchy::ui::app_settings().remove(patchy::ui::tool_palette_position_key());
+  MainWindowTestAccess::read_panel_layout(window);
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::Left, "no key");
+  // The default stores nothing.
+  MainWindowTestAccess::write_panel_layout(window);
+  CHECK(!patchy::ui::app_settings().contains(patchy::ui::tool_palette_position_key()));
+  // Window > Reset Panels brings it back to the left.
+  move_palette(window, ToolPalettePosition::BesidePanels);
+  require_action(window, "windowResetPanelsAction")->trigger();
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::Left, "reset");
+}
+
+// Press on the grip at the palette's top, move past the start distance and on toward a spot:
+// the outline shows on the nearest spot and a copy of the palette follows the pointer; the
+// release moves the palette there. Escape cancels. 30 queued moves coalesce to the newest.
+void ui_tool_palette_grip_drag_moves_palette() {
+  auto&& [window, canvas] = ShownWindowFixture{};
+  const auto workspace = find_workspace(window);
+  if (!workspace.found()) {
+    return;
+  }
+  const auto restore_left = qScopeGuard([&window] { window.set_tool_palette_position(ToolPalettePosition::Left); });
+  auto* palette = workspace.palette;
+  const auto grip = [palette] {
+    const auto* layout = palette->layout();
+    const int top = layout != nullptr ? layout->contentsMargins().top() : 0;
+    return QPoint(palette->width() / 2, top + palette->property(patchy::ui::kToolPaletteHandleExtentProperty).toInt() / 2);
+  };
+  // The band is above the first tool: nothing but the palette itself is there.
+  CHECK(palette->childAt(grip()) == nullptr);
+  const auto indicator = [&window] { return window.findChild<QWidget*>(QStringLiteral("toolPaletteDropIndicator")); };
+  const auto ghost = [&window] { return window.findChild<QWidget*>(QStringLiteral("toolPaletteDragGhost")); };
+  const auto move_to = [palette, &window](QPoint window_point) {
+    const auto local = palette->mapFrom(&window, window_point);
+    send_mouse(*palette, QEvent::MouseMove, local, Qt::NoButton, Qt::LeftButton);
+  };
+  const auto drag_to_spot = [&](ToolPalettePosition target, const std::string& artifact) {
+    const auto spot = window.tool_palette_spot_rect(target);
+    const auto from = grip();
+    send_mouse(*palette, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
+    // Under the start distance nothing shows.
+    send_mouse(*palette, QEvent::MouseMove, from + QPoint(1, 1), Qt::NoButton, Qt::LeftButton);
+    CHECK(indicator() == nullptr || !indicator()->isVisible());
+    const auto end = QPoint(spot.center().x(), spot.top() + 120);
+    const auto start = palette->mapTo(&window, from);
+    for (int part = 1; part <= 6; ++part) {
+      move_to(start + (end - start) * part / 6);
+    }
+    CHECK(indicator() != nullptr && indicator()->isVisible());
+    CHECK(ghost() != nullptr && ghost()->isVisible());
+    CHECK(QApplication::overrideCursor() != nullptr &&
+          QApplication::overrideCursor()->shape() == Qt::ClosedHandCursor);
+    if (indicator() != nullptr) {
+      CHECK(indicator()->geometry() == spot);
+    }
+    if (!artifact.empty()) {
+      save_widget_artifact(artifact, window);
+    }
+    send_mouse(*palette, QEvent::MouseButtonRelease, palette->mapFrom(&window, end), Qt::LeftButton, Qt::NoButton);
+    process_events_for(30);
+    CHECK(indicator() == nullptr || !indicator()->isVisible());
+    CHECK(ghost() == nullptr || !ghost()->isVisible());
+    CHECK(QApplication::overrideCursor() == nullptr);
+    check_palette_at(window, workspace, target, "dragged");
+  };
+  drag_to_spot(ToolPalettePosition::RightEdge, "ui_issue_865_palette_drag_to_right_edge");
+  drag_to_spot(ToolPalettePosition::BesidePanels, "ui_issue_865_palette_drag_beside_panels");
+  drag_to_spot(ToolPalettePosition::Left, "");
+
+  // Escape cancels: the palette stays where it is.
+  {
+    const auto spot = window.tool_palette_spot_rect(ToolPalettePosition::RightEdge);
+    send_mouse(*palette, QEvent::MouseButtonPress, grip(), Qt::LeftButton, Qt::LeftButton);
+    move_to(QPoint(spot.center().x(), spot.top() + 100));
+    CHECK(indicator() != nullptr && indicator()->isVisible());
+    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(&window, &escape);
+    CHECK(indicator() == nullptr || !indicator()->isVisible());
+    send_mouse(*palette, QEvent::MouseButtonRelease, palette->mapFrom(&window, QPoint(spot.center().x(), 100)),
+               Qt::LeftButton, Qt::NoButton);
+    process_events_for(30);
+    check_palette_at(window, workspace, ToolPalettePosition::Left, "escape");
+  }
+
+  // A press on a tool below the band still selects the tool and moves nothing.
+  if (auto* hand = window.findChild<QToolButton*>(QStringLiteral("handToolButton")); hand != nullptr) {
+    hand->click();
+    check_palette_at(window, workspace, ToolPalettePosition::Left, "tool click");
+  }
+
+  // Queued moves (Wayland's uncompressed motion): 29 of 30 coalesce, and the outline stands
+  // on the spot the 30th points at; the release there moves the palette.
+  patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(true);
+  const auto restore_coalescing =
+      qScopeGuard([] { patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(false); });
+  const auto spot = window.tool_palette_spot_rect(ToolPalettePosition::RightEdge);
+  const auto from = grip();
+  send_mouse(*palette, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
+  const auto deliver = [palette, &window](QPoint window_point) {
+    const auto local = palette->mapFrom(&window, window_point);
+    QMouseEvent event(QEvent::MouseMove, QPointF(local), QPointF(palette->mapToGlobal(local)), Qt::NoButton,
+                      Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(palette, &event);
+  };
+  const int before = patchy::ui::slider_drag_moves_coalesced_for_testing();
+  const auto start = palette->mapTo(&window, from);
+  const auto end = QPoint(spot.center().x(), spot.top() + 140);
+  for (int step = 1; step <= 30; ++step) {
+    deliver(start + (end - start) * step / 30);
+  }
+  process_events_for(50);
+  CHECK(patchy::ui::slider_drag_moves_coalesced_for_testing() - before >= 29);
+  CHECK(indicator() != nullptr && indicator()->isVisible() && indicator()->geometry() == spot);
+  send_mouse(*palette, QEvent::MouseButtonRelease, palette->mapFrom(&window, end), Qt::LeftButton, Qt::NoButton);
+  process_events_for(30);
+  check_palette_at(window, workspace, ToolPalettePosition::RightEdge, "queued");
+}
+
+// On the right the flyouts open to the left of their button, toward the canvas, and the
+// overflow columns open leftward: the palette keeps its outer edge, the canvas narrows
+// instead of being covered, and the arrow points right (back to the edge) while open.
+void ui_tool_palette_on_the_right_opens_toward_the_canvas() {
+  auto&& [window, canvas] = ShownWindowFixture{};
+  const auto workspace = find_workspace(window);
+  if (!workspace.found()) {
+    return;
+  }
+  const auto restore_left = qScopeGuard([&window] { window.set_tool_palette_position(ToolPalettePosition::Left); });
+  // The offscreen screen is narrower than the window: put the window's right part on it, as a
+  // window on a real screen is.
+  const QPoint placed = window.pos();
+  const auto restore_place = qScopeGuard([&window, placed] { window.move(placed); });
+  if (const auto* screen = window.screen(); screen != nullptr) {
+    const QRect available = screen->availableGeometry();
+    window.move(available.right() + 1 - window.frameGeometry().width(), window.y());
+    QApplication::processEvents();
+    std::printf("  screen %d..%d, window %d..%d\n", available.left(), available.right(), window.frameGeometry().left(),
+                window.frameGeometry().right());
+  }
+  for (const auto position : {ToolPalettePosition::RightEdge, ToolPalettePosition::BesidePanels}) {
+    move_palette(window, position);
+    auto* button = window.findChild<QToolButton*>(QStringLiteral("marqueeToolButton"));
+    CHECK(button != nullptr && button->menu() != nullptr);
+    if (button == nullptr || button->menu() == nullptr) {
+      return;
+    }
+    auto* menu = button->menu();
+    QRect menu_geometry;
+    QTimer::singleShot(0, [&] {
+      menu_geometry = menu->geometry();
+      if (position == ToolPalettePosition::RightEdge) {
+        save_window_popup_artifact("ui_issue_865_flyout_on_the_right", window, *button, *menu);
+      }
+      menu->close();
+    });
+    button->showMenu();
+    QApplication::processEvents();
+    const QPoint button_left = button->mapToGlobal(QPoint(0, 0));
+    std::printf("  %s: button left %d, top %d; menu %d..%d at %d\n", position_name(position), button_left.x(),
+                button_left.y(), menu_geometry.left(), menu_geometry.right(), menu_geometry.top());
+    CHECK(menu_geometry.right() < button_left.x());
+    CHECK(button_left.x() - menu_geometry.right() <= 4);
+    CHECK(std::abs(menu_geometry.top() - button_left.y()) <= 1);
+  }
+
+  // The overflow: a short window folds tools away; the arrow opens columns to the left.
+  const QSize full = window.size();
+  const auto restore_size = qScopeGuard([&window, full] { window.resize(full); });
+  window.resize(full.width(), 420);
+  move_palette(window, ToolPalettePosition::Left);
+  process_events_for(50);
+  auto* extension = workspace.extension;
+  const auto left_extension = QRect(extension->mapTo(workspace.palette, QPoint(0, 0)), extension->size());
+  std::printf("  on the left: extension %d..%d at %d\n", left_extension.left(), left_extension.right(),
+              left_extension.top());
+  move_palette(window, ToolPalettePosition::RightEdge);
+  process_events_for(50);
+  const auto right_extension = QRect(extension->mapTo(workspace.palette, QPoint(0, 0)), extension->size());
+  std::printf("  on the right: extension %d..%d at %d\n", right_extension.left(), right_extension.right(),
+              right_extension.top());
+  // Collapsed, mirrored: the same place in the column on both sides.
+  CHECK(right_extension.top() == left_extension.top());
+  CHECK(std::abs(right_extension.center().x() - left_extension.center().x()) <= 1);
+  CHECK(extension->isVisible());
+  CHECK(extension->property("toolPaletteChevron").toString() == QStringLiteral("left"));
+  const auto collapsed = window_rect(*workspace.palette, window);
+  extension->click();
+  process_events_for(80);
+  const auto expanded = window_rect(*workspace.palette, window);
+  const auto tabs = window_rect(*workspace.tabs, window);
+  const auto column = window_rect(*workspace.column, window);
+  std::printf("  overflow: collapsed %d..%d, expanded %d..%d, tabs %d..%d, column %d..%d\n", collapsed.left(),
+              collapsed.right(), expanded.left(), expanded.right(), tabs.left(), tabs.right(), column.left(),
+              column.right());
+  CHECK(extension->isChecked());
+  CHECK(expanded.width() > collapsed.width());
+  CHECK(expanded.right() == collapsed.right());
+  CHECK(!expanded.intersects(column) && !expanded.intersects(tabs));
+  CHECK(extension->property("toolPaletteChevron").toString() == QStringLiteral("right"));
+  // The extension button stays inside the bar, under its first column.
+  const auto extension_rect = QRect(extension->mapTo(workspace.palette, QPoint(0, 0)), extension->size());
+  auto* move_button = window.findChild<QToolButton*>(QStringLiteral("moveToolButton"));
+  const auto first_column =
+      move_button != nullptr ? QRect(move_button->mapTo(workspace.palette, QPoint(0, 0)), move_button->size()) : QRect();
+  std::printf("  extension %d..%d at %d, first column %d..%d, palette width %d\n", extension_rect.left(),
+              extension_rect.right(), extension_rect.top(), first_column.left(), first_column.right(),
+              workspace.palette->width());
+  CHECK(QRect(QPoint(0, 0), workspace.palette->size()).contains(extension_rect));
+  CHECK(std::abs(extension_rect.center().x() - first_column.center().x()) <= 1);
+  save_widget_artifact("ui_issue_865_overflow_on_the_right", window);
+  extension->click();
+  process_events_for(80);
+  CHECK(!extension->isChecked());
+  CHECK(window_rect(*workspace.palette, window) == collapsed);
+  CHECK(extension->property("toolPaletteChevron").toString() == QStringLiteral("left"));
+}
+
+}  // namespace
+
+std::vector<patchy::test::TestCase> tool_palette_position_tests() {
+  return {
+      {"ui_tool_palette_moves_to_each_position", ui_tool_palette_moves_to_each_position},
+      {"ui_tool_palette_position_persists_and_resets", ui_tool_palette_position_persists_and_resets},
+      {"ui_tool_palette_grip_drag_moves_palette", ui_tool_palette_grip_drag_moves_palette},
+      {"ui_tool_palette_on_the_right_opens_toward_the_canvas", ui_tool_palette_on_the_right_opens_toward_the_canvas},
+  };
+}

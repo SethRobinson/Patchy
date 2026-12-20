@@ -42,6 +42,7 @@
 #include "ui/text_find_replace.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/tool_palette_customization.hpp"
+#include "ui/tool_palette_position.hpp"
 #include "ui/unit_spin_box.hpp"
 #include "ui/update_installer.hpp"
 
@@ -303,6 +304,15 @@ public:
     return tool_palette_customization_;
   }
   [[nodiscard]] ToolPaletteLayout* tool_palette_layout() const noexcept { return tool_palette_layout_; }
+  // Where the tool palette sits (GitHub issue 865; docs/tool-palette-position.md): Window >
+  // Tool Palette Position, the grip drag, patchy.ui.toolPalette.position. Moving it closes an
+  // open overflow expansion and keeps a hidden palette hidden; the layout record saves it.
+  [[nodiscard]] ToolPalettePosition tool_palette_position() const noexcept { return tool_palette_position_; }
+  void set_tool_palette_position(ToolPalettePosition position);
+  // The spot the palette takes at a position, in window coordinates (its collapsed width, the
+  // central area's height), and the spot nearest a window point: the grip drag's drop target.
+  [[nodiscard]] QRect tool_palette_spot_rect(ToolPalettePosition position) const;
+  [[nodiscard]] ToolPalettePosition nearest_tool_palette_position(const QPoint& window_position) const;
   // Preferences' toolbar icon size and tool group opening (GitHub issues 213 and 459), which
   // Preferences and the customize dialog both show: stores a changed value, applies both
   // live, and moves the controls of an open Preferences or customize dialog to match.
@@ -792,6 +802,7 @@ private:
   // while bind_action_translations stays in main_window_actions.cpp.
   void build_menu_bar_actions(ActionBuildContext& ctx);
   void build_tool_palette(ActionBuildContext& ctx);
+  void build_tool_palette_position_menu();
   void build_options_bar(ActionBuildContext& ctx);
   void bind_action_translations(ActionBuildContext& ctx);
   // Forgets the cached Linux preference so the next use_custom_window_chrome() re-reads
@@ -4537,6 +4548,10 @@ private:
   // group (Preferences, app_settings.hpp).
   bool use_shift_for_tool_switch_{true};
   QAction* customize_tool_palette_action_{nullptr};
+  ToolPalettePosition tool_palette_position_{ToolPalettePosition::Left};
+  // Window > Tool Palette Position and its three entries, indexed by ToolPalettePosition.
+  QMenu* tool_palette_position_menu_{nullptr};
+  std::array<QAction*, 3> tool_palette_position_actions_{};
   struct LayerFooterButton {
     const char* id;
     QAbstractButton* button;
@@ -5083,6 +5098,9 @@ private:
   // beside the document tabs; the splitter is the central widget.
   PanelColumn* panel_column_{nullptr};
   QSplitter* workspace_splitter_{nullptr};
+  // The document tabs' host inside workspace_splitter_ (its first widget); its right toolbar
+  // area holds the tool palette at ToolPalettePosition::BesidePanels.
+  QMainWindow* workspace_canvas_host_{nullptr};
   QToolButton* palette_mode_chip_{nullptr};
   QTimer* palette_compliance_timer_{nullptr};
   bool palette_compliance_clean_{true};

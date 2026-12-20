@@ -24721,6 +24721,18 @@ Do you want to replace it?</source>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>画像を変更せずにビューを上下反転</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>ツールパレットをウィンドウの左側にドッキング</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>ツールパレットをウィンドウの右側にドッキング</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>ツールパレットをカンバスとサイドパネルの間にドッキング</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40086,6 +40098,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>ビューの回転を元に戻し、反転を解除します (表示 &gt; 回転ビュー &gt; ビューをリセット)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>ツールパレットの位置</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>左端</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>右端</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>パネルの横</translation>
     </message>
 </context>
 <context>

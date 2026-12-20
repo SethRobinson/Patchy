@@ -7,8 +7,19 @@ the scripting guide describe the current API, and every identifier in it is perm
 entries this list was condensed from are in git history (the `docs/scripting-api-changes-*.md`
 archives as of commit `8bc436da2`).
 
+## December 2026
+
+- 2026-12-05: `app.open` of a Photoshop template (`.psdt`) returns a new untitled document (`doc.name` the template's name, `doc.path` empty) and `doc.saveAs("name.psdt")` writes a template; it opened the template by its content with `doc.path` set to it. Pinned by `ui_photoshop_template_opens_untitled_and_saves`.
+- 2026-12-04: `patchy.filters.auto_color` and `image.auto_all` follow the Auto Color calibrated against Photoshop (black and white points, a gamma per channel from the neutral midtones); they moved each channel's mean to 128. Pinned by `auto_color_matches_photoshop_probe_captures`.
+- 2026-12-02: `app.buildBookPdf` with `pageSize: "median"` grows an axis for a page more than 2% (and 0.04 inch) larger than the median, and a smaller page is white beside its box; it cut every page to the median and showed the scanner's background there.
+
 ## November 2026
 
+- 2026-11-17: `recognizeText` with `layers: "replace"` and a sampled color under 3 to 1 contrast with the Paper uses the line's background color (or black or white); it kept the sampled color.
+- 2026-11-17: with the `ppocr` engine, `recognizeText` reports lines and words where their ink is, and two lines join a block when their centres are at most 2.2 times their mean thickness apart; boxes were the recognizer's padded rectangles and the join used the thicker line.
+- 2026-11-17: `recognizeText` with `grouping: "blocks"` gives lines side by side in one row layers of their own, and `layers: "replace"` takes a dark image's background color for the Paper; such lines shared one layer and the Paper was always white.
+- 2026-11-11: `doc.resizeCanvas` that leaves Background pixels beyond the canvas (or any size without options) turns the Background into an unlocked "Layer 0" keeping every pixel; it left the Background's name and locks on it. Pinned by `ui_script_resize_canvas_keeping_pixels_turns_background_into_layer_0`.
+- 2026-11-10: `addShape` with a `line` geometry centers its stroke unless the appearance names an `alignment`, and `updateShape`'s weight scaling stops a head at 30000 px; the stroke was inside. Pinned by `ui_script_vector_line_stroke_centers_and_heads_grow`.
 - 2026-11-10: `layer.applyFilter` on a smart object adds the filter as a Smart Filter and throws for a filter without a Smart Filter mapping; it filtered the cached preview before, which the next re-render discarded. Pinned by `ui_smart_filter_script_*`.
 - 2026-11-09: `patchy.ui.captureWindow` leaves the running script's own status-bar indicator (Running script, Stop, Pause, Slow) out of the capture.
 - 2026-11-06: `app.listFonts()` names families without Qt's " [Foundry]" suffix and lists a family two foundries install once; a text family given with the suffix resolves to the plain one.

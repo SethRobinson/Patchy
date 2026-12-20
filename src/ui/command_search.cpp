@@ -593,6 +593,12 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"window.show_panel_titles",
      QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Hide or show the name row above each side panel")},
     {"windowToolPaletteAction", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show or hide the tool palette")},
+    {"window.tool_palette_left",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Dock the tool palette at the left side of the window")},
+    {"window.tool_palette_right_edge",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Dock the tool palette at the right side of the window")},
+    {"window.tool_palette_beside_panels",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Dock the tool palette between the canvas and the side panels")},
     {"windowToolOptionsAction", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show or hide the options bar")},
     // Help
     {"help.patchy_help", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Open the feature guide in your web browser")},

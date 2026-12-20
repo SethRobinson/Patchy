@@ -108,6 +108,10 @@ public:
   // Two columns (GitHub issue 499): the x, in footer coordinates, the well and the buttons
   // center on; negative lays them out in the collapsed column at the footer's left edge.
   void set_center_x(double x);
+  // The palette's 1 px border is on its left side while it sits on the right of the window
+  // (GitHub issue 865), so the collapsed column's cell starts after it.
+  void set_border_on_left(bool on_left);
+  [[nodiscard]] bool border_on_left() const noexcept { return border_on_left_; }
   [[nodiscard]] int cell_width() const noexcept { return cell_width_; }
   [[nodiscard]] int well_height() const noexcept { return well_height_; }
   [[nodiscard]] int footer_height() const noexcept { return height_; }
@@ -137,6 +141,7 @@ private:
   QToolButton* screen_mode_{nullptr};
   double scale_{1.0};
   double center_x_{-1.0};
+  bool border_on_left_{false};
   int cell_width_{kWidth};
   int well_height_{kWellHeight};
   int height_{kHeight};

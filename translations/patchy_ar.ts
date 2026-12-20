@@ -25166,6 +25166,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>عكس العرض من الأعلى إلى الأسفل دون تغيير الصورة</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>تثبيت لوحة الأدوات على الجانب الأيسر من النافذة</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>تثبيت لوحة الأدوات على الجانب الأيمن من النافذة</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>تثبيت لوحة الأدوات بين لوحة الرسم واللوحات الجانبية</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40846,6 +40858,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>إعادة العرض إلى وضعه القائم وإيقاف عكسه (عرض &gt; تدوير العرض &gt; إعادة تعيين العرض)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>موضع لوحة الأدوات</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>الحافة اليسرى</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>الحافة اليمنى</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>بجانب اللوحات</translation>
     </message>
 </context>
 <context>

@@ -4411,6 +4411,8 @@ QJSValue ScriptEngineHost::tool_palette_state() {
   // The palette's gear was removed; the key stays and always reads false (a permanent identifier).
   state.setProperty(QStringLiteral("showGearButton"), false);
   state.setProperty(QStringLiteral("hiddenLayerButtons"), list(customization.hidden_layer_buttons));
+  // Window > Tool Palette Position (GitHub issue 865): "left", "rightEdge" or "besidePanels".
+  state.setProperty(QStringLiteral("position"), tool_palette_position_script_name(window_.tool_palette_position()));
   return state;
 }
 
@@ -4477,8 +4479,19 @@ void ScriptEngineHost::set_tool_palette_state(const QJSValue& state) {
   if (state.hasProperty(QStringLiteral("ungroupTools"))) {
     customization.ungroup_tools = state.property(QStringLiteral("ungroupTools")).toBool();
   }
+  auto position = window_.tool_palette_position();
+  if (state.hasProperty(QStringLiteral("position"))) {
+    const auto name = state.property(QStringLiteral("position")).toString();
+    if (!tool_palette_position_from_script_name(name, position)) {
+      unknown(name);
+      return;
+    }
+  }
   // showGearButton is accepted and ignored: the palette has no gear any more.
   window_.apply_tool_palette_customization(customization);
+  if (position != window_.tool_palette_position()) {
+    window_.set_tool_palette_position(position);
+  }
 }
 
 bool ScriptEngineHost::view_gamut_warning() const { return window_.view_gamut_warning_action_->isChecked(); }

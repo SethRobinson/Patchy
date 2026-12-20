@@ -46,6 +46,11 @@ QString photoshop_style_template() {
       background: @dock_separator_bg;
       border: 1px solid @window_border;
     }
+    /* The document tabs' host, the window inside the workspace splitter that holds the
+       tool palette in its Beside Panels spot (GitHub issue 865): no window outline. */
+    QMainWindow#workspaceCanvasHost {
+      border: 0;
+    }
     /* The panel column's dividers: its edge beside the document tabs
        (rightDockResizeHandle) and the strips between its sections. Styled
        through ::handle so the platform style draws no grip dots on them. */
@@ -289,6 +294,14 @@ QString photoshop_style_template() {
       border-bottom: 0;
       padding: 3px 4px;
       spacing: 1px;
+    }
+    /* On the right of the window the border faces the canvas (GitHub issue 865). QToolBarLayout
+       uses the left contents margin on both sides, so the left padding gives up the border's
+       pixel: the column stays 43 px at Normal, mirrored. */
+    QToolBar#toolPalette[toolPaletteOnRight="true"] {
+      border-right: 0;
+      border-left: 1px solid @tool_palette_border;
+      padding-left: 3px;
     }
     /* 35 px outside (31 + padding + border): exactly the collapsed column's
        content width (43 less the 4 px side margins), so the button fills the

@@ -2242,6 +2242,9 @@ interface PatchyUi {
     /** No longer used: the palette has no gear. Reads false; setting it does nothing. */
     showGearButton?: boolean;
     hiddenLayerButtons?: string[];
+    /** Window > Tool Palette Position: the window's left edge (the default), its right edge past
+     * the panel column, or between the canvas and the panel column. Saved with the panel layout. */
+    position?: "left" | "rightEdge" | "besidePanels";
   };
   /** Show completed edits now; optionally hold the frame for 0..1000 ms (default 0).
    * Services Stop and painting without reentering script callbacks or adding history.

@@ -697,13 +697,15 @@ void ToolPaletteLayout::place_arrows() {
   if (scroll_down_arrow_ == nullptr || expand_arrow_ == nullptr || palette_ == nullptr) {
     return;
   }
-  // Both rows span the palette's width less its 1 px right border.
+  // Both rows span the palette's width less its 1 px border, on the right or, while the palette
+  // sits on the right of the window (GitHub issue 865), on the left.
+  const int left = palette_->property(kToolPaletteOnRightProperty).toBool() ? 1 : 0;
   const int width = std::max(1, palette_->width() - 1);
   // The down arrow covers Qt's extension band, so it shows exactly while the collapsed
   // column overflows below.
   if (scroll_arrows_shown() && !expanded() && extension_ != nullptr && !extension_->isHidden()) {
     const auto band = extension_->geometry();
-    scroll_down_arrow_->setGeometry(0, band.top(), width, band.height());
+    scroll_down_arrow_->setGeometry(left, band.top(), width, band.height());
     scroll_down_arrow_->show();
     scroll_down_arrow_->raise();
   } else {
@@ -713,7 +715,7 @@ void ToolPaletteLayout::place_arrows() {
   const auto* bar_layout = palette_->layout();
   if (bottom_reserve_ > 0 && bar_layout != nullptr) {
     const int top = palette_->height() - bar_layout->contentsMargins().bottom();
-    expand_arrow_->setGeometry(0, top, width, bottom_reserve_);
+    expand_arrow_->setGeometry(left, top, width, bottom_reserve_);
     expand_arrow_->show();
     expand_arrow_->raise();
   } else {

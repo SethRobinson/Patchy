@@ -22,6 +22,11 @@ int AppStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, const 
       return 0;
     }
   }
+  if (metric == PM_ToolBarHandleExtent && widget != nullptr) {
+    if (const auto extent = widget->property(kToolPaletteHandleExtentProperty); extent.isValid()) {
+      return extent.toInt();
+    }
+  }
   return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -71,8 +76,11 @@ QIcon AppStyle::standardIcon(StandardPixmap standard_icon, const QStyleOption* o
   // points right too (GitHub issue 122: the old down arrow suggested the tools
   // would slide up). The tool palette flips it to a left arrow while expanded
   // (apply_extension_chevron in main_window_actions_tool_palette.cpp).
+  // On the right side of the window the columns open to the left (GitHub issue 865).
   if (standard_icon == SP_ToolBarVerticalExtensionButton) {
-    return themed_svg_icon(QStringLiteral("chevron-right"));
+    const auto* bar = widget != nullptr ? widget->parentWidget() : nullptr;
+    const bool on_right = bar != nullptr && bar->property(kToolPaletteOnRightProperty).toBool();
+    return themed_svg_icon(on_right ? QStringLiteral("chevron-left") : QStringLiteral("chevron-right"));
   }
   return QProxyStyle::standardIcon(standard_icon, option, widget);
 }
@@ -114,6 +122,18 @@ void AppStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* optio
     QStyleOption widened(*option);
     widened.rect = option->rect.adjusted(-frame, -frame, frame, frame);
     QProxyStyle::drawPrimitive(element, &widened, painter, widget);
+    return;
+  }
+  // The tool palette's drag grip (GitHub issue 865): two short lines across the handle band
+  // in the separator color, Patchy's own mark rather than the platform's dotted handle.
+  if (element == PE_IndicatorToolBarHandle && option != nullptr && painter != nullptr && widget != nullptr &&
+      widget->property(kToolPaletteHandleExtentProperty).isValid()) {
+    const QRect band = option->rect;
+    const int length = std::min(band.width(), std::max(8, band.width() * 2 / 5));
+    const int left = band.left() + (band.width() - length) / 2;
+    const int middle = band.top() + band.height() / 2;
+    painter->fillRect(QRect(left, middle - 2, length, 1), theme().tool_palette_separator);
+    painter->fillRect(QRect(left, middle + 1, length, 1), theme().tool_palette_separator);
     return;
   }
   QProxyStyle::drawPrimitive(element, option, painter, widget);

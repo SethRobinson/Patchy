@@ -1114,6 +1114,9 @@ void MainWindow::sort_window_panel_entries() {
   }
   std::vector<QAction*> trailing{window_toolbars_separator_};
   trailing.insert(trailing.end(), window_toolbar_actions_.begin(), window_toolbar_actions_.end());
+  if (tool_palette_position_menu_ != nullptr) {
+    trailing.push_back(tool_palette_position_menu_->menuAction());
+  }
   trailing.push_back(window_reset_panels_separator_);
   trailing.push_back(window_show_panel_titles_action_);
   trailing.push_back(window_reset_panels_action_);
@@ -1132,6 +1135,10 @@ void MainWindow::add_window_toolbar_entries(QMenu& menu) const {
   menu.addSeparator();
   for (auto* action : window_toolbar_actions_) {
     menu.addAction(action);
+  }
+  // Where the tool palette sits (GitHub issue 865), right under the toolbars.
+  if (tool_palette_position_menu_ != nullptr) {
+    menu.addMenu(tool_palette_position_menu_);
   }
 }
 
@@ -1483,6 +1490,12 @@ void MainWindow::write_panel_layout() {
   settings.setValue(panel_groups_key(), groups);
   settings.setValue(panel_heights_key(), panel_column_->save_heights());
   settings.setValue(show_panel_titles_key(), panel_column_->titles_visible());
+  // Where the tool palette sits (GitHub issue 865): left, the default, is no key.
+  if (tool_palette_position_ == ToolPalettePosition::Left) {
+    settings.remove(tool_palette_position_key());
+  } else {
+    settings.setValue(tool_palette_position_key(), tool_palette_position_token(tool_palette_position_));
+  }
   if (right_dock_width_follows_minimum_ || right_dock_pinned_width_ <= 0) {
     settings.remove(panel_column_width_key());
   } else {
@@ -1513,6 +1526,9 @@ void MainWindow::read_panel_layout() {
   }
   // A view choice, not part of the versioned layout: it stands whatever the version.
   set_panel_titles_visible(settings.value(show_panel_titles_key(), true).toBool());
+  // So is the tool palette's spot (GitHub issue 865): a record without it, or from before it,
+  // keeps the palette on the left.
+  set_tool_palette_position(tool_palette_position_from_token(settings.value(tool_palette_position_key()).toString()));
   if (version != kPanelLayoutVersion && version != kPanelLayoutVersionBeforeAssets &&
       version != kPanelLayoutVersionBeforeTabOrder && version != kPanelLayoutVersionBeforeColor) {
     return;
@@ -1638,6 +1654,8 @@ void MainWindow::reset_panels() {
   panel_column_->set_section_order(default_panel_order_);
   apply_collapsed_panels(default_collapsed_panels_);
   panel_column_->bring_to_front(QString::fromLatin1(kFirstPanel));
+  // The tool palette back on the left edge (GitHub issue 865), then both bars shown.
+  set_tool_palette_position(ToolPalettePosition::Left);
   for (const auto& toolbar : kDefaultToolbars) {
     if (auto* bar = findChild<QToolBar*>(QLatin1String(toolbar.name)); bar != nullptr) {
       if (toolBarArea(bar) != toolbar.area || bar->isFloating()) {

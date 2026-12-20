@@ -5650,7 +5650,15 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   workspace_splitter_ = new QSplitter(Qt::Horizontal, this);
   workspace_splitter_->setObjectName(QStringLiteral("workspaceSplitter"));
   workspace_splitter_->setHandleWidth(7);
-  workspace_splitter_->addWidget(document_tabs_);
+  // The document tabs sit in a window of their own inside the splitter, a QMainWindow used as
+  // a plain widget: its right toolbar area is the tool palette's Beside Panels spot (GitHub
+  // issue 865; docs/tool-palette-position.md), so the palette stays a toolbar of a main
+  // window in every spot and its overflow expansion works there as it does at the edges.
+  workspace_canvas_host_ = new QMainWindow(workspace_splitter_);
+  workspace_canvas_host_->setWindowFlags(Qt::Widget);
+  workspace_canvas_host_->setObjectName(QStringLiteral("workspaceCanvasHost"));
+  workspace_canvas_host_->setCentralWidget(document_tabs_);
+  workspace_splitter_->addWidget(workspace_canvas_host_);
   setCentralWidget(workspace_splitter_);
   connect(document_tabs_, &QTabWidget::currentChanged, this, [this](int index) { activate_document_tab(index); });
   connect(document_tabs_, &QTabWidget::tabCloseRequested, this, [this](int index) { close_document_tab(index); });

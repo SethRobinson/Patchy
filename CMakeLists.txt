@@ -1678,6 +1678,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/tool_palette_customization.cpp
       src/ui/tool_palette_layout.hpp
       src/ui/tool_palette_layout.cpp
+      src/ui/tool_palette_position.hpp
       src/ui/main_window_actions_tool_palette.cpp
       src/ui/main_window_adjustments.cpp
       src/ui/main_window_channels.cpp
@@ -3076,6 +3077,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/tool_hover_cursor_tests.cpp
       tests/ui/view_shortcut_keys_tests.cpp
       tests/ui/tool_palette_customize_tests.cpp
+      tests/ui/tool_palette_position_tests.cpp
       tests/ui/layer_row_options_tests.cpp
       tests/ui/layer_eye_icon_tests.cpp
       tests/ui/unit_spin_box_tests.cpp

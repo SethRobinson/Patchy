@@ -24721,6 +24721,18 @@ Do you want to replace it?</source>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>이미지를 바꾸지 않고 보기를 상하로 뒤집음</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>도구 팔레트를 창 왼쪽에 고정</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>도구 팔레트를 창 오른쪽에 고정</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>도구 팔레트를 캔버스와 사이드 패널 사이에 고정</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40086,6 +40098,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>보기를 다시 똑바로 세우고 뒤집기를 해제합니다(보기 &gt; 보기 회전 &gt; 보기 초기화)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>도구 팔레트 위치</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>왼쪽 가장자리</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>오른쪽 가장자리</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>패널 옆</translation>
     </message>
 </context>
 <context>

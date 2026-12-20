@@ -24721,6 +24721,18 @@ Do you want to replace it?</source>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>上下镜像视图，不改变图像</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>将工具面板停靠在窗口左侧</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>将工具面板停靠在窗口右侧</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>将工具面板停靠在画布和侧面板之间</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40086,6 +40098,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>将视图转回正向并取消翻转 (视图 &gt; 旋转视图 &gt; 复位视图)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>工具面板位置</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>左边缘</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>右边缘</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>面板旁边</translation>
     </message>
 </context>
 <context>

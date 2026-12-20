@@ -24810,6 +24810,18 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>Die Ansicht oben-unten spiegeln, ohne das Bild zu ändern</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>Die Werkzeugpalette am linken Fensterrand andocken</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>Die Werkzeugpalette am rechten Fensterrand andocken</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>Die Werkzeugpalette zwischen Arbeitsfläche und Seitenbedienfeldern andocken</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40238,6 +40250,22 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>Die Ansicht wieder gerade ausrichten und die Spiegelungen ausschalten (Ansicht &gt; Ansicht drehen &gt; Ansicht zurücksetzen)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>Position der Werkzeugpalette</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>Linker Rand</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>Rechter Rand</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>Neben den Bedienfeldern</translation>
     </message>
 </context>
 <context>

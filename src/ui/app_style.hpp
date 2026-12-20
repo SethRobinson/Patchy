@@ -15,6 +15,15 @@ namespace patchy::ui {
 // band would only be blank space under the tools.
 inline constexpr const char* kToolBarExtensionHiddenProperty = "toolBarExtensionHidden";
 
+// The tool palette's drag grip (GitHub issue 865; docs/tool-palette-position.md): a bar
+// carrying this int property gets that handle extent (PM_ToolBarHandleExtent) and AppStyle
+// draws its grip in the theme's palette separator color.
+inline constexpr const char* kToolPaletteHandleExtentProperty = "toolPaletteHandleExtent";
+// True while the tool palette sits on the right (at the window's right edge or beside the
+// panel column): its overflow arrow points left while collapsed, as the columns open
+// leftward, and the window sheet moves its border to the left side.
+inline constexpr const char* kToolPaletteOnRightProperty = "toolPaletteOnRight";
+
 class AppStyle : public QProxyStyle {
  public:
   using QProxyStyle::QProxyStyle;

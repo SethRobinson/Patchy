@@ -24792,6 +24792,18 @@ Do you want to replace it?</source>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40147,6 +40159,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

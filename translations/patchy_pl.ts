@@ -24899,6 +24899,18 @@ Czy chcesz go zastąpić?</translation>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>Odbij widok w pionie bez zmiany obrazu</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>Zadokuj paletę narzędzi po lewej stronie okna</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>Zadokuj paletę narzędzi po prawej stronie okna</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>Zadokuj paletę narzędzi między obszarem roboczym a panelami bocznymi</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40390,6 +40402,22 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>Wyprostuj widok z powrotem i wyłącz jego odbicia (Widok &gt; Obrót widoku &gt; Wyzeruj widok)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>Położenie palety narzędzi</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>Lewa krawędź</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>Prawa krawędź</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>Obok paneli</translation>
     </message>
 </context>
 <context>

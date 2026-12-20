@@ -57,6 +57,7 @@ std::vector<patchy::test::TestCase> space_hand_cursor_tests();
 std::vector<patchy::test::TestCase> tool_hover_cursor_tests();
 std::vector<patchy::test::TestCase> view_shortcut_keys_tests();
 std::vector<patchy::test::TestCase> tool_palette_customize_tests();
+std::vector<patchy::test::TestCase> tool_palette_position_tests();
 std::vector<patchy::test::TestCase> layer_row_options_tests();
 std::vector<patchy::test::TestCase> layer_eye_icon_tests();
 std::vector<patchy::test::TestCase> unit_spin_box_tests();

@@ -24810,6 +24810,18 @@ Voulez-vous le remplacer ?</translation>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>Retourner l&apos;affichage de haut en bas sans modifier l&apos;image</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>Ancrer la palette d&apos;outils sur le côté gauche de la fenêtre</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>Ancrer la palette d&apos;outils sur le côté droit de la fenêtre</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>Ancrer la palette d&apos;outils entre la zone de travail et les panneaux latéraux</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40238,6 +40250,22 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>Remettre l&apos;affichage droit et annuler ses retournements (Affichage &gt; Rotation de l&apos;affichage &gt; Réinitialiser l&apos;affichage)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>Position de la palette d&apos;outils</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>Bord gauche</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>Bord droit</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>À côté des panneaux</translation>
     </message>
 </context>
 <context>

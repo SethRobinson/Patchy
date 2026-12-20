@@ -24810,6 +24810,18 @@ Sostituirlo?</translation>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>Rifletti la vista dall&apos;alto in basso senza modificare l&apos;immagine</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>Aggancia la palette strumenti al lato sinistro della finestra</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>Aggancia la palette strumenti al lato destro della finestra</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>Aggancia la palette strumenti tra la tela e i pannelli laterali</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40238,6 +40250,22 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>Raddrizza di nuovo la vista e disattiva i suoi riflessi (Visualizza &gt; Ruota vista &gt; Ripristina vista)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>Posizione della palette strumenti</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>Bordo sinistro</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>Bordo destro</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>Accanto ai pannelli</translation>
     </message>
 </context>
 <context>

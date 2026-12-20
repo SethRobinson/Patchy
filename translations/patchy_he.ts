@@ -24810,6 +24810,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Mirror the view top to bottom without changing the image</source>
         <translation>היפוך התצוגה מלמעלה למטה בלי לשנות את התמונה</translation>
     </message>
+    <message>
+        <source>Dock the tool palette at the left side of the window</source>
+        <translation>עגינת לוח הכלים בצד השמאלי של החלון</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette at the right side of the window</source>
+        <translation>עגינת לוח הכלים בצד הימני של החלון</translation>
+    </message>
+    <message>
+        <source>Dock the tool palette between the canvas and the side panels</source>
+        <translation>עגינת לוח הכלים בין הקנבס לחלוניות הצד</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40238,6 +40250,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation>החזרת התצוגה למצב ישר וביטול ההיפוכים שלה (תצוגה &gt; סיבוב תצוגה &gt; איפוס התצוגה)</translation>
+    </message>
+    <message>
+        <source>Tool Palette Position</source>
+        <translation>מיקום לוח הכלים</translation>
+    </message>
+    <message>
+        <source>Left Edge</source>
+        <translation>קצה שמאלי</translation>
+    </message>
+    <message>
+        <source>Right Edge</source>
+        <translation>קצה ימני</translation>
+    </message>
+    <message>
+        <source>Beside Panels</source>
+        <translation>ליד החלוניות</translation>
     </message>
 </context>
 <context>
