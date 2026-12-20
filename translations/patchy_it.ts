@@ -22515,6 +22515,10 @@ Sostituirlo?</translation>
         <source>Foreground color hex value</source>
         <translation>Valore esadecimale del colore di primo piano</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>Ruota</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

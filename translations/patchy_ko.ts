@@ -22426,6 +22426,10 @@ Do you want to replace it?</source>
         <source>Foreground color hex value</source>
         <translation>전경색 16진수 값</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>색상환</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

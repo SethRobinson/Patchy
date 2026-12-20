@@ -22515,6 +22515,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>הערך ההקסדצימלי של צבע הקדמה</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>גלגל</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

@@ -22515,6 +22515,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Foreground color hex value</source>
         <translation>Hexwert der Vordergrundfarbe</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>Farbrad</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

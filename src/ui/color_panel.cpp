@@ -19,7 +19,6 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
-#include <QConicalGradient>
 #include <QContextMenuEvent>
 #include <QMenu>
 #include <QCursor>
@@ -40,7 +39,6 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPolygonF>
 #include <QPen>
 #include <QPixmap>
@@ -76,9 +74,6 @@ namespace {
 
 // Wide enough for the footer's three field blocks (HSV, RGB, CMYK) beside the preview.
 constexpr QSize kColorDialogSize{640, 450};
-constexpr int kColorWheelSize = 188;
-constexpr int kColorWheelMinSize = 150;
-constexpr int kColorWheelRing = 20;
 constexpr int kChannelSliderHeight = 20;
 constexpr int kChannelSliderWidth = 184;
 constexpr int kSwatchSize = 24;
@@ -90,7 +85,6 @@ constexpr int kSwatchSpacing = 5;
 // seven columns and a scroll bar until the palette was switched.
 constexpr int kPaletteScrollGutter = 4;
 constexpr int kCustomColorCount = 16;
-constexpr double kPi = 3.14159265358979323846;
 constexpr auto kCustomColorsKey = "colorPanel/customColors";
 constexpr auto kLastTabKey = "colorPanel/lastTab";
 // Palette-dropdown choice tokens; built-in preset ids are stored as-is. "file"
@@ -114,7 +108,6 @@ enum class ColorChangeNotification {
 // generic getter/setter on the picker so a single slider class covers all six.
 enum class ColorChannel { Red, Green, Blue, Hue, Saturation, Value };
 
-class ColorWheelWidget;
 class ColorChannelSlider;
 class PickerPaletteGrid;
 class ScreenColorOverlay;
@@ -317,6 +310,7 @@ public:
   void apply_hsv_color(ColorChangeNotification notification);
   void set_saturation_value_from_point(QPoint point, QSize size) override;
   void set_hue_from_point(QPoint point, QSize size) override;
+  void set_hue_degrees(int hue) override { set_hue(hue); }
   void set_hue(int hue);
   void set_channel(ColorChannel channel, int value);
   void select_custom_color(int index);
@@ -796,161 +790,6 @@ protected:
 private:
   PatchyColorPickerPrivate& picker_;
   QPoint press_position_;
-};
-
-// "Wheel" tab: an outer hue ring (drag = hue) wrapping an inner saturation/value
-// square (drag = sat/val) for the current hue. Shares the picker's HSV state with
-// every other view, so dragging here updates the square tab, the sliders, and the
-// numeric fields in lock-step.
-class ColorWheelWidget final : public QWidget {
-public:
-  explicit ColorWheelWidget(PatchyColorPickerPrivate& picker, QWidget* parent) : QWidget(parent), picker_(picker) {
-    setObjectName(QStringLiteral("patchyColorWheel"));
-    setCursor(Qt::CrossCursor);
-    setMinimumSize(kColorWheelMinSize, kColorWheelMinSize);
-    // Expand to fill the tab page so there is no wasted space around the ring.
-    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    setFocusPolicy(Qt::ClickFocus);
-  }
-
-  [[nodiscard]] QSize sizeHint() const override { return QSize(kColorWheelSize, kColorWheelSize); }
-
-protected:
-  void paintEvent(QPaintEvent* event) override {
-    Q_UNUSED(event);
-    const auto geometry = wheel_geometry();
-    if (geometry.outer <= 0.0) {
-      return;
-    }
-
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-
-    // Hue ring: a conical sweep clipped to the annulus. Qt's conical gradient runs
-    // counter-clockwise from 3 o'clock, which is the same convention the click
-    // hit-test uses (atan2 of the inverted y), so marker and gradient stay aligned.
-    QConicalGradient ring(geometry.center, 0.0);
-    for (int stop = 0; stop <= 6; ++stop) {
-      ring.setColorAt(stop / 6.0, QColor::fromHsv((stop * 60) % 360, 255, 255));
-    }
-    QPainterPath ring_path;
-    ring_path.addEllipse(geometry.center, geometry.outer, geometry.outer);
-    QPainterPath hole;
-    hole.addEllipse(geometry.center, geometry.inner, geometry.inner);
-    painter.fillPath(ring_path.subtracted(hole), QBrush(ring));
-    painter.setPen(QPen(QColor(26, 26, 26), 1));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawEllipse(geometry.center, geometry.outer, geometry.outer);
-    painter.drawEllipse(geometry.center, geometry.inner, geometry.inner);
-
-    // Inner saturation/value square for the current hue.
-    const QRect square = geometry.square.toRect();
-    painter.drawImage(square.topLeft(), render_saturation_value_image(picker_.hue(), square.size()));
-    painter.setPen(QPen(QColor(26, 26, 26), 1));
-    painter.drawRect(square.adjusted(0, 0, -1, -1));
-
-    // Hue marker on the ring.
-    const double angle = picker_.hue() * kPi / 180.0;
-    const double mid_radius = (geometry.outer + geometry.inner) / 2.0;
-    const QPointF hue_marker(geometry.center.x() + mid_radius * std::cos(angle),
-                             geometry.center.y() - mid_radius * std::sin(angle));
-    painter.setPen(QPen(QColor(20, 20, 20), 3.0));
-    painter.drawEllipse(hue_marker, 6.0, 6.0);
-    painter.setPen(QPen(QColor(245, 245, 245), 1.5));
-    painter.drawEllipse(hue_marker, 6.0, 6.0);
-
-    // Saturation/value crosshair inside the square.
-    const double cursor_x = square.left() + static_cast<double>(picker_.saturation()) / 255.0 * std::max(1, square.width() - 1);
-    const double cursor_y = square.top() + static_cast<double>(255 - picker_.value()) / 255.0 * std::max(1, square.height() - 1);
-    draw_crosshair_marker(painter, QPointF(cursor_x, cursor_y));
-  }
-
-  void mousePressEvent(QMouseEvent* event) override {
-    // Left, or right where it sets the background (begin_field_pick decides); the press's
-    // button owns the drag until its release.
-    if (pick_button_ == Qt::NoButton && picker_.begin_field_pick(event->modifiers(), event->button())) {
-      pick_button_ = event->button();
-      active_ = hit_test(event->position().toPoint());
-      apply(event->position().toPoint());
-      event->accept();
-      return;
-    }
-    QWidget::mousePressEvent(event);
-  }
-
-  void mouseMoveEvent(QMouseEvent* event) override {
-    if (pick_button_ != Qt::NoButton && (event->buttons() & pick_button_) != 0 && active_ != Region::None) {
-      apply(event->position().toPoint());
-      event->accept();
-      return;
-    }
-    QWidget::mouseMoveEvent(event);
-  }
-
-  void mouseReleaseEvent(QMouseEvent* event) override {
-    if (pick_button_ != Qt::NoButton && event->button() == pick_button_) {
-      pick_button_ = Qt::NoButton;
-      active_ = Region::None;
-      picker_.end_field_pick();
-      event->accept();
-      return;
-    }
-    QWidget::mouseReleaseEvent(event);
-  }
-
-private:
-  enum class Region { None, Ring, Square };
-
-  struct WheelGeometry {
-    QPointF center;
-    double outer{0.0};
-    double inner{0.0};
-    QRectF square;
-  };
-
-  [[nodiscard]] WheelGeometry wheel_geometry() const {
-    const double side = std::min(width(), height());
-    const QPointF center(width() / 2.0, height() / 2.0);
-    const double outer = side / 2.0 - 2.0;
-    const double inner = std::max(0.0, outer - kColorWheelRing);
-    const double square_side = std::max(8.0, inner * std::sqrt(2.0) - 2.0);
-    const QRectF square(center.x() - square_side / 2.0, center.y() - square_side / 2.0, square_side, square_side);
-    return {center, outer, inner, square};
-  }
-
-  [[nodiscard]] Region hit_test(QPoint pos) const {
-    const auto geometry = wheel_geometry();
-    const double distance = std::hypot(pos.x() - geometry.center.x(), pos.y() - geometry.center.y());
-    if (distance >= geometry.inner - 2.0 && distance <= geometry.outer + 6.0) {
-      return Region::Ring;
-    }
-    if (distance < geometry.inner) {
-      return Region::Square;
-    }
-    return Region::None;
-  }
-
-  void apply(QPoint pos) {
-    const auto geometry = wheel_geometry();
-    if (active_ == Region::Ring) {
-      double degrees = std::atan2(geometry.center.y() - pos.y(), pos.x() - geometry.center.x()) * 180.0 / kPi;
-      if (degrees < 0.0) {
-        degrees += 360.0;
-      }
-      picker_.set_hue(static_cast<int>(std::lround(degrees)) % 360);
-      return;
-    }
-    if (active_ == Region::Square) {
-      const QRect square = geometry.square.toRect();
-      const QPoint local(std::clamp(pos.x() - square.left(), 0, std::max(1, square.width() - 1)),
-                         std::clamp(pos.y() - square.top(), 0, std::max(1, square.height() - 1)));
-      picker_.set_saturation_value_from_point(local, square.size());
-    }
-  }
-
-  PatchyColorPickerPrivate& picker_;
-  Region active_{Region::None};
-  Qt::MouseButton pick_button_{Qt::NoButton};
 };
 
 // "Sliders" tab: one gradient track per colour channel. The track previews the

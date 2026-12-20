@@ -22604,6 +22604,10 @@ Czy chcesz go zastąpić?</translation>
         <source>Foreground color hex value</source>
         <translation>Wartość szesnastkowa koloru narzędzia</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>Koło</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

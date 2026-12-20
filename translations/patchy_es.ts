@@ -22515,6 +22515,10 @@ Do you want to replace it?</source>
         <source>Foreground color hex value</source>
         <translation>Valor hexadecimal del color frontal</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>Rueda</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
