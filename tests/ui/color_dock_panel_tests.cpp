@@ -7,7 +7,8 @@
 // sliders, which set the foreground, follow it, and are remembered (GitHub issue 404), and
 // to CMYK sliders in the working CMYK space (the issue's follow-up). A drag in the field
 // keeps its per-move work small: no gradient re-render, no settings write until the
-// release (GitHub issue 464). The row under the cube shows the foreground as hex and R, G,
+// release (GitHub issue 464). The Wheel view (GitHub issue 865) picks like the cube, Alt and
+// right button included, follows the foreground and is remembered. The row under the cube shows the foreground as hex and R, G,
 // B, and typing, Ctrl+V or a number sets it (GitHub issue 577). In the Foreground Color window
 // a right-click or right-drag sets the background like Alt (GitHub issue 639).
 #include "color/color_management.hpp"
@@ -57,6 +58,7 @@
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include "scripting_test_support.hpp"
@@ -732,7 +734,10 @@ QWidget* show_wheel_tab(QDialog& dialog) {
 
 // A point on the wheel's hue ring at `degrees` (counter-clockwise from 3 o'clock).
 QPoint wheel_ring_point(const QWidget& wheel, double degrees) {
-  const double radius = std::min(wheel.width(), wheel.height()) / 2.0 - 2.0 - 8.0;
+  // The middle of the ring, which narrows below the default size.
+  const auto* shared = dynamic_cast<const patchy::ui::ColorWheelWidget*>(&wheel);
+  const double radius = shared != nullptr ? (shared->wheel_geometry().outer + shared->wheel_geometry().inner) / 2.0
+                                          : std::min(wheel.width(), wheel.height()) / 2.0 - 2.0 - 8.0;
   const double radians = degrees * 3.14159265358979323846 / 180.0;
   return QPoint(static_cast<int>(std::lround(wheel.width() / 2.0 + radius * std::cos(radians))),
                 static_cast<int>(std::lround(wheel.height() / 2.0 - radius * std::sin(radians))));
@@ -1001,7 +1006,7 @@ int track_value_at(QWidget& track, Channel channel, int x) {
 
 int checked_view_count(const ColorDockPanel& panel) {
   int checked = 0;
-  for (const auto view : {View::HueCube, View::RgbSliders, View::HsbSliders, View::CmykSliders}) {
+  for (const auto view : {View::HueCube, View::RgbSliders, View::HsbSliders, View::CmykSliders, View::Wheel}) {
     checked += panel.view_action(view)->isChecked() ? 1 : 0;
   }
   return checked;
@@ -1031,12 +1036,13 @@ void ui_color_panel_view_menu_switches_views() {
   CHECK(button->menu() != nullptr);
   if (button->menu() != nullptr) {
     const auto entries = button->menu()->actions();
-    CHECK(entries.size() == 4);
-    if (entries.size() == 4) {
+    CHECK(entries.size() == 5);
+    if (entries.size() == 5) {
       CHECK(entries[0]->text() == QStringLiteral("Hue Cube"));
       CHECK(entries[1]->text() == QStringLiteral("RGB Sliders"));
       CHECK(entries[2]->text() == QStringLiteral("HSB Sliders"));
       CHECK(entries[3]->text() == QStringLiteral("CMYK Sliders"));
+      CHECK(entries[4]->text() == QStringLiteral("Wheel"));
     }
   }
   CHECK(button->toolTip() == QStringLiteral("Color panel settings"));
@@ -1065,7 +1071,7 @@ void ui_color_panel_view_menu_switches_views() {
       }
       saw_menu = true;
       CHECK(menu->objectName() == QStringLiteral("panelHeaderMenu"));
-      for (const auto view : {View::HueCube, View::RgbSliders, View::HsbSliders, View::CmykSliders}) {
+      for (const auto view : {View::HueCube, View::RgbSliders, View::HsbSliders, View::CmykSliders, View::Wheel}) {
         CHECK(!menu->actions().contains(panel->view_action(view)));
       }
       menu->close();
@@ -1084,7 +1090,7 @@ void ui_color_panel_view_menu_switches_views() {
 
   // RGB Sliders, picked from the gear's menu: three rows of track and number, the cube
   // hidden, and the section shorter.
-  if (button->menu() != nullptr && button->menu()->actions().size() == 4) {
+  if (button->menu() != nullptr && button->menu()->actions().size() == 5) {
     button->menu()->actions()[1]->trigger();
   }
   QApplication::processEvents();
@@ -1120,7 +1126,7 @@ void ui_color_panel_view_menu_switches_views() {
   // CMYK Sliders: four rows of ink percent, all of them inside the panel, which grows by
   // the fourth row (taller than the cube's 170 with offscreen's tall number boxes).
   const int hsb_height = section->height();
-  if (button->menu() != nullptr && button->menu()->actions().size() == 4) {
+  if (button->menu() != nullptr && button->menu()->actions().size() == 5) {
     button->menu()->actions()[3]->trigger();
   }
   QApplication::processEvents();
@@ -1350,6 +1356,215 @@ void ui_color_panel_view_persists() {
     patchy::ui::MainWindow window;
     auto* panel = window.findChild<ColorDockPanel*>(QStringLiteral("colorPanel"));
     CHECK(panel != nullptr && panel->view() == View::HueCube);
+  }
+}
+
+// The color the wheel's square maps a point (in the wheel's coordinates) to.
+QColor wheel_square_color_at(const patchy::ui::ColorWheelWidget& wheel, int hue, QPoint point) {
+  const auto square = wheel.wheel_geometry().square;
+  const QPoint local(std::clamp(point.x() - square.left(), 0, std::max(1, square.width() - 1)),
+                     std::clamp(point.y() - square.top(), 0, std::max(1, square.height() - 1)));
+  return field_color_at(hue, local, square.size());
+}
+
+// A point in the wheel's square at fractions of its width and height.
+QPoint wheel_square_point(const patchy::ui::ColorWheelWidget& wheel, double x, double y) {
+  const auto square = wheel.wheel_geometry().square;
+  return square.topLeft() + QPoint(static_cast<int>(square.width() * x), static_cast<int>(square.height() * y));
+}
+
+// GitHub issue 865: the Wheel view. A press on the ring turns the hue, one in the square sets
+// saturation and value, live on every move of a drag; Alt or the right button sets the
+// background; the wheel follows the foreground set elsewhere and keeps its picks through a
+// resize; the view is the gear's fifth entry and is remembered.
+void ui_color_panel_wheel_view_picks_and_follows() {
+  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  {
+    patchy::ui::MainWindow window;
+    show_window(window);
+    auto* canvas = require_canvas(window);
+    auto* panel = open_color_panel(window);
+    auto* column = MainWindowTestAccess::panel_column(window);
+    CHECK(column != nullptr);
+    if (panel == nullptr || column == nullptr) {
+      return;
+    }
+    auto* section = column->section_widget(kColorPanel);
+    const int cube_height = section->height();
+    auto* wheel = panel->wheel();
+    CHECK(wheel != nullptr && !wheel->isVisible());
+    auto* button = panel->settings_button();
+    CHECK(button->menu() != nullptr && button->menu()->actions().size() == 5);
+    if (button->menu() == nullptr || button->menu()->actions().size() != 5) {
+      return;
+    }
+    button->menu()->actions()[4]->trigger();
+    QApplication::processEvents();
+    CHECK(panel->view() == View::Wheel);
+    CHECK(panel->view_action(View::Wheel)->isChecked());
+    CHECK(checked_view_count(*panel) == 1);
+    CHECK(patchy::ui::app_settings().value(kColorPanelViewKey).toString() == QStringLiteral("wheel"));
+    CHECK(!panel->field()->isVisible() && !panel->hue_strip()->isVisible());
+    CHECK(wheel->isVisible() && wheel->width() >= 64 && wheel->height() >= 64);
+    CHECK(wheel->objectName() == QStringLiteral("colorPanelWheel"));
+    // It fills the section like the cube, which keeps its height.
+    CHECK(panel->fitted_height() == 0);
+    CHECK(section->height() == cube_height);
+    const auto geometry = wheel->wheel_geometry();
+    CHECK(geometry.outer > geometry.inner && geometry.inner > 0.0);
+    CHECK(wheel->rect().contains(geometry.square));
+    CHECK(!wheel->toolTip().isEmpty() && wheel->toolTip() == panel->field()->toolTip());
+    if (auto* menu = button->menu(); menu != nullptr) {
+      menu->adjustSize();
+      save_widget_artifact("ui_color_panel_wheel_menu", *menu);
+    }
+
+    // A click on the ring turns the hue and keeps saturation and value.
+    const QPoint square_start = wheel_square_point(*wheel, 0.8, 0.2);
+    click(*wheel, square_start);
+    const auto first = wheel_square_color_at(*wheel, panel->hue(), square_start);
+    CHECK(canvas->primary_color().rgb() == first.rgb());
+    const auto saturation = panel->saturation();
+    const auto value = panel->value();
+    const QPoint ring = wheel_ring_point(*wheel, 120.0);
+    const int ring_hue = wheel_hue_at(*wheel, ring);
+    const auto background_before = canvas->secondary_color();
+    click(*wheel, ring);
+    CHECK(panel->hue() == ring_hue);
+    CHECK(canvas->primary_color().rgb() == QColor::fromHsv(ring_hue, saturation, value).rgb());
+    CHECK(canvas->secondary_color().rgb() == background_before.rgb());
+    CHECK(panel->foreground_chip()->color().rgb() == canvas->primary_color().rgb());
+    CHECK(window.statusBar()->currentMessage() == QStringLiteral("Foreground color changed"));
+
+    // A drag in the square is live: every move sets the foreground; the hue stays.
+    const QPoint drag_from = wheel_square_point(*wheel, 0.3, 0.3);
+    const QPoint drag_to = wheel_square_point(*wheel, 0.7, 0.6);
+    send_mouse(*wheel, QEvent::MouseButtonPress, drag_from, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(panel->picking());
+    CHECK(canvas->primary_color().rgb() == wheel_square_color_at(*wheel, ring_hue, drag_from).rgb());
+    const QPoint drag_mid = (drag_from + drag_to) / 2;
+    send_mouse(*wheel, QEvent::MouseMove, drag_mid, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(canvas->primary_color().rgb() == wheel_square_color_at(*wheel, ring_hue, drag_mid).rgb());
+    // A move past the square's edge stays in the square (the press owns the drag).
+    send_mouse(*wheel, QEvent::MouseMove, wheel_ring_point(*wheel, 300.0), Qt::NoButton, Qt::LeftButton,
+               Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(panel->hue() == ring_hue);
+    send_mouse(*wheel, QEvent::MouseMove, drag_to, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    send_mouse(*wheel, QEvent::MouseButtonRelease, drag_to, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(!panel->picking());
+    const auto dragged = wheel_square_color_at(*wheel, ring_hue, drag_to);
+    CHECK(canvas->primary_color().rgb() == dragged.rgb());
+    CHECK(panel->hue() == ring_hue);
+    // A drag around the ring turns the hue on every move.
+    const QPoint ring_from = wheel_ring_point(*wheel, 200.0);
+    const QPoint ring_to = wheel_ring_point(*wheel, 250.0);
+    send_mouse(*wheel, QEvent::MouseButtonPress, ring_from, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    send_mouse(*wheel, QEvent::MouseMove, ring_to, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(panel->hue() == wheel_hue_at(*wheel, ring_to));
+    CHECK(canvas->primary_color().rgb() ==
+          QColor::fromHsv(wheel_hue_at(*wheel, ring_to), panel->saturation(), panel->value()).rgb());
+    send_mouse(*wheel, QEvent::MouseButtonRelease, ring_to, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::processEvents();
+    const auto foreground = canvas->primary_color();
+    const int hue = panel->hue();
+
+    // Alt on the ring: the background takes that hue at full strength; the foreground stays.
+    const QPoint alt_ring = wheel_ring_point(*wheel, 30.0);
+    click(*wheel, alt_ring, Qt::AltModifier);
+    CHECK(canvas->secondary_color().rgb() == QColor::fromHsv(wheel_hue_at(*wheel, alt_ring), 255, 255).rgb());
+    CHECK(canvas->primary_color().rgb() == foreground.rgb());
+    CHECK(panel->hue() == hue);
+    CHECK(window.statusBar()->currentMessage() == QStringLiteral("Background color changed"));
+    // An Alt drag in the square sets the background for the whole drag, Alt released or not.
+    const QPoint alt_from = wheel_square_point(*wheel, 0.2, 0.7);
+    const QPoint alt_to = wheel_square_point(*wheel, 0.6, 0.4);
+    send_mouse(*wheel, QEvent::MouseButtonPress, alt_from, Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+    QApplication::processEvents();
+    CHECK(canvas->secondary_color().rgb() == wheel_square_color_at(*wheel, hue, alt_from).rgb());
+    CHECK(shows_background_cursor(*wheel));
+    send_mouse(*wheel, QEvent::MouseMove, alt_to, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(canvas->secondary_color().rgb() == wheel_square_color_at(*wheel, hue, alt_to).rgb());
+    CHECK(canvas->primary_color().rgb() == foreground.rgb());
+    send_mouse(*wheel, QEvent::MouseButtonRelease, alt_to, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(!shows_background_cursor(*wheel));
+    CHECK(panel->hue() == hue);
+    CHECK(QColor::fromHsv(panel->hue(), panel->saturation(), panel->value()).rgb() == foreground.rgb());
+    // The right button does the same.
+    const QPoint right_point = wheel_square_point(*wheel, 0.9, 0.9);
+    right_click(*wheel, right_point);
+    CHECK(canvas->secondary_color().rgb() == wheel_square_color_at(*wheel, hue, right_point).rgb());
+    CHECK(canvas->primary_color().rgb() == foreground.rgb());
+    // Alt over the wheel shows the background cursor before any press.
+    hover(*wheel, wheel_square_point(*wheel, 0.5, 0.5), Qt::AltModifier);
+    CHECK(shows_background_cursor(*wheel));
+    hover(*wheel, wheel_square_point(*wheel, 0.5, 0.5), Qt::NoModifier);
+    CHECK(!shows_background_cursor(*wheel));
+
+    // A press in a corner, outside the ring, picks nothing.
+    const auto pair_before_corner = std::make_pair(canvas->primary_color().rgb(), canvas->secondary_color().rgb());
+    click(*wheel, QPoint(1, 1));
+    CHECK(std::make_pair(canvas->primary_color().rgb(), canvas->secondary_color().rgb()) == pair_before_corner);
+    CHECK(!panel->picking());
+
+    // A change made elsewhere moves the markers: Swap gives the panel the old background.
+    const auto shown_before = wheel->grab().toImage();
+    const auto swapped = canvas->secondary_color();
+    require_action(window, "colorSwapAction")->trigger();
+    QApplication::processEvents();
+    CHECK(canvas->primary_color().rgb() == swapped.rgb());
+    CHECK(panel->hue() == swapped.hsvHue());
+    CHECK(panel->saturation() == swapped.hsvSaturation() && panel->value() == swapped.value());
+    CHECK(wheel->grab().toImage() != shown_before);
+    save_widget_artifact("ui_color_panel_wheel", *section);
+
+    // A resize keeps the color and maps the ring at the new size: no drift.
+    const auto shown = std::make_tuple(panel->hue(), panel->saturation(), panel->value());
+    const auto old_size = wheel->size();
+    window.resize(window.width(), window.height() - 120);
+    QApplication::processEvents();
+    column->refit_panel_height(kColorPanel);
+    QApplication::processEvents();
+    CHECK(std::make_tuple(panel->hue(), panel->saturation(), panel->value()) == shown);
+    CHECK(canvas->primary_color().rgb() == swapped.rgb());
+    if (wheel->size() == old_size) {
+      wheel->resize(old_size.width() - 20, old_size.height() - 20);
+      QApplication::processEvents();
+    }
+    const QPoint resized_ring = wheel_ring_point(*wheel, 75.0);
+    click(*wheel, resized_ring);
+    CHECK(panel->hue() == wheel_hue_at(*wheel, resized_ring));
+  }
+  // Restarted, the panel opens on the Wheel.
+  CHECK(patchy::ui::app_settings().value(kColorPanelViewKey).toString() == QStringLiteral("wheel"));
+  CHECK(ColorDockPanel::view_from_token(QStringLiteral("wheel")) == View::Wheel);
+  CHECK(ColorDockPanel::view_token(View::Wheel) == QStringLiteral("wheel"));
+  {
+    patchy::ui::MainWindow window;
+    show_window(window);
+    MainWindowTestAccess::show_panel(window, kColorPanel);
+    QApplication::processEvents();
+    auto* panel = window.findChild<ColorDockPanel*>(QStringLiteral("colorPanel"));
+    CHECK(panel != nullptr);
+    if (panel == nullptr) {
+      return;
+    }
+    CHECK(panel->view() == View::Wheel);
+    CHECK(panel->view_action(View::Wheel)->isChecked());
+    CHECK(checked_view_count(*panel) == 1);
+    CHECK(panel->wheel()->isVisible() && !panel->field()->isVisible());
+    // Back to the cube from the menu.
+    panel->view_action(View::HueCube)->trigger();
+    QApplication::processEvents();
+    CHECK(panel->view() == View::HueCube && panel->field()->isVisible() && !panel->wheel()->isVisible());
+    CHECK(patchy::ui::app_settings().value(kColorPanelViewKey).toString() == QStringLiteral("hueCube"));
   }
 }
 
@@ -2097,6 +2312,7 @@ std::vector<patchy::test::TestCase> color_dock_panel_tests() {
       {"ui_color_panel_sliders_follow_color_changes_elsewhere",
        ui_color_panel_sliders_follow_color_changes_elsewhere},
       {"ui_color_panel_view_persists", ui_color_panel_view_persists},
+      {"ui_color_panel_wheel_view_picks_and_follows", ui_color_panel_wheel_view_picks_and_follows},
       {"ui_color_panel_cmyk_sliders_set_foreground", ui_color_panel_cmyk_sliders_set_foreground},
       {"ui_color_panel_field_drag_keeps_per_move_work_small", ui_color_panel_field_drag_keeps_per_move_work_small},
       {"ui_color_picker_window_drag_keeps_per_move_work_small", ui_color_picker_window_drag_keeps_per_move_work_small},

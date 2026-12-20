@@ -48,10 +48,12 @@ constexpr int kFieldMinimum = 72;
 // switching to one can shrink the section.
 constexpr int kFieldMinimumHeight = 40;
 constexpr int kTrackHeight = 14;
+// The wheel may shrink with the section as far as the cube does; it stays round.
+constexpr int kWheelMinimum = 64;
 
-constexpr std::array<ColorDockPanel::View, 4> kViews = {
+constexpr std::array<ColorDockPanel::View, 5> kViews = {
     ColorDockPanel::View::HueCube, ColorDockPanel::View::RgbSliders, ColorDockPanel::View::HsbSliders,
-    ColorDockPanel::View::CmykSliders};
+    ColorDockPanel::View::CmykSliders, ColorDockPanel::View::Wheel};
 
 int view_index(ColorDockPanel::View view) { return static_cast<int>(view); }
 int channel_index(ColorDockPanel::Channel channel) { return static_cast<int>(channel); }
@@ -204,7 +206,7 @@ ColorDockPanel::ColorDockPanel(QAction* swap_colors, QAction* default_colors, QW
   view_group_->setExclusive(true);
   const std::array<const char*, kViewCount> action_names = {
       "colorPanelViewHueCubeAction", "colorPanelViewRgbSlidersAction", "colorPanelViewHsbSlidersAction",
-      "colorPanelViewCmykSlidersAction"};
+      "colorPanelViewCmykSlidersAction", "colorPanelViewWheelAction"};
   for (const auto view : kViews) {
     auto* action = new QAction(this);
     action->setObjectName(QString::fromLatin1(action_names[static_cast<std::size_t>(view_index(view))]));
@@ -299,9 +301,23 @@ ColorDockPanel::ColorDockPanel(QAction* swap_colors, QAction* default_colors, QW
   auto* cmyk = build_slider_page(Channel::Cyan, 4);
   cmyk->setObjectName(QStringLiteral("colorPanelCmykSlidersView"));
   views_->addWidget(cmyk);
+  // The Wheel (GitHub issue 865): the Foreground Color window's hue ring and square,
+  // filling the view, with the cube's picks, Alt and right button included.
+  auto* wheel_page = new QWidget(this);
+  wheel_page->setObjectName(QStringLiteral("colorPanelWheelView"));
+  wheel_ = new ColorWheelWidget(*this, wheel_page);
+  wheel_->setObjectName(QStringLiteral("colorPanelWheel"));
+  wheel_->setMinimumSize(kWheelMinimum, kWheelMinimum);
+  wheel_->setFocusPolicy(Qt::NoFocus);
+  wheel_cursor_ = new BackgroundPickCursor(wheel_, true);
+  auto* wheel_layout = new QHBoxLayout(wheel_page);
+  wheel_layout->setContentsMargins(0, 0, 0, 0);
+  wheel_layout->setSpacing(0);
+  wheel_layout->addWidget(wheel_);
+  views_->addWidget(wheel_page);
   // The stack's size hints take every page but an Ignored one; each view asks only for
   // its own (set_view moves this).
-  for (auto* page : {rgb, hsb, cmyk}) {
+  for (auto* page : {rgb, hsb, cmyk, wheel_page}) {
     page->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
   }
 
@@ -396,6 +412,8 @@ QString ColorDockPanel::view_token(View view) {
       return QStringLiteral("hsbSliders");
     case View::CmykSliders:
       return QStringLiteral("cmykSliders");
+    case View::Wheel:
+      return QStringLiteral("wheel");
   }
   return QStringLiteral("hueCube");
 }
@@ -410,7 +428,7 @@ std::optional<ColorDockPanel::View> ColorDockPanel::view_from_token(const QStrin
 }
 
 int ColorDockPanel::fitted_height() const {
-  if (view_ == View::HueCube) {
+  if (view_ == View::HueCube || view_ == View::Wheel) {
     return 0;
   }
   const auto margins = layout()->contentsMargins();
@@ -575,8 +593,7 @@ void ColorDockPanel::set_channel(Channel channel, int level) {
       break;
   }
   produce_foreground(color);
-  field_->update();
-  hue_strip_->update();
+  update_hsv_views(true);
   emit_pick(color);
 }
 
@@ -637,10 +654,7 @@ void ColorDockPanel::adopt_foreground(QColor color) {
   hue_ = new_hue;
   saturation_ = new_saturation;
   value_ = new_value;
-  field_->update();
-  if (hue_changed) {
-    hue_strip_->update();
-  }
+  update_hsv_views(hue_changed);
   refresh_channel_views();
 }
 
@@ -704,8 +718,7 @@ void ColorDockPanel::apply_hex_text(bool finished) {
     if (color.rgb() != rgb_.rgb()) {
       take_slider_color(color);
       produce_foreground(color);
-      field_->update();
-      hue_strip_->update();
+      update_hsv_views(true);
       emit_pick(color);
     }
   }
@@ -756,24 +769,36 @@ void ColorDockPanel::set_saturation_value_from_point(QPoint point, QSize size) {
   saturation_ = saturation;
   value_ = value;
   produce_foreground(color);
-  field_->update();
+  update_hsv_views(false);
   emit_pick(color);
 }
 
 void ColorDockPanel::set_hue_from_point(QPoint point, QSize size) {
   const auto max_y = std::max(1, size.height() - 1);
-  const int hue = rounded_scaled_channel(std::clamp(point.y(), 0, max_y), max_y, 359);
+  set_hue_degrees(rounded_scaled_channel(std::clamp(point.y(), 0, max_y), max_y, 359));
+}
+
+void ColorDockPanel::set_hue_degrees(int hue) {
+  hue = std::clamp(hue, 0, 359);
   if (picking_ && pick_background_) {
-    // The color under the pointer: the strip shows each hue at full strength.
+    // The color under the pointer: the strip and the wheel's ring show each hue at full
+    // strength.
     emit_pick(QColor::fromHsv(hue, 255, 255));
     return;
   }
   hue_ = hue;
   const auto color = QColor::fromHsv(hue_, saturation_, value_);
   produce_foreground(color);
-  field_->update();
-  hue_strip_->update();
+  update_hsv_views(true);
   emit_pick(color);
+}
+
+void ColorDockPanel::update_hsv_views(bool hue_changed) {
+  field_->update();
+  wheel_->update();
+  if (hue_changed) {
+    hue_strip_->update();
+  }
 }
 
 void ColorDockPanel::changeEvent(QEvent* event) {
@@ -788,10 +813,11 @@ void ColorDockPanel::retranslate() {
       tr("Click or drag to set the foreground color. Right-click, right-drag, %ALT%-click or %ALT%-drag to set the background color."));
   field_->setToolTip(hint);
   hue_strip_->setToolTip(hint);
+  wheel_->setToolTip(hint);
   settings_button_->setToolTip(tr("Color panel settings"));
   settings_button_->setAccessibleName(tr("Color panel settings"));
   const std::array<QString, kViewCount> view_names = {tr("Hue Cube"), tr("RGB Sliders"), tr("HSB Sliders"),
-                                                       tr("CMYK Sliders")};
+                                                       tr("CMYK Sliders"), tr("Wheel")};
   for (std::size_t index = 0; index < view_names.size(); ++index) {
     view_actions_[index]->setText(view_names[index]);
     view_actions_[index]->setToolTip(view_names[index]);

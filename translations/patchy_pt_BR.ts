@@ -22515,6 +22515,10 @@ Deseja substituí-lo?</translation>
         <source>Foreground color hex value</source>
         <translation>Valor hexadecimal da cor do primeiro plano</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>Círculo cromático</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

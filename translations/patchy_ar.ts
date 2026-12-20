@@ -22871,6 +22871,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>القيمة الست عشرية للون المقدمة</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>عجلة</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
