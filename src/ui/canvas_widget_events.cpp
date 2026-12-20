@@ -2865,12 +2865,16 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
         // Alt-drag (GitHub issue 69): the duplicate is made only now that the
         // press became a drag, so an Alt+click never leaves a copy behind. The
         // host selects the copies; the drag continues with them. A refused
-        // request keeps the originals moving.
+        // request keeps the originals moving. The duplicate opens an edit run that the
+        // release's move joins: one undo step (GitHub issue 865 follow-up).
+        static std::uint64_t next_move_copy_run_token = 0;
+        const auto run_token = (++next_move_copy_run_token) | (std::uint64_t{1} << 63U);
         auto roots = std::move(move_drag_duplicate_roots_);
         move_drag_duplicate_roots_.clear();
-        if (move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots))) {
+        if (move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots), run_token)) {
           if (const auto copies = movable_layer_ids(); !copies.empty()) {
             begin_move_drag(copies, move_start_, move_press_widget_position_);
+            move_drag_copy_run_token_ = run_token;
           }
         }
       }
@@ -3824,8 +3828,8 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
         patched_region = patched_region.intersected(QRect(0, 0, document_->width(), document_->height()));
       }
       tick_processing_operation();
-      if (!rerender_smart_filters && before_edit_callback_) {
-        before_edit_callback_(move_label);
+      if (!rerender_smart_filters) {
+        notify_before_edit(move_label, move_drag_copy_run_token_);
       }
       if (document_ != nullptr && !rerender_smart_filters &&
           !patched_region.isEmpty() && !render_cache_dirty_ &&
@@ -3921,9 +3925,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
       } else if (rerender_smart_filters && rollback_document.has_value()) {
         auto committed_document = *document_;
         *document_ = std::move(*rollback_document);
-        if (before_edit_callback_) {
-          before_edit_callback_(move_label);
-        }
+        notify_before_edit(move_label, move_drag_copy_run_token_);
         *document_ = std::move(committed_document);
       }
     }

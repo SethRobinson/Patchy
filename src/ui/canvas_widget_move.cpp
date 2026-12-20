@@ -904,6 +904,7 @@ void CanvasWidget::begin_move_drag(const std::vector<LayerId>& layer_ids, QPoint
   }
   move_drag_pending_ = true;
   move_drag_duplicate_roots_ = std::move(duplicate_roots);
+  move_drag_copy_run_token_ = 0;
   moving_layer_ = false;
   move_start_ = document_point;
   begin_axis_constrained_stroke(QPointF(move_start_));

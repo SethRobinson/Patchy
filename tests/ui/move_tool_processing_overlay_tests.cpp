@@ -584,12 +584,14 @@ void ui_move_alt_drag_duplicates_layer() {
   const auto layer_count = [&] { return patchy::layer_tree_count(std::as_const(live).layers()); };
   CHECK(layer_count() == 2);
 
-  // Alt+click without a drag: nothing is duplicated.
+  // Alt+click without a drag: nothing is duplicated and no undo step is recorded.
+  const auto undo_depth_before = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
   const auto start = canvas->widget_position_for_document_point(QPoint(24, 24));
   send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
   send_mouse(*canvas, QEvent::MouseButtonRelease, start, Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
   QApplication::processEvents();
   CHECK(layer_count() == 2);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_depth_before);
 
   // Alt-drag: the copy moves, the original stays.
   send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
@@ -623,18 +625,40 @@ void ui_move_alt_drag_duplicates_layer() {
   CHECK(layer_list->count() == 3);
   CHECK(layer_list->selectedItems().size() == 1);
 
-  // Two undo steps bring back the single Red: the move, then the duplicate.
+  // One undo step (GitHub issue 865 follow-up): the duplicate and the move are a single
+  // History entry, so one undo brings back the single Red where it was, and redo puts the
+  // copy back at the drop.
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_depth_before + 1U);
   auto* undo_action = require_action_by_text(window, QStringLiteral("Undo"));
-  CHECK(undo_action != nullptr);
-  if (undo_action == nullptr) {
+  auto* redo_action = require_action_by_text(window, QStringLiteral("Redo"));
+  CHECK(undo_action != nullptr && redo_action != nullptr);
+  if (undo_action == nullptr || redo_action == nullptr) {
     return;
   }
   undo_action->trigger();
   QApplication::processEvents();
-  CHECK(layer_count() == 3);
-  undo_action->trigger();
-  QApplication::processEvents();
   CHECK(layer_count() == 2);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_depth_before);
+  const auto* restored = std::as_const(live).find_layer(red_id);
+  CHECK(restored != nullptr && restored->bounds().x == 18 && restored->bounds().y == 18);
+  redo_action->trigger();
+  QApplication::processEvents();
+  CHECK(layer_count() == 3);
+  const auto redone_id = live.active_layer_id();
+  const auto* redone = redone_id.has_value() ? std::as_const(live).find_layer(*redone_id) : nullptr;
+  CHECK(redone != nullptr && *redone_id != red_id && redone->bounds().x == 48 && redone->bounds().y == 38);
+  const auto* original_after_redo = std::as_const(live).find_layer(red_id);
+  CHECK(original_after_redo != nullptr && original_after_redo->bounds().x == 18);
+
+  // A plain move after it is its own step: the run ended with the copy drag's release.
+  send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+  send_mouse(*canvas, QEvent::MouseMove, start + QPoint(5, 0), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+  send_mouse(*canvas, QEvent::MouseMove, start + QPoint(10, 0), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, start + QPoint(10, 0), Qt::LeftButton, Qt::NoButton,
+             Qt::NoModifier);
+  QApplication::processEvents();
+  process_events_for(100);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_depth_before + 2U);
 }
 
 // GitHub issue 73: the Move tool's Auto-Select checkbox is remembered across
