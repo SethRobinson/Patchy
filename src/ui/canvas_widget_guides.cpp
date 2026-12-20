@@ -599,13 +599,18 @@ CanvasWidget::PointSnapResult CanvasWidget::snapped_document_point_with_matches(
   // on every move whatever was pressed, and replaces the point's own match only when strictly
   // nearer (docs/legal-constraints-interface.md, "Shape drag points"). The point becomes
   // 2 * line - anchor, rounded to whole pixels below; the center then sits within half a
-  // pixel of the line (exactly on it for whole and half-pixel lines).
+  // pixel of the line (exactly on it for whole and half-pixel lines). A line within the
+  // tolerance of the anchor is no center target: the shape would shrink onto it (a press snapped
+  // to the canvas corner, then a short drag, put the center on the edge through that corner).
   const auto consider_center = [&](const std::vector<SnapCandidate>& candidates, double anchor, double coordinate,
                                    double& best, double& snapped, std::optional<SnapCandidate>& match) {
     const auto center = (anchor + coordinate) * 0.5;
     double best_center = best;
     std::optional<SnapCandidate> center_match;
     for (const auto& candidate : candidates) {
+      if (std::abs(candidate.position - anchor) <= tolerance) {
+        continue;
+      }
       const auto distance = std::abs(candidate.position - center);
       if (distance <= best_center && (center_match.has_value() || distance < best)) {
         best_center = distance;

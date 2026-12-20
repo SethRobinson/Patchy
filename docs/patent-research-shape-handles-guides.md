@@ -133,7 +133,9 @@ press of a drawing drag, a line's other end, the box's opposite side) and the mo
 both are compared with every target line on every move: the point as before, the center as
 (fixed + point) / 2, each line's coordinate against each, nearest inside the tolerance. The
 center replaces the point's match only when strictly nearer its line; then the point is
-2 * line - fixed on whole pixels. No distance from the press to either source is evaluated:
+2 * line - fixed on whole pixels. A target line within the tolerance of the fixed point is
+skipped for the center (the shape would shrink onto it): that compares a target with the fixed
+point and selects no source. No distance from the press to either source is evaluated:
 the center is a member of every such drag's sources whatever was pressed, and the press only
 decides, as before, which point or handle is dragged. Where the center is not that midpoint
 (Alt from the center, the polygon, Shift's square or angle step, Fixed Ratio or Fixed Size,
