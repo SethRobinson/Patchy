@@ -43,6 +43,7 @@ using namespace patchy::test::ui;
 
 namespace {
 
+using patchy::test::ui::SettingsGroupRestorer;
 using patchy::test::ui::SettingsValueRestorer;
 using patchy::ui::MainWindowTestAccess;
 using patchy::ui::ToolPalettePosition;
@@ -246,7 +247,9 @@ void ui_tool_palette_moves_to_each_position() {
 // The layout record keeps the spot; a record without it (an older one) and Reset Panels put the
 // palette on the left, and the default writes no key.
 void ui_tool_palette_position_persists_and_resets() {
-  const SettingsValueRestorer restore_position(patchy::ui::tool_palette_position_key());
+  // The layout record writes every window/ layout key, not only the position: put them all back,
+  // or a later test reads this test's record.
+  const SettingsGroupRestorer restore_window_settings(QStringLiteral("window"));
   auto&& [window, canvas] = ShownWindowFixture{};
   const auto workspace = find_workspace(window);
   if (!workspace.found()) {
