@@ -17,7 +17,7 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
-2026-12-20 (addition): `patchy.ui.toolPalette.position`, Window > Tool Palette Position: `"left"`, `"rightEdge"` or
+2026-12-20 (addition): `patchy.ui.toolPalette.position`, Window > Tool Palette Layout: `"left"`, `"rightEdge"` or
 `"besidePanels"` ([tool-palette-position.md](tool-palette-position.md)). Permanent identifiers. Pinned by
 `ui_tool_palette_moves_to_each_position`.
 2026-12-20 (behavior): `patchy.ui.zoom` and `patchy.ui.zoomTo` no longer go below the zoom at which the active

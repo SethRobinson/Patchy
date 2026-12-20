@@ -40109,10 +40109,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>ビューの回転を元に戻し、反転を解除します (表示 &gt; 回転ビュー &gt; ビューをリセット)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>ツールパレットの位置</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>左端</translation>
     </message>
@@ -40123,6 +40119,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Beside Panels</source>
         <translation>パネルの横</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>ツールパレットのレイアウト</translation>
     </message>
 </context>
 <context>

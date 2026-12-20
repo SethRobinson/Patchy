@@ -4411,7 +4411,7 @@ QJSValue ScriptEngineHost::tool_palette_state() {
   // The palette's gear was removed; the key stays and always reads false (a permanent identifier).
   state.setProperty(QStringLiteral("showGearButton"), false);
   state.setProperty(QStringLiteral("hiddenLayerButtons"), list(customization.hidden_layer_buttons));
-  // Window > Tool Palette Position (GitHub issue 865): "left", "rightEdge" or "besidePanels".
+  // Window > Tool Palette Layout (GitHub issue 865): "left", "rightEdge" or "besidePanels".
   state.setProperty(QStringLiteral("position"), tool_palette_position_script_name(window_.tool_palette_position()));
   return state;
 }

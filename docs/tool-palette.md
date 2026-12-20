@@ -42,4 +42,4 @@ The tool palette toolbar built by `MainWindow::build_tool_palette()`: tool order
 ## Related documents
 
 - [tool-palette-customize-dialog.md](tool-palette-customize-dialog.md): the Customize Tool Palette dialog, its tabs, preview and Layers footer presets.
-- [tool-palette-position.md](tool-palette-position.md): the left edge, right edge and beside-panels spots, the grip drag, Window > Tool Palette Position, and what opens leftward on the right (GitHub issue 865).
+- [tool-palette-position.md](tool-palette-position.md): the left edge, right edge and beside-panels spots, the grip drag, Window > Tool Palette Layout, and what opens leftward on the right (GitHub issue 865).

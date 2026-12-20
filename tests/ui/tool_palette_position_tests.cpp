@@ -1,6 +1,6 @@
 // Where the tool palette sits (GitHub issue 865; docs/tool-palette-position.md): the left
 // edge, the right edge past the panel column, or beside the panel column. Window > Tool
-// Palette Position and the grip drag move it; the layout record keeps it; Reset Panels puts it
+// Palette Layout, the Customize Tool Palette dialog and the grip drag move it; the layout record keeps it; Reset Panels puts it
 // back on the left. On the right its flyouts and its overflow columns open toward the canvas.
 #include "ui/app_settings.hpp"
 #include "ui/app_style.hpp"
@@ -17,8 +17,15 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
+#include <QContextMenuEvent>
 #include <QCursor>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QImage>
 #include <QKeyEvent>
+#include <QPainter>
+#include <QPushButton>
 #include <QLayout>
 #include <QMainWindow>
 #include <QMenu>
@@ -36,6 +43,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -185,10 +194,20 @@ void ui_tool_palette_moves_to_each_position() {
   }
   emit window_menu->aboutToShow();
   CHECK(window_menu->actions().contains(menu->menuAction()));
-  for (auto* action : menu->actions()) {
-    CHECK(action->menuRole() == QAction::NoRole && action->isCheckable());
+  // Window > Tool Palette Layout: Customize Tool Palette..., a separator, the three spots.
+  const auto entries = menu->actions();
+  CHECK(entries.size() == 5);
+  if (entries.size() == 5) {
+    CHECK(entries[0] == require_action(window, "windowCustomizeToolPaletteAction"));
+    CHECK(entries[1]->isSeparator());
+    for (int index = 2; index < 5; ++index) {
+      CHECK(entries[index] == require_action(window, position_action_name(patchy::ui::kToolPalettePositions[index - 2])));
+      CHECK(entries[index]->isCheckable());
+    }
   }
-  CHECK(menu->actions().size() == 3);
+  for (auto* action : entries) {
+    CHECK(action->menuRole() == QAction::NoRole);
+  }
   check_palette_at(window, workspace, ToolPalettePosition::Left, "start");
   const int canvas_width = canvas->width();
   for (const auto size : patchy::ui::kToolbarIconSizes) {
@@ -492,12 +511,213 @@ void ui_tool_palette_on_the_right_opens_toward_the_canvas() {
   CHECK(extension->property("toolPaletteChevron").toString() == QStringLiteral("left"));
 }
 
+// Runs `act` on the Customize Tool Palette dialog once it is up (it runs its own loop).
+void when_customize_dialog_opens(const std::function<void(QDialog&)>& act) {
+  QTimer::singleShot(0, guarded([act] {
+    QDialog* dialog = nullptr;
+    process_events_until([&] {
+      dialog = find_top_level_dialog(QStringLiteral("toolPaletteCustomizeDialog"));
+      return dialog != nullptr && dialog->isVisible();
+    });
+    CHECK(dialog != nullptr);
+    if (dialog != nullptr) {
+      act(*dialog);
+    }
+  }));
+}
+
+QComboBox* position_combo(QDialog& dialog) {
+  auto* combo = dialog.findChild<QComboBox*>(QStringLiteral("toolPalettePositionCombo"));
+  CHECK(combo != nullptr);
+  return combo;
+}
+
+QString combo_token(QDialog& dialog) {
+  auto* combo = position_combo(dialog);
+  return combo != nullptr ? combo->currentData().toString() : QString();
+}
+
+void pick_position(QDialog& dialog, ToolPalettePosition position) {
+  if (auto* combo = position_combo(dialog); combo != nullptr) {
+    const int index = combo->findData(patchy::ui::tool_palette_position_token(position));
+    CHECK(index >= 0);
+    combo->setCurrentIndex(index);
+  }
+}
+
+void press_button(QDialog& dialog, QDialogButtonBox::StandardButton which) {
+  auto* box = dialog.findChild<QDialogButtonBox*>(QStringLiteral("toolPaletteCustomizeButtonBox"));
+  CHECK(box != nullptr && box->button(which) != nullptr);
+  if (box != nullptr && box->button(which) != nullptr) {
+    box->button(which)->click();
+  }
+}
+
+// Opens the dialog from Window > Tool Palette Layout and runs `act` on it; true once it ran.
+bool run_customize_dialog(patchy::ui::MainWindow& window, const std::function<void(QDialog&)>& act) {
+  bool ran = false;
+  when_customize_dialog_opens([&](QDialog& dialog) {
+    ran = true;
+    act(dialog);
+  });
+  require_action(window, "windowCustomizeToolPaletteAction")->trigger();
+  QApplication::processEvents();
+  QApplication::processEvents();
+  CHECK(ran);
+  return ran;
+}
+
+// The Customize Tool Palette dialog's Position combo (GitHub issue 865): it shows the current
+// spot, OK moves the palette there the way the menu does (saved with the layout), Cancel leaves
+// it, it follows the menu while open, and Reset to Default picks Left Edge. The palette's own
+// right-click menu lists Customize Tool Palette... once, then the three spots.
+void ui_tool_palette_customize_dialog_sets_the_position() {
+  const SettingsGroupRestorer restore_window_settings(QStringLiteral("window"));
+  const SettingsGroupRestorer restore_palette_settings(QStringLiteral("toolPalette"));
+  const SettingsGroupRestorer restore_layers_settings(QStringLiteral("layersPanel"));
+  auto&& [window, canvas] = ShownWindowFixture{};
+  const auto workspace = find_workspace(window);
+  if (!workspace.found()) {
+    return;
+  }
+  const auto restore_left = qScopeGuard([&window] { window.set_tool_palette_position(ToolPalettePosition::Left); });
+  check_palette_at(window, workspace, ToolPalettePosition::Left, "start");
+
+  // Right Edge, OK.
+  run_customize_dialog(window, [&](QDialog& dialog) {
+    auto* combo = position_combo(dialog);
+    CHECK(combo != nullptr && combo->count() == 3);
+    if (combo != nullptr && combo->count() == 3) {
+      CHECK(combo->itemText(0) == require_action(window, "windowToolPaletteLeftAction")->text());
+      CHECK(combo->itemText(1) == require_action(window, "windowToolPaletteRightEdgeAction")->text());
+      CHECK(combo->itemText(2) == require_action(window, "windowToolPaletteBesidePanelsAction")->text());
+    }
+    CHECK(combo_token(dialog) == QStringLiteral("left"));
+    save_widget_artifact("ui_issue_865_customize_dialog_position", dialog);
+    pick_position(dialog, ToolPalettePosition::RightEdge);
+    // Nothing moves before OK.
+    QApplication::processEvents();
+    CHECK(window.tool_palette_position() == ToolPalettePosition::Left);
+    press_button(dialog, QDialogButtonBox::Ok);
+  });
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::RightEdge, "dialog OK");
+  MainWindowTestAccess::write_panel_layout(window);
+  CHECK(patchy::ui::app_settings().value(patchy::ui::tool_palette_position_key()).toString() ==
+        QStringLiteral("right_edge"));
+
+  // Beside Panels, Cancel: the palette stays on the right edge.
+  run_customize_dialog(window, [&](QDialog& dialog) {
+    CHECK(combo_token(dialog) == QStringLiteral("right_edge"));
+    pick_position(dialog, ToolPalettePosition::BesidePanels);
+    press_button(dialog, QDialogButtonBox::Cancel);
+  });
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::RightEdge, "dialog Cancel");
+
+  // The menu moves the palette while the dialog is open and the combo follows; Reset to
+  // Default then picks Left Edge, and OK moves the palette back to the left.
+  run_customize_dialog(window, [&](QDialog& dialog) {
+    require_action(window, "windowToolPaletteBesidePanelsAction")->trigger();
+    QApplication::processEvents();
+    CHECK(combo_token(dialog) == QStringLiteral("beside_panels"));
+    auto* reset = dialog.findChild<QPushButton*>(QStringLiteral("toolPaletteCustomizeResetButton"));
+    CHECK(reset != nullptr);
+    if (reset != nullptr) {
+      reset->click();
+    }
+    CHECK(combo_token(dialog) == QStringLiteral("left"));
+    press_button(dialog, QDialogButtonBox::Ok);
+  });
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::Left, "dialog Reset");
+  MainWindowTestAccess::write_panel_layout(window);
+  CHECK(!patchy::ui::app_settings().contains(patchy::ui::tool_palette_position_key()));
+
+  // Beside Panels, OK.
+  run_customize_dialog(window, [&](QDialog& dialog) {
+    pick_position(dialog, ToolPalettePosition::BesidePanels);
+    press_button(dialog, QDialogButtonBox::Ok);
+  });
+  QApplication::processEvents();
+  check_palette_at(window, workspace, ToolPalettePosition::BesidePanels, "dialog Beside Panels");
+  MainWindowTestAccess::write_panel_layout(window);
+  CHECK(patchy::ui::app_settings().value(patchy::ui::tool_palette_position_key()).toString() ==
+        QStringLiteral("beside_panels"));
+  move_palette(window, ToolPalettePosition::Left);
+
+  // The palette's right-click menu: Customize Tool Palette... once, a separator, the three
+  // spots, a separator, then the toolbar menu's list without the Tool Palette Layout submenu.
+  auto* layout_menu = window.findChild<QMenu*>(QStringLiteral("windowToolPalettePositionMenu"));
+  CHECK(layout_menu != nullptr);
+  const QPoint point(workspace.palette->width() / 2, workspace.palette->height() / 2);
+  QContextMenuEvent event(QContextMenuEvent::Mouse, point, workspace.palette->mapToGlobal(point));
+  QApplication::sendEvent(workspace.palette, &event);
+  QApplication::processEvents();
+  auto* popup = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+  CHECK(popup != nullptr);
+  if (popup != nullptr && layout_menu != nullptr) {
+    const auto actions = popup->actions();
+    auto* customize = require_action(window, "windowCustomizeToolPaletteAction");
+    CHECK(actions.count(customize) == 1);
+    CHECK(!actions.contains(layout_menu->menuAction()));
+    CHECK(actions.size() > 6);
+    if (actions.size() > 6) {
+      CHECK(actions[0] == customize);
+      CHECK(actions[1]->isSeparator());
+      for (int index = 2; index < 5; ++index) {
+        CHECK(actions[index] ==
+              require_action(window, position_action_name(patchy::ui::kToolPalettePositions[index - 2])));
+      }
+      CHECK(actions[5]->isSeparator());
+    }
+    popup->close();
+    QApplication::processEvents();
+  }
+  // The toolbar menus keep the whole submenu.
+  {
+    std::unique_ptr<QMenu> toolbar_menu(window.createPopupMenu());
+    CHECK(toolbar_menu != nullptr && layout_menu != nullptr &&
+          toolbar_menu->actions().contains(layout_menu->menuAction()));
+  }
+
+  // The issue shot: the Window menu with Tool Palette Layout open beside its row.
+  auto* window_menu = window.findChild<QMenu*>(QStringLiteral("windowMenu"));
+  CHECK(window_menu != nullptr);
+  if (window_menu != nullptr && layout_menu != nullptr) {
+    window_menu->popup(window.mapToGlobal(QPoint(40, 40)));
+    QApplication::processEvents();
+    const QRect row = window_menu->actionGeometry(layout_menu->menuAction());
+    window_menu->setActiveAction(layout_menu->menuAction());
+    layout_menu->popup(window_menu->mapToGlobal(QPoint(window_menu->width() - 4, row.top())));
+    QApplication::processEvents();
+    const QImage outer = window_menu->grab().toImage();
+    const QImage inner = layout_menu->grab().toImage();
+    const qreal ratio = outer.devicePixelRatio();
+    const QSize size(window_menu->width() - 4 + layout_menu->width(), std::max(window_menu->height(),
+                                                                               row.top() + layout_menu->height()));
+    QImage shot(size * ratio, QImage::Format_ARGB32_Premultiplied);
+    shot.setDevicePixelRatio(ratio);
+    shot.fill(Qt::transparent);
+    {
+      QPainter painter(&shot);
+      painter.drawImage(QPoint(0, 0), outer);
+      painter.drawImage(QPoint(window_menu->width() - 4, row.top()), inner);
+    }
+    save_image_artifact("ui_issue_865_window_tool_palette_layout_menu", shot);
+    layout_menu->close();
+    window_menu->close();
+    QApplication::processEvents();
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> tool_palette_position_tests() {
   return {
       {"ui_tool_palette_moves_to_each_position", ui_tool_palette_moves_to_each_position},
       {"ui_tool_palette_position_persists_and_resets", ui_tool_palette_position_persists_and_resets},
+      {"ui_tool_palette_customize_dialog_sets_the_position", ui_tool_palette_customize_dialog_sets_the_position},
       {"ui_tool_palette_grip_drag_moves_palette", ui_tool_palette_grip_drag_moves_palette},
       {"ui_tool_palette_on_the_right_opens_toward_the_canvas", ui_tool_palette_on_the_right_opens_toward_the_canvas},
   };

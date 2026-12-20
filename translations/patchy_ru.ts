@@ -40413,10 +40413,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Вернуть вид в прямое положение и отключить его отражения (Вид &gt; Поворот вида &gt; Сбросить вид)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>Положение палитры инструментов</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>Левый край</translation>
     </message>
@@ -40427,6 +40423,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Beside Panels</source>
         <translation>Рядом с панелями</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Расположение палитры инструментов</translation>
     </message>
 </context>
 <context>

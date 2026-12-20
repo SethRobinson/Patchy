@@ -1528,9 +1528,10 @@ void ui_window_menu_lists_panels_and_toolbars() {
                                     QStringLiteral("Tool Palette"), QStringLiteral("Tool Options"),
                                     QStringLiteral("Show Panel Titles")}));
   // The toolbar pair stands apart: a separator before Tool Palette, then Tool Options and the
-  // Tool Palette Position submenu (GitHub issue 865), a separator, then Show Panel Titles and
-  // Reset Panels.
+  // Tool Palette Layout submenu (GitHub issue 865), a separator, then Show Panel Titles and
+  // Reset Panels. Customize Tool Palette... is in that submenu, not a row of its own.
   {
+    CHECK(!window_menu->actions().contains(require_action(window, "windowCustomizeToolPaletteAction")));
     const auto actions = window_menu->actions();
     auto* palette_toggle = window.findChild<QToolBar*>(QStringLiteral("toolPalette"))->toggleViewAction();
     auto* options_toggle = window.findChild<QToolBar*>(QStringLiteral("Options"))->toggleViewAction();

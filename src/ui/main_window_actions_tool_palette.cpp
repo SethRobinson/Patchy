@@ -2050,8 +2050,8 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   tool_action_group_ = tool_group;
 
   // Customize Tool Palette (GitHub issues 213, 316 and 199; docs/tool-palette.md,
-  // "Customizing the palette"): Window > Customize Tool Palette..., the palette's
-  // right-click menu and a Preferences button open the dialog.
+  // "Customizing the palette"): Window > Tool Palette Layout > Customize Tool Palette...,
+  // the palette's right-click menu and a Preferences button open the dialog.
   tool_palette_customization_ = stored_tool_palette_customization();
   tool_flyout_open_mode_ = stored_tool_flyout_open_mode();
   use_shift_for_tool_switch_ = stored_use_shift_for_tool_switch();
@@ -2065,9 +2065,6 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   register_hotkey(customize_tool_palette_action_, "window.customize_tool_palette", QKeySequence());
   connect(customize_tool_palette_action_, &QAction::triggered, this,
           [this] { show_tool_palette_customization(ToolPaletteCustomizeTab::Tools); });
-  if (ctx.window_menu != nullptr && window_panels_separator_ != nullptr) {
-    ctx.window_menu->insertAction(window_panels_separator_, customize_tool_palette_action_);
-  }
   auto* palette_stash = new QWidget(this);
   palette_stash->setObjectName(QStringLiteral("toolPaletteStash"));
   palette_stash->hide();
@@ -2935,7 +2932,7 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
   connect(tool_palette, &QWidget::customContextMenuRequested, this, [this, tool_palette](const QPoint& position) {
     show_tool_palette_context_menu(tool_palette->mapToGlobal(position));
   });
-  // The grip drag (GitHub issue 865) and Window > Tool Palette Position.
+  // The grip drag (GitHub issue 865) and Window > Tool Palette Layout.
   coalesce_widget_drag_moves(*tool_palette);
   new ToolPaletteDragController(
       tool_palette, ToolPaletteDragController::Hooks{
@@ -3010,7 +3007,7 @@ void MainWindow::show_tool_palette_customization(ToolPaletteCustomizeTab tab, QW
   const ToolPaletteDialogChoice current{tool_palette_customization_, stored_toolbar_icon_size(),
                                         tool_flyout_open_mode_, layer_footer_icon_size_,
                                         layer_row_options_, layer_thumbnail_size_,
-                                        zoom_layer_thumbnails_to_content_};
+                                        zoom_layer_thumbnails_to_content_, tool_palette_position_};
   // Opened from Preferences, the dialog is its child, so it closes with Preferences
   // (run_non_modal_dialog rejects children when their parent finishes). The footer shows the
   // Layers Panel tab's icon size while it is picked; Cancel puts the old one back.
@@ -3027,6 +3024,8 @@ void MainWindow::show_tool_palette_customization(ToolPaletteCustomizeTab tab, QW
     apply_layer_row_options(chosen->layer_rows);
     set_layer_thumbnail_size(chosen->layer_thumbnail_size);
     set_zoom_layer_thumbnails_to_content(chosen->zoom_layer_thumbnails_to_content);
+    // Where the palette sits (GitHub issue 865), the way Window > Tool Palette Layout moves it.
+    set_tool_palette_position(chosen->position);
   }
 }
 
@@ -3090,8 +3089,19 @@ void MainWindow::show_tool_palette_context_menu(const QPoint& global_position) {
   if (menu == nullptr) {
     menu = new QMenu(this);
   }
+  // Customize Tool Palette... leads, then the three spots (GitHub issue 865) in place of the
+  // Tool Palette Layout submenu the toolbar menus show, so Customize is listed once.
+  if (tool_palette_position_menu_ != nullptr) {
+    menu->removeAction(tool_palette_position_menu_->menuAction());
+  }
   auto* first = menu->actions().value(0);
   menu->insertAction(first, customize_tool_palette_action_);
+  menu->insertSeparator(first);
+  for (auto* action : tool_palette_position_actions_) {
+    if (action != nullptr) {
+      menu->insertAction(first, action);
+    }
+  }
   if (first != nullptr) {
     menu->insertSeparator(first);
   }
@@ -3162,15 +3172,20 @@ void MainWindow::apply_tool_palette_factor(double factor) {
 namespace patchy::ui {
 
 void MainWindow::build_tool_palette_position_menu() {
-  // Window > Tool Palette Position (GitHub issue 865; docs/tool-palette-position.md): the
-  // keyboard and menu way to the three spots the grip drag reaches. The toolbar menus list it
-  // too (add_window_toolbar_entries).
+  // Window > Tool Palette Layout (GitHub issue 865; docs/tool-palette-position.md): Customize
+  // Tool Palette..., then the keyboard and menu way to the three spots the grip drag reaches.
+  // The toolbar menus list it too (add_window_toolbar_entries). The object name predates the
+  // title and stays.
   tool_palette_position_menu_ = new QMenu(this);
   tool_palette_position_menu_->setObjectName(QStringLiteral("windowToolPalettePositionMenu"));
   tool_palette_position_menu_->menuAction()->setMenuRole(QAction::NoRole);
   tool_palette_position_menu_->menuAction()->setProperty(kWorksWithoutDocumentProperty, true);
   bind_action_text(tool_palette_position_menu_->menuAction(),
-                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Tool Palette Position"));
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Tool Palette Layout"));
+  if (customize_tool_palette_action_ != nullptr) {
+    tool_palette_position_menu_->addAction(customize_tool_palette_action_);
+    tool_palette_position_menu_->addSeparator();
+  }
   const struct {
     ToolPalettePosition position;
     const char* text;
@@ -3242,6 +3257,15 @@ void MainWindow::set_tool_palette_position(ToolPalettePosition position) {
   if (auto* action = tool_palette_position_actions_[static_cast<std::size_t>(position)];
       action != nullptr && !action->isChecked()) {
     action->setChecked(true);
+  }
+  // An open Customize Tool Palette dialog shows the spot the menu or the grip just picked.
+  if (auto* dialog = findChild<QDialog*>(QStringLiteral("toolPaletteCustomizeDialog")); dialog != nullptr) {
+    if (auto* combo = dialog->findChild<QComboBox*>(QStringLiteral("toolPalettePositionCombo")); combo != nullptr) {
+      if (const int index = combo->findData(tool_palette_position_token(position)); index >= 0) {
+        const QSignalBlocker block(combo);
+        combo->setCurrentIndex(index);
+      }
+    }
   }
 }
 

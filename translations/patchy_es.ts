@@ -40261,10 +40261,6 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <translation>Volver a poner la vista derecha y quitar sus volteos (Vista &gt; Rotar vista &gt; Restablecer vista)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>Posición de la paleta de herramientas</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>Borde izquierdo</translation>
     </message>
@@ -40275,6 +40271,10 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>Beside Panels</source>
         <translation>Junto a los paneles</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Disposición de la paleta de herramientas</translation>
     </message>
 </context>
 <context>

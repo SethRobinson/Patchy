@@ -40261,10 +40261,6 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <translation>Raddrizza di nuovo la vista e disattiva i suoi riflessi (Visualizza &gt; Ruota vista &gt; Ripristina vista)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>Posizione della palette strumenti</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>Bordo sinistro</translation>
     </message>
@@ -40275,6 +40271,10 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>Beside Panels</source>
         <translation>Accanto ai pannelli</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Disposizione della palette strumenti</translation>
     </message>
 </context>
 <context>

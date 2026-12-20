@@ -40261,10 +40261,6 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <translation>Remettre l&apos;affichage droit et annuler ses retournements (Affichage &gt; Rotation de l&apos;affichage &gt; Réinitialiser l&apos;affichage)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>Position de la palette d&apos;outils</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>Bord gauche</translation>
     </message>
@@ -40275,6 +40271,10 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Beside Panels</source>
         <translation>À côté des panneaux</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Disposition de la palette d&apos;outils</translation>
     </message>
 </context>
 <context>
