@@ -314,7 +314,37 @@ public:
     beginResetModel();
     rows_ = std::move(rows);
     pinned_rows_ = std::clamp(pinned, 0, static_cast<int>(rows_.size()));
+    // Each row's language header and the next one below it (Sort by Language), so the sticky
+    // header finds them in O(1) per scroll instead of walking the rows.
+    section_header_.assign(rows_.size(), -1);
+    next_header_.assign(rows_.size(), -1);
+    int header = -1;
+    for (std::size_t row = 0; row < rows_.size(); ++row) {
+      if (rows_[row].kind == FontPickerRowKind::language_header) {
+        header = static_cast<int>(row);
+      } else if (rows_[row].kind != FontPickerRowKind::family) {
+        header = -1;  // another header (Favorites) ends the language section above it
+      }
+      section_header_[row] = header;
+    }
+    int next = -1;
+    for (std::size_t row = rows_.size(); row-- > 0;) {
+      next_header_[row] = next;
+      if (rows_[row].kind == FontPickerRowKind::language_header) {
+        next = static_cast<int>(row);
+      }
+    }
     endResetModel();
+  }
+
+  // Sort by Language: the language header of the section `row` is in (the row itself for a
+  // header), and the first language header below `row`; -1 when there is none.
+  [[nodiscard]] int language_section_header(int row) const noexcept {
+    return row >= 0 && row < static_cast<int>(section_header_.size()) ? section_header_[static_cast<std::size_t>(row)]
+                                                                      : -1;
+  }
+  [[nodiscard]] int next_language_header(int row) const noexcept {
+    return row >= 0 && row < static_cast<int>(next_header_.size()) ? next_header_[static_cast<std::size_t>(row)] : -1;
   }
 
   // The rows of the top sections (the caller's extra sections and Recent, with their headers):
@@ -385,6 +415,8 @@ public:
 private:
   std::vector<FontListRow> rows_;
   int pinned_rows_{0};
+  std::vector<int> section_header_;
+  std::vector<int> next_header_;
   const QSet<QString>* favorites_{nullptr};
   const FontDisplayNames* names_{nullptr};
 };
@@ -690,6 +722,114 @@ private:
   return {};
 }
 
+// Sort by Language (GitHub issue 865 follow-up): the header of the section the full list's top
+// row is in, held at the top of the list while that header has scrolled out above it, so the
+// language of the fonts in view always shows. When the next section's header reaches it, that
+// header pushes it up and out. Not a row: drawn by the list's delegate over its own fill
+// (popup_list_bg, the list's QSS background), it takes no focus, and a click scrolls the
+// section's own header into view. It sits in the full list only, never over the pinned pane.
+class StickySectionHeader : public QWidget {
+public:
+  StickySectionHeader(QListView& list, const FontListModel& rows)
+      : QWidget(&list), list_(list), rows_(rows) {
+    setObjectName(QStringLiteral("textFontPickerStickyHeader"));
+    setFocusPolicy(Qt::NoFocus);
+    setAttribute(Qt::WA_OpaquePaintEvent, true);
+    hide();
+    connect(list.verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { refresh(); });
+    list.viewport()->installEventFilter(this);
+  }
+
+  // Places (or hides) the header for the current scroll position. O(1): the top row comes from
+  // the view, its section and the next header from the model's lookups.
+  void refresh() {
+    const int header = top_section_header();
+    if (header < 0) {
+      header_row_ = -1;
+      hide();
+      return;
+    }
+    const auto viewport = list_.viewport()->geometry();
+    const int height = list_.visualRect(rows_.index(header, 0)).height();
+    // The next section's header pushes this one up as it reaches it.
+    int offset = 0;
+    if (const int next = rows_.next_language_header(header); next >= 0) {
+      const auto next_rect = list_.visualRect(rows_.index(next, 0));
+      if (next_rect.isValid() && next_rect.top() < height) {
+        offset = next_rect.top() - height;
+      }
+    }
+    header_row_ = header;
+    setAccessibleName(rows_.index(header, 0).data(Qt::DisplayRole).toString());
+    // Clipped to the viewport: a pushed header never draws over the list's frame or the pane above.
+    setGeometry(QRect(viewport.left(), viewport.top(), viewport.width(), std::max(0, height + offset)));
+    offset_ = offset;
+    show();
+    raise();
+    update();
+  }
+
+  // The bottom of the header in the viewport's coordinates, 0 while hidden: a highlighted row
+  // above it is under the header.
+  [[nodiscard]] int covered_height() const { return isVisible() ? height() : 0; }
+  [[nodiscard]] int header_row() const noexcept { return header_row_; }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (watched == list_.viewport() && (event->type() == QEvent::Resize || event->type() == QEvent::Show)) {
+      refresh();
+    }
+    return QWidget::eventFilter(watched, event);
+  }
+
+  void paintEvent(QPaintEvent*) override {
+    if (header_row_ < 0) {
+      return;
+    }
+    QPainter painter(this);
+    painter.fillRect(rect(), theme().popup_list_bg);
+    QStyleOptionViewItem option;
+    option.initFrom(&list_);
+    option.rect = QRect(0, offset_, width(), height() - offset_);
+    if (auto* delegate = list_.itemDelegate(); delegate != nullptr) {
+      delegate->paint(&painter, option, rows_.index(header_row_, 0));
+    }
+  }
+
+  void mousePressEvent(QMouseEvent* event) override {
+    event->accept();
+    if (header_row_ >= 0) {
+      list_.scrollTo(rows_.index(header_row_, 0), QAbstractItemView::PositionAtTop);
+    }
+  }
+  void mouseReleaseEvent(QMouseEvent* event) override { event->accept(); }
+  void mouseDoubleClickEvent(QMouseEvent* event) override { event->accept(); }
+
+private:
+  // The language header to hold at the top, or -1: none while that header is itself at or below
+  // the top edge (it shows in the list), and none outside Sort by Language.
+  [[nodiscard]] int top_section_header() const {
+    if (rows_.rowCount() == 0) {
+      return -1;
+    }
+    (void)list_.visualRect(rows_.index(0, 0));  // lays out a freshly reset model first
+    const auto top = list_.indexAt(QPoint(1, 0));
+    if (!top.isValid()) {
+      return -1;
+    }
+    const int header = rows_.language_section_header(top.row());
+    if (header < 0 || list_.visualRect(rows_.index(header, 0)).top() >= 0) {
+      return -1;
+    }
+    return header;
+  }
+
+  QListView& list_;
+  const FontListModel& rows_;
+  int header_row_{-1};
+  int offset_{0};  // how far the next header has pushed this one up (<= 0)
+};
+
 // Owns the popup's row model and the Style/Language filtering. Families a table-reading Style
 // filter has not classified yet are read in short timer slices (FontStyleIndex caches them on
 // disk), so opening the popup never waits for every installed font to load.
@@ -754,6 +894,7 @@ public:
     pinned_model_ = new PinnedRowsModel(*model_, this);
     list_.setModel(model_);
     pinned_.setModel(pinned_model_);
+    sticky_ = new StickySectionHeader(list_, *model_);
     connect(list_.selectionModel(), &QItemSelectionModel::currentChanged, this, [this] { mirror_current_row(); });
     // A press on a pinned row makes it the popup's current row.
     connect(pinned_.selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex& current) {
@@ -778,6 +919,23 @@ public:
       pinned_.scrollTo(pinned_model_->index(index.row(), 0), hint);
     } else {
       list_.scrollTo(index, hint);
+      keep_clear_of_sticky_header(index);
+    }
+  }
+
+  // Sort by Language: a row the list scrolled to the top edge would sit under the sticky section
+  // header; scroll it down by what the header covers (the header may then make way for the row's
+  // own section header).
+  void keep_clear_of_sticky_header(const QModelIndex& index) {
+    sticky_->refresh();
+    for (int attempt = 0; attempt < 2; ++attempt) {
+      const int covered = sticky_->covered_height();
+      const int top = list_.visualRect(index).top();
+      if (covered <= 0 || top >= covered) {
+        return;
+      }
+      auto* bar = list_.verticalScrollBar();
+      bar->setValue(bar->value() - (covered - top));  // refreshes the header
     }
   }
 
@@ -1141,6 +1299,7 @@ public:
       list_.verticalScrollBar()->setValue(scroll);
       pinned_.verticalScrollBar()->setValue(pinned_scroll);
     }
+    sticky_->refresh();
     update_classification();
   }
 
@@ -1297,6 +1456,7 @@ private:
   const FontDisplayNames names_;
   FontListModel* model_{nullptr};
   PinnedRowsModel* pinned_model_{nullptr};
+  StickySectionHeader* sticky_{nullptr};  // Sort by Language's section header at the list's top
   int stored_pane_height_{0};   // ui/textFontPickerRecentPaneHeight
   int dragged_pane_height_{0};  // the divider as dragged in this popup
   QString full_list_family_;    // the full list's row Tab goes back to

@@ -264,6 +264,18 @@ pane and draws no rule; so does one right under the Favorites header. Code:
   stepping onto a section's first font scrolls its header into view. The hidden-matches button
   counts nothing for it and leaves it chosen.
 
+- **Sticky section header** (`StickySectionHeader`, `textFontPickerStickyHeader`, Seth: "the
+  language of the section you're in should be visible at all times"). While the header of the
+  full list's top row's section has scrolled out above the list, a child widget of the full list
+  draws that header (the delegate's own painting over a `popup_list_bg` fill) at the viewport's
+  top; the next header pushes it up by shrinking it from below, so the two never overlap. It is not
+  a row: no focus, the keys never reach it, its accessible name is the language, and a click
+  scrolls the section's own header to the top. `reveal` scrolls a row that would sit under it
+  down by the covered height (`keep_clear_of_sticky_header`). The model keeps each row's section
+  header and the next header (`language_section_header`, `next_language_header`), so a scroll
+  costs O(1). It never covers the pinned pane and hides in every other Language mode. Test:
+  `ui_font_picker_sort_by_language_sticky_header_shows_the_section`.
+
 ### Hidden matches (issue 647)
 
 While the search box has text, `textFontPickerHiddenMatchesButton` (a flat `QToolButton` under the

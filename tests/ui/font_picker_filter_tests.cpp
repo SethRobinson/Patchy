@@ -2691,6 +2691,163 @@ void ui_font_picker_sort_by_language_groups_own_language_first() {
   reset_picker_settings();
 }
 
+// The sticky section header (GitHub issue 865 follow-up): while a section's own header has
+// scrolled out above the full list, the list's top shows it; the next header pushes it out.
+void ui_font_picker_sort_by_language_sticky_header_shows_the_section() {
+  register_test_fonts(TestFontRole::Verdana);
+  register_test_fonts(TestFontRole::JapaneseGothic);
+  register_test_fonts(TestFontRole::Wingdings);
+  const StandardPathsTestMode standard_paths_test_mode;
+  patchy::ui::FontStyleIndex::instance().clear();
+  reset_picker_settings();
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(QString::fromLatin1(patchy::ui::kFontPickerLanguageFilterKey),
+                      QString::fromLatin1(patchy::ui::kFontLanguageSortToken));
+  }
+  const patchy::ui::ScopedOwnWritingSystemsOverride own(QStringLiteral("ja"), QStringLiteral("en_US"));
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* picker = type_tool_picker(window);
+  CHECK(picker != nullptr);
+  auto* popup = open_picker_popup(*picker);
+  CHECK(popup != nullptr);
+  auto* list = popup->findChild<QListView*>(QStringLiteral("textFontPickerList"));
+  auto* search = popup->findChild<QLineEdit*>(QStringLiteral("textFontPickerSearchEdit"));
+  auto* language = popup->findChild<QComboBox*>(QStringLiteral("textFontPickerLanguageCombo"));
+  auto* sticky = popup->findChild<QWidget*>(QStringLiteral("textFontPickerStickyHeader"));
+  CHECK(list != nullptr && search != nullptr && language != nullptr && sticky != nullptr);
+  CHECK(language->currentData().toString() == QString::fromLatin1(patchy::ui::kFontLanguageSortToken));
+  CHECK(sticky->parentWidget() == list);
+  CHECK(sticky->focusPolicy() == Qt::NoFocus);
+  auto* model = list->model();
+  const auto viewport = list->viewport();
+
+  // A section long enough to scroll inside, with a header after it.
+  std::vector<int> headers;
+  for (int row = 0; row < model->rowCount(); ++row) {
+    if (row_kind(model->index(row, 0)) == FontPickerRowKind::language_header) {
+      headers.push_back(row);
+    }
+  }
+  int first = -1;
+  int next = -1;
+  for (std::size_t i = 0; i + 1 < headers.size(); ++i) {
+    if (headers[i + 1] - headers[i] > 5) {
+      first = headers[i];
+      next = headers[i + 1];
+      break;
+    }
+  }
+  if (first < 0 || list->verticalScrollBar()->maximum() == 0) {
+    popup->close();
+    reset_picker_settings();
+    patchy::test::skip("no language section here is long enough to scroll inside");
+  }
+  const int row_height = list->visualRect(model->index(first, 0)).height();
+  CHECK(row_height > 0);
+  const auto title = [model](int row) { return model->index(row, 0).data(Qt::DisplayRole).toString(); };
+  const auto sticky_top_in_viewport = [&] { return viewport->mapFrom(list, sticky->geometry().topLeft()).y(); };
+
+  // At the top the section's own header shows: no sticky header.
+  list->scrollTo(model->index(first, 0), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  CHECK(list->visualRect(model->index(first, 0)).top() == 0);
+  CHECK(!sticky->isVisible());
+
+  // In the middle of the section its header sits at the top of the list, full height.
+  list->scrollTo(model->index(first + 3, 0), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  CHECK(sticky->isVisible());
+  CHECK(sticky->accessibleName() == title(first));
+  CHECK(sticky_top_in_viewport() == 0);
+  CHECK(sticky->height() == row_height);
+  CHECK(sticky->width() == viewport->width());
+  save_widget_artifact("issue865_sticky_language_header", *popup);
+
+  // At the boundary the next header pushes it up: no overlap.
+  auto* bar = list->verticalScrollBar();
+  const int next_top = list->visualRect(model->index(next, 0)).top();
+  if (bar->value() + next_top + row_height <= bar->maximum()) {
+    bar->setValue(bar->value() + next_top - row_height / 2);
+    QApplication::processEvents();
+    CHECK(list->visualRect(model->index(next, 0)).top() == row_height / 2);
+    CHECK(sticky->isVisible());
+    CHECK(sticky->accessibleName() == title(first));
+    CHECK(sticky->height() == row_height / 2);  // only the part above the next header
+    save_widget_artifact("issue865_sticky_language_header_handover", *popup);
+    // Past it the next header takes over once it has left the top.
+    bar->setValue(bar->value() + row_height);
+    QApplication::processEvents();
+    CHECK(sticky->isVisible());
+    CHECK(sticky->accessibleName() == title(next));
+    CHECK(sticky->height() == row_height);
+    // Further into that section (Latin under a Japanese UI, for the review capture).
+    bool same_section = next + 6 < model->rowCount();
+    for (int row = next + 1; same_section && row <= next + 6; ++row) {
+      same_section = row_kind(model->index(row, 0)) == FontPickerRowKind::family;
+    }
+    if (same_section) {
+      list->scrollTo(model->index(next + 4, 0), QAbstractItemView::PositionAtTop);
+      QApplication::processEvents();
+      CHECK(sticky->isVisible() && sticky->accessibleName() == title(next));
+      save_widget_artifact("issue865_sticky_language_header_second_section", *popup);
+    }
+  } else {
+    std::cout << "  note: no room to scroll past the next header; handover not checked\n";
+  }
+
+  // The highlighted row never ends up under it: Up from the top row of a section's middle,
+  // and Page Down.
+  list->scrollTo(model->index(first + 4, 0), QAbstractItemView::PositionAtTop);
+  list->setCurrentIndex(model->index(first + 4, 0));
+  QApplication::processEvents();
+  for (int step = 0; step < 3; ++step) {
+    QTest::keyClick(search, Qt::Key_Up);
+    QApplication::processEvents();
+    const auto rect = list->visualRect(list->currentIndex());
+    CHECK(rect.top() >= (sticky->isVisible() ? sticky->height() : 0));
+  }
+  for (int step = 0; step < 3; ++step) {
+    QTest::keyClick(search, Qt::Key_PageDown);
+    QApplication::processEvents();
+    const auto rect = list->visualRect(list->currentIndex());
+    CHECK(row_kind(list->currentIndex()) == FontPickerRowKind::family);
+    CHECK(rect.top() >= (sticky->isVisible() ? sticky->height() : 0));
+    CHECK(rect.bottom() <= viewport->height());
+  }
+  for (int step = 0; step < 3; ++step) {
+    QTest::keyClick(search, Qt::Key_PageUp);
+    QApplication::processEvents();
+    const auto rect = list->visualRect(list->currentIndex());
+    CHECK(rect.top() >= (sticky->isVisible() ? sticky->height() : 0));
+  }
+
+  // A click on it brings the section's own header back into view.
+  list->scrollTo(model->index(first + 3, 0), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  CHECK(sticky->isVisible());
+  QTest::mouseClick(sticky, Qt::LeftButton, Qt::NoModifier, QPoint(20, sticky->height() / 2));
+  QApplication::processEvents();
+  CHECK(list->visualRect(model->index(first, 0)).top() == 0);
+  CHECK(!sticky->isVisible());
+  CHECK(popup->isVisible());  // nothing picked
+
+  // Outside Sort by Language there is none.
+  list->scrollTo(model->index(first + 3, 0), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  CHECK(sticky->isVisible());
+  language->setCurrentIndex(0);  // All Languages
+  QApplication::processEvents();
+  bar->setValue(bar->maximum() / 2);
+  QApplication::processEvents();
+  CHECK(!sticky->isVisible());
+  popup->close();
+  QApplication::processEvents();
+  patchy::ui::FontStyleIndex::instance().clear();
+  reset_picker_settings();
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> font_picker_filter_tests() {
@@ -2724,5 +2881,7 @@ std::vector<patchy::test::TestCase> font_picker_filter_tests() {
       {"ui_font_language_groups_pick_one_section_per_family", ui_font_language_groups_pick_one_section_per_family},
       {"ui_font_picker_sort_by_language_groups_own_language_first",
        ui_font_picker_sort_by_language_groups_own_language_first},
+      {"ui_font_picker_sort_by_language_sticky_header_shows_the_section",
+       ui_font_picker_sort_by_language_sticky_header_shows_the_section},
   };
 }
