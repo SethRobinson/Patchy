@@ -2002,7 +2002,8 @@ void CanvasWidget::set_layer_selection_requested_callback(
   layer_selection_requested_callback_ = std::move(callback);
 }
 
-void CanvasWidget::set_move_duplicate_requested_callback(std::function<bool(std::vector<LayerId>)> callback) {
+void CanvasWidget::set_move_duplicate_requested_callback(
+    std::function<bool(std::vector<LayerId>, std::uint64_t)> callback) {
   move_duplicate_requested_callback_ = std::move(callback);
 }
 

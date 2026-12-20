@@ -53,6 +53,7 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <QLabel>
+#include <QListWidget>
 #include <QAction>
 #include <QPainter>
 #include <QStatusBar>
@@ -821,11 +822,19 @@ void ui_paint_tools_ctrl_alt_drag_moves_a_copy() {
   const auto ctrl_alt = Qt::KeyboardModifiers(Qt::ControlModifier | Qt::AltModifier);
   const auto start = canvas->widget_position_for_document_point(QPoint(24, 24));
   auto* undo_action = require_action_by_text(window, QStringLiteral("Undo"));
-  CHECK(undo_action != nullptr);
-  if (undo_action == nullptr) {
+  auto* redo_action = require_action_by_text(window, QStringLiteral("Redo"));
+  auto* history_list = window.findChild<QListWidget*>(QStringLiteral("historyList"));
+  CHECK(undo_action != nullptr && redo_action != nullptr && history_list != nullptr);
+  if (undo_action == nullptr || redo_action == nullptr || history_list == nullptr) {
     return;
   }
+  const auto undo_depth = [&window] { return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window); };
+  const auto history_rows = [history_list] {
+    QApplication::processEvents();
+    return history_list->count();
+  };
 
+  bool first_tool = true;
   for (const char* tool_action : {"toolBrushAction", "toolEraserAction", "toolMixerBrushAction", "toolCloneAction",
                                   "toolHealingBrushAction", "toolDodgeAction"}) {
     require_action(window, tool_action)->trigger();
@@ -834,6 +843,8 @@ void ui_paint_tools_ctrl_alt_drag_moves_a_copy() {
     canvas->set_primary_color(QColor(0, 0, 255));
     QApplication::processEvents();
     CHECK(layer_count() == 2);
+    const auto depth_before = undo_depth();
+    const auto rows_before = history_rows();
 
     // Both keys held show the four-way cursor, not the eyedropper or the source cursor.
     send_key_press(*canvas, Qt::Key_Control);
@@ -847,6 +858,7 @@ void ui_paint_tools_ctrl_alt_drag_moves_a_copy() {
     send_mouse(*canvas, QEvent::MouseButtonRelease, start, Qt::LeftButton, Qt::NoButton, ctrl_alt);
     QApplication::processEvents();
     CHECK(layer_count() == 2);
+    CHECK(undo_depth() == depth_before);
     CHECK(canvas->primary_color() == QColor(0, 0, 255));
     CHECK(std::as_const(live).find_layer(red_id)->pixels().pixel(6, 6)[0] == 220U);
 
@@ -890,10 +902,25 @@ void ui_paint_tools_ctrl_alt_drag_moves_a_copy() {
     CHECK(color_close(grab.pixel(QPoint(54, 44)), QColor(220, 40, 40), 40));
     CHECK(canvas->primary_color() == QColor(0, 0, 255));
 
-    // The Move tool's undo steps: the move, then the duplicate.
+    // One undo step, as for the Move tool's Alt-drag: one History row, one undo removes the
+    // copy and leaves the original as it was, redo brings the copy back at the drop.
+    CHECK(undo_depth() == depth_before + 1U);
+    if (first_tool) {  // later tools start with the previous copy's redo row in the panel
+      CHECK(history_rows() == rows_before + 1);
+    }
+    first_tool = false;
     undo_action->trigger();
     QApplication::processEvents();
+    CHECK(layer_count() == 2);
+    CHECK(undo_depth() == depth_before);
+    const auto* restored = std::as_const(live).find_layer(red_id);
+    CHECK(restored != nullptr && restored->bounds().x == 18 && restored->bounds().y == 18);
+    redo_action->trigger();
+    QApplication::processEvents();
     CHECK(layer_count() == 3);
+    const auto redone_id = live.active_layer_id();
+    const auto* redone = redone_id.has_value() ? std::as_const(live).find_layer(*redone_id) : nullptr;
+    CHECK(redone != nullptr && *redone_id != red_id && redone->bounds().x == 48 && redone->bounds().y == 38);
     undo_action->trigger();
     QApplication::processEvents();
     CHECK(layer_count() == 2);

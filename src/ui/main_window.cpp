@@ -7779,12 +7779,18 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
   });
   // Alt-drag with the Move tool duplicates the dragged layers first (GitHub
   // issue 69): the copies land above the originals, selected, and the drag
-  // continues with them. duplicate_layers already selects the copies.
-  canvas->set_move_duplicate_requested_callback([this, canvas](std::vector<LayerId> roots) {
+  // continues with them. duplicate_layers already selects the copies. Its undo step opens
+  // the canvas's edit run, which the release's move joins: the copy drag is one step
+  // (GitHub issue 865 follow-up).
+  canvas->set_move_duplicate_requested_callback([this, canvas](std::vector<LayerId> roots, std::uint64_t run_token) {
     if (canvas != canvas_) {
       return false;
     }
-    return !duplicate_layers(std::move(roots)).empty();
+    if (duplicate_layers(std::move(roots)).empty()) {
+      return false;
+    }
+    session().history.set_edit_run_token(run_token);
+    return true;
   });
   canvas->set_status_callback([this](QString message) { statusBar()->showMessage(message); });
   canvas->set_selection_context_actions_callback([this] {

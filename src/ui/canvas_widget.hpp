@@ -2208,8 +2208,10 @@ public:
   // turns into a drag, to duplicate these selection roots. The host duplicates
   // them, selects the copies (set_selected_layer_ids) and returns true; the
   // canvas then drags movable_layer_ids(), the copies. False keeps the
-  // originals moving. Unset, Alt-drag is a plain move.
-  void set_move_duplicate_requested_callback(std::function<bool(std::vector<LayerId>)> callback);
+  // originals moving. Unset, Alt-drag is a plain move. The host records the duplicate as
+  // an edit run with `edit_run_token` (push_undo_snapshot): the release's move joins that
+  // undo step, so the copy drag is one step (GitHub issue 865 follow-up).
+  void set_move_duplicate_requested_callback(std::function<bool(std::vector<LayerId>, std::uint64_t)> callback);
   // Commit of a pending crop rect + box angle (document geometry lives on
   // MainWindow).
   void set_crop_commit_requested_callback(std::function<void(QRect, double)> callback);
@@ -5032,6 +5034,9 @@ private:
   // Selection roots an Alt press asked to duplicate once the drag starts
   // (empty: a plain move). Consumed by the first drag frame.
   std::vector<LayerId> move_drag_duplicate_roots_;
+  // The edit run the host opened for this drag's duplicate (0: none): the release's move
+  // joins its undo step. Reset by begin_move_drag, set once the copies are dragging.
+  std::uint64_t move_drag_copy_run_token_{0};
   struct MoveLayerSelectionGesture {
     QPoint press_widget;
     QPointF anchor_document;
@@ -6452,7 +6457,7 @@ private:
   std::function<void(int)> layer_opacity_digit_callback_;
   std::function<void()> airbrush_flow_digit_callback_;
   std::function<void(std::vector<LayerId>, LayerId)> layer_selection_requested_callback_;
-  std::function<bool(std::vector<LayerId>)> move_duplicate_requested_callback_;
+  std::function<bool(std::vector<LayerId>, std::uint64_t)> move_duplicate_requested_callback_;
   std::function<void(QString)> status_callback_;
   std::function<QList<QAction*>()> selection_context_actions_callback_;
   std::function<QList<QAction*>()> selection_tool_context_actions_callback_;
