@@ -850,6 +850,11 @@ ThemedQss new_document_dialog_style() {
       border-color: @primary_border;
       color: @text_on_raised;
     }
+    /* The chip with keyboard focus (GitHub issue 862): the card lists' focus-ring color, since
+       the checked chip's border already wears the fields' focus color. */
+    QToolButton[newDocumentChip="true"]:focus {
+      border-color: @dlg_focus_ring;
+    }
     QDialog#patchyNewDocumentDialog QDoubleSpinBox,
     QDialog#patchyNewDocumentDialog QComboBox {
       background: @panel_card_bg;
@@ -876,7 +881,8 @@ ThemedQss new_document_dialog_style() {
       min-height: 24px;
       max-height: 24px;
     }
-    QDialog#patchyNewDocumentDialog QToolButton#newDocumentSwapDimensionsButton:hover {
+    QDialog#patchyNewDocumentDialog QToolButton#newDocumentSwapDimensionsButton:hover,
+    QDialog#patchyNewDocumentDialog QToolButton#newDocumentSwapDimensionsButton:focus {
       border-color: @primary_border;
     }
     QDialog#patchyNewDocumentDialog QToolButton#newDocumentSwapDimensionsButton:disabled {

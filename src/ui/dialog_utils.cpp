@@ -23,6 +23,7 @@
 #include <QAbstractSpinBox>
 #include <QAction>
 #include <QApplication>
+#include <QApplicationStateChangeEvent>
 #include <QComboBox>
 #include <QFontMetrics>
 #include <QCursor>
@@ -4366,12 +4367,121 @@ namespace {
 struct NonModalDialogLoopFrame {
   QEventLoop* loop{nullptr};
   std::exception_ptr pending;
+  QPointer<QDialog> dialog;
 };
 
 std::vector<NonModalDialogLoopFrame*>& non_modal_dialog_loop_frames() {
   thread_local std::vector<NonModalDialogLoopFrame*> frames;
   return frames;
 }
+
+// See kNonModalDialogReturnDelayMs in dialog_utils.hpp (GitHub issue 862 follow-up). Watches
+// the application leave and come back; when it left from an open run_non_modal_dialog dialog
+// and the window system hands activation back to a window under that dialog (KWin gives an
+// Alt+Tab back to the main window), activation goes back to the dialog, unless a press into
+// that window (a click on the canvas or its frame) brought the application back.
+class NonModalDialogReturnKeeper final : public QObject {
+ public:
+  static NonModalDialogReturnKeeper& instance() {
+    static auto* keeper = new NonModalDialogReturnKeeper(qApp);
+    return *keeper;
+  }
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::ApplicationStateChange:
+        if (watched == qApp) {
+          application_state_changed(static_cast<QApplicationStateChangeEvent*>(event)->applicationState());
+        }
+        break;
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonDblClick:
+      case QEvent::NonClientAreaMouseButtonPress:
+      case QEvent::NonClientAreaMouseButtonDblClick:
+      case QEvent::TabletPress:
+      case QEvent::TouchBegin:
+        if (returning_ != nullptr && watched->isWidgetType()) {
+          // A press into any Patchy window means the user picked where to be.
+          returning_ = nullptr;
+        }
+        break;
+      default:
+        break;
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+ private:
+  explicit NonModalDialogReturnKeeper(QObject* parent) : QObject(parent) {
+    qApp->installEventFilter(this);
+    connect(qApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow* window) {
+      if (window != nullptr) {
+        last_focus_window_ = window;
+      }
+    });
+  }
+
+  // The innermost open run_non_modal_dialog dialog whose window had focus last.
+  QDialog* dialog_left_from() const {
+    if (last_focus_window_ == nullptr) {
+      return nullptr;
+    }
+    const auto& frames = non_modal_dialog_loop_frames();
+    for (auto frame = frames.rbegin(); frame != frames.rend(); ++frame) {
+      QDialog* dialog = (*frame)->dialog;
+      if (dialog != nullptr && dialog->isVisible() && dialog->windowHandle() == last_focus_window_) {
+        return dialog;
+      }
+    }
+    return nullptr;
+  }
+
+  void application_state_changed(Qt::ApplicationState state) {
+    if (state != Qt::ApplicationActive) {
+      left_from_ = dialog_left_from();
+      returning_ = nullptr;
+      return;
+    }
+    if (left_from_ == nullptr) {
+      return;
+    }
+    returning_ = left_from_;
+    left_from_ = nullptr;
+    QTimer::singleShot(kNonModalDialogReturnDelayMs, this, [this] { finish_return(); });
+  }
+
+  void finish_return() {
+    QPointer<QDialog> dialog = returning_;
+    returning_ = nullptr;
+    if (dialog == nullptr || !dialog->isVisible() || dialog->isMinimized() ||
+        QGuiApplication::applicationState() != Qt::ApplicationActive ||
+        QGuiApplication::mouseButtons() != Qt::NoButton) {
+      return;
+    }
+    auto* active = QApplication::activeWindow();
+    if (active == nullptr || active == dialog) {
+      return;
+    }
+    // Only a window the dialog sits over: a float window, another dialog or another app the
+    // user went to keeps its activation.
+    bool under_dialog = false;
+    for (auto* owner = dialog->parentWidget(); owner != nullptr; owner = owner->parentWidget()) {
+      if (owner->window() == active) {
+        under_dialog = true;
+        break;
+      }
+    }
+    if (!under_dialog) {
+      return;
+    }
+    dialog->raise();
+    dialog->activateWindow();
+  }
+
+  QPointer<QWindow> last_focus_window_;
+  QPointer<QDialog> left_from_;
+  QPointer<QDialog> returning_;
+};
 
 }  // namespace
 
@@ -4402,7 +4512,8 @@ int run_non_modal_dialog(QDialog& dialog) {
   }
   QEventLoop loop;
   QObject::connect(&dialog, &QDialog::finished, &loop, &QEventLoop::quit);
-  NonModalDialogLoopFrame frame{&loop, nullptr};
+  NonModalDialogLoopFrame frame{&loop, nullptr, &dialog};
+  NonModalDialogReturnKeeper::instance();
   non_modal_dialog_loop_frames().push_back(&frame);
   // qScopeGuard, not a statement after exec(): the pop must also happen when
   // the rethrow below unwinds this frame.
