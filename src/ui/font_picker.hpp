@@ -30,8 +30,9 @@ inline constexpr char kFontPickerPopupObjectName[] = "textFontPickerPopup";
 // in the pane above the divider, the rest in the list under it): families, plus the two section
 // headers when the Recent section shows
 // (GitHub issue 569), or the Favorites header and, when no favorite passes, a one-line note
-// (GitHub issue 630), and the header of each extra section a caller handed the picker (GitHub
-// issue 692). Only family rows are selectable; the row-kind role tells them apart.
+// (GitHub issue 630), the header of each extra section a caller handed the picker (GitHub
+// issue 692) and, under Sort by Language, a header per writing system (issue 865 follow-up).
+// Only family rows are selectable; the row-kind role tells them apart.
 inline constexpr int kFontPickerRowKindRole = Qt::UserRole + 1;
 inline constexpr int kFontPickerRecentRowRole = Qt::UserRole + 2;    // bool: a row of the Recent section
 inline constexpr int kFontPickerFavoriteRole = Qt::UserRole + 3;     // bool: the family is a favorite
@@ -56,6 +57,9 @@ enum class FontPickerRowKind {
   favorites_header = 3,
   empty_note = 4,
   extra_section_header = 5,
+  // A writing system's header while the Language combo is on Sort by Language (GitHub issue 865
+  // follow-up); the full list's sections, which take the place of the All Fonts header.
+  language_header = 6,
 };
 
 // A short section a caller puts above the popup's normal list (GitHub issue 692: the Missing

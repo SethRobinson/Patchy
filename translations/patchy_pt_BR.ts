@@ -25092,10 +25092,6 @@ Deseja substituí-lo?</translation>
         <translation>Mostrar apenas fontes deste estilo</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>Mostrar apenas fontes compatíveis com este idioma</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>Todos os idiomas</translation>
     </message>
@@ -25152,6 +25148,15 @@ Deseja substituí-lo?</translation>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Somente no Patchy: seus outros programas não têm esta fonte</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>Mostrar apenas as fontes compatíveis com um idioma ou ordenar as fontes por idioma</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>Ordenar por idioma</translation>
     </message>
 </context>
 <context>

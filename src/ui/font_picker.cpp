@@ -198,6 +198,10 @@ protected:
   }
 };
 
+[[nodiscard]] FontPickerRowKind row_kind_of(const QModelIndex& index) {
+  return static_cast<FontPickerRowKind>(index.data(kFontPickerRowKindRole).toInt());
+}
+
 [[nodiscard]] bool is_family_row(const QModelIndex& index) {
   return index.isValid() &&
          index.data(kFontPickerRowKindRole).toInt() == static_cast<int>(FontPickerRowKind::family);
@@ -305,21 +309,17 @@ class FontListModel : public QAbstractListModel {
 public:
   using QAbstractListModel::QAbstractListModel;
 
-  void set_rows(std::vector<FontListRow> rows) {
+  // `pinned`: how many of the first rows are the top sections' (see pinned_row_count).
+  void set_rows(std::vector<FontListRow> rows, int pinned) {
     beginResetModel();
     rows_ = std::move(rows);
-    pinned_rows_ = 0;
-    for (std::size_t row = 0; row < rows_.size(); ++row) {
-      if (rows_[row].kind == FontPickerRowKind::all_header) {
-        pinned_rows_ = static_cast<int>(row);
-        break;
-      }
-    }
+    pinned_rows_ = std::clamp(pinned, 0, static_cast<int>(rows_.size()));
     endResetModel();
   }
 
   // The rows of the top sections (the caller's extra sections and Recent, with their headers):
-  // every row above the All Fonts header. The pinned pane shows them; 0 when no section shows.
+  // every row above the All Fonts header, or above the first language header under Sort by
+  // Language. The pinned pane shows them; 0 when no section shows.
   [[nodiscard]] int pinned_row_count() const noexcept { return pinned_rows_; }
 
   void set_favorites(const QSet<QString>* favorites) noexcept { favorites_ = favorites; }
@@ -624,8 +624,7 @@ private:
       painter->restore();
       return;
     }
-    if (index.data(kFontPickerRowKindRole).toInt() != static_cast<int>(FontPickerRowKind::all_header) &&
-        index.row() > 0) {
+    if (header_draws_rule(index)) {
       // field_border (the gray around fields and combos), not the list frame's
       // field_inset_border: in Dark that one sits a shade off the list background and the rule
       // vanished (GitHub issue 569 follow-up). menu_separator is too faint in Light.
@@ -639,6 +638,24 @@ private:
                       QFontMetrics(label_font).elidedText(index.data(Qt::DisplayRole).toString(), Qt::ElideRight,
                                                           rect.width() - 16));
     painter->restore();
+  }
+
+  // Whether a header draws the rule above it: every header below the first row but "All Fonts".
+  // A language header (Sort by Language) draws none where it heads the full list's pane or sits
+  // right under another header (the Favorites header).
+  [[nodiscard]] static bool header_draws_rule(const QModelIndex& index) {
+    const auto kind = static_cast<FontPickerRowKind>(index.data(kFontPickerRowKindRole).toInt());
+    if (kind == FontPickerRowKind::all_header || index.row() == 0) {
+      return false;
+    }
+    if (kind != FontPickerRowKind::language_header) {
+      return true;
+    }
+    if (const auto* rows = dynamic_cast<const FontListModel*>(index.model());
+        rows != nullptr && index.row() == rows->pinned_row_count()) {
+      return false;
+    }
+    return is_family_row(index.siblingAtRow(index.row() - 1));
   }
 
   FontPickerCombo& combo_;
@@ -773,8 +790,13 @@ public:
       const auto index = model_->index(row, 0);
       if (is_family_row(index)) {
         list_.setCurrentIndex(index);
-        reveal(index);
         const int pinned = pinned_rows();
+        // The first family of a language section (Sort by Language) brings its header along.
+        if (const auto above = model_->index(row - 1, 0);
+            row - 1 >= pinned && row_kind_of(above) == FontPickerRowKind::language_header) {
+          list_.scrollTo(above);
+        }
+        reveal(index);
         if (row < pinned && row <= 1) {
           pinned_.scrollToTop();
         } else if (row >= pinned && row <= pinned + 1) {
@@ -986,16 +1008,45 @@ public:
       return (text.isEmpty() || names_.matches_search(family, text)) && passes_filters(family);
     };
 
+    // Sort by Language (GitHub issue 865 follow-up) lists the families under a header per writing
+    // system; everywhere else they follow each other in the list's order.
+    const bool by_language = is_language_sort_token(language_.currentData().toString());
     std::vector<FontListRow> rows;
+    const auto append_families = [&](const QStringList& families) {
+      if (!by_language) {
+        for (const auto& family : families) {
+          rows.push_back({FontPickerRowKind::family, family, false});
+        }
+        return;
+      }
+      const auto& groups = language_groups();
+      QHash<int, QStringList> sections;  // writing system -> its families, in list order
+      for (const auto& family : families) {
+        sections[static_cast<int>(groups.primary.value(family, QFontDatabase::Latin))].append(family);
+      }
+      for (const auto system : groups.order) {
+        const auto section = sections.constFind(static_cast<int>(system));
+        if (section == sections.constEnd()) {
+          continue;  // no row passes here: no header
+        }
+        rows.push_back({FontPickerRowKind::language_header, QFontDatabase::writingSystemName(system), false});
+        for (const auto& family : *section) {
+          rows.push_back({FontPickerRowKind::family, family, false});
+        }
+      }
+    };
+    int pinned = 0;
+    QStringList listed;
     if (favorites_only_) {
       // The Favorites view replaces the Recent and All Fonts sections; the search and the filters
       // still apply inside it.
       rows.push_back({FontPickerRowKind::favorites_header, FontPickerCombo::tr("Favorites"), false});
       for (const auto& family : families_) {
         if (favorites_.contains(family) && accepts(family)) {
-          rows.push_back({FontPickerRowKind::family, family, false});
+          listed.append(family);
         }
       }
+      append_families(listed);
       if (rows.size() == 1 && pending_.isEmpty()) {
         rows.push_back({FontPickerRowKind::empty_note,
                         favorites_.isEmpty()
@@ -1006,7 +1057,8 @@ public:
     } else if (text.isEmpty()) {
       // While searching the top sections hide: the matches are the list. The caller's extra
       // sections come first (GitHub issue 692), then Recent; a section with no row that passes the
-      // filters has no header, and "All Fonts" heads the full list only below a section.
+      // filters has no header, and "All Fonts" heads the full list only below a section (under
+      // Sort by Language the first language header does).
       for (int section = 0; section < static_cast<int>(extra_sections_.size()); ++section) {
         const auto& extra = extra_sections_[static_cast<std::size_t>(section)];
         std::vector<FontListRow> section_rows;
@@ -1031,7 +1083,8 @@ public:
         rows.push_back({FontPickerRowKind::recent_header, FontPickerCombo::tr("Recent"), true});
         rows.insert(rows.end(), recent_rows.begin(), recent_rows.end());
       }
-      if (!rows.empty()) {
+      pinned = static_cast<int>(rows.size());
+      if (!rows.empty() && !by_language) {
         rows.push_back({FontPickerRowKind::all_header, FontPickerCombo::tr("All Fonts"), false});
       }
     }
@@ -1050,21 +1103,25 @@ public:
         const qsizetype pending_before = pending_.size();
         if (passes_filters(family)) {
           if (!favorites_only_) {
-            rows.push_back({FontPickerRowKind::family, family, false});
+            listed.append(family);
           }
         } else if (pending_.size() == pending_before) {
           ++hidden_matches;
         }
       }
+      if (!favorites_only_) {
+        append_families(listed);
+      }
     } else if (!favorites_only_) {
       for (const auto& family : families_) {
         if (accepts(family)) {
-          rows.push_back({FontPickerRowKind::family, family, false});
+          listed.append(family);
         }
       }
+      append_families(listed);
     }
     pending_.removeDuplicates();
-    model_->set_rows(std::move(rows));
+    model_->set_rows(std::move(rows), pinned);
     show_panes();
     hidden_matches_.setText(
         //: Under the font list while searching: fonts that match the search but are hidden by the
@@ -1137,6 +1194,17 @@ public:
   [[nodiscard]] bool classifying() const noexcept { return slice_timer_.isActive(); }
 
 private:
+  // Every family's section under Sort by Language, worked out once a popup from the font
+  // database's writing-system lists (no font is loaded).
+  [[nodiscard]] const FontLanguageGroups& language_groups() {
+    if (!language_groups_.has_value()) {
+      const auto own = own_writing_systems();
+      language_groups_ = group_families_by_language(
+          families_, own, [](const QString& family) { return QFontDatabase::writingSystems(family); });
+    }
+    return *language_groups_;
+  }
+
   // The fixed height of a row (FontListDelegate::sizeHint).
   [[nodiscard]] int row_height() const {
     const int height = list_.itemDelegate() != nullptr
@@ -1239,6 +1307,7 @@ private:
   bool favorites_only_{false};
   QSet<QString> language_families_;
   std::optional<QFontDatabase::WritingSystem> language_families_system_;
+  std::optional<FontLanguageGroups> language_groups_;
   QStringList pending_;
   int pending_total_{0};
   QTimer slice_timer_;
@@ -2022,11 +2091,15 @@ void FontPickerCombo::showPopup() {
 
   auto* language_combo = new QComboBox(popup);
   language_combo->setObjectName(QStringLiteral("textFontPickerLanguageCombo"));
-  language_combo->setToolTip(tr("Show only fonts that support this language"));
+  language_combo->setToolTip(tr("Show only fonts that support one language, or sort the fonts by language"));
   language_combo->setFocusPolicy(Qt::NoFocus);
   language_combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   language_combo->setMinimumContentsLength(9);
   language_combo->addItem(tr("All Languages"), writing_system_token(QFontDatabase::Any));
+  //: Language list entry under All Languages: lists every font, grouped under a heading per
+  //: language, the user's own language first.
+  language_combo->addItem(tr("Sort by Language"), QString::fromLatin1(kFontLanguageSortToken));
+  language_combo->insertSeparator(language_combo->count());
   {
     std::vector<std::pair<QString, QString>> systems;  // name, token
     for (const auto system : QFontDatabase::writingSystems()) {
@@ -2164,7 +2237,9 @@ void FontPickerCombo::showPopup() {
   });
   connect(hidden_matches, &QToolButton::clicked, popup, [style_combo, language_combo, search] {
     style_combo->setCurrentIndex(0);  // All Styles
-    language_combo->setCurrentIndex(0);  // All Languages
+    if (!is_language_sort_token(language_combo->currentData().toString())) {
+      language_combo->setCurrentIndex(0);  // All Languages; Sort by Language hides nothing
+    }
     search->setFocus();
   });
   connect(favorites_button, &QToolButton::toggled, popup, [rows, favorites_button, search](bool checked) {

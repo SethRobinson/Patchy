@@ -25003,10 +25003,6 @@ Do you want to replace it?</source>
         <translation>このスタイルのフォントだけを表示</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>この言語に対応したフォントだけを表示</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>すべての言語</translation>
     </message>
@@ -25062,6 +25058,15 @@ Do you want to replace it?</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Patchy のみ: ほかのプログラムにはこのフォントはありません</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>1つの言語に対応したフォントだけを表示するか、フォントを言語ごとに並べ替え</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>言語ごとに並べ替え</translation>
     </message>
 </context>
 <context>

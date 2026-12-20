@@ -8,12 +8,16 @@
 
 #include <QFontDatabase>
 #include <QHash>
+#include <QList>
+#include <QLocale>
 #include <QString>
 #include <QStringList>
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
+#include <vector>
 
 namespace patchy::ui {
 
@@ -53,6 +57,56 @@ enum class FontStyleFilter : std::uint8_t {
 // for All Languages. nullopt (All Languages) for an unknown token.
 [[nodiscard]] QString writing_system_token(QFontDatabase::WritingSystem system);
 [[nodiscard]] std::optional<QFontDatabase::WritingSystem> writing_system_from_token(const QString& token);
+
+// The Language combo's "Sort by Language" entry (GitHub issue 865 follow-up): every family, each
+// under the header of one writing system, the user's own first. Persisted token; a WritingSystem
+// enum key never holds a hyphen, so the two cannot collide. writing_system_from_token reads it as
+// All Languages (it hides nothing).
+inline constexpr char kFontLanguageSortToken[] = "by-language";
+[[nodiscard]] bool is_language_sort_token(const QString& token);
+
+// The writing system a locale writes in (its script; Vietnamese for Vietnamese), nullopt when
+// none maps.
+[[nodiscard]] std::optional<QFontDatabase::WritingSystem> writing_system_for_locale(const QLocale& locale);
+// The user's own writing systems, the one listed first first: Patchy's UI language's when it is
+// not Latin, then the system locale's when that is a different non-Latin one; with a Latin or
+// unknown UI language, the system locale's alone (Latin included); else the UI language's.
+[[nodiscard]] std::vector<QFontDatabase::WritingSystem> own_writing_systems(const QString& ui_language,
+                                                                           const QLocale& system_locale);
+// The same for the running app: LocalizationManager's current language and QLocale::system(),
+// or the test override below.
+[[nodiscard]] std::vector<QFontDatabase::WritingSystem> own_writing_systems();
+// Tests: own_writing_systems() answers for this UI language and locale while the object lives.
+class ScopedOwnWritingSystemsOverride {
+public:
+  ScopedOwnWritingSystemsOverride(const QString& ui_language, const QString& system_locale);
+  ~ScopedOwnWritingSystemsOverride();
+  ScopedOwnWritingSystemsOverride(const ScopedOwnWritingSystemsOverride&) = delete;
+  ScopedOwnWritingSystemsOverride& operator=(const ScopedOwnWritingSystemsOverride&) = delete;
+};
+
+// The one writing system a family is listed under in Sort by Language (docs/font-picker.md,
+// "Sort by Language"). Qt names every system a family covers and no main one, so: the user's own
+// non-Latin system when the family covers it; else a CJK system (Japanese, Korean, Simplified,
+// Traditional Chinese, first covered); else Latin for a wide Latin font (Latin with Greek or
+// Cyrillic); else its script beyond Latin and Latin's usual companions (Greek, Cyrillic,
+// Armenian, Georgian, Vietnamese, Ogham, Runic), the one the fewest installed families cover when
+// it has several; else Latin; else the companion fewest families cover; else Symbol. `family_counts` maps a system (as int)
+// to the number of installed families that cover it.
+[[nodiscard]] QFontDatabase::WritingSystem primary_writing_system(
+    const QList<QFontDatabase::WritingSystem>& systems, std::span<const QFontDatabase::WritingSystem> own,
+    const QHash<int, int>& family_counts);
+
+struct FontLanguageGroups {
+  // The sections with at least one family, in list order: `own` first, then by translated name
+  // (QFontDatabase::writingSystemName, as the Language combo sorts), Symbol last.
+  std::vector<QFontDatabase::WritingSystem> order;
+  QHash<QString, QFontDatabase::WritingSystem> primary;  // family -> its section
+};
+// Groups `families` (writing systems from `systems_of`, QFontDatabase::writingSystems in the app).
+[[nodiscard]] FontLanguageGroups group_families_by_language(
+    const QStringList& families, std::span<const QFontDatabase::WritingSystem> own,
+    const std::function<QList<QFontDatabase::WritingSystem>(const QString&)>& systems_of);
 
 // The stored Recent list, most recent first. It may name families no longer installed; the
 // picker leaves those out.

@@ -25003,10 +25003,6 @@ Do you want to replace it?</source>
         <translation>이 스타일의 글꼴만 표시</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>이 언어를 지원하는 글꼴만 표시</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>모든 언어</translation>
     </message>
@@ -25062,6 +25058,15 @@ Do you want to replace it?</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Patchy 전용: 다른 프로그램에는 이 글꼴이 없습니다</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>한 언어를 지원하는 글꼴만 표시하거나 글꼴을 언어별로 정렬</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>언어별로 정렬</translation>
     </message>
 </context>
 <context>
