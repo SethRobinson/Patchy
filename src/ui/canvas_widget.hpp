@@ -1081,6 +1081,10 @@ public:
     QPoint point{};
     std::optional<SnapMatch> x{};
     std::optional<SnapMatch> y{};
+    // The axis matched through the drawn shape's center, not the point itself (GitHub
+    // issue 864 follow-up): the point is set so the center lands on the line.
+    bool center_x{false};
+    bool center_y{false};
   };
   // The alignment guides currently shown for the live Move drag, whole-shape drag,
   // shape drawing drag or line end drag (x = vertical line, y = horizontal line); both
@@ -2842,7 +2846,14 @@ private:
   [[nodiscard]] QPoint widget_position(const QPoint& document_position) const;
   [[nodiscard]] QPoint snapped_document_point(QPoint point) const;
   // The same snap with the winning lines, for the drags that show them (GitHub issue 864).
-  [[nodiscard]] PointSnapResult snapped_document_point_with_matches(QPoint point) const;
+  // An axis given a center anchor (the drawn shape's fixed corner, a line's other end, a
+  // box's opposite side) also tests the center between it and the point, (anchor + point)
+  // / 2, against the same lines; it is always tested, whatever was pressed, and wins only
+  // when strictly nearer its line than the point is (docs/legal-constraints-interface.md,
+  // "Shape drag points"). Then the point is 2 * line - anchor on whole pixels.
+  [[nodiscard]] PointSnapResult snapped_document_point_with_matches(
+      QPoint point, std::optional<double> center_anchor_x = std::nullopt,
+      std::optional<double> center_anchor_y = std::nullopt) const;
   // Layers a pending Free Transform session owns: their pre-session edges are
   // not snap targets for the session's own drags.
   [[nodiscard]] std::vector<LayerId> free_transform_snap_exclude_ids() const;
@@ -2883,8 +2894,12 @@ private:
   // drawn shape's extent as their source span, then the bounded repaint.
   void show_point_snap_guides(const PointSnapResult& snap, bool keep_x, bool keep_y, QRectF source_span);
   // The shape drawing drag's guides for its current point, kept on an axis only where the
-  // drawn shape has its edge, end or vertex on the matched line.
+  // drawn shape has its edge, end, vertex or center on the matched line.
   void update_shape_draw_snap_guides(const PointSnapResult& snap);
+  // The fixed corner (or a line's start) whose midpoint with the drawing drag's point is the
+  // drawn shape's center, while that holds: no Shift step or square, Fixed Ratio or Fixed
+  // Size, no Alt from center (the center is then the press), no polygon.
+  [[nodiscard]] std::optional<QPoint> shape_draw_center_snap_anchor() const;
   void draw_move_snap_guides(QPainter& painter) const;
   [[nodiscard]] int guide_at_widget_position(QPoint widget_position) const;
   // The guide a left press would take (the Move tool, or Ctrl held), or -1 where the press
@@ -5459,11 +5474,16 @@ private:
            (tool_ == CanvasTool::Line || tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
             tool_ == CanvasTool::Polygon || tool_ == CanvasTool::CustomShape);
   }
-  // A Move drag, a whole-shape path drag, a polygon's center drag, a line's end drag or a
-  // shape drawing drag owns the alignment guides.
+  // A box handle drag of a Rectangle, Ellipse or Custom Shape or of the pending pixel
+  // shape, or that shape's inside drag (GitHub issue 864 follow-up); the rotate shows none.
+  [[nodiscard]] bool shape_box_drag_shows_guides() const noexcept {
+    return shape_resize_drag_.has_value() && shape_resize_drag_->handle != TransformHandle::Rotate;
+  }
+  // A Move drag, a whole-shape path drag, a polygon's center drag, a line's end drag, a
+  // shape box drag or a shape drawing drag owns the alignment guides.
   [[nodiscard]] bool move_snap_guides_owned() const noexcept {
     return moving_layer_ || path_drag_mode_ == PathEditDrag::Anchors || shape_center_drag_active() ||
-           shape_line_end_drag_active() || shape_draw_snap_guides_active();
+           shape_line_end_drag_active() || shape_box_drag_shows_guides() || shape_draw_snap_guides_active();
   }
   ShapePoint shape_point_hover_{ShapePoint::None};
   // Where draw_shape_points last painted the two points, in widget coordinates.

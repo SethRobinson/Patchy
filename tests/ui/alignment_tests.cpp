@@ -1140,8 +1140,9 @@ void ui_shape_draw_snap_rectangle_corner_shows_guide_and_clears() {
   CHECK(box.has_value() && rect_is(*box, 40.0, 170.0, 200.0, 230.0, 0.01));
 
   // A tool switch mid-drag drops it too (pressed well clear of the first rectangle's box,
-  // whose corner band turns the shape).
-  scene.press(QPoint(40, 270));
+  // whose corner band turns the shape, and off its left edge: from x 40 the new box's center
+  // would land on the first one's center before its corner reached the edge).
+  scene.press(QPoint(60, 270));
   scene.move(QPoint(120, 280));
   scene.move(QPoint(197, 290));
   CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Layer, 200.0));
@@ -1175,6 +1176,195 @@ void ui_shape_draw_snap_off_shows_no_guide() {
   CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
   scene.release(QPoint(197, 240));
   CHECK(scene.line_points_are(QPointF(40.0, 240.0), QPointF(197.0, 240.0)));
+}
+
+// The drawn shape's center snaps too (the follow-up on GitHub issue 864): drawn from a corner,
+// a rectangle whose center comes near the canvas center (x 210) lands its center on it.
+void ui_shape_draw_snap_rectangle_center_lands_on_canvas_center() {
+  using Kind = patchy::ui::CanvasWidget::SnapMatch::Kind;
+  ShapeDrawSnapScene scene("tools.rect");
+  // The corner at x 323 is near no line itself; the box's center (100 + 323) / 2 = 211.5 is
+  // 1.5 px from the canvas center, so the corner goes to 2 * 210 - 100 = 320.
+  scene.press(QPoint(100, 200));
+  scene.move(QPoint(200, 230));
+  scene.move(QPoint(323, 250));
+  save_widget_artifact("ui_shape_draw_snap_rectangle_center", *scene.canvas);
+  const auto& match_x = scene.canvas->move_snap_match_x();
+  CHECK(match_is(match_x, Kind::Document, 210.0));
+  if (match_x.has_value()) {
+    CHECK(rect_is(match_x->source_span, 100.0, 200.0, 320.0, 250.0));
+  }
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(scene.guide_drawn_at(QPoint(210, 150)));
+
+  // Off the center the guide goes; back near it, it shows again.
+  scene.move(QPoint(345, 250));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(210, 150)));
+  scene.move(QPoint(323, 250));
+  CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Document, 210.0));
+
+  // Released: the guide goes and the rectangle is centered on the canvas.
+  scene.release(QPoint(323, 250));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(210, 150)));
+  auto box = scene.canvas->shape_resize_box_rect();
+  CHECK(box.has_value() && rect_is(*box, 100.0, 200.0, 320.0, 250.0, 0.01));
+
+  // The corner and the center are both tested; the nearer line wins. The corner at x 283 is
+  // 3 px from the target's right edge (280), the center (110 + 283) / 2 = 196.5 is 3.5 px
+  // from its left edge (200): the corner lands.
+  scene.press(QPoint(110, 285));
+  scene.move(QPoint(200, 288));
+  scene.move(QPoint(283, 290));
+  CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Layer, 280.0));
+  scene.release(QPoint(283, 290));
+  box = scene.canvas->shape_resize_box_rect();
+  CHECK(box.has_value() && rect_is(*box, 110.0, 285.0, 280.0, 290.0, 0.01));
+
+  // Alt draws from the press, which is the center: only the corner snaps, so the corner at
+  // x 333 (whose midpoint with the press would be 216.5, in reach of 210) stays.
+  scene.press(QPoint(100, 30));
+  scene.move(QPoint(200, 40), Qt::AltModifier);
+  scene.move(QPoint(333, 45), Qt::AltModifier);
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  scene.release(QPoint(333, 45), Qt::AltModifier);
+  box = scene.canvas->shape_resize_box_rect();
+  CHECK(box.has_value() && box->right() > 331.5);
+}
+
+// A line's midpoint snaps while it is drawn, and while one of its ends is dragged.
+void ui_shape_draw_snap_line_midpoint_lands_on_canvas_center() {
+  using Kind = patchy::ui::CanvasWidget::SnapMatch::Kind;
+  ShapeDrawSnapScene scene("tools.line");
+  // The end at x 357 is near no line; the midpoint (60 + 357) / 2 = 208.5 goes to 210.
+  scene.press(QPoint(60, 240));
+  scene.move(QPoint(200, 250));
+  scene.move(QPoint(357, 260));
+  save_widget_artifact("ui_shape_draw_snap_line_midpoint", *scene.canvas);
+  const auto& match_x = scene.canvas->move_snap_match_x();
+  CHECK(match_is(match_x, Kind::Document, 210.0));
+  if (match_x.has_value()) {
+    CHECK(rect_is(match_x->source_span, 60.0, 240.0, 360.0, 260.0));
+  }
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(scene.guide_drawn_at(QPoint(210, 150)));
+  scene.release(QPoint(357, 260));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(210, 150)));
+  CHECK(scene.line_points_are(QPointF(60.0, 240.0), QPointF(360.0, 260.0)));
+}
+
+void ui_shape_draw_snap_line_end_drag_midpoint_lands_on_canvas_center() {
+  using Kind = patchy::ui::CanvasWidget::SnapMatch::Kind;
+  ShapeDrawSnapScene scene("tools.line");
+  scene.canvas->set_snap_enabled(false);
+  scene.press(QPoint(40, 180));
+  scene.move(QPoint(100, 180));
+  scene.move(QPoint(150, 180));
+  scene.release(QPoint(150, 180));
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(150.0, 180.0)));
+  scene.canvas->set_snap_enabled(true);
+
+  // The end dragged to x 383: the midpoint (40 + 383) / 2 = 211.5 lands on the canvas center,
+  // so the end goes to 380.
+  scene.press(QPoint(150, 180));
+  scene.move(QPoint(250, 183));
+  scene.move(QPoint(383, 186));
+  save_widget_artifact("ui_shape_draw_snap_line_end_drag_midpoint", *scene.canvas);
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(380.0, 186.0)));
+  const auto& match_x = scene.canvas->move_snap_match_x();
+  CHECK(match_is(match_x, Kind::Document, 210.0));
+  if (match_x.has_value()) {
+    CHECK(rect_is(match_x->source_span, 40.0, 180.0, 380.0, 186.0));
+  }
+  CHECK(scene.guide_drawn_at(QPoint(210, 150)));
+
+  // Esc puts the line back and drops the guide; a release keeps the snapped end.
+  send_key(*scene.canvas, Qt::Key_Escape);
+  QApplication::processEvents();
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  scene.release(QPoint(383, 186));
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(150.0, 180.0)));
+  scene.press(QPoint(150, 180));
+  scene.move(QPoint(250, 183));
+  scene.move(QPoint(383, 186));
+  scene.release(QPoint(383, 186));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(210, 150)));
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(380.0, 186.0)));
+}
+
+// The eight-handle box of a drawn Rectangle shows the guide when its grabbed side or its
+// center snaps (the follow-up on GitHub issue 864), cleared on Esc and release.
+void ui_shape_box_handle_snap_shows_guide_and_clears() {
+  using Kind = patchy::ui::CanvasWidget::SnapMatch::Kind;
+  ShapeDrawSnapScene scene("tools.rect");
+  scene.canvas->set_snap_enabled(false);
+  scene.press(QPoint(40, 170));
+  scene.move(QPoint(100, 200));
+  scene.move(QPoint(150, 230));
+  scene.release(QPoint(150, 230));
+  const auto box_is = [&scene](double left, double top, double right, double bottom) {
+    const auto box = scene.canvas->shape_resize_box_rect();
+    return box.has_value() && rect_is(*box, left, top, right, bottom, 0.01);
+  };
+  CHECK(box_is(40.0, 170.0, 150.0, 230.0));
+  scene.canvas->set_snap_enabled(true);
+
+  // The right side's handle dragged to x 197 lands on the target's left edge (200).
+  scene.press(QPoint(150, 200));
+  scene.move(QPoint(170, 200));
+  scene.move(QPoint(197, 202));
+  save_widget_artifact("ui_shape_box_handle_snap_edge", *scene.canvas);
+  CHECK(box_is(40.0, 170.0, 200.0, 230.0));
+  const auto& match_x = scene.canvas->move_snap_match_x();
+  CHECK(match_is(match_x, Kind::Layer, 200.0));
+  if (match_x.has_value()) {
+    CHECK(match_x->target_span.top() == 60.0 && match_x->target_span.bottom() == 120.0);
+    CHECK(rect_is(match_x->source_span, 40.0, 170.0, 200.0, 230.0));
+  }
+  // The side handle moves no top or bottom: no guide on that axis.
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(scene.guide_drawn_at(QPoint(200, 150)));
+  scene.move(QPoint(185, 202));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  scene.move(QPoint(197, 202));
+  CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Layer, 200.0));
+
+  // Esc puts the box back and drops the guide.
+  send_key(*scene.canvas, Qt::Key_Escape);
+  QApplication::processEvents();
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  scene.release(QPoint(197, 202));
+  CHECK(box_is(40.0, 170.0, 150.0, 230.0));
+
+  // Released on the edge: the box keeps it and the guide is gone.
+  scene.press(QPoint(150, 200));
+  scene.move(QPoint(170, 200));
+  scene.move(QPoint(197, 202));
+  scene.release(QPoint(197, 202));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  CHECK(box_is(40.0, 170.0, 200.0, 230.0));
+
+  // The corner handle: the box's center (40 + 382) / 2 = 211 lands on the canvas center, so
+  // the right side goes to 380; the bottom snaps nowhere and shows no guide.
+  scene.press(QPoint(200, 230));
+  scene.move(QPoint(280, 231));
+  scene.move(QPoint(382, 231));
+  save_widget_artifact("ui_shape_box_handle_snap_center", *scene.canvas);
+  CHECK(box_is(40.0, 170.0, 380.0, 231.0));
+  CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Document, 210.0));
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(scene.guide_drawn_at(QPoint(210, 150)));
+  scene.release(QPoint(382, 231));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(210, 150)));
+  CHECK(box_is(40.0, 170.0, 380.0, 231.0));
 }
 
 void ui_move_snap_checkbox_mirrors_view_snap_action() {
@@ -1694,6 +1884,13 @@ std::vector<patchy::test::TestCase> alignment_tests() {
       {"ui_shape_draw_snap_rectangle_corner_shows_guide_and_clears",
        ui_shape_draw_snap_rectangle_corner_shows_guide_and_clears},
       {"ui_shape_draw_snap_off_shows_no_guide", ui_shape_draw_snap_off_shows_no_guide},
+      {"ui_shape_draw_snap_rectangle_center_lands_on_canvas_center",
+       ui_shape_draw_snap_rectangle_center_lands_on_canvas_center},
+      {"ui_shape_draw_snap_line_midpoint_lands_on_canvas_center",
+       ui_shape_draw_snap_line_midpoint_lands_on_canvas_center},
+      {"ui_shape_draw_snap_line_end_drag_midpoint_lands_on_canvas_center",
+       ui_shape_draw_snap_line_end_drag_midpoint_lands_on_canvas_center},
+      {"ui_shape_box_handle_snap_shows_guide_and_clears", ui_shape_box_handle_snap_shows_guide_and_clears},
       {"ui_move_snap_checkbox_mirrors_view_snap_action", ui_move_snap_checkbox_mirrors_view_snap_action},
       {"ui_layer_align_buttons_align_selected_layers_with_one_undo",
        ui_layer_align_buttons_align_selected_layers_with_one_undo},

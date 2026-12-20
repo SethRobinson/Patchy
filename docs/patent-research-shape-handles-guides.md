@@ -116,3 +116,62 @@ vertex point. The binding rule is in
 Not verified: the examiner's citations of US 9442623 (whether Illustrator's Smart Guides were
 before the examiner); the Illustrator 8 (1998) manual's wording; any claim construction of
 "cursor guide line".
+
+## The center as a second source, and guides on box handles (GitHub #864 follow-up)
+
+Compared 2026-12-21, before any code. Claims re-read from the Google Patents text of
+US 9250786 (claims 1, 4, 10), US 10061496 (claims 1, 2) and US 9442623 (claim 1); they are as
+recorded above and in
+[patent-research-shape-handles.md](patent-research-shape-handles.md#center-point-snapping-github-695-follow-up).
+Question: (a) may the eight box handles of a Rectangle, Ellipse or Custom Shape, and of the
+pending pixel shape, show the guide as a line's ends do; (b) may the drawn shape's center (a
+line's midpoint) be a second snap source in the drawing drags, the line end drags and the box
+handle drags?
+
+**The design.** On an axis where the drawn shape's center is the midpoint of a fixed point (the
+press of a drawing drag, a line's other end, the box's opposite side) and the moving point,
+both are compared with every target line on every move: the point as before, the center as
+(fixed + point) / 2, each line's coordinate against each, nearest inside the tolerance. The
+center replaces the point's match only when strictly nearer its line; then the point is
+2 * line - fixed on whole pixels. No distance from the press to either source is evaluated:
+the center is a member of every such drag's sources whatever was pressed, and the press only
+decides, as before, which point or handle is dragged. Where the center is not that midpoint
+(Alt from the center, the polygon, Shift's square or angle step, Fixed Ratio or Fixed Size,
+Shift on a corner handle, a turned box) only the point snaps.
+
+**US 9250786 and US 10061496, claim 1.** The step these claims add to a snap is "determining a
+source feature ... in response to the source feature having a shortest distance among the
+respective distances to the first location" (US 10061496: "based on"), the first location
+being where the drag starts; claim 4 selects among several objects' source features "based on
+the first location". The center is never determined that way: it is a source of every move of
+the drag, not chosen at the press, given no priority, and it snaps only by its nearness to a
+target. The handle or end itself is still the hit-tested point of
+[Handle drags that snap](patent-research-shape-handles.md#handle-drags-that-snap), on that
+record's prior art. A center that is the only source, preferred over the point, or enabled by
+where the press fell would add the step; each stays out. Inkscape 0.47's list of what it
+"can consider ... for snapping" includes "Midpoints of line segments" and "Midpoints of bounding
+box edges", and 0.46 "Objects, for which snapping now optionally considers the rotation center"
+(wiki.inkscape.org release notes, 2009 and 2008): midpoints and centers as snap points of a
+drag were published before the 2013-07-16 priority date. The Move tool and the whole-shape
+drags have used the center as a source under the same rule since 2026-09.
+
+**US 9442623.** The comparison is the linear one recorded above (claims 4 to 7, 13 and 20 not
+present). The center is not the cursor location and no line passes through the cursor; the
+guide is drawn on the matched line from the target to the drawn shape, never claim 19's segment
+from the cursor to the snapping location.
+
+**The guide on box handles.** A box handle's point is the pointer plus the press offset, as a
+line end's is, and its guide rests on the same basis as the line end guide above (Illustrator
+CS3's Smart Guides "help you create, align, edit, and transform objects relative to other
+objects", 2007; Inkscape 0.47's snap indicator). US 10061496 claim 2's indications made in
+response to the press: the box's handles are drawn before any press and nothing changes at it.
+
+**Rule check (the standing instruction of 2026-12-19).** Each limit of the "Shape drag points"
+rule read against these claims tracks one of their elements (the press-distance step, the
+linear search, claim 19's segment); none asks for less than those elements, so the rule only
+widens: the limit of 2026-11-13 that a handle drag snaps "the point whose hit zone was
+pressed and nothing else" now also admits the drawn shape's center as described.
+
+Built 2026-12-21: [alignment.md](alignment.md#snapped-shape-points). Not verified: Inkscape
+0.47's behaviour while scaling with the selector (which of its listed points snap in that drag);
+the exact release dates of Inkscape 0.46 and 0.47 on Inkscape's own pages.

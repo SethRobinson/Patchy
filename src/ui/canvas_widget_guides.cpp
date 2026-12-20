@@ -514,7 +514,8 @@ QPoint CanvasWidget::snapped_document_point(QPoint point) const {
 // The plain point snap (guides, grid, then document / selection / layers) with the line that
 // won on each axis. The match's source_span is the snapped point; a caller that shows the
 // guide (GitHub issue 864) widens it to the shape it draws.
-CanvasWidget::PointSnapResult CanvasWidget::snapped_document_point_with_matches(QPoint point) const {
+CanvasWidget::PointSnapResult CanvasWidget::snapped_document_point_with_matches(
+    QPoint point, std::optional<double> center_anchor_x, std::optional<double> center_anchor_y) const {
   PointSnapResult result;
   result.point = point;
   if (document_ == nullptr || !snap_enabled_) {
@@ -590,6 +591,42 @@ CanvasWidget::PointSnapResult CanvasWidget::snapped_document_point_with_matches(
     if (candidate.kind != SnapKind::Guide) {
       consider_y(candidate);
     }
+  }
+
+  // The drawn shape's center as a second source (GitHub issue 864 follow-up): on an axis with
+  // an anchor, the midpoint of the anchor and the point is compared with the same lines (no
+  // grid), each line's coordinate against it, the nearest inside the tolerance. It is tested
+  // on every move whatever was pressed, and replaces the point's own match only when strictly
+  // nearer (docs/legal-constraints-interface.md, "Shape drag points"). The point becomes
+  // 2 * line - anchor, rounded to whole pixels below; the center then sits within half a
+  // pixel of the line (exactly on it for whole and half-pixel lines).
+  const auto consider_center = [&](const std::vector<SnapCandidate>& candidates, double anchor, double coordinate,
+                                   double& best, double& snapped, std::optional<SnapCandidate>& match) {
+    const auto center = (anchor + coordinate) * 0.5;
+    double best_center = best;
+    std::optional<SnapCandidate> center_match;
+    for (const auto& candidate : candidates) {
+      const auto distance = std::abs(candidate.position - center);
+      if (distance <= best_center && (center_match.has_value() || distance < best)) {
+        best_center = distance;
+        center_match = candidate;
+      }
+    }
+    if (!center_match.has_value()) {
+      return false;
+    }
+    best = best_center;
+    snapped = (2.0 * center_match->position) - anchor;
+    match = center_match;
+    return true;
+  };
+  if (center_anchor_x.has_value()) {
+    result.center_x = consider_center(x_candidates, *center_anchor_x, static_cast<double>(point.x()), best_x,
+                                      snapped_x, match_x);
+  }
+  if (center_anchor_y.has_value()) {
+    result.center_y = consider_center(y_candidates, *center_anchor_y, static_cast<double>(point.y()), best_y,
+                                      snapped_y, match_y);
   }
 
   result.point = QPoint(static_cast<int>(std::lround(snapped_x)), static_cast<int>(std::lround(snapped_y)));

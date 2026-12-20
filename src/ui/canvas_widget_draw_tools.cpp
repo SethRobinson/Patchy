@@ -1302,13 +1302,17 @@ void CanvasWidget::update_shape_draw_snap_guides(const PointSnapResult& snap) {
     // Shift's square, Fixed Ratio, Fixed Size and Alt's mirror can move the corner off the
     // snapped point: an axis keeps its guide only while an edge of the drawn box is on the
     // line. From the center the far edge is the inclusive rect's right/bottom plus one.
+    // A center match keeps its guide while the box's center is within half a pixel of it.
     const auto rect = shape_drag_rect(shape_start_, shape_current_);
-    const auto on_edge = [this](int low, int high, double line) {
+    const auto on_edge = [this](int low, int high, double line, bool center) {
+      if (center) {
+        return std::abs(((static_cast<double>(low) + static_cast<double>(high)) * 0.5) - line) <= 0.5;
+      }
       return static_cast<double>(low) == line || static_cast<double>(high) == line ||
              (shape_from_center_ && static_cast<double>(high + 1) == line);
     };
-    keep_x = snap.x.has_value() && on_edge(rect.left(), rect.right(), snap.x->position);
-    keep_y = snap.y.has_value() && on_edge(rect.top(), rect.bottom(), snap.y->position);
+    keep_x = snap.x.has_value() && on_edge(rect.left(), rect.right(), snap.x->position, snap.center_x);
+    keep_y = snap.y.has_value() && on_edge(rect.top(), rect.bottom(), snap.y->position, snap.center_y);
     source = QRectF(QPointF(rect.topLeft()), QPointF(rect.bottomRight()));
   } else if (tool_ == CanvasTool::Polygon) {
     // The first vertex is the pointer unless Shift turns it to a step (GitHub #754).
@@ -1317,6 +1321,23 @@ void CanvasWidget::update_shape_draw_snap_guides(const PointSnapResult& snap) {
     source = QRectF(QPointF(params.left, params.top), QPointF(params.right, params.bottom));
   }
   show_point_snap_guides(snap, keep_x, keep_y, source);
+}
+
+std::optional<QPoint> CanvasWidget::shape_draw_center_snap_anchor() const {
+  if (!drawing_shape_ || shape_shift_constrained_) {
+    return std::nullopt;
+  }
+  if (tool_ == CanvasTool::Line) {
+    return shape_start_;
+  }
+  if (tool_ != CanvasTool::Rectangle && tool_ != CanvasTool::Ellipse && tool_ != CanvasTool::CustomShape) {
+    return std::nullopt;  // the polygon's center is the press
+  }
+  if (shape_from_center_ || shape_style_ != MarqueeStyle::Normal ||
+      (tool_ == CanvasTool::CustomShape && custom_shape_keep_proportions_)) {
+    return std::nullopt;
+  }
+  return shape_start_;
 }
 
 void CanvasWidget::draw_text_rect_preview(QPainter& painter) const {
