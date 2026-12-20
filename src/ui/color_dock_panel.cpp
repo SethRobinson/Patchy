@@ -48,8 +48,9 @@ constexpr int kFieldMinimum = 72;
 // switching to one can shrink the section.
 constexpr int kFieldMinimumHeight = 40;
 constexpr int kTrackHeight = 14;
-// The wheel may shrink with the section as far as the cube does; it stays round.
-constexpr int kWheelMinimum = 64;
+// The wheel may shrink with the section as far as the cube's field does, so the Wheel
+// view, with the hex and RGB row under it, needs no more height than the cube; it stays round.
+constexpr int kWheelMinimum = kFieldMinimumHeight;
 
 constexpr std::array<ColorDockPanel::View, 5> kViews = {
     ColorDockPanel::View::HueCube, ColorDockPanel::View::RgbSliders, ColorDockPanel::View::HsbSliders,
@@ -246,17 +247,20 @@ ColorDockPanel::ColorDockPanel(QAction* swap_colors, QAction* default_colors, QW
   // The foreground as numbers under the cube (GitHub issue 577): a hex field that typing or
   // Ctrl+V replaces, like the color window's HTML field, and R, G, B boxes. Each commit of a
   // value is one pick of the foreground; showing a color never is one. The "#" is a label
-  // before the field, so the field holds and copies the bare digits.
-  auto* hex_label = new QLabel(QStringLiteral("#"), cube);
+  // before the field, so the field holds and copies the bare digits. The row is one widget
+  // that place_hex_row moves under the wheel in the Wheel view (GitHub issue 865).
+  hex_row_ = new QWidget(cube);
+  hex_row_->setObjectName(QStringLiteral("colorPanelHexRow"));
+  auto* hex_label = new QLabel(QStringLiteral("#"), hex_row_);
   hex_label->setObjectName(QStringLiteral("colorPanelHexLabel"));
-  hex_edit_ = new QLineEdit(cube);
+  hex_edit_ = new QLineEdit(hex_row_);
   hex_edit_->setObjectName(QStringLiteral("colorPanelHexEdit"));
   hex_edit_->setMinimumWidth(hex_edit_->fontMetrics().horizontalAdvance(QStringLiteral("DDDDDD")) + 12);
   hex_label->setBuddy(hex_edit_);
   select_all_on_focus(*hex_edit_);
   connect(hex_edit_, &QLineEdit::textEdited, this, [this] { apply_hex_text(false); });
   connect(hex_edit_, &QLineEdit::editingFinished, this, [this] { apply_hex_text(true); });
-  auto* input_row = new QHBoxLayout;
+  auto* input_row = new QHBoxLayout(hex_row_);
   input_row->setContentsMargins(0, 0, 0, 0);
   input_row->setSpacing(4);
   input_row->addWidget(hex_label);
@@ -265,9 +269,9 @@ ColorDockPanel::ColorDockPanel(QAction* swap_colors, QAction* default_colors, QW
   for (std::size_t index = 0; index < cube_rgb_spins_.size(); ++index) {
     const auto channel = static_cast<Channel>(index);
     const auto name = QString::fromLatin1(rgb_names[index]);
-    auto* label = new QLabel(cube);
+    auto* label = new QLabel(hex_row_);
     label->setObjectName(QStringLiteral("colorPanelCube%1Label").arg(name));
-    auto* spin = new QSpinBox(cube);
+    auto* spin = new QSpinBox(hex_row_);
     spin->setObjectName(QStringLiteral("colorPanelCube%1Spin").arg(name));
     spin->setRange(0, 255);
     spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
@@ -283,11 +287,11 @@ ColorDockPanel::ColorDockPanel(QAction* swap_colors, QAction* default_colors, QW
     input_row->addWidget(label);
     input_row->addWidget(spin);
   }
-  auto* cube_layout = new QVBoxLayout(cube);
-  cube_layout->setContentsMargins(0, 0, 0, 0);
-  cube_layout->setSpacing(6);
-  cube_layout->addLayout(cube_row, 1);
-  cube_layout->addLayout(input_row);
+  cube_layout_ = new QVBoxLayout(cube);
+  cube_layout_->setContentsMargins(0, 0, 0, 0);
+  cube_layout_->setSpacing(6);
+  cube_layout_->addLayout(cube_row, 1);
+  cube_layout_->addWidget(hex_row_);
 
   views_ = new QStackedWidget(this);
   views_->setObjectName(QStringLiteral("colorPanelViews"));
@@ -302,7 +306,8 @@ ColorDockPanel::ColorDockPanel(QAction* swap_colors, QAction* default_colors, QW
   cmyk->setObjectName(QStringLiteral("colorPanelCmykSlidersView"));
   views_->addWidget(cmyk);
   // The Wheel (GitHub issue 865): the Foreground Color window's hue ring and square,
-  // filling the view, with the cube's picks, Alt and right button included.
+  // filling the view, with the cube's picks, Alt and right button included, and the cube's
+  // hex and RGB row under it while it shows.
   auto* wheel_page = new QWidget(this);
   wheel_page->setObjectName(QStringLiteral("colorPanelWheelView"));
   wheel_ = new ColorWheelWidget(*this, wheel_page);
@@ -310,10 +315,10 @@ ColorDockPanel::ColorDockPanel(QAction* swap_colors, QAction* default_colors, QW
   wheel_->setMinimumSize(kWheelMinimum, kWheelMinimum);
   wheel_->setFocusPolicy(Qt::NoFocus);
   wheel_cursor_ = new BackgroundPickCursor(wheel_, true);
-  auto* wheel_layout = new QHBoxLayout(wheel_page);
-  wheel_layout->setContentsMargins(0, 0, 0, 0);
-  wheel_layout->setSpacing(0);
-  wheel_layout->addWidget(wheel_);
+  wheel_layout_ = new QVBoxLayout(wheel_page);
+  wheel_layout_->setContentsMargins(0, 0, 0, 0);
+  wheel_layout_->setSpacing(6);
+  wheel_layout_->addWidget(wheel_, 1);
   views_->addWidget(wheel_page);
   // The stack's size hints take every page but an Ignored one; each view asks only for
   // its own (set_view moves this).
@@ -393,6 +398,7 @@ void ColorDockPanel::set_view(View view) {
     return;
   }
   view_ = view;
+  place_hex_row(view);
   views_->setCurrentIndex(view_index(view));
   for (int index = 0; index < views_->count(); ++index) {
     views_->widget(index)->setSizePolicy(index == view_index(view) ? QSizePolicy::Preferred : QSizePolicy::Ignored,
@@ -400,6 +406,21 @@ void ColorDockPanel::set_view(View view) {
   }
   refresh_channel_views();
   emit view_changed(view);
+}
+
+void ColorDockPanel::place_hex_row(View view) {
+  // The slider views have their own numbers; the row stays on the page it was on.
+  if (view != View::HueCube && view != View::Wheel) {
+    return;
+  }
+  auto* target = view == View::Wheel ? wheel_layout_ : cube_layout_;
+  auto* other = view == View::Wheel ? cube_layout_ : wheel_layout_;
+  if (hex_row_->parentWidget() == target->parentWidget()) {
+    return;
+  }
+  other->removeWidget(hex_row_);
+  target->addWidget(hex_row_);
+  hex_row_->show();
 }
 
 QString ColorDockPanel::view_token(View view) {

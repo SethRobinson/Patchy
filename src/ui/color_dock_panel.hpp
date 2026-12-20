@@ -87,7 +87,8 @@ public:
   [[nodiscard]] QAction* view_action(View view) const;
   [[nodiscard]] QWidget* channel_track(Channel channel) const;
   [[nodiscard]] QSpinBox* channel_spin(Channel channel) const;
-  // The row under the cube: the foreground as "#RRGGBB" and its Red, Green and Blue boxes.
+  // The row under the cube, and under the wheel in the Wheel view: the foreground as
+  // "#RRGGBB" and its Red, Green and Blue boxes.
   [[nodiscard]] QLineEdit* hex_edit() const noexcept { return hex_edit_; }
   [[nodiscard]] QSpinBox* cube_rgb_spin(Channel channel) const;
 
@@ -144,6 +145,8 @@ private:
   void adopt_foreground(QColor color);
   void produce_foreground(QColor color);
   void refresh_channel_views();
+  // Moves the hex and RGB row under the cube or the wheel, whichever `view` shows.
+  void place_hex_row(View view);
   // Repaints the views drawn from the HSV state: the field, the wheel and, when the hue
   // changed, the hue strip.
   void update_hsv_views(bool hue_changed);
@@ -180,6 +183,9 @@ private:
   std::array<QLabel*, kChannelCount> channel_labels_{};
   std::array<ColorChannelTrack*, kChannelCount> channel_tracks_{};
   std::array<QSpinBox*, kChannelCount> channel_spins_{};
+  QWidget* hex_row_{nullptr};
+  QVBoxLayout* cube_layout_{nullptr};
+  QVBoxLayout* wheel_layout_{nullptr};
   QLineEdit* hex_edit_{nullptr};
   std::array<QLabel*, 3> cube_rgb_labels_{};
   std::array<QSpinBox*, 3> cube_rgb_spins_{};
