@@ -2,7 +2,8 @@
 # Release verification on the mac build host (docs/release-process.md): the MCP client
 # suite against the built connector and against the connector inside the release dmg, the
 # package self-test (codecs with PDF import, fonts, automatic selection) and the
-# downloadable text recognition engine inside the dmg.
+# downloadable text recognition engine inside the dmg, and the values Homebrew's cask
+# relies on.
 # scripts/release/verify-remote.ps1 -Target mac pipes this script over ssh after the full
 # native suites; it can also run on the host by hand:
 #   bash scripts/release/verify-mac.sh <version>
@@ -30,6 +31,35 @@ cmp build/mac-release/Patchy.app/Contents/Resources/licenses/libomp-LICENSE.txt 
 for qt_module in qtbase qtdeclarative qtimageformats qtsvg qtpdf; do
   cmp ".deps/Qt/6.8.3/macos/sbom/$qt_module-6.8.3.spdx" "$licenses/qt/$qt_module-6.8.3.spdx"
 done
+echo '== HOMEBREW CASK CONTRACT =='
+# Homebrew's patchy cask installs this dmg as it is (docs/auto-update-homebrew.md, "The
+# cask"): its app, depends_on, zap and livecheck stanzas name these values. A dmg that
+# changes one needs the cask changed first, or brew installs break or leave files behind.
+cask_info="$mount_dir/Patchy.app/Contents/Info.plist"
+[ -f "$cask_info" ] || { echo '[FAIL] Homebrew cask: no Patchy.app at the top of the dmg'; exit 1; }
+cask_failed=0
+cask_expect() {
+  local actual
+  actual=$(/usr/libexec/PlistBuddy -c "Print $1" "$cask_info" 2>/dev/null || echo '(missing)')
+  if [ "$actual" != "$2" ]; then
+    echo "[FAIL] Homebrew cask: $1 is '$actual', the cask needs '$2'"
+    cask_failed=1
+  fi
+}
+cask_expect CFBundleIdentifier com.rtsoft.patchy
+cask_expect CFBundleShortVersionString "$VERSION"
+cask_expect LSMinimumSystemVersion 12.0
+cask_archs=$(lipo -archs "$mount_dir/Patchy.app/Contents/MacOS/Patchy")
+case " $cask_archs " in
+  *" arm64 "*) ;;
+  *) echo "[FAIL] Homebrew cask: the app is built for '$cask_archs', the cask needs arm64"; cask_failed=1 ;;
+esac
+if ! [[ "v$VERSION" =~ ^v[0-9]+(\.[0-9]+)+$ ]]; then
+  echo "[FAIL] Homebrew cask: tag v$VERSION does not match the cask's livecheck regex"
+  cask_failed=1
+fi
+[ "$cask_failed" = 0 ] || exit 1
+echo "[PASS] dmg fits the Homebrew cask: Patchy.app, com.rtsoft.patchy $VERSION, macOS 12+, $cask_archs"
 echo '== DMG PACKAGE SELF-TEST =='
 # packaging/package-selftest.js, as verify-windows-package.ps1 runs it on the unpacked
 # Windows package: every codec writes and reads back (PDF included, so a dmg built without

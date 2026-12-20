@@ -33,6 +33,7 @@ checksums.
 | Windows 11 (ARM64)        | Installer                      | [PatchyWindowsArm64Installer.exe](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyWindowsArm64Installer.exe) (129 MB) |
 | Windows 11 (ARM64)        | ZIP file (no installer)    | [PatchyWindowsArm64NoInstaller.zip](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyWindowsArm64NoInstaller.zip) (129 MB) |
 | macOS 12+ (Apple Silicon) | DMG - drag to Applications     | [PatchyMacOS.dmg](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyMacOS.dmg) (139 MB)                           |
+| macOS 12+ (Apple Silicon) | [Homebrew](https://formulae.brew.sh/cask/patchy) cask | `brew install --cask patchy`, then `brew upgrade --cask patchy` for updates                    |
 | macOS 12+ (Intel), experimental | DMG, separate test build (1.55) | [PatchyMacOSIntel.dmg](https://www.rtsoft.com/patchy/PatchyMacOSIntel.dmg) (120 MB, [details](https://github.com/SethRobinson/Patchy/issues/763))                      |
 | Linux (x86_64)            | Flatpak, from our repository   | The [command below](#linux), or [com.rtsoft.patchy.flatpakref](https://rtsoft.com/flatpak/com.rtsoft.patchy.flatpakref)            |
 | Linux (x86_64)            | Flatpak bundle (single file)   | [PatchyLinux.flatpak](https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyLinux.flatpak) (65 MB)                   |

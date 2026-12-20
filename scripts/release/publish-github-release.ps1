@@ -315,6 +315,7 @@ $notesText += @"
 | Windows 11 on Arm (ARM64) installer | [PatchyWindowsArm64Installer.exe]($base/PatchyWindowsArm64Installer.exe) |
 | Windows 11 on Arm (ARM64) portable zip | [PatchyWindowsArm64NoInstaller.zip]($base/PatchyWindowsArm64NoInstaller.zip) |
 | macOS 12+ (Apple Silicon) | [PatchyMacOS.dmg]($base/PatchyMacOS.dmg) |
+| macOS 12+ (Apple Silicon), Homebrew | ``brew install --cask patchy``, or ``brew upgrade --cask patchy`` (the cask follows the release within a few hours) |
 | Linux (x86_64) Flatpak bundle | [PatchyLinux.flatpak]($base/PatchyLinux.flatpak) |$linuxArm64Row$appImageRow
 
 Windows builds are code signed; the macOS app is signed and notarized. Checksums are in [SHA256SUMS.txt]($base/SHA256SUMS.txt).$geglSourcesSentence The browser version runs at [patchyimageeditor.com](https://www.patchyimageeditor.com).
