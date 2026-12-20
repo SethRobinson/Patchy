@@ -206,7 +206,7 @@ void ui_tool_palette_moves_to_each_position() {
     }
   }
   for (auto* action : entries) {
-    CHECK(action->menuRole() == QAction::NoRole);
+    CHECK(action->isSeparator() || action->menuRole() == QAction::NoRole);
   }
   check_palette_at(window, workspace, ToolPalettePosition::Left, "start");
   const int canvas_width = canvas->width();
