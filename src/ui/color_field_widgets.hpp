@@ -100,7 +100,7 @@ private:
 // (y) square for the source's hue, with a marker on the ring at the hue and a crosshair at
 // the color. A press on the ring turns the hue, one in the square sets saturation and value,
 // and the press's region owns the drag. It keeps square and centered in any size; below
-// kDefaultSize the ring narrows with it, to half of kRingWidth.
+// kDefaultSize the ring narrows with it, to 40 percent of kRingWidth.
 class ColorWheelWidget final : public QWidget {
 public:
   static constexpr int kDefaultSize = 188;

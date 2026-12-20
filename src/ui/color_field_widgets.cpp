@@ -190,10 +190,10 @@ ColorWheelWidget::Geometry ColorWheelWidget::wheel_geometry() const {
   const double side = std::min(width(), height());
   const QPointF center(width() / 2.0, height() / 2.0);
   const double outer = std::max(0.0, side / 2.0 - 2.0);
-  // Below the default size the ring narrows with the wheel (to half its width), so a small
-  // wheel in a short panel keeps a usable square.
+  // Below the default size the ring narrows with the wheel (to 40 percent of its width), so a
+  // small wheel in a short panel keeps a usable square.
   const double ring =
-      side >= kDefaultSize ? kRingWidth : std::max(kRingWidth / 2.0, kRingWidth * side / kDefaultSize);
+      side >= kDefaultSize ? kRingWidth : std::max(kRingWidth * 0.4, kRingWidth * side / kDefaultSize);
   const double inner = std::max(0.0, outer - ring);
   const double square_side = std::max(8.0, inner * std::sqrt(2.0) - 2.0);
   const QRectF square(center.x() - square_side / 2.0, center.y() - square_side / 2.0, square_side, square_side);
