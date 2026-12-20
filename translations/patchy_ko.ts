@@ -24693,6 +24693,10 @@ Do you want to replace it?</source>
         <source>Add a script or script package file to your scripts</source>
         <translation>스크립트나 스크립트 패키지 파일을 내 스크립트에 추가합니다</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>이미지를 바꾸지 않고 보기를 좌우로 뒤집음</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -43596,6 +43600,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>Google Fonts 목록이 이 컴퓨터에 없습니다. 문자 &gt; 일치하는 글꼴 찾기에서 받으세요.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>보기를 뒤집을 문서가 열려 있지 않습니다.</translation>
     </message>
 </context>
 <context>

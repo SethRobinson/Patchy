@@ -732,8 +732,8 @@ void CanvasWidget::update_artboard_tool_cursor(QPoint widget_point) {
   }
   const auto handle =
       artboard_drag_mode_ == ArtboardDragMode::Resize ? artboard_drag_handle_ : artboard_handle_at(widget_point);
-  if (view_rotation_degrees_ != 0.0 && handle != TransformHandle::None && handle != TransformHandle::Move) {
-    // A rotated view: the resize cursor follows the handle's on-screen direction.
+  if (view_turned() && handle != TransformHandle::None && handle != TransformHandle::Move) {
+    // A rotated or flipped view: the resize cursor follows the handle's on-screen direction.
     set_transform_cursor_for_handle(handle, 0.0);
     return;
   }
@@ -943,19 +943,34 @@ void CanvasWidget::draw_artboard_overlay(QPainter& painter) const {
     const bool is_hovered = tool_ == CanvasTool::Move && move_hover_artboard_id_.has_value() &&
                             *move_hover_artboard_id_ == artboard->id();
     const auto backing = artboard_label_backing(artboards, label);
+    // A flipped view mirrors this frame; the name is mirrored back about its box's center,
+    // so it reads left to right in the same place.
+    const auto draw_label = [&](const QRectF& box) {
+      if (!view_flipped_) {
+        painter.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, text);
+        return;
+      }
+      const auto center_x = box.center().x();
+      painter.save();
+      painter.translate(center_x, 0.0);
+      painter.scale(-1.0, 1.0);
+      painter.translate(-center_x, 0.0);
+      painter.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, text);
+      painter.restore();
+    };
     const auto label_ink = backing.light ? colors.canvas_artboard_label_on_light : colors.canvas_artboard_label;
     if (backing.mixed) {
       painter.setPen(backing.light ? colors.canvas_artboard_label : colors.canvas_artboard_label_on_light);
       for (int dy = -1; dy <= 1; ++dy) {
         for (int dx = -1; dx <= 1; ++dx) {
           if (dx != 0 || dy != 0) {
-            painter.drawText(label.translated(dx, dy), Qt::AlignLeft | Qt::AlignVCenter, text);
+            draw_label(label.translated(dx, dy));
           }
         }
       }
     }
     painter.setPen(is_selected || is_hovered ? colors.canvas_artboard_selected : label_ink);
-    painter.drawText(label, Qt::AlignLeft | Qt::AlignVCenter, text);
+    draw_label(label);
   }
 
   if (tool_ == CanvasTool::Artboard) {

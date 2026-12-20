@@ -3136,6 +3136,25 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
       });
       register_document_action(action);
     }
+    // View > Rotate View > Flip Horizontal (GitHub issue 865): mirrors the view, never the
+    // pixels, per document and not saved, like the rotation (docs/view-navigation-rotation.md).
+    // In the submenu, not the View menu's top level, which has to fit a small screen (GitHub
+    // issue 827). The label is Image > Flip's text without its marker; the menu path tells the
+    // two apart in Search Commands.
+    rotate_menu->addSeparator();
+    view_flip_horizontal_action_ = rotate_menu->addAction(QString());
+    bind_action_text(view_flip_horizontal_action_, QT_TR_NOOP("Flip Horizontal"));
+    view_flip_horizontal_action_->setObjectName(QStringLiteral("viewFlipHorizontalAction"));
+    view_flip_horizontal_action_->setMenuRole(QAction::NoRole);
+    view_flip_horizontal_action_->setCheckable(true);
+    register_hotkey(view_flip_horizontal_action_, "view.flip_horizontal");
+    connect(view_flip_horizontal_action_, &QAction::triggered, this, [this](bool checked) {
+      if (canvas_ != nullptr) {
+        canvas_->set_view_flipped(checked);
+      }
+      sync_view_flip_action();
+    });
+    register_document_action(view_flip_horizontal_action_);
   }
   view_vector_preview_action_ = view_menu->addAction(tr("Dynamic Vector Preview"));
   view_vector_preview_action_->setObjectName(QStringLiteral("viewVectorPreviewAction"));

@@ -302,7 +302,7 @@ bool CanvasWidget::pixel_grid_drawn() const noexcept {
 
 bool CanvasWidget::deep_zoom_pixels_active() const noexcept {
   // The per-device-pixel raster is axis-aligned; a rotated view draws under its transform.
-  return view_rotation_degrees_ == 0.0 && (uses_deep_zoom_pixel_renderer(view_zoom()) || pixel_grid_drawn());
+  return !view_turned() && (uses_deep_zoom_pixel_renderer(view_zoom()) || pixel_grid_drawn());
 }
 
 void CanvasWidget::set_guides_visible(bool visible) noexcept {

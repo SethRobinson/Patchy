@@ -51,9 +51,19 @@ double CanvasViewTransform::normalized_angle(double degrees) noexcept {
 }
 
 CanvasViewTransform::CanvasViewTransform(double zoom, QPointF pan, double angle_degrees,
-                                         QSizeF document_size) noexcept
-    : zoom_(zoom), pan_(pan), angle_(normalized_angle(angle_degrees)), document_size_(document_size) {
+                                         QSizeF document_size, bool mirrored) noexcept
+    : zoom_(zoom),
+      pan_(pan),
+      angle_(normalized_angle(angle_degrees)),
+      document_size_(document_size),
+      mirrored_(mirrored) {
   angle_cos_sin(angle_, cos_, sin_);
+  // R(angle) = [cos -sin; sin cos], M = diag(-1, 1) while mirrored.
+  const double mirror = mirrored_ ? -1.0 : 1.0;
+  m00_ = cos_ * mirror;
+  m01_ = -sin_;
+  m10_ = sin_ * mirror;
+  m11_ = cos_;
   if (axis_aligned()) {
     return;
   }
@@ -76,16 +86,22 @@ QPointF CanvasViewTransform::map_vector_to_widget(QPointF document_vector) const
   if (axis_aligned()) {
     return QPointF(document_vector.x() * zoom_, document_vector.y() * zoom_);
   }
-  return QPointF((cos_ * document_vector.x() - sin_ * document_vector.y()) * zoom_,
-                 (sin_ * document_vector.x() + cos_ * document_vector.y()) * zoom_);
+  return QPointF((m00_ * document_vector.x() + m01_ * document_vector.y()) * zoom_,
+                 (m10_ * document_vector.x() + m11_ * document_vector.y()) * zoom_);
 }
 
 QPointF CanvasViewTransform::map_vector_to_document(QPointF widget_vector) const noexcept {
   if (axis_aligned()) {
     return QPointF(widget_vector.x() / zoom_, widget_vector.y() / zoom_);
   }
-  return QPointF((cos_ * widget_vector.x() + sin_ * widget_vector.y()) / zoom_,
-                 (-sin_ * widget_vector.x() + cos_ * widget_vector.y()) / zoom_);
+  // The inverse of m: its transpose for a rotation, m itself for a mirrored rotation
+  // (det = -1, and m is symmetric then).
+  if (mirrored_) {
+    return QPointF((m00_ * widget_vector.x() + m01_ * widget_vector.y()) / zoom_,
+                   (m10_ * widget_vector.x() + m11_ * widget_vector.y()) / zoom_);
+  }
+  return QPointF((m00_ * widget_vector.x() + m10_ * widget_vector.y()) / zoom_,
+                 (m01_ * widget_vector.x() + m11_ * widget_vector.y()) / zoom_);
 }
 
 QPointF CanvasViewTransform::map_to_widget(QPointF document_point) const noexcept {
@@ -107,7 +123,7 @@ QTransform CanvasViewTransform::to_widget() const noexcept {
   if (axis_aligned()) {
     return QTransform(zoom_, 0.0, 0.0, zoom_, pan_.x(), pan_.y());
   }
-  return QTransform(cos_ * zoom_, sin_ * zoom_, -sin_ * zoom_, cos_ * zoom_, pan_.x(), pan_.y());
+  return QTransform(m00_ * zoom_, m10_ * zoom_, m01_ * zoom_, m11_ * zoom_, pan_.x(), pan_.y());
 }
 
 QTransform CanvasViewTransform::to_document() const noexcept {

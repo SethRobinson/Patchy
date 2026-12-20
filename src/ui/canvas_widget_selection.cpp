@@ -1237,13 +1237,13 @@ void CanvasWidget::ensure_selection_outline_screen_path() const {
   const auto viewport = rect();
   if (selection_outline_screen_valid_ && selection_outline_screen_zoom_ == zoom_ &&
       selection_outline_screen_pan_ == pan_ && selection_outline_screen_angle_ == view_rotation_degrees_ &&
-      selection_outline_screen_viewport_ == viewport) {
+      selection_outline_screen_flipped_ == view_flipped_ && selection_outline_screen_viewport_ == viewport) {
     return;
   }
   const auto& outline_region = selection_display_region_.isEmpty() ? selection_ : selection_display_region_;
   const auto padded_viewport = QRectF(viewport).adjusted(-2.0, -2.0, 2.0, 2.0);
   if (!view_axis_aligned()) {
-    // A rotated view maps the document-space loops (the device-resolution trace
+    // A rotated or flipped view maps the document-space loops (the device-resolution trace
     // below is axis-aligned by construction).
     if (selection_outline_dirty_) {
       selection_outline_loops_ = trace_selection_outlines(outline_region);
@@ -1297,6 +1297,7 @@ void CanvasWidget::ensure_selection_outline_screen_path() const {
   selection_outline_screen_zoom_ = zoom_;
   selection_outline_screen_pan_ = pan_;
   selection_outline_screen_angle_ = view_rotation_degrees_;
+  selection_outline_screen_flipped_ = view_flipped_;
   selection_outline_screen_viewport_ = viewport;
   selection_outline_screen_valid_ = true;
 }

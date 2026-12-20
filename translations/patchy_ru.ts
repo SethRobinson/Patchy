@@ -24871,6 +24871,10 @@ Do you want to replace it?</source>
         <source>Add a script or script package file to your scripts</source>
         <translation>Добавить файл скрипта или пакета скриптов к вашим скриптам</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>Отразить вид слева направо, не меняя изображение</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -43910,6 +43914,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>Списка Google Fonts нет на этом компьютере. Скачайте его в меню Текст &gt; Найти похожий шрифт.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>Ни один документ не открыт для отражения вида.</translation>
     </message>
 </context>
 <context>

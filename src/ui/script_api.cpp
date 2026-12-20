@@ -5514,6 +5514,15 @@ void ScriptUiObject::set_rotation(double degrees) {
   host_.set_view_rotation_degrees(degrees);
 }
 
+bool ScriptUiObject::flip_horizontal() const {
+  const ScriptApiCall api_call(host_);
+  return host_.view_flipped_horizontally();
+}
+void ScriptUiObject::set_flip_horizontal(bool flipped) {
+  const ScriptApiCall api_call(host_);
+  host_.set_view_flipped_horizontally(flipped);
+}
+
 void ScriptUiObject::fitOnScreen() { const ScriptApiCall api_call(host_); host_.fit_view_on_screen(); }
 
 namespace {

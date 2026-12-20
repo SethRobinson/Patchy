@@ -265,11 +265,17 @@ public:
   // issue 699) is kept apart and goes away with the session.
   [[nodiscard]] double view_rotation() const noexcept;
   void set_view_rotation(double degrees);
+  // View > Flip Horizontal (GitHub issue 865): mirrors the view left to right, combined
+  // with the rotation (the document is mirrored, then turned). Only the view flips; the
+  // pixels never change. Setting it mirrors about the view area's center. Per canvas, not
+  // saved and not an undo step, like the rotation.
+  [[nodiscard]] bool view_flipped() const noexcept { return view_flipped_; }
+  void set_view_flipped(bool flipped);
   // The current document <-> widget mapping (zoom, pan and rotation together).
   [[nodiscard]] CanvasViewTransform view_transform() const noexcept;
   // True while a Rotate View tool drag is turning the view.
   [[nodiscard]] bool rotating_view() const noexcept;
-  // True while the view is upright (rotation 0): the axis-aligned fast paths apply.
+  // True while the view is upright (rotation 0, not flipped): the axis-aligned fast paths apply.
   [[nodiscard]] bool view_axis_aligned() const noexcept;
   // In-canvas seamless tiling mode (View > Seamless Tiling > Seamless Tiling in Window): paints wrap
   // copies of the committed composite around the document so tile seams are visible
@@ -2456,6 +2462,7 @@ private:
     int extent{0};
     bool one_pixel{false};
     double view_rotation{0.0};
+    bool view_flipped{false};
     QCursor cursor{};
   };
 
@@ -2685,6 +2692,10 @@ private:
     QPainter* painter_{nullptr};
     bool active_{false};
   };
+  // Rotation or flip: the view is not the plain upright one (outside any scope).
+  [[nodiscard]] bool view_turned() const noexcept { return view_rotation_degrees_ != 0.0 || view_flipped_; }
+  // The view's turn alone (zoom 1, no pan): the rotation, mirrored first while flipped.
+  [[nodiscard]] CanvasViewTransform view_turn() const noexcept;
   // Upright frame -> screen (identity while upright).
   [[nodiscard]] QTransform upright_overlay_to_widget() const;
   // A screen point in the upright frame; unchanged while upright or inside a scope.
@@ -3710,6 +3721,9 @@ private:
   // and the view pans and turns behind it. The zoom is never touched by any of this
   // (docs/legal-constraints.md, "Crop interaction").
   [[nodiscard]] bool crop_view_follows_box() const noexcept;
+  // The turn Move Image Under Crop Box adds so the box shows upright: minus its angle, or
+  // plus it while the view is flipped (a mirror reverses the box's turn on screen).
+  [[nodiscard]] double crop_view_follow_turn() const noexcept;
   [[nodiscard]] QPointF crop_box_center_document() const noexcept;
   // Gives the view the turn the pending box calls for (minus the box's angle while the
   // view follows it, none otherwise) and pans so `anchor_document` sits at
@@ -4428,7 +4442,14 @@ private:
   // The outline as it lands on screen: the display size turned by the tip's angle and the
   // view rotation (a bitmap tip's outline is drawn turned), as an axis-aligned box.
   [[nodiscard]] QSize brush_outline_screen_size() const;
+  // The tip outline's on-screen angle (its own angle through the view's turn and flip). A
+  // centered box or ellipse drawn at this angle matches the flipped one exactly.
   [[nodiscard]] double brush_tip_outline_turn_degrees() const noexcept;
+  // True when a bitmap tip outline must be drawn turned or mirrored.
+  [[nodiscard]] bool brush_tip_outline_turned() const noexcept;
+  // Turns the painter (already translated to the outline's center) the way the view shows
+  // the tip: its own angle, mirrored while the view is flipped, then the view's angle.
+  void turn_painter_to_brush_tip(QPainter& painter) const;
   [[nodiscard]] bool brush_outline_uses_overlay() const;
   [[nodiscard]] QRect brush_hover_outline_rect() const;
   void track_brush_hover_position(QPoint widget_position);
@@ -4451,7 +4472,9 @@ private:
   QPointF pan_{40.0, 40.0};
   // Clockwise degrees in (-180, 180]; 0 keeps every axis-aligned path.
   double view_rotation_degrees_{0.0};
-  // Open UprightOverlayScope count: while nonzero the view reports angle 0.
+  // View > Flip Horizontal: the document is mirrored before the turn (CanvasViewTransform).
+  bool view_flipped_{false};
+  // Open UprightOverlayScope count: while nonzero the view reports angle 0, unmirrored.
   mutable int upright_overlay_depth_{0};
   // Rotate View tool drag (canvas_widget_rotate_view.cpp).
   bool rotating_view_{false};
@@ -5665,6 +5688,7 @@ private:
   mutable double selection_outline_screen_zoom_{0.0};
   mutable QPointF selection_outline_screen_pan_;
   mutable double selection_outline_screen_angle_{0.0};
+  mutable bool selection_outline_screen_flipped_{false};
   mutable QRect selection_outline_screen_viewport_;
   // Rasterized selection_ for the per-pixel lookups behind selection_alpha_at
   // when the region holds more than a few rectangles: QRegion::contains scans

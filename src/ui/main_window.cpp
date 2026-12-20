@@ -15217,12 +15217,21 @@ void MainWindow::sync_rotate_view_angle_spin() {
   syncing_rotate_view_angle_ = false;
 }
 
+void MainWindow::sync_view_flip_action() {
+  if (view_flip_horizontal_action_ == nullptr) {
+    return;
+  }
+  const QSignalBlocker blocker(view_flip_horizontal_action_);
+  view_flip_horizontal_action_->setChecked(canvas_ != nullptr && canvas_->view_flipped());
+}
+
 void MainWindow::handle_canvas_view_changed(CanvasWidget* canvas) {
   if (canvas == nullptr || canvas != canvas_) {
     return;
   }
   refresh_document_info();
   sync_rotate_view_angle_spin();
+  sync_view_flip_action();
   auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   if (editor == nullptr || editor->property(kTextEditorFinishedProperty).toBool()) {
     return;

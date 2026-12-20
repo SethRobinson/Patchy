@@ -531,6 +531,8 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"view.rotate_left", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Turn the canvas counterclockwise on screen")},
     {"view.rotate_right", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Turn the canvas clockwise on screen")},
     {"view.rotate_reset", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Turn the canvas upright again")},
+    {"view.flip_horizontal",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Mirror the view left to right without changing the image")},
     {"view.vector_preview", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show shape edits live while dragging")},
     {"view.proof_colors", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Preview the print colors")},
     {"view.gamut_warning", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Mark colors that cannot print")},

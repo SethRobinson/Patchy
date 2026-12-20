@@ -4421,9 +4421,9 @@ void CanvasWidget::apply_session_transform_cursor(QPoint widget_point, Qt::Keybo
   }
   if (transform_handle_is_corner(handle) || transform_handle_is_edge(handle)) {
     // Right's base direction is 0 degrees, so the handle's own direction picks the shape. It is
-    // measured on screen, so the view's turn, which the helper adds, comes back off.
+    // measured on screen, so the view's turn (and flip), which the helper adds, comes back off.
     set_transform_cursor_for_handle(TransformHandle::Right,
-                                    distorted_transform_handle_direction(handle) - view_rotation_degrees_);
+                                    view_turn().document_angle(distorted_transform_handle_direction(handle)));
     return;
   }
   set_transform_cursor_for_handle(handle);
@@ -5063,7 +5063,7 @@ void CanvasWidget::set_transform_cursor_for_handle(TransformHandle handle, doubl
       direction = 315.0;
       break;
   }
-  const auto step = static_cast<long>(std::lround((direction + angle_degrees + view_rotation_degrees_) / 45.0));
+  const auto step = static_cast<long>(std::lround(view_turn().screen_angle(direction + angle_degrees) / 45.0));
   static constexpr std::array<Qt::CursorShape, 4> kResizeCursors = {Qt::SizeHorCursor, Qt::SizeFDiagCursor,
                                                                     Qt::SizeVerCursor, Qt::SizeBDiagCursor};
   setCursor(kResizeCursors[static_cast<std::size_t>(((step % 4) + 4) % 4)]);
@@ -5097,7 +5097,7 @@ QCursor CanvasWidget::transform_rotate_cursor_at(QPoint widget_point, QRectF doc
   const auto right = local.x() >= 0.0;
   const auto below = local.y() >= 0.0;
   const auto corner_direction = right ? (below ? 45.0 : 315.0) : (below ? 135.0 : 225.0);
-  return corner_rotate_cursor(corner_direction + angle_degrees + view_rotation_degrees_);
+  return corner_rotate_cursor(view_turn().screen_angle(corner_direction + angle_degrees));
 }
 
 QPointF CanvasWidget::transform_handle_position(TransformHandle handle) const {
