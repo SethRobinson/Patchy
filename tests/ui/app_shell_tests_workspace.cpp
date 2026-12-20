@@ -1527,20 +1527,24 @@ void ui_window_menu_lists_panels_and_toolbars() {
                                     QStringLiteral("Paths"), QStringLiteral("Properties"),
                                     QStringLiteral("Tool Palette"), QStringLiteral("Tool Options"),
                                     QStringLiteral("Show Panel Titles")}));
-  // The toolbar pair stands apart: a separator before Tool Palette, one after Tool Options,
-  // then Show Panel Titles and Reset Panels.
+  // The toolbar pair stands apart: a separator before Tool Palette, then Tool Options and the
+  // Tool Palette Position submenu (GitHub issue 865), a separator, then Show Panel Titles and
+  // Reset Panels.
   {
     const auto actions = window_menu->actions();
     auto* palette_toggle = window.findChild<QToolBar*>(QStringLiteral("toolPalette"))->toggleViewAction();
     auto* options_toggle = window.findChild<QToolBar*>(QStringLiteral("Options"))->toggleViewAction();
+    auto* position_menu = window.findChild<QMenu*>(QStringLiteral("windowToolPalettePositionMenu"));
+    CHECK(position_menu != nullptr);
     const auto at = actions.indexOf(palette_toggle);
-    CHECK(at > 0 && at + 4 < actions.size());
-    if (at > 0 && at + 4 < actions.size()) {
+    CHECK(at > 0 && at + 5 < actions.size());
+    if (at > 0 && at + 5 < actions.size() && position_menu != nullptr) {
       CHECK(actions[at - 1]->isSeparator());
       CHECK(actions[at + 1] == options_toggle);
-      CHECK(actions[at + 2]->isSeparator());
-      CHECK(actions[at + 3] == require_action(window, "windowShowPanelTitlesAction"));
-      CHECK(actions[at + 4] == require_action(window, "windowResetPanelsAction"));
+      CHECK(actions[at + 2] == position_menu->menuAction());
+      CHECK(actions[at + 3]->isSeparator());
+      CHECK(actions[at + 4] == require_action(window, "windowShowPanelTitlesAction"));
+      CHECK(actions[at + 5] == require_action(window, "windowResetPanelsAction"));
       CHECK(!actions[at - 2]->isSeparator());
     }
     CHECK(require_action(window, "windowShowPanelTitlesAction")->menuRole() == QAction::NoRole);
