@@ -75,6 +75,13 @@
 #include <QPainter>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QProxyStyle>
+#include <QStyleFactory>
+#include <QAbstractButton>
+#include <QRadioButton>
+#include <QVBoxLayout>
+#include "ui/app_style.hpp"
+#include "ui/main_window_shared.hpp"
 #include <QStackedWidget>
 #include <QSpinBox>
 #include <QStringList>
@@ -2319,15 +2326,10 @@ void ui_custom_shape_library_names_carry_no_direction_isolates() {
   CHECK(saved_copy->folder == moved);
 }
 
-// Every top-level dialog the capture tooling opens without a MainWindow, grabbed
-// offscreen in Dark and Light through capture_widget_artifact, whose theme guard
-// (capture_theme_mismatch) rejects an unthemed or wrong-scheme widget instead of
-// saving the picture. A new dialog joins this list; a theme regression fails here,
-// not on a shot someone has to look at. The same capture runs the button-row guard
-// (dialog_button_row_problems, GitHub #773): a dialog whose OK is narrower than its
-// Cancel, in a button box or a hand-built row, fails here too.
-void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
-  ColorSchemeRestorer restore_active;
+// Opens every window of the sweep below once per scheme and hands each to visit with the
+// sweep's capture name; returns how many it visited. The focus-mark walk uses the same list.
+int visit_offscreen_sweep_windows(const std::vector<patchy::ui::ColorSchemePreference>& schemes,
+                                  const std::function<void(QWidget&, const std::string&)>& visit) {
   QTemporaryDir directory;
   patchy::ui::GradientLibrary gradients(directory.filePath(QStringLiteral("gradients")));
   CHECK(gradients.restore_default_gradients() == 20);
@@ -2348,8 +2350,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
                                      patchy::VectorStrokeCap::Round, patchy::VectorStrokeJoin::Round,
                                      std::vector<double>{0.0, 2.0}, 0.0}});
   int captured = 0;
-  for (const auto preference :
-       {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
+  for (const auto preference : schemes) {
     ColorSchemeRestorer::apply(preference);
     const std::string scheme = preference == patchy::ui::ColorSchemePreference::Light ? "light" : "dark";
     const auto grab_dialog = [&](const QString& object_name, const std::string& label) {
@@ -2359,7 +2360,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
         if (dialog == nullptr) {
           return;
         }
-        (void)capture_widget_artifact("ui_dialog_sweep_" + label + "_" + scheme, *dialog);
+        visit(*dialog, "ui_dialog_sweep_" + label + "_" + scheme);
         ++captured;
         QTimer::singleShot(0, dialog, [dialog] { dialog->reject(); });
       }));
@@ -2568,7 +2569,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     patchy::ui::PatchyColorPicker picker(QColor(120, 60, 30));
     picker.show();
     QApplication::processEvents();
-    (void)capture_widget_artifact("ui_dialog_sweep_color_picker_" + scheme, picker);
+    visit(picker, "ui_dialog_sweep_color_picker_" + scheme);
     ++captured;
     picker.close();
     QApplication::processEvents();
@@ -2577,7 +2578,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     hdr_controls.set_color(QColor(149, 33, 33), 1.7);
     hdr_controls.show();
     QApplication::processEvents();
-    (void)capture_widget_artifact("ui_dialog_sweep_hdr_color_controls_" + scheme, hdr_controls);
+    visit(hdr_controls, "ui_dialog_sweep_hdr_color_controls_" + scheme);
     ++captured;
     hdr_controls.close();
     QApplication::processEvents();
@@ -2586,7 +2587,7 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
                                                          nullptr);
     animation_preview.show();
     QApplication::processEvents();
-    (void)capture_widget_artifact("ui_dialog_sweep_animation_preview_" + scheme, animation_preview);
+    visit(animation_preview, "ui_dialog_sweep_animation_preview_" + scheme);
     ++captured;
     animation_preview.close();
     QApplication::processEvents();
@@ -2596,12 +2597,206 @@ void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
     find_replace.set_status(QStringLiteral("Replaced 4 match(es). 3 text layer(s) changed."));
     find_replace.show();
     QApplication::processEvents();
-    (void)capture_widget_artifact("ui_dialog_sweep_find_replace_text_" + scheme, find_replace);
+    visit(find_replace, "ui_dialog_sweep_find_replace_text_" + scheme);
     ++captured;
     find_replace.close();
     QApplication::processEvents();
   }
+  return captured;
+}
+
+// Every top-level dialog the capture tooling opens without a MainWindow, grabbed
+// offscreen in Dark and Light through capture_widget_artifact, whose theme guard
+// (capture_theme_mismatch) rejects an unthemed or wrong-scheme widget instead of
+// saving the picture. A new dialog joins the list above; a theme regression fails here,
+// not on a shot someone has to look at. The same capture runs the button-row guard
+// (dialog_button_row_problems, GitHub #773): a dialog whose OK is narrower than its
+// Cancel, in a button box or a hand-built row, fails here too.
+void ui_offscreen_dialog_sweep_is_themed_in_both_schemes() {
+  ColorSchemeRestorer restore_active;
+  const int captured = visit_offscreen_sweep_windows(
+      {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light},
+      [](QWidget& window, const std::string& name) { (void)capture_widget_artifact(name, window); });
   CHECK(captured == 84);
+}
+
+// The style the walk runs under: Fusion, the Linux desktop style and the suite's, which draws no
+// focus frame on a button or check box the app sheet styles.
+QStyle* focus_walk_base_style() {
+  QStyle* style = QApplication::style();
+  if (auto* proxy = qobject_cast<QProxyStyle*>(style); proxy != nullptr && proxy->baseStyle() != nullptr) {
+    style = proxy->baseStyle();
+  }
+  return style;
+}
+
+// Every button and check box Tab reaches in the sweep's windows shows that it has focus
+// (Linux dialog focus marks, after GitHub issue 862): each one is drawn with no focus in the
+// window and again focused by Tab, under Fusion, in Dark and Light; the two must differ around
+// it. Windows draws a dotted frame on its own, so this gap showed only on Linux.
+void ui_offscreen_dialog_sweep_tab_stops_show_a_focus_mark() {
+  ColorSchemeRestorer restore_active;
+  const bool swap_style = focus_walk_base_style()->name().compare(QStringLiteral("fusion"), Qt::CaseInsensitive) != 0;
+  if (swap_style) {
+    QApplication::setStyle(new patchy::ui::AppStyle(QStyleFactory::create(QStringLiteral("Fusion"))));
+  }
+  CHECK(focus_walk_base_style()->name().compare(QStringLiteral("fusion"), Qt::CaseInsensitive) == 0);
+  int walked = 0;
+  std::vector<std::string> unmarked;
+  const int visited = visit_offscreen_sweep_windows(
+      {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light},
+      [&](QWidget& window, const std::string& name) {
+        // The app sheet as the application's, below each window's own sheet, as the main
+        // window's sheet sits below a dialog's in the app (a capture scope would merge the two).
+        const auto app_sheet = patchy::ui::photoshop_style();
+        if (qApp->styleSheet() != app_sheet) {
+          qApp->setStyleSheet(app_sheet);
+          QApplication::processEvents();
+        }
+        window.activateWindow();
+        QApplication::processEvents();
+        std::vector<QWidget*> stops;
+        QWidget* next = window.nextInFocusChain();
+        for (int guard = 0; next != nullptr && next != &window && guard < 4000; ++guard, next = next->nextInFocusChain()) {
+          if (next->window() != &window || qobject_cast<QAbstractButton*>(next) == nullptr) {
+            continue;
+          }
+          if (!next->isVisibleTo(&window) || !next->isEnabled() || (next->focusPolicy() & Qt::TabFocus) == 0 ||
+              next->visibleRegion().isEmpty()) {
+            continue;
+          }
+          stops.push_back(next);
+        }
+        const auto shot_around = [&window](QWidget* widget) {
+          const QRect area(widget->mapTo(&window, QPoint(0, 0)), widget->size());
+          return window.grab(area.adjusted(-3, -3, 3, 3)).toImage().convertToFormat(QImage::Format_RGB32);
+        };
+        bool saved = false;
+        for (auto* stop : stops) {
+          if (auto* focused_now = QApplication::focusWidget(); focused_now != nullptr) {
+            focused_now->clearFocus();
+          }
+          QApplication::processEvents();
+          const auto unfocused = shot_around(stop);
+          stop->setFocus(Qt::TabFocusReason);
+          QApplication::processEvents();
+          if (!stop->hasFocus()) {
+            continue;
+          }
+          ++walked;
+          const auto focused = shot_around(stop);
+          // Edit > Fill's and Export for Web's stops, for a look at each mark.
+          if (name == "ui_dialog_sweep_edit_fill_dark" || name == "ui_dialog_sweep_web_export_dark") {
+            const auto* button = qobject_cast<QAbstractButton*>(stop);
+            const auto id = !stop->objectName().isEmpty() ? stop->objectName() : button->text();
+            save_widget_artifact("focus_walk_" + name.substr(16) + "_" + id.toStdString(), window);
+          }
+          int changed = 0;
+          for (int y = 0; y < focused.height() && y < unfocused.height(); ++y) {
+            for (int x = 0; x < focused.width() && x < unfocused.width(); ++x) {
+              changed += focused.pixel(x, y) != unfocused.pixel(x, y) ? 1 : 0;
+            }
+          }
+          if (changed < 8) {
+            const auto* button = qobject_cast<QAbstractButton*>(stop);
+            unmarked.push_back(name + ": " + stop->metaObject()->className() + " '" +
+                               stop->objectName().toStdString() + "' \"" +
+                               (button != nullptr ? button->text().toStdString() : std::string()) + "\" (" +
+                               std::to_string(changed) + " pixels change)");
+          } else if (!saved && qobject_cast<QPushButton*>(stop) != nullptr) {
+            // One focused button per window, for a look at the mark.
+            save_widget_artifact("focus_mark_" + name, window);
+            saved = true;
+          }
+        }
+      });
+  for (const auto& line : unmarked) {
+    std::cerr << "no focus mark on " << line << "\n";
+  }
+  CHECK(visited == 84);
+  CHECK(walked > 200);
+  CHECK(unmarked.empty());
+  qApp->setStyleSheet(QString());
+  if (swap_style) {
+    QApplication::setStyle(new patchy::ui::AppStyle);
+  }
+}
+
+// The keyboard focus mark is the control's own border and nothing else (Linux dialog focus
+// marks): on Fusion and, when Qt finds them, the Windows styles (a development build ships no
+// styles plug-in; QT_PLUGIN_PATH set to the Qt kit's plugins folder runs them), a button or
+// check box focused by Tab changes only its border (the outer 2 px, for the rounded corners), so
+// no native frame doubles it, and one focused by a click looks exactly as it does unfocused.
+void ui_keyboard_focus_mark_is_one_border_and_no_click_frame() {
+  QStringList style_keys{QStringLiteral("Fusion")};
+  for (const auto& key : {QStringLiteral("windows11"), QStringLiteral("windowsvista")}) {
+    if (QStyleFactory::keys().contains(key, Qt::CaseInsensitive)) {
+      style_keys.append(key);
+    }
+  }
+  std::cerr << "focus mark styles: " << style_keys.join(QStringLiteral(", ")).toStdString() << "\n";
+  for (const auto& key : style_keys) {
+    QApplication::setStyle(new patchy::ui::AppStyle(QStyleFactory::create(key)));
+    {
+      QDialog dialog;
+      dialog.setStyleSheet(patchy::ui::photoshop_style());
+      auto* layout = new QVBoxLayout(&dialog);
+      auto* check = new QCheckBox(QStringLiteral("Keep proportions"), &dialog);
+      auto* radio = new QRadioButton(QStringLiteral("Pixels"), &dialog);
+      auto* reset = new QPushButton(QStringLiteral("Reset"), &dialog);
+      reset->setAutoDefault(false);
+      auto* ok = new QPushButton(QStringLiteral("OK"), &dialog);
+      ok->setDefault(true);
+      for (auto* control : std::initializer_list<QWidget*>{check, radio, reset, ok}) {
+        layout->addWidget(control);
+      }
+      dialog.show();
+      dialog.activateWindow();
+      QApplication::processEvents();
+      // The Windows styles draw their focus frames once the keyboard was used in the window.
+      dialog.setAttribute(Qt::WA_KeyboardFocusChange);
+      for (auto* control : std::initializer_list<QWidget*>{check, radio, reset, ok}) {
+        const auto label = key.toStdString() + " " + control->metaObject()->className();
+        const auto shot = [control] { return control->grab().toImage().convertToFormat(QImage::Format_RGB32); };
+        if (auto* focused_now = QApplication::focusWidget(); focused_now != nullptr) {
+          focused_now->clearFocus();
+        }
+        QApplication::processEvents();
+        const auto unfocused = shot();
+        control->setFocus(Qt::MouseFocusReason);
+        QApplication::processEvents();
+        CHECK(control->hasFocus());
+        if (shot() != unfocused) {
+          patchy::test::report_failure(label + ": a click focus draws a mark");
+        }
+        control->clearFocus();
+        control->setFocus(Qt::TabFocusReason);
+        QApplication::processEvents();
+        const auto keyed = shot();
+        int ring = 0;
+        int inside = 0;
+        for (int y = 0; y < keyed.height() && y < unfocused.height(); ++y) {
+          for (int x = 0; x < keyed.width() && x < unfocused.width(); ++x) {
+            if (keyed.pixel(x, y) == unfocused.pixel(x, y)) {
+              continue;
+            }
+            // The border, and the corner pixels its 3 px radius rounds inward.
+            const bool edge = x < 2 || y < 2 || x >= keyed.width() - 2 || y >= keyed.height() - 2;
+            ++(edge ? ring : inside);
+          }
+        }
+        if (ring < 8 || inside != 0) {
+          patchy::test::report_failure(label + ": Tab focus changes " + std::to_string(ring) + " border and " +
+                                       std::to_string(inside) + " inner pixels");
+        }
+        if (control == ok) {
+          save_widget_artifact("keyboard_focus_mark_" + key.toLower().toStdString(), dialog);
+        }
+      }
+      dialog.close();
+    }
+    QApplication::setStyle(new patchy::ui::AppStyle);
+  }
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {
@@ -2771,6 +2966,9 @@ std::vector<patchy::test::TestCase> layer_style_gradient_tests_part2() {
        ui_custom_shape_library_names_carry_no_direction_isolates},
       {"ui_offscreen_dialog_sweep_is_themed_in_both_schemes",
        ui_offscreen_dialog_sweep_is_themed_in_both_schemes},
+      {"ui_offscreen_dialog_sweep_tab_stops_show_a_focus_mark",
+       ui_offscreen_dialog_sweep_tab_stops_show_a_focus_mark},
+      {"ui_keyboard_focus_mark_is_one_border_and_no_click_frame", ui_keyboard_focus_mark_is_one_border_and_no_click_frame},
       {"ui_style_manager_lists_renames_and_uses_styles",
        ui_style_manager_lists_renames_and_uses_styles},
       {"ui_style_preset_pattern_apply_cancel_restores_document_store",

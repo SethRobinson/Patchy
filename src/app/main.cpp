@@ -506,6 +506,8 @@ int main(int argc, char* argv[]) {
   patchy::ui::install_blocked_window_cursor_fix();
   // Slider grooves snap to the click; tool flyouts open on a short hold (see the style above).
   app.setStyle(new patchy::ui::AppStyle);
+  // Buttons and check boxes show their focus mark only when the keyboard focused them.
+  patchy::ui::install_keyboard_focus_marks();
   // Qt 6.11.3 collapses the text field of a styled spin box without buttons to 1 px.
   patchy::ui::install_spin_box_edit_field_fix();
   app.setApplicationName(QStringLiteral("Patchy"));

@@ -24,6 +24,17 @@ inline constexpr const char* kToolPaletteHandleExtentProperty = "toolPaletteHand
 // leftward, and the window sheet moves its border to the left side.
 inline constexpr const char* kToolPaletteOnRightProperty = "toolPaletteOnRight";
 
+// True on a button or check box (any QAbstractButton) that last took focus from the keyboard:
+// Tab, Backtab or its mnemonic. A click or a programmatic focus sets it false; a popup or a
+// window switch round trip keeps it. The window sheet draws the focus mark only then
+// (main_window_theme.cpp; docs/ui-conventions.md), so a click leaves no frame, as the Options
+// bar's own optionsKeyboardFocus does.
+inline constexpr const char* kKeyboardFocusProperty = "keyboardFocus";
+
+// Keeps kKeyboardFocusProperty current on every button of the application. main.cpp and the
+// UI suite install it; a second call does nothing.
+void install_keyboard_focus_marks();
+
 class AppStyle : public QProxyStyle {
  public:
   using QProxyStyle::QProxyStyle;

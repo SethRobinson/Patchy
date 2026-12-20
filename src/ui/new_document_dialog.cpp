@@ -935,20 +935,13 @@ ThemedQss new_document_dialog_style() {
       background: @nd_field_disabled_bg;
       border-color: @nd_field_disabled_border;
     }
-    /* Keyboard focus on the buttons and check boxes (GitHub issue 862): Fusion draws no focus
-       frame on a styled button or check box, so on Linux they showed none. The card lists'
-       focus-ring color, since Create's border already wears the fields' focus color. */
-    QDialog#patchyNewDocumentDialog QPushButton:focus,
-    QDialog#patchyNewDocumentDialog QPushButton#newDocumentSavePresetButton:focus,
-    QDialog#patchyNewDocumentDialog QPushButton#newDocumentCreateButton:focus,
-    QDialog#patchyNewDocumentDialog QPushButton#newDocumentBackgroundSwatch:focus {
-      border-color: @dlg_focus_ring;
-    }
-    QDialog#patchyNewDocumentDialog QCheckBox {
-      border: 1px solid transparent;
-      border-radius: 3px;
-    }
-    QDialog#patchyNewDocumentDialog QCheckBox:focus {
+    /* Keyboard focus on the buttons (GitHub issue 862): the application sheet's mark
+       (main_window_theme.cpp), restated because this sheet's button borders outrank it. The
+       check boxes take the application rule as it is. */
+    QDialog#patchyNewDocumentDialog QPushButton[keyboardFocus="true"]:focus,
+    QDialog#patchyNewDocumentDialog QPushButton#newDocumentSavePresetButton[keyboardFocus="true"]:focus,
+    QDialog#patchyNewDocumentDialog QPushButton#newDocumentCreateButton[keyboardFocus="true"]:focus,
+    QDialog#patchyNewDocumentDialog QPushButton#newDocumentBackgroundSwatch[keyboardFocus="true"]:focus {
       border-color: @dlg_focus_ring;
     }
   )")) +

@@ -347,7 +347,9 @@ ThemedQss export_background_swatch_style(const QString& object_name, QColor colo
                                   "QPushButton#%4:hover { border-color: "
                                   "@dlg_neutral_border_bright; } "
                                   "QPushButton#%4:disabled { background: "
-                                  "@field_bg_disabled; border-color: @field_border_disabled; }")
+                                  "@field_bg_disabled; border-color: @field_border_disabled; } "
+                                  // The application sheet's keyboard focus mark, restated.
+                                  "QPushButton#%4[keyboardFocus=\"true\"]:focus { border-color: @dlg_focus_ring; }")
                        .arg(color.red())
                        .arg(color.green())
                        .arg(color.blue())
