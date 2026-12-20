@@ -193,7 +193,7 @@ to its first-use default and keeps the compare mode and reveal choice.
 ## PNG Options
 
 Export As PNG (File > Export > Flat Image, Export Layer As, sprite sheets and image sequences) opens
-PNG Options: Type (Full color or Palette) and, for Palette, Colors and Dither, above the shared Export
+PNG Options: Type (Full color or Palette) and, for Palette, the Palette row, Colors and Dither, above the shared Export
 section (GitHub issue 855, `prompt_png_export_options` in `src/ui/image_save_options_dialog.cpp`). The
 rows are Export for Web's (`make_png_type_combo`, `add_palette_color_rows`) with the same ranges, and
 the [File size](web-export-engine.md#preview-engine) follows them. Save As PNG has no dialog and
@@ -201,7 +201,8 @@ writes full color (Seth, December 17, 2026).
 
 The last choice is kept as `saveOptions/pngColors` (`full`, `palette`; default `full`),
 `saveOptions/pngPaletteColors` (256), `saveOptions/pngDither` (`none`, `diffusion`) and
-`saveOptions/pngDitherAmount` (100), apart from the `exportForWeb/` ones. Only the dialog reads them,
+`saveOptions/pngDitherAmount` (100) and the `saveOptions/pngPalette*` keys of the Palette row (see
+GIF Options), apart from the `exportForWeb/` ones. Only the dialog reads them,
 never `load_image_save_option_defaults`: Save, `--export` and scripts stay full color. A Palette mode
 document is always written with its own palette, so Type shows Palette, disabled, with a note giving
 its color count, and nothing is remembered. A 16-bit document saved as Palette becomes 8-bit.
@@ -210,7 +211,7 @@ Test: `ui_png_options_type_palette_and_memory`.
 ## GIF Options
 
 GIF Options (GitHub issue 863, `prompt_gif_options` in `src/ui/image_save_options_dialog.cpp`) starts
-with Export for Web's GIF rows: Colors and Dither (`add_palette_color_rows`, prefix `gif`, - and +
+with the Palette row and Export for Web's GIF rows: Colors and Dither (`add_palette_color_rows`, prefix `gif`, - and +
 buttons) and the Palette swatches (`gifPaletteSwatches`), then the "Animation from visible layers"
 check in the same field column (`gifAnimationCheck`). The options feed `palette_quantize_options`, so a still and every animation frame
 take them. The swatches come from the File size encode, which for a size-only GIF job also reads the
@@ -218,6 +219,29 @@ file back for `WebExportResult::palette` (the first frame's colors), so there is
 They keep room for the Colors value (`PaletteSwatches::set_reserved_colors`), so a landing result
 never grows the dialog; a Colors change that changes the rows refits it. Without a document there is
 no estimate and no swatch row.
+
+### Palette row
+
+The Palette row above Colors (a #863 follow-up; `PaletteSourceChoice`, passed to
+`add_palette_color_rows` as a `PaletteSourceSetup`, combo `<prefix>PaletteSourceCombo`) is shared by
+GIF Options and PNG Options' Palette type; Export for Web passes none and keeps its rows. Choices:
+Optimized (the default, exactly the earlier output), Current palette (the document's Palette panel
+palette, `Document::indexed_palette`; disabled without one), the built-in presets of Convert to
+Indexed (`builtin_palette_presets`) and From file... (`prompt_load_palette_file`, the Palette
+panel's chooser, which Convert to Indexed shares; files hold at most 256 colors, the reader refuses
+more). Colors and its label are disabled for every choice but Optimized; Dither applies to all. A
+fixed palette reaches the writers as `ImageSaveOptions::palette_fixed_colors` and
+`QuantizeOptions::fixed_colors`: written whole, in its order, every pixel mapped to its nearest
+entry (or diffused). When the image needs the transparent entry and the palette has 256 colors, its
+last color gives way to it. The swatches show the written palette, labeled Preview in GIF Options beside the Palette row; the
+size job's signature holds its colors (`fixed_palette_signature`).
+
+The choice is kept as `saveOptions/gifPaletteSource` (`optimized`, `current`, `preset`, `file`),
+`saveOptions/gifPalettePreset` (a preset id) and `saveOptions/gifPaletteFile` (the path), and the
+same `png` keys. A remembered file that is gone or unreadable, Current palette on a document without
+one, and an unknown preset id open as Optimized without a message. Canceling the file chooser with no
+file loaded returns to the earlier choice. Tests: `ui_gif_options_palette_source_writes_fixed_palette`,
+`ui_png_options_palette_source_writes_fixed_palette`, and in core `gif_quantize_fixed_palette_*`.
 
 It opens from Save As and Export As with frames, Export Layers as Animated GIF, and, in its still form
 (no animation check, no Animation group), from Export As GIF of a document without frames, which used to get
@@ -234,8 +258,9 @@ Test: `ui_gif_options_palette_rows_and_memory`.
 
 `doc.exportAs(path, options)` and `doc.saveAs` take `progressive`, `optimizeCoding` and
 `thumbnail` for `.jpg`/`.jpeg`, and `colors` (2..256), `dither` (`"none"`, `"diffusion"`) and
-`ditherAmount` (0..100) for `.gif` and for `.png` with `pngColors: "palette"` (`"full"` is the
-default; the palette keys without it throw). `.png` also takes `animate`, `frameDelayMs`,
+`ditherAmount` (0..100) and `palette` (`"optimized"`, a built-in palette id, or an array of 1 to
+256 `"#rrggbb"` colors; the Palette row's fixed palette) for `.gif` and for `.png` with
+`pngColors: "palette"` (`"full"` is the default; the palette keys without it throw). `.png` also takes `animate`, `frameDelayMs`,
 `loopCount` and `keepEarlierFrames`, the animation keys `.jxl` takes (an APNG; `animate` with `pngColors: "palette"`
 throws). Strict, like every save option
 ([scripting-api-changes.md](scripting-api-changes.md)). `metadata` is the shared save option

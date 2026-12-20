@@ -1044,8 +1044,15 @@ interface PatchySaveOptions {
   dither?: "none" | "diffusion";
   /** .gif and palette .png: how strongly diffusion spreads, 0..100 (default 100). */
   ditherAmount?: number;
+  /** .gif and palette .png: the colors to write. "optimized" (the default) picks up to `colors`
+   *  from the image; a built-in palette id ("nes", "c64", "gameboy", "pico8", "cga", "ega64",
+   *  "vga256", "zx_spectrum", "msx", "amstrad_cpc", "dawnbringer16", "dawnbringer32", "dink") or
+   *  an array of 1 to 256 "#rrggbb" colors (such as doc.getPalette().colors) is written as it is, in its order, and `colors` is ignored. Dither
+   *  applies either way. With transparency and 256 entries, the last entry gives way to the
+   *  transparent one. A Palette mode document always writes its own palette. */
+  palette?: string | string[];
   /** .png: "palette" writes an indexed PNG (up to 256 colors, pixels under 50% alpha transparent);
-   *  "full" (the default) writes full color. colors, dither and ditherAmount need "palette". */
+   *  "full" (the default) writes full color. colors, dither, ditherAmount and palette need "palette". */
   pngColors?: "full" | "palette";
   /** .jpg/.jpeg: progressive scans (a rough image shows first while a page loads). Default: the
    *  JPEG Options dialog's choice, off until the user turns it on there. */

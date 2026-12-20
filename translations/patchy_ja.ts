@@ -17675,6 +17675,18 @@ Do you want to replace it?</source>
         <source>Play count includes the first play.</source>
         <translation>再生回数には初回の再生も含まれます。</translation>
     </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>ファイルを書き出すときの色です。「最適化」は画像から色数までの色を選びます。ほかの選択肢はそれぞれの色をそのまま書き出します。</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>最適化</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>プレビュー:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43706,12 +43718,16 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>%1: layers には colorMode: &quot;rgb&quot; が必要です。レイヤー付き TIFF は RGB で保存されます。</translation>
     </message>
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: PNG で colors、dither、ditherAmount を使うには pngColors: &quot;palette&quot; が必要です。</translation>
-    </message>
-    <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1: アニメーション PNG はフルカラーのため、animate は pngColors: &quot;palette&quot; と組み合わせられません。</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: オプション &quot;%2&quot; は %3 のいずれか、または 1 から 256 個の &quot;#rrggbb&quot; 形式の色の配列でなければなりません。</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: PNG で colors、dither、ditherAmount、palette を使うには pngColors: &quot;palette&quot; が必要です。</translation>
     </message>
 </context>
 <context>

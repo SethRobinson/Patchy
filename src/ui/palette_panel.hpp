@@ -27,8 +27,11 @@ struct LoadedPaletteFile {
   QString path;       // absolute path (the picker remembers it across sessions)
   std::vector<std::string> names{};
 };
-// nullopt = canceled or failed (failures show a warning box on parent).
-[[nodiscard]] std::optional<LoadedPaletteFile> prompt_load_palette_file(QWidget* parent);
+// nullopt = canceled or failed (failures show a warning box on parent). Also the file
+// chooser of Convert to Indexed and of GIF and PNG Options' Palette row, each with its own
+// chooser object name.
+[[nodiscard]] std::optional<LoadedPaletteFile> prompt_load_palette_file(
+    QWidget* parent, const QString& dialog_object_name = QStringLiteral("paletteLoadFileDialog"));
 // Reads a palette file with no UI at all — the picker's remembered-file reload;
 // nullopt on any error.
 [[nodiscard]] std::optional<LoadedPaletteFile> read_palette_file_quietly(const QString& path);

@@ -4,6 +4,8 @@
 
 #include <cstdint>
 #include <span>
+#include <utility>
+#include <vector>
 
 namespace patchy {
 
@@ -52,10 +54,20 @@ struct IndexedFlattenResult {
 // docs/web-export.md): the color count (2..256, one slot of it reserved for transparency
 // when needed) and Floyd-Steinberg error diffusion scaled by `diffusion_amount` (0..100,
 // apply_palette_to_pixels). The defaults are exactly indexed_rgba8_quantized(rgba, 256, t).
+// `fixed_colors` (GIF and PNG Options' Palette row, GitHub issue 863): a chosen palette written
+// as it is, in its own order, instead of a median cut; max_colors is then ignored. When the
+// image needs the transparent slot and the palette fills all 256 entries, its last entry gives
+// way to that slot.
+// (A constructor rather than an aggregate, so the three-value form compiles without
+// -Wmissing-field-initializers.)
 struct QuantizeOptions {
+  QuantizeOptions() = default;
+  QuantizeOptions(std::size_t colors, bool diffusion, int amount, std::vector<RgbColor> fixed = {})
+      : max_colors(colors), diffuse(diffusion), diffusion_amount(amount), fixed_colors(std::move(fixed)) {}
   std::size_t max_colors{256};
   bool diffuse{false};
   int diffusion_amount{100};
+  std::vector<RgbColor> fixed_colors{};
 };
 [[nodiscard]] IndexedFlattenResult indexed_rgba8_quantized(const PixelBuffer& rgba, std::uint8_t alpha_threshold,
                                                            const QuantizeOptions& options);

@@ -5,8 +5,10 @@
 #include "core/document.hpp"
 #include "core/document_depth.hpp"
 #include "core/layer_metadata.hpp"
+#include "core/palette_presets.hpp"
 #include "local_psd_fixtures.hpp"
 #include "test_harness.hpp"
+#include "unicode_path_names.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/background_workers.hpp"
 #include "ui/image_document_io.hpp"
@@ -52,6 +54,7 @@
 #include <QRegularExpression>
 #include <QScreen>
 #include <QScrollBar>
+#include <QStandardItemModel>
 #include <QSpinBox>
 #include <QSpontaneKeyEvent>
 #include <QTemporaryDir>
@@ -2809,6 +2812,221 @@ void ui_gif_options_palette_rows_and_memory() {
   stored.sync();
 }
 
+// A #863 follow-up: GIF Options' Palette row above Colors. A built-in palette, the document's
+// Palette panel palette and a palette file are written as they are, Colors is enabled only for
+// Optimized, the choice is remembered, and a remembered file that is gone or Current palette on a
+// document without one opens as Optimized without a message.
+void ui_gif_options_palette_source_writes_fixed_palette() {
+  auto stored = patchy::ui::app_settings();
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+  const auto gif = QStringLiteral("gif");
+  const auto dialog_name = QStringLiteral("gifSaveOptionsDialog");
+  const auto seed = patchy::ui::load_image_save_option_defaults();
+  const QTemporaryDir folder;
+  const auto photo = textured_document(320, 200);
+  const auto* pico8 = patchy::find_builtin_palette_preset("pico8");
+  CHECK(pico8 != nullptr);
+  if (pico8 == nullptr) return;
+  const std::vector<patchy::RgbColor> pico8_colors(pico8->colors.begin(), pico8->colors.end());
+  // The opaque colors of a GIF written with `options`, all of which must be in `allowed`.
+  const auto written_within = [&](const patchy::Document& document, const patchy::ui::ImageSaveOptions& options,
+                                  const std::vector<patchy::RgbColor>& allowed) {
+    const auto path = folder.filePath(QStringLiteral("written.gif"));
+    patchy::ui::write_flat_image_file(document, path, gif, options);
+    const auto image = QImage(path).convertToFormat(QImage::Format_ARGB32);
+    CHECK(!image.isNull());
+    std::set<QRgb> allowed_set;
+    for (const auto& color : allowed) allowed_set.insert(qRgb(color.red, color.green, color.blue));
+    std::set<QRgb> used;
+    for (int y = 0; y < image.height(); ++y) {
+      for (int x = 0; x < image.width(); ++x) {
+        if (qAlpha(image.pixel(x, y)) == 255) used.insert(image.pixel(x, y));
+      }
+    }
+    bool within = !used.empty();
+    for (const auto color : used) within = within && allowed_set.count(color) == 1;
+    return within;
+  };
+  const auto open = [&](const patchy::Document& document, const std::function<void(QDialog&, QComboBox&, QSpinBox&)>& inspect) {
+    std::optional<patchy::ui::ImageSaveOptions> chosen;
+    with_save_options_dialog(
+        dialog_name,
+        [&] { chosen = patchy::ui::prompt_gif_save_options(nullptr, seed, true, false, true, QSize(), &document); },
+        [&](QDialog& dialog) {
+          auto* source = dialog.findChild<QComboBox*>(QStringLiteral("gifPaletteSourceCombo"));
+          auto* colors = dialog.findChild<QSpinBox*>(QStringLiteral("gifColorsSpin"));
+          CHECK(source != nullptr && colors != nullptr);
+          if (source == nullptr || colors == nullptr) return;
+          inspect(dialog, *source, *colors);
+        });
+    return chosen;
+  };
+  const auto item_enabled = [](QComboBox& combo, int row) {
+    const auto* model = qobject_cast<QStandardItemModel*>(combo.model());
+    return model != nullptr && model->item(row)->isEnabled();
+  };
+
+  // Optimized by default, above Colors; Current palette is off without a document palette.
+  auto chosen = open(photo, [&](QDialog& dialog, QComboBox& source, QSpinBox& colors) {
+    CHECK(source.currentData().toString() == QStringLiteral("optimized"));
+    CHECK(colors.isEnabled());
+    CHECK(source.mapTo(&dialog, QPoint()).y() < colors.mapTo(&dialog, QPoint()).y());
+    CHECK(!item_enabled(source, source.findData(QStringLiteral("current"))));
+    CHECK(source.findData(QStringLiteral("file")) == source.count() - 1);
+    // Every built-in preset, in the Convert to Indexed order.
+    CHECK(source.count() == 3 + static_cast<int>(patchy::builtin_palette_presets().size()));
+    const int pico8_row = source.findData(QStringLiteral("preset:pico8"));
+    CHECK(pico8_row > 1);
+    source.setCurrentIndex(pico8_row);
+    QApplication::processEvents();
+    CHECK(!colors.isEnabled());
+    auto* swatches = dialog.findChild<QWidget*>(QStringLiteral("gifPaletteSwatches"));
+    CHECK(swatches != nullptr);
+    if (swatches != nullptr) {
+      CHECK(wait_until([&] {
+        return shows_a_file_size(file_size_label(dialog)) &&
+               swatches->property("webExportPaletteCount").toInt() > 0;
+      }));
+      CHECK(swatches->property("webExportPaletteCount").toInt() <= 16);
+    }
+    CHECK(wait_until([&] { return clipped_labels(dialog).isEmpty(); }));
+    patchy::test::ui::save_widget_artifact("i863_gif_options_palette_preset", dialog);
+    dialog.accept();
+  });
+  CHECK(chosen.has_value() && chosen->palette_fixed_colors == pico8_colors);
+  if (chosen.has_value()) {
+    CHECK(written_within(photo, *chosen, pico8_colors));
+  }
+  stored.sync();
+  CHECK(stored.value(QStringLiteral("saveOptions/gifPaletteSource")).toString() == QStringLiteral("preset"));
+  CHECK(stored.value(QStringLiteral("saveOptions/gifPalettePreset")).toString() == QStringLiteral("pico8"));
+
+  // Remembered for the next GIF Options; a dialog-less save stays optimized.
+  (void)open(photo, [&](QDialog&, QComboBox& source, QSpinBox& colors) {
+    CHECK(source.currentData().toString() == QStringLiteral("preset:pico8"));
+    CHECK(!colors.isEnabled());
+  });
+  CHECK(patchy::ui::load_image_save_option_defaults().palette_fixed_colors.empty());
+
+  // Current palette: the document's Palette panel palette.
+  auto with_palette = textured_document(96, 64);
+  const std::vector<patchy::RgbColor> three{{10, 20, 30}, {200, 180, 40}, {90, 160, 220}};
+  with_palette.indexed_palette() = patchy::DocumentIndexedPalette{three, 8};
+  chosen = open(with_palette, [&](QDialog& dialog, QComboBox& source, QSpinBox& colors) {
+    const int current_row = source.findData(QStringLiteral("current"));
+    CHECK(item_enabled(source, current_row));
+    source.setCurrentIndex(current_row);
+    CHECK(!colors.isEnabled());
+    dialog.accept();
+  });
+  CHECK(chosen.has_value() && chosen->palette_fixed_colors == three);
+  if (chosen.has_value()) {
+    CHECK(written_within(with_palette, *chosen, three));
+  }
+  // Remembered as Current palette, which a document without one opens as Optimized.
+  (void)open(photo, [&](QDialog&, QComboBox& source, QSpinBox& colors) {
+    CHECK(source.currentData().toString() == QStringLiteral("optimized"));
+    CHECK(colors.isEnabled());
+  });
+
+  // From file: a remembered palette file under a Unicode name loads; once it is gone, Optimized.
+  const auto palette_path =
+      folder.filePath(patchy::ui::to_qstring(patchy::test::unicode_path_piece(patchy::test::kUnicodeCombinedStem)) +
+                      QStringLiteral(".gpl"));
+  {
+    QFile file(palette_path);
+    CHECK(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    file.write("GIMP Palette\nName: test\n#\n255 0 0 red\n0 255 0 green\n0 0 255 blue\n255 255 255 white\n");
+  }
+  const std::vector<patchy::RgbColor> four{{255, 0, 0}, {0, 255, 0}, {0, 0, 255}, {255, 255, 255}};
+  stored.setValue(QStringLiteral("saveOptions/gifPaletteSource"), QStringLiteral("file"));
+  stored.setValue(QStringLiteral("saveOptions/gifPaletteFile"), palette_path);
+  stored.sync();
+  chosen = open(photo, [&](QDialog& dialog, QComboBox& source, QSpinBox& colors) {
+    CHECK(source.currentData().toString() == QStringLiteral("file"));
+    CHECK(source.currentText().contains(QFileInfo(palette_path).fileName()));
+    CHECK(!colors.isEnabled());
+    dialog.accept();
+  });
+  CHECK(chosen.has_value() && chosen->palette_fixed_colors == four);
+  if (chosen.has_value()) {
+    CHECK(written_within(photo, *chosen, four));
+  }
+  stored.sync();
+  CHECK(stored.value(QStringLiteral("saveOptions/gifPaletteFile")).toString() == palette_path);
+  CHECK(QFile::remove(palette_path));
+  chosen = open(photo, [&](QDialog& dialog, QComboBox& source, QSpinBox& colors) {
+    CHECK(source.currentData().toString() == QStringLiteral("optimized"));
+    CHECK(source.itemText(source.count() - 1) == QStringLiteral("From file..."));
+    CHECK(colors.isEnabled());
+    dialog.accept();
+  });
+  CHECK(chosen.has_value() && chosen->palette_fixed_colors.empty());
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+}
+
+// The same Palette row in PNG Options' Palette type: shown only for Palette, and a built-in
+// palette writes a PNG-8 holding exactly its colors.
+void ui_png_options_palette_source_writes_fixed_palette() {
+  auto stored = patchy::ui::app_settings();
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+  const auto photo = textured_document(240, 160);
+  const auto seed = patchy::ui::load_image_save_option_defaults();
+  const auto png = QStringLiteral("png");
+  const QTemporaryDir folder;
+  const auto* gameboy = patchy::find_builtin_palette_preset("gameboy");
+  CHECK(gameboy != nullptr);
+  if (gameboy == nullptr) return;
+  std::optional<patchy::ui::ImageSaveOptions> chosen;
+  with_save_options_dialog(
+      QStringLiteral("exportScaleOptionsDialog"),
+      [&] {
+        chosen = patchy::ui::prompt_image_save_options(nullptr, png, seed, /*for_export*/ true,
+                                                       QSize(photo.width(), photo.height()), &photo);
+      },
+      [&](QDialog& dialog) {
+        auto* type = dialog.findChild<QComboBox*>(QStringLiteral("pngTypeCombo"));
+        auto* source = dialog.findChild<QComboBox*>(QStringLiteral("pngPaletteSourceCombo"));
+        auto* colors = dialog.findChild<QSpinBox*>(QStringLiteral("pngColorsSpin"));
+        CHECK(type != nullptr && source != nullptr && colors != nullptr);
+        if (type == nullptr || source == nullptr || colors == nullptr) return;
+        CHECK(!source->isVisible());
+        type->setCurrentIndex(1);
+        QApplication::processEvents();
+        CHECK(source->isVisible() && source->currentData().toString() == QStringLiteral("optimized"));
+        CHECK(colors->isEnabled());
+        source->setCurrentIndex(source->findData(QStringLiteral("preset:gameboy")));
+        QApplication::processEvents();
+        CHECK(!colors->isEnabled());
+        CHECK(wait_until([&] { return shows_a_file_size(file_size_label(dialog)); }));
+        CHECK(wait_until([&] { return clipped_labels(dialog).isEmpty(); }));
+        patchy::test::ui::save_widget_artifact("i863_png_options_palette_preset", dialog);
+        dialog.accept();
+      });
+  CHECK(chosen.has_value() && chosen->png_palette);
+  if (chosen.has_value()) {
+    const auto path = folder.filePath(QStringLiteral("written.png"));
+    patchy::ui::write_flat_image_file(photo, path, png, *chosen);
+    const QImage image(path);
+    CHECK(image.format() == QImage::Format_Indexed8);
+    QList<QRgb> expected;
+    for (const auto& color : gameboy->colors) expected.append(qRgb(color.red, color.green, color.blue));
+    QList<QRgb> table;
+    for (const auto color : image.colorTable()) {
+      if (qAlpha(color) == 255) table.append(color);
+    }
+    CHECK(table == expected);
+  }
+  stored.sync();
+  CHECK(stored.value(QStringLiteral("saveOptions/pngPaletteSource")).toString() == QStringLiteral("preset"));
+  CHECK(stored.value(QStringLiteral("saveOptions/pngPalettePreset")).toString() == QStringLiteral("gameboy"));
+  stored.remove(QStringLiteral("saveOptions"));
+  stored.sync();
+}
+
 void ui_save_options_file_size_close_while_encoding() {
   auto stored = patchy::ui::app_settings();
   stored.remove(QStringLiteral("saveOptions"));
@@ -3508,6 +3726,8 @@ std::vector<patchy::test::TestCase> web_export_tests() {
       {"ui_save_options_file_size_png_jp2_avif_jxl", ui_save_options_file_size_png_jp2_avif_jxl},
       {"ui_png_options_type_palette_and_memory", ui_png_options_type_palette_and_memory},
       {"ui_gif_options_palette_rows_and_memory", ui_gif_options_palette_rows_and_memory},
+      {"ui_gif_options_palette_source_writes_fixed_palette", ui_gif_options_palette_source_writes_fixed_palette},
+      {"ui_png_options_palette_source_writes_fixed_palette", ui_png_options_palette_source_writes_fixed_palette},
       {"ui_save_options_file_size_close_while_encoding", ui_save_options_file_size_close_while_encoding},
       {"ui_web_export_defaults_and_options", ui_web_export_defaults_and_options},
       {"ui_web_export_jpeg_progressive_and_optimize_read_back", ui_web_export_jpeg_progressive_and_optimize_read_back},

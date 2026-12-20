@@ -1,5 +1,6 @@
 #include <QStatusBar>
 #include <QListWidget>
+#include "core/palette_presets.hpp"
 #include "color/color_management.hpp"
 #include "core/document.hpp"
 #include "core/layer_metadata.hpp"
@@ -2614,7 +2615,7 @@ void ui_script_export_as_jpeg_coding_options() {
 }
 
 // Export for Web's GIF and palette PNG keys (docs/web-export.md): colors, dither,
-// ditherAmount and pngColors, strict like every other save option.
+// ditherAmount, palette (GitHub issue 863) and pngColors, strict like every other save option.
 void ui_script_export_as_palette_keys() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -2633,13 +2634,19 @@ void ui_script_export_as_palette_keys() {
     if (!d.exportAs(p + '-16.gif', {colors: 16, dither: 'diffusion', ditherAmount: 80})) throw Error('gif');
     if (!d.exportAs(p + '-8.png', {pngColors: 'palette', colors: 8, dither: 'none'})) throw Error('png');
     if (!d.exportAs(p + '-full.png', {pngColors: 'full'})) throw Error('full');
+    if (!d.exportAs(p + '-pico.gif', {palette: 'pico8', dither: 'diffusion'})) throw Error('preset');
+    if (!d.exportAs(p + '-own.png', {pngColors: 'palette', palette: ['#ff0000', '#00ff00', '#0000ff']})) throw Error('own');
+    if (!d.exportAs(p + '-opt.gif', {palette: 'optimized', colors: 4})) throw Error('optimized');
     var threw = 0;
     try { d.exportAs(p + '-bad1.png', {colors: 8}); } catch (e) { threw++; }
     try { d.exportAs(p + '-bad2.gif', {dither: 'ordered'}); } catch (e) { threw++; }
     try { d.exportAs(p + '-bad3.gif', {colors: 1}); } catch (e) { threw++; }
     try { d.exportAs(p + '-bad4.jpg', {colors: 8}); } catch (e) { threw++; }
     try { d.exportAs(p + '-bad5.png', {pngColors: 'indexed'}); } catch (e) { threw++; }
-    if (threw !== 5) throw Error('not strict: ' + threw);
+    try { d.exportAs(p + '-bad6.gif', {palette: 'websafe'}); } catch (e) { threw++; }
+    try { d.exportAs(p + '-bad7.gif', {palette: ['red']}); } catch (e) { threw++; }
+    try { d.exportAs(p + '-bad8.png', {palette: 'nes'}); } catch (e) { threw++; }
+    if (threw !== 8) throw Error('not strict: ' + threw);
     console.log('done');
   )JS");
   (void)host.run_source(source, std::move(options));
@@ -2661,7 +2668,26 @@ void ui_script_export_as_palette_keys() {
   const QImage png(base + QStringLiteral("-8.png"));
   CHECK(png.format() == QImage::Format_Indexed8 && png.colorCount() <= 8);
   CHECK(QImage(base + QStringLiteral("-full.png")).format() != QImage::Format_Indexed8);
-  for (const auto* bad : {"-bad1.png", "-bad2.gif", "-bad3.gif", "-bad4.jpg", "-bad5.png"}) {
+  // The palette key: a built-in palette's colors only, or exactly the listed colors.
+  const auto* pico8 = patchy::find_builtin_palette_preset("pico8");
+  CHECK(pico8 != nullptr);
+  if (pico8 != nullptr) {
+    QSet<QRgb> allowed;
+    for (const auto& color : pico8->colors) allowed.insert(qRgb(color.red, color.green, color.blue));
+    const auto pico = QImage(base + QStringLiteral("-pico.gif")).convertToFormat(QImage::Format_ARGB32);
+    bool within = !pico.isNull();
+    for (int y = 0; y < pico.height(); ++y) {
+      for (int x = 0; x < pico.width(); ++x) {
+        within = within && allowed.contains(pico.pixel(x, y));
+      }
+    }
+    CHECK(within);
+  }
+  const QImage own(base + QStringLiteral("-own.png"));
+  CHECK(own.format() == QImage::Format_Indexed8);
+  CHECK(own.colorTable() == (QList<QRgb>{qRgb(255, 0, 0), qRgb(0, 255, 0), qRgb(0, 0, 255)}));
+  for (const auto* bad : {"-bad1.png", "-bad2.gif", "-bad3.gif", "-bad4.jpg", "-bad5.png", "-bad6.gif", "-bad7.gif",
+                          "-bad8.png"}) {
     CHECK(!QFileInfo::exists(base + QLatin1String(bad)));
   }
 }

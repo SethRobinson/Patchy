@@ -17739,6 +17739,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Play count includes the first play.</source>
         <translation>מספר ההפעלות כולל את ההפעלה הראשונה.</translation>
     </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>הצבעים שבהם הקובץ נכתב. &apos;ממוטב&apos; בוחר אותם מהתמונה, עד מספר הצבעים; שאר האפשרויות כותבות את הצבעים שלהן.</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>ממוטב</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>תצוגה מקדימה:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43863,12 +43875,16 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>%1: קובץ PNG מונפש הוא בצבע מלא, ולכן לא ניתן לשלב את animate עם pngColors: &quot;palette&quot;.</translation>
     </message>
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: colors, dither ו-ditherAmount דורשים pngColors: &quot;palette&quot; עבור PNG.</translation>
-    </message>
-    <message>
         <source>%1: blackInkOnly needs colorMode: &quot;cmyk&quot;.</source>
         <translation>%1: blackInkOnly דורש colorMode: &quot;cmyk&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: האפשרות &quot;%2&quot; חייבת להיות אחת מ-%3, או מערך של 1 עד 256 צבעים בתבנית &quot;#rrggbb&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: colors, dither, ditherAmount ו-palette דורשים pngColors: &quot;palette&quot; עבור PNG.</translation>
     </message>
 </context>
 <context>

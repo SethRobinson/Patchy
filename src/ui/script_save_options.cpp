@@ -1,10 +1,12 @@
 #include "ui/script_save_options.hpp"
 
+#include "core/palette_presets.hpp"
 #include "formats/animation_timing.hpp"
 #include "ui/image_save_option_keys.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/pdf_import.hpp"
 
+#include <QColor>
 #include <QCoreApplication>
 #include <QJSValueIterator>
 #include <QStringList>
@@ -88,6 +90,57 @@ struct KeyReader {
     fail(QCoreApplication::translate("patchy::ui::ScriptSaveOptions", "%1: option \"%2\" does not apply to a .%3 file.").arg(method, key, extension));
   }
 };
+
+// .gif and palette .png `palette` (GitHub issue 863): "optimized", a built-in preset id, or an
+// array of 1 to 256 "#rrggbb" colors written as they are.
+void read_fixed_palette(KeyReader& reader, const QString& key, const QJSValue& value, ImageSaveOptions& options) {
+  const auto invalid = [&] {
+    QStringList ids{QStringLiteral("optimized")};
+    for (const auto& preset : builtin_palette_presets()) {
+      ids << QString::fromLatin1(preset.id);
+    }
+    reader.fail(QCoreApplication::translate("patchy::ui::ScriptSaveOptions",
+                                            "%1: option \"%2\" must be one of %3, or an array of 1 to 256 "
+                                            "\"#rrggbb\" colors.")
+                    .arg(reader.method, key, quoted_tokens(ids)));
+  };
+  if (value.isString()) {
+    const auto id = value.toString();
+    if (id == QStringLiteral("optimized")) {
+      options.palette_fixed_colors.clear();
+      return;
+    }
+    if (const auto* preset = find_builtin_palette_preset(id.toStdString()); preset != nullptr) {
+      options.palette_fixed_colors.assign(preset->colors.begin(), preset->colors.end());
+      return;
+    }
+    invalid();
+    return;
+  }
+  if (!value.isArray()) {
+    invalid();
+    return;
+  }
+  const auto length = value.property(QStringLiteral("length")).toInt();
+  if (length < 1 || length > 256) {
+    invalid();
+    return;
+  }
+  std::vector<RgbColor> colors;
+  colors.reserve(static_cast<std::size_t>(length));
+  for (int index = 0; index < length; ++index) {
+    const auto entry = value.property(static_cast<quint32>(index));
+    const auto text = entry.isString() ? entry.toString() : QString();
+    const auto color = QColor::fromString(text);
+    if (text.size() != 7 || !text.startsWith(QLatin1Char('#')) || !color.isValid()) {
+      invalid();
+      return;
+    }
+    colors.push_back(RgbColor{static_cast<std::uint8_t>(color.red()), static_cast<std::uint8_t>(color.green()),
+                              static_cast<std::uint8_t>(color.blue())});
+  }
+  options.palette_fixed_colors = std::move(colors);
+}
 
 QStringList dds_compression_tokens() {
   QStringList tokens;
@@ -497,6 +550,10 @@ bool apply_key(KeyReader& reader, const QString& extension, const QString& key, 
       reader.read_int(key, value, 0, 100, options.palette_dither_amount);
       return true;
     }
+    if (key == QStringLiteral("palette")) {
+      read_fixed_palette(reader, key, value, options);
+      return true;
+    }
   }
   // Animated PNG (APNG) from visible layers, the keys JPEG XL takes (docs/web-export.md).
   if (extension == QStringLiteral("png")) {
@@ -571,7 +628,7 @@ QString apply_script_image_save_options(const QString& method, const QString& ex
   bool palette_keys = false;
   for (const auto& key : keys) {
     palette_keys = palette_keys || key == QStringLiteral("colors") || key == QStringLiteral("dither") ||
-                   key == QStringLiteral("ditherAmount");
+                   key == QStringLiteral("ditherAmount") || key == QStringLiteral("palette");
     if (!apply_key(reader, normalized, key, object.property(key), options)) {
       reader.unknown(key, normalized);
     }
@@ -592,7 +649,7 @@ QString apply_script_image_save_options(const QString& method, const QString& ex
   }
   if (normalized == QStringLiteral("png") && palette_keys && !options.png_palette) {
     return QCoreApplication::translate("patchy::ui::ScriptSaveOptions",
-                                       "%1: colors, dither and ditherAmount need pngColors: \"palette\" for PNG.")
+                                       "%1: colors, dither, ditherAmount and palette need pngColors: \"palette\" for PNG.")
         .arg(method);
   }
   if (options.export_black_ink_only && !options.export_cmyk) {
