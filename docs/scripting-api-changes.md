@@ -17,6 +17,10 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-20 (addition): the `palette` save option of `.gif` and palette `.png` (`exportAs`, `saveAs`,
+`encodeForWeb`): `"optimized"` (the default), a built-in palette id, or an array of 1 to 256 `"#rrggbb"` colors
+written as they are ([web-export.md](web-export.md), "GIF Options"). Permanent identifier. Pinned by
+`ui_script_export_as_palette_keys`.
 2026-12-20 (addition): `patchy.ui.toolPalette.position`, Window > Tool Palette Position: `"left"`, `"rightEdge"` or
 `"besidePanels"` ([tool-palette-position.md](tool-palette-position.md)). Permanent identifiers. Pinned by
 `ui_tool_palette_moves_to_each_position`.

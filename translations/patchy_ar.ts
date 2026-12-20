@@ -17995,6 +17995,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Play count includes the first play.</source>
         <translation>عدد مرات التشغيل يشمل التشغيل الأول.</translation>
     </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>الألوان التي يُكتب بها الملف. يختار الخيار «محسّن» الألوان من الصورة بحد أقصى عدد الألوان؛ أما الخيارات الأخرى فتكتب ألوانها الخاصة.</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>محسّن</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>معاينة:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -44491,12 +44503,16 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>%1: ملف PNG المتحرك يكون بألوان كاملة، لذا لا يمكن الجمع بين animate و pngColors: &quot;palette&quot;.</translation>
     </message>
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: تتطلب colors و dither و ditherAmount الإعداد pngColors: &quot;palette&quot; لتنسيق PNG.</translation>
-    </message>
-    <message>
         <source>%1: blackInkOnly needs colorMode: &quot;cmyk&quot;.</source>
         <translation>%1: يتطلب blackInkOnly الإعداد colorMode: &quot;cmyk&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: يجب أن يكون الخيار &quot;%2&quot; إحدى القيم التالية: %3، أو مصفوفة من 1 إلى 256 لونًا بصيغة &quot;#rrggbb&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: تتطلب colors و dither و ditherAmount و palette الإعداد pngColors: &quot;palette&quot; لتنسيق PNG.</translation>
     </message>
 </context>
 <context>

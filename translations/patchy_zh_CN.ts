@@ -17675,6 +17675,18 @@ Do you want to replace it?</source>
         <source>Play count includes the first play.</source>
         <translation>播放次数包含首次播放。</translation>
     </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>写入文件所用的颜色。“优化”从图像中选取颜色，最多为颜色数；其他选项写入各自的颜色。</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>优化</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>预览：</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43706,12 +43718,16 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>%1：layers 需要 colorMode: &quot;rgb&quot;；带图层的 TIFF 以 RGB 保存。</translation>
     </message>
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1：PNG 的 colors、dither 和 ditherAmount 需要 pngColors: &quot;palette&quot;。</translation>
-    </message>
-    <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1：动画 PNG 为全彩色，因此 animate 不能与 pngColors: &quot;palette&quot; 同时使用。</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1：选项 &quot;%2&quot; 必须是 %3 之一，或由 1 到 256 个 &quot;#rrggbb&quot; 颜色组成的数组。</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1：PNG 的 colors、dither、ditherAmount 和 palette 需要 pngColors: &quot;palette&quot;。</translation>
     </message>
 </context>
 <context>

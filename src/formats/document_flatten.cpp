@@ -173,9 +173,15 @@ IndexedFlattenResult indexed_rgba8_quantized(const PixelBuffer& source, std::uin
     }
   }
 
-  auto palette =
-      quantize_to_palette(rgba, has_transparency ? std::max<std::size_t>(1, max_colors - 1) : max_colors,
-                          alpha_threshold);
+  Palette palette;
+  if (!options.fixed_colors.empty()) {
+    const auto room = std::min<std::size_t>(options.fixed_colors.size(), has_transparency ? 255 : 256);
+    palette.colors.assign(options.fixed_colors.begin(),
+                          options.fixed_colors.begin() + static_cast<std::ptrdiff_t>(room));
+  } else {
+    palette = quantize_to_palette(rgba, has_transparency ? std::max<std::size_t>(1, max_colors - 1) : max_colors,
+                                  alpha_threshold);
+  }
   if (palette.colors.empty()) {
     palette.colors.push_back(RgbColor{0, 0, 0});
   }

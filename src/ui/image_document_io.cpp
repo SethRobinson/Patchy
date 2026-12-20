@@ -2320,7 +2320,8 @@ namespace {
 // The GIF and palette PNG quantization the options ask for (docs/web-export.md).
 [[nodiscard]] QuantizeOptions palette_quantize_options(const ImageSaveOptions& options) {
   return QuantizeOptions{static_cast<std::size_t>(std::clamp(options.palette_colors, 2, 256)),
-                         options.palette_dither, std::clamp(options.palette_dither_amount, 0, 100)};
+                         options.palette_dither, std::clamp(options.palette_dither_amount, 0, 100),
+                         options.palette_fixed_colors};
 }
 
 // A palette PNG of an RGB document: the GIF writer's quantized colors (exact colors when they

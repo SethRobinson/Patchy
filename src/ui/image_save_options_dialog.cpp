@@ -8,6 +8,9 @@
 #include "formats/rttex_document_io.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/color_panel.hpp"
+#include "core/palette_presets.hpp"
+#include "ui/localization.hpp"
+#include "ui/palette_panel.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/title_button_group_box.hpp"
@@ -1561,13 +1564,155 @@ QComboBox* make_png_type_combo(QWidget* parent, const QString& object_name, bool
   return combo;
 }
 
+namespace {
+
+constexpr auto kPaletteSourceOptimized = "optimized";
+constexpr auto kPaletteSourceCurrent = "current";
+constexpr auto kPaletteSourceFile = "file";
+constexpr auto kPaletteSourcePresetPrefix = "preset:";
+
+// The Palette row's combo and its remembered choice (PaletteSourceChoice).
+std::shared_ptr<PaletteSourceChoice> add_palette_source_row(QFormLayout* form, QWidget* parent, const QString& prefix,
+                                                            const PaletteSourceSetup& setup) {
+  auto choice = std::make_shared<PaletteSourceChoice>();
+  choice->settings_prefix = setup.settings_prefix;
+  if (setup.document != nullptr && setup.document->indexed_palette().has_value()) {
+    choice->current_colors = setup.document->indexed_palette()->colors;
+  }
+  auto* combo = new QComboBox(parent);
+  combo->setObjectName(prefix + QStringLiteral("PaletteSourceCombo"));
+  combo->setToolTip(QObject::tr("The colors the file is written with. Optimized picks them from the image, "
+                                "up to Colors; the other choices write their own colors."));
+  combo->addItem(QObject::tr("Optimized"), QLatin1String(kPaletteSourceOptimized));
+  combo->addItem(QObject::tr("Current palette"), QLatin1String(kPaletteSourceCurrent));
+  const int current_row = combo->count() - 1;
+  if (choice->current_colors.empty()) {
+    if (auto* model = qobject_cast<QStandardItemModel*>(combo->model()); model != nullptr) {
+      model->item(current_row)->setEnabled(false);
+      model->item(current_row)->setToolTip(
+          QObject::tr("This document has no palette yet. Set one in the Palette panel, or open an indexed image."));
+    }
+  }
+  for (const auto& preset : builtin_palette_presets()) {
+    combo->addItem(translate_data_text(preset.english_name),
+                   QLatin1String(kPaletteSourcePresetPrefix) + QString::fromLatin1(preset.id));
+  }
+  combo->addItem(QObject::tr("From file..."), QLatin1String(kPaletteSourceFile));
+  const int file_row = combo->count() - 1;
+  choice->combo = combo;
+
+  const auto stored = app_settings();
+  const auto token = stored.value(setup.settings_prefix + QStringLiteral("PaletteSource")).toString();
+  int row = 0;
+  if (token == QLatin1String(kPaletteSourceCurrent) && !choice->current_colors.empty()) {
+    row = current_row;
+  } else if (token == QStringLiteral("preset")) {
+    row = std::max(0, combo->findData(QLatin1String(kPaletteSourcePresetPrefix) +
+                                      stored.value(setup.settings_prefix + QStringLiteral("PalettePreset")).toString()));
+  } else if (token == QLatin1String(kPaletteSourceFile)) {
+    // A moved or deleted file falls back to Optimized without a message.
+    if (const auto loaded =
+            read_palette_file_quietly(stored.value(setup.settings_prefix + QStringLiteral("PaletteFile")).toString())) {
+      choice->file_colors = loaded->colors;
+      choice->file_path = loaded->path;
+      combo->setItemText(file_row, QObject::tr("From file: %1").arg(loaded->file_name));
+      row = file_row;
+    }
+  }
+  combo->setCurrentIndex(row);
+  choice->last_row = row;
+  form->addRow(QObject::tr("Palette:"), combo);
+
+  QObject::connect(combo, &QComboBox::activated, combo, [choice, combo, file_row, prefix](int activated) {
+    if (activated == file_row) {
+      if (const auto loaded =
+              prompt_load_palette_file(combo->window(), prefix + QStringLiteral("PaletteLoadFileDialog"))) {
+        choice->file_colors = loaded->colors;
+        choice->file_path = loaded->path;
+        combo->setItemText(file_row, QObject::tr("From file: %1").arg(loaded->file_name));
+        // Announce the new colors to everything that follows the combo (Colors, the swatches,
+        // the File size estimate): the row was already current before the file loaded.
+        {
+          const QSignalBlocker blocker(combo);
+          combo->setCurrentIndex(0);
+        }
+        combo->setCurrentIndex(file_row);
+      } else if (choice->file_colors.empty()) {
+        // Canceled (or unreadable) with no file loaded before: back to the earlier choice.
+        combo->setCurrentIndex(choice->last_row);
+      }
+    }
+    choice->last_row = combo->currentIndex();
+  });
+  return choice;
+}
+
+}  // namespace
+
+std::vector<RgbColor> PaletteSourceChoice::colors() const {
+  if (combo == nullptr) {
+    return {};
+  }
+  const auto token = combo->currentData().toString();
+  if (token == QLatin1String(kPaletteSourceCurrent)) {
+    return current_colors;
+  }
+  if (token == QLatin1String(kPaletteSourceFile)) {
+    return file_colors;
+  }
+  if (token.startsWith(QLatin1String(kPaletteSourcePresetPrefix))) {
+    const auto id = token.mid(static_cast<qsizetype>(std::strlen(kPaletteSourcePresetPrefix))).toStdString();
+    if (const auto* preset = find_builtin_palette_preset(id); preset != nullptr) {
+      return {preset->colors.begin(), preset->colors.end()};
+    }
+  }
+  return {};
+}
+
+void PaletteSourceChoice::persist() const {
+  if (combo == nullptr) {
+    return;
+  }
+  auto settings = app_settings();
+  const auto token = combo->currentData().toString();
+  const auto key = [this](const char* name) { return settings_prefix + QLatin1String(name); };
+  if (token.startsWith(QLatin1String(kPaletteSourcePresetPrefix))) {
+    settings.setValue(key("PaletteSource"), QStringLiteral("preset"));
+    settings.setValue(key("PalettePreset"),
+                      token.mid(static_cast<qsizetype>(std::strlen(kPaletteSourcePresetPrefix))));
+  } else if (token == QLatin1String(kPaletteSourceFile) && !file_path.isEmpty()) {
+    settings.setValue(key("PaletteSource"), token);
+    settings.setValue(key("PaletteFile"), file_path);
+  } else if (token == QLatin1String(kPaletteSourceCurrent)) {
+    settings.setValue(key("PaletteSource"), token);
+  } else {
+    settings.setValue(key("PaletteSource"), QLatin1String(kPaletteSourceOptimized));
+  }
+}
+
 PaletteColorRows add_palette_color_rows(QFormLayout* form, QWidget* parent, const QString& prefix, int colors,
-                                        bool dither, int amount) {
+                                        bool dither, int amount, const PaletteSourceSetup* source) {
   PaletteColorRows rows;
+  if (source != nullptr) {
+    rows.source = add_palette_source_row(form, parent, prefix, *source);
+  }
   rows.colors = add_dialog_slider_spin_row(form, parent, QObject::tr("Colors:"), prefix + QStringLiteral("ColorsSlider"),
                                            prefix + QStringLiteral("ColorsSpin"), 2, 256, colors);
   rows.colors->parentWidget()->setToolTip(
       QObject::tr("The most colors the palette may hold. An image with fewer colors keeps them exactly."));
+  if (rows.source != nullptr) {
+    // Colors applies only to Optimized; a chosen palette keeps all of its own colors.
+    const auto sync_colors = [choice = rows.source, form, colors_row = rows.colors->parentWidget()] {
+      const bool optimized = choice->optimized();
+      colors_row->setEnabled(optimized);
+      if (auto* label = form->labelForField(colors_row); label != nullptr) {
+        label->setEnabled(optimized);
+      }
+    };
+    QObject::connect(rows.source->combo, &QComboBox::currentIndexChanged, rows.colors,
+                     [sync_colors](int) { sync_colors(); });
+    sync_colors();
+  }
   auto* dither_row = new QWidget(parent);
   auto* dither_layout = new QHBoxLayout(dither_row);
   dither_layout->setContentsMargins(0, 0, 0, 0);
@@ -1831,7 +1976,8 @@ std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOpt
                                                    const Document* document);
 
 // PNG Options, the dialog of every Export As PNG (docs/web-export.md, "PNG Options"): Type and,
-// for Palette, Export for Web's Colors and Dither rows, above the Export section. The last choice
+// for Palette, the Palette row (GIF Options' choice of colors) and Export for Web's Colors and
+// Dither rows, above the Export section. The last choice
 // is kept under saveOptions/png* and read only here, so Save, Save As, the command line and
 // scripts keep writing full color whatever was exported last.
 std::optional<ImageSaveOptions> prompt_png_export_options(QWidget* parent, ImageSaveOptions options,
@@ -1855,11 +2001,13 @@ std::optional<ImageSaveOptions> prompt_png_export_options(QWidget* parent, Image
           stored.value(QStringLiteral("saveOptions/pngColors")).toString() == QStringLiteral("palette"));
   type->setEnabled(own_colors == 0);
   form->addRow(QObject::tr("Type:"), type);
+  const PaletteSourceSetup source_setup{document, QStringLiteral("saveOptions/png")};
   const auto rows = add_palette_color_rows(
       form, &dialog, QStringLiteral("png"),
       std::clamp(stored.value(QStringLiteral("saveOptions/pngPaletteColors"), 256).toInt(), 2, 256),
       stored.value(QStringLiteral("saveOptions/pngDither")).toString() == QStringLiteral("diffusion"),
-      std::clamp(stored.value(QStringLiteral("saveOptions/pngDitherAmount"), 100).toInt(), 0, 100));
+      std::clamp(stored.value(QStringLiteral("saveOptions/pngDitherAmount"), 100).toInt(), 0, 100),
+      own_colors == 0 ? &source_setup : nullptr);
   for (auto* spin : {rows.colors, rows.amount}) {
     configure_dialog_spinbox(spin, kQualitySpinWithButtonsWidth);
     show_dialog_spin_step_buttons(spin);
@@ -1879,6 +2027,9 @@ std::optional<ImageSaveOptions> prompt_png_export_options(QWidget* parent, Image
   };
   const auto show_rows = [&] {
     const bool palette = quantizes();
+    if (rows.source != nullptr) {
+      form->setRowVisible(rows.source->combo, palette);
+    }
     form->setRowVisible(rows.colors->parentWidget(), palette);
     form->setRowVisible(rows.dither->parentWidget(), palette);
     form->setRowVisible(note, palette || own_colors > 0);
@@ -1904,6 +2055,7 @@ std::optional<ImageSaveOptions> prompt_png_export_options(QWidget* parent, Image
       current.palette_colors = rows.colors->value();
       current.palette_dither = rows.dither->currentData().toString() == QStringLiteral("diffusion");
       current.palette_dither_amount = rows.amount->value();
+      current.palette_fixed_colors = rows.source != nullptr ? rows.source->colors() : std::vector<RgbColor>{};
     }
     apply_export_section(current, *section, persist);
     return current;
@@ -1919,6 +2071,9 @@ std::optional<ImageSaveOptions> prompt_png_export_options(QWidget* parent, Image
     settings.setValue(QStringLiteral("saveOptions/pngPaletteColors"), rows.colors->value());
     settings.setValue(QStringLiteral("saveOptions/pngDither"), rows.dither->currentData().toString());
     settings.setValue(QStringLiteral("saveOptions/pngDitherAmount"), rows.amount->value());
+    if (rows.source != nullptr) {
+      rows.source->persist();
+    }
   }
   return read(true);
 }
@@ -2999,10 +3154,12 @@ namespace {
 // GIF Options (GitHub issue 863): Export for Web's GIF rows, Colors, Dither with its Amount and
 // the Palette swatches, at the top, above the single-or-animation radios. The swatches show the
 // colors of the GIF the File size estimate encodes (no encode of their own), the first frame's
-// for an animation. The choice is kept as saveOptions/gifPaletteColors (256),
-// saveOptions/gifDither (`none`, `diffusion`) and saveOptions/gifDitherAmount (100), read only
-// here (never load_image_save_option_defaults), so a save without this dialog, --export and
-// scripts keep writing 256 colors without dither. A Palette mode document is written with its
+// for an animation. The Palette row above Colors (PaletteSourceChoice, a GitHub issue 863
+// follow-up) picks Optimized or a fixed palette. The choice is kept as
+// saveOptions/gifPaletteColors (256), saveOptions/gifDither (`none`, `diffusion`),
+// saveOptions/gifDitherAmount (100) and the saveOptions/gifPalette* keys, read only here (never
+// load_image_save_option_defaults), so a save without this dialog, --export and scripts keep
+// writing 256 optimized colors without dither. A Palette mode document is written with its
 // own palette: a note gives its color count instead of the Colors and Dither rows, and nothing
 // is remembered. `form` Still is Export As GIF of a document without frames: no radios and no
 // Animation group.
@@ -3025,11 +3182,20 @@ std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOpt
   form_layout->setContentsMargins(0, 0, 0, 0);
   form_layout->setHorizontalSpacing(10);
   form_layout->setVerticalSpacing(8);
+  const PaletteSourceSetup source_setup{document, QStringLiteral("saveOptions/gif")};
   const auto rows = add_palette_color_rows(
       form_layout, &dialog, QStringLiteral("gif"),
       std::clamp(stored.value(QStringLiteral("saveOptions/gifPaletteColors"), 256).toInt(), 2, 256),
       stored.value(QStringLiteral("saveOptions/gifDither")).toString() == QStringLiteral("diffusion"),
-      std::clamp(stored.value(QStringLiteral("saveOptions/gifDitherAmount"), 100).toInt(), 0, 100));
+      std::clamp(stored.value(QStringLiteral("saveOptions/gifDitherAmount"), 100).toInt(), 0, 100),
+      own_colors == 0 ? &source_setup : nullptr);
+  // The most colors the file may use: Colors for Optimized, else the chosen palette's own.
+  const auto palette_room = [&rows] {
+    if (rows.source != nullptr && !rows.source->optimized()) {
+      return std::min(256, static_cast<int>(rows.source->colors().size()));
+    }
+    return rows.colors->value();
+  };
   for (auto* spin : {rows.colors, rows.amount}) {
     configure_dialog_spinbox(spin, kQualitySpinWithButtonsWidth);
     show_dialog_spin_step_buttons(spin);
@@ -3048,7 +3214,12 @@ std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOpt
   PaletteSwatches* swatches = nullptr;
   if (size_label != nullptr) {
     swatches = add_palette_swatches_row(form_layout, &dialog, QStringLiteral("gif"));
-    swatches->set_reserved_colors(own_colors > 0 ? own_colors : rows.colors->value());
+    // Beside the Palette row, the swatches are its preview, not a second "Palette:".
+    if (auto* label = qobject_cast<QLabel*>(form_layout->labelForField(swatches));
+        label != nullptr && rows.source != nullptr) {
+      label->setText(QObject::tr("Preview:"));
+    }
+    swatches->set_reserved_colors(own_colors > 0 ? own_colors : palette_room());
   }
   // Unticked (one flattened image) unless the remembered saveOptions/gifSaveMode says animation
   // (GitHub issues 854 and 863); the Animation group shows only while it is ticked.
@@ -3084,6 +3255,7 @@ std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOpt
       current.palette_colors = rows.colors->value();
       current.palette_dither = rows.dither->currentData().toString() == QStringLiteral("diffusion");
       current.palette_dither_amount = rows.amount->value();
+      current.palette_fixed_colors = rows.source != nullptr ? rows.source->colors() : std::vector<RgbColor>{};
     }
     if (section.has_value()) {
       apply_export_section(current, *section, persist);
@@ -3100,9 +3272,13 @@ std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOpt
     }
   };
   if (swatches != nullptr && own_colors == 0) {
-    QObject::connect(rows.colors, &QSpinBox::valueChanged, swatches, [refit_after, swatches](int value) {
-      refit_after([swatches, value] { swatches->set_reserved_colors(value); });
-    });
+    const auto reserve = [refit_after, swatches, palette_room] {
+      refit_after([swatches, palette_room] { swatches->set_reserved_colors(palette_room()); });
+    };
+    QObject::connect(rows.colors, &QSpinBox::valueChanged, swatches, [reserve](int) { reserve(); });
+    if (rows.source != nullptr) {
+      QObject::connect(rows.source->combo, &QComboBox::currentIndexChanged, swatches, [reserve](int) { reserve(); });
+    }
   }
   start_file_size_estimate(dialog, size_label, document, QStringLiteral("gif"), [&] { return read(false); },
                            [refit_after, swatches](const WebExportResult& result) {
@@ -3136,6 +3312,9 @@ std::optional<ImageSaveOptions> prompt_gif_options(QWidget* parent, ImageSaveOpt
     settings.setValue(QStringLiteral("saveOptions/gifDither"),
                       options.palette_dither ? QStringLiteral("diffusion") : QStringLiteral("none"));
     settings.setValue(QStringLiteral("saveOptions/gifDitherAmount"), options.palette_dither_amount);
+    if (rows.source != nullptr) {
+      rows.source->persist();
+    }
   }
   return options;
 }

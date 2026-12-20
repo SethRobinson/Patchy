@@ -8,7 +8,9 @@
 
 #include <array>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <vector>
 
 class QAbstractSpinBox;
 class QCheckBox;
@@ -137,17 +139,45 @@ void show_dialog_spin_step_buttons(QAbstractSpinBox* spin);
 // The Type row of PNG Options (File > Export As PNG) and File > Export for Web (GitHub issue
 // 855): "Full color" (item data "full") and "Palette" ("palette").
 [[nodiscard]] QComboBox* make_png_type_combo(QWidget* parent, const QString& object_name, bool palette);
+// The Palette row above Colors in GIF and PNG Options (GitHub issue 863), combo
+// `<prefix>PaletteSourceCombo`: Optimized (item data "optimized", the default and the only
+// choice Colors applies to), Current palette ("current": the document's Palette panel palette,
+// disabled without one), each built-in preset ("preset:<id>", the Convert to Indexed list) and
+// From file... ("file", the Palette panel's file chooser). Dither applies to every choice. The
+// choice is kept as <settings_prefix>PaletteSource ("optimized", "current", "preset", "file"),
+// <settings_prefix>PalettePreset and <settings_prefix>PaletteFile; a remembered file that is
+// gone, or Current palette on a document without one, falls back to Optimized quietly.
+struct PaletteSourceSetup {
+  const Document* document{nullptr};
+  QString settings_prefix;  // "saveOptions/gif" or "saveOptions/png"
+};
+struct PaletteSourceChoice {
+  QComboBox* combo{nullptr};
+  QString settings_prefix;
+  std::vector<RgbColor> current_colors;
+  std::vector<RgbColor> file_colors;
+  QString file_path;
+  int last_row{0};
+  // The palette to write (ImageSaveOptions::palette_fixed_colors), empty for Optimized.
+  [[nodiscard]] std::vector<RgbColor> colors() const;
+  [[nodiscard]] bool optimized() const { return colors().empty(); }
+  void persist() const;
+};
 // The Colors (2 to 256) and Dither (None or Diffusion, with its Amount) rows of a quantized
-// palette: PNG Options and Export for Web's PNG and GIF settings. Object names are
+// palette: PNG Options, GIF Options and Export for Web's PNG and GIF settings. Object names are
 // `<prefix>ColorsSlider`, `<prefix>ColorsSpin`, `<prefix>DitherCombo` (item data "none",
-// "diffusion") and `<prefix>DitherAmountSpin`. Amount is enabled only with Diffusion.
+// "diffusion") and `<prefix>DitherAmountSpin`. Amount is enabled only with Diffusion. With
+// `source`, the Palette row above them (`source` in the result) and Colors follows it; without
+// (Export for Web), the rows are as they were.
 struct PaletteColorRows {
   QSpinBox* colors{nullptr};
   QComboBox* dither{nullptr};
   QSpinBox* amount{nullptr};
+  std::shared_ptr<PaletteSourceChoice> source;
 };
 [[nodiscard]] PaletteColorRows add_palette_color_rows(QFormLayout* form, QWidget* parent, const QString& prefix,
-                                                      int colors, bool dither, int amount);
+                                                      int colors, bool dither, int amount,
+                                                      const PaletteSourceSetup* source = nullptr);
 // A form label with an info mark after it whose tooltip (and click) shows `note`: the label is
 // `label_object_name`, the mark `mark_object_name`. Pass it as the row's label widget.
 [[nodiscard]] QWidget* make_info_marked_form_label(QWidget* parent, const QString& text,

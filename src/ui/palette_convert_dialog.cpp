@@ -1,23 +1,20 @@
 #include "ui/palette_convert_dialog.hpp"
 
 #include "core/palette_presets.hpp"
-#include "formats/palette_io.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/zoomable_image_preview.hpp"
 #include "ui/localization.hpp"
+#include "ui/palette_panel.hpp"
 
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QFile>
-#include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPainter>
 #include <QSpinBox>
 #include <QStandardItemModel>
@@ -345,29 +342,10 @@ std::optional<PaletteConvertSettings> request_palette_convert_settings(
   QObject::connect(source_combo, &QComboBox::activated, &dialog, [&, file_row](int row) {
     colors_spin->setEnabled(row == kSourceOptimized);
     if (row == file_row) {
-      const auto path = get_open_file_name(
-          &dialog, QObject::tr("Load Palette"), QString(),
-          QObject::tr("Palette Files (*.pal *.gpl *.hex *.act *.aco *.ase *.bmp);;All Files (*)"),
-          nullptr, QStringLiteral("paletteConvertLoadFileDialog"));
-      if (!path.isEmpty()) {
-        try {
-          auto data = palette_io::read_palette_bytes([&path] {
-            std::vector<std::uint8_t> bytes;
-            QFile file(path);
-            if (file.open(QIODevice::ReadOnly)) {
-              const auto blob = file.readAll();
-              bytes.assign(blob.begin(), blob.end());
-            }
-            return bytes;
-          }());
-          file_palette = Palette{std::move(data.colors), std::move(data.names)};
-          file_name = QFileInfo(path).fileName();
-        } catch (const std::exception& error) {
-          QMessageBox::warning(&dialog, QObject::tr("Load Palette"),
-                               QObject::tr("Could not load the palette file.\n%1")
-                                   .arg(QObject::tr(error.what())));
-          file_palette.reset();
-        }
+      // The Palette panel's chooser: its filters, folder memory and error box.
+      if (auto loaded = prompt_load_palette_file(&dialog, QStringLiteral("paletteConvertLoadFileDialog"))) {
+        file_palette = Palette{std::move(loaded->colors), std::move(loaded->names)};
+        file_name = loaded->file_name;
       }
       source_combo->setItemText(file_row, file_palette.has_value()
                                               ? QObject::tr("From file: %1").arg(file_name)

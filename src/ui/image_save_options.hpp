@@ -185,6 +185,11 @@ struct ImageSaveOptions {
   bool palette_dither{false};
   int palette_dither_amount{100};
   bool png_palette{false};
+  // GIF and palette PNG: a chosen palette written as it is instead of the optimized one
+  // (QuantizeOptions::fixed_colors; palette_colors is then ignored). Empty, the default, keeps
+  // the optimized palette. Per save: GIF and PNG Options' Palette row (GitHub issue 863)
+  // resolves it from saveOptions/gifPaletteSource or pngPaletteSource; scripts pass `palette`.
+  std::vector<RgbColor> palette_fixed_colors;
   // JPEG XR: 1-100, mapped onto the WIC encoder's ImageQuality (0.0-1.0). Persists as
   // saveOptions/jxrQuality.
   int jxr_quality{90};

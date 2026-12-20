@@ -17739,6 +17739,18 @@ Voulez-vous le remplacer ?</translation>
         <source>Play count includes the first play.</source>
         <translation>Le nombre de lectures inclut la première lecture.</translation>
     </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>Les couleurs avec lesquelles le fichier est écrit. Optimisée les choisit dans l&apos;image, jusqu&apos;à Couleurs ; les autres choix écrivent leurs propres couleurs.</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>Optimisée</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>Aperçu :</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43863,12 +43875,16 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <translation>%1 : layers exige colorMode: &quot;rgb&quot; ; un TIFF à calques est enregistré en RVB.</translation>
     </message>
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1 : colors, dither et ditherAmount exigent pngColors: &quot;palette&quot; pour le PNG.</translation>
-    </message>
-    <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1 : un PNG animé est en couleurs complètes, donc animate ne peut pas être combiné avec pngColors: &quot;palette&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1 : l&apos;option &quot;%2&quot; doit être l&apos;une des valeurs %3, ou un tableau de 1 à 256 couleurs &quot;#rrggbb&quot;.</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1 : colors, dither, ditherAmount et palette exigent pngColors: &quot;palette&quot; pour le PNG.</translation>
     </message>
 </context>
 <context>

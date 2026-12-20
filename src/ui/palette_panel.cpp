@@ -546,13 +546,13 @@ std::optional<LoadedPaletteFile> read_palette_file_quietly(const QString& path) 
   }
 }
 
-std::optional<LoadedPaletteFile> prompt_load_palette_file(QWidget* parent) {
+std::optional<LoadedPaletteFile> prompt_load_palette_file(QWidget* parent, const QString& dialog_object_name) {
   auto settings = app_settings();
   const auto last_dir = settings.value(QStringLiteral("palettes/lastDirectory")).toString();
   const auto path = get_open_file_name(
       parent, QObject::tr("Load Palette"), last_dir,
       QObject::tr("Palette Files (*.pal *.gpl *.hex *.act *.aco *.ase *.bmp);;All Files (*)"),
-      nullptr, QStringLiteral("paletteLoadFileDialog"));
+      nullptr, dialog_object_name);
   if (path.isEmpty()) {
     return std::nullopt;
   }

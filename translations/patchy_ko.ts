@@ -17675,6 +17675,18 @@ Do you want to replace it?</source>
         <source>Play count includes the first play.</source>
         <translation>재생 횟수에는 첫 재생도 포함됩니다.</translation>
     </message>
+    <message>
+        <source>The colors the file is written with. Optimized picks them from the image, up to Colors; the other choices write their own colors.</source>
+        <translation>파일을 쓸 때 사용하는 색입니다. 최적화는 이미지에서 색상 수만큼 색을 고르고, 다른 선택은 각자의 색을 그대로 씁니다.</translation>
+    </message>
+    <message>
+        <source>Optimized</source>
+        <translation>최적화</translation>
+    </message>
+    <message>
+        <source>Preview:</source>
+        <translation>미리 보기:</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -43706,12 +43718,16 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>%1: layers에는 colorMode: &quot;rgb&quot;가 필요합니다. 레이어가 있는 TIFF는 RGB로 저장됩니다.</translation>
     </message>
     <message>
-        <source>%1: colors, dither and ditherAmount need pngColors: &quot;palette&quot; for PNG.</source>
-        <translation>%1: PNG에서 colors, dither, ditherAmount에는 pngColors: &quot;palette&quot;가 필요합니다.</translation>
-    </message>
-    <message>
         <source>%1: an animated PNG is full color, so animate cannot be combined with pngColors: &quot;palette&quot;.</source>
         <translation>%1: 애니메이션 PNG는 풀 컬러이므로 animate를 pngColors: &quot;palette&quot;와 함께 쓸 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>%1: option &quot;%2&quot; must be one of %3, or an array of 1 to 256 &quot;#rrggbb&quot; colors.</source>
+        <translation>%1: 옵션 &quot;%2&quot;은(는) %3 중 하나이거나 &quot;#rrggbb&quot; 형식 색 1~256개의 배열이어야 합니다.</translation>
+    </message>
+    <message>
+        <source>%1: colors, dither, ditherAmount and palette need pngColors: &quot;palette&quot; for PNG.</source>
+        <translation>%1: PNG에서 colors, dither, ditherAmount, palette에는 pngColors: &quot;palette&quot;가 필요합니다.</translation>
     </message>
 </context>
 <context>

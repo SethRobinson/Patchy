@@ -171,6 +171,22 @@ constexpr std::size_t kCachedResults = 12;
       .arg(convert_to_srgb ? 1 : 0);
 }
 
+// A chosen fixed palette (GIF and PNG Options' Palette row) as signature text: every color in
+// order, empty for the optimized palette, so equal signatures still mean equal bytes.
+[[nodiscard]] QString fixed_palette_signature(const std::vector<RgbColor>& colors) {
+  if (colors.empty()) {
+    return {};
+  }
+  QByteArray bytes;
+  bytes.reserve(static_cast<qsizetype>(colors.size()) * 3);
+  for (const auto& color : colors) {
+    bytes.append(static_cast<char>(color.red));
+    bytes.append(static_cast<char>(color.green));
+    bytes.append(static_cast<char>(color.blue));
+  }
+  return QStringLiteral("|fp") + QString::fromLatin1(bytes.toHex());
+}
+
 [[nodiscard]] QImage display_image(QImage image) {
   if (image.isNull()) {
     return image;
@@ -763,7 +779,8 @@ WebExportJob web_export_size_job(const QString& extension, const ImageSaveOption
           .arg(options.webp_loop_count)
           .arg(options.jxl_loop_count)
           .arg(options.apng_loop_count)
-          .arg(options.animation_keep_earlier_frames ? 1 : 0);
+          .arg(options.animation_keep_earlier_frames ? 1 : 0) +
+      fixed_palette_signature(options.palette_fixed_colors);
   return job;
 }
 

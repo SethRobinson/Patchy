@@ -12,6 +12,7 @@
 #include "color/rgb_profiles.hpp"
 #include "formats/avif_document_io.hpp"
 #include "formats/document_flatten.hpp"
+#include "core/palette_presets.hpp"
 #include "formats/layered_blend_support.hpp"
 #include "formats/format_registry.hpp"
 #include "formats/gif_document_io.hpp"
@@ -808,6 +809,61 @@ void gif_quantize_diffusion_is_deterministic() {
   CHECK(full.palette == none.palette);
   CHECK(full.indexes != none.indexes);
   CHECK(half.indexes != full.indexes);
+}
+
+// GIF and PNG Options' Palette row (GitHub issue 863): a fixed palette is written whole, in its
+// order, every pixel on one of its colors; dither still applies.
+void gif_quantize_fixed_palette_writes_only_its_colors() {
+  const auto* preset = patchy::find_builtin_palette_preset("pico8");
+  CHECK(preset != nullptr);
+  const std::vector<patchy::RgbColor> fixed(preset->colors.begin(), preset->colors.end());
+  auto flat = patchy::flatten_document_rgba8(quantize_fixture_document());
+  for (const bool diffuse : {false, true}) {
+    // The fixture's first column is transparent: one entry is appended for it.
+    const auto indexed = patchy::indexed_rgba8_quantized(flat, patchy::gif::kQuantizeAlphaThreshold,
+                                                         patchy::QuantizeOptions{2, diffuse, 100, fixed});
+    CHECK(indexed.palette.size() == fixed.size() + 1);
+    CHECK(std::equal(fixed.begin(), fixed.end(), indexed.palette.begin()));
+    CHECK(indexed.transparent_index == static_cast<int>(fixed.size()));
+    for (const auto index : indexed.indexes) {
+      CHECK(index < indexed.palette.size());
+    }
+  }
+  for (std::int32_t y = 0; y < flat.height(); ++y) {
+    flat.pixel(0, y)[3] = 255;
+  }
+  const auto opaque = patchy::indexed_rgba8_quantized(flat, patchy::gif::kQuantizeAlphaThreshold,
+                                                      patchy::QuantizeOptions{256, false, 100, fixed});
+  CHECK(opaque.palette == fixed);
+  CHECK(opaque.transparent_index == -1);
+  // Through the writer: the GIF's global color table (after the 13-byte header) starts with the
+  // preset, in its order.
+  const auto bytes = patchy::gif::write(quantize_fixture_document(), patchy::QuantizeOptions{256, false, 100, fixed});
+  CHECK(bytes.size() > 13 + fixed.size() * 3);
+  CHECK((bytes[10] & 0x80U) != 0);
+  bool table_matches = true;
+  for (std::size_t index = 0; index < fixed.size(); ++index) {
+    table_matches = table_matches && bytes[13 + index * 3] == fixed[index].red &&
+                    bytes[14 + index * 3] == fixed[index].green && bytes[15 + index * 3] == fixed[index].blue;
+  }
+  CHECK(table_matches);
+}
+
+// A full 256-color palette on an image with transparency: the last entry gives way to the
+// transparent one, so the table stays 256 long.
+void gif_quantize_fixed_palette_256_keeps_transparency() {
+  std::vector<patchy::RgbColor> fixed;
+  for (int index = 0; index < 256; ++index) {
+    fixed.push_back(patchy::RgbColor{static_cast<std::uint8_t>(index), static_cast<std::uint8_t>(255 - index),
+                                     static_cast<std::uint8_t>(index / 2)});
+  }
+  const auto flat = patchy::flatten_document_rgba8(quantize_fixture_document());
+  const auto indexed = patchy::indexed_rgba8_quantized(flat, patchy::gif::kQuantizeAlphaThreshold,
+                                                       patchy::QuantizeOptions{256, true, 100, fixed});
+  CHECK(indexed.palette.size() == 256U);
+  CHECK(indexed.transparent_index == 255);
+  CHECK(std::equal(fixed.begin(), fixed.begin() + 255, indexed.palette.begin()));
+  CHECK(indexed.indexes[0] == 255);
 }
 
 // A photo-sized buffer (over a million pixels, so the dense color count and the bucketed
@@ -3054,6 +3110,8 @@ std::vector<patchy::test::TestCase> flat_formats_misc_tests() {
       {"gif_quantize_respects_the_color_count", gif_quantize_respects_the_color_count},
       {"gif_quantize_diffusion_is_deterministic", gif_quantize_diffusion_is_deterministic},
       {"gif_quantize_large_image_is_pinned", gif_quantize_large_image_is_pinned},
+      {"gif_quantize_fixed_palette_writes_only_its_colors", gif_quantize_fixed_palette_writes_only_its_colors},
+      {"gif_quantize_fixed_palette_256_keeps_transparency", gif_quantize_fixed_palette_256_keeps_transparency},
       {"gif_animation_encodes_frames_delays_and_loop", gif_animation_encodes_frames_delays_and_loop},
       {"gif_layer_name_delay_token_round_trips", gif_layer_name_delay_token_round_trips},
       {"sniff_openable_image_format_names_what_patchy_opens", sniff_openable_image_format_names_what_patchy_opens},
