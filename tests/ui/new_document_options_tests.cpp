@@ -1085,6 +1085,11 @@ void ui_new_document_every_tab_stop_shows_a_focus_mark() {
                               std::abs(edge.blue() - want.blue()) <= 24;
         save_widget_artifact("issue_862_new_document_swap_focused", dialog);
       }
+      if (stop->objectName() == QStringLiteral("newDocumentEmptyLayerCheck")) {
+        save_widget_artifact("issue_862_new_document_check_focused", dialog);
+      } else if (stop->objectName() == QStringLiteral("newDocumentCreateButton")) {
+        save_widget_artifact("issue_862_new_document_create_focused", dialog);
+      }
     }
     CHECK(unmarked == 0);
     CHECK(swap_in_focus_color);
@@ -1158,6 +1163,22 @@ void ui_non_modal_dialog_keeps_activation_after_a_canvas_click() {
     leave_and_return_to(window);
     const QPoint middle = canvas->rect().center();
     send_mouse(*canvas, QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, middle, Qt::LeftButton, Qt::NoButton);
+    process_events_for(patchy::ui::kNonModalDialogReturnDelayMs + 150);
+    CHECK(QApplication::activeWindow() == &window);
+    CHECK(dialog.isVisible());
+
+    // KWin on Wayland delivers the click before the application turns active.
+    dialog.activateWindow();
+    QApplication::processEvents();
+    CHECK(QApplication::activeWindow() == &dialog);
+    QApplicationStateChangeEvent leave(Qt::ApplicationInactive);
+    QCoreApplication::sendEvent(qApp, &leave);
+    send_mouse(*canvas, QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton);
+    window.activateWindow();
+    QApplication::processEvents();
+    QApplicationStateChangeEvent back(Qt::ApplicationActive);
+    QCoreApplication::sendEvent(qApp, &back);
     send_mouse(*canvas, QEvent::MouseButtonRelease, middle, Qt::LeftButton, Qt::NoButton);
     process_events_for(patchy::ui::kNonModalDialogReturnDelayMs + 150);
     CHECK(QApplication::activeWindow() == &window);

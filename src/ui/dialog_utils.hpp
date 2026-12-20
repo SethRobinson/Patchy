@@ -489,8 +489,8 @@ int exec_dialog(QDialog& dialog);
 // activation back in that dialog when the window system hands it to a window under the dialog
 // (KWin gives it to the main window; GitHub issue 862 follow-up). The check runs this long after
 // the application becomes active, and a mouse, tablet or touch press in any Patchy window
-// meanwhile (a click on the canvas under a filter dialog, or on a window frame) leaves activation
-// where the press put it. A float window, another dialog or another app keeps its activation.
+// meanwhile or that long before (KWin on Wayland delivers the activating click first; a click on
+// the canvas under a filter dialog, or on a window frame) leaves activation where the press put it. A float window, another dialog or another app keeps its activation.
 inline constexpr int kNonModalDialogReturnDelayMs = 150;
 int run_non_modal_dialog(QDialog& dialog);
 // Waits, in a local event loop that leaves user input queued, until a window that was just

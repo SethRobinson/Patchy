@@ -4400,9 +4400,12 @@ class NonModalDialogReturnKeeper final : public QObject {
       case QEvent::NonClientAreaMouseButtonDblClick:
       case QEvent::TabletPress:
       case QEvent::TouchBegin:
-        if (returning_ != nullptr && watched->isWidgetType()) {
-          // A press into any Patchy window means the user picked where to be.
+        if (watched->isWidgetType()) {
+          // A press into any Patchy window means the user picked where to be. Wayland can
+          // deliver the press that activates a window before the application turns active,
+          // so the time of the last one counts too.
           returning_ = nullptr;
+          last_press_.start();
         }
         break;
       default:
@@ -4442,11 +4445,13 @@ class NonModalDialogReturnKeeper final : public QObject {
       returning_ = nullptr;
       return;
     }
-    if (left_from_ == nullptr) {
+    QPointer<QDialog> dialog = left_from_;
+    left_from_ = nullptr;
+    if (dialog == nullptr ||
+        (last_press_.isValid() && last_press_.elapsed() < kNonModalDialogReturnDelayMs)) {
       return;
     }
-    returning_ = left_from_;
-    left_from_ = nullptr;
+    returning_ = dialog;
     QTimer::singleShot(kNonModalDialogReturnDelayMs, this, [this] { finish_return(); });
   }
 
@@ -4481,6 +4486,7 @@ class NonModalDialogReturnKeeper final : public QObject {
   QPointer<QWindow> last_focus_window_;
   QPointer<QDialog> left_from_;
   QPointer<QDialog> returning_;
+  QElapsedTimer last_press_;
 };
 
 }  // namespace
