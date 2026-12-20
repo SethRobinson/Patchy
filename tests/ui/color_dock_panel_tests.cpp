@@ -1376,8 +1376,10 @@ QPoint wheel_square_point(const patchy::ui::ColorWheelWidget& wheel, double x, d
 // GitHub issue 865: the Wheel view. A press on the ring turns the hue, one in the square sets
 // saturation and value, live on every move of a drag; Alt or the right button sets the
 // background; the wheel follows the foreground set elsewhere and keeps its picks through a
-// resize; the view is the gear's fifth entry and is remembered. The cube's hex and RGB row
-// sits under the wheel: typing there moves the markers, a wheel drag updates the fields.
+// resize; the view is the gear's fifth entry and is remembered. The cube's hex and RGB boxes
+// sit in a column right of the wheel, which stays as tall as the view; a narrow panel hides
+// their letters, then clips the column; typing there moves the markers, a wheel drag updates
+// the fields.
 void ui_color_panel_wheel_view_picks_and_follows() {
   SettingsValueRestorer view_setting(kColorPanelViewKey);
   patchy::ui::app_settings().remove(kColorPanelViewKey);
@@ -1415,15 +1417,39 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     const auto geometry = wheel->wheel_geometry();
     CHECK(geometry.outer > geometry.inner && geometry.inner > 0.0);
     CHECK(wheel->rect().contains(geometry.square));
-    // The cube's hex and RGB row sits under the wheel (the same fields), inside the panel, and
-    // the square stays usable at the default height.
+    // The wheel is a square at the left, as tall as the view at the default panel size; the
+    // cube's hex and RGB boxes (the same fields) are in a column to its right, # on top, then
+    // R, G and B, their letters shown, inside the view and not stretched across it.
     auto* hex = panel->hex_edit();
     auto* red = panel->cube_rgb_spin(Channel::Red);
-    CHECK(hex->isVisible() && red->isVisible());
-    CHECK(wheel->parentWidget()->isAncestorOf(hex));
-    CHECK(hex->mapTo(panel, QPoint(0, 0)).y() >= wheel->mapTo(panel, QPoint(0, wheel->height())).y());
-    CHECK(red->mapTo(panel, QPoint(0, red->height())).y() <= panel->height());
-    CHECK(geometry.square.width() >= 24 && geometry.square.height() >= 24);
+    auto* green = panel->cube_rgb_spin(Channel::Green);
+    auto* blue = panel->cube_rgb_spin(Channel::Blue);
+    auto* page = wheel->parentWidget();
+    auto* hex_row = window.findChild<QWidget*>(QStringLiteral("colorPanelHexRow"));
+    auto* red_label = window.findChild<QLabel*>(QStringLiteral("colorPanelCubeRedLabel"));
+    CHECK(hex_row != nullptr && red_label != nullptr);
+    if (hex_row == nullptr || red_label == nullptr) {
+      return;
+    }
+    CHECK(page->objectName() == QStringLiteral("colorPanelWheelView"));
+    CHECK(page->isAncestorOf(hex) && hex_row->parentWidget() == page);
+    CHECK(wheel->x() == 0 && wheel->y() == 0);
+    CHECK(wheel->height() == page->height() && wheel->width() == wheel->height());
+    CHECK(wheel->height() >= 80);
+    CHECK(hex->isVisible() && red->isVisible() && red_label->isVisible());
+    const auto box_in_page = [&](QWidget* box) { return QRect(box->mapTo(page, QPoint(0, 0)), box->size()); };
+    int previous_top = -1;
+    for (auto* box : {static_cast<QWidget*>(hex), static_cast<QWidget*>(red), static_cast<QWidget*>(green),
+                      static_cast<QWidget*>(blue)}) {
+      const auto rect = box_in_page(box);
+      CHECK(rect.left() > wheel->geometry().right());
+      CHECK(rect.right() < page->width() && rect.top() >= 0 && rect.bottom() < page->height());
+      CHECK(rect.top() > previous_top);
+      previous_top = rect.top();
+      CHECK(box->width() <= 116);
+    }
+    CHECK(hex_row->x() - wheel->geometry().right() <= 12);
+    CHECK(geometry.square.width() >= 40 && geometry.square.height() >= 40);
     const auto shows_foreground = [&] {
       const auto color = canvas->primary_color();
       return hex->text() == color.name(QColor::HexRgb).mid(1).toUpper() && red->value() == color.red() &&
@@ -1568,6 +1594,42 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     QApplication::processEvents();
     save_widget_artifact("ui_color_panel_wheel_typed", *section);
 
+    // A narrower panel: the column gives way before the wheel goes below a usable size (96 px,
+    // or the view's height when shorter). First the letters hide and the boxes keep their
+    // minimum width, then the column is clipped; the wheel never overlaps the column.
+    const int page_height = page->height();
+    const int usable = std::min(page_height, 96);
+    int field_minimum = 0;
+    for (auto* box : {static_cast<QWidget*>(hex), static_cast<QWidget*>(red), static_cast<QWidget*>(green),
+                      static_cast<QWidget*>(blue)}) {
+      field_minimum = std::max({field_minimum, box->minimumSizeHint().width(), box->minimumWidth()});
+    }
+    const QSize panel_size = panel->size();
+    const int page_margin = panel_size.width() - page->width();
+    const auto narrow_to = [&](int page_width) {
+      panel->resize(page_width + page_margin, panel_size.height());
+      QApplication::processEvents();
+      CHECK(page->width() == page_width);
+      CHECK(wheel->height() == usable && wheel->width() == usable);
+      CHECK(hex_row->x() > wheel->geometry().right());
+      CHECK(!wheel->geometry().intersects(hex_row->geometry()));
+    };
+    narrow_to(usable + 8 + field_minimum);
+    CHECK(!red_label->isVisible());
+    CHECK(hex_row->width() == field_minimum);
+    CHECK(box_in_page(hex).right() < page->width() && box_in_page(blue).right() < page->width());
+    save_widget_artifact("ui_color_panel_wheel_narrow", *section);
+    narrow_to(usable + 8 + field_minimum / 2);
+    CHECK(!red_label->isVisible());
+    CHECK(hex_row->width() == field_minimum / 2);
+    save_widget_artifact("ui_color_panel_wheel_narrowest", *section);
+    // Back to its width: the letters and the full column return, the color unchanged.
+    panel->resize(panel_size);
+    QApplication::processEvents();
+    CHECK(page->width() == panel_size.width() - page_margin);
+    CHECK(red_label->isVisible() && wheel->height() == page_height);
+    CHECK(canvas->primary_color().rgb() == with_red.rgb());
+
     // A change made elsewhere moves the markers: Swap gives the panel the old background.
     const auto shown_before = wheel->grab().toImage();
     const auto swapped = canvas->secondary_color();
@@ -1615,13 +1677,17 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     CHECK(checked_view_count(*panel) == 1);
     CHECK(panel->wheel()->isVisible() && !panel->field()->isVisible());
     CHECK(panel->hex_edit()->isVisible() && panel->wheel()->parentWidget()->isAncestorOf(panel->hex_edit()));
-    // Back to the cube from the menu: the row goes back under the cube.
+    CHECK(panel->hex_edit()->mapTo(panel, QPoint(0, 0)).x() >
+          panel->wheel()->mapTo(panel, QPoint(panel->wheel()->width(), 0)).x());
+    // Back to the cube from the menu: the row goes back under the cube, in one line.
     panel->view_action(View::HueCube)->trigger();
     QApplication::processEvents();
     CHECK(panel->view() == View::HueCube && panel->field()->isVisible() && !panel->wheel()->isVisible());
     CHECK(panel->hex_edit()->isVisible() && !panel->wheel()->parentWidget()->isAncestorOf(panel->hex_edit()));
     CHECK(panel->hex_edit()->mapTo(panel, QPoint(0, 0)).y() >=
           panel->field()->mapTo(panel, QPoint(0, panel->field()->height())).y());
+    const auto middle_y = [&](QWidget* box) { return box->mapTo(panel, QPoint(0, box->height() / 2)).y(); };
+    CHECK(std::abs(middle_y(panel->cube_rgb_spin(Channel::Blue)) - middle_y(panel->hex_edit())) <= 2);
     CHECK(patchy::ui::app_settings().value(kColorPanelViewKey).toString() == QStringLiteral("hueCube"));
   }
 }

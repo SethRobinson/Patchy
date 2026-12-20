@@ -39,6 +39,7 @@ class CmykWorkingSpace;
 namespace patchy::ui {
 
 class BackgroundPickCursor;
+class ColorWheelViewPage;
 class HdrColorControls;
 class ColorChannelTrack;
 class ColorWellSwatch;
@@ -87,7 +88,7 @@ public:
   [[nodiscard]] QAction* view_action(View view) const;
   [[nodiscard]] QWidget* channel_track(Channel channel) const;
   [[nodiscard]] QSpinBox* channel_spin(Channel channel) const;
-  // The row under the cube, and under the wheel in the Wheel view: the foreground as
+  // The row under the cube, a column right of the wheel in the Wheel view: the foreground as
   // "#RRGGBB" and its Red, Green and Blue boxes.
   [[nodiscard]] QLineEdit* hex_edit() const noexcept { return hex_edit_; }
   [[nodiscard]] QSpinBox* cube_rgb_spin(Channel channel) const;
@@ -145,8 +146,11 @@ private:
   void adopt_foreground(QColor color);
   void produce_foreground(QColor color);
   void refresh_channel_views();
-  // Moves the hex and RGB row under the cube or the wheel, whichever `view` shows.
+  // Moves the hex and RGB row under the cube, or into the column beside the wheel, for
+  // whichever `view` shows.
   void place_hex_row(View view);
+  // Gives the row its layout: one line under the cube, or a column of four beside the wheel.
+  void lay_out_hex_row(bool beside_wheel);
   // Repaints the views drawn from the HSV state: the field, the wheel and, when the hue
   // changed, the hue strip.
   void update_hsv_views(bool hue_changed);
@@ -185,7 +189,8 @@ private:
   std::array<QSpinBox*, kChannelCount> channel_spins_{};
   QWidget* hex_row_{nullptr};
   QVBoxLayout* cube_layout_{nullptr};
-  QVBoxLayout* wheel_layout_{nullptr};
+  ColorWheelViewPage* wheel_page_{nullptr};
+  QLabel* hex_label_{nullptr};
   QLineEdit* hex_edit_{nullptr};
   std::array<QLabel*, 3> cube_rgb_labels_{};
   std::array<QSpinBox*, 3> cube_rgb_spins_{};
