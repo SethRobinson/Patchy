@@ -3,6 +3,18 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.57 - December 19, 2026
+
+- **Install scripts.** File > Scripts > Install Script from URL and Install Script from File install a script, or a `.patchyscript` package of several scripts with the folders they read, from an https address (GitHub file and gist pages included) or a file. Dropping a `.patchyscript` file on the window, or double-clicking one, opens the same install. Before anything is written, a confirmation shows the source, each script's name, author (linked to their page), version and description, its files, whether it updates or replaces what you already have, and plainly what an installed script can do; Install stays off until you tick that you trust it.
+- **Patchy Suite Core.** Mike Bertrand's Patchy Suite ships in File > Scripts > Effects: eight photo tools in one window (LUT, Sky Recovery, Shadows & Highlights, Punchy Tone, Strong Clarity, Subject Boost, Hair Detail and Whiten Teeth). Each has a live preview and works on the result of the ones above it, OK keeps the result as one History step, and Cancel or closing the window leaves the photo as it was.
+- **Color Lookup.** 18 built-in looks, such as Warm Fade, Split Tone Gold/Teal and Black & White Red Filter, sit in the Color Lookup list beside your own .cube and .3dl files.
+- **GIF Options.** Colors, Dither with Amount and a preview of the palette, as in Export for Web, remembered for the next GIF. Export As GIF of a one-layer image opens it too. ([Issue 863](https://github.com/SethRobinson/Patchy/issues/863))
+- **New Document.** Tab moves through the dialog in the order it is laid out, a row of chips is one Tab stop with Left and Right moving the choice, and a card list reached with Tab shows which card has focus without picking it. ([Issue 862](https://github.com/SethRobinson/Patchy/issues/862))
+- **PDF.** On macOS, an editable PDF export keeps text as real text instead of glyph outlines. Export Multi-Page PDF dims One page per open document when only one document is open. ([Issue 832](https://github.com/SethRobinson/Patchy/issues/832))
+- **Script windows.** Keys in a script window go to the script and never run Patchy's hotkeys, and keys and clicks that arrive while the script is busy wait and arrive in order. Scripts get `win.onClose`, `app.discardChanges`, `app.listBuiltinLuts`, `patchy.ui.unattended` and `patchy.scriptFolder`.
+- **Updates on macOS.** When Patchy was installed with Homebrew, the update prompt shows the `brew upgrade --cask patchy` command to copy, with the download kept as a fallback. ([Issue 9](https://github.com/SethRobinson/Patchy/issues/9))
+- **Web version.** Tool flyouts open at full size the first time.
+
 ## 1.56 - December 19, 2026
 
 - **Missing fonts.** When a document uses fonts this computer lacks, the Missing Fonts dialog offers the ones Google Fonts has, or a free font with the same character widths or a similar design, and downloads only the fonts you pick, with their license text. They are added to Patchy alone; tick Also install for all apps to put them in your fonts folder for your other programs too. FontMatch, Patchy's list of font names, says what it knows about each missing font. Before you edit text in a missing font, Patchy asks which font to edit it with, and Download and Use downloads the offered font and goes on with the edit. The font list marks fonts that only Patchy has with a small P. ([Issue 844](https://github.com/SethRobinson/Patchy/issues/844))
