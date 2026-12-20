@@ -15010,14 +15010,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17699,6 +17691,34 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

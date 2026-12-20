@@ -15025,14 +15025,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>O scanner enviou uma imagem incompleta</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>Cada camada visível de nível superior se torna um quadro, começando pela camada do topo. Camadas ocultas são ignoradas. Uma camada chamada &quot;all&quot; é desenhada em todos os quadros em vez de ser um, e cada camada dentro de um grupo chamado &quot;all&quot; é um quadro próprio. Um nome de camada que termina com um tempo, como &quot;piscar 0.25s&quot;, substitui o atraso padrão desse quadro. A animação se repete indefinidamente.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>Cada camada visível de nível superior vira um quadro, começando pela camada de cima. Uma camada chamada &quot;all&quot; é desenhada em todos os quadros em vez de ser um, e cada camada dentro de um grupo chamado &quot;all&quot; é um quadro próprio. Um tempo no final do nome, como &quot;blink 0.033s&quot;, define a duração do quadro. A contagem inclui a primeira reprodução.</translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Cada camada visível de nível superior vira um quadro, começando pela camada do topo. Uma camada chamada &quot;all&quot; é desenhada em todos os quadros em vez de ser um, e cada camada dentro de um grupo chamado &quot;all&quot; é um quadro próprio.</translation>
     </message>
@@ -17718,6 +17710,34 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>Pesquisar em todos os modelos (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>Cada camada visível de nível superior se torna um quadro, começando pela camada do topo.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>Camadas ocultas são ignoradas.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>Uma camada chamada &quot;all&quot; é desenhada em todos os quadros em vez de ser um, e cada camada dentro de um grupo chamado &quot;all&quot; é um quadro próprio.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>Um nome de camada que termina com um tempo, como &quot;piscar 0.25s&quot;, substitui o atraso padrão desse quadro.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>A animação se repete indefinidamente.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>Um tempo no final do nome, como &quot;blink 0.033s&quot;, define a duração do quadro.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>A contagem de reproduções inclui a primeira reprodução.</translation>
     </message>
 </context>
 <context>

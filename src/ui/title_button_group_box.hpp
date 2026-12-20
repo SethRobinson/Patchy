@@ -8,6 +8,19 @@ class QPaintEvent;
 
 namespace patchy::ui {
 
+// Long tooltips and info marks read as a panel, not one line across the screen: Qt never wraps
+// a plain-text tooltip narrower than the screen (GitHub issue 863 follow-up, December 2026).
+// `readable_tooltip_html` turns plain text into a rich-text tooltip: each line of `text` is
+// its own paragraph with a gap under it and a little line spacing, the text is escaped (only
+// &, < and >, so quotes read back as typed), and a paragraph wider than
+// `readable_tooltip_max_width` wraps at that width. Text with no line wider than it keeps its
+// natural width. Colors come from the tooltip palette (ThemeManager). Keep the plain text for
+// accessibleDescription.
+[[nodiscard]] QString readable_tooltip_html(const QString& text, const QWidget* context = nullptr);
+// The widest a readable tooltip's text runs: about 60 average characters of the tooltip font
+// (300 to 480 px), never wider than `context`'s screen (the primary screen without one).
+[[nodiscard]] int readable_tooltip_max_width(const QWidget* context = nullptr);
+
 // A small info mark (info_mark_icon) that paints its icon centered in its own rectangle and
 // the theme's hover fill, so it keeps the size and place its owner gives it: give it a fixed
 // size. A QToolButton picks up the app sheet's tool button rules (a 26 px minimum height,
@@ -24,9 +37,10 @@ protected:
   void paintEvent(QPaintEvent* event) override;
 };
 
-// An InfoMarkButton whose text is its tooltip: hovering shows it, and a click shows it at once
-// for pens and touch screens that never hover (Clone Source's offset mark does the same).
-// `accessible_name` names the mark; the text is its accessible description. 16 x 12 px with a
+// An InfoMarkButton whose text is its tooltip (as readable_tooltip_html, so a long note wraps
+// into spaced paragraphs): hovering shows it, and a click shows it at once for pens and touch
+// screens that never hover (Clone Source's offset mark does the same). `accessible_name` names
+// the mark; the plain text is its accessible description. 16 x 12 px with a
 // 12 px icon beside a group title (TitleButtonGroupBox), 16 x 16 with a 14 px icon elsewhere.
 [[nodiscard]] InfoMarkButton* make_info_tip_mark(QWidget* parent, const QString& object_name, const QString& text,
                                                  const QString& accessible_name, bool beside_group_title);

@@ -14979,14 +14979,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>스캐너가 불완전한 이미지를 보냈습니다</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>표시되는 각 최상위 레이어는 하나의 프레임이 되며 맨 위 레이어가 먼저 표시됩니다. 숨겨진 레이어는 건너뜁니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. &quot;blink 0.25s&quot;와 같이 시간으로 끝나는 레이어 이름은 해당 프레임의 기본 지연을 재정의합니다. 애니메이션이 영원히 반복됩니다.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>표시된 최상위 레이어를 위에서부터 각각 한 프레임으로 만듭니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다. 이름 끝에 &quot;blink 0.033s&quot;처럼 시간을 붙이면 해당 프레임의 표시 시간이 됩니다. 재생 횟수에는 첫 재생도 포함됩니다.</translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>보이는 각 최상위 레이어가 한 프레임이 되며 맨 위 레이어가 처음입니다. 이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다.</translation>
     </message>
@@ -17654,6 +17646,34 @@ Do you want to replace it?</source>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>모든 템플릿 검색 (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>표시되는 각 최상위 레이어는 하나의 프레임이 되며 맨 위 레이어가 먼저 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>숨겨진 레이어는 건너뜁니다.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>이름이 &quot;all&quot;인 레이어는 프레임이 되지 않고 모든 프레임에 그려지며, 이름이 &quot;all&quot;인 그룹 안의 각 레이어는 각각 하나의 프레임이 됩니다.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>&quot;blink 0.25s&quot;와 같이 시간으로 끝나는 레이어 이름은 해당 프레임의 기본 지연을 재정의합니다.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>애니메이션이 영원히 반복됩니다.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>이름 끝에 &quot;blink 0.033s&quot;처럼 시간을 붙이면 해당 프레임의 표시 시간이 됩니다.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>재생 횟수에는 첫 재생도 포함됩니다.</translation>
     </message>
 </context>
 <context>

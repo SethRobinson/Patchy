@@ -15025,14 +15025,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Der Scanner hat ein unvollständiges Bild gesendet</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>Jede sichtbare Ebene der obersten Hierarchieebene wird zu einem Frame, beginnend mit der obersten Ebene. Ausgeblendete Ebenen werden übersprungen. Eine Ebene namens &quot;all&quot; wird in jeden Frame gezeichnet, statt selbst einer zu sein, und jede Ebene in einer Gruppe namens &quot;all&quot; ist ein eigener Frame. Ein Ebenenname, der mit einer Zeitangabe endet, etwa &quot;blink 0.25s&quot;, überschreibt die Standardverzögerung für diesen Frame. Die Animation läuft in einer Endlosschleife.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>Jede sichtbare Ebene auf oberster Ebene wird zu einem Bild, beginnend mit der obersten Ebene. Eine Ebene namens &quot;all&quot; wird in jedes Bild gezeichnet, statt selbst eines zu sein, und jede Ebene in einer Gruppe namens &quot;all&quot; ist ein eigenes Bild. Eine Zeitangabe am Namensende, etwa &quot;blink 0.033s&quot;, legt die Bilddauer fest. Die Anzahl enthält die erste Wiedergabe.</translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Jede sichtbare oberste Ebene wird zu einem Frame, die oberste Ebene zuerst. Eine Ebene namens &quot;all&quot; wird in jeden Frame gezeichnet, statt selbst einer zu sein, und jede Ebene in einer Gruppe namens &quot;all&quot; ist ein eigener Frame.</translation>
     </message>
@@ -17718,6 +17710,34 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>Alle Vorlagen durchsuchen (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>Jede sichtbare Ebene der obersten Hierarchieebene wird zu einem Frame, beginnend mit der obersten Ebene.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>Ausgeblendete Ebenen werden übersprungen.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>Eine Ebene namens &quot;all&quot; wird in jeden Frame gezeichnet, statt selbst einer zu sein, und jede Ebene in einer Gruppe namens &quot;all&quot; ist ein eigener Frame.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>Ein Ebenenname, der mit einer Zeitangabe endet, etwa &quot;blink 0.25s&quot;, überschreibt die Standardverzögerung für diesen Frame.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>Die Animation läuft in einer Endlosschleife.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>Eine Zeitangabe am Namensende, etwa &quot;blink 0.033s&quot;, legt die Dauer dieses Frames fest.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>Die Wiedergabeanzahl enthält die erste Wiedergabe.</translation>
     </message>
 </context>
 <context>

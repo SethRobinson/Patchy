@@ -15025,14 +15025,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>Le scanner a envoyé une image incomplète</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>Chaque calque de premier niveau visible devient une image, en commençant par le calque du haut. Les calques masqués sont ignorés. Un calque nommé &quot;all&quot; est dessiné dans chaque image au lieu d&apos;en être une, et chaque calque d&apos;un groupe nommé &quot;all&quot; est une image à part entière. Un nom de calque se terminant par une durée, comme « blink 0.25s », remplace le délai par défaut pour cette image. L&apos;animation se répète indéfiniment.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>Chaque calque visible de premier niveau devient une image, en commençant par le calque du haut. Un calque nommé &quot;all&quot; est dessiné dans chaque image au lieu d&apos;en être une, et chaque calque d&apos;un groupe nommé &quot;all&quot; est une image à part entière. Une durée à la fin du nom, comme &quot;blink 0.033s&quot;, définit la durée de cette image. Le nombre inclut la première lecture.</translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Chaque calque visible de premier niveau devient une image, le calque du haut en premier. Un calque nommé &quot;all&quot; est dessiné dans chaque image au lieu d&apos;en être une, et chaque calque d&apos;un groupe nommé &quot;all&quot; est une image à part entière.</translation>
     </message>
@@ -17718,6 +17710,34 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>Rechercher dans tous les modèles (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>Chaque calque de premier niveau visible devient une image, en commençant par le calque du haut.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>Les calques masqués sont ignorés.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>Un calque nommé &quot;all&quot; est dessiné dans chaque image au lieu d&apos;en être une, et chaque calque d&apos;un groupe nommé &quot;all&quot; est une image à part entière.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>Un nom de calque se terminant par une durée, comme « blink 0.25s », remplace le délai par défaut pour cette image.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>L&apos;animation se répète indéfiniment.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>Une durée à la fin du nom, comme &quot;blink 0.033s&quot;, définit la durée de cette image.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>Le nombre de lectures inclut la première lecture.</translation>
     </message>
 </context>
 <context>

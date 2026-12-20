@@ -15071,14 +15071,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Сканер передал неполное изображение</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>Каждый видимый слой верхнего уровня становится кадром, начиная с верхнего. Скрытые слои пропускаются. Слой с именем &quot;all&quot; не становится кадром, а рисуется в каждом кадре; каждый слой внутри группы с именем &quot;all&quot; становится отдельным кадром. Время в конце имени слоя, например «blink 0.25s», заменяет стандартную задержку этого кадра. Анимация повторяется бесконечно.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>Каждый видимый слой верхнего уровня становится кадром, начиная с самого верхнего. Слой с именем &quot;all&quot; не становится кадром, а рисуется в каждом кадре; каждый слой внутри группы с именем &quot;all&quot; становится отдельным кадром. Время в конце имени, например &quot;blink 0.033s&quot;, задаёт длительность кадра. Число воспроизведений включает первое.</translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Каждый видимый слой верхнего уровня становится одним кадром, верхний слой первый. Слой с именем &quot;all&quot; не становится кадром, а рисуется в каждом кадре; каждый слой внутри группы с именем &quot;all&quot; становится отдельным кадром.</translation>
     </message>
@@ -17782,6 +17774,34 @@ Do you want to replace it?</source>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>Искать во всех шаблонах (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>Каждый видимый слой верхнего уровня становится кадром, начиная с верхнего.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>Скрытые слои пропускаются.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>Слой с именем &quot;all&quot; не становится кадром, а рисуется в каждом кадре; каждый слой внутри группы с именем &quot;all&quot; становится отдельным кадром.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>Время в конце имени слоя, например «blink 0.25s», заменяет стандартную задержку этого кадра.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>Анимация повторяется бесконечно.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>Время в конце имени, например &quot;blink 0.033s&quot;, задаёт длительность кадра.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>Число воспроизведений включает первое.</translation>
     </message>
 </context>
 <context>
