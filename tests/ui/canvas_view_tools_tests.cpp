@@ -6750,17 +6750,20 @@ void ui_canvas_pan_keeps_document_partly_visible() {
   canvas.show();
   QApplication::processEvents();
 
-  const auto minimum_visible = [](int viewport_span, int document_span) {
-    return std::max(1, static_cast<int>(std::ceil(static_cast<double>(std::min(viewport_span, document_span)) * 0.10)));
+  // Inside the view area (the rulers and scroll bars cover the rest): 16 px, or 10% of the
+  // document or view area when that is more (GitHub issue 865).
+  const auto minimum_visible = [](double area_span, double document_span) {
+    return std::min({document_span, area_span, std::max(16.0, std::min(area_span, document_span) * 0.10)});
   };
   const auto visible_document_rect = [&] {
-    const auto top_left = canvas.widget_position_for_document_point(QPoint(0, 0));
-    return QRect(top_left, QSize(document.width(), document.height())).intersected(canvas.rect());
+    const auto top_left = QPointF(canvas.widget_position_for_document_point(QPoint(0, 0)));
+    return QRectF(top_left, QSizeF(document.width(), document.height())).intersected(canvas.view_content_rect());
   };
   const auto check_minimum_visible = [&] {
     const auto visible = visible_document_rect();
-    CHECK(visible.width() >= minimum_visible(canvas.width(), document.width()));
-    CHECK(visible.height() >= minimum_visible(canvas.height(), document.height()));
+    const auto area = canvas.view_content_rect();
+    CHECK(visible.width() >= minimum_visible(area.width(), document.width()) - 0.5);
+    CHECK(visible.height() >= minimum_visible(area.height(), document.height()) - 0.5);
   };
 
   send_mouse(canvas, QEvent::MouseButtonPress, QPoint(250, 200), Qt::LeftButton, Qt::LeftButton);
@@ -6780,6 +6783,171 @@ std::pair<QScrollBar*, QScrollBar*> require_canvas_scroll_bars(patchy::ui::Canva
   CHECK(horizontal != nullptr);
   CHECK(vertical != nullptr);
   return {horizontal, vertical};
+}
+
+// The pan limit is measured in the view area, so the strip of canvas it keeps is never
+// under a ruler or a scroll bar: at least 16 screen px (or the whole canvas when smaller)
+// stays in view at every edge and zoom, by hand drags and by the scroll bars, rulers on
+// and off, and when the rulers come in over a parked canvas (GitHub issue 865).
+void ui_canvas_pan_limit_keeps_canvas_inside_rulers_and_scroll_bars() {
+  for (const auto document_size : {QSize(1920, 1080), QSize(100, 80), QSize(12, 9)}) {
+    patchy::Document document(document_size.width(), document_size.height(), patchy::PixelFormat::rgba8());
+    patchy::ui::CanvasWidget canvas;
+    canvas.resize(800, 600);
+    canvas.set_document(&document);
+    canvas.set_tool(patchy::ui::CanvasTool::Pan);
+    canvas.show();
+    QApplication::processEvents();
+    const auto [horizontal, vertical] = require_canvas_scroll_bars(canvas);
+
+    const auto visible_rect = [&] {
+      const QRectF canvas_rect(canvas.widget_position_f(QPointF(0, 0)),
+                               canvas.widget_position_f(QPointF(document.width(), document.height())));
+      return canvas_rect.intersected(canvas.view_content_rect());
+    };
+    const auto check_visible = [&](const char* where) {
+      const auto on_screen = QSizeF(document.width(), document.height()) * canvas.zoom();
+      const auto visible = visible_rect();
+      const auto needed_width = std::min(16.0, on_screen.width()) - 0.5;
+      const auto needed_height = std::min(16.0, on_screen.height()) - 0.5;
+      if (visible.width() < needed_width || visible.height() < needed_height) {
+        std::cout << "  " << where << ": " << document.width() << "x" << document.height() << " at "
+                  << canvas.view_zoom() * 100.0 << "%, rulers " << canvas.rulers_visible() << ", visible "
+                  << visible.width() << "x" << visible.height() << "\n";
+      }
+      CHECK(visible.width() >= needed_width);
+      CHECK(visible.height() >= needed_height);
+    };
+    const auto hand_drag = [&](QPoint to) {
+      send_mouse(canvas, QEvent::MouseButtonPress, QPoint(400, 300), Qt::LeftButton, Qt::LeftButton);
+      send_mouse(canvas, QEvent::MouseMove, to, Qt::NoButton, Qt::LeftButton);
+      send_mouse(canvas, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton);
+      QApplication::processEvents();
+    };
+    for (const bool rulers : {true, false}) {
+      canvas.set_rulers_visible(rulers);
+      for (const double zoom : {0.0001, 0.05, 0.25, 1.0, 4.0}) {
+        canvas.set_view_zoom_centered(zoom);
+        for (const auto to : {QPoint(40000, 30000), QPoint(-40000, -30000), QPoint(40000, -30000),
+                              QPoint(-40000, 30000)}) {
+          hand_drag(to);
+          check_visible("hand drag");
+        }
+        for (const bool at_maximum : {true, false}) {
+          horizontal->setValue(at_maximum ? horizontal->maximum() : horizontal->minimum());
+          vertical->setValue(at_maximum ? vertical->maximum() : vertical->minimum());
+          check_visible("scroll bars");
+        }
+      }
+    }
+    // Parked at the top-left limit without rulers, then the rulers come in over it.
+    canvas.set_rulers_visible(false);
+    canvas.set_view_zoom_centered(1.0);
+    hand_drag(QPoint(-40000, -30000));
+    canvas.set_rulers_visible(true);
+    check_visible("rulers shown");
+  }
+}
+
+// A turned view keeps canvas in view, not an empty corner of its bounding box: at 45
+// degrees, panned to each corner, the canvas still crosses the view area (GitHub issue 865).
+void ui_canvas_pan_limit_keeps_turned_canvas_in_view() {
+  patchy::Document document(1000, 600, patchy::PixelFormat::rgba8());
+  patchy::ui::CanvasWidget canvas;
+  canvas.resize(800, 600);
+  canvas.set_document(&document);
+  canvas.set_rulers_visible(true);
+  canvas.set_tool(patchy::ui::CanvasTool::Pan);
+  canvas.show();
+  QApplication::processEvents();
+  canvas.set_view_zoom_centered(0.25);
+  for (const double angle : {45.0, 30.0, -60.0}) {
+    canvas.set_view_rotation(angle);
+    for (const bool flipped : {false, true}) {
+      canvas.set_view_flipped_horizontally(flipped);
+      for (const auto to : {QPoint(40000, 30000), QPoint(-40000, -30000), QPoint(40000, -30000),
+                            QPoint(-40000, 30000)}) {
+        send_mouse(canvas, QEvent::MouseButtonPress, QPoint(400, 300), Qt::LeftButton, Qt::LeftButton);
+        send_mouse(canvas, QEvent::MouseMove, to, Qt::NoButton, Qt::LeftButton);
+        send_mouse(canvas, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton);
+        QApplication::processEvents();
+        const auto on_screen = canvas.view_transform().map_document_rect(QRectF(0, 0, 1000, 600));
+        const auto visible = on_screen.intersected(QPolygonF(canvas.view_content_rect())).boundingRect();
+        CHECK(visible.width() >= 8.0);
+        CHECK(visible.height() >= 8.0);
+      }
+    }
+  }
+}
+
+// Zooming out stops when the canvas's longer side is 8 screen px, however the zoom is
+// asked for, and a document long enough still reaches 0.01% (GitHub issue 865).
+void ui_canvas_zoom_floor_keeps_small_canvas_visible() {
+  patchy::Document small(64, 48, patchy::PixelFormat::rgba8());
+  patchy::ui::CanvasWidget canvas;
+  canvas.resize(800, 600);
+  canvas.set_document(&small);
+  canvas.set_rulers_visible(true);
+  canvas.show();
+  QApplication::processEvents();
+  const auto ratio = canvas.devicePixelRatioF();
+  const auto small_floor = 8.0 * ratio / 64.0;
+  CHECK(std::abs(canvas.minimum_view_zoom() - small_floor) < 1e-9);
+  const auto at_floor = [&] { return std::abs(canvas.view_zoom() - small_floor) < 1e-6; };
+
+  canvas.set_view_zoom(0.0001);
+  CHECK(at_floor());
+  canvas.set_view_zoom(1.0);
+  canvas.set_view_zoom_centered(0.0001);
+  CHECK(at_floor());
+  canvas.set_view_zoom(1.0);
+  for (int step = 0; step < 40; ++step) {
+    canvas.zoom_at_widget_point(QPointF(400, 300), 0.5);  // wheel, Zoom tool and Scrubby steps
+  }
+  CHECK(at_floor());
+  canvas.set_view_zoom(1.0);
+  canvas.set_wheel_zooms(true);
+  for (int step = 0; step < 60; ++step) {
+    send_wheel(canvas, QPoint(400, 300), -120);
+  }
+  CHECK(at_floor());
+  canvas.set_view_zoom(1.0);
+  canvas.set_tool(patchy::ui::CanvasTool::Zoom);
+  canvas.set_zoom_scrubby(false);
+  canvas.set_zoom_tool_zooms_out(true);
+  for (int step = 0; step < 30; ++step) {  // Zoom tool clicks walk the zoom ladder down
+    send_mouse(canvas, QEvent::MouseButtonPress, QPoint(400, 300), Qt::LeftButton, Qt::LeftButton);
+    send_mouse(canvas, QEvent::MouseButtonRelease, QPoint(400, 300), Qt::LeftButton, Qt::NoButton);
+  }
+  CHECK(at_floor());
+  canvas.set_tool(patchy::ui::CanvasTool::Pan);
+  canvas.set_view_rotation(30.0);
+  canvas.set_view_zoom_centered(0.0001);
+  CHECK(at_floor());
+  canvas.set_view_rotation(0.0);
+  // The canvas is on screen at the floor: its longer side is 8 px, all of it in view.
+  const QRectF canvas_rect(canvas.widget_position_f(QPointF(0, 0)), canvas.widget_position_f(QPointF(64, 48)));
+  CHECK(std::abs(canvas_rect.width() - 8.0) < 0.01);
+  CHECK(canvas.view_content_rect().contains(canvas_rect));
+
+  // A document long enough for 8 px at 0.01% still reaches it.
+  patchy::Document huge(90000, 120, patchy::PixelFormat::rgba8());
+  canvas.set_document(&huge);
+  QApplication::processEvents();
+  CHECK(std::abs(canvas.minimum_view_zoom() - 0.0001) < 1e-12);
+  canvas.set_view_zoom_centered(0.0001);
+  CHECK(std::abs(canvas.view_zoom() - 0.0001) < 1e-9);
+
+  // Back to the small document at that zoom: the view comes up to its floor.
+  canvas.set_document(&small);
+  QApplication::processEvents();
+  CHECK(at_floor());
+
+  // A tiny canvas is never forced above 100% for the floor.
+  patchy::Document tiny(4, 3, patchy::PixelFormat::rgba8());
+  canvas.set_document(&tiny);
+  QApplication::processEvents();
+  CHECK(std::abs(canvas.minimum_view_zoom() - std::min(1.0, 2.0 * ratio)) < 1e-9);
 }
 
 void ui_canvas_scroll_bars_reflect_pan_range() {
@@ -6811,27 +6979,28 @@ void ui_canvas_scroll_bars_reflect_pan_range() {
   // bar value counts down from the pan maximum (value 0 = top/left extreme).
   // Centering places the document in the view area, inside the scroll bars
   // (GitHub issue 301).
+  // The pan limit and the bars are measured in the view area, inside the rulers and
+  // scroll bars, and keep 16 px or 10% visible (GitHub issue 865).
   const auto area = canvas.view_content_rect();
-  const auto expected_maximum_and_centered_value = [](int viewport_span, int document_span, double area_start,
-                                                      double area_span) {
-    const auto minimum_visible =
-        std::max(1.0, static_cast<double>(std::min(viewport_span, document_span)) * 0.10);
-    const auto pan_minimum = minimum_visible - static_cast<double>(document_span);
-    const auto pan_maximum = static_cast<double>(viewport_span) - minimum_visible;
-    const auto centered_pan = area_start + (area_span - static_cast<double>(document_span)) / 2.0;
+  const auto expected_maximum_and_centered_value = [](int document_span, double area_start, double area_span) {
+    const auto span = static_cast<double>(document_span);
+    const auto minimum_visible = std::min({span, area_span, std::max(16.0, std::min(area_span, span) * 0.10)});
+    const auto pan_minimum = area_start + minimum_visible - span;
+    const auto pan_maximum = area_start + area_span - minimum_visible;
+    const auto centered_pan = area_start + (area_span - span) / 2.0;
     return std::pair(static_cast<int>(std::lround(pan_maximum - pan_minimum)),
                      static_cast<int>(std::lround(pan_maximum - centered_pan)));
   };
-  const auto [h_maximum, h_value] = expected_maximum_and_centered_value(500, 100, area.left(), area.width());
-  const auto [v_maximum, v_value] = expected_maximum_and_centered_value(400, 80, area.top(), area.height());
+  const auto [h_maximum, h_value] = expected_maximum_and_centered_value(100, area.left(), area.width());
+  const auto [v_maximum, v_value] = expected_maximum_and_centered_value(80, area.top(), area.height());
   CHECK(horizontal->minimum() == 0);
   CHECK(horizontal->maximum() == h_maximum);
   CHECK(horizontal->value() == h_value);
-  CHECK(horizontal->pageStep() == 500);
+  CHECK(horizontal->pageStep() == static_cast<int>(std::lround(area.width())));
   CHECK(vertical->minimum() == 0);
   CHECK(vertical->maximum() == v_maximum);
   CHECK(vertical->value() == v_value);
-  CHECK(vertical->pageStep() == 400);
+  CHECK(vertical->pageStep() == static_cast<int>(std::lround(area.height())));
 
   canvas.set_document(nullptr);
   CHECK(!horizontal->isVisible());
@@ -6905,18 +7074,24 @@ void ui_canvas_scroll_bars_follow_zoom_and_resize() {
   const auto [horizontal, vertical] = require_canvas_scroll_bars(canvas);
 
   canvas.set_zoom(2.0);
-  // Document span doubles to 200x160, so minimum_visible becomes 20/16 and the
-  // range widens: maximum = (viewport - min_vis) - (min_vis - span).
-  CHECK(horizontal->maximum() == 660);  // (500 - 20) - (20 - 200)
-  CHECK(vertical->maximum() == 528);    // (400 - 16) - (16 - 160)
-  CHECK(horizontal->pageStep() == 500);
+  // Document span doubles to 200x160, so minimum_visible becomes 20 and 16 (10%, and the
+  // 16 px floor) and the range widens: maximum = area span + span - 2 * min_vis, the view
+  // area being the widget less the scroll bars (no rulers here).
+  const auto area_width = [&] { return static_cast<int>(std::lround(canvas.view_content_rect().width())); };
+  const auto area_height = [&] { return static_cast<int>(std::lround(canvas.view_content_rect().height())); };
+  CHECK(area_width() == 500 - vertical->width());
+  CHECK(area_height() == 400 - horizontal->height());
+  CHECK(horizontal->maximum() == area_width() + 200 - 40);
+  CHECK(vertical->maximum() == area_height() + 160 - 32);
+  CHECK(horizontal->pageStep() == area_width());
 
   canvas.resize(600, 500);
   QApplication::processEvents();
-  CHECK(horizontal->pageStep() == 600);
-  CHECK(vertical->pageStep() == 500);
-  CHECK(horizontal->maximum() == 760);  // (600 - 20) - (20 - 200)
-  CHECK(vertical->maximum() == 628);    // (500 - 16) - (16 - 160)
+  CHECK(area_width() == 600 - vertical->width());
+  CHECK(horizontal->pageStep() == area_width());
+  CHECK(vertical->pageStep() == area_height());
+  CHECK(horizontal->maximum() == area_width() + 200 - 40);
+  CHECK(vertical->maximum() == area_height() + 160 - 32);
   CHECK(horizontal->geometry().bottom() == canvas.height() - 1);
   CHECK(vertical->geometry().right() == canvas.width() - 1);
 }
@@ -15657,6 +15832,10 @@ std::vector<patchy::test::TestCase> canvas_view_tools_tests() {
       {"ui_canvas_hand_pan_updates_scroll_bars", ui_canvas_hand_pan_updates_scroll_bars},
       {"ui_canvas_scroll_bar_scrolls_view", ui_canvas_scroll_bar_scrolls_view},
       {"ui_canvas_scroll_bars_follow_zoom_and_resize", ui_canvas_scroll_bars_follow_zoom_and_resize},
+      {"ui_canvas_pan_limit_keeps_canvas_inside_rulers_and_scroll_bars",
+       ui_canvas_pan_limit_keeps_canvas_inside_rulers_and_scroll_bars},
+      {"ui_canvas_pan_limit_keeps_turned_canvas_in_view", ui_canvas_pan_limit_keeps_turned_canvas_in_view},
+      {"ui_canvas_zoom_floor_keeps_small_canvas_visible", ui_canvas_zoom_floor_keeps_small_canvas_visible},
       {"ui_canvas_backdrop_context_menu_sets_color", ui_canvas_backdrop_context_menu_sets_color},
       {"ui_zoom_tool_context_menu_offers_view_zoom_commands", ui_zoom_tool_context_menu_offers_view_zoom_commands},
       {"ui_canvas_fractional_zoom_paints_to_document_edge", ui_canvas_fractional_zoom_paints_to_document_edge},

@@ -7,8 +7,19 @@ the scripting guide describe the current API, and every identifier in it is perm
 entries this list was condensed from are in git history (the `docs/scripting-api-changes-*.md`
 archives as of commit `8bc436da2`).
 
+## December 2026
+
+- 2026-12-05: `app.open` of a Photoshop template (`.psdt`) returns a new untitled document (`doc.name` without the extension, `doc.path` empty), so the template is never saved over; before, it opened with `doc.path` set to the template ([file-formats-psd.md](file-formats-psd.md#templates-psdt)).
+- 2026-12-04: `layer.applyFilter("patchy.filters.auto_color")` and `app.runCommand("image.auto_all")` follow the Auto Color calibrated against Photoshop (black and white points and a per-channel gamma); before, each channel's mean moved to 128 ([adjustments-calibration.md](adjustments-calibration.md#auto-color)).
+- 2026-12-02: `app.buildBookPdf` with `pageSize: "median"` grows an axis for pages clearly larger than the median and fills beside smaller pages with white; before, larger pages were cut to the median and smaller ones showed the scanner's background ([book-scan-page-sizes.md](book-scan-page-sizes.md)).
+
 ## November 2026
 
+- 2026-11-17: `recognizeText` with `layers: "replace"` and a sampled color under 3 to 1 contrast with the Paper uses the line's background color (or black or white) instead ([ocr.md](ocr.md#text-layers)).
+- 2026-11-17: with the `ppocr` engine, `recognizeText` boxes are where the ink is rather than the recognizer's padded rectangle, and lines join a block at 2.2 times their mean thickness apart (was the thicker line's) ([ocr-engines.md](ocr-engines.md#pp-ocr), [ocr-blocks.md](ocr-blocks.md#measurements)).
+- 2026-11-17: `recognizeText` with `grouping: "blocks"` never puts two lines of one row into one text layer, and the `"replace"` Paper over a dark image takes its background color; before, side-by-side lines could share a layer and the Paper was always white ([ocr-blocks.md](ocr-blocks.md#one-line-per-row)).
+- 2026-11-11: `doc.resizeCanvas` that leaves Background pixels past the canvas (or any resize without options) turns the Background into an unlocked "Layer 0" keeping every pixel; before, the layer kept the Background's name and locks (GitHub issue 701, [background-layer.md](background-layer.md#canvas-changes)).
+- 2026-11-10: `addShape` with a `line` geometry centers the stroke unless the appearance names an `alignment` (was inside), and `updateShape`'s weight scaling stops an arrow head at 30000 px ([vector-tools-lines.md](vector-tools-lines.md#a-lines-stroke)).
 - 2026-11-10: `layer.applyFilter` on a smart object adds the filter as a Smart Filter and throws for a filter without a Smart Filter mapping; it filtered the cached preview before, which the next re-render discarded. Pinned by `ui_smart_filter_script_*`.
 - 2026-11-09: `patchy.ui.captureWindow` leaves the running script's own status-bar indicator (Running script, Stop, Pause, Slow) out of the capture.
 - 2026-11-06: `app.listFonts()` names families without Qt's " [Foundry]" suffix and lists a family two foundries install once; a text family given with the suffix resolves to the plain one.

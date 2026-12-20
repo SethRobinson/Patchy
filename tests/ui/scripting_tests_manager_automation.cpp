@@ -962,7 +962,10 @@ void ui_script_ui_view_zoom() {
     patchy.ui.zoom = 100000;
     console.log('max=' + patchy.ui.zoom);
     patchy.ui.zoom = 0.001;
-    console.log('min=' + patchy.ui.zoom);
+    var shown = app.activeDocument;
+    // The floor: 0.01%, or where the longer side is 8 screen px (GitHub issue 865).
+    var floor = Math.max(0.01, 800 / Math.max(shown.width, shown.height));
+    console.log('min=' + (Math.abs(patchy.ui.zoom - floor) < 0.01 * floor));
     patchy.ui.fitOnScreen();
     var fit = patchy.ui.zoom;
     var doc = app.activeDocument;
@@ -972,7 +975,7 @@ void ui_script_ui_view_zoom() {
   )JS")));
   CHECK(backlog_contains(window, QStringLiteral("half=50")));
   CHECK(backlog_contains(window, QStringLiteral("max=12800")));
-  CHECK(backlog_contains(window, QStringLiteral("min=0.01")));
+  CHECK(backlog_contains(window, QStringLiteral("min=true")));
   CHECK(backlog_contains(window, QStringLiteral("fits=true")));
   CHECK(backlog_contains(window, QStringLiteral("after=200")));
   CHECK(!run_script(window, QStringLiteral("patchy.ui.zoom = NaN;")));
