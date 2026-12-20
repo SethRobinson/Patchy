@@ -2181,12 +2181,12 @@ void ui_save_options_file_size_follows_the_choices() {
         auto* label = file_size_label(dialog);
         auto* quality = dialog.findChild<QSpinBox*>(QStringLiteral("webpQualitySpin"));
         auto* lossless = dialog.findChild<QCheckBox*>(QStringLiteral("webpLosslessCheck"));
-        auto* flatten = dialog.findChild<QRadioButton*>(QStringLiteral("webpFlattenRadio"));
-        auto* animation = dialog.findChild<QRadioButton*>(QStringLiteral("webpAnimationRadio"));
+        auto* animation = dialog.findChild<QCheckBox*>(QStringLiteral("webpAnimationCheck"));
         auto* group = dialog.findChild<QGroupBox*>(QStringLiteral("webpAnimationGroup"));
         auto* row = dialog.findChild<QWidget*>(QStringLiteral("saveOptionsButtonRow"));
-        CHECK(label && quality && lossless && flatten && animation && group && row);
-        if (!(label && quality && lossless && flatten && animation && group && row)) return;
+        CHECK(label && quality && lossless && animation && group && row);
+        if (!(label && quality && lossless && animation && group && row)) return;
+        CHECK(dialog.findChild<QRadioButton*>(QStringLiteral("webpFlattenRadio")) == nullptr);
         CHECK(dialog.findChild<QToolButton*>(QStringLiteral("webpQualityPresetsButton")) != nullptr);
         CHECK(quality->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
         const auto check_no_bands = [&] {
@@ -2194,7 +2194,7 @@ void ui_save_options_file_size_follows_the_choices() {
           const QWidget* last = group->isVisible() ? static_cast<QWidget*>(group) : animation;
           CHECK(gap_between(dialog, last, row) <= 24);
         };
-        CHECK(flatten->isChecked());
+        CHECK(!animation->isChecked());
         check_no_bands();
         const int flat_height = dialog.height();
         CHECK(wait_until([&] { return shows_a_file_size(label); }));
@@ -2207,14 +2207,14 @@ void ui_save_options_file_size_follows_the_choices() {
         CHECK(label->text() != flat);
         check_no_bands();
         patchy::test::ui::save_widget_artifact("i855_webp_options_animation", dialog);
-        flatten->click();
+        animation->click();
         QApplication::processEvents();
         CHECK(label->text() == flat);
         check_no_bands();
         CHECK(std::abs(dialog.height() - flat_height) <= 2);
         animation->click();
         QApplication::processEvents();
-        flatten->click();
+        animation->click();
         QApplication::processEvents();
         check_no_bands();
         CHECK(std::abs(dialog.height() - flat_height) <= 2);
@@ -2226,7 +2226,7 @@ void ui_save_options_file_size_follows_the_choices() {
       },
       [&](QDialog& dialog) {
         auto* label = file_size_label(dialog);
-        auto* animation = dialog.findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
+        auto* animation = dialog.findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck"));
         CHECK(label != nullptr && animation != nullptr);
         if (label == nullptr || animation == nullptr) return;
         check_left_of_ok(dialog, label);
@@ -2421,10 +2421,9 @@ void ui_save_options_file_size_png_jp2_avif_jxl() {
   animated_seed.has_visible_frames = true;
   check_file_size_matches_the_save(layered, QStringLiteral("jxl"), QStringLiteral("jxlSaveOptionsDialog"),
                                    animated_seed, false, [](QDialog& dialog) {
-                                     auto* flatten = dialog.findChild<QRadioButton*>(QStringLiteral("jxlFlattenRadio"));
                                      auto* animation =
-                                         dialog.findChild<QRadioButton*>(QStringLiteral("jxlAnimationRadio"));
-                                     CHECK(flatten != nullptr && animation != nullptr && flatten->isChecked());
+                                         dialog.findChild<QCheckBox*>(QStringLiteral("jxlAnimationCheck"));
+                                     CHECK(animation != nullptr && !animation->isChecked());
                                      if (animation != nullptr) animation->click();
                                      QApplication::processEvents();
                                    });
@@ -2673,15 +2672,19 @@ void ui_gif_options_palette_rows_and_memory() {
       [&](QDialog& dialog) {
         const auto rows = find_rows(dialog);
         auto* label = file_size_label(dialog);
-        auto* flatten = dialog.findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio"));
-        CHECK(label != nullptr && flatten != nullptr);
-        if (!rows.complete() || label == nullptr || flatten == nullptr) return;
+        auto* animation = dialog.findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck"));
+        CHECK(label != nullptr && animation != nullptr);
+        if (!rows.complete() || label == nullptr || animation == nullptr) return;
+        // One "Animation from visible layers" check under the palette rows, in their field
+        // column, unticked for one flattened image (GitHub issue 863).
+        CHECK(!animation->isChecked());
+        CHECK(animation->mapTo(&dialog, QPoint()).x() == rows.dither->parentWidget()->mapTo(&dialog, QPoint()).x());
         CHECK(rows.colors->minimum() == 2 && rows.colors->maximum() == 256 && rows.colors->value() == 256);
         CHECK(rows.dither->currentData().toString() == QStringLiteral("none"));
         CHECK(!rows.amount->isEnabled() && rows.amount->value() == 100);
         CHECK(rows.colors->buttonSymbols() != QAbstractSpinBox::NoButtons);
         CHECK(rows.swatches->mapTo(&dialog, QPoint(0, rows.swatches->height())).y() <=
-              flatten->mapTo(&dialog, QPoint()).y());
+              animation->mapTo(&dialog, QPoint()).y());
         CHECK(dialog.findChild<QLabel*>(QStringLiteral("gifPaletteNote")) == nullptr);
         CHECK(wait_until([&] { return shows_a_file_size(label) && rows.shown() > 32; }));
         const int full_height = dialog.height();
@@ -2726,7 +2729,7 @@ void ui_gif_options_palette_rows_and_memory() {
           CHECK(rows.colors->value() == 16 && rows.dither->currentData().toString() == QStringLiteral("diffusion"));
           CHECK(rows.amount->isEnabled() && rows.amount->value() == 60);
           if (pass == 0) {
-            auto* animation = dialog.findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
+            auto* animation = dialog.findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck"));
             CHECK(animation != nullptr);
             if (animation != nullptr) animation->click();
             QApplication::processEvents();
@@ -2742,7 +2745,7 @@ void ui_gif_options_palette_rows_and_memory() {
   CHECK(defaults.palette_colors == 256 && !defaults.palette_dither);
   CHECK(written_colors(photo, defaults) > 16);
 
-  // Export As GIF of a one-layer document: GIF Options without the radios or the Animation group.
+  // Export As GIF of a one-layer document: GIF Options without the animation check or the Animation group.
   stored.setValue(QStringLiteral("saveOptions/gifSaveMode"), QStringLiteral("animation"));
   stored.sync();
   chosen.reset();
@@ -2760,7 +2763,7 @@ void ui_gif_options_palette_rows_and_memory() {
           titled = titled || label->text() == QStringLiteral("GIF Options");
         }
         CHECK(titled);
-        CHECK(dialog.findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio")) == nullptr);
+        CHECK(dialog.findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck")) == nullptr);
         CHECK(dialog.findChild<QGroupBox*>(QStringLiteral("gifAnimationGroup")) == nullptr);
         CHECK(dialog.findChild<QComboBox*>(QStringLiteral("exportScaleCombo")) != nullptr);
         CHECK(rows.colors->value() == 16);

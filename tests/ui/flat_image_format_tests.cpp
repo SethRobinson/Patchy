@@ -54,6 +54,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFormLayout>
 #include <QGroupBox>
 #include <QImage>
 #include <QImageReader>
@@ -1919,29 +1920,32 @@ void ui_gif_save_options_dialog_choices() {
   CHECK(defaults.gif_frame_delay_cs == 10);
   CHECK(!defaults.gif_animate);
 
-  // Save As form (GitHub issue 854): "Single flattened image" first and the default, the
-  // Animation group shown only for the animation; flatten + a new delay persist for next time.
+  // Save As form (GitHub issues 854 and 863): one "Animation from visible layers" check in the
+  // form, unticked (one flattened image) by default, the Animation group shown only while it is
+  // ticked; flatten + a new delay persist for next time.
   bool saw_dialog = false;
   QTimer::singleShot(0, guarded([&saw_dialog] {
     auto* dialog = find_top_level_dialog(QStringLiteral("gifSaveOptionsDialog"));
     CHECK(dialog != nullptr);
     if (dialog == nullptr) return;
-    auto* animation = dialog->findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
-    auto* flatten = dialog->findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio"));
+    auto* animation = dialog->findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck"));
+    auto* colors = dialog->findChild<QSpinBox*>(QStringLiteral("gifColorsSpin"));
     auto* delay = dialog->findChild<QDoubleSpinBox*>(QStringLiteral("gifFrameDelaySpin"));
     auto* group = dialog->findChild<QGroupBox*>(QStringLiteral("gifAnimationGroup"));
     auto* info = dialog->findChild<QAbstractButton*>(QStringLiteral("gifAnimationInfoButton"));
-    CHECK(animation != nullptr && flatten != nullptr && delay != nullptr && group != nullptr && info != nullptr);
-    if (animation == nullptr || flatten == nullptr || delay == nullptr || group == nullptr || info == nullptr) {
+    CHECK(animation != nullptr && colors != nullptr && delay != nullptr && group != nullptr && info != nullptr);
+    if (animation == nullptr || colors == nullptr || delay == nullptr || group == nullptr || info == nullptr) {
       dialog->reject();
       return;
     }
+    CHECK(dialog->findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio")) == nullptr);
+    CHECK(animation->text() == QStringLiteral("Animation from visible layers"));
+    check_lined_up_with_fields(*dialog, colors->parentWidget(), animation);
     // The explanation is the info mark's tooltip, no longer a label in the dialog.
     CHECK(dialog->findChild<QLabel*>(QStringLiteral("gifAnimationExplanationLabel")) == nullptr);
     CHECK(info->toolTip().contains(QStringLiteral("\"all\"")));
-    CHECK(flatten->isChecked());
     CHECK(!animation->isChecked());
-    CHECK(flatten->mapTo(dialog, QPoint()).y() < animation->mapTo(dialog, QPoint()).y());
+    CHECK(colors->mapTo(dialog, QPoint()).y() < animation->mapTo(dialog, QPoint()).y());
     CHECK(!group->isVisibleTo(dialog));
     const int flat_height = dialog->height();
     animation->click();
@@ -1953,7 +1957,7 @@ void ui_gif_save_options_dialog_choices() {
     CHECK(delay->value() == 0.10);
     delay->setValue(0.25);
     const int animation_height = dialog->height();
-    flatten->click();
+    animation->click();
     QApplication::processEvents();
     CHECK(!group->isVisibleTo(dialog));  // the delay only applies to animations
     CHECK(dialog->height() < animation_height);  // and shrank again
@@ -1973,7 +1977,7 @@ void ui_gif_save_options_dialog_choices() {
     auto* dialog = find_top_level_dialog(QStringLiteral("gifSaveOptionsDialog"));
     CHECK(dialog != nullptr);
     if (dialog == nullptr) return;
-    auto* animation = dialog->findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
+    auto* animation = dialog->findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck"));
     auto* delay = dialog->findChild<QDoubleSpinBox*>(QStringLiteral("gifFrameDelaySpin"));
     CHECK(animation != nullptr && delay != nullptr);
     if (animation == nullptr || delay == nullptr) {
@@ -2000,7 +2004,7 @@ void ui_gif_save_options_dialog_choices() {
     auto* dialog = find_top_level_dialog(QStringLiteral("gifSaveOptionsDialog"));
     CHECK(dialog != nullptr);
     if (dialog == nullptr) return;
-    auto* animation = dialog->findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
+    auto* animation = dialog->findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck"));
     auto* group = dialog->findChild<QGroupBox*>(QStringLiteral("gifAnimationGroup"));
     CHECK(animation != nullptr && animation->isChecked());
     CHECK(group != nullptr && group->isVisibleTo(dialog));
@@ -2013,16 +2017,15 @@ void ui_gif_save_options_dialog_choices() {
   CHECK(saw_dialog);
   CHECK(!options.has_value());
 
-  // With nothing visible the animation radio disables and flatten is forced.
+  // With nothing visible the animation check disables and flatten is forced.
   saw_dialog = false;
   QTimer::singleShot(0, guarded([&saw_dialog] {
     auto* dialog = find_top_level_dialog(QStringLiteral("gifSaveOptionsDialog"));
     CHECK(dialog != nullptr);
-    auto* animation = dialog->findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio"));
-    auto* flatten = dialog->findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio"));
+    auto* animation = dialog->findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck"));
     CHECK(animation != nullptr);
     CHECK(!animation->isEnabled());
-    CHECK(flatten->isChecked());
+    CHECK(!animation->isChecked());
     saw_dialog = true;
     dialog->accept();
   }));
@@ -2033,18 +2036,17 @@ void ui_gif_save_options_dialog_choices() {
   CHECK(options.has_value());
   CHECK(!options->gif_animate);
 
-  // The Export Layers as Animated GIF form: no radios, always an animation, and the
+  // The Export Layers as Animated GIF form: no animation check, always an animation, and the
   // export flow adds the scale combo.
   saw_dialog = false;
   QTimer::singleShot(0, guarded([&saw_dialog] {
     auto* dialog = find_top_level_dialog(QStringLiteral("gifSaveOptionsDialog"));
     CHECK(dialog != nullptr);
-    CHECK(dialog->findChild<QRadioButton*>(QStringLiteral("gifAnimationRadio")) == nullptr);
-    CHECK(dialog->findChild<QRadioButton*>(QStringLiteral("gifFlattenRadio")) == nullptr);
+    CHECK(dialog->findChild<QCheckBox*>(QStringLiteral("gifAnimationCheck")) == nullptr);
     auto* delay = dialog->findChild<QDoubleSpinBox*>(QStringLiteral("gifFrameDelaySpin"));
     CHECK(delay != nullptr);
     CHECK(delay->isEnabled());
-    CHECK(delay->isVisibleTo(dialog));  // no radios: the Animation group always shows
+    CHECK(delay->isVisibleTo(dialog));  // no check: the Animation group always shows
     auto* scale = dialog->findChild<QComboBox*>(QStringLiteral("exportScaleCombo"));
     CHECK(scale != nullptr);
     scale->setCurrentIndex(std::max(0, scale->findData(2)));
@@ -3576,11 +3578,11 @@ void ui_export_options_dialog_scrolls_without_overlaps() {
       }
       patchy::test::ui::save_widget_artifact(shot, *dialog);
     }
-    // Flatten hides the Animation group; the dialog's content gets shorter with it.
-    auto* flatten = dialog->findChild<QRadioButton*>(QStringLiteral("jxlFlattenRadio"));
-    CHECK(flatten != nullptr);
-    if (flatten != nullptr) {
-      flatten->click();
+    // Unticking the animation hides the Animation group; the dialog's content gets shorter with it.
+    auto* animation = dialog->findChild<QCheckBox*>(QStringLiteral("jxlAnimationCheck"));
+    CHECK(animation != nullptr && animation->isChecked());
+    if (animation != nullptr) {
+      animation->click();
       QApplication::processEvents();
       CHECK(!group->isVisibleTo(dialog));
       CHECK(content_height() < natural);
@@ -3746,13 +3748,16 @@ void ui_webp_animation_options_and_empty_layers() {
     auto* dialog = find_top_level_dialog(QStringLiteral("webpSaveOptionsDialog"));
     try {
       CHECK(dialog != nullptr);
-      auto* mode = dialog->findChild<QRadioButton*>(QStringLiteral("webpAnimationRadio"));
+      auto* mode = dialog->findChild<QCheckBox*>(QStringLiteral("webpAnimationCheck"));
+      auto* quality = dialog->findChild<QSpinBox*>(QStringLiteral("webpQualitySpin"));
       auto* delay = dialog->findChild<QDoubleSpinBox*>(QStringLiteral("webpFrameDelaySpin"));
       auto* forever_check = dialog->findChild<QCheckBox*>(QStringLiteral("webpForeverCheck"));
       auto* count = dialog->findChild<QSpinBox*>(QStringLiteral("webpPlayCountSpin"));
-      CHECK(mode && delay && forever_check && count);
-      // GitHub issue 854: a single flattened image unless an animation was chosen before.
+      CHECK(mode && quality && delay && forever_check && count);
+      // GitHub issue 854: a single flattened image unless an animation was chosen before; the
+      // check sits in the form's field column (GitHub issue 863).
       CHECK(!mode->isChecked()); CHECK(!delay->isVisibleTo(dialog));
+      check_lined_up_with_fields(*dialog, quality->parentWidget(), mode);
       mode->click();
       QApplication::processEvents();
       CHECK(mode->isChecked()); CHECK(delay->isVisibleTo(dialog));
@@ -3779,7 +3784,7 @@ void ui_webp_animation_options_and_empty_layers() {
     auto* dialog = find_top_level_dialog(QStringLiteral("webpSaveOptionsDialog"));
     try {
       CHECK(dialog != nullptr);
-      auto* mode = dialog->findChild<QRadioButton*>(QStringLiteral("webpAnimationRadio"));
+      auto* mode = dialog->findChild<QCheckBox*>(QStringLiteral("webpAnimationCheck"));
       CHECK(mode && !mode->isEnabled() && !mode->isChecked());
       dialog->accept();
     } catch (...) { failure = std::current_exception(); if (dialog) dialog->reject(); }
@@ -3793,7 +3798,7 @@ void ui_webp_animation_options_and_empty_layers() {
     auto* dialog = find_top_level_dialog(QStringLiteral("webpSaveOptionsDialog"));
     try {
       CHECK(dialog != nullptr);
-      CHECK(dialog->findChild<QRadioButton*>(QStringLiteral("webpAnimationRadio")) == nullptr);
+      CHECK(dialog->findChild<QCheckBox*>(QStringLiteral("webpAnimationCheck")) == nullptr);
       CHECK(dialog->findChild<QComboBox*>(QStringLiteral("exportScaleCombo")) != nullptr);
       CHECK(no_clipped_labels(*dialog));
       patchy::test::ui::save_widget_artifact("webp-animation-export-options", *dialog);
@@ -4364,18 +4369,30 @@ void ui_jxl_save_options_persist_and_dialog() {
       auto* effort_slider = dialog->findChild<QSlider*>(QStringLiteral("jxlEffortSlider"));
       auto* compression = dialog->findChild<QComboBox*>(QStringLiteral("jxlCompressionCombo"));
       auto* note = dialog->findChild<QAbstractButton*>(QStringLiteral("jxlSaveNoteInfoButton"));
-      auto* mode = dialog->findChild<QRadioButton*>(QStringLiteral("jxlAnimationRadio"));
+      auto* mode = dialog->findChild<QCheckBox*>(QStringLiteral("jxlAnimationCheck"));
       CHECK(quality && effort && effort_slider && compression && note && mode);
       if (!(quality && effort && effort_slider && compression && note && mode)) {
         dialog->reject();
         return;
       }
       // GitHub issue 854: Compression (Lossy / Lossless), Quality and Effort at the top, in that
-      // order and above the mode radios; the patch and dot note behind the info mark by the
-      // Compression label; Effort on a slider like Quality's, the two fields lined up.
+      // order and above the animation check; Effort on a slider like Quality's, the two fields
+      // lined up. The patch and dot note is an info mark at the left of OK and Cancel, as in
+      // AVIF Options, and the Compression label is plain (GitHub issue 856).
       CHECK(dialog->findChild<QCheckBox*>(QStringLiteral("jxlLosslessCheck")) == nullptr);
       CHECK(dialog->findChild<QLabel*>(QStringLiteral("jxlSaveNote")) == nullptr);
       CHECK(note->toolTip().contains(QStringLiteral("patch and dot")));
+      auto* button_row = dialog->findChild<QWidget*>(QStringLiteral("saveOptionsButtonRow"));
+      CHECK(button_row != nullptr && button_row->isAncestorOf(note));
+      auto* ok = dialog->findChild<QDialogButtonBox*>();
+      CHECK(ok != nullptr && note->mapTo(dialog, QPoint(note->width(), 0)).x() <= ok->mapTo(dialog, QPoint()).x());
+      QWidget* compression_label = nullptr;
+      for (auto* form : dialog->findChildren<QFormLayout*>()) {
+        compression_label = compression_label != nullptr ? compression_label : form->labelForField(compression);
+      }
+      auto* plain_label = qobject_cast<QLabel*>(compression_label);
+      CHECK(plain_label != nullptr && plain_label->text() == QStringLiteral("Compression:"));
+      CHECK(dialog->findChild<QWidget*>(QStringLiteral("jxlCompressionLabel")) == nullptr);
       CHECK(compression->count() == 2);
       CHECK(compression->itemText(0) == QStringLiteral("Lossy (smaller file)"));
       CHECK(compression->itemText(1) == QStringLiteral("Lossless (larger file)"));

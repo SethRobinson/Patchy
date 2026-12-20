@@ -5359,10 +5359,6 @@
         <translation>Animazione dai livelli visibili</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>Singola immagine unita</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> s</translation>
     </message>

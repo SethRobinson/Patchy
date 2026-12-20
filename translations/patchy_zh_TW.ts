@@ -5351,10 +5351,6 @@
         <translation>以可見圖層製作動畫</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>單一平面化影像</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> 秒</translation>
     </message>

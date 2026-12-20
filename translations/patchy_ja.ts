@@ -1355,10 +1355,6 @@ RGB: %2, %3, %4</translation>
         <translation>表示レイヤーからアニメーション</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>単一の統合画像</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> 秒</translation>
     </message>

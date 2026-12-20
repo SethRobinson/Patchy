@@ -5359,10 +5359,6 @@
         <translation>Animation aus sichtbaren Ebenen</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>Einzelnes reduziertes Bild</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> s</translation>
     </message>

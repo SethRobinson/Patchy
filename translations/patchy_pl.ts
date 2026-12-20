@@ -5547,10 +5547,6 @@
         <translation>Animacja z widocznych warstw</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>Pojedynczy spłaszczony obraz</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> s</translation>
     </message>

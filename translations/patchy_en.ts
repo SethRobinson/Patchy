@@ -5359,10 +5359,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source> s</source>
         <translation type="unfinished"></translation>
     </message>

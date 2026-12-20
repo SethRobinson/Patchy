@@ -5529,10 +5529,6 @@
         <translation>보이는 레이어의 애니메이션</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>단일 평면 이미지</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> 초</translation>
     </message>

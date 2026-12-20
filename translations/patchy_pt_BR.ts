@@ -5538,10 +5538,6 @@
         <translation>Animação de camadas visíveis</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>Imagem única achatada</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> s</translation>
     </message>

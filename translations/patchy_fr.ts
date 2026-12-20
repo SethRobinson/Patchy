@@ -5359,10 +5359,6 @@
         <translation>Animation à partir des calques visibles</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>Image aplatie unique</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> s</translation>
     </message>

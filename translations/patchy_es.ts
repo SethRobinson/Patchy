@@ -5359,10 +5359,6 @@
         <translation>Animación a partir de las capas visibles</translation>
     </message>
     <message>
-        <source>Single flattened image</source>
-        <translation>Imagen acoplada única</translation>
-    </message>
-    <message>
         <source> s</source>
         <translation> s</translation>
     </message>

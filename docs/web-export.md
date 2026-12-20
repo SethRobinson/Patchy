@@ -211,8 +211,8 @@ Test: `ui_png_options_type_palette_and_memory`.
 
 GIF Options (GitHub issue 863, `prompt_gif_options` in `src/ui/image_save_options_dialog.cpp`) starts
 with Export for Web's GIF rows: Colors and Dither (`add_palette_color_rows`, prefix `gif`, - and +
-buttons) and the Palette swatches (`gifPaletteSwatches`), above the Single flattened image and
-Animation radios. The options feed `palette_quantize_options`, so a still and every animation frame
+buttons) and the Palette swatches (`gifPaletteSwatches`), then the "Animation from visible layers"
+check in the same field column (`gifAnimationCheck`). The options feed `palette_quantize_options`, so a still and every animation frame
 take them. The swatches come from the File size encode, which for a size-only GIF job also reads the
 file back for `WebExportResult::palette` (the first frame's colors), so there is no second encode.
 They keep room for the Colors value (`PaletteSwatches::set_reserved_colors`), so a landing result
@@ -220,7 +220,7 @@ never grows the dialog; a Colors change that changes the rows refits it. Without
 no estimate and no swatch row.
 
 It opens from Save As and Export As with frames, Export Layers as Animated GIF, and, in its still form
-(no radios, no Animation group), from Export As GIF of a document without frames, which used to get
+(no animation check, no Animation group), from Export As GIF of a document without frames, which used to get
 the section-only Export Options. Save As of a one-layer document still has no dialog.
 
 The choice is kept as `saveOptions/gifPaletteColors` (256), `saveOptions/gifDither` (`none`,
