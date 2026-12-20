@@ -850,6 +850,11 @@ ThemedQss new_document_dialog_style() {
       border-color: @primary_border;
       color: @text_on_raised;
     }
+    /* The chip with keyboard focus (GitHub issue 862): the card lists' focus-ring color, since
+       the checked chip's border already wears the fields' focus color. */
+    QToolButton[newDocumentChip="true"]:focus {
+      border-color: @dlg_focus_ring;
+    }
     QDialog#patchyNewDocumentDialog QDoubleSpinBox,
     QDialog#patchyNewDocumentDialog QComboBox {
       background: @panel_card_bg;
@@ -876,7 +881,8 @@ ThemedQss new_document_dialog_style() {
       min-height: 24px;
       max-height: 24px;
     }
-    QDialog#patchyNewDocumentDialog QToolButton#newDocumentSwapDimensionsButton:hover {
+    QDialog#patchyNewDocumentDialog QToolButton#newDocumentSwapDimensionsButton:hover,
+    QDialog#patchyNewDocumentDialog QToolButton#newDocumentSwapDimensionsButton:focus {
       border-color: @primary_border;
     }
     QDialog#patchyNewDocumentDialog QToolButton#newDocumentSwapDimensionsButton:disabled {
@@ -928,6 +934,22 @@ ThemedQss new_document_dialog_style() {
     QDialog#patchyNewDocumentDialog QPushButton#newDocumentBackgroundSwatch:disabled {
       background: @nd_field_disabled_bg;
       border-color: @nd_field_disabled_border;
+    }
+    /* Keyboard focus on the buttons and check boxes (GitHub issue 862): Fusion draws no focus
+       frame on a styled button or check box, so on Linux they showed none. The card lists'
+       focus-ring color, since Create's border already wears the fields' focus color. */
+    QDialog#patchyNewDocumentDialog QPushButton:focus,
+    QDialog#patchyNewDocumentDialog QPushButton#newDocumentSavePresetButton:focus,
+    QDialog#patchyNewDocumentDialog QPushButton#newDocumentCreateButton:focus,
+    QDialog#patchyNewDocumentDialog QPushButton#newDocumentBackgroundSwatch:focus {
+      border-color: @dlg_focus_ring;
+    }
+    QDialog#patchyNewDocumentDialog QCheckBox {
+      border: 1px solid transparent;
+      border-radius: 3px;
+    }
+    QDialog#patchyNewDocumentDialog QCheckBox:focus {
+      border-color: @dlg_focus_ring;
     }
   )")) +
          // The application sheet gives every QListWidget a 20 px min-height, which replaces a
@@ -1253,8 +1275,9 @@ std::optional<NewDocumentSettings> request_new_document_settings(QWidget* parent
   empty_layer->setChecked(app_settings().value(QStringLiteral("newDocument/addEmptyLayer"), true).toBool());
   add_row_label(QObject::tr("Color Profile:"), 7);
   grid->addWidget(color_profile, 7, 1, 1, 2);
-  grid->addWidget(empty_layer, 8, 1, 1, 2);
-  grid->addWidget(artboards, 9, 1, 1, 2);
+  // As wide as the box and its label, so the focus frame hugs them (GitHub issue 862).
+  grid->addWidget(empty_layer, 8, 1, 1, 2, Qt::AlignLeft);
+  grid->addWidget(artboards, 9, 1, 1, 2, Qt::AlignLeft);
 
   // The template name, size and memory lines start at the fields' left edge, with Save to
   // their left in the label column (GitHub issue 497), so the button row never makes the
