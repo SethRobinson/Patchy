@@ -1619,6 +1619,7 @@ void CanvasWidget::clear_smart_filter_mask_edit_target() {
   }
   if (drawing_shape_) {
     drawing_shape_ = false;
+    clear_move_snap_guides();
   }
   clear_brush_stroke_tracking();
   smart_filter_mask_pixels_ = {};

@@ -155,7 +155,9 @@ takes a point within 8 px (the nearer one, a tie to the second point); every oth
 press, inside the shape included, draws a new shape; Ctrl stays the temporary Path
 Select; a click without travel changes nothing; Esc cancels. The vertex and a
 line's end go through `snapped_document_point_f` like the second point of the
-drawing drag (whole pixels, the snap targets, their own layer's edges excluded).
+drawing drag (whole pixels, the snap targets, their own layer's edges excluded);
+a line's end that snaps shows the Move tool's alignment guide, the vertex shows none
+([alignment.md](alignment.md#snapped-shape-points), GitHub #864).
 Shift and Alt do nothing on the points. The Polygon drawing drag snaps its first
 vertex to 15 degree steps and to a flat bottom side with Shift
 ([vector-tools-polygons.md](vector-tools-polygons.md#the-drawing-drag), GitHub

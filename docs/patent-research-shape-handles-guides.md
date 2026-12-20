@@ -1,0 +1,118 @@
+# Patent research record: alignment guide for snapped shape points (GitHub #864)
+
+Split from [patent-research-shape-handles.md](patent-research-shape-handles.md). Claim check of
+2026-12-19, before any code. Claims read from the USPTO Patent Public Search text
+([method](patent-research.md#reading-patent-text)); end dates are computed from its filing date
+and term adjustment, fees and terminal disclaimers not checked. The binding rules are
+"Shape drag points" and "Alignment guides and Align/Distribute" in
+[legal-constraints-interface.md](legal-constraints-interface.md).
+
+Question (GitHub issue 864): when a point being drawn or dragged snaps to a layer, canvas or
+selection edge or center, may Patchy draw the Move tool's alignment guide through the matched
+target, removed on release and Esc? The points: a line's end in its drawing drag and in an
+end-point drag, and the moving corner or end of the Rectangle, Ellipse, Polygon and other shape
+drawing drags. The snapped point stays what it is: the drawing drag's current point (the
+pointer through `snapped_document_point`), or the pressed end plus the pointer's travel
+(`update_shape_point_drag`). No cursor-following line, no source picked from the grab point.
+
+## Claims read
+
+**Adobe US 9442623, "Guide line snapping"** (filed 2008-06-19, granted 2016-09-13; 20 years
+plus the 1952-day adjustment gives 2033-10-23). All 20 claims read. Independent claims 1, 10,
+15 and 18 share three steps: a perpendicular "current distance" from "a cursor guide line that
+passes through a given current cursor location" to "a reference point"; "candidate guide lines
+that comprise a subset of a larger group of guide lines and that are associated with at least
+one drawing object", each with a perpendicular reference distance to that point "within a range
+defined by a snapping tolerance and the current distance"; and "displaying a snapping location
+on a closest one of the subset as measured from the current cursor location including
+displaying the snapping location separately from a display of the current cursor location".
+Claim 10 adds that both distances are measured along an axis of a coordinate system with the
+reference point as origin. Dependent: claim 2 an angle for the cursor guide line; claim 8 that
+angle "zero degrees or ninety degrees, such that the reference distance comprises a distance
+measured along one of an x-axis or a y-axis"; claims 4, 5, 6, 7, 13 and 20 the binary search,
+the sorted multi-map, the bounds in a sorted array and the reference-distance table; claim 11
+the cursor guide line drawn broken; claim 14 "displaying the snapping location and the closest
+one of the subset"; claim 19 "a line segment on the closest one of the subset defined by the
+current cursor location and the snapping location".
+
+Correction to the earlier record: [patent-research-alignment.md](patent-research-alignment.md)
+put the sorted multimaps and binary search in claim 1. They are only in dependent claims.
+
+**Adobe US 9250786 and US 10061496** (to 2034-03-17 and 2034-08-14): read in full again; the
+independent claims are as recorded in
+[patent-research-shape-handles.md](patent-research-shape-handles.md#center-point-snapping-github-695-follow-up).
+New for this question: claim 10 of each, "visually identifying the current target feature" in
+response to determining it (US 9250786 claim 10 also the source feature; US 10061496 claim 9).
+US 10061496 claims 2 and 13: a first visual indication on each source feature in response to
+the press, then a second one on the chosen source.
+
+## Reading against the proposal
+
+- **Drawing drags, US 9250786 and US 10061496.** No source object exists at the press and no
+  distance from the press to features of an object is evaluated: the snapped point is the
+  pointer. No counterpart for the shortest-distance step.
+- **Line end-point drags, US 9250786 and US 10061496.** As recorded in
+  [Handle drags that snap](patent-research-shape-handles.md#handle-drags-that-snap), the hit
+  test that takes the nearer end has a counterpart for the shortest-distance step; the snap is
+  kept on published prior art (US 6993709, Inkscape 0.47, Illustrator CS4). The guide is
+  claim 10's element. The same prior art shows it: Inkscape 0.47 "a snap indicator will shortly
+  be shown at that node" (2009); Illustrator CS3 below (2007). Both are before 2013-07-16.
+  US 10061496 claim 2 needs indications made in response to the press; a live line's two discs
+  are drawn before any press and nothing changes at it. The guide would rest on that prior art, as the snap does.
+- **All the proposed points, US 9442623.** Patchy has no cursor guide line, no reference point
+  and no reference distances: `snapped_document_point` compares each target line's coordinate
+  with the point's and keeps the nearest inside the tolerance. That difference is in the
+  wording only for axis-aligned lines: with the document origin as the reference point and the
+  angle at zero or ninety degrees (claim 8), a point's x is its vertical line's distance to the
+  origin, and the tolerance test selects the claim's subset. Read that way, the drawing drags'
+  snap as Patchy has shipped it already has a counterpart for every step of claims 1, 8, 10, 15
+  and 18 (the moved corner is drawn at the snapped location, the pointer where it is), and the
+  proposed guide is claim 14's "the closest one of the subset" displayed. The line end-point
+  drag's point is the pointer plus the press offset, not the cursor location; the claim may
+  still be argued to reach it. Claim 19's segment from the cursor to the snapping location is
+  not proposed and stays out, as do claims 4 to 7, 13 and 20 (no sorted or indexed structure).
+
+## Prior art for the cursor-snap guide
+
+Adobe Illustrator CS3 User Guide (Adobe's own archive,
+help.adobe.com/archive/en_US/illustrator/cs3/illustrator_cs3_help.pdf, "2007 Copyright Adobe
+Systems Incorporated", page 49, "About Smart Guides"), before the 2008-06-19 priority date:
+
+- "Smart Guides are temporary snap-to guides that help you create, align, edit, and transform
+  objects relative to other objects."
+- "When you create an object with the pen or shape tools, use the Smart Guides to position a new
+  object's anchor points relative to an existing object."
+- "When you move an object, use the Smart Guides to align your cursor to construction guides and
+  existing paths. The alignment is based on the position of the pointer, not the edges of the
+  object".
+- Preferences: "Construction Guides Displays guidelines in the file as you use Smart Guides";
+  "Angles Sets angles at which you want guidelines drawn from the anchor points of a nearby
+  object"; "Snapping Tolerance Specifies the number of points the pointer must be from another
+  object for Smart Guides to take effect"; "Text Label Hints Displays information about the
+  position the cursor is currently snapped to".
+
+That is the proposed behavior in use: a pointer drawing a shape snaps, within a tolerance, to
+guide lines through features of other objects (zero and ninety degrees among the angles), and
+the guideline is displayed. Photoshop CS3's guide (2007, in
+[patent-research-shape-handles.md](patent-research-shape-handles.md#handle-drags-that-snap))
+has shape drawing snapping to layers and the document bounds without a guide. What the CS3
+text does not show is how Illustrator computed the snap; US 9442623's independent claims state
+the comparison through a reference point, and its dependent claims the indexed search.
+
+## Outcome (2026-12-19, decided 2026-12-20)
+
+US 9442623 claims 1, 8 and 14 read, word for word, on a cursor snap that draws the matched
+line unless "cursor guide line" and "reference point" are taken to need the structure Patchy
+lacks. Taken to Seth before any code (desk card i864); on 2026-12-20 he chose to build it on
+that difference plus the 2007 Illustrator manual and Inkscape 0.47, the same kind of
+published-before-priority basis the handle drags rest on. Built: the guide for the Line,
+Rectangle, Ellipse, Polygon and Custom Shape drawing drags and a live line's end drags
+(`snapped_document_point_with_matches`, [alignment.md](alignment.md#snapped-shape-points)). Kept
+out: claim 19's segment from the cursor to the snapping location, any cursor-following line,
+sorted or indexed candidates, a source chosen from the press, and the guide on the polygon's
+vertex point. The binding rule is in
+[legal-constraints-interface.md](legal-constraints-interface.md#shape-drag-points).
+
+Not verified: the examiner's citations of US 9442623 (whether Illustrator's Smart Guides were
+before the examiner); the Illustrator 8 (1998) manual's wording; any claim construction of
+"cursor guide line".

@@ -501,8 +501,17 @@ bool CanvasWidget::has_selected_guides() const noexcept {
 }
 
 QPoint CanvasWidget::snapped_document_point(QPoint point) const {
+  return snapped_document_point_with_matches(point).point;
+}
+
+// The plain point snap (guides, grid, then document / selection / layers) with the line that
+// won on each axis. The match's source_span is the snapped point; a caller that shows the
+// guide (GitHub issue 864) widens it to the shape it draws.
+CanvasWidget::PointSnapResult CanvasWidget::snapped_document_point_with_matches(QPoint point) const {
+  PointSnapResult result;
+  result.point = point;
   if (document_ == nullptr || !snap_enabled_) {
-    return point;
+    return result;
   }
 
   const auto tolerance = kSnapToleranceScreenPixels / std::max(zoom_, 0.0001);
@@ -510,19 +519,23 @@ QPoint CanvasWidget::snapped_document_point(QPoint point) const {
   auto snapped_y = static_cast<double>(point.y());
   double best_x = tolerance + 0.0001;
   double best_y = tolerance + 0.0001;
+  std::optional<SnapCandidate> match_x;
+  std::optional<SnapCandidate> match_y;
 
-  const auto consider_x = [&](double candidate) {
-    const auto distance = std::abs(candidate - static_cast<double>(point.x()));
+  const auto consider_x = [&](const SnapCandidate& candidate) {
+    const auto distance = std::abs(candidate.position - static_cast<double>(point.x()));
     if (distance <= best_x) {
       best_x = distance;
-      snapped_x = candidate;
+      snapped_x = candidate.position;
+      match_x = candidate;
     }
   };
-  const auto consider_y = [&](double candidate) {
-    const auto distance = std::abs(candidate - static_cast<double>(point.y()));
+  const auto consider_y = [&](const SnapCandidate& candidate) {
+    const auto distance = std::abs(candidate.position - static_cast<double>(point.y()));
     if (distance <= best_y) {
       best_y = distance;
-      snapped_y = candidate;
+      snapped_y = candidate.position;
+      match_y = candidate;
     }
   };
 
@@ -537,12 +550,12 @@ QPoint CanvasWidget::snapped_document_point(QPoint point) const {
   collect_snap_candidates(free_transform_snap_exclude_ids(), x_candidates, y_candidates);
   for (const auto& candidate : x_candidates) {
     if (candidate.kind == SnapKind::Guide) {
-      consider_x(candidate.position);
+      consider_x(candidate);
     }
   }
   for (const auto& candidate : y_candidates) {
     if (candidate.kind == SnapKind::Guide) {
-      consider_y(candidate.position);
+      consider_y(candidate);
     }
   }
 
@@ -551,26 +564,36 @@ QPoint CanvasWidget::snapped_document_point(QPoint point) const {
                         static_cast<double>(std::max(1, grid_subdivisions_));
     const auto step_y = grid_cycle_pixels(document_->grid_settings().vertical_cycle_32) /
                         static_cast<double>(std::max(1, grid_subdivisions_));
+    const QRectF document_span(0.0, 0.0, static_cast<double>(document_->width()),
+                               static_cast<double>(document_->height()));
     if (step_x > 0.0) {
-      consider_x(std::round(static_cast<double>(point.x()) / step_x) * step_x);
+      consider_x({std::round(static_cast<double>(point.x()) / step_x) * step_x, document_span, SnapKind::Grid});
     }
     if (step_y > 0.0) {
-      consider_y(std::round(static_cast<double>(point.y()) / step_y) * step_y);
+      consider_y({std::round(static_cast<double>(point.y()) / step_y) * step_y, document_span, SnapKind::Grid});
     }
   }
 
   for (const auto& candidate : x_candidates) {
     if (candidate.kind != SnapKind::Guide) {
-      consider_x(candidate.position);
+      consider_x(candidate);
     }
   }
   for (const auto& candidate : y_candidates) {
     if (candidate.kind != SnapKind::Guide) {
-      consider_y(candidate.position);
+      consider_y(candidate);
     }
   }
 
-  return QPoint(static_cast<int>(std::lround(snapped_x)), static_cast<int>(std::lround(snapped_y)));
+  result.point = QPoint(static_cast<int>(std::lround(snapped_x)), static_cast<int>(std::lround(snapped_y)));
+  const QRectF landed(QPointF(result.point), QSizeF(0.0, 0.0));
+  if (match_x.has_value()) {
+    result.x = SnapMatch{match_x->kind, match_x->position, landed, match_x->span};
+  }
+  if (match_y.has_value()) {
+    result.y = SnapMatch{match_y->kind, match_y->position, landed, match_y->span};
+  }
+  return result;
 }
 
 QPointF CanvasWidget::snapped_document_point_f(QPointF point) const {

@@ -1271,6 +1271,54 @@ void CanvasWidget::clear_move_snap_guides() {
   }
 }
 
+void CanvasWidget::show_point_snap_guides(const PointSnapResult& snap, bool keep_x, bool keep_y,
+                                          QRectF source_span) {
+  // The point snapped as it always did (snapped_document_point); this only shows the line it
+  // landed on, through the Move tool's overlay (docs/legal-constraints-interface.md, "Shape
+  // drag points": the point itself is the one source, never one picked from the press).
+  const auto kept = [&source_span](const std::optional<SnapMatch>& match, bool keep) -> std::optional<SnapMatch> {
+    if (!keep || !match.has_value()) {
+      return std::nullopt;
+    }
+    auto shown = *match;
+    shown.source_span = source_span;
+    return shown;
+  };
+  move_snap_x_ = kept(snap.x, keep_x);
+  move_snap_y_ = kept(snap.y, keep_y);
+  update_move_snap_guides_region();
+}
+
+void CanvasWidget::update_shape_draw_snap_guides(const PointSnapResult& snap) {
+  if (!shape_draw_snap_guides_active()) {
+    clear_move_snap_guides();
+    return;
+  }
+  const auto point = QPointF(shape_current_);
+  bool keep_x = true;
+  bool keep_y = true;
+  QRectF source = QRectF(QPointF(shape_start_), point).normalized();
+  if (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse || tool_ == CanvasTool::CustomShape) {
+    // Shift's square, Fixed Ratio, Fixed Size and Alt's mirror can move the corner off the
+    // snapped point: an axis keeps its guide only while an edge of the drawn box is on the
+    // line. From the center the far edge is the inclusive rect's right/bottom plus one.
+    const auto rect = shape_drag_rect(shape_start_, shape_current_);
+    const auto on_edge = [this](int low, int high, double line) {
+      return static_cast<double>(low) == line || static_cast<double>(high) == line ||
+             (shape_from_center_ && static_cast<double>(high + 1) == line);
+    };
+    keep_x = snap.x.has_value() && on_edge(rect.left(), rect.right(), snap.x->position);
+    keep_y = snap.y.has_value() && on_edge(rect.top(), rect.bottom(), snap.y->position);
+    source = QRectF(QPointF(rect.topLeft()), QPointF(rect.bottomRight()));
+  } else if (tool_ == CanvasTool::Polygon) {
+    // The first vertex is the pointer unless Shift turns it to a step (GitHub #754).
+    keep_x = keep_y = !shape_shift_constrained_;
+    const auto params = polygon_drag_params(QPointF(shape_start_), point);
+    source = QRectF(QPointF(params.left, params.top), QPointF(params.right, params.bottom));
+  }
+  show_point_snap_guides(snap, keep_x, keep_y, source);
+}
+
 void CanvasWidget::draw_text_rect_preview(QPainter& painter) const {
   if (!dragging_text_rect_) {
     return;

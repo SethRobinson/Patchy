@@ -215,12 +215,23 @@ void CanvasWidget::update_shape_point_drag(QPointF widget_point) {
     // pixels, as the second point of the drawing drag does. No modifier changes it: the
     // drawing drag's Shift step (GitHub #754) is not repeated on the vertex point until the
     // watch item of docs/legal-constraints.md, "Shape drag points", is read.
-    const auto target = snapped_document_point_f(pointer + drag.grab_offset);
-    const bool placed = drag.kind == ShapePointsKind::Polygon
-                            ? set_live_polygon_first_vertex(edited, target.x(), target.y())
-                            : set_live_line_point(edited, drag.point == ShapePoint::Second, target.x(), target.y());
+    const auto held = pointer + drag.grab_offset;
+    const auto snap = snapped_document_point_with_matches(
+        QPoint(static_cast<int>(std::lround(held.x())), static_cast<int>(std::lround(held.y()))));
+    const auto target = QPointF(snap.point);
+    const bool line_end = drag.kind == ShapePointsKind::Line;
+    const bool placed = line_end ? set_live_line_point(edited, drag.point == ShapePoint::Second, target.x(), target.y())
+                                 : set_live_polygon_first_vertex(edited, target.x(), target.y());
     if (!placed) {
       edited = drag.current;  // on top of the other point: the shape stays as it last was
+    }
+    if (line_end) {
+      // The end that snapped shows the line it landed on as the Move tool's alignment guide
+      // (GitHub issue 864), bridging the target and the line; the vertex point shows none
+      // (docs/legal-constraints-interface.md, "Shape drag points").
+      const auto other = drag.point == ShapePoint::Second ? QPointF(edited.line_start_x, edited.line_start_y)
+                                                          : QPointF(edited.line_end_x, edited.line_end_y);
+      show_point_snap_guides(snap, placed, placed, QRectF(other, target).normalized());
     }
   }
   if (edited == drag.current) {

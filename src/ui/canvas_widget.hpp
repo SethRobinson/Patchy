@@ -1072,8 +1072,15 @@ public:
     QRectF span{};
     SnapMatch::Kind kind{SnapMatch::Kind::Document};
   };
-  // The alignment guides currently shown for the live Move drag or whole-shape
-  // drag (x = vertical line, y = horizontal line); both empty outside a snapped drag.
+  // A snapped point and the line that won on each axis (empty where nothing pulled it).
+  struct PointSnapResult {
+    QPoint point{};
+    std::optional<SnapMatch> x{};
+    std::optional<SnapMatch> y{};
+  };
+  // The alignment guides currently shown for the live Move drag, whole-shape drag,
+  // shape drawing drag or line end drag (x = vertical line, y = horizontal line); both
+  // empty outside a snapped drag.
   [[nodiscard]] const std::optional<SnapMatch>& move_snap_match_x() const noexcept { return move_snap_x_; }
   [[nodiscard]] const std::optional<SnapMatch>& move_snap_match_y() const noexcept { return move_snap_y_; }
 
@@ -2828,6 +2835,8 @@ private:
   [[nodiscard]] QPointF widget_position_for_stroke_point(QPointF stroke_point) const;
   [[nodiscard]] QPoint widget_position(const QPoint& document_position) const;
   [[nodiscard]] QPoint snapped_document_point(QPoint point) const;
+  // The same snap with the winning lines, for the drags that show them (GitHub issue 864).
+  [[nodiscard]] PointSnapResult snapped_document_point_with_matches(QPoint point) const;
   // Layers a pending Free Transform session owns: their pre-session edges are
   // not snap targets for the session's own drags.
   [[nodiscard]] std::vector<LayerId> free_transform_snap_exclude_ids() const;
@@ -2864,6 +2873,12 @@ private:
   [[nodiscard]] QRect move_snap_guides_widget_rect() const;
   void update_move_snap_guides_region();
   void clear_move_snap_guides();
+  // A snapped point's guides (GitHub issue 864): the matches an axis keeps, with the
+  // drawn shape's extent as their source span, then the bounded repaint.
+  void show_point_snap_guides(const PointSnapResult& snap, bool keep_x, bool keep_y, QRectF source_span);
+  // The shape drawing drag's guides for its current point, kept on an axis only where the
+  // drawn shape has its edge, end or vertex on the matched line.
+  void update_shape_draw_snap_guides(const PointSnapResult& snap);
   void draw_move_snap_guides(QPainter& painter) const;
   [[nodiscard]] int guide_at_widget_position(QPoint widget_position) const;
   // The guide a left press would take (the Move tool, or Ctrl held), or -1 where the press
@@ -5424,9 +5439,21 @@ private:
     return shape_point_drag_.has_value() && shape_point_drag_->kind == ShapePointsKind::Polygon &&
            shape_point_drag_->point == ShapePoint::First;
   }
-  // A Move drag, a whole-shape path drag or a polygon's center drag owns the alignment guides.
+  // A drag of a live line's end (GitHub issue 864): its snapped end shows the guide.
+  [[nodiscard]] bool shape_line_end_drag_active() const noexcept {
+    return shape_point_drag_.has_value() && shape_point_drag_->kind == ShapePointsKind::Line;
+  }
+  // A shape tool's drawing drag (GitHub issue 864); the Gradient tool's drag is not a shape.
+  [[nodiscard]] bool shape_draw_snap_guides_active() const noexcept {
+    return drawing_shape_ && !spacebar_repositioning_drag_rect_ &&
+           (tool_ == CanvasTool::Line || tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
+            tool_ == CanvasTool::Polygon || tool_ == CanvasTool::CustomShape);
+  }
+  // A Move drag, a whole-shape path drag, a polygon's center drag, a line's end drag or a
+  // shape drawing drag owns the alignment guides.
   [[nodiscard]] bool move_snap_guides_owned() const noexcept {
-    return moving_layer_ || path_drag_mode_ == PathEditDrag::Anchors || shape_center_drag_active();
+    return moving_layer_ || path_drag_mode_ == PathEditDrag::Anchors || shape_center_drag_active() ||
+           shape_line_end_drag_active() || shape_draw_snap_guides_active();
   }
   ShapePoint shape_point_hover_{ShapePoint::None};
   // Where draw_shape_points last painted the two points, in widget coordinates.
