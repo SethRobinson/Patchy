@@ -2141,7 +2141,8 @@ interface PatchyUi {
   panelState(name: PatchyPanelName): {open: boolean; front: boolean; expanded: boolean};
   /**
    * The active document's view zoom in percent, as the status bar shows it.
-   * Reads 0 with no document. Setting clamps to 0.01..12800 and throws for NaN,
+   * Reads 0 with no document. Setting clamps to 0.01..12800, and never below the zoom at
+   * which the document's longer side is 8 screen pixels (at most 100%), and throws for NaN,
    * non-positive values, or with no document. Use doc.activate() first to
    * target another document. Only window captures (captureWindow, the
    * connector's window preview) see the view; document previews never do.
@@ -2180,7 +2181,7 @@ interface PatchyUi {
    */
   viewCenter: {x: number; y: number} | null;
   /**
-   * Sets the zoom (percent, clamped to 0.01..12800 like `zoom`) and centers the view on
+   * Sets the zoom (percent, clamped like `zoom`) and centers the view on
    * document point (x, y), kept on the document like `viewCenter`. Correct at any view
    * rotation. Throws for non-finite numbers, a zoom of 0 or less, or with no document.
    */

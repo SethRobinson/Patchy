@@ -16,7 +16,7 @@ The view can turn to any angle, the way a painter turns a sheet of paper, and Vi
 
 ## Navigation under rotation
 
-- Pan limits, scroll bars, Fit, Fill, centering, paging, resize re-anchoring and the zoom presets work per axis on the rotated document's bounding box: its top-left is `pan + bounds_offset()` and its size `extent()`. Each function adds the offset before its axis math and subtracts it after, which is a no-op at angle 0.
+- Fit, Fill, centering, paging, resize re-anchoring and the zoom presets work per axis on the rotated document's bounding box: its top-left is `pan + bounds_offset()` and its size `extent()`. Each function adds the offset before its axis math and subtracts it after, which is a no-op at angle 0. The pan limit and scroll bars use `kept_view_box` instead: the bounding box itself at right angles, otherwise that box shrunk about its center until its corners touch the turned document, so the strip the limit keeps on screen is document, never an empty corner of the box (GitHub issue 865; `ui_canvas_pan_limit_keeps_turned_canvas_in_view`).
 - `zoom_to_document_rect` fits the rect's on-screen bounding box and centers the rect; the Zoom tool's click anchor clamps in document space.
 - Shift-constrain, arrow nudges and marquee, crop and shape drag-outs stay on the document's axes, as in other editors: those paths already work on document points. So in a flipped view the Right arrow nudges a layer right in the document, which is left on screen, as at 180 degrees.
 

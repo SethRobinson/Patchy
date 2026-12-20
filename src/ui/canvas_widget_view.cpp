@@ -40,39 +40,82 @@ namespace patchy::ui {
 namespace {
 
 constexpr double kMinZoom = 0.0001;  // 0.01%, Photoshop's floor: a grid of artboards fits the window
+// Zooming out stops once the canvas's longer side would be shorter than this many screen
+// pixels (the zoom is never forced above 100% for it), so a small canvas stays a visible
+// speck: 0.01% is reached only by documents 80000 pixels or longer (GitHub issue 865).
+constexpr double kMinimumCanvasLongSideScreenPixels = 8.0;
 constexpr double kMaxZoom = 128.0;
 // One pixel of drag-zoom travel (the pen ZoomCanvas button vertically, Scrubby
 // Zoom horizontally) multiplies the zoom by this: about 70 px doubles it.
 constexpr double kZoomDragFactorPerPixel = 1.01;
 constexpr double kMinimumVisibleDocumentFraction = 0.10;
+// The pan limit keeps at least this many screen pixels of the canvas in the view area on
+// each axis, or the whole canvas when it is smaller (GitHub issue 865).
+constexpr double kMinimumVisibleScreenPixels = 16.0;
 constexpr int kScrollBarSingleStep = 20;
 // Fit on Screen's and the Zoom-tool marquee's margin, per side of the view area.
 // Just enough to keep edge handles and marching ants clear of the rulers and
 // scroll bars (GitHub issue 585).
 constexpr double kFitMarginPerSide = 10.0;
 
-// The allowed pan range per axis: at least 10% of the document (or of the
-// viewport, whichever is smaller) must stay visible. The scroll bars derive
-// their range from the same rule so bar scrolling and hand-tool panning can
-// never disagree.
+// The allowed range per axis for the start of the kept box (kept_view_box), in widget
+// coordinates: at least 16 screen pixels or 10% of the box (or of the view area, whichever
+// is smaller), and the whole box when it is smaller than that, stay inside the view area,
+// the part of the widget the rulers and scroll bars leave free (GitHub issue 865). The
+// scroll bars derive their range from the same rule so bar scrolling and hand-tool panning
+// can never disagree.
 struct PanAxisRange {
   double minimum;
   double maximum;
 };
 
-PanAxisRange pan_axis_range(double viewport_span, double document_span) noexcept {
+PanAxisRange pan_axis_range(double area_start, double area_span, double kept_span) noexcept {
   const auto minimum_visible =
-      std::max(1.0, std::min(viewport_span, document_span) * kMinimumVisibleDocumentFraction);
-  return {minimum_visible - document_span, viewport_span - minimum_visible};
+      std::min({kept_span, area_span,
+                std::max(kMinimumVisibleScreenPixels,
+                         std::min(area_span, kept_span) * kMinimumVisibleDocumentFraction)});
+  return {area_start + minimum_visible - kept_span, area_start + area_span - minimum_visible};
 }
 
-double constrained_document_axis(double pan, double viewport_span, double document_span) noexcept {
-  if (!std::isfinite(pan) || viewport_span <= 0.0 || document_span <= 0.0) {
-    return pan;
+double constrained_kept_axis(double start, double area_start, double area_span, double kept_span) noexcept {
+  if (!std::isfinite(start) || area_span <= 0.0 || kept_span <= 0.0) {
+    return start;
   }
 
-  const auto range = pan_axis_range(viewport_span, document_span);
-  return std::clamp(pan, range.minimum, range.maximum);
+  const auto range = pan_axis_range(area_start, area_span, kept_span);
+  return std::clamp(start, range.minimum, range.maximum);
+}
+
+// The part of the canvas the pan limit keeps in view: an axis-aligned box, `offset` from
+// `pan`. Upright, flipped or turned by a right angle it is the canvas itself. At any other
+// angle it is the bounding box shrunk about its center until its corners lie on the turned
+// canvas, so the strip kept on screen is canvas, never an empty corner of the bounding box.
+struct KeptBox {
+  QPointF offset;
+  QSizeF size;
+};
+
+KeptBox kept_view_box(const CanvasViewTransform& view, QSizeF document_size) noexcept {
+  const auto extent = view.extent();
+  const auto bounds = view.bounds_offset();
+  const auto zoom = view.zoom();
+  const auto across = view.map_vector_to_widget(QPointF(1.0, 0.0));
+  const auto cosine = zoom > 0.0 ? std::abs(across.x()) / zoom : 1.0;
+  const auto sine = zoom > 0.0 ? std::abs(across.y()) / zoom : 0.0;
+  if (sine < 1e-9 || cosine < 1e-9 || extent.width() <= 0.0 || extent.height() <= 0.0) {
+    return {bounds, extent};
+  }
+  // A box of half sizes (k * hw, k * hh) about the center lies inside the turned canvas
+  // (W by H on screen) when its corners do: k * (hw|c| + hh|s|) <= W / 2 and
+  // k * (hw|s| + hh|c|) <= H / 2.
+  const auto half_width = extent.width() / 2.0;
+  const auto half_height = extent.height() / 2.0;
+  const auto scale = std::clamp(
+      std::min(zoom * document_size.width() / 2.0 / (half_width * cosine + half_height * sine),
+               zoom * document_size.height() / 2.0 / (half_width * sine + half_height * cosine)),
+      0.0, 1.0);
+  const QSizeF size(extent.width() * scale, extent.height() * scale);
+  return {bounds + QPointF((extent.width() - size.width()) / 2.0, (extent.height() - size.height()) / 2.0), size};
 }
 
 // The pan that centers the (rotated) document's bounding box in `area`.
@@ -248,9 +291,22 @@ void CanvasWidget::set_view_zoom_centered(double view_zoom) {
   set_zoom_centered(view_zoom / std::max(0.01, devicePixelRatioF()));
 }
 
+double CanvasWidget::minimum_view_zoom() const noexcept {
+  if (document_ == nullptr) {
+    return kMinZoom;
+  }
+  const auto longest = std::max(document_->width(), document_->height());
+  if (longest <= 0) {
+    return kMinZoom;
+  }
+  // Screen pixels are logical: the longer side is 8 of them at this view zoom.
+  const auto ratio = std::max(0.01, devicePixelRatioF());
+  return std::clamp(kMinimumCanvasLongSideScreenPixels * ratio / static_cast<double>(longest), kMinZoom, 1.0);
+}
+
 double CanvasWidget::clamp_logical_zoom(double logical_zoom) const noexcept {
   const auto ratio = std::max(0.01, devicePixelRatioF());
-  return std::clamp(logical_zoom * ratio, kMinZoom, kMaxZoom) / ratio;
+  return std::clamp(logical_zoom * ratio, minimum_view_zoom(), kMaxZoom) / ratio;
 }
 
 void CanvasWidget::set_zoom(double zoom) {
@@ -901,17 +957,27 @@ bool CanvasWidget::constrain_pan() noexcept {
     return false;
   }
 
-  // Per axis on the document's bounding box (the document itself while upright).
-  const auto view = view_transform();
-  const auto extent = view.extent();
-  const auto offset = view.bounds_offset();
-  const auto constrained =
-      QPointF(constrained_document_axis(pan_.x() + offset.x(), static_cast<double>(width()), extent.width()) -
-                  offset.x(),
-              constrained_document_axis(pan_.y() + offset.y(), static_cast<double>(height()), extent.height()) -
-                  offset.y());
+  const auto area = view_content_rect();
+  // A view zoomed out below the floor for this document (the document shrank, or the
+  // window moved to a screen of another pixel ratio) comes up to it about the view center.
+  bool zoom_changed = false;
+  const auto ratio = std::max(0.01, devicePixelRatioF());
+  const auto floor_view_zoom = minimum_view_zoom();
+  if (zoom_ * ratio < floor_view_zoom * (1.0 - 1e-9)) {
+    const auto anchor = view_transform().map_to_document(area.center());
+    zoom_ = floor_view_zoom / ratio;
+    pan_ = view_transform().pan_placing(anchor, area.center());
+    zoom_changed = true;
+  }
+
+  // Per axis on the kept box (the document itself while upright), inside the view area.
+  const auto box = kept_view_box(view_transform(), QSizeF(document_->width(), document_->height()));
+  const auto constrained = QPointF(
+      constrained_kept_axis(pan_.x() + box.offset.x(), area.left(), area.width(), box.size.width()) - box.offset.x(),
+      constrained_kept_axis(pan_.y() + box.offset.y(), area.top(), area.height(), box.size.height()) -
+          box.offset.y());
   if (constrained == pan_) {
-    return false;
+    return zoom_changed;
   }
 
   pan_ = constrained;
@@ -996,22 +1062,22 @@ void CanvasWidget::sync_scroll_bars() {
   horizontal_scroll_bar_->setVisible(bars_visible);
   vertical_scroll_bar_->setVisible(bars_visible);
   if (bars_visible) {
-    const auto sync_axis = [](QScrollBar& bar, double pan, double viewport_span, double document_span) {
-      const auto range = pan_axis_range(viewport_span, document_span);
+    const auto sync_axis = [](QScrollBar& bar, double start, double area_start, double area_span,
+                              double kept_span) {
+      const auto range = pan_axis_range(area_start, area_span, kept_span);
       // Worst case fits int: a 300000 px document side at 128x zoom plus the
       // viewport is ~38.4M, and Qt's slider pixel math is qint64.
       const auto maximum = std::max(0, qRound(range.maximum - range.minimum));
       bar.setRange(0, maximum);
-      bar.setPageStep(qRound(viewport_span));  // proportional thumb, like Photoshop
+      bar.setPageStep(std::max(1, qRound(area_span)));  // proportional thumb, like Photoshop
       bar.setSingleStep(kScrollBarSingleStep);
       // maximum and value are rounded independently, hence the explicit clamp.
-      bar.setValue(std::clamp(qRound(range.maximum - pan), 0, maximum));
+      bar.setValue(std::clamp(qRound(range.maximum - start), 0, maximum));
     };
-    const auto view = view_transform();
-    const auto extent = view.extent();
-    const auto offset = view.bounds_offset();
-    sync_axis(*horizontal_scroll_bar_, pan_.x() + offset.x(), static_cast<double>(width()), extent.width());
-    sync_axis(*vertical_scroll_bar_, pan_.y() + offset.y(), static_cast<double>(height()), extent.height());
+    const auto area = view_content_rect();
+    const auto box = kept_view_box(view_transform(), QSizeF(document_->width(), document_->height()));
+    sync_axis(*horizontal_scroll_bar_, pan_.x() + box.offset.x(), area.left(), area.width(), box.size.width());
+    sync_axis(*vertical_scroll_bar_, pan_.y() + box.offset.y(), area.top(), area.height(), box.size.height());
     horizontal_scroll_bar_->raise();  // stay above later-created children (inline text editor)
     vertical_scroll_bar_->raise();
   }
@@ -1025,15 +1091,17 @@ void CanvasWidget::handle_scroll_bar_value_changed(Qt::Orientation orientation, 
   }
   finish_zoom_animation();
   const bool horizontal = orientation == Qt::Horizontal;
-  const auto viewport_span = static_cast<double>(horizontal ? width() : height());
-  const auto view = view_transform();
-  const auto document_span = horizontal ? view.extent().width() : view.extent().height();
-  if (viewport_span <= 0.0 || document_span <= 0.0) {
+  const auto area = view_content_rect();
+  const auto area_start = horizontal ? area.left() : area.top();
+  const auto area_span = horizontal ? area.width() : area.height();
+  const auto box = kept_view_box(view_transform(), QSizeF(document_->width(), document_->height()));
+  const auto kept_span = horizontal ? box.size.width() : box.size.height();
+  if (area_span <= 0.0 || kept_span <= 0.0) {
     return;
   }
-  const auto offset = horizontal ? view.bounds_offset().x() : view.bounds_offset().y();
+  const auto offset = horizontal ? box.offset.x() : box.offset.y();
   const auto target =
-      pan_axis_range(viewport_span, document_span).maximum - static_cast<double>(value) - offset;
+      pan_axis_range(area_start, area_span, kept_span).maximum - static_cast<double>(value) - offset;
   auto& component = horizontal ? pan_.rx() : pan_.ry();
   if (component == target) {
     return;
