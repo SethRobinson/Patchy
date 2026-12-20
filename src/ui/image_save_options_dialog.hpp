@@ -71,7 +71,8 @@ struct AnimationTimingControls {
                                                                        const QString& object_prefix, int delay_ms,
                                                                        int loop_count, bool keep_earlier_frames,
                                                                        bool explanation_label = true);
-// How visible layers become frames, the "all" rules and name delays (GIF: always loops).
+// How visible layers become frames, the "all" rules and name delays (GIF: always loops), one
+// rule per line ('\n' between them) so each shows as its own paragraph.
 [[nodiscard]] QString animation_explanation_text(AnimationTimingKind kind);
 // The frame delays (milliseconds) every delay field's presets drop-down offers: the Animation
 // Preview's fields and the animation timing rows.

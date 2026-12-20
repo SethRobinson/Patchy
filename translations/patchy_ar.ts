@@ -9218,20 +9218,12 @@ Do you want to replace it?</source>
         <translation>تأخير الإطار الافتراضي:</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>كل طبقة مرئية في المستوى الأعلى تصبح إطارا واحدا، بدءا من الطبقة العليا. يتم تخطي الطبقات المخفية. الطبقة المسماة &quot;all&quot; ترسم في كل إطار بدلا من أن تكون إطارا، وكل طبقة داخل مجموعة مسماة &quot;all&quot; تكون إطارا مستقلا. اسم الطبقة المنتهي بزمن، مثل &quot;blink 0.25s&quot;، يتجاوز التأخير الافتراضي لذلك الإطار. تتكرر الحركة بلا نهاية.</translation>
-    </message>
-    <message>
         <source>Forever</source>
         <translation>إلى ما لا نهاية</translation>
     </message>
     <message>
         <source>Play count:</source>
         <translation>عدد مرات التشغيل:</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>كل طبقة مرئية في المستوى الأعلى تصبح إطارا واحدا، بدءا من الطبقة العليا. الطبقة المسماة &quot;all&quot; ترسم في كل إطار بدلا من أن تكون إطارا، وكل طبقة داخل مجموعة مسماة &quot;all&quot; تكون إطارا مستقلا. الاسم المنتهي بزمن، مثل &quot;blink 0.033s&quot;، يعيّن تأخير ذلك الإطار. عدد مرات التشغيل يشمل التشغيل الأول.</translation>
     </message>
     <message>
         <source>Keep transparent</source>
@@ -17974,6 +17966,34 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>البحث في كل القوالب (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>كل طبقة مرئية في المستوى الأعلى تصبح إطارا واحدا، بدءا من الطبقة العليا.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>يتم تخطي الطبقات المخفية.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>الطبقة المسماة &quot;all&quot; ترسم في كل إطار بدلا من أن تكون إطارا، وكل طبقة داخل مجموعة مسماة &quot;all&quot; تكون إطارا مستقلا.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>اسم الطبقة المنتهي بزمن، مثل &quot;blink 0.25s&quot;، يتجاوز التأخير الافتراضي لذلك الإطار.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>تتكرر الحركة بلا نهاية.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>الاسم المنتهي بزمن، مثل &quot;blink 0.033s&quot;، يعيّن تأخير ذلك الإطار.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>عدد مرات التشغيل يشمل التشغيل الأول.</translation>
     </message>
 </context>
 <context>

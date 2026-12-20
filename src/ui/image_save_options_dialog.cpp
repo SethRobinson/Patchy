@@ -1079,18 +1079,24 @@ const std::array<int, 5>& animation_frame_delay_presets_ms() {
   return presets;
 }
 
+// One rule per line, so the info mark's tip (readable_tooltip_html) and Export for Web's label
+// show them as separate paragraphs (GitHub issue 863 follow-up).
 QString animation_explanation_text(AnimationTimingKind kind) {
+  QStringList rules{QObject::tr("Each visible top-level layer becomes one frame, with the top layer first.")};
   if (kind == AnimationTimingKind::Gif) {
-    return QObject::tr("Each visible top-level layer becomes one frame, with the top layer first. Hidden layers "
-                       "are skipped. A layer named \"all\" is drawn in every frame instead of being one, and "
-                       "each layer inside a group named \"all\" is its own frame. A layer name ending in a "
-                       "time, like \"blink 0.25s\", overrides the default delay for that frame. The animation "
-                       "loops forever.");
+    rules.push_back(QObject::tr("Hidden layers are skipped."));
   }
-  return QObject::tr("Each visible top-level layer becomes one frame, with the top layer first. "
-      "A layer named \"all\" is drawn in every frame instead of being one, and each layer inside a group "
-      "named \"all\" is its own frame. A name ending in a time, like \"blink 0.033s\", sets that frame's "
-      "delay. Play count includes the first play.");
+  rules.push_back(QObject::tr("A layer named \"all\" is drawn in every frame instead of being one, and each layer "
+                              "inside a group named \"all\" is its own frame."));
+  if (kind == AnimationTimingKind::Gif) {
+    rules.push_back(QObject::tr("A layer name ending in a time, like \"blink 0.25s\", overrides the default delay "
+                                "for that frame."));
+    rules.push_back(QObject::tr("The animation loops forever."));
+  } else {
+    rules.push_back(QObject::tr("A name ending in a time, like \"blink 0.033s\", sets that frame's delay."));
+    rules.push_back(QObject::tr("Play count includes the first play."));
+  }
+  return rules.join(QLatin1Char('\n'));
 }
 
 namespace {

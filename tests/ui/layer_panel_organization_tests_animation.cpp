@@ -26,6 +26,7 @@
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/localization.hpp"
 #include "ui/main_window.hpp"
+#include "ui/title_button_group_box.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_support.hpp"
@@ -38,20 +39,25 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QGroupBox>
+#include <QHelpEvent>
 #include <QImageReader>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QPainter>
 #include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScreen>
 #include <QStyle>
 #include <QStyleFactory>
 #include <QStyleOptionGroupBox>
 #include <QTest>
+#include <QTextDocument>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
 #include <cstdlib>
 #include <cstdio>
 #include <string>
@@ -301,6 +307,83 @@ bool mentions_all_layers(const QString& text) {
   return text.contains(QStringLiteral("\"all\"")) || text.contains(QStringLiteral("「all」"));
 }
 
+// The label QToolTip shows (QTipLabel), while one is up.
+QLabel* shown_tooltip_label() {
+  for (auto* widget : QApplication::topLevelWidgets()) {
+    if (widget->objectName() == QStringLiteral("qtooltip_label") && widget->isVisible()) {
+      return qobject_cast<QLabel*>(widget);
+    }
+  }
+  return nullptr;
+}
+
+// GitHub issue 863 follow-up: the Animation info mark's tip is a wrapped panel, one paragraph
+// per rule, no wider than readable_tooltip_max_width, inside the screen. With `capture` a
+// click shows it and the dialog is saved with the tip over it.
+void check_animation_info_tip(QDialog& dialog, QAbstractButton& info, const std::string& capture) {
+  const auto tip = info.toolTip();
+  const auto rules = info.accessibleDescription().split(QLatin1Char('\n'));
+  CHECK(Qt::mightBeRichText(tip));
+  CHECK(rules.size() >= 4);
+  CHECK(tip.count(QStringLiteral("<p ")) == rules.size());
+  CHECK(!info.accessibleDescription().contains(QLatin1Char('<')));
+  const int max_width = patchy::ui::readable_tooltip_max_width(&dialog);
+  QLabel probe;
+  probe.setFont(QToolTip::font());
+  probe.setWordWrap(true);
+  probe.setText(tip);
+  CHECK(probe.sizeHint().width() <= max_width + 24);
+  if (capture.empty()) {
+    return;
+  }
+  // Hovering the mark: the tip Qt shows for it (without the fade, which shows a stand-in window).
+  const bool fade = QApplication::isEffectEnabled(Qt::UI_FadeTooltip);
+  const bool animate = QApplication::isEffectEnabled(Qt::UI_AnimateTooltip);
+  QApplication::setEffectEnabled(Qt::UI_FadeTooltip, false);
+  QApplication::setEffectEnabled(Qt::UI_AnimateTooltip, false);
+  QToolTip::hideText();
+  const QPoint center = info.rect().center();
+  QHelpEvent help(QEvent::ToolTip, center, info.mapToGlobal(center));
+  QApplication::sendEvent(&info, &help);
+  QLabel* shown = shown_tooltip_label();
+  for (int i = 0; i < 20 && shown == nullptr; ++i) {
+    QApplication::processEvents();
+    shown = shown_tooltip_label();
+  }
+  QApplication::setEffectEnabled(Qt::UI_FadeTooltip, fade);
+  QApplication::setEffectEnabled(Qt::UI_AnimateTooltip, animate);
+  if (shown == nullptr) {
+    int labels = 0;
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      labels += widget->objectName() == QStringLiteral("qtooltip_label") ? 1 : 0;
+    }
+    std::fprintf(stderr, "no tooltip label shown (QToolTip::isVisible %d, labels %d, fade %d, animate %d)\n",
+                 QToolTip::isVisible() ? 1 : 0, labels, fade ? 1 : 0, animate ? 1 : 0);
+  }
+  CHECK(shown != nullptr);
+  if (shown == nullptr) return;
+  CHECK(QToolTip::text() == tip);
+  CHECK(shown->width() <= max_width + 40);
+  CHECK(shown->height() > QFontMetrics(shown->font()).height() * rules.size());
+  if (auto* screen = shown->screen(); screen != nullptr) {
+    CHECK(screen->geometry().contains(shown->frameGeometry()));
+  }
+  // The dialog with the tip where it shows, both grabbed from Patchy's own windows.
+  const QRect dialog_rect(dialog.mapToGlobal(QPoint()), dialog.size());
+  const QRect tip_rect(shown->mapToGlobal(QPoint()), shown->size());
+  const QRect area = dialog_rect.united(tip_rect).adjusted(-8, -8, 8, 8);
+  QImage image(area.size(), QImage::Format_ARGB32_Premultiplied);
+  image.fill(QColor(64, 64, 64));
+  {
+    QPainter painter(&image);
+    painter.drawPixmap(dialog_rect.topLeft() - area.topLeft(), dialog.grab());
+    painter.drawPixmap(tip_rect.topLeft() - area.topLeft(), shown->grab());
+  }
+  save_image_artifact(capture + "_tip", image);
+  QToolTip::hideText();
+  QApplication::processEvents();
+}
+
 // Opens one animation options dialog (parented to `window`, so it carries the app theme),
 // picks the animation when the dialog offers the choice, checks its explanation (the info
 // mark by the Animation group's title, GitHub issue 854) names the "all" rules and no label
@@ -324,6 +407,7 @@ void check_animation_options_dialog(patchy::ui::MainWindow& window, const QStrin
     if (info != nullptr) {
       CHECK(info->isVisible());
       CHECK(mentions_all_layers(info->toolTip()));
+      check_animation_info_tip(*dialog, *info, capture);
     }
     const auto clipped = clipped_labels(*dialog);
     for (const auto& entry : clipped) {
@@ -338,6 +422,41 @@ void check_animation_options_dialog(patchy::ui::MainWindow& window, const QStrin
   }));
   CHECK(!open(&window));
   CHECK(saw_dialog);
+}
+
+// GitHub issue 863 follow-up: long tooltips and info marks show as a wrapped, spaced panel.
+void ui_readable_tooltip_html_wraps_escapes_and_keeps_paragraphs() {
+  using patchy::ui::readable_tooltip_html;
+  const int max_width = patchy::ui::readable_tooltip_max_width();
+  CHECK(max_width >= 160 && max_width <= 480);
+  CHECK(readable_tooltip_html(QString()).isEmpty());
+  // Markup is escaped, quotes stay as typed, and a short tip keeps its natural width.
+  const auto escaped = readable_tooltip_html(QStringLiteral("Use <b> & \"all\""));
+  CHECK(Qt::mightBeRichText(escaped));
+  CHECK(escaped.contains(QStringLiteral("Use &lt;b&gt; &amp; \"all\"")));
+  CHECK(!escaped.contains(QStringLiteral("<table")));
+  QTextDocument escaped_document;
+  escaped_document.setHtml(escaped);
+  CHECK(escaped_document.toPlainText() == QStringLiteral("Use <b> & \"all\""));
+  // One paragraph per line; blank lines and edge spaces are dropped.
+  const auto two = readable_tooltip_html(QStringLiteral("First rule.\n\n  Second rule. "));
+  CHECK(two.count(QStringLiteral("<p ")) == 2);
+  QTextDocument document;
+  document.setHtml(two);
+  CHECK(document.blockCount() == 2);
+  CHECK(document.toPlainText() == QStringLiteral("First rule.\nSecond rule."));
+  // A long line wraps at the width, shown the way QToolTip's label shows rich text.
+  QString long_line;
+  for (int i = 0; i < 12; ++i) long_line += QStringLiteral("A long sentence that keeps on going. ");
+  const auto wrapped = readable_tooltip_html(long_line.trimmed() + QStringLiteral("\nShort."));
+  CHECK(wrapped.contains(QStringLiteral("<table width=\"%1\"").arg(max_width)));
+  QLabel label;
+  label.setFont(QToolTip::font());
+  label.setWordWrap(true);
+  label.setText(wrapped);
+  const auto hint = label.sizeHint();
+  CHECK(hint.width() >= max_width && hint.width() <= max_width + 24);
+  CHECK(hint.height() > QFontMetrics(QToolTip::font()).height() * 4);
 }
 
 void ui_animation_texts_explain_all_layers_in_every_language() {
@@ -1887,5 +2006,7 @@ std::vector<patchy::test::TestCase> layer_panel_organization_tests_animation_par
       {"ui_animated_export_keeps_earlier_frames", ui_animated_export_keeps_earlier_frames},
       {"ui_animation_texts_explain_all_layers_in_every_language",
        ui_animation_texts_explain_all_layers_in_every_language},
+      {"ui_readable_tooltip_html_wraps_escapes_and_keeps_paragraphs",
+       ui_readable_tooltip_html_wraps_escapes_and_keeps_paragraphs},
   };
 }

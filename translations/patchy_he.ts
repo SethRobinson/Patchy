@@ -9150,20 +9150,12 @@ Do you want to replace it?</source>
         <translation>השהיית מסגרת כברירת מחדל:</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה. שכבות מוסתרות אינן נכללות. שכבה בשם &quot;all&quot; מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם &quot;all&quot; היא מסגרת משלה. שם שכבה שמסתיים בזמן, כמו &quot;blink 0.25s&quot;, עוקף את השהיית ברירת המחדל של המסגרת הזו. האנימציה חוזרת בלולאה ללא סוף.</translation>
-    </message>
-    <message>
         <source>Forever</source>
         <translation>ללא הפסקה</translation>
     </message>
     <message>
         <source>Play count:</source>
         <translation>מספר הפעלות:</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה. שכבה בשם &quot;all&quot; מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם &quot;all&quot; היא מסגרת משלה. שם שמסתיים בזמן, כמו &quot;blink 0.033s&quot;, קובע את ההשהיה של המסגרת הזו. מספר ההפעלות כולל את ההפעלה הראשונה.</translation>
     </message>
     <message>
         <source>Keep transparent</source>
@@ -17718,6 +17710,34 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>חיפוש בכל תבניות המסמך (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>כל שכבה נראית ברמה העליונה הופכת למסגרת אחת, כשהשכבה העליונה ראשונה.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>שכבות מוסתרות אינן נכללות.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>שכבה בשם &quot;all&quot; מצוירת בכל מסגרת במקום להיות מסגרת בעצמה, וכל שכבה בתוך קבוצה בשם &quot;all&quot; היא מסגרת משלה.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>שם שכבה שמסתיים בזמן, כמו &quot;blink 0.25s&quot;, עוקף את השהיית ברירת המחדל של המסגרת הזו.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>האנימציה חוזרת בלולאה ללא סוף.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>שם שמסתיים בזמן, כמו &quot;blink 0.033s&quot;, קובע את ההשהיה של המסגרת הזו.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>מספר ההפעלות כולל את ההפעלה הראשונה.</translation>
     </message>
 </context>
 <context>

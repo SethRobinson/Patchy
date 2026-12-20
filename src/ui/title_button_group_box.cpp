@@ -4,8 +4,12 @@
 #include "ui/theme_palette.hpp"
 
 #include <QEvent>
+#include <QFontMetrics>
+#include <QGuiApplication>
 #include <QPainter>
 #include <QResizeEvent>
+#include <QScreen>
+#include <QStringList>
 #include <QStyle>
 #include <QStyleOptionGroupBox>
 #include <QToolTip>
@@ -13,6 +17,69 @@
 #include <algorithm>
 
 namespace patchy::ui {
+
+namespace {
+
+// Only what rich text would read as markup: quotes stay as typed, so a tooltip still contains
+// the words it was made from.
+QString escape_tooltip_text(const QString& text) {
+  QString escaped;
+  escaped.reserve(text.size());
+  for (const QChar character : text) {
+    if (character == QLatin1Char('&')) {
+      escaped += QStringLiteral("&amp;");
+    } else if (character == QLatin1Char('<')) {
+      escaped += QStringLiteral("&lt;");
+    } else if (character == QLatin1Char('>')) {
+      escaped += QStringLiteral("&gt;");
+    } else {
+      escaped += character;
+    }
+  }
+  return escaped;
+}
+
+}  // namespace
+
+int readable_tooltip_max_width(const QWidget* context) {
+  const QFontMetrics metrics(QToolTip::font());
+  int width = std::clamp(metrics.averageCharWidth() * 60, 300, 480);
+  const QScreen* screen = context != nullptr ? context->screen() : QGuiApplication::primaryScreen();
+  if (screen != nullptr) {
+    width = std::min(width, std::max(160, screen->availableGeometry().width() - 48));
+  }
+  return width;
+}
+
+QString readable_tooltip_html(const QString& text, const QWidget* context) {
+  QStringList paragraphs;
+  for (const auto& line : text.split(QLatin1Char('\n'))) {
+    const auto trimmed = line.trimmed();
+    if (!trimmed.isEmpty()) {
+      paragraphs.push_back(trimmed);
+    }
+  }
+  if (paragraphs.isEmpty()) {
+    return QString();
+  }
+  const QFontMetrics metrics(QToolTip::font());
+  const int max_width = readable_tooltip_max_width(context);
+  const int gap = std::max(4, metrics.height() / 2);
+  int widest = 0;
+  QString body;
+  for (qsizetype i = 0; i < paragraphs.size(); ++i) {
+    widest = std::max(widest, metrics.horizontalAdvance(paragraphs[i]));
+    const int bottom = i + 1 < paragraphs.size() ? gap : 0;
+    body += QStringLiteral("<p style=\"margin-top:0px; margin-bottom:") + QString::number(bottom) +
+            QStringLiteral("px; line-height:120%;\">") + escape_tooltip_text(paragraphs[i]) + QStringLiteral("</p>");
+  }
+  if (widest > max_width) {
+    // A fixed-width cell is how Qt's rich text holds a wrap width; QTipLabel sizes to it.
+    body = QStringLiteral("<table width=\"") + QString::number(max_width) +
+           QStringLiteral("\" cellspacing=\"0\" cellpadding=\"0\"><tr><td>") + body + QStringLiteral("</td></tr></table>");
+  }
+  return QStringLiteral("<qt>") + body + QStringLiteral("</qt>");
+}
 
 InfoMarkButton::InfoMarkButton(QWidget* parent) : QAbstractButton(parent) {
   setAttribute(Qt::WA_Hover);  // repaint on enter and leave for the hover fill
@@ -44,7 +111,7 @@ InfoMarkButton* make_info_tip_mark(QWidget* parent, const QString& object_name, 
     mark->setFixedSize(16, 16);
   }
   mark->setFocusPolicy(Qt::NoFocus);
-  mark->setToolTip(text);
+  mark->setToolTip(readable_tooltip_html(text, parent));
   mark->setAccessibleName(accessible_name);
   mark->setAccessibleDescription(text);
   QObject::connect(mark, &QAbstractButton::clicked, mark, [mark] {

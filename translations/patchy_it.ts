@@ -15025,14 +15025,6 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>Lo scanner ha inviato un&apos;immagine incompleta</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>Ogni livello principale visibile diventa un fotogramma, a partire dal livello più in alto. I livelli nascosti vengono ignorati. Un livello chiamato &quot;all&quot; viene disegnato in ogni fotogramma invece di esserne uno, e ogni livello dentro un gruppo chiamato &quot;all&quot; è un fotogramma a sé. Un nome di livello che termina con un tempo, come &quot;blink 0.25s&quot;, sostituisce il ritardo predefinito per quel fotogramma. L&apos;animazione si ripete all&apos;infinito.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>Ogni livello visibile di primo livello diventa un fotogramma, partendo da quello più in alto. Un livello chiamato &quot;all&quot; viene disegnato in ogni fotogramma invece di esserne uno, e ogni livello dentro un gruppo chiamato &quot;all&quot; è un fotogramma a sé. Un tempo alla fine del nome, come &quot;blink 0.033s&quot;, imposta la durata del fotogramma. Il conteggio include la prima riproduzione.</translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Ogni livello visibile di primo livello diventa un fotogramma, a partire dal livello superiore. Un livello chiamato &quot;all&quot; viene disegnato in ogni fotogramma invece di esserne uno, e ogni livello dentro un gruppo chiamato &quot;all&quot; è un fotogramma a sé.</translation>
     </message>
@@ -17718,6 +17710,34 @@ Sostituirlo?</translation>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>Cerca in tutti i modelli (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>Ogni livello principale visibile diventa un fotogramma, a partire dal livello più in alto.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>I livelli nascosti vengono ignorati.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>Un livello chiamato &quot;all&quot; viene disegnato in ogni fotogramma invece di esserne uno, e ogni livello dentro un gruppo chiamato &quot;all&quot; è un fotogramma a sé.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>Un nome di livello che termina con un tempo, come &quot;blink 0.25s&quot;, sostituisce il ritardo predefinito per quel fotogramma.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>L&apos;animazione si ripete all&apos;infinito.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>Un tempo alla fine del nome, come &quot;blink 0.033s&quot;, imposta la durata del fotogramma.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>Il numero di riproduzioni include la prima riproduzione.</translation>
     </message>
 </context>
 <context>

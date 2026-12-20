@@ -14979,14 +14979,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>スキャナーから送られた画像が不完全です</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>表示されているトップレベルの各レイヤーが 1 フレームになり、いちばん上のレイヤーが最初のフレームです。非表示のレイヤーは使われません。「all」という名前のレイヤーはフレームにならず、すべてのフレームに描画されます。「all」という名前のグループ内の各レイヤーは、それぞれ 1 フレームになります。レイヤー名が「blink 0.25s」のように時間で終わる場合、そのフレームでは既定のフレーム間隔の代わりにその時間が使われます。アニメーションは無限にループします。</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>表示されている最上位レイヤーを、上から順に1フレームずつ書き出します。「all」という名前のレイヤーはフレームにならず、すべてのフレームに描画されます。「all」という名前のグループ内の各レイヤーは、それぞれ 1 フレームになります。「blink 0.033s」のように名前の末尾に時間を指定すると、そのフレームの表示時間になります。再生回数には初回の再生も含まれます。</translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>表示中の最上位レイヤーがそれぞれ 1 フレームになり、一番上のレイヤーが最初です。「all」という名前のレイヤーはフレームにならず、すべてのフレームに描画されます。「all」という名前のグループ内の各レイヤーは、それぞれ 1 フレームになります。</translation>
     </message>
@@ -17654,6 +17646,34 @@ Do you want to replace it?</source>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>すべてのテンプレートを検索 (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>表示されているトップレベルの各レイヤーが 1 フレームになり、いちばん上のレイヤーが最初のフレームです。</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>非表示のレイヤーは使われません。</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>「all」という名前のレイヤーはフレームにならず、すべてのフレームに描画されます。「all」という名前のグループ内の各レイヤーは、それぞれ 1 フレームになります。</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>レイヤー名が「blink 0.25s」のように時間で終わる場合、そのフレームでは既定のフレーム間隔の代わりにその時間が使われます。</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>アニメーションは無限にループします。</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>「blink 0.033s」のように名前の末尾に時間を指定すると、そのフレームの表示時間になります。</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>再生回数には初回の再生も含まれます。</translation>
     </message>
 </context>
 <context>

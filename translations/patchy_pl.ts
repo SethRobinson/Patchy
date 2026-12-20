@@ -15071,14 +15071,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Skaner wysłał niekompletny obraz</translation>
     </message>
     <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. Hidden layers are skipped. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame. The animation loops forever.</source>
-        <translation>Każda widoczna warstwa najwyższego poziomu staje się jedną klatką, zaczynając od górnej warstwy. Ukryte warstwy są pomijane. Warstwa o nazwie &quot;all&quot; jest rysowana w każdej klatce, zamiast być osobną klatką, a każda warstwa w grupie o nazwie &quot;all&quot; jest osobną klatką. Nazwa warstwy zakończona czasem, np. „blink 0.25s”, zastępuje domyślny czas tej klatki. Animacja jest zapętlona bez końca.</translation>
-    </message>
-    <message>
-        <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame. A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay. Play count includes the first play.</source>
-        <translation>Każda widoczna warstwa najwyższego poziomu staje się jedną klatką, zaczynając od górnej. Warstwa o nazwie &quot;all&quot; jest rysowana w każdej klatce, zamiast być osobną klatką, a każda warstwa w grupie o nazwie &quot;all&quot; jest osobną klatką. Czas na końcu nazwy, np. &quot;blink 0.033s&quot;, określa czas wyświetlania klatki. Liczba odtworzeń obejmuje pierwsze odtworzenie.</translation>
-    </message>
-    <message>
         <source>Each visible top-level layer becomes one frame, with the top layer first. A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
         <translation>Każda widoczna warstwa najwyższego poziomu staje się jedną klatką, zaczynając od górnej warstwy. Warstwa o nazwie &quot;all&quot; jest rysowana w każdej klatce, zamiast być osobną klatką, a każda warstwa w grupie o nazwie &quot;all&quot; jest osobną klatką.</translation>
     </message>
@@ -17782,6 +17774,34 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Search all templates (%CTRL%+F)</source>
         <translation>Szukaj we wszystkich szablonach (%CTRL%+F)</translation>
+    </message>
+    <message>
+        <source>Each visible top-level layer becomes one frame, with the top layer first.</source>
+        <translation>Każda widoczna warstwa najwyższego poziomu staje się jedną klatką, zaczynając od górnej warstwy.</translation>
+    </message>
+    <message>
+        <source>Hidden layers are skipped.</source>
+        <translation>Ukryte warstwy są pomijane.</translation>
+    </message>
+    <message>
+        <source>A layer named &quot;all&quot; is drawn in every frame instead of being one, and each layer inside a group named &quot;all&quot; is its own frame.</source>
+        <translation>Warstwa o nazwie &quot;all&quot; jest rysowana w każdej klatce, zamiast być osobną klatką, a każda warstwa w grupie o nazwie &quot;all&quot; jest osobną klatką.</translation>
+    </message>
+    <message>
+        <source>A layer name ending in a time, like &quot;blink 0.25s&quot;, overrides the default delay for that frame.</source>
+        <translation>Nazwa warstwy zakończona czasem, np. „blink 0.25s”, zastępuje domyślny czas tej klatki.</translation>
+    </message>
+    <message>
+        <source>The animation loops forever.</source>
+        <translation>Animacja jest zapętlona bez końca.</translation>
+    </message>
+    <message>
+        <source>A name ending in a time, like &quot;blink 0.033s&quot;, sets that frame&apos;s delay.</source>
+        <translation>Czas na końcu nazwy, np. &quot;blink 0.033s&quot;, określa czas wyświetlania klatki.</translation>
+    </message>
+    <message>
+        <source>Play count includes the first play.</source>
+        <translation>Liczba odtworzeń obejmuje pierwsze odtworzenie.</translation>
     </message>
 </context>
 <context>
