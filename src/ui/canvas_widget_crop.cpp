@@ -396,6 +396,13 @@ bool CanvasWidget::crop_view_follows_box() const noexcept {
   return crop_overlay_options_.move_image && crop_session_active_ && tool_ == CanvasTool::Crop;
 }
 
+double CanvasWidget::crop_view_follow_turn() const noexcept {
+  if (!crop_view_follows_box() || crop_angle_ == 0.0) {
+    return 0.0;
+  }
+  return view_flipped_ ? crop_angle_ : -crop_angle_;
+}
+
 QPointF CanvasWidget::crop_box_center_document() const noexcept {
   return QPointF(static_cast<double>(crop_rect_.x()) + crop_rect_.width() / 2.0,
                  static_cast<double>(crop_rect_.y()) + crop_rect_.height() / 2.0);
@@ -409,7 +416,7 @@ QPointF CanvasWidget::crop_box_center_document() const noexcept {
 // in docs/legal-constraints.md ("Crop interaction").
 bool CanvasWidget::sync_crop_view_turn(QPointF anchor_document, QPointF anchor_widget) {
   finish_zoom_animation();
-  crop_view_turn_degrees_ = crop_view_follows_box() && crop_angle_ != 0.0 ? -crop_angle_ : 0.0;
+  crop_view_turn_degrees_ = crop_view_follow_turn();
   view_rotation_degrees_ =
       crop_view_turn_degrees_ == 0.0
           ? view_user_rotation_degrees_
@@ -480,7 +487,7 @@ void CanvasWidget::apply_crop_move_image_change() {
   crop_straightening_ = false;
   crop_drag_handle_ = TransformHandle::None;
   spacebar_repositioning_drag_rect_ = false;
-  const auto wanted = crop_view_follows_box() && crop_angle_ != 0.0 ? -crop_angle_ : 0.0;
+  const auto wanted = crop_view_follow_turn();
   if (wanted != crop_view_turn_degrees_) {
     // The image turns about the box's center, which stays where it is.
     const auto center = crop_box_center_document();
@@ -875,8 +882,10 @@ void CanvasWidget::update_crop_rotate_drag(QPointF widget_point, Qt::KeyboardMod
     // edges (docs/legal-constraints.md, "Crop interaction").
     const auto vector = widget_point - crop_hold_center_widget_;
     const auto vector_degrees = std::atan2(vector.y(), vector.x()) * kDegreesPerRadian;
-    auto degrees =
-        normalized_degrees(crop_rotate_start_angle_ - (vector_degrees - crop_rotate_start_vector_degrees_));
+    // A flipped view mirrors the turn: there the box's angle follows the pointer's.
+    const auto pointer_turn = vector_degrees - crop_rotate_start_vector_degrees_;
+    auto degrees = normalized_degrees(view_flipped_ ? crop_rotate_start_angle_ + pointer_turn
+                                                    : crop_rotate_start_angle_ - pointer_turn);
     if ((modifiers & Qt::ShiftModifier) != 0) {
       degrees = normalized_degrees(std::round(degrees / 15.0) * 15.0);
     }
@@ -1329,13 +1338,19 @@ void CanvasWidget::draw_crop_overlay(QPainter& painter) const {
   if (straight) {
     center = upright_overlay_to_widget().map(center);
     center = QPointF(std::round(center.x() * 64.0) / 64.0, std::round(center.y() * 64.0) / 64.0);
-    angle = CanvasViewTransform::normalized_angle(angle + view_rotation_degrees_);
+    // A flipped view mirrors the box (its overlay guides included) after its turn:
+    // R(view) * M * R(angle) = R(view - angle) * M.
+    angle = CanvasViewTransform::normalized_angle(view_flipped_ ? view_rotation_degrees_ - angle
+                                                                : angle + view_rotation_degrees_);
     painter.save();
     painter.setWorldTransform(QTransform());
   }
   QTransform box_to_widget;
   box_to_widget.translate(center.x(), center.y());
   box_to_widget.rotate(angle);
+  if (straight && view_flipped_) {
+    box_to_widget.scale(-1.0, 1.0);
+  }
   const QRectF local_rect(-widget_rect.width() / 2.0, -widget_rect.height() / 2.0, widget_rect.width(),
                           widget_rect.height());
   const auto corners = box_to_widget.map(QPolygonF(local_rect));

@@ -717,15 +717,17 @@ void CanvasWidget::update_tool_cursor() {
           brush_cursor_cache_->brush_softness == brush_softness_ &&
           brush_cursor_cache_->diameter == diameter && brush_cursor_cache_->extent == extent &&
           brush_cursor_cache_->one_pixel == one_pixel &&
-          brush_cursor_cache_->view_rotation == view_rotation_degrees_) {
+          brush_cursor_cache_->view_rotation == view_rotation_degrees_ &&
+          brush_cursor_cache_->view_flipped == view_flipped_) {
         setCursor(brush_cursor_cache_->cursor);
         return true;
       }
       return false;
     };
     const auto cache_brush_cursor = [&](bool one_pixel, int diameter, int extent, QCursor cursor) {
-      brush_cursor_cache_ = BrushCursorCache{tool_,  brush_size_, brush_softness_,         diameter,
-                                             extent, one_pixel,   view_rotation_degrees_, std::move(cursor)};
+      brush_cursor_cache_ = BrushCursorCache{tool_,     brush_size_,           brush_softness_, diameter,
+                                             extent,    one_pixel,             view_rotation_degrees_,
+                                             view_flipped_, std::move(cursor)};
       setCursor(brush_cursor_cache_->cursor);
     };
 
@@ -774,13 +776,13 @@ void CanvasWidget::update_tool_cursor() {
         painter.save();
         painter.translate(center);
         // The tip's own angle, turned with a rotated view.
-        painter.rotate(brush_base_angle_degrees_ + view_rotation_degrees_);
+        painter.rotate(brush_tip_outline_turn_degrees());
         painter.drawRect(QRectF(-half, -half, 2.0 * half, 2.0 * half));
         painter.restore();
       } else if (flattened) {
         painter.save();
         painter.translate(center);
-        painter.rotate(brush_base_angle_degrees_ + view_rotation_degrees_);
+        painter.rotate(brush_tip_outline_turn_degrees());
         painter.drawEllipse(QPointF(0.0, 0.0), static_cast<double>(half),
                             std::max(0.5, half * brush_base_roundness_ / 100.0));
         painter.restore();

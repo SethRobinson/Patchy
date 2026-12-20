@@ -792,6 +792,11 @@ public:
   Q_PROPERTY(double rotation READ rotation WRITE set_rotation)
   [[nodiscard]] double rotation() const;
   void set_rotation(double degrees);
+  // View > Flip Horizontal for the active document (false with no document): mirrors the
+  // view only, combined with the rotation. Setting throws with no document.
+  Q_PROPERTY(bool flipHorizontal READ flip_horizontal WRITE set_flip_horizontal)
+  [[nodiscard]] bool flip_horizontal() const;
+  void set_flip_horizontal(bool flipped);
   // View > Fit on Screen for the active document; throws with no document.
   Q_INVOKABLE void fitOnScreen();
   // Where the view looks, in document pixels (docs/view-navigation.md, "Scripted view

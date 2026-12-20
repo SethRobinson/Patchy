@@ -24786,6 +24786,10 @@ Deseja substituí-lo?</translation>
         <source>Add a script or script package file to your scripts</source>
         <translation>Adicionar um arquivo de script ou de pacote de scripts aos seus scripts</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>Espelhar a vista da esquerda para a direita sem alterar a imagem</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -43761,6 +43765,10 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>A lista do Google Fonts não está neste computador. Baixe-a em Texto &gt; Encontrar fonte correspondente.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>Nenhum documento está aberto para espelhar a vista.</translation>
     </message>
 </context>
 <context>

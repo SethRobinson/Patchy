@@ -24697,6 +24697,10 @@ Do you want to replace it?</source>
         <source>Add a script or script package file to your scripts</source>
         <translation>スクリプトまたはスクリプトパッケージのファイルを自分のスクリプトに追加します</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>画像を変更せずにビューを左右反転</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -43604,6 +43608,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>Google Fonts のリストがこのコンピューターにありません。文字 &gt; 一致するフォントを検索 で入手してください。</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>ビューを反転するドキュメントが開かれていません。</translation>
     </message>
 </context>
 <context>

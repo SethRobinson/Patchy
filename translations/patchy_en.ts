@@ -24768,6 +24768,10 @@ Do you want to replace it?</source>
         <source>Add a script or script package file to your scripts</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -43670,6 +43674,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

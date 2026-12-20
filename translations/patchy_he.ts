@@ -24786,6 +24786,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Add a script or script package file to your scripts</source>
         <translation>הוספת קובץ סקריפט או חבילת סקריפטים לסקריפטים שלכם</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>היפוך התצוגה משמאל לימין בלי לשנות את התמונה</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -43761,6 +43765,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>רשימת Google Fonts אינה במחשב הזה. אפשר להוריד אותה ב-טקסט &gt; חיפוש גופן תואם.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>אין מסמך פתוח שאפשר להפוך את התצוגה שלו.</translation>
     </message>
 </context>
 <context>

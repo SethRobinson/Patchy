@@ -243,6 +243,9 @@ constexpr std::array kKritaEntries{
     HotkeySetEntry{"tools.move", "T"},
     HotkeySetEntry{"tools.type", ""},
     HotkeySetEntry{"tools.marquee", "Ctrl+R"},
+    // Krita's View > Mirror View (GitHub issue 865): M, free here since Rectangular Selection
+    // moved to Ctrl+R.
+    HotkeySetEntry{"view.flip_horizontal", "M"},
     HotkeySetEntry{"view.rulers", ""},
     HotkeySetEntry{"tools.elliptical_marquee", "J"},
     HotkeySetEntry{"tools.healing", ""},

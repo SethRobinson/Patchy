@@ -4215,6 +4215,47 @@ void ui_crop_move_image_outside_drag_turns_image_under_upright_box() {
   send_key(*canvas, Qt::Key_Escape);
 }
 
+// In a flipped view (View > Rotate View > Flip Horizontal, GitHub issue 865) the image still
+// follows the pointer around an upright box: the mirror reverses the box's turn on screen, so
+// the view takes plus the box's angle instead of minus it.
+void ui_crop_move_image_turns_with_the_pointer_in_a_flipped_view() {
+  SettingsValueRestorer saved_mode(crop_move_image_key());
+  patchy::ui::app_settings().remove(crop_move_image_key());
+  patchy::ui::MainWindow window;
+  auto* mode = start_crop_for_move_image(window);
+  auto* canvas = require_canvas(window);
+  if (mode == nullptr) {
+    return;
+  }
+  paint_tilted_horizon(window, 8.0);
+  canvas->set_view_flipped(true);
+  set_crop_move_image(*mode, true);
+  drag(*canvas, canvas->widget_position_for_document_point(QPoint(330, 250)),
+       canvas->widget_position_for_document_point(QPoint(690, 520)));
+  const QRect box(330, 250, 361, 271);
+  CHECK(canvas->crop_session_rect() == box);
+  const auto zoom = canvas->zoom();
+  const auto held = crop_box_on_screen(*canvas);
+
+  const auto travel = turn_about_crop_box(*canvas, -8.0);
+  CHECK(std::abs(travel + 8.0) < 1.0);
+  CHECK(std::abs(canvas->crop_session_angle() - travel) < 1e-6);
+  CHECK(std::abs(canvas->view_transform().angle_degrees() - travel) < 1e-6);
+  CHECK(canvas->view_transform().mirrored());
+  CHECK(canvas->view_rotation() == 0.0);
+  // The box holds its place, upright (mirrored, its top edge runs right to left).
+  CHECK(polygons_near(crop_box_on_screen(*canvas), held, 0.01));
+  CHECK(degrees_apart(crop_box_screen_degrees(crop_box_on_screen(*canvas)), 180.0) < 1e-6);
+  CHECK(canvas->crop_session_rect() == box);
+  CHECK(canvas->zoom() == zoom);
+  save_image_artifact("ui_crop_move_image_flipped_window", window.grab().toImage());
+
+  // Esc gives the turn back; the flip stays, it is the user's.
+  send_key(*canvas, Qt::Key_Escape);
+  CHECK(canvas->view_transform().angle_degrees() == 0.0);
+  CHECK(canvas->view_flipped());
+}
+
 // The commit is the classic crop for the same box and angle: the same box reached with the
 // box moving over the image and with the image moving under the box gives the same pixels.
 void ui_crop_move_image_commit_matches_classic_crop() {
@@ -5418,6 +5459,8 @@ std::vector<patchy::test::TestCase> crop_tool_tests() {
       {"ui_crop_move_image_inside_drag_slides_image_under_box", ui_crop_move_image_inside_drag_slides_image_under_box},
       {"ui_crop_move_image_outside_drag_turns_image_under_upright_box",
        ui_crop_move_image_outside_drag_turns_image_under_upright_box},
+      {"ui_crop_move_image_turns_with_the_pointer_in_a_flipped_view",
+       ui_crop_move_image_turns_with_the_pointer_in_a_flipped_view},
       {"ui_crop_move_image_commit_matches_classic_crop", ui_crop_move_image_commit_matches_classic_crop},
       {"ui_crop_move_image_gives_the_view_rotation_back", ui_crop_move_image_gives_the_view_rotation_back},
       {"ui_crop_move_image_recenters_by_pan_after_handle_drag", ui_crop_move_image_recenters_by_pan_after_handle_drag},

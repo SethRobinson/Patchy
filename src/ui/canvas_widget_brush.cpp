@@ -1156,7 +1156,7 @@ bool CanvasWidget::apply_brush_tip_cursor() {
   // The tip's own angle turns the outline as it turns the dab (GitHub issue 708), and a
   // rotated view turns it with the document (docs/view-navigation-rotation.md).
   const auto turn = brush_tip_outline_turn_degrees();
-  const bool turned = turn != 0.0;
+  const bool turned = brush_tip_outline_turned();
   const auto turned_box = turned_outline_box(outline.size(), turn);
   const auto extent = std::clamp(std::max(turned_box.width(), turned_box.height()) + 7, 17, 168);
   QPixmap pixmap(extent, extent);
@@ -1168,7 +1168,7 @@ bool CanvasWidget::apply_brush_tip_cursor() {
     painter.save();
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.translate(center);
-    painter.rotate(turn);
+    turn_painter_to_brush_tip(painter);
     painter.drawImage(QPoint(-outline.width() / 2, -outline.height() / 2), outline);
     painter.restore();
   } else {
@@ -1207,7 +1207,19 @@ QSize CanvasWidget::brush_outline_display_size() const {
 }
 
 double CanvasWidget::brush_tip_outline_turn_degrees() const noexcept {
-  return brush_base_angle_degrees_ + view_rotation_degrees_;
+  return view_turn().screen_angle(brush_base_angle_degrees_);
+}
+
+bool CanvasWidget::brush_tip_outline_turned() const noexcept {
+  return view_flipped_ || brush_base_angle_degrees_ + view_rotation_degrees_ != 0.0;
+}
+
+void CanvasWidget::turn_painter_to_brush_tip(QPainter& painter) const {
+  painter.rotate(view_rotation_degrees_);
+  if (view_flipped_) {
+    painter.scale(-1.0, 1.0);
+  }
+  painter.rotate(brush_base_angle_degrees_);
 }
 
 QSize CanvasWidget::brush_outline_screen_size() const {
@@ -1320,12 +1332,12 @@ void CanvasWidget::draw_brush_hover_outline(QPainter& painter) const {
     }
     if (!brush_outline_overlay_image_.isNull()) {
       painter.setRenderHint(QPainter::Antialiasing, false);
-      if (const auto turn = brush_tip_outline_turn_degrees(); turn != 0.0) {
-        // The tip's own angle turns it, and a rotated view turns it with the document.
+      if (brush_tip_outline_turned()) {
+        // The tip's own angle turns it, and a rotated or flipped view turns it with the document.
         painter.save();
         painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
         painter.translate(QPointF(center));
-        painter.rotate(turn);
+        turn_painter_to_brush_tip(painter);
         painter.drawImage(QPoint(-brush_outline_overlay_image_.width() / 2, -brush_outline_overlay_image_.height() / 2),
                           brush_outline_overlay_image_);
         painter.restore();
@@ -1346,13 +1358,13 @@ void CanvasWidget::draw_brush_hover_outline(QPainter& painter) const {
       if (square) {
         painter.save();
         painter.translate(QPointF(center));
-        painter.rotate(brush_base_angle_degrees_ + view_rotation_degrees_);
+        painter.rotate(brush_tip_outline_turn_degrees());
         painter.drawRect(QRectF(-half, -half, 2.0 * half, 2.0 * half));
         painter.restore();
       } else if (flattened) {
         painter.save();
         painter.translate(QPointF(center));
-        painter.rotate(brush_base_angle_degrees_ + view_rotation_degrees_);
+        painter.rotate(brush_tip_outline_turn_degrees());
         painter.drawEllipse(QPointF(0.0, 0.0), half, std::max(0.5, half * brush_base_roundness_ / 100.0));
         painter.restore();
       } else {
@@ -5103,18 +5115,16 @@ void CanvasWidget::draw_brush_dab_overlay(QPainter& painter) const {
   const QRectF target(center.x() - brush_overlay_image_center_.x() * ratio,
                       center.y() - brush_overlay_image_center_.y() * ratio, brush_overlay_image_.width() * ratio,
                       brush_overlay_image_.height() * ratio);
-  if (view_rotation_degrees_ != 0.0) {
-    // A rotated view: the dab image is document-aligned, so it turns about the pointer and
-    // clips to the document's on-screen outline.
+  if (view_turned()) {
+    // A rotated or flipped view: the dab image is document-aligned, so it turns (and
+    // mirrors) about the pointer and clips to the document's on-screen outline.
     const auto document_outline =
         view_transform().map_document_rect(QRectF(0.0, 0.0, document_->width(), document_->height()));
     QPainterPath area;
     area.addPolygon(document_outline);
     area.closeSubpath();
-    QTransform turn;
-    turn.translate(center.x(), center.y());
-    turn.rotate(view_rotation_degrees_);
-    turn.translate(-center.x(), -center.y());
+    const auto turn = QTransform::fromTranslate(-center.x(), -center.y()) * view_turn().to_widget() *
+                      QTransform::fromTranslate(center.x(), center.y());
     const auto drawn = turn.mapRect(target).intersected(document_outline.boundingRect());
     if (drawn.isEmpty()) {
       return;

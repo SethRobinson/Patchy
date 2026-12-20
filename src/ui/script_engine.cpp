@@ -4350,6 +4350,23 @@ void ScriptEngineHost::set_view_rotation_degrees(double degrees) {
   canvas->set_view_rotation(degrees);
 }
 
+bool ScriptEngineHost::view_flipped_horizontally() const {
+  const auto* canvas = session_canvas(active_session_id());
+  return canvas != nullptr && canvas->view_flipped();
+}
+
+void ScriptEngineHost::set_view_flipped_horizontally(bool flipped) {
+  pump_progress_indicator();
+  auto* canvas = session_canvas(active_session_id());
+  if (canvas == nullptr) {
+    throw_js_error(tr("No document is open to flip the view of."));
+    return;
+  }
+  // Mirrors about the view center; the view-changed notification sets View > Flip
+  // Horizontal's check mark.
+  canvas->set_view_flipped(flipped);
+}
+
 bool ScriptEngineHost::view_proof_colors() const { return window_.view_proof_colors_action_->isChecked(); }
 void ScriptEngineHost::set_view_proof_colors(bool enabled) {
   pump_progress_indicator();

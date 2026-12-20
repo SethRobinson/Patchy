@@ -4536,9 +4536,9 @@ void CanvasWidget::apply_path_transform_cursor(QPoint widget_point, Qt::Keyboard
   }
   if (transform_handle_is_corner(handle) || transform_handle_is_edge(handle)) {
     // Right's base direction is 0 degrees, so the handle's own direction picks the shape. It is
-    // measured on screen, so the view's turn, which the helper adds, comes back off.
+    // measured on screen, so the view's turn (and flip), which the helper adds, comes back off.
     set_transform_cursor_for_handle(TransformHandle::Right,
-                                    transform_quad_handle_direction(screen, handle) - view_rotation_degrees_);
+                                    view_turn().document_angle(transform_quad_handle_direction(screen, handle)));
     return;
   }
   set_transform_cursor_for_handle(handle);

@@ -25142,6 +25142,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Add a script or script package file to your scripts</source>
         <translation>إضافة ملف سكربت أو حزمة سكربتات إلى سكربتاتك</translation>
     </message>
+    <message>
+        <source>Mirror the view left to right without changing the image</source>
+        <translation>عكس العرض من اليسار إلى اليمين دون تغيير الصورة</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -44389,6 +44393,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The Google Fonts list is not on this computer. Get it in Type &gt; Find Matching Font.</source>
         <translation>قائمة Google Fonts ليست على هذا الكمبيوتر. احصل عليها من نص &gt; البحث عن خط مطابق.</translation>
+    </message>
+    <message>
+        <source>No document is open to flip the view of.</source>
+        <translation>لا يوجد مستند مفتوح لعكس عرضه.</translation>
     </message>
 </context>
 <context>
