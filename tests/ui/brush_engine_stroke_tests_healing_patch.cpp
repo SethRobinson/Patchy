@@ -877,9 +877,17 @@ void ui_paint_tools_ctrl_alt_drag_moves_a_copy() {
       CHECK(copy->bounds().x == 48);
       CHECK(copy->bounds().y == 38);
       CHECK(copy->bounds().width == 12);
+      CHECK(copy->pixels().pixel(6, 6)[0] == 220U);  // nothing painted on the copy either
     }
-    CHECK(color_close(canvas_pixel(*canvas, QPoint(24, 24)), QColor(220, 40, 40), 40));
-    CHECK(color_close(canvas_pixel(*canvas, QPoint(54, 44)), QColor(220, 40, 40), 40));
+    // Both show on the canvas, read with the pointer away so the tool's footprint overlay or
+    // center cross is not over the copy.
+    send_mouse(*canvas, QEvent::MouseMove, canvas->widget_position_for_document_point(QPoint(120, 90)), Qt::NoButton,
+               Qt::NoButton, Qt::NoModifier);
+    QApplication::processEvents();
+    const CanvasGrab grab(*canvas);
+    std::cout << tool_action << ": copy shows " << grab.pixel(QPoint(54, 44)).name().toStdString() << std::endl;
+    CHECK(color_close(grab.pixel(QPoint(24, 24)), QColor(220, 40, 40), 40));
+    CHECK(color_close(grab.pixel(QPoint(54, 44)), QColor(220, 40, 40), 40));
     CHECK(canvas->primary_color() == QColor(0, 0, 255));
 
     // The Move tool's undo steps: the move, then the duplicate.
