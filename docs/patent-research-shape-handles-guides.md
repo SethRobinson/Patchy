@@ -99,14 +99,19 @@ has shape drawing snapping to layers and the document bounds without a guide. Wh
 text does not show is how Illustrator computed the snap; US 9442623's independent claims state
 the comparison through a reference point, and its dependent claims the indexed search.
 
-## Outcome (2026-12-19)
+## Outcome (2026-12-19, decided 2026-12-20)
 
-Not built yet: US 9442623 claims 1, 8 and 14 read, word for word, on a cursor snap that draws
-the matched line unless "cursor guide line" and "reference point" are taken to need the
-structure Patchy lacks. The proposal rests on that difference plus the 2007 Illustrator
-manual, the same kind of published-before-priority basis the handle drags rest on. Taken to
-Seth as a decision (desk card i864) before any code; this record and the legal entries are
-updated with whatever he decides.
+US 9442623 claims 1, 8 and 14 read, word for word, on a cursor snap that draws the matched
+line unless "cursor guide line" and "reference point" are taken to need the structure Patchy
+lacks. Taken to Seth before any code (desk card i864); on 2026-12-20 he chose to build it on
+that difference plus the 2007 Illustrator manual and Inkscape 0.47, the same kind of
+published-before-priority basis the handle drags rest on. Built: the guide for the Line,
+Rectangle, Ellipse, Polygon and Custom Shape drawing drags and a live line's end drags
+(`snapped_document_point_with_matches`, [alignment.md](alignment.md#snapped-shape-points)). Kept
+out: claim 19's segment from the cursor to the snapping location, any cursor-following line,
+sorted or indexed candidates, a source chosen from the press, and the guide on the polygon's
+vertex point. The binding rule is in
+[legal-constraints-interface.md](legal-constraints-interface.md#shape-drag-points).
 
 Not verified: the examiner's citations of US 9442623 (whether Illustrator's Smart Guides were
 before the examiner); the Illustrator 8 (1998) manual's wording; any claim construction of

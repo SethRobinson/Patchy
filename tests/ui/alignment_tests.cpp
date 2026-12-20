@@ -945,6 +945,238 @@ void ui_shape_drag_snap_moves_a_work_path_too() {
   CHECK(std::abs(left - 160.0) < 1e-6 && std::abs(right - 200.0) < 1e-6);
 }
 
+// Shape drawing drags and a live line's end drags (GitHub issue 864): the snapped point
+// shows the Move tool's alignment guide through the line it landed on.
+//
+// Canvas 420x300 (center 210,150) with a solid pixel target at 200,60 80x60 (edges at
+// x 200, 240, 280 and y 60, 90, 120). Snapping on at 100% zoom, the given shape tool active.
+struct ShapeDrawSnapScene {
+  VectorSettingsGuard settings_guard;
+  patchy::ui::MainWindow window;
+  patchy::ui::CanvasWidget* canvas{nullptr};
+
+  explicit ShapeDrawSnapScene(const char* tool_command) {
+    patchy::Document document(420, 300, patchy::PixelFormat::rgba8());
+    document.add_layer(solid_layer(document, "Target", patchy::Rect{200, 60, 80, 60}, QColor(40, 180, 90)));
+    show_window(window);
+    window.add_document_session(std::move(document), QStringLiteral("Shape Draw Snap Scene"));
+    QApplication::processEvents();
+    canvas = require_canvas(window);
+    canvas->set_snap_enabled(true);
+    canvas->set_snap_to_layers(true);
+    canvas->set_snap_to_document(true);
+    canvas->set_zoom(1.0);
+    require_hotkey_action(window, QString::fromLatin1(tool_command))->trigger();
+    QApplication::processEvents();
+    canvas->setFocus(Qt::MouseFocusReason);
+  }
+
+  [[nodiscard]] QPoint widget(int x, int y) const {
+    return canvas->widget_position_for_document_point(QPoint(x, y));
+  }
+
+  void press(QPoint document_point, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    send_mouse(*canvas, QEvent::MouseButtonPress, widget(document_point.x(), document_point.y()), Qt::LeftButton,
+               Qt::LeftButton, modifiers);
+  }
+  void move(QPoint document_point, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    send_mouse(*canvas, QEvent::MouseMove, widget(document_point.x(), document_point.y()), Qt::NoButton,
+               Qt::LeftButton, modifiers);
+    QApplication::processEvents();
+  }
+  void release(QPoint document_point, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    send_mouse(*canvas, QEvent::MouseButtonRelease, widget(document_point.x(), document_point.y()), Qt::LeftButton,
+               Qt::NoButton, modifiers);
+    QApplication::processEvents();
+  }
+
+  // The magenta guide is drawn through `document_point` (within a pixel across the line).
+  [[nodiscard]] bool guide_drawn_at(QPoint document_point, bool vertical = true) {
+    const auto frame = canvas->grab().toImage();
+    const auto at = widget(document_point.x(), document_point.y());
+    const auto expected = patchy::ui::theme().canvas_snap_guide;
+    for (int d = -1; d <= 1; ++d) {
+      if (color_close(frame.pixelColor(at + (vertical ? QPoint(d, 0) : QPoint(0, d))), expected, 40)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  [[nodiscard]] bool line_points_are(QPointF first, QPointF second) const {
+    const auto points = canvas->shape_live_points();
+    return points.has_value() && points->kind == patchy::ui::CanvasWidget::ShapePointsKind::Line &&
+           std::abs(points->first.x() - first.x()) < 0.01 && std::abs(points->first.y() - first.y()) < 0.01 &&
+           std::abs(points->second.x() - second.x()) < 0.01 && std::abs(points->second.y() - second.y()) < 0.01;
+  }
+};
+
+bool match_is(const std::optional<patchy::ui::CanvasWidget::SnapMatch>& match,
+              patchy::ui::CanvasWidget::SnapMatch::Kind kind, double position) {
+  return match.has_value() && match->kind == kind && match->position == position;
+}
+
+void ui_shape_draw_snap_line_end_shows_guide_and_clears_on_release() {
+  using Kind = patchy::ui::CanvasWidget::SnapMatch::Kind;
+  ShapeDrawSnapScene scene("tools.line");
+  CHECK(scene.canvas->tool() == patchy::ui::CanvasTool::Line);
+  // The end at x 197 is 3 px short of the target's left edge (200) and lands on it.
+  scene.press(QPoint(40, 180));
+  scene.move(QPoint(120, 180));
+  scene.move(QPoint(197, 180));
+  save_widget_artifact("ui_shape_draw_snap_line_end", *scene.canvas);
+  const auto& match_x = scene.canvas->move_snap_match_x();
+  CHECK(match_is(match_x, Kind::Layer, 200.0));
+  if (match_x.has_value()) {
+    // The guide bridges the target (60 to 120) and the line being drawn (at 180).
+    CHECK(match_x->target_span.top() == 60.0 && match_x->target_span.bottom() == 120.0);
+    CHECK(rect_is(match_x->source_span, 40.0, 180.0, 200.0, 180.0));
+  }
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(scene.guide_drawn_at(QPoint(200, 150)));
+  // Past the bridged extent (above the target's top) nothing is drawn.
+  CHECK(!scene.guide_drawn_at(QPoint(200, 30)));
+
+  // Off the target the guide goes with the snap.
+  scene.move(QPoint(185, 180));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  scene.move(QPoint(197, 180));
+  CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Layer, 200.0));
+
+  scene.release(QPoint(197, 180));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  // The line ends where it snapped, as before.
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(200.0, 180.0)));
+}
+
+void ui_shape_draw_snap_line_end_point_drag_shows_guide_and_esc_clears() {
+  using Kind = patchy::ui::CanvasWidget::SnapMatch::Kind;
+  ShapeDrawSnapScene scene("tools.line");
+  // Drawn with snapping off, so it ends exactly at 150,180.
+  scene.canvas->set_snap_enabled(false);
+  scene.press(QPoint(40, 180));
+  scene.move(QPoint(100, 180));
+  scene.move(QPoint(150, 180));
+  scene.release(QPoint(150, 180));
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(150.0, 180.0)));
+  scene.canvas->set_snap_enabled(true);
+
+  // The end dragged to x 277 lands on the target's right edge (280).
+  scene.press(QPoint(150, 180));
+  scene.move(QPoint(220, 183));
+  scene.move(QPoint(277, 183));
+  save_widget_artifact("ui_shape_draw_snap_line_end_point_drag", *scene.canvas);
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(280.0, 183.0)));
+  const auto& match_x = scene.canvas->move_snap_match_x();
+  CHECK(match_is(match_x, Kind::Layer, 280.0));
+  if (match_x.has_value()) {
+    CHECK(match_x->target_span.top() == 60.0 && match_x->target_span.bottom() == 120.0);
+    CHECK(rect_is(match_x->source_span, 40.0, 180.0, 280.0, 183.0));
+  }
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(scene.guide_drawn_at(QPoint(280, 150)));
+
+  // Esc mid-drag puts the line back and drops the guide.
+  send_key(*scene.canvas, Qt::Key_Escape);
+  QApplication::processEvents();
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(280, 150)));
+  scene.release(QPoint(277, 183));
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(150.0, 180.0)));
+
+  // Released on the edge: the line keeps the snapped end and the guide is gone.
+  scene.press(QPoint(150, 180));
+  scene.move(QPoint(220, 183));
+  scene.move(QPoint(277, 183));
+  CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Layer, 280.0));
+  scene.release(QPoint(277, 183));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(280, 150)));
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(280.0, 183.0)));
+
+  // The start point shows it too: dragged onto the canvas center line (y 150).
+  scene.press(QPoint(40, 180));
+  scene.move(QPoint(40, 165));
+  scene.move(QPoint(40, 153));
+  CHECK(match_is(scene.canvas->move_snap_match_y(), Kind::Document, 150.0));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  scene.release(QPoint(40, 153));
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(scene.line_points_are(QPointF(40.0, 150.0), QPointF(280.0, 183.0)));
+}
+
+void ui_shape_draw_snap_rectangle_corner_shows_guide_and_clears() {
+  using Kind = patchy::ui::CanvasWidget::SnapMatch::Kind;
+  ShapeDrawSnapScene scene("tools.rect");
+  CHECK(scene.canvas->tool() == patchy::ui::CanvasTool::Rectangle);
+  // The moving corner at x 197 lands on the target's left edge (200).
+  scene.press(QPoint(40, 170));
+  scene.move(QPoint(120, 200));
+  scene.move(QPoint(197, 230));
+  save_widget_artifact("ui_shape_draw_snap_rectangle_corner", *scene.canvas);
+  const auto& match_x = scene.canvas->move_snap_match_x();
+  CHECK(match_is(match_x, Kind::Layer, 200.0));
+  if (match_x.has_value()) {
+    CHECK(rect_is(match_x->source_span, 40.0, 170.0, 200.0, 230.0));
+  }
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(scene.guide_drawn_at(QPoint(200, 150)));
+
+  // Shift's square puts the corner at x 100, off the line: no guide for that axis.
+  scene.move(QPoint(197, 230), Qt::ShiftModifier);
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  scene.move(QPoint(197, 230));
+  CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Layer, 200.0));
+
+  // Released: the guide goes, and the rectangle ends on the edge.
+  scene.release(QPoint(197, 230));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  const auto box = scene.canvas->shape_resize_box_rect();
+  CHECK(box.has_value() && rect_is(*box, 40.0, 170.0, 200.0, 230.0, 0.01));
+
+  // A tool switch mid-drag drops it too (pressed well clear of the first rectangle's box,
+  // whose corner band turns the shape).
+  scene.press(QPoint(40, 270));
+  scene.move(QPoint(120, 280));
+  scene.move(QPoint(197, 290));
+  CHECK(match_is(scene.canvas->move_snap_match_x(), Kind::Layer, 200.0));
+  require_action_by_text(scene.window, QStringLiteral("Brush"))->trigger();
+  QApplication::processEvents();
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  scene.release(QPoint(197, 290));
+}
+
+void ui_shape_draw_snap_off_shows_no_guide() {
+  ShapeDrawSnapScene scene("tools.line");
+  // View > Snap off: the end stays where the pointer is, with no guide.
+  scene.canvas->set_snap_enabled(false);
+  scene.press(QPoint(40, 180));
+  scene.move(QPoint(120, 180));
+  scene.move(QPoint(197, 180));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.canvas->move_snap_match_y().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  scene.release(QPoint(197, 180));
+  CHECK(scene.line_points_are(QPointF(40.0, 180.0), QPointF(197.0, 180.0)));
+
+  // Snap on with layers off (View > Snap To > Layers): no pull and no guide either.
+  scene.canvas->set_snap_enabled(true);
+  scene.canvas->set_snap_to_layers(false);
+  scene.press(QPoint(40, 240));
+  scene.move(QPoint(120, 240));
+  scene.move(QPoint(197, 240));
+  CHECK(!scene.canvas->move_snap_match_x().has_value());
+  CHECK(!scene.guide_drawn_at(QPoint(200, 150)));
+  scene.release(QPoint(197, 240));
+  CHECK(scene.line_points_are(QPointF(40.0, 240.0), QPointF(197.0, 240.0)));
+}
+
 void ui_move_snap_checkbox_mirrors_view_snap_action() {
   SettingsValueRestorer saved_snap(QStringLiteral("view/snapEnabled"));
   patchy::ui::MainWindow window;
@@ -1455,6 +1687,13 @@ std::vector<patchy::test::TestCase> alignment_tests() {
       {"ui_shape_drag_snap_polygon_center_point_follows_guides_and_view_snap",
        ui_shape_drag_snap_polygon_center_point_follows_guides_and_view_snap},
       {"ui_shape_drag_snap_moves_a_work_path_too", ui_shape_drag_snap_moves_a_work_path_too},
+      {"ui_shape_draw_snap_line_end_shows_guide_and_clears_on_release",
+       ui_shape_draw_snap_line_end_shows_guide_and_clears_on_release},
+      {"ui_shape_draw_snap_line_end_point_drag_shows_guide_and_esc_clears",
+       ui_shape_draw_snap_line_end_point_drag_shows_guide_and_esc_clears},
+      {"ui_shape_draw_snap_rectangle_corner_shows_guide_and_clears",
+       ui_shape_draw_snap_rectangle_corner_shows_guide_and_clears},
+      {"ui_shape_draw_snap_off_shows_no_guide", ui_shape_draw_snap_off_shows_no_guide},
       {"ui_move_snap_checkbox_mirrors_view_snap_action", ui_move_snap_checkbox_mirrors_view_snap_action},
       {"ui_layer_align_buttons_align_selected_layers_with_one_undo",
        ui_layer_align_buttons_align_selected_layers_with_one_undo},

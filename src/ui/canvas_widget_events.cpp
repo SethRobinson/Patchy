@@ -2802,18 +2802,23 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     }
   } else if (drawing_shape_) {
     clear_move_hover_outline();
+    PointSnapResult snap;
     if (spacebar_repositioning_drag_rect_) {
       const auto delta = document_point - spacebar_reposition_last_document_position_;
       shape_start_ += delta;
       shape_current_ += delta;
       spacebar_reposition_last_document_position_ = document_point;
     } else {
-      shape_current_ = snapped_document_point(document_point);
+      snap = snapped_document_point_with_matches(document_point);
+      shape_current_ = snap.point;
     }
     shape_shift_constrained_ = (event->modifiers() & Qt::ShiftModifier) != 0 && shape_drag_takes_shift();
     shape_from_center_ = (event->modifiers() & Qt::AltModifier) != 0 &&
                          (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
                           tool_ == CanvasTool::CustomShape);
+    // The line the moving corner, end or vertex snapped to shows as the Move tool's
+    // alignment guide (GitHub issue 864); a Space reposition snaps nothing and shows none.
+    update_shape_draw_snap_guides(snap);
     update();
   } else if (move_drag_pending_ || moving_layer_) {
     std::optional<QRectF> old_transform_controls_rect;
@@ -4291,6 +4296,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   if (drawing_shape_) {
     // The Shift-at-press add (GitHub issue 313) covers only this release's commit.
     const auto end_shape_add = qScopeGuard([this] { shape_press_adds_to_shape_ = false; });
+    clear_move_snap_guides();  // the drawing drag's alignment guides end with it (GitHub issue 864)
     const auto document_point = document_position(event->pos());
     const auto snapped_point = snapped_document_point(document_point);
     if (spacebar_repositioning_drag_rect_) {
@@ -5895,6 +5901,7 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
     // Shape pixels are applied only on release. Losing focus before that point
     // cancels the visual drag and its untouched pre-edit snapshot.
     drawing_shape_ = false;
+    clear_move_snap_guides();
     cancel_smart_filter_mask_edit();
   }
   // A pan only moves the view: it outlives the keyboard moving away (a filter dialog taking it
