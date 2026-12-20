@@ -4746,7 +4746,7 @@ private:
   QPushButton* rotate_view_reset_button_{nullptr};
   bool syncing_rotate_view_angle_{false};
   void sync_rotate_view_angle_spin();
-  // View > Flip Horizontal's check mark follows the current canvas.
+  // View > Rotate View > Flip Horizontal's and Flip Vertical's check marks follow the current canvas.
   void sync_view_flip_action();
   QCheckBox* wand_sample_all_layers_check_{nullptr};
   QCheckBox* quick_select_sample_all_layers_check_{nullptr};
@@ -5010,6 +5010,7 @@ private:
   QAction* view_rulers_action_{nullptr};
   QAction* view_vector_preview_action_{nullptr};
   QAction* view_flip_horizontal_action_{nullptr};
+  QAction* view_flip_vertical_action_{nullptr};
   QAction* view_proof_colors_action_{nullptr};
   QAction* view_gamut_warning_action_{nullptr};
   std::shared_ptr<const CmykProofTransform> proof_display_transform_;

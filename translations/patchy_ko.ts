@@ -24338,10 +24338,6 @@ Do you want to replace it?</source>
         <translation>화면에서 캔버스를 시계 방향으로 회전</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>캔버스를 다시 똑바로 세움</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>종이를 돌리듯 화면에서 캔버스를 회전</translation>
     </message>
@@ -24716,6 +24712,14 @@ Do you want to replace it?</source>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>이미지를 바꾸지 않고 보기를 좌우로 뒤집음</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>캔버스를 다시 똑바로 세우고 뒤집기를 해제함</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>이미지를 바꾸지 않고 보기를 상하로 뒤집음</translation>
     </message>
 </context>
 <context>
@@ -38071,10 +38075,6 @@ Locked: %1</source>
         <translation>보기 오른쪽으로 회전</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>보기 회전 초기화</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>회전 각도:</translation>
     </message>
@@ -39720,10 +39720,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>별의 각 꼭짓점 오른쪽 변을 볼록하게 합니다. 0보다 작으면 안쪽으로 휩니다</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>보기를 다시 똑바로 세웁니다(보기 &gt; 보기 회전 &gt; 보기 회전 초기화)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>새로운 기능(&amp;N)</translation>
     </message>
@@ -40086,6 +40082,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Smart Filters</source>
         <translation>스마트 필터</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>보기를 다시 똑바로 세우고 뒤집기를 해제합니다(보기 &gt; 보기 회전 &gt; 보기 초기화)</translation>
     </message>
 </context>
 <context>

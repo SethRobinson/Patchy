@@ -944,17 +944,17 @@ void CanvasWidget::draw_artboard_overlay(QPainter& painter) const {
                             *move_hover_artboard_id_ == artboard->id();
     const auto backing = artboard_label_backing(artboards, label);
     // A flipped view mirrors this frame; the name is mirrored back about its box's center,
-    // so it reads left to right in the same place.
+    // so it reads left to right, upright, in the same place.
     const auto draw_label = [&](const QRectF& box) {
-      if (!view_flipped_) {
+      if (!view_flipped_horizontally_ && !view_flipped_vertically_) {
         painter.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, text);
         return;
       }
-      const auto center_x = box.center().x();
+      const auto center = box.center();
       painter.save();
-      painter.translate(center_x, 0.0);
-      painter.scale(-1.0, 1.0);
-      painter.translate(-center_x, 0.0);
+      painter.translate(center);
+      painter.scale(view_flipped_horizontally_ ? -1.0 : 1.0, view_flipped_vertically_ ? -1.0 : 1.0);
+      painter.translate(-center);
       painter.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, text);
       painter.restore();
     };

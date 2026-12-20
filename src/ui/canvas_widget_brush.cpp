@@ -1211,13 +1211,14 @@ double CanvasWidget::brush_tip_outline_turn_degrees() const noexcept {
 }
 
 bool CanvasWidget::brush_tip_outline_turned() const noexcept {
-  return view_flipped_ || brush_base_angle_degrees_ + view_rotation_degrees_ != 0.0;
+  return view_flipped_horizontally_ || view_flipped_vertically_ ||
+         brush_base_angle_degrees_ + view_rotation_degrees_ != 0.0;
 }
 
 void CanvasWidget::turn_painter_to_brush_tip(QPainter& painter) const {
   painter.rotate(view_rotation_degrees_);
-  if (view_flipped_) {
-    painter.scale(-1.0, 1.0);
+  if (view_flipped_horizontally_ || view_flipped_vertically_) {
+    painter.scale(view_flipped_horizontally_ ? -1.0 : 1.0, view_flipped_vertically_ ? -1.0 : 1.0);
   }
   painter.rotate(brush_base_angle_degrees_);
 }

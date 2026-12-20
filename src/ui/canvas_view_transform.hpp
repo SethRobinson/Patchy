@@ -13,9 +13,9 @@ namespace patchy::ui {
 //
 //   widget = pan + R(angle) * M * zoom * document
 //
-// M is the identity, or the horizontal mirror diag(-1, 1) while View > Flip Horizontal
-// is on: the document is mirrored about its own y axis first, then turned, so the
-// Rotate View tool still turns the picture the way the pointer travels.
+// M = diag(sx, sy) holds View > Flip Horizontal (sx = -1) and Flip Vertical (sy = -1):
+// the document is mirrored about its own axes first, then turned, so the Rotate View
+// tool still turns the picture the way the pointer travels.
 //
 // `pan` is the widget position of the document origin, as before rotation, so a
 // change of document size keeps the origin in place. Panning, scroll bars, Fit and
@@ -28,22 +28,26 @@ class CanvasViewTransform {
  public:
   CanvasViewTransform() = default;
   CanvasViewTransform(double zoom, QPointF pan, double angle_degrees, QSizeF document_size,
-                      bool mirrored = false) noexcept;
+                      bool mirror_x = false, bool mirror_y = false) noexcept;
 
   [[nodiscard]] double zoom() const noexcept { return zoom_; }
   [[nodiscard]] QPointF pan() const noexcept { return pan_; }
   [[nodiscard]] double angle_degrees() const noexcept { return angle_; }
-  [[nodiscard]] bool mirrored() const noexcept { return mirrored_; }
-  // True for angle 0 without the mirror only: the upright view every axis-aligned fast
+  [[nodiscard]] bool mirrored_x() const noexcept { return mirror_x_; }
+  [[nodiscard]] bool mirrored_y() const noexcept { return mirror_y_; }
+  // One mirror, not both: the view shows the document's turns reversed (det < 0). Both
+  // mirrors together are a half turn, which keeps the sense of every turn.
+  [[nodiscard]] bool mirrored() const noexcept { return mirror_x_ != mirror_y_; }
+  // True for angle 0 without a mirror only: the upright view every axis-aligned fast
   // path needs.
-  [[nodiscard]] bool axis_aligned() const noexcept { return angle_ == 0.0 && !mirrored_; }
+  [[nodiscard]] bool axis_aligned() const noexcept { return angle_ == 0.0 && !mirror_x_ && !mirror_y_; }
   // A document direction angle (degrees, clockwise from +x) as the screen shows it, and
-  // back: the view angle added, mirrored first while flipped. Not wrapped.
+  // back: mirrored first, then the view angle added. Not wrapped.
   [[nodiscard]] double screen_angle(double document_degrees) const noexcept {
-    return angle_ + (mirrored_ ? 180.0 - document_degrees : document_degrees);
+    return angle_ + mirrored_angle(document_degrees);
   }
   [[nodiscard]] double document_angle(double screen_degrees) const noexcept {
-    return mirrored_ ? 180.0 - (screen_degrees - angle_) : screen_degrees - angle_;
+    return mirrored_angle(screen_degrees - angle_);
   }
 
   [[nodiscard]] QPointF map_to_widget(QPointF document_point) const noexcept;
@@ -75,16 +79,28 @@ class CanvasViewTransform {
   QPointF pan_{};
   double angle_{0.0};
   QSizeF document_size_{};
-  bool mirrored_{false};
+  bool mirror_x_{false};
+  bool mirror_y_{false};
+  // A direction angle through M (its own inverse): 180 - d, -d or 180 + d.
+  [[nodiscard]] double mirrored_angle(double degrees) const noexcept {
+    if (mirror_x_ && mirror_y_) {
+      return degrees + 180.0;
+    }
+    return mirror_x_ ? 180.0 - degrees : mirror_y_ ? -degrees : degrees;
+  }
   // cos and sin of the angle; exact 0/1/-1 at right angles.
   double cos_{1.0};
   double sin_{0.0};
-  // The linear part R(angle) * M as a row-major 2x2 matrix (widget = pan + m * zoom * document).
-  // A mirrored matrix is its own inverse; a pure rotation's inverse is its transpose.
+  // The linear part R(angle) * M as a row-major 2x2 matrix (widget = pan + m * zoom * document),
+  // and its inverse M * R(angle)^T (M is its own inverse).
   double m00_{1.0};
   double m01_{0.0};
   double m10_{0.0};
   double m11_{1.0};
+  double i00_{1.0};
+  double i01_{0.0};
+  double i10_{0.0};
+  double i11_{1.0};
   QPointF bounds_offset_{};
 };
 

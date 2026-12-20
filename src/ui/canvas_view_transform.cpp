@@ -51,19 +51,25 @@ double CanvasViewTransform::normalized_angle(double degrees) noexcept {
 }
 
 CanvasViewTransform::CanvasViewTransform(double zoom, QPointF pan, double angle_degrees,
-                                         QSizeF document_size, bool mirrored) noexcept
+                                         QSizeF document_size, bool mirror_x, bool mirror_y) noexcept
     : zoom_(zoom),
       pan_(pan),
       angle_(normalized_angle(angle_degrees)),
       document_size_(document_size),
-      mirrored_(mirrored) {
+      mirror_x_(mirror_x),
+      mirror_y_(mirror_y) {
   angle_cos_sin(angle_, cos_, sin_);
-  // R(angle) = [cos -sin; sin cos], M = diag(-1, 1) while mirrored.
-  const double mirror = mirrored_ ? -1.0 : 1.0;
-  m00_ = cos_ * mirror;
-  m01_ = -sin_;
-  m10_ = sin_ * mirror;
-  m11_ = cos_;
+  // R(angle) = [cos -sin; sin cos], M = diag(sx, sy).
+  const double sx = mirror_x_ ? -1.0 : 1.0;
+  const double sy = mirror_y_ ? -1.0 : 1.0;
+  m00_ = cos_ * sx;
+  m01_ = -sin_ * sy;
+  m10_ = sin_ * sx;
+  m11_ = cos_ * sy;
+  i00_ = sx * cos_;
+  i01_ = sx * sin_;
+  i10_ = -sy * sin_;
+  i11_ = sy * cos_;
   if (axis_aligned()) {
     return;
   }
@@ -94,14 +100,8 @@ QPointF CanvasViewTransform::map_vector_to_document(QPointF widget_vector) const
   if (axis_aligned()) {
     return QPointF(widget_vector.x() / zoom_, widget_vector.y() / zoom_);
   }
-  // The inverse of m: its transpose for a rotation, m itself for a mirrored rotation
-  // (det = -1, and m is symmetric then).
-  if (mirrored_) {
-    return QPointF((m00_ * widget_vector.x() + m01_ * widget_vector.y()) / zoom_,
-                   (m10_ * widget_vector.x() + m11_ * widget_vector.y()) / zoom_);
-  }
-  return QPointF((m00_ * widget_vector.x() + m10_ * widget_vector.y()) / zoom_,
-                 (m01_ * widget_vector.x() + m11_ * widget_vector.y()) / zoom_);
+  return QPointF((i00_ * widget_vector.x() + i01_ * widget_vector.y()) / zoom_,
+                 (i10_ * widget_vector.x() + i11_ * widget_vector.y()) / zoom_);
 }
 
 QPointF CanvasViewTransform::map_to_widget(QPointF document_point) const noexcept {

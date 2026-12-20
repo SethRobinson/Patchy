@@ -24427,10 +24427,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Faire pivoter la zone de travail à l&apos;écran dans le sens horaire</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Remettre la zone de travail droite</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Faire pivoter la zone de travail à l&apos;écran comme une feuille de papier</translation>
     </message>
@@ -24805,6 +24801,14 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>Retourner l&apos;affichage de gauche à droite sans modifier l&apos;image</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Remettre la zone de travail droite et annuler ses retournements</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Retourner l&apos;affichage de haut en bas sans modifier l&apos;image</translation>
     </message>
 </context>
 <context>
@@ -38200,10 +38204,6 @@ Verrouillé : %1</translation>
         <translation>Faire pivoter l&apos;affichage à droite</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Réinitialiser la rotation de l&apos;affichage</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Angle de rotation :</translation>
     </message>
@@ -39872,10 +39872,6 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <translation>Bombe le côté droit de chaque branche de l&apos;étoile ; en dessous de 0, il se creuse vers l&apos;intérieur</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Remettre l&apos;affichage droit (Affichage &gt; Rotation de l&apos;affichage &gt; Réinitialiser la rotation de l&apos;affichage)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>&amp;Nouveautés</translation>
     </message>
@@ -40238,6 +40234,10 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Smart Filters</source>
         <translation>Filtres dynamiques</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Remettre l&apos;affichage droit et annuler ses retournements (Affichage &gt; Rotation de l&apos;affichage &gt; Réinitialiser l&apos;affichage)</translation>
     </message>
 </context>
 <context>

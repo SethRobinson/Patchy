@@ -24427,10 +24427,6 @@ Sostituirlo?</translation>
         <translation>Ruota la tela sullo schermo in senso orario</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Raddrizza di nuovo la tela</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Ruota la tela sullo schermo come un foglio di carta</translation>
     </message>
@@ -24805,6 +24801,14 @@ Sostituirlo?</translation>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>Rifletti la vista da sinistra a destra senza modificare l&apos;immagine</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Raddrizza di nuovo la tela e disattiva i suoi riflessi</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Rifletti la vista dall&apos;alto in basso senza modificare l&apos;immagine</translation>
     </message>
 </context>
 <context>
@@ -38200,10 +38204,6 @@ Bloccato: %1</translation>
         <translation>Ruota vista a destra</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Ripristina rotazione vista</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Angolo di rotazione:</translation>
     </message>
@@ -39872,10 +39872,6 @@ L&apos;operazione non può essere annullata. I file stessi non vengono eliminati
         <translation>Incurva il lato destro di ogni punta della stella; sotto 0 si incurva verso l&apos;interno</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Raddrizza di nuovo la vista (Visualizza &gt; Ruota vista &gt; Ripristina rotazione vista)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>&amp;Novità</translation>
     </message>
@@ -40238,6 +40234,10 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>Smart Filters</source>
         <translation>Filtri avanzati</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Raddrizza di nuovo la vista e disattiva i suoi riflessi (Visualizza &gt; Ruota vista &gt; Ripristina vista)</translation>
     </message>
 </context>
 <context>

@@ -3119,7 +3119,9 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
          -kRotateViewStepDegrees},
         {QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Rotate View Right"), "viewRotateRightAction", "view.rotate_right",
          kRotateViewStepDegrees},
-        {QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Reset View Rotation"), "viewRotateResetAction", "view.rotate_reset",
+        // Reset View (the options bar button's text; the command was Reset View Rotation until
+        // it cleared the flips too, GitHub issue 865 follow-up; the id stays).
+        {QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Reset View"), "viewRotateResetAction", "view.rotate_reset",
          0.0},
     };
     for (const auto& command : rotate_commands) {
@@ -3132,29 +3134,45 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
         if (canvas_ == nullptr) {
           return;
         }
-        canvas_->set_view_rotation(step == 0.0 ? 0.0 : canvas_->view_rotation() + step);
+        if (step == 0.0) {
+          canvas_->reset_view_turn();
+        } else {
+          canvas_->set_view_rotation(canvas_->view_rotation() + step);
+        }
       });
       register_document_action(action);
     }
-    // View > Rotate View > Flip Horizontal (GitHub issue 865): mirrors the view, never the
-    // pixels, per document and not saved, like the rotation (docs/view-navigation-rotation.md).
-    // In the submenu, not the View menu's top level, which has to fit a small screen (GitHub
-    // issue 827). The label is Image > Flip's text without its marker; the menu path tells the
-    // two apart in Search Commands.
+    // View > Rotate View > Flip Horizontal and Flip Vertical (GitHub issue 865): mirror the
+    // view, never the pixels, per document and not saved, like the rotation
+    // (docs/view-navigation-rotation.md). In the submenu, not the View menu's top level,
+    // which has to fit a small screen (GitHub issue 827). The labels are Image > Flip's texts
+    // without their markers; the menu path tells them apart in Search Commands.
     rotate_menu->addSeparator();
-    view_flip_horizontal_action_ = rotate_menu->addAction(QString());
-    bind_action_text(view_flip_horizontal_action_, QT_TR_NOOP("Flip Horizontal"));
-    view_flip_horizontal_action_->setObjectName(QStringLiteral("viewFlipHorizontalAction"));
-    view_flip_horizontal_action_->setMenuRole(QAction::NoRole);
-    view_flip_horizontal_action_->setCheckable(true);
-    register_hotkey(view_flip_horizontal_action_, "view.flip_horizontal");
-    connect(view_flip_horizontal_action_, &QAction::triggered, this, [this](bool checked) {
-      if (canvas_ != nullptr) {
-        canvas_->set_view_flipped(checked);
-      }
-      sync_view_flip_action();
-    });
-    register_document_action(view_flip_horizontal_action_);
+    const auto add_flip = [this, rotate_menu](const char* text, const char* object_name, const char* id,
+                                              bool vertical) {
+      auto* action = rotate_menu->addAction(QString());
+      bind_action_text(action, text);
+      action->setObjectName(QString::fromLatin1(object_name));
+      action->setMenuRole(QAction::NoRole);
+      action->setCheckable(true);
+      register_hotkey(action, QString::fromLatin1(id));
+      connect(action, &QAction::triggered, this, [this, vertical](bool checked) {
+        if (canvas_ != nullptr) {
+          if (vertical) {
+            canvas_->set_view_flipped_vertically(checked);
+          } else {
+            canvas_->set_view_flipped_horizontally(checked);
+          }
+        }
+        sync_view_flip_action();
+      });
+      register_document_action(action);
+      return action;
+    };
+    view_flip_horizontal_action_ = add_flip(QT_TR_NOOP("Flip Horizontal"), "viewFlipHorizontalAction",
+                                            "view.flip_horizontal", false);
+    view_flip_vertical_action_ =
+        add_flip(QT_TR_NOOP("Flip Vertical"), "viewFlipVerticalAction", "view.flip_vertical", true);
   }
   view_vector_preview_action_ = view_menu->addAction(tr("Dynamic Vector Preview"));
   view_vector_preview_action_->setObjectName(QStringLiteral("viewVectorPreviewAction"));

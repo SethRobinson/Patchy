@@ -24516,10 +24516,6 @@ Do you want to replace it?</source>
         <translation>Повернуть холст на экране по часовой стрелке</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Вернуть холст в прямое положение</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Поворачивать холст на экране, как лист бумаги</translation>
     </message>
@@ -24894,6 +24890,14 @@ Do you want to replace it?</source>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>Отразить вид слева направо, не меняя изображение</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Вернуть холст в прямое положение и отключить его отражения</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Отразить вид сверху вниз, не меняя изображение</translation>
     </message>
 </context>
 <context>
@@ -38329,10 +38333,6 @@ Locked: %1</source>
         <translation>Повернуть вид вправо</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Сбросить поворот вида</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Угол поворота:</translation>
     </message>
@@ -40024,10 +40024,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Изгибает правую сторону каждого луча звезды; ниже 0 она прогибается внутрь</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Вернуть вид в прямое положение (Вид &gt; Поворот вида &gt; Сбросить поворот вида)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>&amp;Что нового</translation>
     </message>
@@ -40390,6 +40386,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Smart Filters</source>
         <translation>Смарт-фильтры</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Вернуть вид в прямое положение и отключить его отражения (Вид &gt; Поворот вида &gt; Сбросить вид)</translation>
     </message>
 </context>
 <context>

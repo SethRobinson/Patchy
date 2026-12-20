@@ -4228,7 +4228,7 @@ void ui_crop_move_image_turns_with_the_pointer_in_a_flipped_view() {
     return;
   }
   paint_tilted_horizon(window, 8.0);
-  canvas->set_view_flipped(true);
+  canvas->set_view_flipped_horizontally(true);
   set_crop_move_image(*mode, true);
   drag(*canvas, canvas->widget_position_for_document_point(QPoint(330, 250)),
        canvas->widget_position_for_document_point(QPoint(690, 520)));
@@ -4253,7 +4253,7 @@ void ui_crop_move_image_turns_with_the_pointer_in_a_flipped_view() {
   // Esc gives the turn back; the flip stays, it is the user's.
   send_key(*canvas, Qt::Key_Escape);
   CHECK(canvas->view_transform().angle_degrees() == 0.0);
-  CHECK(canvas->view_flipped());
+  CHECK(canvas->view_flipped_horizontally());
 }
 
 // The commit is the classic crop for the same box and angle: the same box reached with the

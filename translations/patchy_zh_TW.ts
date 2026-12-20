@@ -24338,10 +24338,6 @@ Do you want to replace it?</source>
         <translation>在螢幕上順時針旋轉畫布</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>將畫布轉回正向</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>像轉動紙張一樣在螢幕上旋轉畫布</translation>
     </message>
@@ -24716,6 +24712,14 @@ Do you want to replace it?</source>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>左右鏡像檢視，不變更影像</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>將畫布轉回正向並取消翻轉</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>上下鏡像檢視，不變更影像</translation>
     </message>
 </context>
 <context>
@@ -38071,10 +38075,6 @@ Locked: %1</source>
         <translation>向右旋轉檢視</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>重設檢視旋轉</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>旋轉角度:</translation>
     </message>
@@ -39720,10 +39720,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>讓每個星芒右側的邊向外彎曲;小於 0 時向內彎曲</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>將檢視轉回正向 (檢視 &gt; 旋轉檢視 &gt; 重設檢視旋轉)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>新功能(&amp;N)</translation>
     </message>
@@ -40086,6 +40082,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Smart Filters</source>
         <translation>智慧型濾鏡</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>將檢視轉回正向並取消翻轉 (檢視 &gt; 旋轉檢視 &gt; 重設檢視)</translation>
     </message>
 </context>
 <context>

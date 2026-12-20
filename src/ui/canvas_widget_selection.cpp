@@ -1237,7 +1237,7 @@ void CanvasWidget::ensure_selection_outline_screen_path() const {
   const auto viewport = rect();
   if (selection_outline_screen_valid_ && selection_outline_screen_zoom_ == zoom_ &&
       selection_outline_screen_pan_ == pan_ && selection_outline_screen_angle_ == view_rotation_degrees_ &&
-      selection_outline_screen_flipped_ == view_flipped_ && selection_outline_screen_viewport_ == viewport) {
+      selection_outline_screen_flips_ == view_flip_key() && selection_outline_screen_viewport_ == viewport) {
     return;
   }
   const auto& outline_region = selection_display_region_.isEmpty() ? selection_ : selection_display_region_;
@@ -1297,7 +1297,7 @@ void CanvasWidget::ensure_selection_outline_screen_path() const {
   selection_outline_screen_zoom_ = zoom_;
   selection_outline_screen_pan_ = pan_;
   selection_outline_screen_angle_ = view_rotation_degrees_;
-  selection_outline_screen_flipped_ = view_flipped_;
+  selection_outline_screen_flips_ = view_flip_key();
   selection_outline_screen_viewport_ = viewport;
   selection_outline_screen_valid_ = true;
 }

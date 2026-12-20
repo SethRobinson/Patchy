@@ -24427,10 +24427,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Arbeitsfläche auf dem Bildschirm im Uhrzeigersinn drehen</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Arbeitsfläche wieder gerade ausrichten</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Arbeitsfläche auf dem Bildschirm wie ein Blatt Papier drehen</translation>
     </message>
@@ -24805,6 +24801,14 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>Die Ansicht links-rechts spiegeln, ohne das Bild zu ändern</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Arbeitsfläche wieder gerade ausrichten und die Spiegelungen ausschalten</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Die Ansicht oben-unten spiegeln, ohne das Bild zu ändern</translation>
     </message>
 </context>
 <context>
@@ -38200,10 +38204,6 @@ Fixiert: %1</translation>
         <translation>Ansicht nach rechts drehen</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Ansichtsdrehung zurücksetzen</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Drehwinkel:</translation>
     </message>
@@ -39872,10 +39872,6 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <translation>Wölbt die rechte Seite jeder Sternzacke; unter 0 wölbt sie sich nach innen</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Die Ansicht wieder gerade ausrichten (Ansicht &gt; Ansicht drehen &gt; Ansichtsdrehung zurücksetzen)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>&amp;Neuerungen</translation>
     </message>
@@ -40238,6 +40234,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Smart Filters</source>
         <translation>Smartfilter</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Die Ansicht wieder gerade ausrichten und die Spiegelungen ausschalten (Ansicht &gt; Ansicht drehen &gt; Ansicht zurücksetzen)</translation>
     </message>
 </context>
 <context>

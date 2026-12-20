@@ -20,6 +20,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QPainter>
+#include <QPushButton>
 #include <QStyle>
 #include <QTest>
 #include <QTextEdit>
@@ -545,12 +546,13 @@ void ui_view_menu_groups_rotate_commands_in_a_submenu() {
   auto* right = require_action(window, "viewRotateRightAction");
   auto* reset = require_action(window, "viewRotateResetAction");
   auto* flip = require_action(window, "viewFlipHorizontalAction");
+  auto* flip_vertical = require_action(window, "viewFlipVerticalAction");
   const auto rotate_actions = rotate_menu->actions();
-  CHECK(rotate_actions.size() == 5);
-  if (rotate_actions.size() == 5) {
+  CHECK(rotate_actions.size() == 6);
+  if (rotate_actions.size() == 6) {
     CHECK(rotate_actions[0] == left && rotate_actions[1] == right && rotate_actions[2] == reset);
     CHECK(rotate_actions[3]->isSeparator());
-    CHECK(rotate_actions[4] == flip);
+    CHECK(rotate_actions[4] == flip && rotate_actions[5] == flip_vertical);
   }
   const struct {
     QAction* action;
@@ -559,7 +561,7 @@ void ui_view_menu_groups_rotate_commands_in_a_submenu() {
   } commands[] = {
       {left, "view.rotate_left", "Rotate View Left"},
       {right, "view.rotate_right", "Rotate View Right"},
-      {reset, "view.rotate_reset", "Reset View Rotation"},
+      {reset, "view.rotate_reset", "Reset View"},
   };
   for (const auto& command : commands) {
     CHECK(command.action->text() == QLatin1String(command.text));
@@ -622,6 +624,11 @@ void ui_view_menu_groups_rotate_commands_in_a_submenu() {
   CHECK(near(canvas->view_rotation(), -15.0, 1e-9));
   reset->trigger();
   CHECK(canvas->view_rotation() == 0.0);
+
+  // The capture shows both flips checked (GitHub issue 865 follow-up).
+  flip->trigger();
+  flip_vertical->trigger();
+  CHECK(flip->isChecked() && flip_vertical->isChecked());
 
   // The capture comes last (a popped-up menu leaves the window's shortcuts unmatched on
   // macOS).
@@ -971,47 +978,72 @@ void ui_script_ui_view_rotation() {
   CHECK(backlog_contains(window, QStringLiteral("kept=180")));
 }
 
-// View > Flip Horizontal (GitHub issue 865): the view is mirrored left to right before its
-// turn, every mapping round trips, and the mirror is its own inverse.
+// The flips View > Rotate View offers, as (horizontal, vertical) pairs: each alone and both.
+constexpr std::array<std::pair<bool, bool>, 3> kViewFlips{
+    std::pair{true, false}, std::pair{false, true}, std::pair{true, true}};
+
+void set_flips(patchy::ui::CanvasWidget& canvas, std::pair<bool, bool> flips) {
+  canvas.set_view_flipped_horizontally(flips.first);
+  canvas.set_view_flipped_vertically(flips.second);
+}
+
+// View > Rotate View > Flip Horizontal and Flip Vertical (GitHub issue 865): the view is
+// mirrored before its turn, every mapping round trips, and directions convert both ways.
 void ui_view_flip_transform_round_trips_with_rotation() {
   using patchy::ui::CanvasViewTransform;
   const QSizeF document(300.0, 200.0);
-  for (const double angle : {0.0, 37.0, 90.0, 180.0, -135.0}) {
-    const CanvasViewTransform view(1.75, QPointF(12.5, -40.25), angle, document, true);
-    CHECK(view.mirrored());
-    CHECK(!view.axis_aligned());
-    for (const QPointF point : {QPointF(0.0, 0.0), QPointF(300.0, 200.0), QPointF(17.25, 133.5)}) {
-      CHECK(near(view.map_to_document(view.map_to_widget(point)), point, 1e-9));
-      CHECK(near(view.to_widget().map(point), view.map_to_widget(point), 1e-9));
-      CHECK(near(view.to_document().map(view.map_to_widget(point)), point, 1e-9));
-    }
-    const auto bounds = view.widget_bounds_of_document_rect(QRectF(QPointF(0.0, 0.0), document));
-    CHECK(near(bounds.topLeft(), view.pan() + view.bounds_offset(), 1e-9));
-    CHECK(near(bounds.width(), view.extent().width(), 1e-9));
-    CHECK(near(bounds.height(), view.extent().height(), 1e-9));
-    // The mirror reverses the turn of the document's axes on screen.
-    CHECK(view.to_widget().determinant() < 0.0);
-    // A document direction and its screen direction convert both ways.
-    for (const double direction : {0.0, 45.0, 120.0, -30.0}) {
-      CHECK(near(view.document_angle(view.screen_angle(direction)), direction, 1e-9));
-      const auto unit = view.map_vector_to_widget(
-          QPointF(std::cos(direction * std::numbers::pi / 180.0), std::sin(direction * std::numbers::pi / 180.0)));
-      const auto shown = std::atan2(unit.y(), unit.x()) * 180.0 / std::numbers::pi;
-      CHECK(near(CanvasViewTransform::normalized_angle(shown - view.screen_angle(direction)), 0.0, 1e-9));
+  for (const auto& [mirror_x, mirror_y] : kViewFlips) {
+    for (const double angle : {0.0, 37.0, 90.0, 180.0, -135.0}) {
+      const CanvasViewTransform view(1.75, QPointF(12.5, -40.25), angle, document, mirror_x, mirror_y);
+      CHECK(view.mirrored_x() == mirror_x && view.mirrored_y() == mirror_y);
+      CHECK(view.mirrored() == (mirror_x != mirror_y));
+      CHECK(!view.axis_aligned());
+      for (const QPointF point : {QPointF(0.0, 0.0), QPointF(300.0, 200.0), QPointF(17.25, 133.5)}) {
+        CHECK(near(view.map_to_document(view.map_to_widget(point)), point, 1e-9));
+        CHECK(near(view.to_widget().map(point), view.map_to_widget(point), 1e-9));
+        CHECK(near(view.to_document().map(view.map_to_widget(point)), point, 1e-9));
+      }
+      const auto bounds = view.widget_bounds_of_document_rect(QRectF(QPointF(0.0, 0.0), document));
+      CHECK(near(bounds.topLeft(), view.pan() + view.bounds_offset(), 1e-9));
+      CHECK(near(bounds.width(), view.extent().width(), 1e-9));
+      CHECK(near(bounds.height(), view.extent().height(), 1e-9));
+      // One mirror reverses the turn of the document's axes on screen; two are a half turn.
+      CHECK((view.to_widget().determinant() < 0.0) == view.mirrored());
+      // A document direction and its screen direction convert both ways.
+      for (const double direction : {0.0, 45.0, 120.0, -30.0}) {
+        CHECK(near(CanvasViewTransform::normalized_angle(view.document_angle(view.screen_angle(direction)) -
+                                                          direction),
+                   0.0, 1e-9));
+        const auto unit = view.map_vector_to_widget(QPointF(std::cos(direction * std::numbers::pi / 180.0),
+                                                            std::sin(direction * std::numbers::pi / 180.0)));
+        const auto shown = std::atan2(unit.y(), unit.x()) * 180.0 / std::numbers::pi;
+        CHECK(near(CanvasViewTransform::normalized_angle(shown - view.screen_angle(direction)), 0.0, 1e-9));
+      }
     }
   }
-  // Upright and flipped: document x runs right to left, y stays down.
+  // Upright and flipped left to right: document x runs right to left, y stays down.
   const CanvasViewTransform flipped(2.0, QPointF(100.0, 10.0), 0.0, document, true);
   CHECK(flipped.map_to_widget(QPointF(3.0, 4.0)) == QPointF(100.0 - 6.0, 10.0 + 8.0));
   CHECK(flipped.bounds_offset() == QPointF(-600.0, 0.0));
-  // A quarter turn after the mirror: document x points up the screen.
+  // Flipped top to bottom: y runs up, x stays right.
+  const CanvasViewTransform vertical(2.0, QPointF(100.0, 10.0), 0.0, document, false, true);
+  CHECK(vertical.map_to_widget(QPointF(3.0, 4.0)) == QPointF(100.0 + 6.0, 10.0 - 8.0));
+  CHECK(vertical.bounds_offset() == QPointF(0.0, -400.0));
+  // Both flips map like a half turn.
+  const CanvasViewTransform both(1.5, QPointF(7.0, 9.0), 30.0, document, true, true);
+  const CanvasViewTransform half(1.5, QPointF(7.0, 9.0), -150.0, document);
+  for (const QPointF point : {QPointF(0.0, 0.0), QPointF(300.0, 200.0), QPointF(17.25, 133.5)}) {
+    CHECK(near(both.map_to_widget(point), half.map_to_widget(point), 1e-9));
+  }
+  // A quarter turn after the left-right mirror: document x points up the screen.
   const CanvasViewTransform quarter(1.0, QPointF(), 90.0, document, true);
   CHECK(near(quarter.map_vector_to_widget(QPointF(1.0, 0.0)), QPointF(0.0, -1.0), 1e-12));
   CHECK(near(quarter.map_vector_to_widget(QPointF(0.0, 1.0)), QPointF(-1.0, 0.0), 1e-12));
 }
 
 // Flipping pivots on the view center and draws each document pixel under its mirrored
-// position, alone and combined with a rotation; flipping back restores the upright view.
+// position, for each flip alone and combined with a rotation; flipping back restores the
+// upright view.
 void ui_view_flip_renders_each_pixel_under_its_mapped_center() {
   constexpr int kWidth = 20;
   constexpr int kHeight = 14;
@@ -1027,46 +1059,55 @@ void ui_view_flip_renders_each_pixel_under_its_mapped_center() {
 
   const auto pivot = canvas.view_content_rect().center();
   const auto before = canvas.document_point_for_widget_position(pivot);
-  const auto left_edge = canvas.widget_position_f(QPointF(0.0, 7.0));
-  const auto right_edge = canvas.widget_position_f(QPointF(kWidth, 7.0));
-  CHECK(left_edge.x() < right_edge.x());
-  canvas.set_view_flipped(true);
-  CHECK(canvas.view_flipped());
+  CHECK(canvas.widget_position_f(QPointF(0.0, 7.0)).x() < canvas.widget_position_f(QPointF(kWidth, 7.0)).x());
+  CHECK(canvas.widget_position_f(QPointF(10.0, 0.0)).y() < canvas.widget_position_f(QPointF(10.0, kHeight)).y());
+  canvas.set_view_flipped_horizontally(true);
+  CHECK(canvas.view_flipped_horizontally() && !canvas.view_flipped_vertically());
   CHECK(!canvas.view_axis_aligned());
   CHECK(near(canvas.document_point_for_widget_position(pivot), before, 1e-6));
   CHECK(canvas.widget_position_f(QPointF(0.0, 7.0)).x() > canvas.widget_position_f(QPointF(kWidth, 7.0)).x());
+  canvas.set_view_flipped_horizontally(false);
+  canvas.set_view_flipped_vertically(true);
+  CHECK(!canvas.view_flipped_horizontally() && canvas.view_flipped_vertically());
+  CHECK(near(canvas.document_point_for_widget_position(pivot), before, 1e-6));
+  CHECK(canvas.widget_position_f(QPointF(10.0, 0.0)).y() > canvas.widget_position_f(QPointF(10.0, kHeight)).y());
+  CHECK(canvas.widget_position_f(QPointF(0.0, 7.0)).x() < canvas.widget_position_f(QPointF(kWidth, 7.0)).x());
   const QPointF document_point(13.25, 4.5);
   CHECK(near(canvas.document_point_for_widget_position(canvas.widget_position_f(document_point)), document_point,
              1e-9));
 
-  for (const double angle : {0.0, 90.0, 30.0, -63.0}) {
-    canvas.set_view_rotation(angle);
-    canvas.center_document_in_view();
-    const auto frame = canvas.grab().toImage();
-    const auto ratio = frame.devicePixelRatio();
-    const auto area = canvas.view_content_rect().adjusted(2.0, 2.0, -2.0, -2.0);
-    int checked = 0;
-    int wrong = 0;
-    for (int y = 0; y < kHeight; ++y) {
-      for (int x = 0; x < kWidth; ++x) {
-        const auto center = canvas.widget_position_f(QPointF(x + 0.5, y + 0.5));
-        if (!area.contains(center)) {
-          continue;
-        }
-        ++checked;
-        const auto shown = frame.pixelColor(QPoint(static_cast<int>(center.x() * ratio),
-                                                   static_cast<int>(center.y() * ratio)));
-        const QColor expected(20 + x * 9, 20 + y * 13, ((x + y) % 2) * 200 + 30);
-        if (!color_close(shown, expected, 3)) {
-          ++wrong;
+  for (const auto& flips : kViewFlips) {
+    set_flips(canvas, flips);
+    for (const double angle : {0.0, 90.0, 30.0, -63.0}) {
+      canvas.set_view_rotation(angle);
+      canvas.center_document_in_view();
+      const auto frame = canvas.grab().toImage();
+      const auto ratio = frame.devicePixelRatio();
+      const auto area = canvas.view_content_rect().adjusted(2.0, 2.0, -2.0, -2.0);
+      int checked = 0;
+      int wrong = 0;
+      for (int y = 0; y < kHeight; ++y) {
+        for (int x = 0; x < kWidth; ++x) {
+          const auto center = canvas.widget_position_f(QPointF(x + 0.5, y + 0.5));
+          if (!area.contains(center)) {
+            continue;
+          }
+          ++checked;
+          const auto shown = frame.pixelColor(QPoint(static_cast<int>(center.x() * ratio),
+                                                     static_cast<int>(center.y() * ratio)));
+          const QColor expected(20 + x * 9, 20 + y * 13, ((x + y) % 2) * 200 + 30);
+          if (!color_close(shown, expected, 3)) {
+            ++wrong;
+          }
         }
       }
+      CHECK(checked > kWidth * kHeight / 2);
+      CHECK(wrong == 0);
     }
-    CHECK(checked > kWidth * kHeight / 2);
-    CHECK(wrong == 0);
   }
-  canvas.set_view_rotation(0.0);
-  canvas.set_view_flipped(false);
+  canvas.reset_view_turn();
+  CHECK(canvas.view_rotation() == 0.0);
+  CHECK(!canvas.view_flipped_horizontally() && !canvas.view_flipped_vertically());
   CHECK(canvas.view_axis_aligned());
   CHECK(canvas.widget_position_f(QPointF(0.0, 7.0)).x() < canvas.widget_position_f(QPointF(kWidth, 7.0)).x());
 }
@@ -1089,35 +1130,41 @@ void ui_view_flip_brush_paints_under_the_pointer() {
   QApplication::processEvents();
   canvas.set_zoom_centered(2.0);
 
-  for (const double angle : {0.0, 30.0}) {
-    canvas.set_view_flipped(true);
-    canvas.set_view_rotation(angle);
-    const int row = angle == 0.0 ? 30 : 55;
-    const auto widget_point = [&canvas](QPoint document_point) {
-      return canvas.widget_position_f(QPointF(document_point) + QPointF(0.5, 0.5)).toPoint();
-    };
-    // Pressed at document x 20: on screen that is right of x 80 in a flipped view.
-    CHECK(widget_point(QPoint(20, row)).x() > widget_point(QPoint(80, row)).x());
-    send_mouse(canvas, QEvent::MouseButtonPress, widget_point(QPoint(20, row)), Qt::LeftButton, Qt::LeftButton);
-    for (int x = 24; x <= 80; x += 4) {
-      send_mouse(canvas, QEvent::MouseMove, widget_point(QPoint(x, row)), Qt::NoButton, Qt::LeftButton);
-    }
-    send_mouse(canvas, QEvent::MouseButtonRelease, widget_point(QPoint(80, row)), Qt::LeftButton, Qt::NoButton);
-    QApplication::processEvents();
+  int row = 10;
+  for (const auto& flips : kViewFlips) {
+    for (const double angle : {0.0, 30.0}) {
+      set_flips(canvas, flips);
+      canvas.set_view_rotation(angle);
+      const auto widget_point = [&canvas](QPoint document_point) {
+        return canvas.widget_position_f(QPointF(document_point) + QPointF(0.5, 0.5)).toPoint();
+      };
+      if (angle == 0.0) {
+        // Document x 20 shows right of x 80 only when flipped left to right.
+        CHECK((widget_point(QPoint(20, row)).x() > widget_point(QPoint(80, row)).x()) == flips.first);
+      }
+      send_mouse(canvas, QEvent::MouseButtonPress, widget_point(QPoint(20, row)), Qt::LeftButton, Qt::LeftButton);
+      for (int x = 24; x <= 80; x += 4) {
+        send_mouse(canvas, QEvent::MouseMove, widget_point(QPoint(x, row)), Qt::NoButton, Qt::LeftButton);
+      }
+      send_mouse(canvas, QEvent::MouseButtonRelease, widget_point(QPoint(80, row)), Qt::LeftButton, Qt::NoButton);
+      QApplication::processEvents();
 
-    CHECK(canvas_pixel(canvas, QPoint(20, row)).red() < 80);
-    CHECK(canvas_pixel(canvas, QPoint(50, row)).red() < 80);
-    CHECK(canvas_pixel(canvas, QPoint(80, row)).red() < 80);
-    // Off the row and past its ends stays white: the stroke was not mirrored onto the other side.
-    CHECK(color_close(canvas_pixel(canvas, QPoint(50, row + 10)), QColor(Qt::white), 2));
-    CHECK(color_close(canvas_pixel(canvas, QPoint(100, row)), QColor(Qt::white), 2));
-    CHECK(color_close(canvas_pixel(canvas, QPoint(8, row)), QColor(Qt::white), 2));
+      CHECK(canvas_pixel(canvas, QPoint(20, row)).red() < 80);
+      CHECK(canvas_pixel(canvas, QPoint(50, row)).red() < 80);
+      CHECK(canvas_pixel(canvas, QPoint(80, row)).red() < 80);
+      // Past the row's ends and between rows stays white: nothing was painted mirrored.
+      CHECK(color_close(canvas_pixel(canvas, QPoint(50, row + 5)), QColor(Qt::white), 2));
+      CHECK(color_close(canvas_pixel(canvas, QPoint(100, row)), QColor(Qt::white), 2));
+      CHECK(color_close(canvas_pixel(canvas, QPoint(8, row)), QColor(Qt::white), 2));
+      row += 10;
+    }
   }
 }
 
 // A Move drag in a flipped view moves the layer by the document delta under the pointer: a
-// drag to the right on screen moves it left in the document. The bottom-right handle shows
-// on the screen's bottom left, so its resize cursor is the other diagonal.
+// drag right and down on screen moves it left (flipped left to right) or up (flipped top to
+// bottom) in the document. The bottom-right handle shows where the flips put it, so its resize
+// cursor is the diagonal it shows on.
 void ui_view_flip_move_drag_follows_the_pointer() {
   patchy::Document document(96, 72, patchy::PixelFormat::rgba8());
   document.add_pixel_layer("Background", solid_pixels(96, 72, patchy::PixelFormat::rgba8(), QColor(235, 235, 235)));
@@ -1139,80 +1186,152 @@ void ui_view_flip_move_drag_follows_the_pointer() {
   canvas.set_show_transform_controls(true);
   canvas.show();
   canvas.set_view_zoom_centered(3.0);
-  canvas.set_view_flipped(true);
   QApplication::processEvents();
 
   const QRect original(28, 20, 40, 30);
-  CHECK(canvas.active_layer_document_rect() == original);
-  const auto corner = canvas.widget_position_for_document_point(QPoint(68, 50));
-  const auto top_left = canvas.widget_position_for_document_point(QPoint(28, 20));
-  CHECK(corner.x() < top_left.x());
-  send_mouse(canvas, QEvent::MouseMove, corner, Qt::NoButton, Qt::NoButton);
-  CHECK(canvas.cursor().shape() == Qt::SizeBDiagCursor);
+  for (const auto& flips : kViewFlips) {
+    set_flips(canvas, flips);
+    QApplication::processEvents();
+    CHECK(canvas.active_layer_document_rect() == original);
+    const auto corner = canvas.widget_position_for_document_point(QPoint(68, 50));
+    const auto top_left = canvas.widget_position_for_document_point(QPoint(28, 20));
+    CHECK((corner.x() < top_left.x()) == flips.first);
+    CHECK((corner.y() < top_left.y()) == flips.second);
+    send_mouse(canvas, QEvent::MouseMove, corner, Qt::NoButton, Qt::NoButton);
+    // One flip puts the corner on the other diagonal; both put it back on its own.
+    CHECK(canvas.cursor().shape() == (flips.first != flips.second ? Qt::SizeBDiagCursor : Qt::SizeFDiagCursor));
 
-  const auto inside = canvas.widget_position_for_document_point(QPoint(48, 35));
-  drag(canvas, inside, inside + QPoint(12, 9));
-  CHECK(canvas.active_layer_document_rect() == original.translated(-4, 3));
-  drag(canvas, inside + QPoint(12, 9), inside);
-  CHECK(canvas.active_layer_document_rect() == original);
+    const auto inside = canvas.widget_position_for_document_point(QPoint(48, 35));
+    drag(canvas, inside, inside + QPoint(12, 9));
+    CHECK(canvas.active_layer_document_rect() ==
+          original.translated(flips.first ? -4 : 4, flips.second ? -3 : 3));
+    drag(canvas, inside + QPoint(12, 9), inside);
+    CHECK(canvas.active_layer_document_rect() == original);
+  }
 }
 
-// The command: View > Rotate View > Flip Horizontal, checkable, per document, no default
-// key (Krita-style binds Krita's M), a Search Commands description, and not undoable.
+// The commands: View > Rotate View > Flip Horizontal and Flip Vertical, checkable, per
+// document, no default key (Krita-style binds Krita's M to Flip Horizontal), Search Commands
+// descriptions, and not undoable. Reset View (the menu, the Rotate View tool's button and
+// Escape in that tool) turns the view upright and the flips off; Escape with another tool
+// turns the view upright and leaves a flip alone.
 void ui_view_flip_command_follows_each_document() {
   patchy::ui::MainWindow window;
   show_window(window);
   auto* flip = require_action(window, "viewFlipHorizontalAction");
+  auto* flip_vertical = require_action(window, "viewFlipVerticalAction");
+  auto* reset = require_action(window, "viewRotateResetAction");
   auto* rotate_menu = window.findChild<QMenu*>(QStringLiteral("viewRotateMenu"));
-  CHECK(rotate_menu != nullptr && rotate_menu->actions().contains(flip));
-  CHECK(flip->isCheckable());
-  CHECK(!flip->isChecked());
-  CHECK(flip->text() == QStringLiteral("Flip Horizontal"));
-  CHECK(flip->menuRole() == QAction::NoRole);
-  CHECK(require_hotkey_action(window, QStringLiteral("view.flip_horizontal")) == flip);
-  const auto* registered = window.hotkey_registry().find_command(QStringLiteral("view.flip_horizontal"));
-  CHECK(registered != nullptr && registered->default_shortcuts.isEmpty());
-  CHECK(!patchy::ui::command_search_description(QStringLiteral("view.flip_horizontal")).isEmpty());
+  CHECK(rotate_menu != nullptr && rotate_menu->actions().contains(flip) &&
+        rotate_menu->actions().contains(flip_vertical));
+  const struct {
+    QAction* action;
+    const char* id;
+    const char* text;
+  } flips[] = {{flip, "view.flip_horizontal", "Flip Horizontal"},
+               {flip_vertical, "view.flip_vertical", "Flip Vertical"}};
+  for (const auto& command : flips) {
+    CHECK(command.action->isCheckable());
+    CHECK(!command.action->isChecked());
+    CHECK(command.action->text() == QLatin1String(command.text));
+    CHECK(command.action->menuRole() == QAction::NoRole);
+    CHECK(require_hotkey_action(window, QLatin1String(command.id)) == command.action);
+    const auto* registered = window.hotkey_registry().find_command(QLatin1String(command.id));
+    CHECK(registered != nullptr && registered->default_shortcuts.isEmpty());
+    CHECK(!patchy::ui::command_search_description(QLatin1String(command.id)).isEmpty());
+  }
 
   using Access = patchy::ui::MainWindowTestAccess;
   auto* first = require_canvas(window);
   const auto undo_before = Access::active_session_undo_depth(window);
   flip->trigger();
-  CHECK(first->view_flipped());
-  CHECK(flip->isChecked());
+  flip_vertical->trigger();
+  CHECK(first->view_flipped_horizontally() && first->view_flipped_vertically());
+  CHECK(flip->isChecked() && flip_vertical->isChecked());
   CHECK(Access::active_session_undo_depth(window) == undo_before);
+  // Both on is the picture of a half turn, but the check marks stay what the user picked.
+  CHECK(first->view_rotation() == 0.0);
   // A second document starts unflipped; switching back shows the first one's state.
   Access::create_document(window, 200, 150);
   QApplication::processEvents();
   auto* second = require_canvas(window);
   CHECK(second != first);
-  CHECK(!second->view_flipped());
-  CHECK(!flip->isChecked());
+  CHECK(!second->view_flipped_horizontally() && !second->view_flipped_vertically());
+  CHECK(!flip->isChecked() && !flip_vertical->isChecked());
   Access::activate_session(window, 0);
   QApplication::processEvents();
   CHECK(require_canvas(window) == first);
-  CHECK(flip->isChecked());
+  CHECK(flip->isChecked() && flip_vertical->isChecked());
+
+  // Reset View from the menu: upright and unflipped.
+  first->set_view_rotation(30.0);
+  reset->trigger();
+  CHECK(first->view_rotation() == 0.0);
+  CHECK(!first->view_flipped_horizontally() && !first->view_flipped_vertically());
+  CHECK(!flip->isChecked() && !flip_vertical->isChecked());
+  CHECK(reset->text() == QStringLiteral("Reset View"));
+
+  // The Rotate View tool's Reset View button does the same.
+  require_action(window, "toolRotateViewAction")->trigger();
+  QApplication::processEvents();
+  auto* button = window.findChild<QPushButton*>(QStringLiteral("rotateViewResetButton"));
+  CHECK(button != nullptr);
+  flip_vertical->trigger();
+  first->set_view_rotation(-45.0);
+  if (button != nullptr) {
+    button->click();
+  }
+  CHECK(first->view_rotation() == 0.0);
+  CHECK(!first->view_flipped_vertically() && !flip_vertical->isChecked());
+
+  // Escape in the Rotate View tool too, flipped but not turned included.
   flip->trigger();
-  CHECK(!first->view_flipped());
-  CHECK(!flip->isChecked());
+  first->setFocus();
+  QTest::keyClick(first, Qt::Key_Escape);
+  QApplication::processEvents();
+  CHECK(!first->view_flipped_horizontally() && !flip->isChecked());
+  flip->trigger();
+  first->set_view_rotation(20.0);
+  QTest::keyClick(first, Qt::Key_Escape);
+  QApplication::processEvents();
+  CHECK(first->view_rotation() == 0.0);
+  CHECK(!first->view_flipped_horizontally());
+
+  // Escape with another tool turns the view upright and leaves the flip on.
+  require_action_by_text(window, QStringLiteral("Brush"))->trigger();
+  QApplication::processEvents();
+  flip->trigger();
+  first->set_view_rotation(20.0);
+  first->setFocus();
+  QTest::keyClick(first, Qt::Key_Escape);
+  QApplication::processEvents();
+  CHECK(first->view_rotation() == 0.0);
+  CHECK(first->view_flipped_horizontally() && flip->isChecked());
+  flip->trigger();
+  CHECK(!first->view_flipped_horizontally() && !flip->isChecked());
 }
 
 void ui_script_ui_view_flip_horizontal() {
   patchy::ui::MainWindow window;
   show_window(window);
   CHECK(run_script(window, QStringLiteral(R"JS(
-    console.log('start=' + patchy.ui.flipHorizontal);
+    console.log('start=' + patchy.ui.flipHorizontal + ',' + patchy.ui.flipVertical);
     patchy.ui.flipHorizontal = true;
     console.log('on=' + patchy.ui.flipHorizontal);
     patchy.ui.flipHorizontal = false;
     console.log('off=' + patchy.ui.flipHorizontal);
+    patchy.ui.flipVertical = true;
+    console.log('vertical=' + patchy.ui.flipVertical + ',' + patchy.ui.flipHorizontal);
     patchy.ui.flipHorizontal = true;
   )JS")));
-  CHECK(backlog_contains(window, QStringLiteral("start=false")));
+  CHECK(backlog_contains(window, QStringLiteral("start=false,false")));
   CHECK(backlog_contains(window, QStringLiteral("on=true")));
   CHECK(backlog_contains(window, QStringLiteral("off=false")));
-  CHECK(require_canvas(window)->view_flipped());
+  CHECK(backlog_contains(window, QStringLiteral("vertical=true,false")));
+  CHECK(require_canvas(window)->view_flipped_horizontally());
+  CHECK(require_canvas(window)->view_flipped_vertically());
   CHECK(require_action(window, "viewFlipHorizontalAction")->isChecked());
+  CHECK(require_action(window, "viewFlipVerticalAction")->isChecked());
 }
 
 }  // namespace

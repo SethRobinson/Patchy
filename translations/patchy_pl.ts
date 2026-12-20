@@ -24516,10 +24516,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Obróć obszar roboczy na ekranie w prawo</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>Wyprostuj obszar roboczy z powrotem</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>Obracaj obszar roboczy na ekranie jak kartkę papieru</translation>
     </message>
@@ -24894,6 +24890,14 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>Odbij widok w poziomie bez zmiany obrazu</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>Wyprostuj obszar roboczy z powrotem i wyłącz jego odbicia</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>Odbij widok w pionie bez zmiany obrazu</translation>
     </message>
 </context>
 <context>
@@ -38329,10 +38333,6 @@ Zablokowano: %1</translation>
         <translation>Obróć widok w prawo</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>Wyzeruj obrót widoku</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>Kąt obrotu:</translation>
     </message>
@@ -40024,10 +40024,6 @@ Tej operacji nie można cofnąć. Same pliki nie zostaną usunięte.</translatio
         <translation>Wygina prawy bok każdego ramienia gwiazdy; poniżej 0 wygina go do środka</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>Wyprostuj widok z powrotem (Widok &gt; Obrót widoku &gt; Wyzeruj obrót widoku)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>Co &amp;nowego</translation>
     </message>
@@ -40390,6 +40386,10 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>Smart Filters</source>
         <translation>Inteligentne filtry</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>Wyprostuj widok z powrotem i wyłącz jego odbicia (Widok &gt; Obrót widoku &gt; Wyzeruj widok)</translation>
     </message>
 </context>
 <context>

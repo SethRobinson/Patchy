@@ -718,7 +718,7 @@ void CanvasWidget::update_tool_cursor() {
           brush_cursor_cache_->diameter == diameter && brush_cursor_cache_->extent == extent &&
           brush_cursor_cache_->one_pixel == one_pixel &&
           brush_cursor_cache_->view_rotation == view_rotation_degrees_ &&
-          brush_cursor_cache_->view_flipped == view_flipped_) {
+          brush_cursor_cache_->view_flips == view_flip_key()) {
         setCursor(brush_cursor_cache_->cursor);
         return true;
       }
@@ -727,7 +727,7 @@ void CanvasWidget::update_tool_cursor() {
     const auto cache_brush_cursor = [&](bool one_pixel, int diameter, int extent, QCursor cursor) {
       brush_cursor_cache_ = BrushCursorCache{tool_,     brush_size_,           brush_softness_, diameter,
                                              extent,    one_pixel,             view_rotation_degrees_,
-                                             view_flipped_, std::move(cursor)};
+                                             view_flip_key(), std::move(cursor)};
       setCursor(brush_cursor_cache_->cursor);
     };
 

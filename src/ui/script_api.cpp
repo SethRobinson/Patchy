@@ -5516,11 +5516,19 @@ void ScriptUiObject::set_rotation(double degrees) {
 
 bool ScriptUiObject::flip_horizontal() const {
   const ScriptApiCall api_call(host_);
-  return host_.view_flipped_horizontally();
+  return host_.view_flipped(false);
 }
 void ScriptUiObject::set_flip_horizontal(bool flipped) {
   const ScriptApiCall api_call(host_);
-  host_.set_view_flipped_horizontally(flipped);
+  host_.set_view_flipped(false, flipped);
+}
+bool ScriptUiObject::flip_vertical() const {
+  const ScriptApiCall api_call(host_);
+  return host_.view_flipped(true);
+}
+void ScriptUiObject::set_flip_vertical(bool flipped) {
+  const ScriptApiCall api_call(host_);
+  host_.set_view_flipped(true, flipped);
 }
 
 void ScriptUiObject::fitOnScreen() { const ScriptApiCall api_call(host_); host_.fit_view_on_screen(); }

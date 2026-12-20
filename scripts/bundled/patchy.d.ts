@@ -2161,6 +2161,13 @@ interface PatchyUi {
    * only window captures see it.
    */
   flipHorizontal: boolean;
+  /**
+   * View > Rotate View > Flip Vertical for the active document: the view mirrored top to
+   * bottom, combined with flipHorizontal and the rotation. Reads false with no document.
+   * Setting mirrors the view about its center; throws with no document. Only the view
+   * flips, never the pixels.
+   */
+  flipVertical: boolean;
   /** View > Fit on Screen for the active document; throws with no document. */
   fitOnScreen(): void;
   /**

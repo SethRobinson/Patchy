@@ -797,6 +797,10 @@ public:
   Q_PROPERTY(bool flipHorizontal READ flip_horizontal WRITE set_flip_horizontal)
   [[nodiscard]] bool flip_horizontal() const;
   void set_flip_horizontal(bool flipped);
+  // View > Rotate View > Flip Vertical, the same way: the view mirrored top to bottom.
+  Q_PROPERTY(bool flipVertical READ flip_vertical WRITE set_flip_vertical)
+  [[nodiscard]] bool flip_vertical() const;
+  void set_flip_vertical(bool flipped);
   // View > Fit on Screen for the active document; throws with no document.
   Q_INVOKABLE void fitOnScreen();
   // Where the view looks, in document pixels (docs/view-navigation.md, "Scripted view

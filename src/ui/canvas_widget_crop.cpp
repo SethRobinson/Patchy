@@ -400,7 +400,7 @@ double CanvasWidget::crop_view_follow_turn() const noexcept {
   if (!crop_view_follows_box() || crop_angle_ == 0.0) {
     return 0.0;
   }
-  return view_flipped_ ? crop_angle_ : -crop_angle_;
+  return view_mirrored() ? crop_angle_ : -crop_angle_;
 }
 
 QPointF CanvasWidget::crop_box_center_document() const noexcept {
@@ -884,7 +884,7 @@ void CanvasWidget::update_crop_rotate_drag(QPointF widget_point, Qt::KeyboardMod
     const auto vector_degrees = std::atan2(vector.y(), vector.x()) * kDegreesPerRadian;
     // A flipped view mirrors the turn: there the box's angle follows the pointer's.
     const auto pointer_turn = vector_degrees - crop_rotate_start_vector_degrees_;
-    auto degrees = normalized_degrees(view_flipped_ ? crop_rotate_start_angle_ + pointer_turn
+    auto degrees = normalized_degrees(view_mirrored() ? crop_rotate_start_angle_ + pointer_turn
                                                     : crop_rotate_start_angle_ - pointer_turn);
     if ((modifiers & Qt::ShiftModifier) != 0) {
       degrees = normalized_degrees(std::round(degrees / 15.0) * 15.0);
@@ -1339,17 +1339,18 @@ void CanvasWidget::draw_crop_overlay(QPainter& painter) const {
     center = upright_overlay_to_widget().map(center);
     center = QPointF(std::round(center.x() * 64.0) / 64.0, std::round(center.y() * 64.0) / 64.0);
     // A flipped view mirrors the box (its overlay guides included) after its turn:
-    // R(view) * M * R(angle) = R(view - angle) * M.
-    angle = CanvasViewTransform::normalized_angle(view_flipped_ ? view_rotation_degrees_ - angle
-                                                                : angle + view_rotation_degrees_);
+    // R(view) * M * R(angle) = R(view - angle) * M with one mirror, R(view + angle) * M with
+    // both (a half turn).
+    angle = CanvasViewTransform::normalized_angle(view_mirrored() ? view_rotation_degrees_ - angle
+                                                                  : angle + view_rotation_degrees_);
     painter.save();
     painter.setWorldTransform(QTransform());
   }
   QTransform box_to_widget;
   box_to_widget.translate(center.x(), center.y());
   box_to_widget.rotate(angle);
-  if (straight && view_flipped_) {
-    box_to_widget.scale(-1.0, 1.0);
+  if (straight && (view_flipped_horizontally_ || view_flipped_vertically_)) {
+    box_to_widget.scale(view_flipped_horizontally_ ? -1.0 : 1.0, view_flipped_vertically_ ? -1.0 : 1.0);
   }
   const QRectF local_rect(-widget_rect.width() / 2.0, -widget_rect.height() / 2.0, widget_rect.width(),
                           widget_rect.height());

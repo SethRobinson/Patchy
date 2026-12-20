@@ -93,11 +93,13 @@ CanvasViewTransform CanvasWidget::view_transform() const noexcept {
   const QSizeF document_size = document_ != nullptr ? QSizeF(document_->width(), document_->height()) : QSizeF();
   const bool upright_frame = upright_overlay_depth_ > 0;
   const auto angle = upright_frame ? 0.0 : view_rotation_degrees_;
-  return CanvasViewTransform(zoom_, pan_, angle, document_size, !upright_frame && view_flipped_);
+  return CanvasViewTransform(zoom_, pan_, angle, document_size, !upright_frame && view_flipped_horizontally_,
+                             !upright_frame && view_flipped_vertically_);
 }
 
 CanvasViewTransform CanvasWidget::view_turn() const noexcept {
-  return CanvasViewTransform(1.0, QPointF(), view_rotation_degrees_, QSizeF(), view_flipped_);
+  return CanvasViewTransform(1.0, QPointF(), view_rotation_degrees_, QSizeF(), view_flipped_horizontally_,
+                             view_flipped_vertically_);
 }
 
 bool CanvasWidget::view_axis_aligned() const noexcept {
@@ -193,30 +195,43 @@ void CanvasWidget::set_view_rotation(double degrees) {
   notify_view_changed();
 }
 
-void CanvasWidget::set_view_flipped(bool flipped) {
-  if (flipped == view_flipped_) {
+void CanvasWidget::set_view_flipped_horizontally(bool flipped) {
+  set_view_turn(view_user_rotation_degrees_, flipped, view_flipped_vertically_);
+}
+
+void CanvasWidget::set_view_flipped_vertically(bool flipped) {
+  set_view_turn(view_user_rotation_degrees_, view_flipped_horizontally_, flipped);
+}
+
+void CanvasWidget::reset_view_turn() {
+  set_view_turn(0.0, false, false);
+}
+
+void CanvasWidget::set_view_turn(double user_degrees, bool flip_horizontal, bool flip_vertical) {
+  const auto user_angle = CanvasViewTransform::normalized_angle(user_degrees);
+  if (user_angle == view_user_rotation_degrees_ && flip_horizontal == view_flipped_horizontally_ &&
+      flip_vertical == view_flipped_vertically_) {
     return;
   }
   finish_zoom_animation();
-  if (document_ == nullptr || document_->width() <= 0 || document_->height() <= 0) {
-    view_flipped_ = flipped;
-    update();
-    notify_view_changed();
-    return;
-  }
-  // Mirror about the view area's center: the document point there stays there.
+  const bool has_document = document_ != nullptr && document_->width() > 0 && document_->height() > 0;
+  // Turn and mirror about the view area's center: the document point there stays there.
   const auto pivot = view_content_rect().center();
-  const auto document_anchor = view_transform().map_to_document(pivot);
-  view_flipped_ = flipped;
-  // Move Image Under Crop Box turns the view the other way while flipped.
+  const auto document_anchor = has_document ? view_transform().map_to_document(pivot) : QPointF();
+  view_user_rotation_degrees_ = user_angle;
+  view_flipped_horizontally_ = flip_horizontal;
+  view_flipped_vertically_ = flip_vertical;
+  // Move Image Under Crop Box turns the view the other way while mirrored.
   crop_view_turn_degrees_ = crop_view_follow_turn();
   view_rotation_degrees_ =
       crop_view_turn_degrees_ == 0.0
           ? view_user_rotation_degrees_
           : CanvasViewTransform::normalized_angle(view_user_rotation_degrees_ + crop_view_turn_degrees_);
-  pan_ = view_transform().pan_placing(document_anchor, pivot);
-  constrain_pan();
-  update_tool_cursor();
+  if (has_document) {
+    pan_ = view_transform().pan_placing(document_anchor, pivot);
+    constrain_pan();
+    update_tool_cursor();
+  }
   update();
   notify_view_changed();
 }
@@ -786,7 +801,7 @@ bool CanvasWidget::zoom_to_document_rect(QRectF document_rect, double margin_per
     // Rotated: fit the rect's on-screen bounding box and center the rect.
     const auto unit_bounds =
         CanvasViewTransform(1.0, QPointF(), view_rotation_degrees_, QSizeF(document_->width(), document_->height()),
-                            view_flipped_)
+                            view_flipped_horizontally_, view_flipped_vertically_)
             .widget_bounds_of_document_rect(document_rect);
     zoom_ = clamp_logical_zoom(std::min(available_width / std::max(1.0, unit_bounds.width()),
                                         available_height / std::max(1.0, unit_bounds.height())));

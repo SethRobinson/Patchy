@@ -24409,10 +24409,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation type="unfinished"></translation>
     </message>
@@ -24786,6 +24782,14 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Mirror the view left to right without changing the image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -38122,10 +38126,6 @@ Locked: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -39790,10 +39790,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation type="unfinished"></translation>
     </message>
@@ -40147,6 +40143,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Smart Filters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

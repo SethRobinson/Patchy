@@ -24338,10 +24338,6 @@ Do you want to replace it?</source>
         <translation>画面上でカンバスを時計回りに回転</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>カンバスの回転を元に戻す</translation>
-    </message>
-    <message>
         <source>Turn the canvas on screen like a sheet of paper</source>
         <translation>紙を回すように画面上でカンバスを回転</translation>
     </message>
@@ -24716,6 +24712,14 @@ Do you want to replace it?</source>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>画像を変更せずにビューを左右反転</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>カンバスの回転を元に戻し、反転を解除する</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>画像を変更せずにビューを上下反転</translation>
     </message>
 </context>
 <context>
@@ -38071,10 +38075,6 @@ Locked: %1</source>
         <translation>ビューを右に回転</translation>
     </message>
     <message>
-        <source>Reset View Rotation</source>
-        <translation>ビューの回転をリセット</translation>
-    </message>
-    <message>
         <source>Rotation Angle:</source>
         <translation>回転角度:</translation>
     </message>
@@ -39720,10 +39720,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>星の各頂点の右側の辺を膨らませます。0 未満では内側に曲がります</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>ビューの回転を元に戻します (表示 &gt; 回転ビュー &gt; ビューの回転をリセット)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>新機能(&amp;N)</translation>
     </message>
@@ -40086,6 +40082,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Smart Filters</source>
         <translation>スマートフィルター</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>ビューの回転を元に戻し、反転を解除します (表示 &gt; 回転ビュー &gt; ビューをリセット)</translation>
     </message>
 </context>
 <context>

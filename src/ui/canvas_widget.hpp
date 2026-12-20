@@ -265,12 +265,18 @@ public:
   // issue 699) is kept apart and goes away with the session.
   [[nodiscard]] double view_rotation() const noexcept;
   void set_view_rotation(double degrees);
-  // View > Flip Horizontal (GitHub issue 865): mirrors the view left to right, combined
-  // with the rotation (the document is mirrored, then turned). Only the view flips; the
-  // pixels never change. Setting it mirrors about the view area's center. Per canvas, not
-  // saved and not an undo step, like the rotation.
-  [[nodiscard]] bool view_flipped() const noexcept { return view_flipped_; }
-  void set_view_flipped(bool flipped);
+  // View > Rotate View > Flip Horizontal and Flip Vertical (GitHub issue 865): mirror the
+  // view left to right or top to bottom, combined with each other and with the rotation
+  // (the document is mirrored, then turned). Only the view flips; the pixels never change.
+  // Setting one mirrors about the view area's center. Per canvas, not saved and not an
+  // undo step, like the rotation. Both on is the picture of a half turn, but each keeps
+  // its own state.
+  [[nodiscard]] bool view_flipped_horizontally() const noexcept { return view_flipped_horizontally_; }
+  [[nodiscard]] bool view_flipped_vertically() const noexcept { return view_flipped_vertically_; }
+  void set_view_flipped_horizontally(bool flipped);
+  void set_view_flipped_vertically(bool flipped);
+  // Reset View: upright and unflipped again, pivoting on the view area's center.
+  void reset_view_turn();
   // The current document <-> widget mapping (zoom, pan and rotation together).
   [[nodiscard]] CanvasViewTransform view_transform() const noexcept;
   // True while a Rotate View tool drag is turning the view.
@@ -2462,7 +2468,7 @@ private:
     int extent{0};
     bool one_pixel{false};
     double view_rotation{0.0};
-    bool view_flipped{false};
+    int view_flips{0};
     QCursor cursor{};
   };
 
@@ -2693,7 +2699,17 @@ private:
     bool active_{false};
   };
   // Rotation or flip: the view is not the plain upright one (outside any scope).
-  [[nodiscard]] bool view_turned() const noexcept { return view_rotation_degrees_ != 0.0 || view_flipped_; }
+  [[nodiscard]] bool view_turned() const noexcept {
+    return view_rotation_degrees_ != 0.0 || view_flipped_horizontally_ || view_flipped_vertically_;
+  }
+  // Exactly one flip: the view shows every turn reversed (a mirror). Both flips are a half turn.
+  [[nodiscard]] bool view_mirrored() const noexcept { return view_flipped_horizontally_ != view_flipped_vertically_; }
+  // The flips as one value for cache keys: 1 horizontal, 2 vertical.
+  [[nodiscard]] int view_flip_key() const noexcept {
+    return (view_flipped_horizontally_ ? 1 : 0) | (view_flipped_vertically_ ? 2 : 0);
+  }
+  // The user's angle and flips together, about the view area's center (set_view_rotation's pivot).
+  void set_view_turn(double user_degrees, bool flip_horizontal, bool flip_vertical);
   // The view's turn alone (zoom 1, no pan): the rotation, mirrored first while flipped.
   [[nodiscard]] CanvasViewTransform view_turn() const noexcept;
   // Upright frame -> screen (identity while upright).
@@ -4472,8 +4488,10 @@ private:
   QPointF pan_{40.0, 40.0};
   // Clockwise degrees in (-180, 180]; 0 keeps every axis-aligned path.
   double view_rotation_degrees_{0.0};
-  // View > Flip Horizontal: the document is mirrored before the turn (CanvasViewTransform).
-  bool view_flipped_{false};
+  // View > Rotate View > Flip Horizontal and Flip Vertical: the document is mirrored before
+  // the turn (CanvasViewTransform).
+  bool view_flipped_horizontally_{false};
+  bool view_flipped_vertically_{false};
   // Open UprightOverlayScope count: while nonzero the view reports angle 0, unmirrored.
   mutable int upright_overlay_depth_{0};
   // Rotate View tool drag (canvas_widget_rotate_view.cpp).
@@ -5688,7 +5706,7 @@ private:
   mutable double selection_outline_screen_zoom_{0.0};
   mutable QPointF selection_outline_screen_pan_;
   mutable double selection_outline_screen_angle_{0.0};
-  mutable bool selection_outline_screen_flipped_{false};
+  mutable int selection_outline_screen_flips_{0};
   mutable QRect selection_outline_screen_viewport_;
   // Rasterized selection_ for the per-pixel lookups behind selection_alpha_at
   // when the region holds more than a few rectangles: QRegion::contains scans

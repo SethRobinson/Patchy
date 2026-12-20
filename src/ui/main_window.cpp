@@ -15218,11 +15218,14 @@ void MainWindow::sync_rotate_view_angle_spin() {
 }
 
 void MainWindow::sync_view_flip_action() {
-  if (view_flip_horizontal_action_ == nullptr) {
-    return;
+  if (view_flip_horizontal_action_ != nullptr) {
+    const QSignalBlocker blocker(view_flip_horizontal_action_);
+    view_flip_horizontal_action_->setChecked(canvas_ != nullptr && canvas_->view_flipped_horizontally());
   }
-  const QSignalBlocker blocker(view_flip_horizontal_action_);
-  view_flip_horizontal_action_->setChecked(canvas_ != nullptr && canvas_->view_flipped());
+  if (view_flip_vertical_action_ != nullptr) {
+    const QSignalBlocker blocker(view_flip_vertical_action_);
+    view_flip_vertical_action_->setChecked(canvas_ != nullptr && canvas_->view_flipped_vertically());
+  }
 }
 
 void MainWindow::handle_canvas_view_changed(CanvasWidget* canvas) {

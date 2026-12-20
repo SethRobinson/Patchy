@@ -24479,10 +24479,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تدوير لوحة الرسم على الشاشة في اتجاه عقارب الساعة</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>إعادة لوحة الرسم إلى وضعها المستقيم</translation>
-    </message>
-    <message>
         <source>Show shape edits live while dragging</source>
         <translation>إظهار تعديلات الشكل مباشرة أثناء السحب</translation>
     </message>
@@ -25161,6 +25157,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>عكس العرض من اليسار إلى اليمين دون تغيير الصورة</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>إعادة لوحة الرسم إلى وضعها المستقيم وإيقاف عكسها</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>عكس العرض من الأعلى إلى الأسفل دون تغيير الصورة</translation>
     </message>
 </context>
 <context>
@@ -28464,10 +28468,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Rotate View Right</source>
         <translation>تدوير العرض يمينا</translation>
-    </message>
-    <message>
-        <source>Reset View Rotation</source>
-        <translation>إعادة تعيين تدوير العرض</translation>
     </message>
     <message>
         <source>&amp;Painted Pixel Outline</source>
@@ -40480,10 +40480,6 @@ Y: %2
         <translation>يقوّس الضلع الأيمن لكل رأس من رؤوس النجمة؛ وتحت 0 ينحني إلى الداخل</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>إعادة العرض إلى وضعه القائم (عرض &gt; تدوير العرض &gt; إعادة تعيين تدوير العرض)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>ما الجديد (&amp;N)</translation>
     </message>
@@ -40846,6 +40842,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Smart Filters</source>
         <translation>المرشحات الذكية</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>إعادة العرض إلى وضعه القائم وإيقاف عكسه (عرض &gt; تدوير العرض &gt; إعادة تعيين العرض)</translation>
     </message>
 </context>
 <context>

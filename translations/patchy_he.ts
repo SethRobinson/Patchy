@@ -24123,10 +24123,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>סיבוב הקנבס על המסך עם כיוון השעון</translation>
     </message>
     <message>
-        <source>Turn the canvas upright again</source>
-        <translation>החזרת הקנבס למצב ישר</translation>
-    </message>
-    <message>
         <source>Show shape edits live while dragging</source>
         <translation>הצגת עריכות צורה בזמן אמת בעת גרירה</translation>
     </message>
@@ -24805,6 +24801,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Mirror the view left to right without changing the image</source>
         <translation>היפוך התצוגה משמאל לימין בלי לשנות את התמונה</translation>
+    </message>
+    <message>
+        <source>Turn the canvas upright again and turn its flips off</source>
+        <translation>החזרת הקנבס למצב ישר וביטול ההיפוכים שלו</translation>
+    </message>
+    <message>
+        <source>Mirror the view top to bottom without changing the image</source>
+        <translation>היפוך התצוגה מלמעלה למטה בלי לשנות את התמונה</translation>
     </message>
 </context>
 <context>
@@ -28096,10 +28100,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Rotate View Right</source>
         <translation>סיבוב התצוגה ימינה</translation>
-    </message>
-    <message>
-        <source>Reset View Rotation</source>
-        <translation>איפוס סיבוב התצוגה</translation>
     </message>
     <message>
         <source>&amp;Painted Pixel Outline</source>
@@ -39872,10 +39872,6 @@ Y: %2
         <translation>מקמר את הצלע הימנית של כל חוד בכוכב; מתחת ל-0 היא מתעקלת פנימה</translation>
     </message>
     <message>
-        <source>Turn the view upright again (View &gt; Rotate View &gt; Reset View Rotation)</source>
-        <translation>החזרת התצוגה למצב ישר (תצוגה &gt; סיבוב תצוגה &gt; איפוס סיבוב התצוגה)</translation>
-    </message>
-    <message>
         <source>What&apos;s &amp;New</source>
         <translation>מה חדש (&amp;N)</translation>
     </message>
@@ -40238,6 +40234,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Smart Filters</source>
         <translation>מסננים חכמים</translation>
+    </message>
+    <message>
+        <source>Turn the view upright and turn its flips off (View &gt; Rotate View &gt; Reset View)</source>
+        <translation>החזרת התצוגה למצב ישר וביטול ההיפוכים שלה (תצוגה &gt; סיבוב תצוגה &gt; איפוס התצוגה)</translation>
     </message>
 </context>
 <context>

@@ -679,8 +679,9 @@ public:
   void set_view_zoom_percent(double percent);
   [[nodiscard]] double view_rotation_degrees() const;
   void set_view_rotation_degrees(double degrees);
-  [[nodiscard]] bool view_flipped_horizontally() const;
-  void set_view_flipped_horizontally(bool flipped);
+  // View > Rotate View > Flip Horizontal (vertical false) or Flip Vertical (true).
+  [[nodiscard]] bool view_flipped(bool vertical) const;
+  void set_view_flipped(bool vertical, bool flipped);
   // The active 32-bit document's preview exposure (stops), set through the status bar's
   // Exposure box so the canvas repaints as for a user edit. Setting throws without one.
   [[nodiscard]] double view_preview_exposure() const;

@@ -17,6 +17,9 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-20 (addition): `patchy.ui.flipVertical`, View > Rotate View > Flip Vertical for the active document (a view
+mirror, never the pixels; [view-navigation-rotation.md](view-navigation-rotation.md)). Permanent identifier.
+Pinned by `ui_script_ui_view_flip_horizontal`.
 2026-12-20 (addition): `patchy.ui.flipHorizontal`, View > Flip Horizontal for the active document (a view
 mirror, never the pixels; [view-navigation-rotation.md](view-navigation-rotation.md)). Permanent identifier.
 Pinned by `ui_script_ui_view_flip_horizontal`.

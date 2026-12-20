@@ -4350,21 +4350,25 @@ void ScriptEngineHost::set_view_rotation_degrees(double degrees) {
   canvas->set_view_rotation(degrees);
 }
 
-bool ScriptEngineHost::view_flipped_horizontally() const {
+bool ScriptEngineHost::view_flipped(bool vertical) const {
   const auto* canvas = session_canvas(active_session_id());
-  return canvas != nullptr && canvas->view_flipped();
+  return canvas != nullptr && (vertical ? canvas->view_flipped_vertically() : canvas->view_flipped_horizontally());
 }
 
-void ScriptEngineHost::set_view_flipped_horizontally(bool flipped) {
+void ScriptEngineHost::set_view_flipped(bool vertical, bool flipped) {
   pump_progress_indicator();
   auto* canvas = session_canvas(active_session_id());
   if (canvas == nullptr) {
     throw_js_error(tr("No document is open to flip the view of."));
     return;
   }
-  // Mirrors about the view center; the view-changed notification sets View > Flip
-  // Horizontal's check mark.
-  canvas->set_view_flipped(flipped);
+  // Mirrors about the view center; the view-changed notification sets the View > Rotate
+  // View > Flip check marks.
+  if (vertical) {
+    canvas->set_view_flipped_vertically(flipped);
+  } else {
+    canvas->set_view_flipped_horizontally(flipped);
+  }
 }
 
 bool ScriptEngineHost::view_proof_colors() const { return window_.view_proof_colors_action_->isChecked(); }

@@ -5386,12 +5386,21 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
     }
   }
   // A turned view takes an unused Escape first, with any tool: the quick way back upright
-  // (docs/view-navigation-rotation.md). Every cancelable session above returned already.
+  // (docs/view-navigation-rotation.md). With the Rotate View tool it is Reset View and turns
+  // the flips off too; other tools leave a flip alone, since Escape means other things there.
+  // Every cancelable session above returned already.
   if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && !event->isAutoRepeat() &&
-      view_rotation_degrees_ != 0.0 && !pointer_gesture_active() && !transforming_layer_ && !warping_layer_) {
-    set_view_rotation(0.0);
-    event->accept();
-    return;
+      !pointer_gesture_active() && !transforming_layer_ && !warping_layer_) {
+    if (tool_ == CanvasTool::RotateView && view_turned()) {
+      reset_view_turn();
+      event->accept();
+      return;
+    }
+    if (view_rotation_degrees_ != 0.0) {
+      set_view_rotation(0.0);
+      event->accept();
+      return;
+    }
   }
   // A full-screen screen mode takes the unused Escape before layer deselection
   // (GitHub issue 212): it is the way back without menus, so it must not depend
