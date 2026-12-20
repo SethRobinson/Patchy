@@ -25,8 +25,9 @@ inline constexpr const char* kToolPaletteHandleExtentProperty = "toolPaletteHand
 inline constexpr const char* kToolPaletteOnRightProperty = "toolPaletteOnRight";
 
 // True on a button or check box (any QAbstractButton) that last took focus from the keyboard:
-// Tab, Backtab or its mnemonic. A click or a programmatic focus sets it false; a popup or a
-// window switch round trip keeps it. The window sheet draws the focus mark only then
+// Tab, Backtab or its mnemonic. A Tab-reason focus counts only when the last press was a key, so
+// the first focus Qt gives a window opened by a click does not. A click or a programmatic focus
+// sets it false; a popup or a window switch round trip keeps it. The window sheet draws the focus mark only then
 // (main_window_theme.cpp; docs/ui-conventions.md), so a click leaves no frame, as the Options
 // bar's own optionsKeyboardFocus does.
 inline constexpr const char* kKeyboardFocusProperty = "keyboardFocus";

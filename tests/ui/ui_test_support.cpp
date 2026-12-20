@@ -1689,6 +1689,15 @@ void cleanup_after_visual_test() {
                    static_cast<unsigned>(QApplication::keyboardModifiers().toInt()));
     }
   }
+  // The keyboard focus marks count a Tab-reason focus only after a key press
+  // (install_keyboard_focus_marks): a press through the application filters, as a fresh app
+  // has had none, so a test's last key does not mark the next test's first dialog button.
+  {
+    QWidget sink;
+    QMouseEvent press(QEvent::MouseButtonPress, QPointF(), QPointF(), Qt::LeftButton, Qt::LeftButton,
+                      Qt::NoModifier);
+    QApplication::sendEvent(&sink, &press);
+  }
 }
 
 int run_bundled_web_fonts_probe() {

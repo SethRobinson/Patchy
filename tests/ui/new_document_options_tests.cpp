@@ -1056,6 +1056,8 @@ void ui_new_document_every_tab_stop_shows_a_focus_mark() {
     };
     int unmarked = 0;
     bool swap_in_focus_color = false;
+    // The walk above pressed real keys and nothing below clicks, so a Tab-reason focus marks
+    // (a focus mark counts only after a key press).
     for (auto* stop : stops) {
       // Away: a text field apart from the stop, so only the stop's own focus state changes.
       auto* away = stop == search ? name : search;

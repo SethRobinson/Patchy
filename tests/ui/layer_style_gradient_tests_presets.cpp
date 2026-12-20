@@ -2655,6 +2655,9 @@ void ui_offscreen_dialog_sweep_tab_stops_show_a_focus_mark() {
         }
         window.activateWindow();
         QApplication::processEvents();
+        // A key press first: a Tab-reason focus marks only after one (nothing below clicks).
+        QTest::keyClick(&window, Qt::Key_Shift);
+        QApplication::processEvents();
         std::vector<QWidget*> stops;
         QWidget* next = window.nextInFocusChain();
         for (int guard = 0; next != nullptr && next != &window && guard < 4000; ++guard, next = next->nextInFocusChain()) {
@@ -2755,6 +2758,10 @@ void ui_keyboard_focus_mark_is_one_border_and_no_click_frame() {
       QApplication::processEvents();
       // The Windows styles draw their focus frames once the keyboard was used in the window.
       dialog.setAttribute(Qt::WA_KeyboardFocusChange);
+      // A Tab-reason focus marks only after a key press; a focus set with the mouse reason
+      // below clears the mark whatever the last press was.
+      QTest::keyClick(&dialog, Qt::Key_Shift);
+      QApplication::processEvents();
       for (auto* control : std::initializer_list<QWidget*>{check, radio, reset, ok}) {
         const auto label = key.toStdString() + " " + control->metaObject()->className();
         const auto shot = [control] { return control->grab().toImage().convertToFormat(QImage::Format_RGB32); };
@@ -2797,6 +2804,72 @@ void ui_keyboard_focus_mark_is_one_border_and_no_click_frame() {
     }
     QApplication::setStyle(new patchy::ui::AppStyle);
   }
+}
+
+// Qt gives a newly active window its first focus with the Tab reason, so a dialog opened by a
+// click showed the keyboard focus mark on its first button: the theme script trust prompt's
+// default Don't Allow lost its accent border (GitHub issue 862 follow-up). That focus marks
+// nothing after a click, the default button looks as it does focused by a click, and a real
+// Tab afterwards marks it.
+void ui_dialog_opened_by_click_shows_no_focus_mark_until_tab() {
+  const auto previous_sheet = qApp->styleSheet();
+  qApp->setStyleSheet(patchy::ui::photoshop_style());
+  QApplication::processEvents();
+  QWidget launcher;
+  auto* layout = new QVBoxLayout(&launcher);
+  auto* open = new QPushButton(QStringLiteral("Apply Theme"), &launcher);
+  layout->addWidget(open);
+  QObject::connect(open, &QPushButton::clicked, &launcher, [&launcher] {
+    (void)patchy::ui::MainWindowTestAccess::confirm_theme_scripts(&launcher, QStringLiteral("Example Package"));
+  });
+  launcher.show();
+  launcher.activateWindow();
+  QApplication::processEvents();
+  // A key press before the click, so the click is what keeps the mark away.
+  QTest::keyClick(&launcher, Qt::Key_Shift);
+  QApplication::processEvents();
+
+  bool driven = false;
+  when_dialog_visible(QStringLiteral("themeScriptTrustPrompt"), [&driven](QDialog& prompt) {
+    driven = true;
+    auto* deny = prompt.findChild<QPushButton*>(QStringLiteral("themeScriptTrustDenyButton"));
+    CHECK(deny != nullptr);
+    if (deny == nullptr) {
+      prompt.reject();
+      return;
+    }
+    CHECK(process_events_until([deny] { return deny->hasFocus(); }, 5000));
+    process_events_for(50);
+    CHECK(deny->isDefault());
+    CHECK(!deny->property(patchy::ui::kKeyboardFocusProperty).toBool());
+    const auto shot = [deny] { return deny->grab().toImage().convertToFormat(QImage::Format_RGB32); };
+    const auto opened = shot();
+    // A plain grab: a themed capture scope restyles the buttons.
+    save_image_artifact("issue_862_trust_prompt_opened_by_click", prompt.grab().toImage());
+    // The look at open is the click-focus look: the default button's own border.
+    deny->setFocus(Qt::MouseFocusReason);
+    QApplication::processEvents();
+    if (shot() != opened) {
+      patchy::test::report_failure("the trust prompt's Don't Allow opens with a focus mark after a click");
+    }
+    // Shift+Tab away and Tab back: the keyboard marks it.
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Backtab, Qt::ShiftModifier);
+    QApplication::processEvents();
+    CHECK(!deny->hasFocus());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    QApplication::processEvents();
+    CHECK(deny->hasFocus());
+    CHECK(deny->property(patchy::ui::kKeyboardFocusProperty).toBool());
+    if (shot() == opened) {
+      patchy::test::report_failure("the trust prompt's Don't Allow shows no focus mark after Tab");
+    }
+    save_image_artifact("issue_862_trust_prompt_after_tab", prompt.grab().toImage());
+    deny->click();
+  });
+  QTest::mouseClick(open, Qt::LeftButton);
+  CHECK(process_events_until([&driven] { return driven; }, 15000));
+  qApp->setStyleSheet(previous_sheet);
+  QApplication::processEvents();
 }
 
 void ui_style_manager_lists_renames_and_uses_styles() {
@@ -2969,6 +3042,7 @@ std::vector<patchy::test::TestCase> layer_style_gradient_tests_part2() {
       {"ui_offscreen_dialog_sweep_tab_stops_show_a_focus_mark",
        ui_offscreen_dialog_sweep_tab_stops_show_a_focus_mark},
       {"ui_keyboard_focus_mark_is_one_border_and_no_click_frame", ui_keyboard_focus_mark_is_one_border_and_no_click_frame},
+      {"ui_dialog_opened_by_click_shows_no_focus_mark_until_tab", ui_dialog_opened_by_click_shows_no_focus_mark_until_tab},
       {"ui_style_manager_lists_renames_and_uses_styles",
        ui_style_manager_lists_renames_and_uses_styles},
       {"ui_style_preset_pattern_apply_cancel_restores_document_store",

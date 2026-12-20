@@ -26,6 +26,9 @@ bool MainWindowTestAccess::offer_high_quality_object_selection_model(MainWindow&
 }
 
 void MainWindowTestAccess::show_preferences(MainWindow& window) { window.show_preferences(); }
+bool MainWindowTestAccess::confirm_theme_scripts(QWidget* parent, const QString& theme_name) {
+  return MainWindow::confirm_theme_scripts(parent, theme_name);
+}
 
 std::size_t MainWindowTestAccess::watermark_checks_running(MainWindow& window) { return window.watermark_checks_.size(); }
 

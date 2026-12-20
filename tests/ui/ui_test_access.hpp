@@ -39,6 +39,8 @@ public:
   static bool offer_high_quality_object_selection_model(MainWindow& window);
 
   static void show_preferences(MainWindow& window);
+  // The theme script trust prompt (MainWindow::confirm_theme_scripts), modal on parent.
+  static bool confirm_theme_scripts(QWidget* parent, const QString& theme_name);
   // Preferences > Watermarks' checks on open still running (docs/watermarks.md).
   static std::size_t watermark_checks_running(MainWindow& window);
   static int document_tab_count(MainWindow& window);

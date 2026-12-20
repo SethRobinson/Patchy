@@ -24,8 +24,20 @@ class KeyboardFocusMarks final : public QObject {
   using QObject::QObject;
 
   bool eventFilter(QObject* watched, QEvent* event) override {
-    if (event->type() != QEvent::FocusIn) {
-      return false;
+    switch (event->type()) {
+      case QEvent::KeyPress:
+        last_input_was_key_ = true;
+        return false;
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonDblClick:
+      case QEvent::TouchBegin:
+      case QEvent::TabletPress:
+        last_input_was_key_ = false;
+        return false;
+      case QEvent::FocusIn:
+        break;
+      default:
+        return false;
     }
     auto* button = qobject_cast<QAbstractButton*>(watched);
     if (button == nullptr) {
@@ -35,8 +47,11 @@ class KeyboardFocusMarks final : public QObject {
     if (reason == Qt::PopupFocusReason || reason == Qt::ActiveWindowFocusReason) {
       return false;
     }
-    const bool keyboard = reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason ||
-                          reason == Qt::ShortcutFocusReason;
+    // Qt also gives a newly activated window its first focus with the Tab reason
+    // (focusNextPrevChild), so a Tab or Backtab focus counts only after a key press: a dialog
+    // opened by a click shows no mark on its first button (GitHub issue 862 follow-up).
+    const bool tab = reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason;
+    const bool keyboard = (tab && last_input_was_key_) || reason == Qt::ShortcutFocusReason;
     if (button->property(kKeyboardFocusProperty).toBool() != keyboard) {
       button->setProperty(kKeyboardFocusProperty, keyboard);
       // The sheet's attribute selectors are matched at polish time.
@@ -46,6 +61,10 @@ class KeyboardFocusMarks final : public QObject {
     }
     return false;
   }
+
+ private:
+  // The last press of any kind was a key (none yet: not a key).
+  bool last_input_was_key_ = false;
 };
 
 }  // namespace
