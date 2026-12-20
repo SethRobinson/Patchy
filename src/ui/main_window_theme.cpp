@@ -1151,8 +1151,10 @@ QString photoshop_style_template() {
          which overlap the neighboring label 9px into the checkbox. That is right for
          the inset native glyph but overlaps the flat stylesheet indicator, jamming
          label text into the box on retina Macs. A non-native border ("none" counts)
-         makes QStyleSheetStyle return the plain widget rect for layout items. */
-      border: none;
+         makes QStyleSheetStyle return the plain widget rect for layout items. The 1 px
+         is transparent room for the keyboard focus mark below, so focus moves nothing. */
+      border: 1px solid transparent;
+      border-radius: 3px;
     }
     QCheckBox::indicator {
       width: 12px;
@@ -1187,7 +1189,8 @@ QString photoshop_style_template() {
     QRadioButton {
       color: @text_secondary;
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
+      border-radius: 3px;
     }
     QRadioButton::indicator {
       width: 12px;
@@ -1217,6 +1220,25 @@ QString photoshop_style_template() {
                                   stop: 0 @text_disabled, stop: 0.42 @text_disabled,
                                   stop: 0.54 @field_bg_disabled, stop: 1 @field_bg_disabled);
       border-color: @field_border_disabled;
+    }
+    /* Keyboard focus on buttons and check boxes: Fusion (Linux) draws no focus frame on a
+       control this sheet styles, and Windows draws a dotted one inside it. One mark on every
+       platform instead: the border turns the focus-ring color when Tab, Backtab or a mnemonic
+       focused the control (keyboardFocus, AppStyle's install_keyboard_focus_marks), and
+       outline: none drops the native frame. A click focuses without a mark. Border colors only,
+       so nothing changes size. After :default, :checked and :hover, which it outranks. The
+       default and checked buttons already wear an accent border close to the ring's color, so
+       theirs turns the bright text color instead, as on the Options bar. */
+    QPushButton[keyboardFocus="true"]:focus, QToolButton[keyboardFocus="true"]:focus,
+    QCheckBox[keyboardFocus="true"]:focus, QRadioButton[keyboardFocus="true"]:focus {
+      border-color: @dlg_focus_ring;
+    }
+    QPushButton[keyboardFocus="true"]:focus:default, QPushButton[keyboardFocus="true"]:focus:checked,
+    QToolButton[keyboardFocus="true"]:focus:checked {
+      border-color: @text_bright;
+    }
+    QPushButton:focus, QToolButton:focus, QCheckBox:focus, QRadioButton:focus {
+      outline: none;
     }
     QTabWidget::pane {
       border-top: 1px solid @tab_pane_border;

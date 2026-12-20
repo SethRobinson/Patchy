@@ -2147,6 +2147,10 @@ QString color_button_style(QColor color) {
     QPushButton:hover {
       border-color: @accent_bright;
     }
+    /* The application sheet's keyboard focus mark, restated: this sheet outranks it. */
+    QPushButton[keyboardFocus="true"]:focus {
+      border-color: @dlg_focus_ring;
+    }
   )")
       .arg(color.red())
       .arg(color.green())

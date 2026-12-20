@@ -101,7 +101,9 @@ ThemedQss fill_swatch_style(const QString& object_name, QColor color) {
                                   "border: 1px solid @dlg_neutral_border; border-radius: 3px; padding: 0; "
                                   "min-width: 49px; max-width: 49px; min-height: 24px; max-height: 24px; } "
                                   "QPushButton#%4:hover { "
-                                  "border-color: @dlg_neutral_border_bright; }")
+                                  "border-color: @dlg_neutral_border_bright; } "
+                                  // The application sheet's keyboard focus mark, restated.
+                                  "QPushButton#%4[keyboardFocus=\"true\"]:focus { border-color: @dlg_focus_ring; }")
                        .arg(color.red())
                        .arg(color.green())
                        .arg(color.blue())

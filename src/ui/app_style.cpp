@@ -3,7 +3,10 @@
 #include "ui/icon_theme.hpp"
 #include "ui/theme_palette.hpp"
 
+#include <QAbstractButton>
+#include <QApplication>
 #include <QComboBox>
+#include <QFocusEvent>
 #include <QFormLayout>
 #include <QIcon>
 #include <QPainter>
@@ -13,6 +16,47 @@
 #include <algorithm>
 
 namespace patchy::ui {
+
+namespace {
+
+class KeyboardFocusMarks final : public QObject {
+ public:
+  using QObject::QObject;
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() != QEvent::FocusIn) {
+      return false;
+    }
+    auto* button = qobject_cast<QAbstractButton*>(watched);
+    if (button == nullptr) {
+      return false;
+    }
+    const auto reason = static_cast<QFocusEvent*>(event)->reason();
+    if (reason == Qt::PopupFocusReason || reason == Qt::ActiveWindowFocusReason) {
+      return false;
+    }
+    const bool keyboard = reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason ||
+                          reason == Qt::ShortcutFocusReason;
+    if (button->property(kKeyboardFocusProperty).toBool() != keyboard) {
+      button->setProperty(kKeyboardFocusProperty, keyboard);
+      // The sheet's attribute selectors are matched at polish time.
+      button->style()->unpolish(button);
+      button->style()->polish(button);
+      button->update();
+    }
+    return false;
+  }
+};
+
+}  // namespace
+
+void install_keyboard_focus_marks() {
+  static KeyboardFocusMarks* marks = nullptr;
+  if (marks == nullptr && qApp != nullptr) {
+    marks = new KeyboardFocusMarks(qApp);
+    qApp->installEventFilter(marks);
+  }
+}
 
 int AppStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const {
   // QToolBarLayout asks with the bar, QToolBarExtension::sizeHint with the button itself.

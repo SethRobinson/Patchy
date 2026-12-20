@@ -3069,6 +3069,10 @@ ThemedQss spin_presets_button_style() {
     QToolButton[spinPresetsButton="true"]:hover {
       border-color: @button_hover_border;
     }
+    /* The application sheet's keyboard focus mark, restated: this sheet outranks it. */
+    QToolButton[spinPresetsButton="true"][keyboardFocus="true"]:focus {
+      border-color: @dlg_focus_ring;
+    }
     QToolButton[spinPresetsButton="true"]:disabled {
       background: @spinbox_disabled_bg;
     }
@@ -3248,6 +3252,8 @@ ThemedQss spin_step_button_style() {
     QPushButton:hover { background: @button_hover_bg; border-color: @button_hover_border; }
     QPushButton:pressed { background: @accent_pressed_bg; border-color: @accent_border_bright; }
     QPushButton:disabled { background: @spin_button_disabled_bg; border-top-color: @spin_button_disabled_bevel; }
+    /* The application sheet's keyboard focus mark, restated: this sheet outranks it. */
+    QPushButton[keyboardFocus="true"]:focus { border-color: @dlg_focus_ring; }
   )"));
 }
 

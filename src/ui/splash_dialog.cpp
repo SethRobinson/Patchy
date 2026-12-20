@@ -306,6 +306,15 @@ public:
       QPushButton#splashCloseButton:hover {
         background: @splash_primary_hover_bg;
       }
+      /* Keyboard focus (the application sheet's mark, in the splash's link color like the
+         site link's): these rules outrank the application's. */
+      QPushButton#splashOpenSettingsFolderButton[keyboardFocus="true"]:focus,
+      QPushButton#splashOpenDataFolderButton[keyboardFocus="true"]:focus,
+      QPushButton#splashOpenPluginsFolderButton[keyboardFocus="true"]:focus,
+      QPushButton#splashUpdateButton[keyboardFocus="true"]:focus,
+      QPushButton#splashCloseButton[keyboardFocus="true"]:focus {
+        border-color: @splash_link_text;
+      }
       QToolButton#splashCloseGlyphButton {
         background: transparent;
         border: 0;

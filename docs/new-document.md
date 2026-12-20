@@ -150,10 +150,10 @@ first) without picking it, so Tab never changes the settings; Space picks it
 `dlg_focus_ring`.
 Every stop shows a focus mark (`ui_new_document_every_tab_stop_shows_a_focus_mark` draws each
 one focused and unfocused): fields and the swap button turn their border `primary_border`, the
-focused chip, push buttons and check boxes `dlg_focus_ring` (the checked chip's and Create's
-borders are already `primary_border`). Fusion draws no focus frame on a styled button or check
-box, so without these rules Linux showed none; the check boxes carry a transparent 1 px border so
-the focused one does not shift.
+focused chip and push buttons `dlg_focus_ring` (the checked chip's and Create's borders are
+already `primary_border`); the check boxes take the application's keyboard focus mark
+([ui-conventions.md](ui-conventions.md#standing-ui-rules)). The dialog's own sheet restates that
+mark for its buttons, since its button borders outrank the application sheet.
 
 ## Scripting
 

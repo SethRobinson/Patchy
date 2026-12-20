@@ -1747,6 +1747,11 @@ void BookScanDialog::build_setup_page() {
     QPushButton#bookScanContinueButton:enabled:hover {
       background: @primary_hover_bg;
     }
+    /* The application sheet's keyboard focus mark, restated: the rules above outrank it. */
+    QPushButton#bookScanCoverButton[keyboardFocus="true"]:focus,
+    QPushButton#bookScanContinueButton[keyboardFocus="true"]:focus {
+      border-color: @dlg_focus_ring;
+    }
   )")));
 
   connect(browse, &QPushButton::clicked, this, [this] {

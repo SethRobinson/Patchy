@@ -239,6 +239,11 @@ AnimationPreviewWindow::AnimationPreviewWindow(
     QDialog#animationPreviewWindow QToolButton#animationSelectionTimePresetsButton:hover {
       border-color: @button_hover_border;
     }
+    /* The application sheet's keyboard focus mark, restated: these rules outrank it. */
+    QDialog#animationPreviewWindow QToolButton#animationFrameDelayPresetsButton[keyboardFocus="true"]:focus,
+    QDialog#animationPreviewWindow QToolButton#animationSelectionTimePresetsButton[keyboardFocus="true"]:focus {
+      border-color: @dlg_focus_ring;
+    }
     /* The edit area already stops at the + button, so the right padding only has to clear
        the - button (Preferences' interface-scale field): the value sits against it. */
     QDialog#animationPreviewWindow QDoubleSpinBox#animationFrameDelaySpin,
