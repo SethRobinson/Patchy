@@ -57,7 +57,7 @@ All three erasers of the flyout share the Eraser's two modifiers (GitHub issue 7
 
 - **Alt+click** picks the foreground color (`tool_uses_alt_left_for_color_pick`): the eyedropper cursor shows while Alt is held, and nothing is erased. The GIMP-style and Krita-style tool modifiers move the pick to Ctrl for the Eraser only; the other two keep Alt.
 - **Ctrl+drag** moves the selected layers and a Ctrl+click that never drags selects the layer under the pointer (`tool_has_ctrl_temporary_move`), with the four-way arrow while Ctrl is held. The Magic Eraser has it as the one click tool in that list; it takes no brush hint in the status bar (`paint_tool_hint_source` keeps to the footprint brushes).
-- Ctrl+Alt is the pick, not the Move.
+- **Ctrl+Alt+drag** (Cmd+Option) moves a copy of the selected layers, the Move tool's Alt-drag (GitHub issue 865 follow-up; [brushes-ui.md](brushes-ui.md#painting-tool-modifiers)); a Ctrl+Alt click picks nothing and selects like Ctrl+click.
 
 ## Background layers and transparency locks
 

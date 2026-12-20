@@ -24,6 +24,7 @@
 #include "core/blend_math.hpp"
 #include "core/document.hpp"
 #include "core/document_depth.hpp"
+#include "core/layer_tree.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/red_eye.hpp"
 #include "ui/app_settings.hpp"
@@ -793,6 +794,117 @@ void ui_paint_tools_ctrl_click_selects_layer_ctrl_drag_moves() {
   CHECK(bounds_after.x == bounds_before.x + 10);
   CHECK(bounds_after.y == bounds_before.y);
   CHECK(active() == back_id);
+}
+
+// Ctrl+Alt (Cmd+Option) with a painting tool (GitHub issue 865 follow-up): a drag moves a copy
+// of the selected layer, the Move tool's Alt-drag, and leaves the original where it was; a
+// Ctrl+Alt click copies nothing, paints nothing and picks no color; Alt pressed after a Ctrl
+// press keeps the plain move, as the Move tool reads Alt at the press.
+void ui_paint_tools_ctrl_alt_drag_moves_a_copy() {
+  patchy::Document document(140, 100, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Background",
+                           solid_pixels(140, 100, patchy::PixelFormat::rgba8(), QColor(245, 245, 245, 255)));
+  patchy::Layer red(document.allocate_layer_id(), "Red",
+                    solid_pixels(12, 12, patchy::PixelFormat::rgba8(), QColor(220, 40, 40, 255)));
+  red.set_bounds(patchy::Rect{18, 18, 12, 12});
+  const auto red_id = red.id();
+  document.add_layer(std::move(red));
+
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Ctrl Alt Copy"));
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  canvas->set_snap_enabled(false);
+  auto& live = patchy::ui::MainWindowTestAccess::document(window);
+  const auto layer_count = [&] { return patchy::layer_tree_count(std::as_const(live).layers()); };
+  const auto ctrl_alt = Qt::KeyboardModifiers(Qt::ControlModifier | Qt::AltModifier);
+  const auto start = canvas->widget_position_for_document_point(QPoint(24, 24));
+  auto* undo_action = require_action_by_text(window, QStringLiteral("Undo"));
+  CHECK(undo_action != nullptr);
+  if (undo_action == nullptr) {
+    return;
+  }
+
+  for (const char* tool_action : {"toolBrushAction", "toolEraserAction", "toolMixerBrushAction", "toolCloneAction",
+                                  "toolHealingBrushAction", "toolDodgeAction"}) {
+    require_action(window, tool_action)->trigger();
+    live.set_active_layer(red_id);
+    canvas->set_selected_layer_ids({red_id});
+    canvas->set_primary_color(QColor(0, 0, 255));
+    QApplication::processEvents();
+    CHECK(layer_count() == 2);
+
+    // Both keys held show the four-way cursor, not the eyedropper or the source cursor.
+    send_key_press(*canvas, Qt::Key_Control);
+    send_key_press(*canvas, Qt::Key_Alt, Qt::ControlModifier);
+    CHECK(canvas->cursor().shape() == Qt::SizeAllCursor);
+    send_key_release(*canvas, Qt::Key_Alt, ctrl_alt);
+    send_key_release(*canvas, Qt::Key_Control, Qt::ControlModifier);
+
+    // A click: no copy, no paint, no color pick.
+    send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, ctrl_alt);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, start, Qt::LeftButton, Qt::NoButton, ctrl_alt);
+    QApplication::processEvents();
+    CHECK(layer_count() == 2);
+    CHECK(canvas->primary_color() == QColor(0, 0, 255));
+    CHECK(std::as_const(live).find_layer(red_id)->pixels().pixel(6, 6)[0] == 220U);
+
+    // A drag: the copy moves, the original stays.
+    send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, ctrl_alt);
+    CHECK(layer_count() == 2);
+    send_mouse(*canvas, QEvent::MouseMove, start + QPoint(15, 10), Qt::NoButton, Qt::LeftButton, ctrl_alt);
+    QApplication::processEvents();
+    CHECK(layer_count() == 3);
+    send_mouse(*canvas, QEvent::MouseMove, start + QPoint(30, 20), Qt::NoButton, Qt::LeftButton, ctrl_alt);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, start + QPoint(30, 20), Qt::LeftButton, Qt::NoButton, ctrl_alt);
+    QApplication::processEvents();
+    process_events_for(100);
+    std::cout << tool_action << ": layers " << layer_count() << std::endl;
+    CHECK(layer_count() == 3);
+    const auto* original = std::as_const(live).find_layer(red_id);
+    CHECK(original != nullptr);
+    if (original != nullptr) {
+      CHECK(original->bounds().x == 18);
+      CHECK(original->bounds().y == 18);
+      CHECK(original->pixels().pixel(6, 6)[0] == 220U);
+    }
+    const auto active_id = live.active_layer_id();
+    CHECK(active_id.has_value() && *active_id != red_id);
+    const auto* copy = active_id.has_value() ? std::as_const(live).find_layer(*active_id) : nullptr;
+    CHECK(copy != nullptr);
+    if (copy != nullptr) {
+      CHECK(copy->bounds().x == 48);
+      CHECK(copy->bounds().y == 38);
+      CHECK(copy->bounds().width == 12);
+    }
+    CHECK(color_close(canvas_pixel(*canvas, QPoint(24, 24)), QColor(220, 40, 40), 40));
+    CHECK(color_close(canvas_pixel(*canvas, QPoint(54, 44)), QColor(220, 40, 40), 40));
+    CHECK(canvas->primary_color() == QColor(0, 0, 255));
+
+    // The Move tool's undo steps: the move, then the duplicate.
+    undo_action->trigger();
+    QApplication::processEvents();
+    CHECK(layer_count() == 3);
+    undo_action->trigger();
+    QApplication::processEvents();
+    CHECK(layer_count() == 2);
+  }
+
+  // Alt pressed after a Ctrl press: the plain move of the original.
+  require_action(window, "toolBrushAction")->trigger();
+  live.set_active_layer(red_id);
+  canvas->set_selected_layer_ids({red_id});
+  QApplication::processEvents();
+  send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
+  send_mouse(*canvas, QEvent::MouseMove, start + QPoint(15, 10), Qt::NoButton, Qt::LeftButton, ctrl_alt);
+  send_mouse(*canvas, QEvent::MouseMove, start + QPoint(30, 20), Qt::NoButton, Qt::LeftButton, ctrl_alt);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, start + QPoint(30, 20), Qt::LeftButton, Qt::NoButton, ctrl_alt);
+  QApplication::processEvents();
+  process_events_for(100);
+  CHECK(layer_count() == 2);
+  const auto* moved = std::as_const(live).find_layer(red_id);
+  CHECK(moved != nullptr && moved->bounds().x == 48 && moved->bounds().y == 38);
 }
 
 // The Alt+right-drag size readout sits in the canvas HUD pill (GitHub issue 422), the
@@ -3428,6 +3540,7 @@ std::vector<patchy::test::TestCase> brush_engine_stroke_tests_part2() {
       {"ui_paint_tool_hints_name_shared_gestures", ui_paint_tool_hints_name_shared_gestures},
       {"ui_paint_tools_ctrl_click_selects_layer_ctrl_drag_moves",
        ui_paint_tools_ctrl_click_selects_layer_ctrl_drag_moves},
+      {"ui_paint_tools_ctrl_alt_drag_moves_a_copy", ui_paint_tools_ctrl_alt_drag_moves_a_copy},
       {"ui_brush_adjust_readout_is_a_hud_pill", ui_brush_adjust_readout_is_a_hud_pill},
       {"ui_brush_cursor_center_cross_is_two_tone", ui_brush_cursor_center_cross_is_two_tone},
       {"ui_healing_mode_option_persists_and_reaches_new_documents",

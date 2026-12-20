@@ -1007,16 +1007,24 @@ void ui_eraser_tools_ctrl_drag_moves_the_layer() {
     CHECK(picture.pixels_not_opaque(picture.dot_id) == dot_holes);
     CHECK(picture.pixels_not_opaque(picture.back_id) == 0);
 
-    // Ctrl+Alt is not the Move: no layer moves.
+    // Ctrl+Alt is the Move of a copy (GitHub issue 865 follow-up): a bare canvas has no host
+    // to duplicate in, so, as with the Move tool's Alt-drag there, the selected layer moves
+    // and nothing is erased or picked.
     const auto dot_before = bounds(picture.dot_id);
+    const auto dot_holes_before = picture.pixels_not_opaque(picture.dot_id);
     send_mouse(canvas, QEvent::MouseButtonPress, at(QPoint(150, 100)), Qt::LeftButton, Qt::LeftButton,
+               Qt::ControlModifier | Qt::AltModifier);
+    CHECK(canvas.cursor().shape() == Qt::SizeAllCursor);
+    send_mouse(canvas, QEvent::MouseMove, at(QPoint(156, 100)), Qt::LeftButton, Qt::LeftButton,
                Qt::ControlModifier | Qt::AltModifier);
     send_mouse(canvas, QEvent::MouseMove, at(QPoint(160, 100)), Qt::LeftButton, Qt::LeftButton,
                Qt::ControlModifier | Qt::AltModifier);
     send_mouse(canvas, QEvent::MouseButtonRelease, at(QPoint(160, 100)), Qt::LeftButton, Qt::NoButton,
                Qt::ControlModifier | Qt::AltModifier);
     QApplication::processEvents();
-    CHECK(bounds(picture.dot_id).x == dot_before.x && bounds(picture.back_id).x == after.x);
+    CHECK(bounds(picture.dot_id).x == dot_before.x + 10 && bounds(picture.back_id).x == after.x);
+    CHECK(picture.pixels_not_opaque(picture.dot_id) == dot_holes_before);
+    CHECK(canvas.tool() == tool);
   }
 }
 

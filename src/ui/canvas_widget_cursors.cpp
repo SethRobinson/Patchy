@@ -587,12 +587,11 @@ void CanvasWidget::update_tool_cursor() {
   if (tool_has_ctrl_temporary_move(tool_) && !painting_) {
     // Every painting tool's temporary Move under Ctrl (GitHub issues 380, 421; Alt where the
     // tool modifiers put the pick or source on Ctrl, issue 302), checked before the
-    // eyedropper: Ctrl+Alt is not the Move.
+    // eyedropper: Ctrl+Alt is the Move too, of a copy (issue 865 follow-up).
     const auto modifiers = retouch_cursor_modifier_override_.value_or(hover_modifiers());
     const auto move_modifier = tool_modifier(ToolModifierRole::TemporaryMove, tool_);
     if (moving_layer_ || move_drag_pending_ || paint_ctrl_click_.has_value() ||
-        (modifiers.testFlag(move_modifier) && !modifiers.testFlag(other_tool_modifier(move_modifier)) &&
-         !mask_target_refuses_tool(tool_) && !channel_view_refuses_tool(tool_))) {
+        (modifiers.testFlag(move_modifier) && !mask_target_refuses_tool(tool_) && !channel_view_refuses_tool(tool_))) {
       setCursor(Qt::SizeAllCursor);
       return;
     }

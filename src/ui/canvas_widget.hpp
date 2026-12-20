@@ -3220,8 +3220,9 @@ private:
   [[nodiscard]] QRect retouch_source_indicator_widget_rect(QPoint document_point) const;
   // Every painting tool's Ctrl (GitHub issues 380, 421, 423): the press starts the
   // temporary Move of the selected layers; a release that never dragged selects the
-  // topmost layer with a visible pixel under the pointer instead.
-  void begin_paint_temporary_move(QMouseEvent* event, QPoint document_point);
+  // topmost layer with a visible pixel under the pointer instead. With copy (Ctrl+Alt, GitHub
+  // issue 865 follow-up) the drag moves a copy of them, the Move tool's Alt-drag.
+  void begin_paint_temporary_move(QMouseEvent* event, QPoint document_point, bool copy = false);
   void report_paint_temporary_move_refused();
   // The selection tools' temporary Move (GitHub issue 753): with the TemporaryMove key held
   // alone, a press inside the pixel selection runs the Move tool's selected-pixels drag

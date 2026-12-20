@@ -1262,8 +1262,20 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     }
     clear_guide_selection();
   }
+  // Ctrl is the painting tools' temporary Move (GitHub issues 380, 421, 423; Alt on a tool
+  // whose pick, source or swap the GIMP-style or Krita-style tool modifiers put on Ctrl,
+  // issue 302), read from this press's own modifiers: a drag moves the selected layers like
+  // the Move tool with Auto-Select off, a click that never drags selects the layer under the
+  // pointer. With the other tool modifier held too (Ctrl+Alt, Cmd+Option on macOS) the drag
+  // moves a copy, the Move tool's Alt-drag (GitHub issue 865 follow-up); that press is
+  // taken before the tool's own Alt or Ctrl meaning (the eyedropper, a Clone source).
+  const auto temporary_move_modifier = tool_modifier(ToolModifierRole::TemporaryMove, tool_);
+  const bool paint_temporary_move_press = event->button() == Qt::LeftButton && tool_has_ctrl_temporary_move(tool_) &&
+                                          !painting_ && event->modifiers().testFlag(temporary_move_modifier);
+  const bool paint_temporary_copy_press =
+      paint_temporary_move_press && event->modifiers().testFlag(other_tool_modifier(temporary_move_modifier));
   const bool color_pick_press =
-      event->button() == Qt::LeftButton &&
+      event->button() == Qt::LeftButton && !paint_temporary_copy_press &&
       (tool_ == CanvasTool::Eyedropper ||
        (tool_modifier_held(ToolModifierRole::ColorPick, tool_, event->modifiers()) &&
         tool_uses_alt_left_for_color_pick(tool_)));
@@ -1286,16 +1298,10 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
-  // Ctrl is the painting tools' temporary Move (GitHub issues 380, 421, 423; Alt on a tool
-  // whose pick, source or swap the GIMP-style or Krita-style tool modifiers put on Ctrl,
-  // issue 302), read from this press's own modifiers: a drag moves the selected layers like
-  // the Move tool with Auto-Select off, a click that never drags selects the layer under the
-  // pointer. Ctrl on a ruler guide already went to the guide drag above.
-  const auto temporary_move_modifier = tool_modifier(ToolModifierRole::TemporaryMove, tool_);
-  if (event->button() == Qt::LeftButton && tool_has_ctrl_temporary_move(tool_) && !painting_ &&
-      event->modifiers().testFlag(temporary_move_modifier) &&
-      !event->modifiers().testFlag(other_tool_modifier(temporary_move_modifier))) {
-    begin_paint_temporary_move(event, document_point);
+  // The painting tools' temporary Move (see paint_temporary_move_press above). Ctrl on a
+  // ruler guide already went to the guide drag above.
+  if (paint_temporary_move_press) {
+    begin_paint_temporary_move(event, document_point, paint_temporary_copy_press);
     event->accept();
     return;
   }
@@ -6223,7 +6229,7 @@ bool CanvasWidget::begin_edit(QString label) {
   return true;
 }
 
-void CanvasWidget::begin_paint_temporary_move(QMouseEvent* event, QPoint document_point) {
+void CanvasWidget::begin_paint_temporary_move(QMouseEvent* event, QPoint document_point, bool copy) {
   if (document_ == nullptr) {
     return;
   }
@@ -6233,9 +6239,20 @@ void CanvasWidget::begin_paint_temporary_move(QMouseEvent* event, QPoint documen
   setCursor(Qt::SizeAllCursor);
   select_only_layer_if_none_active();
   const auto layer_ids = movable_layer_ids();
-  if (!layer_ids.empty()) {
-    begin_move_drag(layer_ids, document_point, event->pos());
+  if (layer_ids.empty()) {
+    return;
   }
+  // A copy is the Move tool's Alt-drag with Auto-Select off (GitHub issue 69): the roots
+  // are the selected layers, and the copy is made on the first drag frame, never on a
+  // click. Alt pressed after the press keeps a plain move, as with the Move tool.
+  std::vector<LayerId> duplicate_roots;
+  if (copy && move_duplicate_requested_callback_) {
+    duplicate_roots = selected_layer_ids_;
+    if (duplicate_roots.empty() && document_->active_layer_id().has_value()) {
+      duplicate_roots.push_back(*document_->active_layer_id());
+    }
+  }
+  begin_move_drag(layer_ids, document_point, event->pos(), std::move(duplicate_roots));
 }
 
 bool CanvasWidget::selection_temporary_move_held(Qt::KeyboardModifiers modifiers) const noexcept {
