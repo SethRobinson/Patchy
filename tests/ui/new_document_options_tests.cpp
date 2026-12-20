@@ -802,10 +802,11 @@ void ui_new_document_search_hint_names_the_shortcut() {
   LanguageRestorer language_restorer;
   patchy::ui::MainWindow window;
   show_window(window);
-  const QString shortcut = patchy::ui::resolve_modifier_names(QStringLiteral("%CTRL%+F"));
   for (const auto* language : {"en", "de", "ru"}) {
     patchy::ui::LocalizationManager::instance().set_language(QString::fromLatin1(language), false);
     QApplication::processEvents();
+    // The key's name is translated too (Russian spells macOS's Command key in Cyrillic).
+    const QString shortcut = patchy::ui::resolve_modifier_names(QStringLiteral("%CTRL%+F"));
     CHECK(with_new_document_dialog(window, [&](QDialog& dialog) {
       QApplication::processEvents();
       auto* search = dialog.findChild<QLineEdit*>(QStringLiteral("newDocumentSearchEdit"));
