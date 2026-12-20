@@ -43,6 +43,7 @@
 #include "ui/custom_shape_library.hpp"
 #include "ui/brush_dynamics_popup.hpp"
 #include "ui/brush_context_preview.hpp"
+#include "ui/popup_menu_drag.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/brush_tool_window.hpp"
@@ -1013,6 +1014,9 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
   const bool smoothing = tool == CanvasTool::Brush || tool == CanvasTool::MixerBrush || tool == CanvasTool::Eraser;
   auto* panel = new BrushContextRowsPanel(&menu);
   panel->setObjectName(QStringLiteral("canvasBrushSettingsPanel"));
+  // The left button drags the menu by the panel's background and preview and by the menu's own
+  // frame (desk card local-100); installed ahead of the rows' scrub zones, which keep theirs.
+  (void)PopupMenuDragger::install(menu, {panel});
   auto* grid = new QGridLayout(panel);
   grid->setContentsMargins(10, 8, 10, 8);
   grid->setHorizontalSpacing(8);

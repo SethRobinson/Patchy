@@ -50,6 +50,7 @@
 #include <QMetaObject>
 #include <QMouseEvent>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
@@ -1396,6 +1397,207 @@ void ui_brush_context_menu_opens_on_a_moving_right_click() {
     menu->close();
     QApplication::processEvents();
   }
+}
+
+// The brush menu moves with the left button (desk card local-100): a drag on the panel's
+// background or preview, or on the menu's own frame or a separator, moves the whole menu and
+// keeps it open; it stays on the screen; sliders and command rows keep their own clicks. Driven
+// through the menu's window, as the window system delivers it (the popup routes each event to
+// the child under the pointer).
+void ui_brush_context_menu_drags_by_its_panel() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  require_action(window, "toolMarqueeAction")->trigger();
+  drag(*canvas, canvas->widget_position_for_document_point(QPoint(100, 100)),
+       canvas->widget_position_for_document_point(QPoint(220, 220)));
+  QApplication::processEvents();
+  CHECK(canvas->has_selection());
+  require_action(window, "toolBrushAction")->trigger();
+  QApplication::processEvents();
+  // A drag in the menu's window, pressed at `from` (menu coordinates) and moved by `travel`
+  // in steps; each step lands where the pointer is on the screen, wherever the menu went.
+  const auto drag_menu = [](QMenu& menu, QPoint from, QPoint travel) {
+    auto* handle = menu.windowHandle();
+    CHECK(handle != nullptr);
+    if (handle == nullptr) {
+      return;
+    }
+    const auto start = menu.mapToGlobal(from);
+    QTest::mousePress(handle, Qt::LeftButton, Qt::NoModifier, from);
+    for (int step = 1; step <= 4; ++step) {
+      QTest::mouseMove(handle, handle->mapFromGlobal(start + travel * step / 4));
+    }
+    QTest::mouseRelease(handle, Qt::LeftButton, Qt::NoModifier, handle->mapFromGlobal(start + travel));
+    QApplication::processEvents();
+  };
+  // On the selection, so its commands (and a separator) follow the rows.
+  auto* menu = right_click_move_canvas(*canvas, QPoint(150, 150));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  const QPointer<QMenu> menu_guard(menu);
+  auto* panel = menu->findChild<QWidget*>(QStringLiteral("canvasBrushSettingsPanel"));
+  auto* preview = menu->findChild<QWidget*>(QStringLiteral("canvasBrushPreview"));
+  auto* size = menu->findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
+  auto* size_slider = menu->findChild<QSlider*>(QStringLiteral("canvasBrushSizeSpinSlider"));
+  CHECK(panel != nullptr && preview != nullptr && size != nullptr && size_slider != nullptr);
+  if (panel == nullptr || preview == nullptr || size == nullptr || size_slider == nullptr) {
+    return;
+  }
+  auto* screen = menu->screen();
+  CHECK(screen != nullptr);
+  const auto area = screen != nullptr ? screen->availableGeometry() : QRect();
+  const auto expected_after = [&](QPoint start, QPoint travel) {
+    auto target = start + travel;
+    target.setX(std::clamp(target.x(), area.left(), area.right() + 1 - menu->width()));
+    target.setY(std::clamp(target.y(), area.top(), area.bottom() + 1 - menu->height()));
+    return target;
+  };
+  const auto size_before = size->value();
+
+  // By the preview: the menu follows the pointer and stays open, and nothing changed.
+  auto start = menu->pos();
+  const QPoint travel(-40, 30);
+  drag_menu(*menu, preview->mapTo(menu, preview->rect().center()), travel);
+  CHECK(menu_guard != nullptr && menu->isVisible());
+  CHECK(menu->pos() == expected_after(start, travel));
+  CHECK(menu->pos() != start);
+  CHECK(size->value() == size_before);
+  CHECK(canvas->has_selection());
+  save_widget_artifact("ui_brush_context_menu_dragged", *menu);
+
+  // By the panel's background, between the preview and the first row.
+  start = menu->pos();
+  drag_menu(*menu, panel->mapTo(menu, QPoint(3, 3)), QPoint(25, -20));
+  CHECK(menu->isVisible());
+  CHECK(menu->pos() == expected_after(start, QPoint(25, -20)));
+
+  // By the separator between the rows and the selection commands.
+  QAction* separator = nullptr;
+  QAction* deselect = nullptr;
+  for (auto* action : menu->actions()) {
+    if (action->isSeparator() && separator == nullptr) {
+      separator = action;
+    }
+    if (action->objectName() == QStringLiteral("editDeselectAction")) {
+      deselect = action;
+    }
+  }
+  CHECK(separator != nullptr && deselect != nullptr);
+  if (separator != nullptr) {
+    start = menu->pos();
+    drag_menu(*menu, menu->actionGeometry(separator).center(), QPoint(15, 15));
+    CHECK(menu->isVisible());
+    CHECK(menu->pos() == expected_after(start, QPoint(15, 15)));
+  }
+
+  // Far past the screen's edge: the whole menu stays on the screen.
+  drag_menu(*menu, preview->mapTo(menu, preview->rect().center()), QPoint(5000, 5000));
+  CHECK(menu->isVisible());
+  CHECK(area.contains(menu->geometry()));
+  CHECK(menu->geometry().right() == area.right() && menu->geometry().bottom() == area.bottom());
+  drag_menu(*menu, preview->mapTo(menu, preview->rect().center()), QPoint(-5000, -5000));
+  CHECK(menu->pos() == area.topLeft());
+
+  // The slider keeps its drag: the value changes, the menu stays put.
+  start = menu->pos();
+  const auto slider_handle = size_slider->mapTo(menu, QPoint(size_slider->width() / 4, size_slider->height() / 2));
+  drag_menu(*menu, slider_handle, QPoint(size_slider->width() / 2, 0));
+  CHECK(menu->isVisible());
+  CHECK(menu->pos() == start);
+  CHECK(size->value() != size_before);
+
+  // A command row still picks its command. The pick deletes the menu once its dispatch
+  // unwinds, so only the guard is read after it.
+  if (deselect != nullptr) {
+    drag_menu(*menu, menu->actionGeometry(deselect).center(), QPoint(0, 0));
+    QApplication::processEvents();
+    CHECK(!canvas->has_selection());
+    CHECK(menu_guard == nullptr || !menu_guard->isVisible());
+  }
+  QApplication::processEvents();
+}
+
+// A right press outside the open brush menu, over the canvas, only closes it (desk card
+// local-100): Qt replays a press that closed a popup to whatever is under it, and that right
+// press and its release on the canvas used to open the menu again at the new spot. The menu
+// marks that one press as not to be replayed; a right press elsewhere, and a left press over
+// the canvas, are replayed as before.
+void ui_brush_context_menu_closes_on_a_second_right_click() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  require_action(window, "toolBrushAction")->trigger();
+  QApplication::processEvents();
+  auto* menu = right_click_move_canvas(*canvas, QPoint(60, 60));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  QPointer<QMenu> first(menu);
+  auto* handle = menu->windowHandle();
+  CHECK(handle != nullptr);
+  // A canvas point clear of the menu, which opens down and right of the click.
+  const auto second_point = canvas->widget_position_for_document_point(QPoint(20, 20));
+  const auto second_global = canvas->mapToGlobal(second_point);
+  CHECK(!menu->geometry().contains(second_global));
+  if (handle != nullptr) {
+    QTest::mousePress(handle, Qt::RightButton, Qt::NoModifier, handle->mapFromGlobal(second_global));
+  }
+  QApplication::processEvents();
+  CHECK(first != nullptr && first->testAttribute(Qt::WA_NoMouseReplay));
+  CHECK(first == nullptr || !first->isVisible());
+  // The release lands on the canvas, as it does once the menu is gone: still no menu.
+  auto* main_handle = window.windowHandle();
+  CHECK(main_handle != nullptr);
+  if (main_handle == nullptr) {
+    return;
+  }
+  QTest::mouseRelease(main_handle, Qt::RightButton, Qt::NoModifier, main_handle->mapFromGlobal(second_global));
+  process_events_for(30);
+  CHECK(move_layer_menu(*canvas) == nullptr);
+
+  // A third right-click opens it again, where it lands.
+  menu = right_click_move_canvas(*canvas, QPoint(40, 40));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  CHECK((menu->pos() - canvas->mapToGlobal(canvas->widget_position_for_document_point(QPoint(40, 40))))
+            .manhattanLength() <= 2);
+  // A left press outside, over the canvas, closes it and is replayed as before.
+  QPointer<QMenu> second(menu);
+  handle = menu->windowHandle();
+  if (handle != nullptr) {
+    QTest::mousePress(handle, Qt::LeftButton, Qt::NoModifier, handle->mapFromGlobal(second_global));
+    QTest::mouseRelease(handle, Qt::LeftButton, Qt::NoModifier, handle->mapFromGlobal(second_global));
+  }
+  QApplication::processEvents();
+  CHECK(second == nullptr || (!second->isVisible() && !second->testAttribute(Qt::WA_NoMouseReplay)));
+
+  // A right press outside the canvas (the menu bar) is replayed as before.
+  menu = right_click_move_canvas(*canvas, QPoint(40, 40));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  QPointer<QMenu> third(menu);
+  auto* bar = window.menuBar();
+  const auto bar_global = bar->mapToGlobal(QPoint(bar->width() - 4, bar->height() / 2));
+  CHECK(!menu->geometry().contains(bar_global));
+  handle = menu->windowHandle();
+  if (handle != nullptr) {
+    QTest::mousePress(handle, Qt::RightButton, Qt::NoModifier, handle->mapFromGlobal(bar_global));
+  }
+  QApplication::processEvents();
+  CHECK(third == nullptr || (!third->isVisible() && !third->testAttribute(Qt::WA_NoMouseReplay)));
+  QTest::mouseRelease(main_handle, Qt::RightButton, Qt::NoModifier, main_handle->mapFromGlobal(bar_global));
+  process_events_for(30);
+  CHECK(move_layer_menu(*canvas) == nullptr);
 }
 
 void ui_move_layer_menu_preserves_pan_and_cancels_stale_clicks() {
@@ -6405,6 +6607,8 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
       {"ui_brush_context_menu_preview_follows_rows", ui_brush_context_menu_preview_follows_rows},
       {"ui_brush_context_menu_pointer_off_menu_shows_brush", ui_brush_context_menu_pointer_off_menu_shows_brush},
       {"ui_brush_context_menu_opens_on_a_moving_right_click", ui_brush_context_menu_opens_on_a_moving_right_click},
+      {"ui_brush_context_menu_drags_by_its_panel", ui_brush_context_menu_drags_by_its_panel},
+      {"ui_brush_context_menu_closes_on_a_second_right_click", ui_brush_context_menu_closes_on_a_second_right_click},
       {"ui_selection_context_menu_offers_remove_object", ui_selection_context_menu_offers_remove_object},
       {"ui_stroke_selection_from_context_menu_survives_following_mouse_input",
        ui_stroke_selection_from_context_menu_survives_following_mouse_input},
