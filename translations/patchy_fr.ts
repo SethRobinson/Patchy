@@ -22515,6 +22515,10 @@ Voulez-vous le remplacer ?</translation>
         <source>Foreground color hex value</source>
         <translation>Valeur hexadécimale de la couleur de premier plan</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>Roue</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25104,10 +25108,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Afficher uniquement les polices de ce style</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>Afficher uniquement les polices qui prennent en charge cette langue</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>Toutes les langues</translation>
     </message>
@@ -25164,6 +25164,15 @@ Voulez-vous le remplacer ?</translation>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>Uniquement dans Patchy : vos autres programmes n’ont pas cette police</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>Afficher uniquement les polices d&apos;une langue, ou trier les polices par langue</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>Trier par langue</translation>
     </message>
 </context>
 <context>

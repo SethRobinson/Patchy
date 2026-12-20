@@ -2,7 +2,9 @@
 
 #include "ui/app_settings.hpp"
 #include "ui/font_face_name_index.hpp"
+#include "ui/localization.hpp"
 
+#include <QCollator>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -10,10 +12,13 @@
 #include <QMetaEnum>
 #include <QRawFont>
 #include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTextStream>
 
+#include <algorithm>
 #include <array>
+#include <utility>
 
 namespace patchy::ui {
 
@@ -131,6 +136,256 @@ std::optional<QFontDatabase::WritingSystem> writing_system_from_token(const QStr
     return std::nullopt;
   }
   return static_cast<QFontDatabase::WritingSystem>(value);
+}
+
+bool is_language_sort_token(const QString& token) {
+  return token == QLatin1String(kFontLanguageSortToken);
+}
+
+std::optional<QFontDatabase::WritingSystem> writing_system_for_locale(const QLocale& locale) {
+  if (locale.language() == QLocale::C || locale.language() == QLocale::AnyLanguage) {
+    return std::nullopt;
+  }
+  if (locale.language() == QLocale::Vietnamese) {
+    return QFontDatabase::Vietnamese;
+  }
+  auto script = locale.script();
+  if (script == QLocale::AnyScript) {
+    script = QLocale(locale.language(), locale.territory()).script();
+  }
+  switch (script) {
+    case QLocale::LatinScript:
+      return QFontDatabase::Latin;
+    case QLocale::GreekScript:
+      return QFontDatabase::Greek;
+    case QLocale::CyrillicScript:
+      return QFontDatabase::Cyrillic;
+    case QLocale::ArmenianScript:
+      return QFontDatabase::Armenian;
+    case QLocale::HebrewScript:
+      return QFontDatabase::Hebrew;
+    case QLocale::ArabicScript:
+      return QFontDatabase::Arabic;
+    case QLocale::SyriacScript:
+      return QFontDatabase::Syriac;
+    case QLocale::ThaanaScript:
+      return QFontDatabase::Thaana;
+    case QLocale::DevanagariScript:
+      return QFontDatabase::Devanagari;
+    case QLocale::BanglaScript:
+      return QFontDatabase::Bengali;
+    case QLocale::GurmukhiScript:
+      return QFontDatabase::Gurmukhi;
+    case QLocale::GujaratiScript:
+      return QFontDatabase::Gujarati;
+    case QLocale::OdiaScript:
+      return QFontDatabase::Oriya;
+    case QLocale::TamilScript:
+      return QFontDatabase::Tamil;
+    case QLocale::TeluguScript:
+      return QFontDatabase::Telugu;
+    case QLocale::KannadaScript:
+      return QFontDatabase::Kannada;
+    case QLocale::MalayalamScript:
+      return QFontDatabase::Malayalam;
+    case QLocale::SinhalaScript:
+      return QFontDatabase::Sinhala;
+    case QLocale::ThaiScript:
+      return QFontDatabase::Thai;
+    case QLocale::LaoScript:
+      return QFontDatabase::Lao;
+    case QLocale::TibetanScript:
+      return QFontDatabase::Tibetan;
+    case QLocale::MyanmarScript:
+      return QFontDatabase::Myanmar;
+    case QLocale::GeorgianScript:
+      return QFontDatabase::Georgian;
+    case QLocale::KhmerScript:
+      return QFontDatabase::Khmer;
+    case QLocale::SimplifiedHanScript:
+      return QFontDatabase::SimplifiedChinese;
+    case QLocale::TraditionalHanScript:
+      return QFontDatabase::TraditionalChinese;
+    case QLocale::JapaneseScript:
+      return QFontDatabase::Japanese;
+    case QLocale::KoreanScript:
+    case QLocale::HangulScript:
+      return QFontDatabase::Korean;
+    case QLocale::NkoScript:
+      return QFontDatabase::Nko;
+    default:
+      return std::nullopt;
+  }
+}
+
+std::vector<QFontDatabase::WritingSystem> own_writing_systems(const QString& ui_language,
+                                                              const QLocale& system_locale) {
+  const auto ui = ui_language.isEmpty() ? std::nullopt : writing_system_for_locale(QLocale(ui_language));
+  const auto local = writing_system_for_locale(system_locale);
+  const auto non_latin = [](const std::optional<QFontDatabase::WritingSystem>& system) {
+    return system.has_value() && *system != QFontDatabase::Latin;
+  };
+  std::vector<QFontDatabase::WritingSystem> own;
+  if (non_latin(ui)) {
+    own.push_back(*ui);
+    if (non_latin(local) && *local != *ui) {
+      own.push_back(*local);
+    }
+  } else if (local.has_value()) {
+    own.push_back(*local);
+  } else if (ui.has_value()) {
+    own.push_back(*ui);
+  }
+  return own;
+}
+
+namespace {
+
+struct OwnWritingSystemsOverride {
+  QString ui_language;
+  QString system_locale;
+};
+std::optional<OwnWritingSystemsOverride>& own_writing_systems_override() {
+  static std::optional<OwnWritingSystemsOverride> value;
+  return value;
+}
+
+// Scripts most wide Latin fonts also cover, so covering them says little about what a font is for.
+[[nodiscard]] bool latin_companion(QFontDatabase::WritingSystem system) {
+  switch (system) {
+    case QFontDatabase::Greek:
+    case QFontDatabase::Cyrillic:
+    case QFontDatabase::Armenian:
+    case QFontDatabase::Georgian:
+    case QFontDatabase::Vietnamese:
+    case QFontDatabase::Ogham:
+    case QFontDatabase::Runic:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// The system of `candidates` the fewest installed families cover; ties go to the lower enum value.
+[[nodiscard]] QFontDatabase::WritingSystem rarest_writing_system(
+    const std::vector<QFontDatabase::WritingSystem>& candidates, const QHash<int, int>& family_counts) {
+  auto best = candidates.front();
+  for (const auto system : candidates) {
+    const int count = family_counts.value(static_cast<int>(system));
+    const int best_count = family_counts.value(static_cast<int>(best));
+    if (count < best_count || (count == best_count && system < best)) {
+      best = system;
+    }
+  }
+  return best;
+}
+
+}  // namespace
+
+std::vector<QFontDatabase::WritingSystem> own_writing_systems() {
+  if (const auto& forced = own_writing_systems_override(); forced.has_value()) {
+    return own_writing_systems(forced->ui_language, QLocale(forced->system_locale));
+  }
+  return own_writing_systems(LocalizationManager::instance().current_language(), QLocale::system());
+}
+
+ScopedOwnWritingSystemsOverride::ScopedOwnWritingSystemsOverride(const QString& ui_language,
+                                                                 const QString& system_locale) {
+  own_writing_systems_override() = OwnWritingSystemsOverride{ui_language, system_locale};
+}
+
+ScopedOwnWritingSystemsOverride::~ScopedOwnWritingSystemsOverride() {
+  own_writing_systems_override().reset();
+}
+
+QFontDatabase::WritingSystem primary_writing_system(const QList<QFontDatabase::WritingSystem>& systems,
+                                                    std::span<const QFontDatabase::WritingSystem> own,
+                                                    const QHash<int, int>& family_counts) {
+  for (const auto system : own) {
+    if (system != QFontDatabase::Latin && systems.contains(system)) {
+      return system;
+    }
+  }
+  std::vector<QFontDatabase::WritingSystem> scripts;     // beyond Latin and its companions
+  std::vector<QFontDatabase::WritingSystem> companions;  // Greek, Cyrillic, ...
+  for (const auto system : systems) {
+    if (system == QFontDatabase::Any || system == QFontDatabase::Latin || system == QFontDatabase::Symbol) {
+      continue;
+    }
+    auto& bucket = latin_companion(system) ? companions : scripts;
+    if (std::ranges::find(bucket, system) == bucket.end()) {
+      bucket.push_back(system);
+    }
+  }
+  for (const auto cjk : {QFontDatabase::Japanese, QFontDatabase::Korean, QFontDatabase::SimplifiedChinese,
+                         QFontDatabase::TraditionalChinese}) {
+    if (std::ranges::find(scripts, cjk) != scripts.end()) {
+      return cjk;
+    }
+  }
+  const bool latin = systems.contains(QFontDatabase::Latin);
+  // A Latin font that also covers Greek or Cyrillic is a wide Latin font, whatever else it claims
+  // (Arial and Tahoma claim Hebrew, Arabic and Thai, Liberation Sans Hebrew).
+  const bool wide_latin =
+      latin && (systems.contains(QFontDatabase::Greek) || systems.contains(QFontDatabase::Cyrillic));
+  if (!scripts.empty() && !wide_latin) {
+    return scripts.size() == 1 ? scripts.front() : rarest_writing_system(scripts, family_counts);
+  }
+  if (latin) {
+    return QFontDatabase::Latin;
+  }
+  if (!companions.empty()) {
+    return rarest_writing_system(companions, family_counts);
+  }
+  return QFontDatabase::Symbol;
+}
+
+FontLanguageGroups group_families_by_language(
+    const QStringList& families, std::span<const QFontDatabase::WritingSystem> own,
+    const std::function<QList<QFontDatabase::WritingSystem>(const QString&)>& systems_of) {
+  std::vector<QList<QFontDatabase::WritingSystem>> systems;
+  systems.reserve(static_cast<std::size_t>(families.size()));
+  QHash<int, int> counts;
+  for (const auto& family : families) {
+    auto covered = systems_of(family);
+    std::ranges::sort(covered);
+    covered.erase(std::unique(covered.begin(), covered.end()), covered.end());
+    for (const auto system : covered) {
+      ++counts[static_cast<int>(system)];
+    }
+    systems.push_back(std::move(covered));
+  }
+  FontLanguageGroups groups;
+  QSet<int> used;
+  for (qsizetype i = 0; i < families.size(); ++i) {
+    const auto primary = primary_writing_system(systems[static_cast<std::size_t>(i)], own, counts);
+    groups.primary.insert(families[i], primary);
+    used.insert(static_cast<int>(primary));
+  }
+  for (const auto system : own) {
+    if (used.remove(static_cast<int>(system))) {
+      groups.order.push_back(system);
+    }
+  }
+  const bool symbol = used.remove(static_cast<int>(QFontDatabase::Symbol));
+  std::vector<std::pair<QString, QFontDatabase::WritingSystem>> rest;
+  for (const int system : used) {
+    const auto value = static_cast<QFontDatabase::WritingSystem>(system);
+    rest.emplace_back(QFontDatabase::writingSystemName(value), value);
+  }
+  QCollator collator;
+  collator.setCaseSensitivity(Qt::CaseInsensitive);
+  std::ranges::sort(rest, [&collator](const auto& a, const auto& b) {
+    const int order = collator.compare(a.first, b.first);
+    return order != 0 ? order < 0 : a.second < b.second;
+  });
+  for (const auto& entry : rest) {
+    groups.order.push_back(entry.second);
+  }
+  if (symbol) {
+    groups.order.push_back(QFontDatabase::Symbol);
+  }
+  return groups;
 }
 
 // Recent and Favorites saved before GitHub issue 646 may hold Linux names with Qt's foundry

@@ -643,8 +643,12 @@ void CanvasWidget::set_document_internal(Document* document, bool preserve_frame
   if (brush_adjust_dragging_) {
     end_brush_adjust_drag(false);
   }
+  const auto zoom_before_constrain = zoom_;
   if (isVisible()) {
     constrain_pan();
+  }
+  if (zoom_ != zoom_before_constrain) {
+    notify_view_changed();  // a smaller document lifted the view to its zoom floor (GitHub issue 865)
   }
   sync_scroll_bars();  // this path constrains pan without notify_view_changed()
   update();

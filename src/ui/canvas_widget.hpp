@@ -246,6 +246,10 @@ public:
   // caller uses; the two differ by devicePixelRatioF() on a scaled display.
   // Readouts, presets, the status box and scripting speak view zoom.
   [[nodiscard]] double view_zoom() const noexcept;
+  // The lowest view zoom for the open document: 0.01%, or where its longer side would be
+  // 8 screen pixels if that is higher, never above 100% (GitHub issue 865). Every zoom
+  // path clamps to it, so a small canvas never shrinks out of sight.
+  [[nodiscard]] double minimum_view_zoom() const noexcept;
   void set_view_zoom(double view_zoom);
   void set_view_zoom_centered(double view_zoom);
   // Absolute zoom anchored at the viewport center, Photoshop-style: the anchor
@@ -1940,7 +1944,7 @@ public:
   [[nodiscard]] bool extra_shown(ViewExtra extra) const noexcept;
   // Whether the marching ants draw: the Show toggle and this canvas's flag.
   [[nodiscard]] bool selection_edges_drawn() const noexcept;
-  void set_rulers_visible(bool visible) noexcept;
+  void set_rulers_visible(bool visible);
   [[nodiscard]] bool rulers_visible() const noexcept;
   // Display unit for the ruler tick marks (the app-wide "view/rulerUnits" preference,
   // pushed in by MainWindow). Physical units derive tick geometry from the document's
@@ -2962,7 +2966,7 @@ private:
   // then drags the copies.
   void begin_move_drag(const std::vector<LayerId>& layer_ids, QPoint document_point, QPoint widget_point,
                        std::vector<LayerId> duplicate_roots = {});
-  // kMinZoom/kMaxZoom bound the VIEW zoom; this clamps a logical scale to them.
+  // minimum_view_zoom()/kMaxZoom bound the VIEW zoom; this clamps a logical scale to them.
   [[nodiscard]] double clamp_logical_zoom(double logical_zoom) const noexcept;
   void begin_move_layer_selection(QMouseEvent* event, const Layer* clicked_layer, bool rectangle_allowed);
   // The layer a Move-tool click on `leaf` selects under the Auto-Select target.

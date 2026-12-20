@@ -20,6 +20,10 @@ Every entry below is API 1.
 2026-12-20 (addition): `patchy.ui.toolPalette.position`, Window > Tool Palette Position: `"left"`, `"rightEdge"` or
 `"besidePanels"` ([tool-palette-position.md](tool-palette-position.md)). Permanent identifiers. Pinned by
 `ui_tool_palette_moves_to_each_position`.
+2026-12-20 (behavior): `patchy.ui.zoom` and `patchy.ui.zoomTo` no longer go below the zoom at which the active
+document's longer side is 8 screen pixels (never above 100%; 0.01% stays the floor for documents 80000 px or
+longer), like every other zoom path ([view-navigation.md](view-navigation.md)). Before, every document reached
+0.01%. Pinned by `ui_script_ui_view_zoom`.
 2026-12-20 (addition): `patchy.ui.flipVertical`, View > Rotate View > Flip Vertical for the active document (a view
 mirror, never the pixels; [view-navigation-rotation.md](view-navigation-rotation.md)). Permanent identifier.
 Pinned by `ui_script_ui_view_flip_horizontal`.
@@ -137,10 +141,3 @@ permanent identifiers, as is the settings key `scriptWindowPositions/<script>|<t
 could be dragged larger, showing a blank band), and `onMouseMove` reports the held buttons as the documented
 bit mask (before it always passed 0). Pinned by the `ui_script_canvas_window_` tests in
 `tests/ui/scripting_tests_canvas_window.cpp`.
-
-2026-12-07 (addition): the animated saves take `keepEarlierFrames` (boolean): each frame is drawn together
-with the frames before it, layers in their stack order, so the last frame shows them all (GitHub issue 780,
-[animation.md](animation.md#keep-earlier-frames)). `doc.exportAnimatedWebp` and `doc.exportAnimatedPng`
-default to false; `saveAs`, `exportAs` and `encodeForWeb` take it for `.gif`, `.jxl` and `.png` (it applies with
-`animate`) and, like their other keys, follow the user's saved default when it is left out. A permanent
-identifier. Pinned by `ui_script_animated_exports_keep_earlier_frames`.

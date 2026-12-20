@@ -1,10 +1,11 @@
 #pragma once
 
 // The right column's Color panel (docs/right-docks-color-panel.md, "Color panel"; GitHub issue 365):
-// the foreground/background pair with its swap and default glyphs, and one of four
+// the foreground/background pair with its swap and default glyphs, and one of five
 // views picked from the settings gear (GitHub issue 404): the Hue Cube (a saturation/value
-// field and a hue strip), RGB Sliders, HSB Sliders or CMYK Sliders. Every view shows
-// and edits the foreground. In the cube a click or drag sets the foreground; with Alt
+// field and a hue strip), RGB Sliders, HSB Sliders, CMYK Sliders or the Wheel (a hue ring
+// around a saturation/value square, GitHub issue 865). Every view shows and edits the
+// foreground. In the cube or the wheel a click or drag sets the foreground; with Alt
 // (Option on macOS) held at the press, or with the right button, it sets the background
 // for the whole drag, as the Pick tool's Alt-click does. A slider or its number sets the
 // foreground, as do the hex field and R, G, B boxes under the cube (GitHub issue 577).
@@ -38,6 +39,7 @@ class CmykWorkingSpace;
 namespace patchy::ui {
 
 class BackgroundPickCursor;
+class ColorWheelViewPage;
 class HdrColorControls;
 class ColorChannelTrack;
 class ColorWellSwatch;
@@ -48,7 +50,7 @@ class ColorDockPanel final : public QWidget, public HsvFieldSource {
 
 public:
   // Append only: the order is the menu's.
-  enum class View { HueCube, RgbSliders, HsbSliders, CmykSliders };
+  enum class View { HueCube, RgbSliders, HsbSliders, CmykSliders, Wheel };
   Q_ENUM(View)
   // Red, Green and Blue are 0..255, Hue 0..359 degrees, Saturation and Brightness
   // 0..100 percent, Cyan, Magenta, Yellow and Black 0..100 percent ink in the working
@@ -63,12 +65,13 @@ public:
   [[nodiscard]] View view() const noexcept { return view_; }
   // Shows `view` and checks its menu entry; emits view_changed when it changes.
   void set_view(View view);
-  // The settings value for a view ("hueCube", "rgbSliders", "hsbSliders", "cmykSliders";
-  // persisted, never renamed) and back (nullopt for anything else).
+  // The settings value for a view ("hueCube", "rgbSliders", "hsbSliders", "cmykSliders",
+  // "wheel"; persisted, never renamed) and back (nullopt for anything else).
   [[nodiscard]] static QString view_token(View view);
   [[nodiscard]] static std::optional<View> view_from_token(const QString& token);
   // The panel's height for the current view, margins included, when the view has a
-  // natural height (the slider views); 0 for the Hue Cube, which fills what it gets.
+  // natural height (the slider views); 0 for the Hue Cube and the Wheel, which fill what
+  // they get.
   [[nodiscard]] int fitted_height() const;
 
   [[nodiscard]] ColorWellSwatch* foreground_chip() const noexcept { return foreground_chip_; }
@@ -77,13 +80,16 @@ public:
   [[nodiscard]] HueSliderWidget* hue_strip() const noexcept { return hue_strip_; }
   [[nodiscard]] BackgroundPickCursor* field_cursor() const noexcept { return field_cursor_; }
   [[nodiscard]] BackgroundPickCursor* hue_strip_cursor() const noexcept { return hue_strip_cursor_; }
+  [[nodiscard]] ColorWheelWidget* wheel() const noexcept { return wheel_; }
+  [[nodiscard]] BackgroundPickCursor* wheel_cursor() const noexcept { return wheel_cursor_; }
   // The settings gear with the view menu. MainWindow places it in the panel's title row,
   // so it is not a child of the panel.
   [[nodiscard]] QToolButton* settings_button() const noexcept { return settings_button_; }
   [[nodiscard]] QAction* view_action(View view) const;
   [[nodiscard]] QWidget* channel_track(Channel channel) const;
   [[nodiscard]] QSpinBox* channel_spin(Channel channel) const;
-  // The row under the cube: the foreground as "#RRGGBB" and its Red, Green and Blue boxes.
+  // The row under the cube, a column right of the wheel in the Wheel view: the foreground as
+  // "#RRGGBB" and its Red, Green and Blue boxes.
   [[nodiscard]] QLineEdit* hex_edit() const noexcept { return hex_edit_; }
   [[nodiscard]] QSpinBox* cube_rgb_spin(Channel channel) const;
 
@@ -105,7 +111,7 @@ public:
   // A press on a channel track: until its release the canvas's answer does not move it.
   void begin_channel_drag();
   void end_channel_drag();
-  // A press in the field, the hue strip or a track is held: its moves are picks of one drag.
+  // A press in the field, the hue strip, the wheel or a track is held: its moves are picks of one drag.
   [[nodiscard]] bool picking() const noexcept { return picking_; }
 
   // HsvFieldSource: the foreground's hue, saturation and value.
@@ -116,12 +122,13 @@ public:
   void end_field_pick() override;
   void set_saturation_value_from_point(QPoint point, QSize size) override;
   void set_hue_from_point(QPoint point, QSize size) override;
+  void set_hue_degrees(int hue) override;
 
 signals:
-  // A pick in the field, the hue strip or a slider, on the press and on every move of
+  // A pick in the field, the hue strip, the wheel or a slider, on the press and on every move of
   // its drag, and a number edit.
   void color_picked(QColor color, bool background);
-  // The release that ends a drag in the field, the hue strip or a track. MainWindow
+  // The release that ends a drag in the field, the hue strip, the wheel or a track. MainWindow
   // writes the settings the drag's picks left for it here (GitHub issue 464).
   void pick_finished();
   // The user (or set_view) picked another view.
@@ -132,13 +139,21 @@ protected:
 
 private:
   static constexpr int kChannelCount = 10;
-  static constexpr int kViewCount = 4;
+  static constexpr int kViewCount = 5;
 
   QWidget* build_slider_page(Channel first, int rows);
   void retranslate();
   void adopt_foreground(QColor color);
   void produce_foreground(QColor color);
   void refresh_channel_views();
+  // Moves the hex and RGB row under the cube, or into the column beside the wheel, for
+  // whichever `view` shows.
+  void place_hex_row(View view);
+  // Gives the row its layout: one line under the cube, or a column of four beside the wheel.
+  void lay_out_hex_row(bool beside_wheel);
+  // Repaints the views drawn from the HSV state: the field, the wheel and, when the hue
+  // changed, the hue strip.
+  void update_hsv_views(bool hue_changed);
   // The hex field's text as the foreground, with any "#" taken out of the field. While typing (`finished` false) only a whole
   // six-digit value applies; on Return or focus out anything parse_panel_color reads does,
   // and the field then shows the foreground again.
@@ -167,9 +182,15 @@ private:
   HueSliderWidget* hue_strip_{nullptr};
   BackgroundPickCursor* field_cursor_{nullptr};
   BackgroundPickCursor* hue_strip_cursor_{nullptr};
+  ColorWheelWidget* wheel_{nullptr};
+  BackgroundPickCursor* wheel_cursor_{nullptr};
   std::array<QLabel*, kChannelCount> channel_labels_{};
   std::array<ColorChannelTrack*, kChannelCount> channel_tracks_{};
   std::array<QSpinBox*, kChannelCount> channel_spins_{};
+  QWidget* hex_row_{nullptr};
+  QVBoxLayout* cube_layout_{nullptr};
+  ColorWheelViewPage* wheel_page_{nullptr};
+  QLabel* hex_label_{nullptr};
   QLineEdit* hex_edit_{nullptr};
   std::array<QLabel*, 3> cube_rgb_labels_{};
   std::array<QSpinBox*, 3> cube_rgb_spins_{};

@@ -187,12 +187,19 @@ bool CanvasWidget::extra_shown(ViewExtra extra) const noexcept {
   return extras_visible_ || (extras_covered_ & view_extra_bit(extra)) == 0;
 }
 
-void CanvasWidget::set_rulers_visible(bool visible) noexcept {
+void CanvasWidget::set_rulers_visible(bool visible) {
   if (rulers_visible_ == visible) {
     return;
   }
   rulers_visible_ = visible;
   reclip_children_to_view();
+  // The view area changed, and with it the pan limit and the scroll bar ranges (GitHub
+  // issue 865): the canvas must not stay parked under a ruler that just came in.
+  if (isVisible() && constrain_pan()) {
+    notify_view_changed();
+  } else {
+    sync_scroll_bars();
+  }
   update();
 }
 

@@ -3170,7 +3170,7 @@ void MainWindow::create_color_dock(std::vector<PanelSpec>& specs) {
           app_settings().value(QString::fromLatin1(kColorPanelViewKey)).toString())) {
     color_dock_panel_->set_view(*view);
   }
-  // The slider views ask for their own height, the cube for the spec's; a view picked
+  // The slider views ask for their own height, the cube and the wheel for the spec's; a view picked
   // while the panel is open and in front resizes it at once.
   connect(color_dock_panel_, &ColorDockPanel::view_changed, this, [this](ColorDockPanel::View view) {
     app_settings().setValue(QString::fromLatin1(kColorPanelViewKey), ColorDockPanel::view_token(view));

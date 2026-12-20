@@ -22515,6 +22515,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>הערך ההקסדצימלי של צבע הקדמה</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>גלגל</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25145,10 +25149,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הצגת גופנים בסגנון זה בלבד</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>הצגת גופנים התומכים בשפה זו בלבד</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>כל השפות</translation>
     </message>
@@ -25164,6 +25164,15 @@ Each item&apos;s own View setting still applies.</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>רק ב-Patchy: הגופן הזה לא קיים בתוכנות האחרות שלך</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>הצגת גופנים התומכים בשפה אחת בלבד, או מיון הגופנים לפי שפה</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>מיון לפי שפה</translation>
     </message>
 </context>
 <context>

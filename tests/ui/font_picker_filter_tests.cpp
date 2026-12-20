@@ -2,7 +2,8 @@
 // its Style and Language filters (GitHub issue 570), the hidden-matches hint (GitHub issue 647) and
 // plain family names without Qt's foundry suffix (GitHub issue 646 follow-up), English names
 // for families listed in another script (GitHub issue 691) and the extra sections a caller puts
-// above Recent (GitHub issue 692). See docs/font-picker.md.
+// above Recent (GitHub issue 692), and Sort by Language (GitHub issue 865 follow-up). See
+// docs/font-picker.md.
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/font_display_names.hpp"
@@ -19,6 +20,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QCollator>
 #include <QComboBox>
 #include <QDir>
 #include <QElapsedTimer>
@@ -29,6 +31,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QListView>
 #include <QPainter>
 #include <QRawFont>
@@ -519,8 +522,8 @@ void ui_font_picker_filter_lists_scroll_keep_enter_and_offer_other() {
   // The first entry (already current) and another one, in both lists.
   press_enter_in_open_list(*style, 0);
   press_enter_in_open_list(*language, 0);
-  CHECK(language->count() > 2);
-  press_enter_in_open_list(*language, 2);
+  CHECK(language->count() > 3);
+  press_enter_in_open_list(*language, 3);  // the first language: 1 is Sort by Language, 2 a separator
   // Enter sent straight to the list view behaves the same.
   language->showPopup();
   QApplication::processEvents();
@@ -2394,6 +2397,457 @@ void ui_font_picker_recent_pane_divider_drags_and_persists() {
   reset_picker_settings();
 }
 
+// Sort by Language (GitHub issue 865 follow-up): each family's one section, from the writing
+// systems Qt lists, and the user's own writing systems from the UI language and the locale.
+void ui_font_language_groups_pick_one_section_per_family() {
+  using WS = QFontDatabase::WritingSystem;
+  using QFD = QFontDatabase;
+  CHECK(patchy::ui::own_writing_systems(QStringLiteral("ja"), QLocale(QStringLiteral("en_US"))) ==
+        (std::vector<WS>{QFD::Japanese}));
+  CHECK(patchy::ui::own_writing_systems(QStringLiteral("en"), QLocale(QStringLiteral("ja_JP"))) ==
+        (std::vector<WS>{QFD::Japanese}));
+  CHECK(patchy::ui::own_writing_systems(QStringLiteral("en"), QLocale(QStringLiteral("en_US"))) ==
+        (std::vector<WS>{QFD::Latin}));
+  CHECK(patchy::ui::own_writing_systems(QStringLiteral("ja"), QLocale(QStringLiteral("zh_CN"))) ==
+        (std::vector<WS>{QFD::Japanese, QFD::SimplifiedChinese}));
+  CHECK(patchy::ui::own_writing_systems(QStringLiteral("zh_TW"), QLocale(QStringLiteral("zh_TW"))) ==
+        (std::vector<WS>{QFD::TraditionalChinese}));
+  CHECK(patchy::ui::own_writing_systems(QStringLiteral("ru"), QLocale(QStringLiteral("de_DE"))) ==
+        (std::vector<WS>{QFD::Cyrillic}));
+  CHECK(patchy::ui::own_writing_systems(QStringLiteral("en"), QLocale(QStringLiteral("vi_VN"))) ==
+        (std::vector<WS>{QFD::Vietnamese}));
+  CHECK(patchy::ui::own_writing_systems(QStringLiteral("ko"), QLocale::c()) == (std::vector<WS>{QFD::Korean}));
+
+  // Families as Windows lists them (writing systems only; nothing is loaded).
+  const QHash<QString, QList<WS>> systems{
+      {QStringLiteral("Wide Latin"),
+       {QFD::Latin, QFD::Greek, QFD::Cyrillic, QFD::Vietnamese, QFD::Hebrew, QFD::Arabic}},  // Arial
+      {QStringLiteral("Plain Latin"), {QFD::Latin}},
+      {QStringLiteral("Gothic JP"), {QFD::Latin, QFD::Greek, QFD::Cyrillic, QFD::Japanese}},
+      {QStringLiteral("Hei SC"), {QFD::Latin, QFD::SimplifiedChinese, QFD::TraditionalChinese}},
+      {QStringLiteral("Ming TC"), {QFD::Latin, QFD::TraditionalChinese}},
+      {QStringLiteral("Pan CJK"),
+       {QFD::Latin, QFD::Japanese, QFD::Korean, QFD::SimplifiedChinese, QFD::TraditionalChinese}},
+      {QStringLiteral("Hebrew Text"), {QFD::Latin, QFD::Hebrew}},  // David
+      {QStringLiteral("Liberation-like"), {QFD::Latin, QFD::Greek, QFD::Cyrillic, QFD::Hebrew}},
+      {QStringLiteral("Greek Only"), {QFD::Greek}},
+      {QStringLiteral("Dingbats"), {QFD::Symbol}},
+  };
+  const auto systems_of = [&systems](const QString& family) { return systems.value(family); };
+  const QStringList families = systems.keys();
+
+  // English UI, US locale: Latin is the own section and comes first; CJK fonts keep their own
+  // sections; a wide font that also claims Hebrew and Arabic stays Latin; Symbol is last.
+  {
+    const std::vector<WS> own{QFD::Latin};
+    const auto groups = patchy::ui::group_families_by_language(families, own, systems_of);
+    CHECK(groups.primary.size() == families.size());  // every family in exactly one section
+    CHECK(groups.primary.value(QStringLiteral("Wide Latin")) == QFD::Latin);
+    CHECK(groups.primary.value(QStringLiteral("Plain Latin")) == QFD::Latin);
+    CHECK(groups.primary.value(QStringLiteral("Gothic JP")) == QFD::Japanese);
+    CHECK(groups.primary.value(QStringLiteral("Hei SC")) == QFD::SimplifiedChinese);
+    CHECK(groups.primary.value(QStringLiteral("Ming TC")) == QFD::TraditionalChinese);
+    CHECK(groups.primary.value(QStringLiteral("Pan CJK")) == QFD::Japanese);
+    CHECK(groups.primary.value(QStringLiteral("Hebrew Text")) == QFD::Hebrew);
+    CHECK(groups.primary.value(QStringLiteral("Liberation-like")) == QFD::Latin);
+    CHECK(groups.primary.value(QStringLiteral("Greek Only")) == QFD::Greek);
+    CHECK(groups.primary.value(QStringLiteral("Dingbats")) == QFD::Symbol);
+    CHECK(!groups.order.empty() && groups.order.front() == QFD::Latin && groups.order.back() == QFD::Symbol);
+    CHECK(groups.order.size() == 7);  // Latin, Japanese, the two Chinese, Hebrew, Greek, Symbol: no empty section
+    // The rest by translated name, as the Language combo sorts.
+    QCollator collator;
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    for (std::size_t i = 2; i + 1 < groups.order.size(); ++i) {
+      CHECK(collator.compare(QFontDatabase::writingSystemName(groups.order[i - 1]),
+                             QFontDatabase::writingSystemName(groups.order[i])) <= 0);
+    }
+  }
+  // Traditional Chinese UI: every family that covers it is listed there, first.
+  {
+    const std::vector<WS> own{QFD::TraditionalChinese};
+    const auto groups = patchy::ui::group_families_by_language(families, own, systems_of);
+    CHECK(groups.order.front() == QFD::TraditionalChinese);
+    CHECK(groups.primary.value(QStringLiteral("Hei SC")) == QFD::TraditionalChinese);
+    CHECK(groups.primary.value(QStringLiteral("Pan CJK")) == QFD::TraditionalChinese);
+    CHECK(groups.primary.value(QStringLiteral("Gothic JP")) == QFD::Japanese);
+    CHECK(groups.primary.value(QStringLiteral("Wide Latin")) == QFD::Latin);
+  }
+  // Japanese UI on a Simplified Chinese system: both sections lead, the UI language's first.
+  {
+    const std::vector<WS> own{QFD::Japanese, QFD::SimplifiedChinese};
+    const auto groups = patchy::ui::group_families_by_language(families, own, systems_of);
+    CHECK(groups.order.size() >= 2 && groups.order[0] == QFD::Japanese && groups.order[1] == QFD::SimplifiedChinese);
+    CHECK(groups.primary.value(QStringLiteral("Hei SC")) == QFD::SimplifiedChinese);
+    CHECK(groups.primary.value(QStringLiteral("Pan CJK")) == QFD::Japanese);
+  }
+  // Several scripts and no Latin: the one the fewest families cover.
+  {
+    const QHash<int, int> counts{{static_cast<int>(QFD::Thai), 3}, {static_cast<int>(QFD::Lao), 1}};
+    const std::vector<WS> own{QFD::Latin};
+    CHECK(patchy::ui::primary_writing_system({QFD::Thai, QFD::Lao}, own, counts) == QFD::Lao);
+    // With Latin but neither Greek nor Cyrillic (Leelawadee UI, Nirmala UI) the script still wins.
+    CHECK(patchy::ui::primary_writing_system({QFD::Latin, QFD::Thai, QFD::Lao}, own, counts) == QFD::Lao);
+    CHECK(patchy::ui::primary_writing_system({QFD::Latin, QFD::Greek, QFD::Thai, QFD::Lao}, own, counts) ==
+          QFD::Latin);
+    CHECK(patchy::ui::primary_writing_system({}, own, counts) == QFD::Symbol);
+  }
+  // The token reads as All Languages for the filter and never matches a writing system's key.
+  CHECK(patchy::ui::is_language_sort_token(QString::fromLatin1(patchy::ui::kFontLanguageSortToken)));
+  CHECK(!patchy::ui::writing_system_from_token(QString::fromLatin1(patchy::ui::kFontLanguageSortToken)).has_value());
+  for (const auto system : QFontDatabase::writingSystems()) {
+    CHECK(patchy::ui::writing_system_token(system) != QString::fromLatin1(patchy::ui::kFontLanguageSortToken));
+  }
+}
+
+// The family rows of the full list (under the divider), in order.
+QStringList full_list_families(const QListView& list) {
+  QStringList out;
+  for (int row = 0; row < list.model()->rowCount(); ++row) {
+    const auto index = list.model()->index(row, 0);
+    if (!list.isRowHidden(row) && row_kind(index) == FontPickerRowKind::family) {
+      out.append(index.data(Qt::DisplayRole).toString());
+    }
+  }
+  return out;
+}
+
+// Checks the full list's language sections: each header is followed by a family (no empty
+// section), no header repeats, every family shows once; returns the headers in order.
+QStringList check_language_sections(const QListView& list) {
+  QStringList headers;
+  QSet<QString> seen;
+  auto* model = list.model();
+  for (int row = 0; row < model->rowCount(); ++row) {
+    if (list.isRowHidden(row)) {
+      continue;
+    }
+    const auto index = model->index(row, 0);
+    const auto kind = row_kind(index);
+    CHECK(kind == FontPickerRowKind::family || kind == FontPickerRowKind::language_header ||
+          kind == FontPickerRowKind::favorites_header);
+    CHECK(kind != FontPickerRowKind::all_header);
+    if (kind == FontPickerRowKind::language_header) {
+      CHECK((model->flags(index) & (Qt::ItemIsSelectable | Qt::ItemIsEnabled)) == 0);
+      CHECK(row + 1 < model->rowCount() && row_kind(model->index(row + 1, 0)) == FontPickerRowKind::family);
+      const auto title = index.data(Qt::DisplayRole).toString();
+      CHECK(!headers.contains(title));
+      headers.append(title);
+    } else if (kind == FontPickerRowKind::family) {
+      const auto family = index.data(Qt::DisplayRole).toString();
+      CHECK(!seen.contains(family));
+      seen.insert(family);
+    }
+  }
+  return headers;
+}
+
+void ui_font_picker_sort_by_language_groups_own_language_first() {
+  register_test_fonts(TestFontRole::Verdana);
+  register_test_fonts(TestFontRole::JapaneseGothic);
+  register_test_fonts(TestFontRole::ChineseUi);
+  register_test_fonts(TestFontRole::Wingdings);
+  const StandardPathsTestMode standard_paths_test_mode;
+  patchy::ui::FontStyleIndex::instance().clear();
+  reset_picker_settings();
+  // A Japanese UI on an English system: Japanese leads.
+  const patchy::ui::ScopedOwnWritingSystemsOverride own(QStringLiteral("ja"), QStringLiteral("en_US"));
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* picker = type_tool_picker(window);
+  CHECK(picker != nullptr);
+  const auto installed = listed_families(*picker);
+  const bool has_japanese =
+      !patchy::ui::font_families_without_foundries(QFontDatabase::families(QFontDatabase::Japanese)).isEmpty();
+
+  auto* popup = open_picker_popup(*picker);
+  CHECK(popup != nullptr);
+  auto* list = popup->findChild<QListView*>(QStringLiteral("textFontPickerList"));
+  auto* search = popup->findChild<QLineEdit*>(QStringLiteral("textFontPickerSearchEdit"));
+  auto* style = popup->findChild<QComboBox*>(QStringLiteral("textFontPickerStyleCombo"));
+  auto* language = popup->findChild<QComboBox*>(QStringLiteral("textFontPickerLanguageCombo"));
+  CHECK(list != nullptr && search != nullptr && style != nullptr && language != nullptr);
+  const auto all_rows = full_list_families(*list);
+  // The entry sits right under All Languages, a separator below it.
+  CHECK(language->itemData(1).toString() == QString::fromLatin1(patchy::ui::kFontLanguageSortToken));
+  CHECK(language->itemData(2, Qt::AccessibleDescriptionRole).toString() == QStringLiteral("separator"));
+  language->setCurrentIndex(1);
+  QApplication::processEvents();
+  CHECK(header_rows(*list) > 0);
+  auto headers = check_language_sections(*list);
+  CHECK(!headers.isEmpty());
+  if (has_japanese) {
+    CHECK(headers.front() == QFontDatabase::writingSystemName(QFontDatabase::Japanese));
+  }
+  if (headers.contains(QFontDatabase::writingSystemName(QFontDatabase::Symbol))) {
+    CHECK(headers.back() == QFontDatabase::writingSystemName(QFontDatabase::Symbol));
+  }
+  // The same families as All Languages, each once: the list keeps its length.
+  auto grouped = full_list_families(*list);
+  CHECK(grouped.size() == all_rows.size());
+  CHECK(QSet<QString>(grouped.cbegin(), grouped.cend()) == QSet<QString>(all_rows.cbegin(), all_rows.cend()));
+  save_widget_artifact("issue865_sort_by_language", *popup);
+  {
+    // The open Language list with the new entry, as the screen shows it.
+    language->showPopup();
+    QApplication::processEvents();
+    save_image_artifact("issue865_language_list_sort_entry", grab_popup_with_open_list(*popup, *language));
+    language->hidePopup();
+    QApplication::processEvents();
+  }
+
+  // Arrow keys and page jumps never rest on a header.
+  search->setFocus();
+  list->setCurrentIndex(QModelIndex());
+  for (int step = 0; step < std::min<int>(40, static_cast<int>(grouped.size())); ++step) {
+    QTest::keyClick(search, Qt::Key_Down);
+    CHECK(row_kind(list->currentIndex()) == FontPickerRowKind::family);
+  }
+  // Down from the last font of a section steps over the next header, Up steps back.
+  for (int row = 1; row < list->model()->rowCount(); ++row) {
+    if (row_kind(list->model()->index(row, 0)) == FontPickerRowKind::language_header) {
+      list->setCurrentIndex(list->model()->index(row - 1, 0));
+      QTest::keyClick(search, Qt::Key_Down);
+      CHECK(list->currentIndex().row() == row + 1);
+      QTest::keyClick(search, Qt::Key_Up);
+      CHECK(list->currentIndex().row() == row - 1);
+      break;
+    }
+  }
+  for (int step = 0; step < 3; ++step) {
+    QTest::keyClick(search, Qt::Key_PageDown);
+    CHECK(row_kind(list->currentIndex()) == FontPickerRowKind::family);
+  }
+  for (int step = 0; step < 6; ++step) {
+    QTest::keyClick(search, Qt::Key_PageUp);
+    CHECK(row_kind(list->currentIndex()) == FontPickerRowKind::family);
+  }
+  for (int step = 0; step < 40; ++step) {
+    QTest::keyClick(search, Qt::Key_Up);
+    CHECK(row_kind(list->currentIndex()) == FontPickerRowKind::family);
+  }
+
+  // The Style filter applies inside the sections; a section left empty has no header.
+  style->setCurrentIndex(style->findData(QStringLiteral("monospace")));
+  QApplication::processEvents();
+  check_language_sections(*list);
+  for (const auto& family : full_list_families(*list)) {
+    CHECK(QFontDatabase::isFixedPitch(family));
+  }
+  style->setCurrentIndex(0);
+  QApplication::processEvents();
+
+  // While searching the matches keep their headers.
+  if (!installed.isEmpty()) {
+    const auto first = installed.front().left(3);
+    search->setText(first);
+    QApplication::processEvents();
+    const auto matches = full_list_families(*list);
+    CHECK(!matches.isEmpty());
+    CHECK(row_kind(list->model()->index(0, 0)) == FontPickerRowKind::language_header);
+    check_language_sections(*list);
+    search->clear();
+    QApplication::processEvents();
+  }
+
+  // Recent stays in its pane above; the language headers take the place of "All Fonts".
+  popup->close();
+  QApplication::processEvents();
+  CHECK(patchy::ui::app_settings().value(QString::fromLatin1(patchy::ui::kFontPickerLanguageFilterKey)).toString() ==
+        QString::fromLatin1(patchy::ui::kFontLanguageSortToken));
+  patchy::ui::record_recent_font_family(installed.front());
+  auto* reopened = open_picker_popup(*picker);
+  CHECK(reopened != nullptr);
+  auto* reopened_language = reopened->findChild<QComboBox*>(QStringLiteral("textFontPickerLanguageCombo"));
+  auto* reopened_list = reopened->findChild<QListView*>(QStringLiteral("textFontPickerList"));
+  CHECK(reopened_language->currentData().toString() == QString::fromLatin1(patchy::ui::kFontLanguageSortToken));
+  auto* pinned = pinned_list(*reopened);
+  CHECK(pinned != nullptr && pinned->isVisible() && pinned->model()->rowCount() == 2);
+  CHECK(row_kind(reopened_list->model()->index(0, 0)) == FontPickerRowKind::recent_header);
+  CHECK(row_kind(reopened_list->model()->index(2, 0)) == FontPickerRowKind::language_header);
+  CHECK(check_language_sections(*reopened_list) == headers);
+  CHECK(full_list_families(*reopened_list).size() == all_rows.size());
+
+  // The Favorites view groups its favorites the same way, under the Favorites header.
+  auto* favorites = reopened->findChild<QToolButton*>(QStringLiteral("textFontPickerFavoritesButton"));
+  CHECK(favorites != nullptr);
+  patchy::ui::set_favorite_font_family(installed.front(), true);
+  reopened->close();
+  QApplication::processEvents();
+  reopened = open_picker_popup(*picker);
+  CHECK(reopened != nullptr);
+  favorites = reopened->findChild<QToolButton*>(QStringLiteral("textFontPickerFavoritesButton"));
+  reopened_list = reopened->findChild<QListView*>(QStringLiteral("textFontPickerList"));
+  favorites->setChecked(true);
+  QApplication::processEvents();
+  CHECK(row_kind(reopened_list->model()->index(0, 0)) == FontPickerRowKind::favorites_header);
+  CHECK(row_kind(reopened_list->model()->index(1, 0)) == FontPickerRowKind::language_header);
+  CHECK(full_list_families(*reopened_list) == QStringList{installed.front()});
+  check_language_sections(*reopened_list);
+  favorites->setChecked(false);
+  reopened->close();
+  QApplication::processEvents();
+  patchy::ui::set_favorite_font_family(installed.front(), false);
+  patchy::ui::FontStyleIndex::instance().clear();
+  reset_picker_settings();
+}
+
+// The sticky section header (GitHub issue 865 follow-up): while a section's own header has
+// scrolled out above the full list, the list's top shows it; the next header pushes it out.
+void ui_font_picker_sort_by_language_sticky_header_shows_the_section() {
+  register_test_fonts(TestFontRole::Verdana);
+  register_test_fonts(TestFontRole::JapaneseGothic);
+  register_test_fonts(TestFontRole::Wingdings);
+  const StandardPathsTestMode standard_paths_test_mode;
+  patchy::ui::FontStyleIndex::instance().clear();
+  reset_picker_settings();
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(QString::fromLatin1(patchy::ui::kFontPickerLanguageFilterKey),
+                      QString::fromLatin1(patchy::ui::kFontLanguageSortToken));
+  }
+  const patchy::ui::ScopedOwnWritingSystemsOverride own(QStringLiteral("ja"), QStringLiteral("en_US"));
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* picker = type_tool_picker(window);
+  CHECK(picker != nullptr);
+  auto* popup = open_picker_popup(*picker);
+  CHECK(popup != nullptr);
+  auto* list = popup->findChild<QListView*>(QStringLiteral("textFontPickerList"));
+  auto* search = popup->findChild<QLineEdit*>(QStringLiteral("textFontPickerSearchEdit"));
+  auto* language = popup->findChild<QComboBox*>(QStringLiteral("textFontPickerLanguageCombo"));
+  auto* sticky = popup->findChild<QWidget*>(QStringLiteral("textFontPickerStickyHeader"));
+  CHECK(list != nullptr && search != nullptr && language != nullptr && sticky != nullptr);
+  CHECK(language->currentData().toString() == QString::fromLatin1(patchy::ui::kFontLanguageSortToken));
+  CHECK(sticky->parentWidget() == list);
+  CHECK(sticky->focusPolicy() == Qt::NoFocus);
+  auto* model = list->model();
+  const auto viewport = list->viewport();
+
+  // A section long enough to scroll inside, with a header after it.
+  std::vector<int> headers;
+  for (int row = 0; row < model->rowCount(); ++row) {
+    if (row_kind(model->index(row, 0)) == FontPickerRowKind::language_header) {
+      headers.push_back(row);
+    }
+  }
+  int first = -1;
+  int next = -1;
+  for (std::size_t i = 0; i + 1 < headers.size(); ++i) {
+    if (headers[i + 1] - headers[i] > 5) {
+      first = headers[i];
+      next = headers[i + 1];
+      break;
+    }
+  }
+  if (first < 0 || list->verticalScrollBar()->maximum() == 0) {
+    popup->close();
+    reset_picker_settings();
+    patchy::test::skip("no language section here is long enough to scroll inside");
+  }
+  const int row_height = list->visualRect(model->index(first, 0)).height();
+  CHECK(row_height > 0);
+  const auto title = [model](int row) { return model->index(row, 0).data(Qt::DisplayRole).toString(); };
+  const auto sticky_top_in_viewport = [&] { return viewport->mapFrom(list, sticky->geometry().topLeft()).y(); };
+
+  // At the top the section's own header shows: no sticky header.
+  list->scrollTo(model->index(first, 0), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  CHECK(list->visualRect(model->index(first, 0)).top() == 0);
+  CHECK(!sticky->isVisible());
+
+  // In the middle of the section its header sits at the top of the list, full height.
+  list->scrollTo(model->index(first + 3, 0), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  CHECK(sticky->isVisible());
+  CHECK(sticky->accessibleName() == title(first));
+  CHECK(sticky_top_in_viewport() == 0);
+  CHECK(sticky->height() == row_height);
+  CHECK(sticky->width() == viewport->width());
+  save_widget_artifact("issue865_sticky_language_header", *popup);
+
+  // At the boundary the next header pushes it up: no overlap.
+  auto* bar = list->verticalScrollBar();
+  const int next_top = list->visualRect(model->index(next, 0)).top();
+  if (bar->value() + next_top + row_height <= bar->maximum()) {
+    bar->setValue(bar->value() + next_top - row_height / 2);
+    QApplication::processEvents();
+    CHECK(list->visualRect(model->index(next, 0)).top() == row_height / 2);
+    CHECK(sticky->isVisible());
+    CHECK(sticky->accessibleName() == title(first));
+    CHECK(sticky->height() == row_height / 2);  // only the part above the next header
+    save_widget_artifact("issue865_sticky_language_header_handover", *popup);
+    // Past it the next header takes over once it has left the top.
+    bar->setValue(bar->value() + row_height);
+    QApplication::processEvents();
+    CHECK(sticky->isVisible());
+    CHECK(sticky->accessibleName() == title(next));
+    CHECK(sticky->height() == row_height);
+    // Further into that section (Latin under a Japanese UI, for the review capture).
+    bool same_section = next + 6 < model->rowCount();
+    for (int row = next + 1; same_section && row <= next + 6; ++row) {
+      same_section = row_kind(model->index(row, 0)) == FontPickerRowKind::family;
+    }
+    if (same_section) {
+      list->scrollTo(model->index(next + 4, 0), QAbstractItemView::PositionAtTop);
+      QApplication::processEvents();
+      CHECK(sticky->isVisible() && sticky->accessibleName() == title(next));
+      save_widget_artifact("issue865_sticky_language_header_second_section", *popup);
+    }
+  } else {
+    std::cout << "  note: no room to scroll past the next header; handover not checked\n";
+  }
+
+  // The highlighted row never ends up under it: Up from the top row of a section's middle,
+  // and Page Down.
+  list->scrollTo(model->index(first + 4, 0), QAbstractItemView::PositionAtTop);
+  list->setCurrentIndex(model->index(first + 4, 0));
+  QApplication::processEvents();
+  for (int step = 0; step < 3; ++step) {
+    QTest::keyClick(search, Qt::Key_Up);
+    QApplication::processEvents();
+    const auto rect = list->visualRect(list->currentIndex());
+    CHECK(rect.top() >= (sticky->isVisible() ? sticky->height() : 0));
+  }
+  for (int step = 0; step < 3; ++step) {
+    QTest::keyClick(search, Qt::Key_PageDown);
+    QApplication::processEvents();
+    const auto rect = list->visualRect(list->currentIndex());
+    CHECK(row_kind(list->currentIndex()) == FontPickerRowKind::family);
+    CHECK(rect.top() >= (sticky->isVisible() ? sticky->height() : 0));
+    CHECK(rect.bottom() <= viewport->height());
+  }
+  for (int step = 0; step < 3; ++step) {
+    QTest::keyClick(search, Qt::Key_PageUp);
+    QApplication::processEvents();
+    const auto rect = list->visualRect(list->currentIndex());
+    CHECK(rect.top() >= (sticky->isVisible() ? sticky->height() : 0));
+  }
+
+  // A click on it brings the section's own header back into view.
+  list->scrollTo(model->index(first + 3, 0), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  CHECK(sticky->isVisible());
+  QTest::mouseClick(sticky, Qt::LeftButton, Qt::NoModifier, QPoint(20, sticky->height() / 2));
+  QApplication::processEvents();
+  CHECK(list->visualRect(model->index(first, 0)).top() == 0);
+  CHECK(!sticky->isVisible());
+  CHECK(popup->isVisible());  // nothing picked
+
+  // Outside Sort by Language there is none.
+  list->scrollTo(model->index(first + 3, 0), QAbstractItemView::PositionAtTop);
+  QApplication::processEvents();
+  CHECK(sticky->isVisible());
+  language->setCurrentIndex(0);  // All Languages
+  QApplication::processEvents();
+  bar->setValue(bar->maximum() / 2);
+  QApplication::processEvents();
+  CHECK(!sticky->isVisible());
+  popup->close();
+  QApplication::processEvents();
+  patchy::ui::FontStyleIndex::instance().clear();
+  reset_picker_settings();
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> font_picker_filter_tests() {
@@ -2424,5 +2878,10 @@ std::vector<patchy::test::TestCase> font_picker_filter_tests() {
       {"ui_font_picker_recent_pane_stays_in_view", ui_font_picker_recent_pane_stays_in_view},
       {"ui_font_picker_recent_pane_divider_drags_and_persists",
        ui_font_picker_recent_pane_divider_drags_and_persists},
+      {"ui_font_language_groups_pick_one_section_per_family", ui_font_language_groups_pick_one_section_per_family},
+      {"ui_font_picker_sort_by_language_groups_own_language_first",
+       ui_font_picker_sort_by_language_groups_own_language_first},
+      {"ui_font_picker_sort_by_language_sticky_header_shows_the_section",
+       ui_font_picker_sort_by_language_sticky_header_shows_the_section},
   };
 }

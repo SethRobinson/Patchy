@@ -7,6 +7,7 @@
 
 #include "ui/canvas_widget.hpp"
 #include "ui/brush_menu_cursor_guard.hpp"
+#include "ui/popup_menu_drag.hpp"
 
 #include "core/document.hpp"
 #include "core/document_channel.hpp"
@@ -239,6 +240,16 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
   return region;
 }
 
+// True when the screen point is over the visible widget or one of its children, with no other
+// window on top (the brush menu's outside right press, desk card local-100).
+[[nodiscard]] bool global_point_over_widget(const QWidget& widget, QPoint global_position) {
+  if (!widget.isVisible() || !widget.rect().contains(widget.mapFromGlobal(global_position))) {
+    return false;
+  }
+  const auto* under = QApplication::widgetAt(global_position);
+  return under != nullptr && (under == &widget || widget.isAncestorOf(under));
+}
+
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
@@ -274,6 +285,21 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
       return false;
     }
   }
+  // A right press outside the open brush menu and over this canvas (desk card local-100) only
+  // closes the menu: Qt would replay the press to the canvas, whose release would open the menu
+  // again at the new spot. The menu's own filters run after this one, and Qt clears the flag
+  // before each delivery, so it holds for this press only. A press anywhere else (another
+  // window, a panel) is replayed as before, and so is a left press over the canvas.
+  if (event->type() == QEvent::MouseButtonPress && canvas_context_menu_ != nullptr &&
+      watched == canvas_context_menu_.data() && canvas_context_menu_->property("patchy.brushRowsMenu").toBool()) {
+    auto* menu = canvas_context_menu_.data();
+    const auto* mouse = static_cast<QMouseEvent*>(event);
+    const auto global = mouse->globalPosition().toPoint();
+    if (mouse->button() == Qt::RightButton && !menu->rect().contains(menu->mapFromGlobal(global)) &&
+        global_point_over_widget(*this, global)) {
+      menu->setAttribute(Qt::WA_NoMouseReplay);
+    }
+  }
   // The brush settings menu (GitHub issue 734 follow-ups). Its popup grab keeps every move from
   // the canvas, so the canvas would show no brush until the menu closed. Off the menu and over
   // the canvas, follow the pointer as a hover would and show the canvas cursor as an override
@@ -281,7 +307,8 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
   // changed nothing for a small brush, whose brush is the cursor itself); over the menu (its own
   // rows included) or anywhere else, the override goes, so the arrow, and no outline.
   if (event->type() == QEvent::MouseMove && canvas_context_menu_ != nullptr &&
-      canvas_context_menu_->property("patchy.brushRowsMenu").toBool()) {
+      canvas_context_menu_->property("patchy.brushRowsMenu").toBool() &&
+      !PopupMenuDragger::dragging(*canvas_context_menu_)) {
     auto* menu = canvas_context_menu_.data();
     if (const auto* widget = qobject_cast<QWidget*>(watched); widget != nullptr && widget->window() == menu) {
       const auto global = static_cast<QMouseEvent*>(event)->globalPosition();

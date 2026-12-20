@@ -22871,6 +22871,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Foreground color hex value</source>
         <translation>القيمة الست عشرية للون المقدمة</translation>
     </message>
+    <message>
+        <source>Wheel</source>
+        <translation>عجلة</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
@@ -25505,10 +25509,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>إظهار خطوط هذا النمط فقط</translation>
     </message>
     <message>
-        <source>Show only fonts that support this language</source>
-        <translation>إظهار الخطوط التي تدعم هذه اللغة فقط</translation>
-    </message>
-    <message>
         <source>All Languages</source>
         <translation>كل اللغات</translation>
     </message>
@@ -25524,6 +25524,15 @@ Each item&apos;s own View setting still applies.</source>
         <source>Only in Patchy: your other programs do not have this font</source>
         <extracomment>Tooltip of a font marked with a small P in the font list: the font was added to Patchy and is not installed on the computer.</extracomment>
         <translation>في Patchy فقط: لا يتوفر هذا الخط في برامجك الأخرى</translation>
+    </message>
+    <message>
+        <source>Show only fonts that support one language, or sort the fonts by language</source>
+        <translation>إظهار الخطوط التي تدعم لغة واحدة فقط، أو ترتيب الخطوط حسب اللغة</translation>
+    </message>
+    <message>
+        <source>Sort by Language</source>
+        <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation>ترتيب حسب اللغة</translation>
     </message>
 </context>
 <context>

@@ -223,7 +223,8 @@ dozens of entries). `ComboListEnterGuard` keeps Enter and Return in an open list
 and closes only that list (the key used to reach the font popup and close it), and the search box
 hands Enter to any popup open above the font popup.
 
-- Language lists `QFontDatabase::writingSystems()` sorted by translated name; a family passes when
+- Language lists All Languages, Sort by Language (below) and a separator, then
+  `QFontDatabase::writingSystems()` sorted by translated name; a family passes when
   `QFontDatabase::families(system)` names it.
 - Other lists the families whose category stays unknown after every step below (it reads tables
   like the class entries). Language has no such entry: Qt reports at least one writing system for
@@ -231,6 +232,49 @@ hands Enter to any popup open above the font popup.
 - Monospace is `QFontDatabase::isFixedPitch`. Handwritten and Blackletter are not offered: no font
   field states them reliably (handwriting fonts carry the Script class, blackletter the
   Ornamental one).
+
+### Sort by Language (issue 865 follow-up)
+
+The Language entry under All Languages (token `by-language`, which no WritingSystem key can
+equal; `writing_system_from_token` reads it as All Languages) lists every family, each under one
+`language_header` row named with the combo's own `writingSystemName`. The headers replace "All
+Fonts": with Recent or extra sections showing, the first language header heads the full list's
+pane and draws no rule; so does one right under the Favorites header. Code:
+`group_families_by_language`, `primary_writing_system`, `own_writing_systems`
+(`src/ui/font_family_filters.*`).
+
+- **Own writing systems** (`own_writing_systems`): the UI language's when it is not Latin, then
+  the system locale's when that is another non-Latin one; with a Latin or unknown UI language,
+  the locale's alone (Latin included). Vietnamese maps to Vietnamese, the rest by `QLocale::script`.
+  Tests force them with `ScopedOwnWritingSystemsOverride`.
+- **One section per family**, from `QFontDatabase::writingSystems(family)` only (no font load; Qt
+  gives no main language and almost every CJK font also claims Latin): the first own non-Latin
+  system it covers; else its first CJK system in the order Japanese, Korean, Simplified, Traditional
+  Chinese; else Latin when it covers Latin with Greek or Cyrillic (a wide Latin font: Arial and
+  Tahoma claim Hebrew, Arabic and Thai, Liberation Sans Hebrew); else its script beyond Latin and
+  Latin's companions (Greek, Cyrillic, Armenian, Georgian, Vietnamese, Ogham, Runic), with several
+  the one the fewest installed families cover (ties to the lower enum value); then Latin; then the
+  rarest companion; else Symbol. A Symbol-class face that claims Latin (D050000L) stays under
+  Latin: reading its class would load every font. Worked out once a popup, the first time the view
+  shows.
+- **Order**: the own systems that have families, then the rest by translated name (as the combo),
+  Symbol last. A section with no row has no header.
+- The Style filter, the search (matches stay under their headers) and the Favorites view (under its
+  header) apply inside the sections; Recent is unchanged above. Headers skip like the others, and
+  stepping onto a section's first font scrolls its header into view. The hidden-matches button
+  counts nothing for it and leaves it chosen.
+
+- **Sticky section header** (`StickySectionHeader`, `textFontPickerStickyHeader`, Seth: "the
+  language of the section you're in should be visible at all times"). While the header of the
+  full list's top row's section has scrolled out above the list, a child widget of the full list
+  draws that header (the delegate's own painting over a `popup_list_bg` fill) at the viewport's
+  top; the next header pushes it up by shrinking it from below, so the two never overlap. It is not
+  a row: no focus, the keys never reach it, its accessible name is the language, and a click
+  scrolls the section's own header to the top. `reveal` scrolls a row that would sit under it
+  down by the covered height (`keep_clear_of_sticky_header`). The model keeps each row's section
+  header and the next header (`language_section_header`, `next_language_header`), so a scroll
+  costs O(1). It never covers the pinned pane and hides in every other Language mode. Test:
+  `ui_font_picker_sort_by_language_sticky_header_shows_the_section`.
 
 ### Hidden matches (issue 647)
 
@@ -281,7 +325,9 @@ bundled web fonts) and `tests/ui/font_picker_filter_tests.cpp` (`ui_font_picker_
 cap, missing families, header skipping, filters, persistence, the Recent pane and its divider
 ([above](#recent-pane)), the divider grip's color in both schemes,
 list height, Enter in an open list, Other, the favorite star, the Favorites view with filters and
-persistence, the Recent x, the hidden-matches hint, plain names for foundry duplicates; English
+persistence, the Recent x, the hidden-matches hint, plain names for foundry duplicates, Sort by Language
+(`ui_font_language_groups_pick_one_section_per_family`,
+`ui_font_picker_sort_by_language_groups_own_language_first`); English
 names: `ui_font_english_name_*`, `ui_font_display_names_round_trip_to_the_listed_family`,
 Symbol faces: `ui_font_picker_symbol_faces_show_a_readable_name`, which renames the bundled
 Liberation Sans in memory and marks it Symbol, plus URW's fonts where installed or in
