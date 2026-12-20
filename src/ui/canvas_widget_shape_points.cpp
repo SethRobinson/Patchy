@@ -216,10 +216,15 @@ void CanvasWidget::update_shape_point_drag(QPointF widget_point) {
     // drawing drag's Shift step (GitHub #754) is not repeated on the vertex point until the
     // watch item of docs/legal-constraints.md, "Shape drag points", is read.
     const auto held = pointer + drag.grab_offset;
-    const auto snap = snapped_document_point_with_matches(
-        QPoint(static_cast<int>(std::lround(held.x())), static_cast<int>(std::lround(held.y()))));
-    const auto target = QPointF(snap.point);
     const bool line_end = drag.kind == ShapePointsKind::Line;
+    const QPoint held_point(static_cast<int>(std::lround(held.x())), static_cast<int>(std::lround(held.y())));
+    // A line's midpoint between the end that does not move and this one snaps too (GitHub
+    // issue 864 follow-up), tested on every move; never on the polygon's vertex point.
+    const auto fixed = drag.point == ShapePoint::Second ? QPointF(drag.start.line_start_x, drag.start.line_start_y)
+                                                        : QPointF(drag.start.line_end_x, drag.start.line_end_y);
+    const auto snap = line_end ? snapped_document_point_with_matches(held_point, fixed.x(), fixed.y())
+                               : snapped_document_point_with_matches(held_point);
+    const auto target = QPointF(snap.point);
     const bool placed = line_end ? set_live_line_point(edited, drag.point == ShapePoint::Second, target.x(), target.y())
                                  : set_live_polygon_first_vertex(edited, target.x(), target.y());
     if (!placed) {

@@ -2841,14 +2841,20 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
       shape_start_ += delta;
       shape_current_ += delta;
       spacebar_reposition_last_document_position_ = document_point;
-    } else {
-      snap = snapped_document_point_with_matches(document_point);
-      shape_current_ = snap.point;
     }
     shape_shift_constrained_ = (event->modifiers() & Qt::ShiftModifier) != 0 && shape_drag_takes_shift();
     shape_from_center_ = (event->modifiers() & Qt::AltModifier) != 0 &&
                          (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
                           tool_ == CanvasTool::CustomShape);
+    if (!spacebar_repositioning_drag_rect_) {
+      // The moving point snaps, and so does the drawn shape's center where it is the midpoint
+      // of the press and the point (GitHub issue 864 follow-up).
+      const auto anchor = shape_draw_center_snap_anchor();
+      snap = anchor.has_value()
+                 ? snapped_document_point_with_matches(document_point, anchor->x(), anchor->y())
+                 : snapped_document_point_with_matches(document_point);
+      shape_current_ = snap.point;
+    }
     // The line the moving corner, end or vertex snapped to shows as the Move tool's
     // alignment guide (GitHub issue 864); a Space reposition snaps nothing and shows none.
     update_shape_draw_snap_guides(snap);
@@ -4333,19 +4339,22 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     const auto end_shape_add = qScopeGuard([this] { shape_press_adds_to_shape_ = false; });
     clear_move_snap_guides();  // the drawing drag's alignment guides end with it (GitHub issue 864)
     const auto document_point = document_position(event->pos());
-    const auto snapped_point = snapped_document_point(document_point);
+    shape_shift_constrained_ = (event->modifiers() & Qt::ShiftModifier) != 0 && shape_drag_takes_shift();
+    shape_from_center_ = (event->modifiers() & Qt::AltModifier) != 0 &&
+                         (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
+                          tool_ == CanvasTool::CustomShape);
     if (spacebar_repositioning_drag_rect_) {
       const auto delta = document_point - spacebar_reposition_last_document_position_;
       shape_start_ += delta;
       shape_current_ += delta;
       spacebar_repositioning_drag_rect_ = false;
     } else {
-      shape_current_ = snapped_point;
+      // The same snap as the moves, the drawn shape's center included (GitHub issue 864).
+      const auto anchor = shape_draw_center_snap_anchor();
+      shape_current_ = anchor.has_value()
+                           ? snapped_document_point_with_matches(document_point, anchor->x(), anchor->y()).point
+                           : snapped_document_point(document_point);
     }
-    shape_shift_constrained_ = (event->modifiers() & Qt::ShiftModifier) != 0 && shape_drag_takes_shift();
-    shape_from_center_ = (event->modifiers() & Qt::AltModifier) != 0 &&
-                         (tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
-                          tool_ == CanvasTool::CustomShape);
     const auto erase = false;
     // The vector bounds of a drag's rect: its corners as edge coordinates, so the width is
     // right - left. A Fixed Ratio or Fixed Size rect is W x H whole pixels (GitHub issue 716:

@@ -217,7 +217,9 @@ Kept as built on that basis, the kind the composite-preview entry (2026-10-20) a
 entries (2026-11-11) rest on. The limit that follows: a handle drag snaps the point whose hit
 zone was pressed and nothing else. Beyond that hit test no drag picks a snap source among the
 features of a shape by their distance to the press; the whole-shape drags keep every bounds
-line as a source (previous section).
+line as a source (previous section). Widened 2026-12-21 for a line's ends and the box handles:
+the drawn shape's center as a second source of every move, never chosen from the press
+([record](patent-research-shape-handles-guides.md#the-center-as-a-second-source-and-guides-on-box-handles-github-864-follow-up)).
 
 Not verified here: the date of Inkscape 0.46; the Corel DRAW behaviour the 0.47 notes name;
 a dated sentence saying Photoshop's transform handles snap to guides; AutoCAD object snap on a

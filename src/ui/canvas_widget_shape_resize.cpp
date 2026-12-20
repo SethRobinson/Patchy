@@ -455,22 +455,32 @@ void CanvasWidget::update_shape_resize_drag(QPointF widget_point, Qt::KeyboardMo
   // where it is on the canvas.
   const double box_angle = drag.start_angle;
   const auto center = start.center();
-  auto point = snapped_document_point_f(document_position_f(widget_point) + drag.grab_offset);
-  if (box_angle != 0.0) {
-    point = center + turned(point - center, -box_angle);
-  }
   // Alt scales about the center (the Move box's default reference point); otherwise the
   // opposite side stays put.
   const bool from_center = (modifiers & Qt::AltModifier) != 0;
   const double anchor_x = from_center ? center.x() : (moves_left ? start.right() : start.left());
   const double anchor_y = from_center ? center.y() : (moves_top ? start.bottom() : start.top());
+  const bool shift_corner = scales_x && scales_y && (modifiers & Qt::ShiftModifier) != 0;
+  // On an unturned box resized from its opposite side, the box's center (the midpoint of that
+  // side and the grabbed one) snaps too, on each axis the handle moves (GitHub issue 864
+  // follow-up). Alt fixes the center; Shift's corner and a turned box move no edge with the point.
+  const bool center_sources = box_angle == 0.0 && !from_center && !shift_corner;
+  const auto held = document_position_f(widget_point) + drag.grab_offset;
+  const auto snap = snapped_document_point_with_matches(
+      QPoint(static_cast<int>(std::lround(held.x())), static_cast<int>(std::lround(held.y()))),
+      center_sources && scales_x ? std::optional<double>(anchor_x) : std::nullopt,
+      center_sources && scales_y ? std::optional<double>(anchor_y) : std::nullopt);
+  auto point = QPointF(snap.point);
+  if (box_angle != 0.0) {
+    point = center + turned(point - center, -box_angle);
+  }
   const double span_x = (moves_left ? start.left() : start.right()) - anchor_x;
   const double span_y = (moves_top ? start.top() : start.bottom()) - anchor_y;
   double factor_x = scales_x ? (point.x() - anchor_x) / span_x : 1.0;
   double factor_y = scales_y ? (point.y() - anchor_y) / span_y : 1.0;
   const double minimum_x = start.width() > kDegenerateExtent ? kMinimumExtent / start.width() : 1.0;
   const double minimum_y = start.height() > kDegenerateExtent ? kMinimumExtent / start.height() : 1.0;
-  if (scales_x && scales_y && (modifiers & Qt::ShiftModifier) != 0) {
+  if (shift_corner) {
     // Shift on a corner: one factor for both axes, the pointer's travel projected onto the
     // box diagonal (the Move box's rule), so the proportions hold.
     const double factor = std::max({(((point.x() - anchor_x) * span_x) + ((point.y() - anchor_y) * span_y)) /
@@ -489,6 +499,24 @@ void CanvasWidget::update_shape_resize_drag(QPointF widget_point, Qt::KeyboardMo
   if (box_angle != 0.0) {
     const auto turned_center = center + turned(rect.center() - center, box_angle);
     rect.moveCenter(turned_center);
+    clear_move_snap_guides();  // a turned box's sides lie on no snapped line
+  } else {
+    // The line the grabbed side (or the box's center) snapped to shows as the Move tool's
+    // alignment guide while that side or center is on it (GitHub issue 864 follow-up): Shift's
+    // corner and the minimum size can keep the side off the snapped point.
+    const auto kept = [](const std::optional<SnapMatch>& match, bool scales, bool center_match, double edge,
+                         double middle) {
+      if (!scales || !match.has_value()) {
+        return false;
+      }
+      return center_match ? std::abs(middle - match->position) <= 0.5 : std::abs(edge - match->position) <= 1e-6;
+    };
+    show_point_snap_guides(snap,
+                           kept(snap.x, scales_x, snap.center_x, moves_left ? rect.left() : rect.right(),
+                                rect.center().x()),
+                           kept(snap.y, scales_y, snap.center_y, moves_top ? rect.top() : rect.bottom(),
+                                rect.center().y()),
+                           rect);
   }
   if (rect == drag.current_rect) {
     return;
@@ -546,11 +574,9 @@ bool CanvasWidget::release_shape_resize_handle(QMouseEvent* event) {
   }
   const auto drag = *shape_resize_drag_;
   shape_resize_drag_.reset();
+  clear_move_snap_guides();  // the drag's alignment guides end with it
   if (drag.pixel_shape) {
     // The pending shape keeps the box and the angle the drag left it; a click changed nothing.
-    if (drag.handle == TransformHandle::Move) {
-      clear_move_snap_guides();
-    }
     last_mouse_position_ = event->pos();
     update_tool_cursor();
     update();
@@ -588,10 +614,8 @@ void CanvasWidget::cancel_shape_resize_drag() {
   }
   const auto drag = *shape_resize_drag_;
   shape_resize_drag_.reset();
+  clear_move_snap_guides();
   if (drag.pixel_shape) {
-    if (drag.handle == TransformHandle::Move) {
-      clear_move_snap_guides();
-    }
     // Esc mid-drag puts the box and its angle back.
     set_pending_pixel_shape_geometry(drag.start_rect, drag.start_angle);
     update_tool_cursor();
@@ -617,10 +641,10 @@ void CanvasWidget::cancel_shape_resize_drag() {
 void CanvasWidget::abandon_shape_resize_drag() {
   // The document under the drag was swapped (undo, redo, a history jump): its preview went
   // with it, so nothing is restored and a later call for this drag is stale.
-  const bool center_drag = shape_center_drag_active();
+  const bool owned_guides = shape_center_drag_active() || shape_line_end_drag_active() || shape_box_drag_shows_guides();
   shape_resize_drag_.reset();
   shape_point_drag_.reset();
-  if (center_drag) {
+  if (owned_guides) {
     clear_move_snap_guides();  // its alignment guides go with it
   }
 }
