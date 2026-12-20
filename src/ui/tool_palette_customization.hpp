@@ -16,6 +16,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/layer_row_options.hpp"
 #include "ui/layer_thumbnail_size.hpp"
+#include "ui/tool_palette_position.hpp"
 
 #include <QColor>
 #include <QIcon>
@@ -160,6 +161,8 @@ struct ToolPaletteDialogChoice {
   LayerThumbnailSize layer_thumbnail_size{kDefaultLayerThumbnailSize};
   // view/zoomLayerThumbnailsToContent: Thumbnail Display's Layer Content (true) or Whole Document.
   bool zoom_layer_thumbnails_to_content{true};
+  // Where the palette sits (GitHub issue 865), the Window > Tool Palette Layout choice.
+  ToolPalettePosition position{ToolPalettePosition::Left};
 };
 
 // Translated names of the Preferences choices, shared by Preferences and the dialog.
@@ -171,7 +174,8 @@ enum class ToolPaletteCustomizeTab { Tools, LayerButtons };
 // The Customize Tool Palette dialog (non-modal, run_non_modal_dialog). Returns the choice on
 // OK, nothing on Cancel. Its icon size and tool group combos are named
 // toolPaletteIconSizeCombo and toolPaletteFlyoutOpenCombo (item data: the stored token), so
-// an open dialog can follow a change made in Preferences. The Layers Panel tab's icon size
+// an open dialog can follow a change made in Preferences; its position combo is
+// toolPalettePositionCombo (item data: tool_palette_position_token), which follows the menu. The Layers Panel tab's icon size
 // combo is layerFooterIconSizeCombo; while the dialog is open each pick there goes to
 // `preview_layer_icon_size` (when set) so the footer shows it at once, and Cancel sends the
 // size the dialog opened with. The Layers rows' combos are layerRowColorCombo,

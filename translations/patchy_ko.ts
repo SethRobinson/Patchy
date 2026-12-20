@@ -40121,10 +40121,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>보기를 다시 똑바로 세우고 뒤집기를 해제합니다(보기 &gt; 보기 회전 &gt; 보기 초기화)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>도구 팔레트 위치</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>왼쪽 가장자리</translation>
     </message>
@@ -40135,6 +40131,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Beside Panels</source>
         <translation>패널 옆</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>도구 팔레트 배치</translation>
     </message>
 </context>
 <context>

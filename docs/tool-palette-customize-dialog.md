@@ -1,13 +1,13 @@
 # Customize Tool Palette dialog
 
-Open **Window > Customize Tool Palette** (`window.customize_tool_palette`, no default shortcut), use the palette's right-click menu, or open it from Preferences > Application. The Layers footer menu and the Layers panel settings gear open the **Layers Panel** tab. Right-clicking the panel title opens the panel list. [Layers panel settings gear](layer-thumbnails.md#layers-panel-settings-gear).
+Open **Window > Tool Palette Layout > Customize Tool Palette** (`window.customize_tool_palette`, no default shortcut), use the palette's right-click menu, or open it from Preferences > Application. The Layers footer menu and the Layers panel settings gear open the **Layers Panel** tab. Right-clicking the panel title opens the panel list. [Layers panel settings gear](layer-thumbnails.md#layers-panel-settings-gear).
 
 Only one non-modal `toolPaletteCustomizeDialog` opens at a time. A second request raises it on the requested tab. When opened from Preferences it closes with Preferences. The dialog fits the available screen and remembers a user resize in `toolPalette/customizeDialogSize`. Each combo opens wide enough for its longest translated entry.
 
 ## Tools tab
 
 - **Tool list.** Show or hide individual tools. Shortcut keys align left. `ShortcutColumnDelegate` reserves 12 px on the right for the scrollbar. The group expand arrow aligns with the heading text. Both the headings and shortcut keys use the current theme's `text_secondary` color when painted, including after a theme switch.
-- **Layout.** Choose the columns, grouping, separators and wheel scrolling. Hiding separators also removes the gaps between groups, so in two columns the next group fills a partly used row. The options to show scroll arrows and the arrow for extra columns are available while wheel scrolling is enabled.
+- **Layout.** Choose the columns, where the palette sits (Position: Left Edge, Right Edge or Beside Panels, [tool-palette-position.md](tool-palette-position.md)), grouping, separators and wheel scrolling. Hiding separators also removes the gaps between groups, so in two columns the next group fills a partly used row. The options to show scroll arrows and the arrow for extra columns are available while wheel scrolling is enabled.
 - **Buttons and footer.** Choose the toolbar icon size, how tool groups open, and whether to show the color swatches, Quick Mask and screen mode controls. Tool order is fixed.
 - **Preview.** The preview uses the chosen icon size, draws the flyout corner on grouped tools and centers the footer under two columns. It shows as many complete rows as its height allows, followed by the visible footer. When it omits rows, a torn gap between the rows and footer uses the theme's `tool_palette_separator`. The properties `toolRows`, `shownToolRows` and `stripHeight` expose what was drawn.
 

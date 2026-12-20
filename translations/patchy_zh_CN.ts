@@ -40121,10 +40121,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>将视图转回正向并取消翻转 (视图 &gt; 旋转视图 &gt; 复位视图)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>工具面板位置</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>左边缘</translation>
     </message>
@@ -40135,6 +40131,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Beside Panels</source>
         <translation>面板旁边</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>工具面板布局</translation>
     </message>
 </context>
 <context>

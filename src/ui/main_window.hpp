@@ -305,7 +305,7 @@ public:
   }
   [[nodiscard]] ToolPaletteLayout* tool_palette_layout() const noexcept { return tool_palette_layout_; }
   // Where the tool palette sits (GitHub issue 865; docs/tool-palette-position.md): Window >
-  // Tool Palette Position, the grip drag, patchy.ui.toolPalette.position. Moving it closes an
+  // Tool Palette Layout, the Customize Tool Palette dialog, the grip drag, patchy.ui.toolPalette.position. Moving it closes an
   // open overflow expansion and keeps a hidden palette hidden; the layout record saves it.
   [[nodiscard]] ToolPalettePosition tool_palette_position() const noexcept { return tool_palette_position_; }
   void set_tool_palette_position(ToolPalettePosition position);
@@ -4549,7 +4549,8 @@ private:
   bool use_shift_for_tool_switch_{true};
   QAction* customize_tool_palette_action_{nullptr};
   ToolPalettePosition tool_palette_position_{ToolPalettePosition::Left};
-  // Window > Tool Palette Position and its three entries, indexed by ToolPalettePosition.
+  // Window > Tool Palette Layout (Customize Tool Palette..., then the three spots) and the three
+  // position entries, indexed by ToolPalettePosition.
   QMenu* tool_palette_position_menu_{nullptr};
   std::array<QAction*, 3> tool_palette_position_actions_{};
   struct LayerFooterButton {

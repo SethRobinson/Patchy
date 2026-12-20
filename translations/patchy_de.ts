@@ -40273,10 +40273,6 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <translation>Die Ansicht wieder gerade ausrichten und die Spiegelungen ausschalten (Ansicht &gt; Ansicht drehen &gt; Ansicht zurücksetzen)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>Position der Werkzeugpalette</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>Linker Rand</translation>
     </message>
@@ -40287,6 +40283,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Beside Panels</source>
         <translation>Neben den Bedienfeldern</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Anordnung der Werkzeugpalette</translation>
     </message>
 </context>
 <context>

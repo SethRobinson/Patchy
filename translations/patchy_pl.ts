@@ -40425,10 +40425,6 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <translation>Wyprostuj widok z powrotem i wyłącz jego odbicia (Widok &gt; Obrót widoku &gt; Wyzeruj widok)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>Położenie palety narzędzi</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>Lewa krawędź</translation>
     </message>
@@ -40439,6 +40435,10 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>Beside Panels</source>
         <translation>Obok paneli</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Układ palety narzędzi</translation>
     </message>
 </context>
 <context>

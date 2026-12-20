@@ -40273,10 +40273,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>החזרת התצוגה למצב ישר וביטול ההיפוכים שלה (תצוגה &gt; סיבוב תצוגה &gt; איפוס התצוגה)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>מיקום לוח הכלים</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>קצה שמאלי</translation>
     </message>
@@ -40287,6 +40283,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Beside Panels</source>
         <translation>ליד החלוניות</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>פריסת לוח הכלים</translation>
     </message>
 </context>
 <context>

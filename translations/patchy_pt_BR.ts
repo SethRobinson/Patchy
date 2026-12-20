@@ -40273,10 +40273,6 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
         <translation>Endireitar a vista novamente e desligar seus espelhamentos (Visualizar &gt; Girar vista &gt; Redefinir vista)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>Posição da paleta de ferramentas</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>Borda esquerda</translation>
     </message>
@@ -40287,6 +40283,10 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>Beside Panels</source>
         <translation>Ao lado dos painéis</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>Layout da paleta de ferramentas</translation>
     </message>
 </context>
 <context>

@@ -779,6 +779,22 @@ std::optional<ToolPaletteDialogChoice> request_tool_palette_customization(QWidge
   layout_group->addButton(two_columns);
   side->addWidget(one_column);
   side->addWidget(two_columns);
+  // Where the palette sits (GitHub issue 865): the Window > Tool Palette Layout entries' names.
+  auto* position_form = new QFormLayout();
+  position_form->setContentsMargins(0, 4, 0, 0);
+  auto* position = new QComboBox(tools_page);
+  position->setObjectName(QStringLiteral("toolPalettePositionCombo"));
+  const char* const position_texts[] = {QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Left Edge"),
+                                        QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Right Edge"),
+                                        QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Beside Panels")};
+  static_assert(std::size(position_texts) == kToolPalettePositions.size());
+  for (std::size_t index = 0; index < kToolPalettePositions.size(); ++index) {
+    position->addItem(QCoreApplication::translate("patchy::ui::MainWindow", position_texts[index]),
+                      tool_palette_position_token(kToolPalettePositions[index]));
+  }
+  position->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+  position_form->addRow(QObject::tr("Position:"), position);
+  side->addLayout(position_form);
   side->addSpacing(6);
   // GitHub issue 499: every tool on its own button, nothing hidden in a flyout.
   auto* ungroup_tools = new QCheckBox(QObject::tr("No tool groups: every tool gets its own button"), tools_page);
@@ -1116,6 +1132,7 @@ std::optional<ToolPaletteDialogChoice> request_tool_palette_customization(QWidge
     value = normalized_tool_palette_customization(std::move(value));
     choice.icon_size = toolbar_icon_size_from_token(icon_size->currentData().toString());
     choice.flyout_open_mode = tool_flyout_open_mode_from_token(flyout_open->currentData().toString());
+    choice.position = tool_palette_position_from_token(position->currentData().toString());
     choice.layer_icon_size = toolbar_icon_size_from_token(layer_icon_size->currentData().toString());
     choice.layer_rows.compact = compact_rows->isChecked();
     choice.layer_rows.tooltips = row_tooltips->isChecked();
@@ -1204,6 +1221,7 @@ std::optional<ToolPaletteDialogChoice> request_tool_palette_customization(QWidge
     icon_size->setCurrentIndex(std::max(0, icon_size->findData(toolbar_icon_size_token(choice.icon_size))));
     flyout_open->setCurrentIndex(
         std::max(0, flyout_open->findData(tool_flyout_open_mode_token(choice.flyout_open_mode))));
+    position->setCurrentIndex(std::max(0, position->findData(tool_palette_position_token(choice.position))));
     layer_icon_size->setCurrentIndex(
         std::max(0, layer_icon_size->findData(toolbar_icon_size_token(choice.layer_icon_size))));
     compact_rows->setChecked(choice.layer_rows.compact);

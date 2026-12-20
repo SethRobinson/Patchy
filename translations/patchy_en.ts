@@ -40183,10 +40183,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation type="unfinished"></translation>
     </message>
@@ -40196,6 +40192,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Beside Panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

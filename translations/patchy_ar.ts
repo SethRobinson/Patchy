@@ -40881,10 +40881,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>إعادة العرض إلى وضعه القائم وإيقاف عكسه (عرض &gt; تدوير العرض &gt; إعادة تعيين العرض)</translation>
     </message>
     <message>
-        <source>Tool Palette Position</source>
-        <translation>موضع لوحة الأدوات</translation>
-    </message>
-    <message>
         <source>Left Edge</source>
         <translation>الحافة اليسرى</translation>
     </message>
@@ -40895,6 +40891,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Beside Panels</source>
         <translation>بجانب اللوحات</translation>
+    </message>
+    <message>
+        <source>Tool Palette Layout</source>
+        <translation>تخطيط لوحة الأدوات</translation>
     </message>
 </context>
 <context>
