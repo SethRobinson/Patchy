@@ -38405,14 +38405,6 @@ Locked: %1</source>
         <translation>스마트 개체</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>마스크 있음</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>레이어 스타일 있음</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>잠김</translation>
     </message>
@@ -38722,10 +38714,6 @@ Locked: %1</source>
         <translation>채우기 또는 조정</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>스마트 필터 있음</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>브러시 왼쪽으로 회전</translation>
     </message>
@@ -38888,10 +38876,6 @@ Locked: %1</source>
     <message>
         <source>Show Panel Titles</source>
         <translation>패널 제목 표시</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>혼합 모드 있음</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40066,6 +40050,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>%1을(를) 설치했습니다. 스크립트는 파일 &gt; 스크립트에 있습니다.</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>마스크</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>클리핑 마스크</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>스마트 필터</translation>
     </message>
 </context>
 <context>

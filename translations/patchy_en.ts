@@ -38457,14 +38457,6 @@ Locked: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38780,10 +38772,6 @@ Locked: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -38945,10 +38933,6 @@ Locked: %1</source>
     </message>
     <message>
         <source>Show Panel Titles</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -40127,6 +40111,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

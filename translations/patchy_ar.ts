@@ -35614,18 +35614,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>كائن ذكي</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>ذات قناع</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>ذات نمط طبقة</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>ذات وضع مزج</translation>
-    </message>
-    <message>
         <source>Hidden</source>
         <translation>مخفية</translation>
     </message>
@@ -35636,10 +35624,6 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Linked</source>
         <translation>مرتبط</translation>
-    </message>
-    <message>
-        <source>Has Smart Filters</source>
-        <translation>ذات مرشحات ذكية</translation>
     </message>
     <message>
         <source>Selected Only</source>
@@ -40826,6 +40810,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>تم تثبيت %1. سكربتاته في ملف &gt; السكربتات.</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>قناع</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>قناع قطع</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>المرشحات الذكية</translation>
     </message>
 </context>
 <context>

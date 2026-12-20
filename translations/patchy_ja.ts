@@ -38405,14 +38405,6 @@ Locked: %1</source>
         <translation>スマートオブジェクト</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>マスクあり</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>レイヤースタイルあり</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>ロック</translation>
     </message>
@@ -38722,10 +38714,6 @@ Locked: %1</source>
         <translation>塗りつぶしまたは調整</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>スマートフィルターあり</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>ブラシを左に回転</translation>
     </message>
@@ -38888,10 +38876,6 @@ Locked: %1</source>
     <message>
         <source>Show Panel Titles</source>
         <translation>パネルタイトルを表示</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>描画モードあり</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40066,6 +40050,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>%1 をインストールしました。スクリプトは ファイル &gt; スクリプト にあります。</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>マスク</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>クリッピングマスク</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>スマートフィルター</translation>
     </message>
 </context>
 <context>

@@ -38535,14 +38535,6 @@ Fixiert: %1</translation>
         <translation>Smartobjekt</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>Hat eine Maske</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>Hat einen Ebenenstil</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Gesperrt</translation>
     </message>
@@ -38858,10 +38850,6 @@ Fixiert: %1</translation>
         <translation>Füllung oder Einstellung</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>Hat Smartfilter</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Pinsel nach links drehen</translation>
     </message>
@@ -39024,10 +39012,6 @@ Fixiert: %1</translation>
     <message>
         <source>Show Panel Titles</source>
         <translation>Bedienfeldtitel anzeigen</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>Hat eine Füllmethode</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40218,6 +40202,18 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>%1 installiert. Die Skripte finden Sie unter Datei &gt; Skripte.</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>Maske</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Schnittmaske</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Smartfilter</translation>
     </message>
 </context>
 <context>

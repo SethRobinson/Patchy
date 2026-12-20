@@ -4053,7 +4053,7 @@ std::uint32_t layer_list_filter_kind(const Layer& layer) {
   return kLayerFilterPixel;
 }
 
-// The filter menu's Has a Blend Mode: the layer blends in a mode other than the one its kind
+// The filter menu's Blend Mode: the layer blends in a mode other than the one its kind
 // starts with. A layer and an artboard start at Normal and a folder at Pass Through, so a
 // folder set to Normal counts and Pass Through never does.
 bool layer_has_chosen_blend_mode(const Layer& layer) {
@@ -4065,6 +4065,18 @@ bool layer_has_chosen_blend_mode(const Layer& layer) {
     return true;
   }
   return layer.kind() == LayerKind::Group && !layer.artboard().has_value();
+}
+
+// The filter menu's Clipped (GitHub issue 866): the layer shows as clipped to the layer below,
+// as its row's clip arrow does. A flag with nothing below it to clip to renders unclipped and
+// is not listed; the base layer is not listed either. Only flagged layers walk the tree.
+bool layer_row_is_clipped(const Layer& layer, const std::vector<Layer>& layers) {
+  if (!layer.clipped() || layer.kind() == LayerKind::Group) {
+    return false;
+  }
+  const auto location = find_layer_location(layers, layer.id());
+  return location.has_value() && location->siblings != nullptr &&
+         effective_clip_base(*location->siblings, location->index) != nullptr;
 }
 
 // The filter menu's criteria (GitHub issue 671): within a group any ticked item matches, and
@@ -4089,7 +4101,8 @@ bool layer_matches_list_filter(const Layer& layer, const LayerListFilter& filter
         // layers with a link group walk the tree.
         (has(kLayerFilterLinked) && layer.link_group() != 0U &&
          effective_link_group(layers, layer.id()) != 0U) ||
-        (has(kLayerFilterHasSmartFilters) && layer.smart_filter_stack() != nullptr);
+        (has(kLayerFilterHasSmartFilters) && layer.smart_filter_stack() != nullptr) ||
+        (has(kLayerFilterClipped) && layer_row_is_clipped(layer, layers));
     if (!matches) {
       return false;
     }
@@ -4306,13 +4319,16 @@ void MainWindow::build_layer_filter_menu() {
   add_toggle(menu, QT_TR_NOOP("Folder"), "layerFilterFolderAction", 0, kLayerFilterFolder);
   menu->addSeparator();
   add_header(menu, QT_TR_NOOP("Properties"), "layerFilterPropertiesHeader");
-  add_toggle(menu, QT_TR_NOOP("Has a Mask"), "layerFilterMaskAction", 1, kLayerFilterHasMask);
-  add_toggle(menu, QT_TR_NOOP("Has a Layer Style"), "layerFilterStyleAction", 1, kLayerFilterHasStyle);
-  add_toggle(menu, QT_TR_NOOP("Has a Blend Mode"), "layerFilterBlendModeAction", 1, kLayerFilterHasBlendMode);
+  // Order and wording: GitHub issue 866. What a layer carries, then its state; the header
+  // already says these are properties, so the entries need no "Has".
+  add_toggle(menu, QT_TR_NOOP("Mask"), "layerFilterMaskAction", 1, kLayerFilterHasMask);
+  add_toggle(menu, QT_TR_NOOP("Clipped"), "layerFilterClippedAction", 1, kLayerFilterClipped);
+  add_toggle(menu, QT_TR_NOOP("Layer Styles"), "layerFilterStyleAction", 1, kLayerFilterHasStyle);
+  add_toggle(menu, QT_TR_NOOP("Blend Mode"), "layerFilterBlendModeAction", 1, kLayerFilterHasBlendMode);
+  add_toggle(menu, QT_TR_NOOP("Smart Filters"), "layerFilterSmartFiltersAction", 1, kLayerFilterHasSmartFilters);
   add_toggle(menu, QT_TR_NOOP("Hidden"), "layerFilterHiddenAction", 1, kLayerFilterHidden);
   add_toggle(menu, QT_TR_NOOP("Locked"), "layerFilterLockedAction", 1, kLayerFilterLocked);
   add_toggle(menu, QT_TR_NOOP("Linked"), "layerFilterLinkedAction", 1, kLayerFilterLinked);
-  add_toggle(menu, QT_TR_NOOP("Has Smart Filters"), "layerFilterSmartFiltersAction", 1, kLayerFilterHasSmartFilters);
   menu->addSeparator();
   auto* colors = menu->addMenu(tr("Row Color"));
   colors->setObjectName(QStringLiteral("layerFilterColorMenu"));

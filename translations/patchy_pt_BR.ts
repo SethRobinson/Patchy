@@ -38535,14 +38535,6 @@ Bloqueado: %1</translation>
         <translation>Objeto inteligente</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>Tem máscara</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>Tem estilo de camada</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Bloqueadas</translation>
     </message>
@@ -38858,10 +38850,6 @@ Bloqueado: %1</translation>
         <translation>Preenchimento ou ajuste</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>Tem filtros inteligentes</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Girar pincel para a esquerda</translation>
     </message>
@@ -39024,10 +39012,6 @@ Bloqueado: %1</translation>
     <message>
         <source>Show Panel Titles</source>
         <translation>Mostrar títulos dos painéis</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>Tem modo de mesclagem</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40218,6 +40202,18 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>%1 instalado. Os scripts estão em Arquivo &gt; Scripts.</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>Máscara</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Máscara de recorte</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Filtros inteligentes</translation>
     </message>
 </context>
 <context>

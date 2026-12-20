@@ -38535,14 +38535,6 @@ Bloqueada: %1</translation>
         <translation>Objeto inteligente</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>Tiene máscara</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>Tiene estilo de capa</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Bloqueadas</translation>
     </message>
@@ -38858,10 +38850,6 @@ Bloqueada: %1</translation>
         <translation>Relleno o ajuste</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>Tiene filtros inteligentes</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Girar pincel a la izquierda</translation>
     </message>
@@ -39024,10 +39012,6 @@ Bloqueada: %1</translation>
     <message>
         <source>Show Panel Titles</source>
         <translation>Mostrar títulos de paneles</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>Tiene modo de fusión</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40218,6 +40202,18 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>%1 instalado. Sus scripts están en Archivo &gt; Scripts.</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>Máscara</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Máscara de recorte</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Filtros inteligentes</translation>
     </message>
 </context>
 <context>

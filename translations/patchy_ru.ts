@@ -38665,14 +38665,6 @@ Locked: %1</source>
         <translation>Смарт-объект</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>Есть маска</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>Есть стиль слоя</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>Заблокированные</translation>
     </message>
@@ -38994,10 +38986,6 @@ Locked: %1</source>
         <translation>Заливка или коррекция</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>Есть смарт-фильтры</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>Повернуть кисть влево</translation>
     </message>
@@ -39160,10 +39148,6 @@ Locked: %1</source>
     <message>
         <source>Show Panel Titles</source>
         <translation>Показывать заголовки панелей</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>Есть режим наложения</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40370,6 +40354,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>%1 установлен. Его скрипты находятся в меню Файл &gt; Скрипты.</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>Маска</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>Обтравочная маска</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>Смарт-фильтры</translation>
     </message>
 </context>
 <context>

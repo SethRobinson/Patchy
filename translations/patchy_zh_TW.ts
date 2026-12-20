@@ -38405,14 +38405,6 @@ Locked: %1</source>
         <translation>智慧型物件</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>有遮色片</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>有圖層樣式</translation>
-    </message>
-    <message>
         <source>Locked</source>
         <translation>已鎖定</translation>
     </message>
@@ -38722,10 +38714,6 @@ Locked: %1</source>
         <translation>填色或調整</translation>
     </message>
     <message>
-        <source>Has Smart Filters</source>
-        <translation>有智慧型濾鏡</translation>
-    </message>
-    <message>
         <source>Rotate Brush Left</source>
         <translation>向左旋轉筆刷</translation>
     </message>
@@ -38888,10 +38876,6 @@ Locked: %1</source>
     <message>
         <source>Show Panel Titles</source>
         <translation>顯示面板標題</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>有混合模式</translation>
     </message>
     <message>
         <source>How to Make a Theme</source>
@@ -40066,6 +40050,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>已安裝 %1。其指令碼位於「檔案 &gt; 指令碼」。</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>遮色片</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>剪裁遮色片</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>智慧型濾鏡</translation>
     </message>
 </context>
 <context>

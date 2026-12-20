@@ -35142,18 +35142,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>אובייקט חכם</translation>
     </message>
     <message>
-        <source>Has a Mask</source>
-        <translation>עם מסכה</translation>
-    </message>
-    <message>
-        <source>Has a Layer Style</source>
-        <translation>עם סגנון שכבה</translation>
-    </message>
-    <message>
-        <source>Has a Blend Mode</source>
-        <translation>עם מצב מיזוג</translation>
-    </message>
-    <message>
         <source>Hidden</source>
         <translation>מוסתרת</translation>
     </message>
@@ -35164,10 +35152,6 @@ This cannot be undone. The files themselves are not deleted.</source>
     <message>
         <source>Linked</source>
         <translation>מקושרת</translation>
-    </message>
-    <message>
-        <source>Has Smart Filters</source>
-        <translation>עם מסננים חכמים</translation>
     </message>
     <message>
         <source>Selected Only</source>
@@ -40218,6 +40202,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Installed %1. Its scripts are in File &gt; Scripts.</source>
         <translation>%1 הותקן. הסקריפטים שלו נמצאים בקובץ &gt; סקריפטים.</translation>
+    </message>
+    <message>
+        <source>Mask</source>
+        <translation>מסכה</translation>
+    </message>
+    <message>
+        <source>Clipped</source>
+        <translation>מסכת חיתוך</translation>
+    </message>
+    <message>
+        <source>Smart Filters</source>
+        <translation>מסננים חכמים</translation>
     </message>
 </context>
 <context>
