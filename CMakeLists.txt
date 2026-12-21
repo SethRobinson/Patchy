@@ -1596,6 +1596,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/filter_preview_proxy.cpp
       src/ui/zoomable_image_preview.hpp
       src/ui/zoomable_image_preview.cpp
+      src/ui/view_zoom_gestures.hpp
+      src/ui/view_zoom_gestures.cpp
       src/ui/font_picker.hpp
       src/ui/font_picker.cpp
       src/ui/font_family_filters.hpp

@@ -27,8 +27,10 @@
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QImage>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLinearGradient>
 #include <QList>
 #include <QMenu>
 #include <QPainter>
@@ -40,6 +42,7 @@
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
+#include <QWheelEvent>
 #include <QWidget>
 #include <set>
 #include <algorithm>
@@ -47,6 +50,7 @@
 #include <array>
 #include <cstdint>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <exception>
 #include <filesystem>
@@ -772,8 +776,9 @@ void ui_liquify_dialog_exposes_manual_tools_and_brush_controls() {
 
 // GitHub #296 follow-ups (in-dialog Undo/Redo, keys, Rate, pen pressure, Show Mesh, the
 // Preview toggle and Reconstruct by an amount) drive the workspace on a 160x120 layer,
-// below the proxy cap, with the preview fixed at 1:1: proxy point p is widget point
+// below the proxy cap, with the preview fixed at 1:1 (Fit): layer point p is widget point
 // p + (12, 12). The dialog's default brush there is 50 px with Pressure and Density 50.
+// Expected meshes are the workspace's own grid (liquify_workspace_mesh), in layer pixels.
 patchy::PixelBuffer liquify_test_source(int width = 160, int height = 120) {
   patchy::PixelBuffer source(width, height, patchy::PixelFormat::rgba8());
   for (int y = 0; y < height; ++y) {
@@ -792,7 +797,9 @@ patchy::PixelBuffer liquify_test_source(int width = 160, int height = 120) {
 using LiquifyDriver = std::function<void(QDialog&, QWidget&)>;
 
 std::optional<patchy::LiquifyMesh> drive_liquify(const LiquifyDriver& driver, bool fixed_preview = true,
-                                                 const patchy::PixelBuffer& source = liquify_test_source()) {
+                                                 const patchy::PixelBuffer& source = liquify_test_source(),
+                                                 const patchy::ui::CanvasNavigation& navigation = {},
+                                                 const QRegion& selection = {}) {
   std::exception_ptr driver_error;
   bool ran = false;
   QTimer::singleShot(0, [&] {
@@ -820,7 +827,7 @@ std::optional<patchy::LiquifyMesh> drive_liquify(const LiquifyDriver& driver, bo
     }
   });
   auto mesh = patchy::ui::request_liquify(nullptr, source, patchy::Rect{0, 0, source.width(), source.height()},
-                                          QRegion());
+                                          selection, 300.0, navigation);
   if (driver_error) {
     std::rethrow_exception(driver_error);
   }
@@ -883,7 +890,7 @@ void liquify_key(QWidget& preview, Qt::Key key, Qt::KeyboardModifiers modifiers 
 void ui_liquify_undo_redo_steps_strokes_and_restore() {
   const QPointF a_from(40.0, 60.0), a_to(70.0, 60.0);
   const QPointF b_from(110.0, 40.0), b_to(115.0, 80.0);
-  patchy::LiquifyMesh only_a(160, 120);
+  auto only_a = patchy::ui::liquify_workspace_mesh(160, 120);
   expect_drag(only_a, a_from, a_to);
   auto a_and_b = only_a;
   expect_drag(a_and_b, b_from, b_to);
@@ -933,7 +940,7 @@ void ui_liquify_undo_redo_steps_strokes_and_restore() {
   }), only_a));
 
   // 105 strokes: the oldest five fall out of the 100-step history.
-  patchy::LiquifyMesh first_five(160, 120);
+  auto first_five = patchy::ui::liquify_workspace_mesh(160, 120);
   const auto click_point = [](int index) { return QPointF(20.0 + (index % 12) * 10.0, 20.0 + (index / 12) * 9.0); };
   for (int index = 0; index < 5; ++index) {
     expect_drag(first_five, click_point(index), click_point(index) + QPointF(3.0, 1.0));
@@ -1042,7 +1049,7 @@ void ui_liquify_keys_choose_tools_and_size_without_reaching_the_main_window() {
 // scales the Pressure setting.
 void ui_liquify_rate_and_pen_pressure() {
   const QPointF center(80.0, 60.0);
-  patchy::LiquifyMesh one_dab(160, 120);
+  auto one_dab = patchy::ui::liquify_workspace_mesh(160, 120);
   one_dab.apply_stroke(patchy::LiquifyTool::TwirlClockwise, center.x(), center.y(), center.x(), center.y(), 50.0,
                        50.0, 50.0);
   const auto magnitude = [](const patchy::LiquifyMesh& mesh) {
@@ -1074,14 +1081,14 @@ void ui_liquify_rate_and_pen_pressure() {
     send_tablet(preview, QEvent::TabletRelease, liquify_widget_point(to), 0.0, Qt::LeftButton, Qt::NoButton);
     send_mouse(preview, QEvent::MouseButtonRelease, liquify_widget_point(to), Qt::LeftButton, Qt::NoButton);
   };
-  patchy::LiquifyMesh light(160, 120);
+  auto light = patchy::ui::liquify_workspace_mesh(160, 120);
   expect_drag(light, from, to, patchy::LiquifyTool::ForwardWarp, 12.5);
   CHECK(liquify_meshes_equal(drive_liquify([&](QDialog& dialog, QWidget& preview) {
     auto* stylus = dialog.findChild<QCheckBox*>(QStringLiteral("liquifyStylusPressureCheck"));
     CHECK(stylus != nullptr && stylus->isChecked());
     pen_drag(preview);
   }), light));
-  patchy::LiquifyMesh full(160, 120);
+  auto full = patchy::ui::liquify_workspace_mesh(160, 120);
   expect_drag(full, from, to);
   CHECK(liquify_meshes_equal(drive_liquify([&](QDialog& dialog, QWidget& preview) {
     dialog.findChild<QCheckBox*>(QStringLiteral("liquifyStylusPressureCheck"))->setChecked(false);
@@ -1096,12 +1103,19 @@ QImage liquify_preview_grab(QWidget& preview) {
   return preview.grab().toImage();
 }
 
+// A grab in the middle of a stroke: no Leave, which a test's unpressed mouse would let
+// end the stroke.
+QImage liquify_preview_grab_keeping_the_stroke(QWidget& preview) {
+  QApplication::processEvents();
+  return preview.grab().toImage();
+}
+
 // Show Mesh draws the deformed grid over the preview; unchecking Preview (or pressing P)
 // shows the original; Reconstruct... moves the whole field back by an amount, as one
 // history step, and its Cancel changes nothing.
 void ui_liquify_mesh_preview_toggle_and_reconstruct_amount() {
   const QPointF from(40.0, 60.0), to(80.0, 60.0);
-  patchy::LiquifyMesh expected(160, 120);
+  auto expected = patchy::ui::liquify_workspace_mesh(160, 120);
   expect_drag(expected, from, to);
   const auto run_reconstruct = [](QDialog& dialog, int amount, bool accept) {
     QTimer::singleShot(0, [amount, accept] {
@@ -1246,6 +1260,1068 @@ void ui_liquify_preview_shows_transparency_checkerboard() {
   CHECK(is_checker_gray(at(12 + 60, 12 + 44)));
   CHECK(at(12 + 30, 12 + 20) == QColor(200, 30, 30));
   CHECK(at(4, 4) == patchy::ui::theme().canvas_backdrop);
+}
+
+// GitHub issue 867: the Liquify preview zooms and pans like the canvas, shows the visible
+// part of a large layer from its own pixels, and edits a grid fine enough for a small
+// brush there. The tests below drive a layer larger than the 720 px proxy.
+patchy::PixelBuffer liquify_detail_source(int width, int height) {
+  // Hard one-pixel detail (so a proxy enlarged in its place cannot pass for the layer),
+  // every pixel opaque or fully clear (so a grab compares exactly), and a clear band.
+  patchy::PixelBuffer source(width, height, patchy::PixelFormat::rgba8());
+  std::uint64_t seed = 0x0F1E2D3C4B5A6978ULL;
+  for (int y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+      seed += 0x9E3779B97F4A7C15ULL;
+      auto z = seed;
+      z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+      z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+      z ^= z >> 31;
+      auto* pixel = source.pixel(x, y);
+      const bool clear = x >= width / 2 + 40 && x < width / 2 + 120 && y >= height / 2 - 60 && y < height / 2 + 60;
+      pixel[0] = static_cast<std::uint8_t>(40 + (z & 127U) + ((x + y) % 2) * 60);
+      pixel[1] = static_cast<std::uint8_t>(30 + ((z >> 8) & 127U));
+      pixel[2] = static_cast<std::uint8_t>(20 + ((z >> 16) & 63U));
+      pixel[3] = clear ? std::uint8_t{0} : std::uint8_t{255};
+    }
+  }
+  return source;
+}
+
+patchy::ui::ZoomableImagePreview& liquify_view(QWidget& preview) {
+  auto* view = dynamic_cast<patchy::ui::ZoomableImagePreview*>(&preview);
+  CHECK(view != nullptr);
+  if (view == nullptr) {
+    throw std::runtime_error("the Liquify preview is not a ZoomableImagePreview");
+  }
+  return *view;
+}
+
+// Where the layer sits in the preview right now.
+QRectF liquify_image_rect(QWidget& preview) {
+  QApplication::processEvents();
+  return preview.property("liquifyImageRect").toRectF();
+}
+
+QPointF liquify_layer_point(QWidget& preview, QPointF widget_point, QSize layer) {
+  const auto rect = liquify_image_rect(preview);
+  return QPointF((widget_point.x() - rect.left()) * layer.width() / rect.width(),
+                 (widget_point.y() - rect.top()) * layer.height() / rect.height());
+}
+
+bool liquify_close(double a, double b, double tolerance) { return std::abs(a - b) <= tolerance; }
+
+bool liquify_rects_close(const QRectF& a, const QRectF& b, double tolerance) {
+  return liquify_close(a.left(), b.left(), tolerance) && liquify_close(a.top(), b.top(), tolerance) &&
+         liquify_close(a.width(), b.width(), tolerance) && liquify_close(a.height(), b.height(), tolerance);
+}
+
+// The zoom row under the preview and the canvas's view keys: the window opens at Fit,
+// 100% is one layer pixel a screen pixel, and Ctrl +, -, 0 and 1 step, fit and reset.
+void ui_liquify_zoom_row_and_keys_set_the_view() {
+  const auto source = liquify_detail_source(1600, 1200);
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        auto* amount = dialog.findChild<QLabel*>(QStringLiteral("liquifyZoomLabel"));
+        auto* zoom_out = liquify_push_button(dialog, "liquifyZoomOut");
+        auto* zoom_in = liquify_push_button(dialog, "liquifyZoomIn");
+        auto* actual = liquify_push_button(dialog, "liquifyZoom100");
+        auto* fit = liquify_push_button(dialog, "liquifyZoomFit");
+        CHECK(amount != nullptr && dialog.findChild<QLabel*>(QStringLiteral("liquifyZoomCaption")) != nullptr);
+        // Opens at Fit, the whole layer inside the widget with its margin.
+        CHECK(view.fit_mode() && fit->isChecked());
+        const auto fitted = liquify_image_rect(preview);
+        CHECK(fitted.left() >= 11.0 && fitted.top() >= 11.0);
+        CHECK(fitted.right() <= preview.width() - 11.0 && fitted.bottom() <= preview.height() - 11.0);
+        const double fit_zoom = view.zoom();
+        CHECK(fit_zoom < 1.0);
+        CHECK(amount->text() == QStringLiteral("%1%").arg(static_cast<int>(std::lround(fit_zoom * 100.0))));
+
+        QTest::mouseClick(actual, Qt::LeftButton);
+        CHECK(!view.fit_mode() && !fit->isChecked());
+        CHECK(view.zoom() == 1.0);
+        CHECK(amount->text() == QStringLiteral("100%"));
+        // One layer pixel is one screen pixel.
+        CHECK(liquify_close(liquify_image_rect(preview).width(), 1600.0, 0.01));
+        QTest::mouseClick(zoom_in, Qt::LeftButton);
+        CHECK(view.zoom() == 1.5);
+        QTest::mouseClick(zoom_out, Qt::LeftButton);
+        QTest::mouseClick(zoom_out, Qt::LeftButton);
+        CHECK(liquify_close(view.zoom(), 2.0 / 3.0, 1e-9));
+        QTest::mouseClick(fit, Qt::LeftButton);
+        CHECK(view.fit_mode() && fit->isChecked());
+        CHECK(liquify_rects_close(liquify_image_rect(preview), fitted, 0.01));
+
+        // The canvas's keys, wherever the focus is in the window.
+        liquify_key(preview, Qt::Key_1, Qt::ControlModifier);
+        CHECK(view.zoom() == 1.0 && !view.fit_mode());
+        liquify_key(preview, Qt::Key_Plus, Qt::ControlModifier);
+        CHECK(view.zoom() == 1.5);
+        liquify_key(preview, Qt::Key_Equal, Qt::ControlModifier);
+        CHECK(view.zoom() == 2.0);
+        liquify_key(preview, Qt::Key_Minus, Qt::ControlModifier);
+        CHECK(view.zoom() == 1.5);
+        liquify_key(preview, Qt::Key_0, Qt::ControlModifier);
+        CHECK(view.fit_mode());
+        liquify_key(preview, Qt::Key_0, Qt::ControlModifier | Qt::AltModifier);
+        CHECK(view.zoom() == 1.0 && !view.fit_mode());
+        // Each button's tooltip names its key.
+        CHECK(zoom_in->toolTip().contains(QKeySequence(Qt::CTRL | Qt::Key_Plus).toString(QKeySequence::NativeText)));
+        CHECK(fit->toolTip().contains(QKeySequence(Qt::CTRL | Qt::Key_0).toString(QKeySequence::NativeText)));
+        // The existing keys still work zoomed in.
+        liquify_key(preview, Qt::Key_C);
+        CHECK(liquify_tool_button(dialog, "liquifyTwirlTool")->isChecked());
+        auto* size = dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"));
+        const int start = size->value();
+        liquify_key(preview, Qt::Key_BracketLeft);
+        CHECK(size->value() < start);
+        liquify_key(preview, Qt::Key_P);
+        CHECK(!dialog.findChild<QCheckBox*>(QStringLiteral("liquifyPreviewCheck"))->isChecked());
+        // None of it made a step.
+        CHECK(!liquify_push_button(dialog, "liquifyUndoButton")->isEnabled());
+      },
+      /*fixed_preview=*/false, source);
+  CHECK(mesh.has_value() && mesh->is_identity());
+}
+
+struct LiquifyWheelBurstReset {
+  LiquifyWheelBurstReset() { patchy::ui::reset_wheel_burst_for_testing(); }
+  ~LiquifyWheelBurstReset() { patchy::ui::reset_wheel_burst_for_testing(); }
+};
+
+void liquify_send_unphased_wheel(QWidget& widget, QPoint at, QPoint angle_delta,
+                                 Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+  QWheelEvent event(QPointF(at), QPointF(widget.mapToGlobal(at)), QPoint(), angle_delta, Qt::NoButton, modifiers,
+                    Qt::NoScrollPhase, false);
+  QApplication::sendEvent(&widget, &event);
+  QApplication::processEvents();
+}
+
+// The wheel follows the canvas's rules: a notch zooms 10% about the pointer (or pans, with
+// "Mouse wheel zooms the canvas" off, and Alt zooms), Ctrl and Shift pan, a trackpad's
+// scroll pans on both axes and its pinch (Ctrl plus the scroll) zooms about the pointer.
+void ui_liquify_wheel_zooms_at_the_pointer_and_pans_like_the_canvas() {
+  const LiquifyWheelBurstReset burst_reset;
+  const auto source = liquify_detail_source(1600, 1200);
+  const QSize layer(source.width(), source.height());
+  for (const bool wheel_zooms : {true, false}) {
+    patchy::ui::CanvasNavigation navigation;
+    navigation.wheel_zooms = wheel_zooms;
+    const auto mesh = drive_liquify(
+        [&](QDialog& dialog, QWidget& preview) {
+          auto& view = liquify_view(preview);
+          const QPoint at(preview.width() / 2 + 60, preview.height() / 2 - 40);
+          const auto zoom_modifier = wheel_zooms ? Qt::KeyboardModifiers(Qt::NoModifier) : Qt::AltModifier;
+          // Three notches in from Fit, about the pointer.
+          const auto anchor = liquify_layer_point(preview, QPointF(at), layer);
+          double zoom = view.zoom();
+          for (int notch = 0; notch < 3; ++notch) {
+            send_wheel(preview, at, 120, zoom_modifier);
+            zoom *= 1.1;
+            CHECK(liquify_close(view.zoom(), zoom, zoom * 1e-9));
+          }
+          CHECK(!view.fit_mode());
+          view.zoom_to(1.0, QPointF(at));
+          const auto at_one = liquify_layer_point(preview, QPointF(at), layer);
+          send_wheel(preview, at, 120, zoom_modifier);
+          CHECK(liquify_close(view.zoom(), 1.1, 1e-9));
+          const auto after = liquify_layer_point(preview, QPointF(at), layer);
+          // The layer point under the pointer stays there (the view starts on a whole pixel).
+          CHECK(liquify_close(after.x(), at_one.x(), 1.0) && liquify_close(after.y(), at_one.y(), 1.0));
+          send_wheel(preview, at, -120, zoom_modifier);
+          CHECK(liquify_close(view.zoom(), 1.1 * 0.9, 1e-9));
+          (void)anchor;
+
+          // Pans: half a pixel a wheel unit.
+          view.zoom_to(2.0, QPointF(at));
+          auto rect = liquify_image_rect(preview);
+          const auto moved = [&] {
+            const auto now = liquify_image_rect(preview);
+            const QPointF delta = now.topLeft() - rect.topLeft();
+            rect = now;
+            return delta;
+          };
+          if (wheel_zooms) {
+            send_wheel(preview, at, 120, Qt::ControlModifier);
+            CHECK(moved() == QPointF(0.0, 60.0));
+            send_wheel(preview, at, -120, Qt::ShiftModifier);
+            CHECK(moved() == QPointF(-60.0, 0.0));
+          } else {
+            send_wheel(preview, at, 120);
+            CHECK(moved() == QPointF(0.0, 60.0));
+            send_wheel(preview, at, -120, Qt::ControlModifier);
+            CHECK(moved() == QPointF(-60.0, 0.0));
+            send_wheel(preview, at, 120, Qt::ShiftModifier);
+            CHECK(moved() == QPointF(60.0, 0.0));
+          }
+          CHECK(view.zoom() == 2.0);
+
+          // A trackpad's two-finger scroll (with a phase, as macOS and Wayland send it) pans
+          // on both axes whatever the preference; Alt zooms in proportion to the travel.
+          send_scroll(preview, at, QPoint(0, 0), Qt::ScrollBegin);
+          send_scroll(preview, at, QPoint(-14, 9));
+          CHECK(moved() == QPointF(-14.0, 9.0));
+          CHECK(view.zoom() == 2.0);
+          send_scroll(preview, at, QPoint(0, 10), Qt::ScrollUpdate, Qt::AltModifier);
+          CHECK(liquify_close(view.zoom(), 2.0 * std::pow(1.004, 10.0), 1e-9));
+          send_scroll(preview, at, QPoint(0, -10), Qt::ScrollUpdate, Qt::AltModifier);
+          CHECK(liquify_close(view.zoom(), 2.0, 1e-9));
+          rect = liquify_image_rect(preview);
+
+          // Without a phase (Windows, X11): partial steps are the trackpad's scroll, and
+          // Ctrl with them is its pinch.
+          patchy::ui::reset_wheel_burst_for_testing();
+          liquify_send_unphased_wheel(preview, at, QPoint(-24, -36));
+          CHECK(moved() == QPointF(-20.0, -30.0));
+          const auto pinch_anchor = liquify_layer_point(preview, QPointF(at), layer);
+          liquify_send_unphased_wheel(preview, at, QPoint(0, 12), Qt::ControlModifier);
+          CHECK(liquify_close(view.zoom(), 2.0 * std::pow(1.1, 0.1), 1e-9));
+          const auto pinch_after = liquify_layer_point(preview, QPointF(at), layer);
+          CHECK(liquify_close(pinch_after.x(), pinch_anchor.x(), 1.0));
+          CHECK(liquify_close(pinch_after.y(), pinch_anchor.y(), 1.0));
+          patchy::ui::reset_wheel_burst_for_testing();
+
+          // A palm on the trackpad mid-stroke must not slide the layer under the brush.
+          rect = liquify_image_rect(preview);
+          send_mouse(preview, QEvent::MouseButtonPress, at, Qt::LeftButton, Qt::LeftButton);
+          send_scroll(preview, at, QPoint(0, 0), Qt::ScrollBegin);
+          send_scroll(preview, at, QPoint(-30, 30));
+          CHECK(moved() == QPointF(0.0, 0.0));
+          send_mouse(preview, QEvent::MouseButtonRelease, at, Qt::LeftButton, Qt::NoButton);
+          CHECK(liquify_push_button(dialog, "liquifyUndoButton")->isEnabled());
+          liquify_key(preview, Qt::Key_Z, Qt::ControlModifier);
+          CHECK(!liquify_push_button(dialog, "liquifyUndoButton")->isEnabled());
+        },
+        /*fixed_preview=*/false, source, navigation);
+    CHECK(mesh.has_value() && mesh->is_identity());
+  }
+}
+
+// What a cursor is: a stock shape, or a drawn one (the magnifier) by its pixels.
+QImage liquify_cursor_image(const QWidget& widget) { return widget.cursor().pixmap().toImage(); }
+
+// Space held is the Hand, as on the canvas: a drag pans, with Ctrl it draws a rectangle
+// the release zooms into, with Alt it zooms live, a click with Ctrl or Alt steps in or
+// out, and the middle button pans without Space. None of it paints a dab or makes a step.
+void ui_liquify_space_drag_pans_and_ctrl_alt_drags_zoom() {
+  const auto source = liquify_detail_source(1600, 1200);
+  const QSize layer(source.width(), source.height());
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        auto* undo = liquify_push_button(dialog, "liquifyUndoButton");
+        const QPoint center = preview.rect().center();
+        view.zoom_to(1.0, QPointF(center));
+        CHECK(preview.cursor().shape() == Qt::ArrowCursor);
+        CHECK(!view.navigating());
+
+        // Space: the open hand; a drag pans by its travel, and the closed hand shows.
+        send_key_press(preview, Qt::Key_Space);
+        CHECK(view.navigating());
+        CHECK(preview.cursor().shape() == Qt::OpenHandCursor);
+        auto rect = liquify_image_rect(preview);
+        send_mouse(preview, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton);
+        CHECK(preview.cursor().shape() == Qt::ClosedHandCursor);
+        send_mouse(preview, QEvent::MouseMove, center + QPoint(-70, 45), Qt::NoButton, Qt::LeftButton);
+        CHECK(liquify_image_rect(preview).topLeft() == rect.topLeft() + QPointF(-70.0, 45.0));
+        // Auto-repeat of the held key changes nothing.
+        QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QString(), /*autorep=*/true);
+        QApplication::sendEvent(&preview, &repeat);
+        send_mouse(preview, QEvent::MouseMove, center + QPoint(-90, 60), Qt::NoButton, Qt::LeftButton);
+        CHECK(liquify_image_rect(preview).topLeft() == rect.topLeft() + QPointF(-90.0, 60.0));
+        send_mouse(preview, QEvent::MouseButtonRelease, center + QPoint(-90, 60), Qt::LeftButton, Qt::NoButton);
+        CHECK(preview.cursor().shape() == Qt::OpenHandCursor);
+        CHECK(view.zoom() == 1.0);
+        CHECK(!undo->isEnabled());
+
+        // Ctrl: the magnifier; the drag draws a rectangle and the release fits the view to
+        // it, 10 px of room a side, centered.
+        send_key_press(preview, Qt::Key_Control);
+        CHECK(preview.cursor().shape() == Qt::BitmapCursor);
+        const auto zoom_in_cursor = liquify_cursor_image(preview);
+        const QPoint corner = center + QPoint(-100, -60);
+        const QPoint opposite = center + QPoint(60, 40);
+        const auto first = liquify_layer_point(preview, QPointF(corner), layer);
+        const auto second = liquify_layer_point(preview, QPointF(opposite), layer);
+        send_mouse(preview, QEvent::MouseButtonPress, corner, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
+        send_mouse(preview, QEvent::MouseMove, opposite, Qt::NoButton, Qt::LeftButton, Qt::ControlModifier);
+        CHECK(view.zoom() == 1.0);  // nothing until the release
+        const auto with_marquee = preview.grab().toImage();
+        send_mouse(preview, QEvent::MouseButtonRelease, opposite, Qt::LeftButton, Qt::NoButton, Qt::ControlModifier);
+        const double expected_zoom = std::min((preview.width() - 20.0) / 160.0, (preview.height() - 20.0) / 100.0);
+        CHECK(liquify_close(view.zoom(), expected_zoom, expected_zoom * 1e-6));
+        const auto shown_center = liquify_layer_point(preview, QPointF(preview.width() / 2.0, preview.height() / 2.0), layer);
+        CHECK(liquify_close(shown_center.x(), (first.x() + second.x()) / 2.0, 1.0));
+        CHECK(liquify_close(shown_center.y(), (first.y() + second.y()) / 2.0, 1.0));
+        CHECK(with_marquee != preview.grab().toImage());
+        // A Ctrl click is one step in about the click.
+        view.zoom_to(1.0, QPointF(center));
+        const auto clicked = liquify_layer_point(preview, QPointF(center + QPoint(40, 30)), layer);
+        send_mouse(preview, QEvent::MouseButtonPress, center + QPoint(40, 30), Qt::LeftButton, Qt::LeftButton,
+                   Qt::ControlModifier);
+        send_mouse(preview, QEvent::MouseButtonRelease, center + QPoint(40, 30), Qt::LeftButton, Qt::NoButton,
+                   Qt::ControlModifier);
+        CHECK(view.zoom() == 1.5);
+        const auto still = liquify_layer_point(preview, QPointF(center + QPoint(40, 30)), layer);
+        CHECK(liquify_close(still.x(), clicked.x(), 1.0) && liquify_close(still.y(), clicked.y(), 1.0));
+        send_key_release(preview, Qt::Key_Control, Qt::ControlModifier);
+        CHECK(preview.cursor().shape() == Qt::OpenHandCursor);
+
+        // Alt: the minus magnifier; a click steps out, a drag zooms live about the press,
+        // right in and left out, 1% a pixel, once it has gone the click slop.
+        send_key_press(preview, Qt::Key_Alt);
+        CHECK(preview.cursor().shape() == Qt::BitmapCursor);
+        CHECK(liquify_cursor_image(preview) != zoom_in_cursor);
+        send_mouse(preview, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+        send_mouse(preview, QEvent::MouseButtonRelease, center, Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
+        CHECK(view.zoom() == 1.0);
+        const auto press_point = liquify_layer_point(preview, QPointF(center), layer);
+        send_mouse(preview, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+        send_mouse(preview, QEvent::MouseMove, center + QPoint(4, 0), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+        CHECK(view.zoom() == 1.0);
+        send_mouse(preview, QEvent::MouseMove, center + QPoint(50, 30), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+        CHECK(liquify_close(view.zoom(), std::pow(1.01, 50.0), 1e-9));
+        const auto zoomed_point = liquify_layer_point(preview, QPointF(center), layer);
+        CHECK(liquify_close(zoomed_point.x(), press_point.x(), 1.0));
+        CHECK(liquify_close(zoomed_point.y(), press_point.y(), 1.0));
+        send_mouse(preview, QEvent::MouseMove, center + QPoint(-30, 30), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+        CHECK(liquify_close(view.zoom(), std::pow(1.01, -30.0), 1e-9));
+        send_mouse(preview, QEvent::MouseButtonRelease, center + QPoint(-30, 30), Qt::LeftButton, Qt::NoButton,
+                   Qt::AltModifier);
+        CHECK(liquify_close(view.zoom(), std::pow(1.01, -30.0), 1e-9));  // no step after travel
+        send_key_release(preview, Qt::Key_Alt, Qt::AltModifier);
+        send_key_release(preview, Qt::Key_Space);
+        CHECK(!view.navigating());
+        CHECK(preview.cursor().shape() == Qt::ArrowCursor);
+
+        // The middle button pans without Space.
+        view.zoom_to(2.0, QPointF(center));
+        rect = liquify_image_rect(preview);
+        send_mouse(preview, QEvent::MouseButtonPress, center, Qt::MiddleButton, Qt::MiddleButton);
+        CHECK(preview.cursor().shape() == Qt::ClosedHandCursor);
+        send_mouse(preview, QEvent::MouseMove, center + QPoint(33, -21), Qt::NoButton, Qt::MiddleButton);
+        send_mouse(preview, QEvent::MouseButtonRelease, center + QPoint(33, -21), Qt::MiddleButton, Qt::NoButton);
+        CHECK(liquify_image_rect(preview).topLeft() == rect.topLeft() + QPointF(33.0, -21.0));
+        CHECK(preview.cursor().shape() == Qt::ArrowCursor);
+        CHECK(!undo->isEnabled());
+      },
+      /*fixed_preview=*/false, source);
+  CHECK(mesh.has_value() && mesh->is_identity());
+
+  // With the Zoom tool's Scrubby Zoom ticked, Space+Ctrl drag zooms live instead.
+  patchy::ui::CanvasNavigation scrubby;
+  scrubby.scrubby_zoom = true;
+  const auto scrubbed = drive_liquify(
+      [&](QDialog&, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        const QPoint center = preview.rect().center();
+        view.zoom_to(1.0, QPointF(center));
+        send_key_press(preview, Qt::Key_Space);
+        send_mouse(preview, QEvent::MouseButtonPress, center, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
+        send_mouse(preview, QEvent::MouseMove, center + QPoint(40, 0), Qt::NoButton, Qt::LeftButton, Qt::ControlModifier);
+        CHECK(liquify_close(view.zoom(), std::pow(1.01, 40.0), 1e-9));
+        send_mouse(preview, QEvent::MouseButtonRelease, center + QPoint(40, 0), Qt::LeftButton, Qt::NoButton,
+                   Qt::ControlModifier);
+        CHECK(liquify_close(view.zoom(), std::pow(1.01, 40.0), 1e-9));
+        send_key_release(preview, Qt::Key_Space);
+      },
+      /*fixed_preview=*/false, source, scrubby);
+  CHECK(scrubbed.has_value() && scrubbed->is_identity());
+}
+
+// Ctrl and Alt switch the Hand's drag between its modes while the button is down, and the
+// view never jumps at a switch: pan, rectangle, pan again; Ctrl let go before the button
+// drops the rectangle; Space let go mid-drag keeps the mode until the button comes up.
+void ui_liquify_hand_drag_switches_modes_with_the_keys() {
+  const auto source = liquify_detail_source(1600, 1200);
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        const QPoint a = preview.rect().center();
+        view.zoom_to(1.0, QPointF(a));
+        send_key_press(preview, Qt::Key_Space);
+        const auto start = liquify_image_rect(preview);
+        send_mouse(preview, QEvent::MouseButtonPress, a, Qt::LeftButton, Qt::LeftButton);
+        send_mouse(preview, QEvent::MouseMove, a + QPoint(-40, 20), Qt::NoButton, Qt::LeftButton);
+        const auto panned = liquify_image_rect(preview);
+        CHECK(panned.topLeft() == start.topLeft() + QPointF(-40.0, 20.0));
+        // Ctrl down: the rectangle starts where the pointer is; the view holds still.
+        send_key_press(preview, Qt::Key_Control);
+        CHECK(preview.cursor().shape() == Qt::BitmapCursor);
+        CHECK(liquify_image_rect(preview) == panned);
+        send_mouse(preview, QEvent::MouseMove, a + QPoint(60, 80), Qt::NoButton, Qt::LeftButton, Qt::ControlModifier);
+        CHECK(liquify_image_rect(preview) == panned);
+        // Ctrl up before the button: no zoom, and the pan goes on from here.
+        send_key_release(preview, Qt::Key_Control, Qt::ControlModifier);
+        CHECK(preview.cursor().shape() == Qt::ClosedHandCursor);
+        CHECK(liquify_image_rect(preview) == panned);
+        send_mouse(preview, QEvent::MouseMove, a + QPoint(75, 70), Qt::NoButton, Qt::LeftButton);
+        CHECK(liquify_image_rect(preview).topLeft() == panned.topLeft() + QPointF(15.0, -10.0));
+        // Alt down: the live zoom from here, then Alt up: the pan again, no jump.
+        send_key_press(preview, Qt::Key_Alt);
+        const auto before_zoom = liquify_image_rect(preview);
+        send_mouse(preview, QEvent::MouseMove, a + QPoint(95, 70), Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+        CHECK(liquify_close(view.zoom(), std::pow(1.01, 20.0), 1e-9));
+        send_key_release(preview, Qt::Key_Alt, Qt::AltModifier);
+        const auto after_zoom = liquify_image_rect(preview);
+        CHECK(after_zoom != before_zoom);
+        send_mouse(preview, QEvent::MouseMove, a + QPoint(100, 76), Qt::NoButton, Qt::LeftButton);
+        CHECK(liquify_rects_close(liquify_image_rect(preview), after_zoom.translated(5.0, 6.0), 1.01));
+        // Space up mid-drag: the pan keeps going until the button comes up, whatever the keys.
+        send_key_release(preview, Qt::Key_Space);
+        const auto space_up = liquify_image_rect(preview);
+        send_mouse(preview, QEvent::MouseMove, a + QPoint(110, 80), Qt::NoButton, Qt::LeftButton, Qt::ControlModifier);
+        CHECK(liquify_rects_close(liquify_image_rect(preview), space_up.translated(10.0, 4.0), 1.01));
+        const double zoom = view.zoom();
+        send_mouse(preview, QEvent::MouseButtonRelease, a + QPoint(110, 80), Qt::LeftButton, Qt::NoButton);
+        CHECK(view.zoom() == zoom);
+        CHECK(!view.navigating());
+        CHECK(preview.cursor().shape() == Qt::ArrowCursor);
+        // The next plain drag is the brush's again.
+        CHECK(!liquify_push_button(dialog, "liquifyUndoButton")->isEnabled());
+        drag(preview, a, a + QPoint(20, 0));
+        CHECK(liquify_push_button(dialog, "liquifyUndoButton")->isEnabled());
+        liquify_key(preview, Qt::Key_Z, Qt::ControlModifier);
+      },
+      /*fixed_preview=*/false, source);
+  CHECK(mesh.has_value() && mesh->is_identity());
+}
+
+// Space is the Hand wherever the keyboard focus is in the window: a focused check box or
+// button is not pressed by it. A field that is typed in keeps the key.
+void ui_liquify_space_works_from_any_focus_but_typing() {
+  const auto source = liquify_detail_source(1600, 1200);
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        const QPoint center = preview.rect().center();
+        view.zoom_to(1.0, QPointF(center));
+        auto* show_mesh = dialog.findChild<QCheckBox*>(QStringLiteral("liquifyShowMeshCheck"));
+        auto* restore = liquify_push_button(dialog, "liquifyRestoreAllButton");
+        auto* size = dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"));
+        CHECK(show_mesh != nullptr && size != nullptr);
+        for (QWidget* focused : {static_cast<QWidget*>(show_mesh), static_cast<QWidget*>(restore)}) {
+          focused->setFocus();
+          QApplication::processEvents();
+          CHECK(QApplication::focusWidget() == focused);
+          QTest::keyPress(focused, Qt::Key_Space);
+          QApplication::processEvents();
+          CHECK(view.navigating());
+          CHECK(preview.cursor().shape() == Qt::OpenHandCursor);
+          const auto rect = liquify_image_rect(preview);
+          drag(preview, center, center + QPoint(30, -20));
+          CHECK(liquify_image_rect(preview).topLeft() == rect.topLeft() + QPointF(30.0, -20.0));
+          QTest::keyRelease(focused, Qt::Key_Space);
+          QApplication::processEvents();
+          CHECK(!view.navigating());
+          // The key pressed nothing.
+          CHECK(!show_mesh->isChecked());
+        }
+        CHECK(!liquify_push_button(dialog, "liquifyUndoButton")->isEnabled());
+
+        // In the Size field Space is typed ("5 mm"), and the drag is the brush's.
+        size->setFocus();
+        QApplication::processEvents();
+        QTest::keyPress(size, Qt::Key_Space);
+        QApplication::processEvents();
+        CHECK(!view.navigating());
+        CHECK(preview.cursor().shape() == Qt::ArrowCursor);
+        QTest::keyRelease(size, Qt::Key_Space);
+        QApplication::processEvents();
+        // The plain drag is the brush's: Space never stayed held.
+        drag(preview, center, center + QPoint(12, 0));
+        CHECK(liquify_push_button(dialog, "liquifyUndoButton")->isEnabled());
+        liquify_key(preview, Qt::Key_Z, Qt::ControlModifier);
+      },
+      /*fixed_preview=*/false, source);
+  CHECK(mesh.has_value() && mesh->is_identity());
+}
+
+// A stroke lands where the pointer is on the layer at any zoom and pan, Alt still turns
+// Twirl around without Space, and a stroke that leaves the layer and the window goes on
+// from where the pointer is, as one step.
+void ui_liquify_pointer_maps_to_the_layer_when_zoomed_and_panned() {
+  const auto source = liquify_detail_source(1600, 1200);
+  const QSize layer(source.width(), source.height());
+  const double brush = 300.0;  // the dialog's default for this layer
+  const auto stroke = [brush](patchy::LiquifyMesh& mesh, QPointF from, QPointF to, patchy::LiquifyTool tool) {
+    mesh.apply_stroke(tool, from.x(), from.y(), from.x(), from.y(), brush, 50.0, 50.0);
+    mesh.apply_stroke(tool, from.x(), from.y(), to.x(), to.y(), brush, 50.0, 50.0);
+  };
+  auto expected = patchy::ui::liquify_workspace_mesh(layer.width(), layer.height());
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        CHECK(dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"))->value() == static_cast<int>(brush));
+        const QPoint center = preview.rect().center();
+        // At Fit.
+        QPoint from = center + QPoint(-80, -40);
+        QPoint to = center + QPoint(-20, -10);
+        stroke(expected, liquify_layer_point(preview, QPointF(from), layer),
+               liquify_layer_point(preview, QPointF(to), layer), patchy::LiquifyTool::ForwardWarp);
+        drag(preview, from, to);
+        // Zoomed to 200% about an off-center point, then panned.
+        view.zoom_to(2.0, QPointF(center + QPoint(120, 70)));
+        send_key_press(preview, Qt::Key_Space);
+        drag(preview, center, center + QPoint(-57, 33));
+        send_key_release(preview, Qt::Key_Space);
+        from = center + QPoint(40, 30);
+        to = center + QPoint(90, -25);
+        const auto zoomed_from = liquify_layer_point(preview, QPointF(from), layer);
+        const auto zoomed_to = liquify_layer_point(preview, QPointF(to), layer);
+        // 200%: 50 widget pixels are 25 layer pixels.
+        CHECK(liquify_close(zoomed_to.x() - zoomed_from.x(), 25.0, 1e-6));
+        stroke(expected, zoomed_from, zoomed_to, patchy::LiquifyTool::ForwardWarp);
+        drag(preview, from, to);
+        // Alt reverses Twirl, with no Space (Rate 1: no dab from holding still).
+        dialog.findChild<QSpinBox*>(QStringLiteral("liquifyRateSpin"))->setValue(1);
+        QTest::mouseClick(liquify_tool_button(dialog, "liquifyTwirlTool"), Qt::LeftButton);
+        from = center + QPoint(-60, 50);
+        const auto twirl_at = liquify_layer_point(preview, QPointF(from), layer);
+        stroke(expected, twirl_at, twirl_at, patchy::LiquifyTool::TwirlCounterClockwise);
+        send_mouse(preview, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton, Qt::AltModifier);
+        send_mouse(preview, QEvent::MouseMove, from, Qt::NoButton, Qt::LeftButton, Qt::AltModifier);
+        send_mouse(preview, QEvent::MouseButtonRelease, from, Qt::LeftButton, Qt::NoButton, Qt::AltModifier);
+        QTest::mouseClick(liquify_tool_button(dialog, "liquifyWarpTool"), Qt::LeftButton);
+
+        // Out of the layer and the window and back: the brush goes on from each place.
+        view.zoom_to(1.0, QPointF(center));
+        send_key_press(preview, Qt::Key_Space);
+        drag(preview, center, center + QPoint(2000, 2000));  // the layer's top left corner in view
+        send_key_release(preview, Qt::Key_Space);
+        const auto rect = liquify_image_rect(preview);
+        const QPoint inside = (rect.topLeft() + QPointF(60.0, 50.0)).toPoint();
+        const QPoint outside_window(-140, -90);
+        const QPoint back = inside + QPoint(30, 10);
+        CHECK(!rect.contains(QPointF(outside_window)) && !preview.rect().contains(outside_window));
+        const auto p0 = liquify_layer_point(preview, QPointF(inside), layer);
+        const auto p1 = liquify_layer_point(preview, QPointF(outside_window), layer);
+        const auto p2 = liquify_layer_point(preview, QPointF(back), layer);
+        CHECK(p1.x() < 0.0 && p1.y() < 0.0);
+        expected.apply_stroke(patchy::LiquifyTool::ForwardWarp, p0.x(), p0.y(), p0.x(), p0.y(), brush, 50.0, 50.0);
+        expected.apply_stroke(patchy::LiquifyTool::ForwardWarp, p0.x(), p0.y(), p1.x(), p1.y(), brush, 50.0, 50.0);
+        expected.apply_stroke(patchy::LiquifyTool::ForwardWarp, p1.x(), p1.y(), p2.x(), p2.y(), brush, 50.0, 50.0);
+        const int steps_before = preview.property("liquifyUndoSteps").toInt();
+        send_mouse(preview, QEvent::MouseButtonPress, inside, Qt::LeftButton, Qt::LeftButton);
+        send_mouse(preview, QEvent::MouseMove, outside_window, Qt::NoButton, Qt::LeftButton);
+        send_mouse(preview, QEvent::MouseMove, back, Qt::NoButton, Qt::LeftButton);
+        send_mouse(preview, QEvent::MouseButtonRelease, back, Qt::LeftButton, Qt::NoButton);
+        CHECK(preview.property("liquifyUndoSteps").toInt() == steps_before + 1);
+        // A press beside the layer is no stroke and no step.
+        const QPoint beside = (rect.topLeft() - QPointF(8.0, 8.0)).toPoint();
+        CHECK(preview.rect().contains(beside));
+        drag(preview, beside, beside + QPoint(3, 3));
+        CHECK(preview.property("liquifyUndoSteps").toInt() == steps_before + 1);
+      },
+      /*fixed_preview=*/false, source);
+  CHECK(liquify_meshes_equal(mesh, expected));
+}
+
+// Zoomed in on a layer larger than the proxy, the preview shows the layer's own pixels with
+// the warp applied: at 100% each widget pixel is the pixel Apply writes there. Only the
+// visible part renders, from the layer or from a half-size copy below 50%. The
+// transparency checkerboard, Preview off, the freeze overlay, the mesh and an unselected
+// area all sit where the pixels are.
+void ui_liquify_zoomed_view_shows_layer_pixels_that_match_apply() {
+  const auto source = liquify_detail_source(2400, 1800);
+  const QSize layer(source.width(), source.height());
+  // Selected: everything left of x = 1500.
+  const QRegion selection(QRect(0, 0, 1500, 1800));
+  QImage warped_shot, original_shot, tinted_shot, clear_mask_shot, meshed_shot, half_shot;
+  QRectF rect_at_100, rect_at_400;
+  QPointF frozen_layer_point;
+  int level_at_fit = 0, level_at_100 = -9, level_at_50 = -9, level_at_75 = -9;
+  QRect region_at_100, region_at_50, region_at_75;
+  QSize widget_size;
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        widget_size = preview.size();
+        const QPoint center = preview.rect().center();
+        (void)liquify_preview_grab(preview);
+        level_at_fit = preview.property("liquifyViewLevel").toInt();
+        // A large warp at Fit, across the middle of the layer.
+        drag(preview, center + QPoint(-60, -20), center + QPoint(0, 10));
+        // 100% about the middle: the clear band and the selection's edge are in view.
+        view.zoom_to(1.0, QPointF(center));
+        send_key_press(preview, Qt::Key_Space);
+        drag(preview, center, center + QPoint(-180, 0));
+        send_key_release(preview, Qt::Key_Space);
+        rect_at_100 = liquify_image_rect(preview);
+        warped_shot = liquify_preview_grab(preview);
+        level_at_100 = preview.property("liquifyViewLevel").toInt();
+        region_at_100 = preview.property("liquifyViewRegion").toRect();
+        dialog.findChild<QCheckBox*>(QStringLiteral("liquifyPreviewCheck"))->setChecked(false);
+        original_shot = liquify_preview_grab(preview);
+        dialog.findChild<QCheckBox*>(QStringLiteral("liquifyPreviewCheck"))->setChecked(true);
+
+        // A frozen spot, with the overlay on and off.
+        QTest::mouseClick(liquify_tool_button(dialog, "liquifyFreezeTool"), Qt::LeftButton);
+        dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"))->setValue(60);
+        dialog.findChild<QSpinBox*>(QStringLiteral("liquifyPressureSpin"))->setValue(100);
+        const QPoint frozen_at = center + QPoint(-200, -150);
+        frozen_layer_point = liquify_layer_point(preview, QPointF(frozen_at), layer);
+        for (int dab = 0; dab < 4; ++dab) {
+          drag(preview, frozen_at, frozen_at + QPoint(1, 0));
+        }
+        tinted_shot = liquify_preview_grab(preview);
+        dialog.findChild<QCheckBox*>(QStringLiteral("liquifyShowMaskCheck"))->setChecked(false);
+        clear_mask_shot = liquify_preview_grab(preview);
+
+        // 400% on the layer's bottom right corner, which no stroke reached: a grid line
+        // about every 16 px, on nodes.
+        view.zoom_to(4.0, QPointF(center));
+        send_key_press(preview, Qt::Key_Space);
+        drag(preview, center, center + QPoint(-9000, -9000));
+        send_key_release(preview, Qt::Key_Space);
+        rect_at_400 = liquify_image_rect(preview);
+        const auto plain = liquify_preview_grab(preview);
+        dialog.findChild<QCheckBox*>(QStringLiteral("liquifyShowMeshCheck"))->setChecked(true);
+        meshed_shot = liquify_preview_grab(preview);
+        CHECK(meshed_shot != plain);
+        dialog.findChild<QCheckBox*>(QStringLiteral("liquifyShowMeshCheck"))->setChecked(false);
+
+        // 75% renders from the layer, 50% from its half-size copy; both stay near the
+        // widget's own size.
+        view.zoom_to(0.75, QPointF(center));
+        (void)liquify_preview_grab(preview);
+        level_at_75 = preview.property("liquifyViewLevel").toInt();
+        region_at_75 = preview.property("liquifyViewRegion").toRect();
+        view.zoom_to(0.5, QPointF(center));
+        half_shot = liquify_preview_grab(preview);
+        level_at_50 = preview.property("liquifyViewLevel").toInt();
+        region_at_50 = preview.property("liquifyViewRegion").toRect();
+      },
+      /*fixed_preview=*/false, source, {}, selection);
+  CHECK(mesh.has_value() && !mesh->is_identity());
+  if (!mesh.has_value() || warped_shot.isNull()) {
+    return;
+  }
+  save_image_artifact("liquify/zoomed-100", warped_shot);
+  save_image_artifact("liquify/zoomed-50", half_shot);
+  CHECK(level_at_fit == -1);  // the proxy
+  CHECK(level_at_100 == 0 && level_at_75 == 0 && level_at_50 == 1);
+  // Bounded by the widget, never the layer.
+  CHECK(region_at_100.width() <= widget_size.width() + 4 && region_at_100.height() <= widget_size.height() + 4);
+  CHECK(region_at_75.width() <= widget_size.width() * 4 / 3 + 6);
+  CHECK(region_at_50.width() <= widget_size.width() + 4 && region_at_50.height() <= widget_size.height() + 4);
+  CHECK(region_at_100.width() < layer.width() / 2);
+
+  // What Apply writes: the mesh rendered on the full layer, unselected pixels untouched.
+  // The freeze strokes moved nothing, so the mesh at the end renders what the 100% shots show.
+  const auto applied = mesh->render(source);
+  CHECK(applied.has_value());
+  if (!applied.has_value()) {
+    return;
+  }
+  const int left = static_cast<int>(rect_at_100.left());
+  const int top = static_cast<int>(rect_at_100.top());
+  CHECK(rect_at_100.left() == left && rect_at_100.top() == top);
+  int warped_pixels = 0, checker_pixels = 0, unselected_pixels = 0, changed_pixels = 0, mismatches = 0;
+  for (int wy = 2; wy < warped_shot.height() - 2; ++wy) {
+    for (int wx = 2; wx < warped_shot.width() - 2; ++wx) {
+      const int lx = wx - left;
+      const int ly = wy - top;
+      if (lx < 0 || ly < 0 || lx >= layer.width() || ly >= layer.height()) {
+        continue;
+      }
+      const bool selected = lx < 1500;
+      const auto* expected = selected ? applied->pixel(lx, ly) : source.pixel(lx, ly);
+      const auto actual = warped_shot.pixelColor(wx, wy);
+      if (expected[3] == 255U) {
+        const bool same = actual == QColor(expected[0], expected[1], expected[2]);
+        mismatches += same ? 0 : 1;
+        ++(selected ? warped_pixels : unselected_pixels);
+        const auto* untouched = source.pixel(lx, ly);
+        changed_pixels += selected && !std::equal(expected, expected + 4, untouched) ? 1 : 0;
+      } else if (expected[3] == 0U) {
+        // The checkerboard: 8 px squares from the layer's corner.
+        const bool dark = ((lx / 8) + (ly / 8)) % 2 == 0;
+        const auto square = dark ? patchy::ui::checkerboard_dark_square() : patchy::ui::checkerboard_light_square();
+        mismatches += actual == square ? 0 : 1;
+        ++checker_pixels;
+      }
+      // Preview off: the layer's own pixel.
+      const auto* plain = source.pixel(lx, ly);
+      if (plain[3] == 255U) {
+        mismatches += original_shot.pixelColor(wx, wy) == QColor(plain[0], plain[1], plain[2]) ? 0 : 1;
+      }
+    }
+  }
+  std::printf("[INFO] liquify 100%%: %d warped, %d changed by the warp, %d unselected, %d checkerboard, %d mismatches\n",
+              warped_pixels, changed_pixels, unselected_pixels, checker_pixels, mismatches);
+  CHECK(mismatches == 0);
+  CHECK(warped_pixels > 100000 && changed_pixels > 5000 && unselected_pixels > 5000 && checker_pixels > 500);
+
+  // The freeze overlay sits on the frozen spot (bluer there, the same elsewhere), and
+  // goes with its check box.
+  const QPoint frozen_widget(static_cast<int>(std::lround(frozen_layer_point.x())) + left,
+                             static_cast<int>(std::lround(frozen_layer_point.y())) + top);
+  CHECK(tinted_shot.pixelColor(frozen_widget).blue() > warped_shot.pixelColor(frozen_widget).blue() + 40);
+  CHECK(tinted_shot.pixelColor(frozen_widget + QPoint(120, 0)) == warped_shot.pixelColor(frozen_widget + QPoint(120, 0)));
+  CHECK(clear_mask_shot == warped_shot);
+
+  // The mesh's lines run along nodes: at 400% a line on every node column that is a
+  // multiple of the line step (the first step that is 16 px or more), and nothing drawn
+  // halfway between two lines.
+  const auto workspace = patchy::ui::liquify_workspace_mesh(layer.width(), layer.height());
+  const double node_step = (layer.width() - 1.0) / (workspace.columns() - 1);
+  const double node_pixels = node_step * 4.0;
+  const int line_step = static_cast<int>(std::ceil(16.0 / node_pixels));
+  const int first_node =
+      (static_cast<int>(std::ceil((0.0 - rect_at_400.left()) / node_pixels / line_step)) + 6) * line_step;
+  const double line_x = rect_at_400.left() + (first_node * node_step + 0.5) * 4.0;
+  const double gap_x = line_x + node_pixels * line_step / 2.0;
+  const auto column_ink = [&](double x) {
+    // How light the column is on average: a drawn line pulls it toward the light pen.
+    long long sum = 0;
+    int count = 0;
+    for (int y = 40; y < meshed_shot.height() - 40; ++y) {
+      const auto color = meshed_shot.pixelColor(static_cast<int>(std::floor(x)), y);
+      sum += color.red() + color.green() + color.blue();
+      ++count;
+    }
+    return static_cast<double>(sum) / std::max(1, count);
+  };
+  // Compare a line with the gap beside it.
+  std::printf("[INFO] liquify mesh column ink: line %.1f gap %.1f\n", column_ink(line_x), column_ink(gap_x));
+  CHECK(std::abs(column_ink(line_x) - column_ink(gap_x)) > 20.0);
+}
+
+// After a brush move only the part of the preview the move changed renders again, a pan
+// renders only the strips that came into view, and the fitted view's image is brought up
+// to date for strokes made while zoomed in. Each of those must show exactly what a render
+// of everything shows: at 100%, at 50% (the half-size copy) and at Fit (the proxy).
+void ui_liquify_partial_renders_match_a_full_render() {
+  const auto source = liquify_detail_source(2400, 1800);
+  const QRegion selection(QRect(0, 0, 1500, 1800));
+  int compared = 0;
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        auto* show_mask = dialog.findChild<QCheckBox*>(QStringLiteral("liquifyShowMaskCheck"));
+        auto* size = dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"));
+        const QPoint center = preview.rect().center();
+        // What is on screen now against the same view rendered from nothing (the check
+        // box drops both images).
+        const auto matches_full_render = [&](const char* what) {
+          const auto partial = liquify_preview_grab(preview);
+          show_mask->setChecked(false);
+          (void)liquify_preview_grab(preview);
+          show_mask->setChecked(true);
+          const auto full = liquify_preview_grab(preview);
+          if (partial != full) {
+            save_image_artifact("ui_liquify_partial_actual", partial);
+            save_image_artifact("ui_liquify_partial_expected", full);
+            patchy::test::report_failure(std::string("partial render differs from a full one: ") + what);
+          }
+          ++compared;
+        };
+        const auto stroke = [&](const char* tool, int brush, QPoint from, QPoint to) {
+          QTest::mouseClick(liquify_tool_button(dialog, tool), Qt::LeftButton);
+          size->setValue(brush);
+          send_mouse(preview, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
+          (void)liquify_preview_grab_keeping_the_stroke(preview);
+          const QPoint mid = (from + to) / 2;
+          send_mouse(preview, QEvent::MouseMove, mid, Qt::NoButton, Qt::LeftButton);
+          (void)liquify_preview_grab_keeping_the_stroke(preview);
+          send_mouse(preview, QEvent::MouseMove, to, Qt::NoButton, Qt::LeftButton);
+          send_mouse(preview, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton);
+        };
+        dialog.findChild<QSpinBox*>(QStringLiteral("liquifyRateSpin"))->setValue(1);
+        (void)liquify_preview_grab(preview);  // the proxy's image exists before any stroke
+
+        view.zoom_to(1.0, QPointF(center));
+        (void)liquify_preview_grab(preview);
+        stroke("liquifyWarpTool", 120, center + QPoint(-80, -30), center + QPoint(-20, 10));
+        matches_full_render("a warp at 100%");
+        stroke("liquifyFreezeTool", 70, center + QPoint(60, 40), center + QPoint(90, 60));
+        stroke("liquifyTwirlTool", 160, center + QPoint(40, 20), center + QPoint(48, 26));
+        stroke("liquifyBloatTool", 90, center + QPoint(-120, 80), center + QPoint(-110, 84));
+        matches_full_render("freeze, twirl and bloat at 100%");
+        // A stroke out of the view on one side, then pans that bring new strips in.
+        stroke("liquifyWarpTool", 200, center + QPoint(150, -100), QPoint(preview.width() + 60, 40));
+        send_key_press(preview, Qt::Key_Space);
+        drag(preview, center, center + QPoint(-90, 35));
+        (void)liquify_preview_grab(preview);
+        drag(preview, center, center + QPoint(37, -120));
+        send_key_release(preview, Qt::Key_Space);
+        matches_full_render("after pans at 100%");
+        // Zooming in keeps the level and shrinks the region; out again widens it.
+        view.zoom_to(1.5, QPointF(center + QPoint(30, 20)));
+        (void)liquify_preview_grab(preview);
+        view.zoom_to(1.0, QPointF(center));
+        matches_full_render("after a zoom in and out");
+
+        // The half-size copy, with strokes of its own.
+        view.zoom_to(0.5, QPointF(center));
+        (void)liquify_preview_grab(preview);
+        CHECK(preview.property("liquifyViewLevel").toInt() == 1);
+        stroke("liquifyWarpTool", 150, center + QPoint(-40, -60), center + QPoint(10, -20));
+        stroke("liquifySmoothTool", 200, center + QPoint(-10, -30), center + QPoint(10, -20));
+        matches_full_render("strokes at 50%");
+
+        // Fit: the proxy's image takes every stroke made since it was last shown.
+        view.zoom_to_fit();
+        matches_full_render("the proxy after strokes made zoomed in");
+        stroke("liquifyPuckerTool", 300, center + QPoint(-30, 30), center + QPoint(-20, 34));
+        stroke("liquifyThawTool", 120, center + QPoint(20, 10), center + QPoint(40, 22));
+        matches_full_render("strokes at Fit");
+        // Undo and redo change the field a tile at a time.
+        liquify_key(preview, Qt::Key_Z, Qt::ControlModifier);
+        liquify_key(preview, Qt::Key_Z, Qt::ControlModifier);
+        matches_full_render("after two undos");
+        view.zoom_to(1.0, QPointF(center));
+        liquify_key(preview, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+        matches_full_render("after a redo at 100%");
+      },
+      /*fixed_preview=*/false, source, {}, selection);
+  CHECK(mesh.has_value() && !mesh->is_identity());
+  CHECK(compared == 9);
+}
+
+// A compositor that delivers every motion of a fast mouse (Wayland) queues many moves a
+// frame, and on the workspace's fine grid a large brush's dab is no longer free. Moves that
+// arrive one a pass are each applied, as before; of a burst only those a dab spacing (a
+// tenth of the brush) from the last applied point and the newest; a move still waiting
+// is applied before the release, and the stroke is one step.
+void ui_liquify_stroke_applies_queued_moves_by_dab_spacing() {
+  const auto source = liquify_detail_source(1600, 1200);
+  const QSize layer(source.width(), source.height());
+  const double brush = 300.0;  // dabs 30 px apart
+  auto expected = patchy::ui::liquify_workspace_mesh(layer.width(), layer.height());
+  const auto mesh = drive_liquify(
+      [&](QDialog&, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        const QPoint center = preview.rect().center();
+        view.zoom_to(1.0, QPointF(center));
+        const auto at = [&](QPoint widget) { return liquify_layer_point(preview, QPointF(widget), layer); };
+        const auto segment = [&](QPoint from, QPoint to) {
+          const auto a = at(from);
+          const auto b = at(to);
+          expected.apply_stroke(patchy::LiquifyTool::ForwardWarp, a.x(), a.y(), b.x(), b.y(), brush, 50.0, 50.0);
+        };
+        const auto deliver = [&preview](QPoint position) {
+          QMouseEvent event(QEvent::MouseMove, QPointF(position), QPointF(preview.mapToGlobal(position)),
+                            Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+          QApplication::sendEvent(&preview, &event);
+        };
+        const QPoint start = center + QPoint(-150, -40);
+        segment(start, start);
+        send_mouse(preview, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+        // Thirty moves of 4 px in one pass: applied at 32, 64 and 96 px, and the newest.
+        for (int step = 1; step <= 30; ++step) {
+          deliver(start + QPoint(step * 4, 0));
+        }
+        QApplication::processEvents();
+        segment(start, start + QPoint(32, 0));
+        segment(start + QPoint(32, 0), start + QPoint(64, 0));
+        segment(start + QPoint(64, 0), start + QPoint(96, 0));
+        segment(start + QPoint(96, 0), start + QPoint(120, 0));
+        CHECK(preview.property("liquifyStrokePointsSkipped").toInt() == 26);
+        // One move a pass: applied, however short.
+        send_mouse(preview, QEvent::MouseMove, start + QPoint(122, 3), Qt::NoButton, Qt::LeftButton);
+        segment(start + QPoint(120, 0), start + QPoint(122, 3));
+        CHECK(preview.property("liquifyStrokePointsSkipped").toInt() == 26);
+        // Two moves and the release before the pass ends: the first is under the spacing
+        // and skipped, the newest lands before the stroke closes.
+        deliver(start + QPoint(125, 6));
+        deliver(start + QPoint(131, 12));
+        send_mouse(preview, QEvent::MouseButtonRelease, start + QPoint(131, 12), Qt::LeftButton, Qt::NoButton);
+        segment(start + QPoint(122, 3), start + QPoint(131, 12));
+        CHECK(preview.property("liquifyStrokePointsSkipped").toInt() == 27);
+        CHECK(preview.property("liquifyUndoSteps").toInt() == 1);
+      },
+      /*fixed_preview=*/false, source);
+  CHECK(liquify_meshes_equal(mesh, expected));
+}
+
+// A 5 px brush changes a 4000 px layer where it is dragged, zoomed in: on the grid the
+// workspace used to edit (one node every 44 px of this layer) it did nothing.
+void ui_liquify_small_brush_changes_a_large_layer() {
+  const auto source = liquify_detail_source(4000, 3000);
+  const QSize layer(source.width(), source.height());
+  QPointF from_layer, to_layer;
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        auto& view = liquify_view(preview);
+        auto* size = dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"));
+        size->setValue(5);
+        dialog.findChild<QSpinBox*>(QStringLiteral("liquifyPressureSpin"))->setValue(100);
+        const QPoint center = preview.rect().center();
+        view.zoom_to(4.0, QPointF(center));
+        const QPoint from = center + QPoint(-37, 13);
+        const QPoint to = from + QPoint(48, 0);  // 12 layer pixels
+        from_layer = liquify_layer_point(preview, QPointF(from), layer);
+        to_layer = liquify_layer_point(preview, QPointF(to), layer);
+        // The brush outline is the brush at this zoom: 5 px on the layer, 20 px across here.
+        const auto clean = liquify_preview_grab(preview);
+        send_mouse(preview, QEvent::MouseMove, from, Qt::NoButton, Qt::NoButton);
+        const auto hovering = preview.grab().toImage();
+        const auto ring = [&](int radius) {
+          return hovering.pixelColor(from + QPoint(radius, 0)) != clean.pixelColor(from + QPoint(radius, 0)) ||
+                 hovering.pixelColor(from + QPoint(0, radius)) != clean.pixelColor(from + QPoint(0, radius));
+        };
+        CHECK(ring(10) && !ring(4) && !ring(17));
+        drag(preview, from, to);
+        CHECK(preview.property("liquifyUndoSteps").toInt() == 1);
+        // A stroke this small is a few kilobytes of history, not a copy of the grid.
+        CHECK(preview.property("liquifyHistoryBytes").toULongLong() < (128ULL << 10));
+      },
+      /*fixed_preview=*/false, source);
+  CHECK(mesh.has_value() && !mesh->is_identity());
+  if (!mesh.has_value()) {
+    return;
+  }
+  CHECK(mesh->columns() == 1335 && mesh->rows() == 1001);  // a node every 3 px
+  const auto applied = mesh->render(source);
+  CHECK(applied.has_value());
+  if (!applied.has_value()) {
+    return;
+  }
+  // Pixels changed along the stroke, and nowhere 20 px from it.
+  int near_changed = 0, far_changed = 0;
+  const int y0 = static_cast<int>(std::lround(from_layer.y()));
+  const int x0 = static_cast<int>(std::lround(from_layer.x()));
+  const int x1 = static_cast<int>(std::lround(to_layer.x()));
+  for (int y = y0 - 60; y <= y0 + 60; ++y) {
+    for (int x = x0 - 60; x <= x1 + 60; ++x) {
+      // The layer is opaque here but for its clear band, whose pixels carry no color once rendered.
+      const bool changed = applied->pixel(x, y)[3] != source.pixel(x, y)[3] ||
+                           (source.pixel(x, y)[3] != 0U &&
+                            !std::equal(applied->pixel(x, y), applied->pixel(x, y) + 3, source.pixel(x, y)));
+      const bool near = y >= y0 - 4 && y <= y0 + 4 && x >= x0 - 4 && x <= x1 + 4;
+      const bool far = y < y0 - 20 || y > y0 + 20 || x < x0 - 20 || x > x1 + 20;
+      near_changed += changed && near ? 1 : 0;
+      far_changed += changed && far ? 1 : 0;
+    }
+  }
+  std::printf("[INFO] liquify 5 px brush on 4000x3000: %d pixels changed along the stroke, %d far from it\n",
+              near_changed, far_changed);
+  CHECK(near_changed > 30);
+  CHECK(far_changed == 0);
+}
+
+// The history holds node tiles, so strokes on the fine grid of a large layer stay small;
+// whole-field steps (Restore All) are megabytes there and the byte budget drops the
+// oldest first, never the newest. A small layer keeps its 100 steps.
+void ui_liquify_history_stays_within_its_byte_budget() {
+  const auto source = liquify_detail_source(4000, 3000);
+  const auto mesh = drive_liquify(
+      [&](QDialog& dialog, QWidget& preview) {
+        const QPoint center = preview.rect().center();
+        auto* restore = liquify_push_button(dialog, "liquifyRestoreAllButton");
+        auto* undo = liquify_push_button(dialog, "liquifyUndoButton");
+        const auto bytes = [&] { return preview.property("liquifyHistoryBytes").toULongLong(); };
+        const auto steps = [&] { return preview.property("liquifyUndoSteps").toInt(); };
+        dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"))->setValue(40);
+        drag(preview, center, center + QPoint(10, 4));
+        const auto stroke_bytes = bytes();
+        CHECK(steps() == 1);
+        CHECK(stroke_bytes > 0U && stroke_bytes < (2ULL << 20));
+        QTest::mouseClick(restore, Qt::LeftButton);
+        const auto whole_bytes = bytes() - stroke_bytes;
+        // One whole-field step of this grid: 9 bytes a node.
+        const auto grid = patchy::ui::liquify_workspace_mesh(source.width(), source.height());
+        CHECK(whole_bytes >= static_cast<unsigned long long>(grid.columns()) * grid.rows() * 9ULL);
+        CHECK(whole_bytes > (8ULL << 20));
+        const int rounds = static_cast<int>(patchy::ui::kLiquifyHistoryByteBudget / whole_bytes) + 4;
+        for (int round = 0; round < rounds; ++round) {
+          drag(preview, center + QPoint(round, 0), center + QPoint(round + 10, 4));
+          QTest::mouseClick(restore, Qt::LeftButton);
+          CHECK(bytes() <= patchy::ui::kLiquifyHistoryByteBudget);
+        }
+        std::printf("[INFO] liquify history on 4000x3000: stroke %llu bytes, Restore All %llu bytes, %d steps kept of %d\n",
+                    static_cast<unsigned long long>(stroke_bytes), static_cast<unsigned long long>(whole_bytes),
+                    steps(), 2 + 2 * rounds);
+        CHECK(steps() < 2 + 2 * rounds);
+        CHECK(steps() >= 8);
+        // The steps that are kept still undo: the newest is the last Restore All.
+        QTest::mouseClick(undo, Qt::LeftButton);
+        const int kept = steps();
+        for (int step = 0; step < kept; ++step) {
+          QTest::mouseClick(undo, Qt::LeftButton);
+        }
+        CHECK(!undo->isEnabled());
+        CHECK(bytes() <= patchy::ui::kLiquifyHistoryByteBudget);
+        // Back at the last undone step's state: redo everything, ending on a reset mesh.
+        auto* redo = liquify_push_button(dialog, "liquifyRedoButton");
+        while (redo->isEnabled()) {
+          QTest::mouseClick(redo, Qt::LeftButton);
+        }
+      },
+      /*fixed_preview=*/false, source);
+  CHECK(mesh.has_value() && mesh->is_identity());
+}
+
+// A 4000x3000 layer with fine detail (thin rings, a hatch, small lettering): what a zoomed
+// view has to show sharply.
+patchy::PixelBuffer liquify_zoom_shot_source() {
+  QImage image(4000, 3000, QImage::Format_RGBA8888);
+  QPainter painter(&image);
+  QLinearGradient sky(0.0, 0.0, 0.0, image.height());
+  sky.setColorAt(0.0, QColor(46, 58, 110));
+  sky.setColorAt(0.55, QColor(196, 104, 92));
+  sky.setColorAt(1.0, QColor(238, 190, 120));
+  painter.fillRect(image.rect(), sky);
+  painter.setRenderHint(QPainter::Antialiasing, true);
+  const QPointF center(2000.0, 1500.0);
+  painter.setPen(Qt::NoPen);
+  painter.setBrush(QColor(250, 236, 200));
+  painter.drawEllipse(center, 420.0, 420.0);
+  painter.setBrush(Qt::NoBrush);
+  for (int ring = 0; ring < 40; ++ring) {
+    painter.setPen(QPen(QColor(60, 40, 70, 200), ring % 5 == 0 ? 3.0 : 1.0));
+    painter.drawEllipse(center, 60.0 + ring * 9.0, 60.0 + ring * 9.0);
+  }
+  painter.setPen(QPen(QColor(30, 30, 40, 160), 1.0));
+  for (int line = -3000; line < 4000; line += 12) {
+    painter.drawLine(QPointF(line, 2300.0), QPointF(line + 700.0, 3000.0));
+  }
+  QFont font(QStringLiteral("Arial"));
+  painter.setPen(QColor(24, 26, 34));
+  for (int row = 0; row < 6; ++row) {
+    font.setPixelSize(64 - row * 9);
+    painter.setFont(font);
+    painter.drawText(QPointF(1560.0, 1330.0 + row * 70.0), QStringLiteral("Liquify zoom 100% 200% 400%"));
+  }
+  painter.end();
+  return patchy::ui::pixels_from_image_rgba(image);
+}
+
+// Issue 867 shot: the workspace zoomed to 200% on a 4000x3000 layer, a small brush over
+// the lettering, the zoom row under the preview, in Dark and Light.
+void ui_liquify_zoomed_dialog_captures_in_both_schemes() {
+  const auto source = liquify_zoom_shot_source();
+  for (const auto scheme : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
+    ColorSchemeRestorer restorer(scheme);
+    const auto name = std::string(scheme == patchy::ui::ColorSchemePreference::Dark ? "liquify/after-zoom-dark"
+                                                                                        : "liquify/after-zoom-light");
+    (void)drive_liquify(
+        [&](QDialog& dialog, QWidget& preview) {
+          auto& view = liquify_view(preview);
+          const QPoint center = preview.rect().center();
+          view.zoom_to(2.0, QPointF(center));
+          dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"))->setValue(40);
+          dialog.findChild<QSpinBox*>(QStringLiteral("liquifyPressureSpin"))->setValue(100);
+          drag(preview, center + QPoint(-150, -40), center + QPoint(-110, -70));
+          drag(preview, center + QPoint(-20, 30), center + QPoint(20, 60));
+          QTest::mouseClick(liquify_tool_button(dialog, "liquifyBloatTool"), Qt::LeftButton);
+          dialog.findChild<QSpinBox*>(QStringLiteral("liquifySizeSpin"))->setValue(90);
+          for (int dab = 0; dab < 6; ++dab) {
+            drag(preview, center + QPoint(130, -60), center + QPoint(131, -60));
+          }
+          send_mouse(preview, QEvent::MouseMove, center + QPoint(130, -60), Qt::NoButton, Qt::NoButton);
+          QApplication::processEvents();
+          CHECK(view.zoom() == 2.0);
+          CHECK(preview.property("liquifyViewLevel").toInt() == 0);
+          std::filesystem::create_directories("test-artifacts/liquify");
+          save_widget_artifact(name, dialog);
+          dialog.reject();
+        },
+        /*fixed_preview=*/false, source);
+  }
 }
 
 // Dialog previews (the Filter Gallery, filter dialogs, Develop Raw) show transparency with
@@ -2643,6 +3719,22 @@ std::vector<patchy::test::TestCase> filter_catalog_dialog_tests() {
       {"ui_liquify_mesh_preview_toggle_and_reconstruct_amount", ui_liquify_mesh_preview_toggle_and_reconstruct_amount},
       {"ui_liquify_dialog_captures_in_both_schemes", ui_liquify_dialog_captures_in_both_schemes},
       {"ui_liquify_preview_shows_transparency_checkerboard", ui_liquify_preview_shows_transparency_checkerboard},
+      {"ui_liquify_zoom_row_and_keys_set_the_view", ui_liquify_zoom_row_and_keys_set_the_view},
+      {"ui_liquify_wheel_zooms_at_the_pointer_and_pans_like_the_canvas",
+       ui_liquify_wheel_zooms_at_the_pointer_and_pans_like_the_canvas},
+      {"ui_liquify_space_drag_pans_and_ctrl_alt_drags_zoom", ui_liquify_space_drag_pans_and_ctrl_alt_drags_zoom},
+      {"ui_liquify_hand_drag_switches_modes_with_the_keys", ui_liquify_hand_drag_switches_modes_with_the_keys},
+      {"ui_liquify_space_works_from_any_focus_but_typing", ui_liquify_space_works_from_any_focus_but_typing},
+      {"ui_liquify_pointer_maps_to_the_layer_when_zoomed_and_panned",
+       ui_liquify_pointer_maps_to_the_layer_when_zoomed_and_panned},
+      {"ui_liquify_zoomed_view_shows_layer_pixels_that_match_apply",
+       ui_liquify_zoomed_view_shows_layer_pixels_that_match_apply},
+      {"ui_liquify_partial_renders_match_a_full_render", ui_liquify_partial_renders_match_a_full_render},
+      {"ui_liquify_stroke_applies_queued_moves_by_dab_spacing",
+       ui_liquify_stroke_applies_queued_moves_by_dab_spacing},
+      {"ui_liquify_small_brush_changes_a_large_layer", ui_liquify_small_brush_changes_a_large_layer},
+      {"ui_liquify_history_stays_within_its_byte_budget", ui_liquify_history_stays_within_its_byte_budget},
+      {"ui_liquify_zoomed_dialog_captures_in_both_schemes", ui_liquify_zoomed_dialog_captures_in_both_schemes},
       {"ui_dialog_preview_checkerboard_matches_the_canvas_in_both_schemes",
        ui_dialog_preview_checkerboard_matches_the_canvas_in_both_schemes},
   };

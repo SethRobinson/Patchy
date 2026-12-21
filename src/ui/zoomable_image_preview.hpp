@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ui/wheel_input.hpp"
+
 #include <QCursor>
 #include <QImage>
 #include <QPointF>
@@ -44,6 +46,17 @@ struct NormalizedTiltShiftOverlay {
 
   friend bool operator==(const NormalizedTiltShiftOverlay&,
                          const NormalizedTiltShiftOverlay&) = default;
+};
+
+// The canvas's settings a preview with the canvas's navigation follows (the host reads
+// them from the canvas when it opens).
+struct CanvasNavigation {
+  // input/wheelZooms: a plain wheel step zooms; off, it pans and Alt zooms.
+  bool wheel_zooms{true};
+  // input/scrollDevice: how a wheel event with no scroll phase is told from a touchpad's.
+  ScrollDevicePreference scroll_device{kScrollDeviceDefault};
+  // tools/zoomScrubby: Space+Ctrl drag zooms live instead of drawing a rectangle.
+  bool scrubby_zoom{false};
 };
 
 // A bounded-image viewer used by dialogs that need Photoshop-style fit, 100%,
@@ -108,6 +121,22 @@ public:
   // left drag edits something (the book scan editor's boxes) handles the left press itself
   // and pans with the middle and the right button instead.
   void set_pan_buttons(Qt::MouseButtons buttons);
+  // The canvas's navigation, for a preview whose plain left drag belongs to its own tool
+  // (the Liquify workspace; docs/view-navigation-zoom-tool.md, "Previews with the canvas's
+  // navigation"). Space held anywhere in the preview's window, except in a field that is
+  // typed in, makes the
+  // left drag the Hand's: it pans, with Ctrl (Command on macOS) it draws a rectangle the
+  // release zooms into (a live zoom with `scrubby_zoom`), with Alt it zooms live, and the
+  // keys switch the mode while the button is down; a Space+Ctrl click steps in, a
+  // Space+Alt click out. The wheel, a trackpad's scroll and a pinch follow the canvas's
+  // rules (docs/view-navigation-wheel.md) in place of the one zoom step per notch. A
+  // missing value (the default) turns it off.
+  void set_canvas_navigation(std::optional<CanvasNavigation> navigation);
+  [[nodiscard]] bool canvas_navigation() const noexcept { return navigation_.has_value(); }
+  // Space is held for the Hand, or its drag or a pan is in flight: the pointer is not the
+  // subclass's tool's.
+  [[nodiscard]] bool navigating() const noexcept;
+  [[nodiscard]] bool hand_drag_active() const noexcept { return hand_drag_ != HandDrag::None; }
 
   // A missing outer optional hides the overlay. Like Patchy's other reusable
   // editors, interaction is callback-driven: the host pushes accepted values
@@ -160,6 +189,18 @@ protected:
   // Moves the view by `delta` widget pixels (a trackpad's two-finger scroll), held to the
   // same limits as a pan drag. Nothing in fit mode.
   void pan_by(QPointF delta);
+  // Canvas navigation: whether a press is the navigation's (Space and the left button, or
+  // a pan button) and not the subclass's tool's. A subclass that handles presses asks
+  // this first and hands such a press, and every move and release while navigating(), to
+  // the base class.
+  [[nodiscard]] bool navigation_takes_press(const QMouseEvent& event) const;
+  // Canvas navigation: Space went down or up, or the Hand's drag or a pan began or ended.
+  virtual void navigation_changed() {}
+  // Canvas navigation: true while a gesture of the subclass is in flight (a stroke), which
+  // holds the view still under a trackpad's scroll and pinch, as a stroke does on the canvas.
+  [[nodiscard]] virtual bool navigation_blocked_by_gesture() const { return false; }
+
+  bool eventFilter(QObject* watched, QEvent* event) override;
 
   bool event(QEvent* event) override;
   void paintEvent(QPaintEvent* event) override;
@@ -215,6 +256,23 @@ private:
                                   bool gesture_finished);
   void update_interaction_cursor(QPointF position);
   void refresh_interaction_tooltip();
+  // Canvas navigation (set_canvas_navigation).
+  enum class HandDrag { None, Pan, ZoomRect, ZoomScrub };
+  enum class HandClick { None, In, Out };
+  [[nodiscard]] HandDrag hand_drag_mode_for(Qt::KeyboardModifiers modifiers) const noexcept;
+  [[nodiscard]] bool navigation_key_target() const;
+  [[nodiscard]] QPointF logical_point(QPointF widget_position) const;
+  [[nodiscard]] QPointF widget_point(QPointF logical_position) const;
+  [[nodiscard]] QPointF clamped_to_frame(QPointF widget_position) const;
+  void set_space_held(bool held);
+  void begin_hand_drag(const QMouseEvent& event);
+  void set_hand_drag_mode(HandDrag mode, bool alt, QPointF widget_position);
+  void sync_hand_drag_mode(Qt::KeyboardModifiers modifiers);
+  void move_hand_drag(const QMouseEvent& event);
+  void finish_hand_drag(const QMouseEvent& event);
+  void end_hand_drag();
+  bool zoom_to_marquee(QPointF release_widget_position);
+  void navigation_wheel(QWheelEvent* event);
   void clamp_pan();
   void publish_overlay_state();
   void request_display_cache();
@@ -262,6 +320,19 @@ private:
   QPointF scrub_last_position_;
   OverlayHandle active_overlay_handle_{OverlayHandle::None};
   bool overlay_drag_changed_{false};
+  std::optional<CanvasNavigation> navigation_;
+  HandDrag hand_drag_{HandDrag::None};
+  bool hand_drag_alt_{false};
+  HandClick hand_click_{HandClick::None};
+  bool hand_travelled_{false};
+  QPointF hand_press_position_;
+  QPointF hand_last_position_;
+  // The zoom rectangle's corners in logical pixels, held to the image.
+  QPointF marquee_start_;
+  QPointF marquee_current_;
+  // The modifiers of the newest key or mouse event, for the cursor while Space is held.
+  Qt::KeyboardModifiers navigation_modifiers_;
+  bool swallow_scroll_momentum_{false};
 };
 
 // The zoom controls under a dialog preview, one look in every dialog (Export for Web's row,

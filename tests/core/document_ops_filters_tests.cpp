@@ -3582,6 +3582,299 @@ void liquify_reconstruct_by_amount_respects_freeze() {
   (void)frozen_y;
 }
 
+// GitHub issue 867: the workspace zooms into a large layer, so the grid has to be fine
+// enough for a small brush there. On the grid the workspace used to edit (the 720 px
+// proxy, a node every 8 px: about 44 px of a 4000 px layer) a 5 px brush between nodes
+// does nothing; on a grid with a node every three layer pixels (the workspace's) it
+// always moves the nodes under it, and only those.
+patchy::PixelBuffer liquify_noise_source(int width, int height, int channels = 4) {
+  patchy::PixelBuffer source(width, height,
+                             channels == 4 ? patchy::PixelFormat::rgba8() : patchy::PixelFormat::rgb8());
+  std::uint64_t seed = 0x1234567887654321ULL;
+  for (int y = 0; y < height; ++y) {
+    for (int x = 0; x < width; ++x) {
+      seed += 0x9E3779B97F4A7C15ULL;
+      auto z = seed;
+      z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+      z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+      z ^= z >> 31;
+      auto* pixel = source.pixel(x, y);
+      pixel[0] = static_cast<std::uint8_t>(z);
+      pixel[1] = static_cast<std::uint8_t>(z >> 8);
+      pixel[2] = static_cast<std::uint8_t>(z >> 16);
+      if (channels == 4) {
+        pixel[3] = ((x / 9 + y / 7) % 5 == 0) ? std::uint8_t{0} : static_cast<std::uint8_t>(z >> 24 | 0x10U);
+      }
+    }
+  }
+  return source;
+}
+
+std::uint64_t liquify_field_digest(const patchy::LiquifyMesh& mesh, int step) {
+  std::uint64_t digest = 0xcbf29ce484222325ULL;
+  for (int y = 0; y < mesh.height(); y += step) {
+    for (int x = 0; x < mesh.width(); x += step) {
+      const auto [dx, dy] = mesh.displacement_at(x, y);
+      for (const auto value : {std::llround(dx * 256.0), std::llround(dy * 256.0),
+                               std::llround(mesh.freeze_strength_at(x, y) * 255.0)}) {
+        digest = (digest ^ static_cast<std::uint64_t>(value)) * 0x100000001b3ULL;
+      }
+    }
+  }
+  return digest;
+}
+
+void liquify_fine_grid_gives_a_small_brush_an_effect() {
+  // A 5 px brush on a 4000 px layer is under one proxy pixel wide on the old grid.
+  patchy::LiquifyMesh coarse(720, 540);
+  const double to_proxy = 720.0 / 4000.0;
+  coarse.apply_stroke(patchy::LiquifyTool::ForwardWarp, 1019.0 * to_proxy, 1021.0 * to_proxy, 1031.0 * to_proxy,
+                      1021.0 * to_proxy, 5.0 * to_proxy, 100.0, 100.0);
+  CHECK(coarse.is_identity());
+
+  patchy::LiquifyMesh fine(4000, 3000, 2049, 3);
+  CHECK(fine.columns() == 1335 && fine.rows() == 1001);
+  // Wherever the stroke starts relative to the nodes, it moves what is under it.
+  for (const double offset : {0.0, 0.5, 1.0, 1.5, 2.0, 2.5}) {
+    patchy::LiquifyMesh mesh(4000, 3000, 2049, 3);
+    const double y = 1021.0 + offset;
+    mesh.apply_stroke(patchy::LiquifyTool::ForwardWarp, 1019.0 + offset, y, 1031.0 + offset, y, 5.0, 100.0, 100.0);
+    CHECK(!mesh.is_identity());
+    double strongest = 0.0;
+    for (int x = 1015; x <= 1035; ++x) {
+      for (int dy = -2; dy <= 2; ++dy) {
+        strongest = std::max(strongest, std::abs(mesh.displacement_at(x, std::lround(y) + dy)[0]));
+      }
+    }
+    CHECK(strongest > 0.25);
+    // A brush this small reaches nothing 12 px away.
+    CHECK(mesh.displacement_at(1025.0, y + 12.0)[0] == 0.0);
+    CHECK(mesh.displacement_at(1005.0, y)[0] == 0.0);
+  }
+
+  // The largest brush on the fine grid runs its dabs in row strips: a Pucker dab at the
+  // center of a symmetric mesh stays point-symmetric, whichever strip a row fell in.
+  patchy::LiquifyMesh wide(1601, 1601, 2049, 2);
+  wide.apply_stroke(patchy::LiquifyTool::Pucker, 800.0, 800.0, 800.0, 800.0, 1500.0, 100.0, 100.0);
+  int compared = 0;
+  for (int dy = -700; dy <= 700; dy += 100) {
+    for (int dx = -700; dx <= 700; dx += 100) {
+      const auto here = wide.displacement_at(800.0 + dx, 800.0 + dy);
+      const auto there = wide.displacement_at(800.0 - dx, 800.0 - dy);
+      CHECK(std::abs(here[0] + there[0]) <= 2.0 / 256.0);
+      CHECK(std::abs(here[1] + there[1]) <= 2.0 / 256.0);
+      compared += (here[0] != 0.0 || here[1] != 0.0) ? 1 : 0;
+    }
+  }
+  CHECK(compared > 100);
+}
+
+// The workspace's sharp view renders only the part of the layer it shows. That part is the
+// same bytes Apply's full render has there, on the default grid and on a fine one, RGBA
+// and RGB, from a strip thin enough to stay on the calling thread to one large enough for
+// the parallel strips, and clipped at the layer's edges.
+void liquify_region_render_matches_the_full_render() {
+  const auto stroke = [](patchy::LiquifyMesh& mesh) {
+    const double w = mesh.width();
+    const double h = mesh.height();
+    using patchy::LiquifyTool;
+    mesh.apply_stroke(LiquifyTool::ForwardWarp, 0.2 * w, 0.3 * h, 0.7 * w, 0.45 * h, 0.3 * h, 60, 50);
+    mesh.apply_stroke(LiquifyTool::TwirlClockwise, 0.4 * w, 0.6 * h, 0.42 * w, 0.62 * h, 0.5 * h, 80, 50);
+    mesh.apply_stroke(LiquifyTool::Bloat, 0.8 * w, 0.6 * h, 0.75 * w, 0.65 * h, 0.3 * h, 55, 100);
+    mesh.apply_stroke(LiquifyTool::ForwardWarp, 0.31 * w, 0.52 * h, 0.33 * w, 0.52 * h, 6.0, 100, 100);
+    mesh.apply_stroke(LiquifyTool::ForwardWarp, -0.1 * w, 0.5 * h, 0.05 * w, 0.52 * h, 2.5 * h, 30, 60);
+  };
+  struct Case {
+    patchy::LiquifyMesh mesh;
+    patchy::PixelBuffer source;
+  };
+  std::vector<Case> cases;
+  cases.push_back({patchy::LiquifyMesh(1100, 820), liquify_noise_source(1100, 820, 4)});
+  cases.push_back({patchy::LiquifyMesh(1100, 820, 2049, 2, 6), liquify_noise_source(1100, 820, 4)});
+  cases.push_back({patchy::LiquifyMesh(1100, 820, 2049, 2, 6), liquify_noise_source(613, 409, 3)});
+  cases.push_back({patchy::LiquifyMesh(180, 135), liquify_noise_source(437, 301, 4)});
+  for (auto& [mesh, source] : cases) {
+    stroke(mesh);
+    const auto full = mesh.render(source);
+    CHECK(full.has_value());
+    if (!full.has_value()) {
+      continue;
+    }
+    const int w = source.width();
+    const int h = source.height();
+    const std::size_t channels = source.format().channels;
+    for (const auto& region : {patchy::Rect{0, 0, w, h}, patchy::Rect{w / 3, h / 4, 97, 61}, patchy::Rect{0, h - 9, w, 9},
+                               patchy::Rect{w - 5, 0, 5, h}, patchy::Rect{7, 3, w - 20, h - 11},
+                               patchy::Rect{-40, -30, 100, 90}, patchy::Rect{w - 50, h - 40, 500, 400}}) {
+      const auto part = mesh.render_region(source, region);
+      CHECK(part.has_value());
+      if (!part.has_value()) {
+        continue;
+      }
+      const int x0 = std::clamp(region.x, 0, w);
+      const int y0 = std::clamp(region.y, 0, h);
+      const int x1 = std::clamp(region.x + region.width, 0, w);
+      const int y1 = std::clamp(region.y + region.height, 0, h);
+      CHECK(part->width() == x1 - x0 && part->height() == y1 - y0);
+      CHECK(part->format() == source.format());
+      bool same = part->width() == x1 - x0 && part->height() == y1 - y0;
+      for (int y = y0; same && y < y1; ++y) {
+        const auto expected = full->row(y).subspan(static_cast<std::size_t>(x0) * channels,
+                                                   static_cast<std::size_t>(x1 - x0) * channels);
+        const auto actual = part->row(y - y0);
+        same = std::equal(expected.begin(), expected.end(), actual.begin());
+      }
+      CHECK(same);
+    }
+    // A region off the layer is empty, not an error.
+    const auto outside = mesh.render_region(source, patchy::Rect{w + 10, 0, 20, 20});
+    CHECK(outside.has_value() && outside->empty());
+    // Progress counts the region's rows and can cancel.
+    int last = -1;
+    const auto counted = mesh.render_region(source, patchy::Rect{4, 10, 50, 40}, [&](int completed, int total) {
+      CHECK(total == 40);
+      CHECK(completed >= last);
+      last = completed;
+      return true;
+    });
+    CHECK(counted.has_value() && last == 40);
+    CHECK(!mesh.render_region(source, patchy::Rect{4, 10, 50, 40}, [](int, int) { return false; }).has_value());
+  }
+}
+
+// The workspace's undo steps hold only the node tiles a stroke reached: a stroke on a
+// fine grid costs kilobytes where a copy of the field is megabytes. Swapping a patch back
+// is the undo and swapping again the redo, for displacement and freeze alike.
+void liquify_patches_undo_and_redo_only_the_touched_tiles() {
+  patchy::LiquifyMesh mesh(2000, 1500, 2049, 2);
+  const auto untouched = liquify_field_digest(mesh, 7);
+  const auto whole_bytes = mesh.whole_patch().byte_size();
+  CHECK(whole_bytes >= static_cast<std::size_t>(mesh.columns()) * mesh.rows() * 9U);
+
+  patchy::LiquifyMeshPatch warp;
+  CHECK(warp.empty() && warp.byte_size() == 0U);
+  mesh.apply_stroke(patchy::LiquifyTool::ForwardWarp, 400.0, 300.0, 460.0, 310.0, 40.0, 100.0, 80.0, &warp);
+  const auto warped = liquify_field_digest(mesh, 7);
+  CHECK(warped != untouched);
+  CHECK(!warp.empty());
+  CHECK(warp.byte_size() < whole_bytes / 50U);
+  CHECK(warp.byte_size() < std::size_t{128} << 10);
+
+  // A second stroke in its own patch, with a freeze, over part of the first.
+  patchy::LiquifyMeshPatch freeze;
+  mesh.apply_stroke(patchy::LiquifyTool::FreezeMask, 430.0, 300.0, 520.0, 330.0, 60.0, 100.0, 100.0, &freeze);
+  mesh.apply_stroke(patchy::LiquifyTool::Bloat, 520.0, 330.0, 520.0, 330.0, 90.0, 100.0, 100.0, &freeze);
+  const auto frozen = liquify_field_digest(mesh, 7);
+  CHECK(frozen != warped);
+  CHECK(mesh.has_frozen_nodes());
+
+  mesh.swap_patch(freeze);  // undo
+  CHECK(liquify_field_digest(mesh, 7) == warped);
+  CHECK(!mesh.has_frozen_nodes());
+  mesh.swap_patch(warp);  // undo
+  CHECK(liquify_field_digest(mesh, 7) == untouched);
+  CHECK(mesh.is_identity());
+  mesh.swap_patch(warp);  // redo
+  CHECK(liquify_field_digest(mesh, 7) == warped);
+  mesh.swap_patch(freeze);  // redo
+  CHECK(liquify_field_digest(mesh, 7) == frozen);
+  CHECK(mesh.has_frozen_nodes());
+
+  // A stroke wholly off the mesh reaches no tile.
+  patchy::LiquifyMeshPatch nothing;
+  mesh.apply_stroke(patchy::LiquifyTool::ForwardWarp, -500.0, -500.0, -480.0, -500.0, 40.0, 100.0, 100.0, &nothing);
+  CHECK(nothing.empty());
+  CHECK(liquify_field_digest(mesh, 7) == frozen);
+
+  // A whole-field step (Restore All, Reconstruct...) is every tile.
+  auto whole = mesh.whole_patch();
+  mesh.reset();
+  CHECK(mesh.is_identity() && !mesh.has_frozen_nodes());
+  mesh.swap_patch(whole);
+  CHECK(liquify_field_digest(mesh, 7) == frozen);
+  mesh.swap_patch(whole);
+  CHECK(mesh.is_identity());
+
+  // A patch of another grid changes nothing.
+  patchy::LiquifyMesh other(640, 480);
+  other.apply_stroke(patchy::LiquifyTool::ForwardWarp, 100.0, 100.0, 160.0, 110.0, 40.0, 100.0, 80.0);
+  auto foreign = other.whole_patch();
+  mesh.swap_patch(foreign);
+  CHECK(mesh.is_identity());
+}
+
+// The freeze overlay of the visible region is freeze_strength_at for each of its pixels,
+// at the mesh's own size and for a reduced or enlarged target.
+void liquify_freeze_mask_region_matches_freeze_strength() {
+  patchy::LiquifyMesh mesh(900, 700, 2049, 2);
+  std::vector<std::uint8_t> clear(40U * 30U, std::uint8_t{7});
+  mesh.freeze_mask_region(900, 700, patchy::Rect{100, 100, 40, 30}, clear.data(), 40U);
+  CHECK(std::all_of(clear.begin(), clear.end(), [](std::uint8_t value) { return value == 0U; }));
+
+  mesh.apply_stroke(patchy::LiquifyTool::FreezeMask, 300.0, 250.0, 420.0, 300.0, 90.0, 80.0, 60.0);
+  mesh.apply_stroke(patchy::LiquifyTool::FreezeMask, 880.0, 690.0, 895.0, 698.0, 60.0, 100.0, 100.0);
+  for (const auto& [target_width, target_height] : {std::pair{900, 700}, std::pair{450, 350}, std::pair{1800, 1400}}) {
+    const double sx = static_cast<double>(target_width) / 900.0;
+    const double sy = static_cast<double>(target_height) / 700.0;
+    for (const auto& region :
+         {patchy::Rect{static_cast<int>(240 * sx), static_cast<int>(190 * sy), 150, 120},
+          patchy::Rect{target_width - 60, target_height - 50, 60, 50}, patchy::Rect{0, 0, 33, 21}}) {
+      const auto stride = static_cast<std::size_t>(region.width) + 3U;
+      std::vector<std::uint8_t> mask(stride * static_cast<std::size_t>(region.height), std::uint8_t{9});
+      mesh.freeze_mask_region(target_width, target_height, region, mask.data(), stride);
+      int worst = 0;
+      int set = 0;
+      for (int y = 0; y < region.height; ++y) {
+        for (int x = 0; x < region.width; ++x) {
+          const double mesh_x = target_width <= 1 ? 0.0 : (region.x + x) * 899.0 / (target_width - 1);
+          const double mesh_y = target_height <= 1 ? 0.0 : (region.y + y) * 699.0 / (target_height - 1);
+          const int expected = static_cast<int>(std::lround(mesh.freeze_strength_at(mesh_x, mesh_y) * 255.0));
+          const int actual = mask[static_cast<std::size_t>(y) * stride + static_cast<std::size_t>(x)];
+          worst = std::max(worst, std::abs(expected - actual));
+          set += actual != 0 ? 1 : 0;
+        }
+        // The bytes past the region's width are not written.
+        CHECK(mask[static_cast<std::size_t>(y) * stride + static_cast<std::size_t>(region.width)] == 9U);
+      }
+      // The same weights; a coordinate that is not exact in doubles may round the other way.
+      CHECK(worst <= (target_width == 900 ? 0 : 1));
+      if (region.x != 0) {
+        CHECK(set > 100);
+      }
+    }
+  }
+}
+
+// Smooth averages a node with its neighbors, so on a finer grid the same dab would spread
+// a field over a shorter distance. A reach makes it look that many nodes away (the far
+// four and the near four), which keeps the brush as strong as on the coarse grid.
+void liquify_smooth_reach_keeps_the_brush_strength_on_a_fine_grid() {
+  const auto remaining = [](int spacing, int reach) {
+    patchy::LiquifyMesh mesh(800, 600, 2049, spacing, reach);
+    mesh.apply_stroke(patchy::LiquifyTool::ForwardWarp, 380.0, 300.0, 420.0, 300.0, 60.0, 100.0, 100.0);
+    const double before = std::abs(mesh.displacement_at(410.0, 300.0)[0]);
+    CHECK(before > 5.0);
+    for (int pass = 0; pass < 12; ++pass) {
+      mesh.apply_stroke(patchy::LiquifyTool::Smooth, 400.0, 300.0, 400.0, 300.0, 200.0, 100.0, 100.0);
+    }
+    return std::abs(mesh.displacement_at(410.0, 300.0)[0]) / before;
+  };
+  const double coarse = remaining(8, 1);
+  const double fine_near_only = remaining(2, 1);
+  const double fine_with_reach = remaining(2, 5);
+  // The workspace's own spacing and the reach liquify_workspace_mesh gives it for a layer
+  // no larger than the proxy.
+  const double workspace = remaining(3, 3);
+  std::cout << "liquify smooth remaining: coarse " << coarse << " fine " << fine_near_only << " fine+reach "
+            << fine_with_reach << " workspace " << workspace << '\n';
+  CHECK(std::abs(workspace - coarse) < 0.2);
+  CHECK(coarse < 0.9);
+  // Without a reach the fine grid's Smooth barely moves the same bump.
+  CHECK(fine_near_only > coarse + 0.5 * (1.0 - coarse));
+  // With it the bump goes down about as far as on the coarse grid.
+  CHECK(std::abs(fine_with_reach - coarse) < 0.15);
+}
+
 // Box Blur radii above the historical 12 px range run an exact integer
 // running-sum path, so a 2000 px radius costs the same per pixel as a 13 px
 // one. It must equal a brute-force edge-clamped, alpha-weighted box average,
@@ -3828,6 +4121,12 @@ std::vector<patchy::test::TestCase> document_ops_filters_tests() {
        liquify_render_preserves_identity_and_scales_the_field},
       {"liquify_strokes_and_render_are_pinned", liquify_strokes_and_render_are_pinned},
       {"liquify_reconstruct_by_amount_respects_freeze", liquify_reconstruct_by_amount_respects_freeze},
+      {"liquify_fine_grid_gives_a_small_brush_an_effect", liquify_fine_grid_gives_a_small_brush_an_effect},
+      {"liquify_region_render_matches_the_full_render", liquify_region_render_matches_the_full_render},
+      {"liquify_patches_undo_and_redo_only_the_touched_tiles", liquify_patches_undo_and_redo_only_the_touched_tiles},
+      {"liquify_freeze_mask_region_matches_freeze_strength", liquify_freeze_mask_region_matches_freeze_strength},
+      {"liquify_smooth_reach_keeps_the_brush_strength_on_a_fine_grid",
+       liquify_smooth_reach_keeps_the_brush_strength_on_a_fine_grid},
       {"document_rotate_arbitrary_quarter_turn_matches_rotate_right",
        document_rotate_arbitrary_quarter_turn_matches_rotate_right},
       {"document_rotate_arbitrary_expands_canvas_to_fit", document_rotate_arbitrary_expands_canvas_to_fit},

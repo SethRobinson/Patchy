@@ -12,6 +12,7 @@
 #include "ui/tool_modifier_style.hpp"
 #include "ui/theme_script_host.hpp"
 #include "ui/tool_cursors.hpp"
+#include "ui/view_zoom_gestures.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -400,27 +401,9 @@ void CanvasWidget::restore_tool_hover(Qt::KeyboardModifiers modifiers) {
 }
 
 void CanvasWidget::apply_zoom_cursor(bool zoom_out) {
-  QPixmap pixmap(24, 24);
-  pixmap.fill(Qt::transparent);
-  QPainter painter(&pixmap);
-  painter.setRenderHint(QPainter::Antialiasing);
-  // Two passes: a dark stroke first to lay a halo, then the light ink on top so
-  // the magnifier (and its +/- badge) stays legible over any canvas colour. The
-  // badge is a + for zoom in and a - for zoom out (Alt held, or the Zoom Out
-  // mode without Alt).
-  const auto draw = [&](const QPen& pen) {
-    painter.setPen(pen);
-    painter.drawEllipse(QRect(4, 4, 11, 11));
-    painter.drawLine(13, 13, 21, 21);
-    painter.drawLine(7, 10, 13, 10);
-    if (!zoom_out) {
-      painter.drawLine(10, 7, 10, 13);
-    }
-  };
-  draw(QPen(QColor(20, 23, 28), 3));
-  draw(QPen(QColor(245, 248, 252), 1.6));
-  painter.end();
-  setCursor(QCursor(pixmap, 10, 10));
+  // The badge is a - while a click zooms out (Alt held, or the Zoom Out mode without Alt).
+  // The dialog previews show the same cursor (view_zoom_gestures.hpp).
+  setCursor(zoom_magnifier_cursor(zoom_out));
 }
 
 void CanvasWidget::apply_move_tool_cursor(QPoint widget_position) {
