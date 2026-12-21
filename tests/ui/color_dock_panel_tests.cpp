@@ -1433,7 +1433,15 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     }
     CHECK(page->objectName() == QStringLiteral("colorPanelWheelView"));
     CHECK(page->isAncestorOf(hex) && hex_row->parentWidget() == page);
-    CHECK(wheel->x() == 0 && wheel->y() == 0);
+    // The wheel and the column form one block, centered across the view when it is wider
+    // than the block (the #865 follow-up); with no room to spare the wheel starts at the left.
+    const auto block_centered = [&] {
+      const int left = wheel->x();
+      const int right = page->width() - (hex_row->x() + hex_row->width());
+      return hex_row->width() < 116 ? left == 0 : std::abs(left - right) <= 1;
+    };
+    CHECK(wheel->y() == 0);
+    CHECK(block_centered());
     CHECK(wheel->height() == page->height() && wheel->width() == wheel->height());
     CHECK(wheel->height() >= 80);
     CHECK(hex->isVisible() && red->isVisible() && red_label->isVisible());
@@ -1628,6 +1636,36 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     QApplication::processEvents();
     CHECK(page->width() == panel_size.width() - page_margin);
     CHECK(red_label->isVisible() && wheel->height() == page_height);
+    CHECK(canvas->primary_color().rgb() == with_red.rgb());
+    // A wide panel (about 510 px, as in the report): the block sits in the middle with equal
+    // margins, the column at its widest, the wheel as tall as the view; a click still picks
+    // where it lands.
+    panel->resize(510 + page_margin, panel_size.height());
+    QApplication::processEvents();
+    save_widget_artifact("ui_color_panel_wheel_wide", *panel);
+    CHECK(page->width() == 510);
+    CHECK(wheel->height() == page_height && wheel->y() == 0);
+    CHECK(hex_row->width() == 116 && red_label->isVisible());
+    CHECK(wheel->x() > 0);
+    CHECK(hex_row->x() - wheel->geometry().right() <= 12);
+    CHECK(block_centered());
+    const QPoint wide_ring = wheel_ring_point(*wheel, 160.0);
+    CHECK(page->childAt(wheel->mapTo(page, wide_ring)) == wheel);
+    click(*wheel, wide_ring);
+    CHECK(panel->hue() == wheel_hue_at(*wheel, wide_ring));
+    const QPoint wide_square = wheel_square_point(*wheel, 0.4, 0.5);
+    click(*wheel, wide_square);
+    CHECK(canvas->primary_color().rgb() == wheel_square_color_at(*wheel, panel->hue(), wide_square).rgb());
+    panel->resize(panel_size);
+    QApplication::processEvents();
+    CHECK(block_centered());
+    // Put the color the next steps expect back.
+    hex->setFocus(Qt::OtherFocusReason);
+    hex->selectAll();
+    QTest::keyClicks(hex, with_red.name(QColor::HexRgb).mid(1).toUpper());
+    QTest::keyClick(hex, Qt::Key_Return);
+    hex->clearFocus();
+    QApplication::processEvents();
     CHECK(canvas->primary_color().rgb() == with_red.rgb());
 
     // A change made elsewhere moves the markers: Swap gives the panel the old background.

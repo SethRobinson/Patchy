@@ -173,7 +173,8 @@ private:
 // shows. When the page is too narrow for both, the wheel first shrinks toward kUsableWheel
 // with the boxes at their minimum width, then the letter labels hide, then the column is
 // clipped at its right edge; the wheel never goes below min(page height, kUsableWheel) for
-// it. On a wide page the column stops at kColumnMaximumWidth, next to the wheel.
+// it. On a wide page the column stops at kColumnMaximumWidth, next to the wheel, and the
+// block of both is centered across the page.
 class ColorWheelViewPage final : public QWidget {
 public:
   static constexpr int kGap = 8;
@@ -241,11 +242,12 @@ private:
     for (auto* label : labels_) {
       label->setVisible(show_labels);
     }
-    wheel_->setGeometry(0, (h - side) / 2, side, side);
-    const int x = side + kGap;
-    const int column_width = std::clamp(w - x, 0, kColumnMaximumWidth);
+    const int column_width = std::clamp(w - side - kGap, 0, kColumnMaximumWidth);
+    // Width the block does not need is split evenly on both sides (the #865 follow-up).
+    const int left = std::max(0, w - (side + kGap + column_width)) / 2;
+    wheel_->setGeometry(left, (h - side) / 2, side, side);
     const int column_height = std::min(h, column_->sizeHint().height());
-    column_->setGeometry(x, (h - column_height) / 2, column_width, column_height);
+    column_->setGeometry(left + side + kGap, (h - column_height) / 2, column_width, column_height);
   }
 
   ColorWheelWidget* wheel_;
