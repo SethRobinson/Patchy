@@ -1898,6 +1898,7 @@ void ui_liquify_zoomed_view_shows_layer_pixels_that_match_apply() {
   if (!mesh.has_value() || warped_shot.isNull()) {
     return;
   }
+  std::filesystem::create_directories("test-artifacts/liquify");
   save_image_artifact("liquify/zoomed-100", warped_shot);
   save_image_artifact("liquify/zoomed-50", half_shot);
   CHECK(level_at_fit == -1);  // the proxy
