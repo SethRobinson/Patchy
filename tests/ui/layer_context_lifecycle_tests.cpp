@@ -434,15 +434,16 @@ void ui_selection_context_menu_offers_remove_object() {
     QApplication::processEvents();
   }
 
-  // Off the selection a selection tool offers the subject commands (where the build has the
-  // model, docs/ai-selection.md) and then the selection's own commands less the ones that act on
-  // its content: Remove Object stays inside the marching ants, Deselect works from anywhere
-  // (GitHub issue 105).
+  // Beside the selection a selection tool offers the same commands, Remove Object first and
+  // live (desk card local-101; under GitHub issue 105 it showed only inside the marching ants),
+  // then the subject commands where the build has the model (docs/ai-selection.md).
   patchy::ui::configure_automatic_selection_models();
   auto* outside = right_click_move_canvas(*canvas, QPoint(300, 300));
   CHECK(outside != nullptr);
   if (outside != nullptr) {
-    CHECK(!menu_has_remove(*outside));
+    CHECK(!outside->actions().isEmpty() &&
+          outside->actions().front()->objectName() == QStringLiteral("editRemoveObjectAction"));
+    CHECK(require_action(window, "editRemoveObjectAction")->isEnabled());
     const auto names = [&] {
       QStringList list;
       for (auto* action : outside->actions()) {
@@ -452,7 +453,7 @@ void ui_selection_context_menu_offers_remove_object() {
     }();
     CHECK(names.contains(QStringLiteral("editDeselectAction")));
     if (patchy::ai::subject_selection_available()) {
-      CHECK(outside->actions().front()->objectName() == QStringLiteral("selectSubjectAction"));
+      CHECK(names.indexOf(QStringLiteral("selectSubjectAction")) > names.indexOf(QStringLiteral("editDeselectAction")));
     } else {
       CHECK(!names.contains(QStringLiteral("selectSubjectAction")));
     }
@@ -669,8 +670,10 @@ void ui_move_context_menu_offers_free_transform_on_raster_layer() {
 }
 
 // The window with the open canvas menus painted in place (each popup is its own top-level
-// window, so a window grab alone shows none of them), cropped around the menus.
-void save_canvas_menus_artifact(const std::string& name, QWidget& window, const QList<QMenu*>& popups) {
+// window, so a window grab alone shows none of them), cropped around the menus and `include`,
+// an area of the window that belongs in the picture (none by default).
+void save_canvas_menus_artifact(const std::string& name, QWidget& window, const QList<QMenu*>& popups,
+                                QRect include = {}) {
   const ThemedCaptureScope themed_window(window);
   std::vector<std::unique_ptr<ThemedCaptureScope>> themed_popups;
   for (QMenu* popup : popups) {
@@ -678,7 +681,7 @@ void save_canvas_menus_artifact(const std::string& name, QWidget& window, const 
   }
   const auto origin = window.mapToGlobal(QPoint(0, 0));
   QRect all(QPoint(0, 0), window.size());
-  QRect menus;
+  QRect menus = include;
   for (QMenu* popup : popups) {
     const QRect area(popup->mapToGlobal(QPoint(0, 0)) - origin, popup->size());
     all = all.united(area);
@@ -858,9 +861,9 @@ QAction* menu_entry(const QMenu& menu, const char* object_name) {
 
 // Desk card local-101: with a selection tool the canvas menu opens anywhere on the document
 // without a selection too. The selection commands that would do nothing are grayed for as
-// long as the menu shows and get their own state back when it closes; Remove Object stays
-// inside the marching ants (GitHub issue 105); Duplicate Layer and Convert to Smart Object
-// close the menu.
+// long as the menu shows and get their own state back when it closes. Remove Object and
+// Select Object (where the build has Object Selection) lead it every time, gray without a
+// selection; Duplicate Layer and Convert to Smart Object close the menu.
 void ui_selection_tool_context_menu_opens_without_selection() {
   CanvasMenuScene scene(QStringLiteral("Selection tool menu"));
   auto& window = scene.window;
@@ -869,15 +872,22 @@ void ui_selection_tool_context_menu_opens_without_selection() {
   QApplication::processEvents();
   CHECK(!canvas->has_selection());
 
-  const char* const needs_selection[] = {"editStrokeSelectionAction", "selectTransformSelectionAction",
-                                         "editDeselectAction", "selectInverseAction"};
+  const char* const needs_selection[] = {"editRemoveObjectAction",         "selectObjectInSelectionAction",
+                                         "editStrokeSelectionAction",      "selectTransformSelectionAction",
+                                         "editDeselectAction",             "selectInverseAction"};
   auto* menu = right_click_move_canvas(*canvas, QPoint(240, 170));
   CHECK(menu != nullptr);
   if (menu == nullptr) {
     return;
   }
   const auto entries = shown_menu_entries(*menu);
-  const QStringList selection_part{
+  // Select Object is left out, never grayed, in a build without Object Selection.
+  QStringList selection_part{QStringLiteral("editRemoveObjectAction")};
+  if (patchy::ai::segmentation_available()) {
+    selection_part << QStringLiteral("selectObjectInSelectionAction");
+  }
+  selection_part << QStringList{
+      QStringLiteral("|"),
       QStringLiteral("layerFillForegroundAction"), QStringLiteral("layerClearAction"),
       QStringLiteral("editStrokeSelectionAction"), QStringLiteral("|"),
       QStringLiteral("editFreeTransformAction"), QStringLiteral("selectTransformSelectionAction"),
@@ -888,8 +898,6 @@ void ui_selection_tool_context_menu_opens_without_selection() {
                                QStringLiteral("layerConvertSmartObjectAction")};
   CHECK(entries.mid(0, selection_part.size()) == selection_part);
   CHECK(entries.mid(entries.size() - layer_part.size()) == layer_part);
-  CHECK(!entries.contains(QStringLiteral("editRemoveObjectAction")));
-  CHECK(!entries.contains(QStringLiteral("selectObjectInSelectionAction")));
   for (const char* name : needs_selection) {
     CHECK(!require_action(window, name)->isEnabled());
   }
@@ -946,15 +954,18 @@ void ui_selection_tool_context_menu_opens_without_selection() {
   QApplication::processEvents();
   CHECK(!canvas->has_selection());
 
-  // Every selection tool opens it, not only the marquee.
+  // Every selection tool opens it, not only the marquee, with Remove Object first and gray.
   for (const auto tool : {patchy::ui::CanvasTool::EllipticalMarquee, patchy::ui::CanvasTool::Lasso,
                           patchy::ui::CanvasTool::PolygonLasso, patchy::ui::CanvasTool::MagneticLasso,
-                          patchy::ui::CanvasTool::MagicWand}) {
+                          patchy::ui::CanvasTool::MagicWand, patchy::ui::CanvasTool::QuickSelect,
+                          patchy::ui::CanvasTool::SelectionBrush, patchy::ui::CanvasTool::ObjectSelect}) {
     canvas->set_tool(tool);
     QApplication::processEvents();
     menu = right_click_move_canvas(*canvas, QPoint(240, 170));
     CHECK(menu != nullptr);
     if (menu != nullptr) {
+      CHECK(shown_menu_entries(*menu).value(0) == QStringLiteral("editRemoveObjectAction"));
+      CHECK(!require_action(window, "editRemoveObjectAction")->isEnabled());
       CHECK(menu_entry(*menu, "editDeselectAction") != nullptr);
       CHECK(menu_entry(*menu, "layerDuplicateAction") != nullptr);
       menu->close();
@@ -976,6 +987,121 @@ void ui_selection_tool_context_menu_opens_without_selection() {
     menu->close();
     QApplication::processEvents();
   }
+}
+
+// Desk card local-101: a right-click beside the selection lists the same commands as one on it,
+// and Remove Object picked there removes what is selected, not what is under the click. The
+// Edit menu's own command still runs after the menu that grayed it has closed.
+void ui_selection_tool_context_menu_removes_the_selected_object_from_beside_it() {
+  CanvasMenuScene scene(QStringLiteral("Remove Object beside the selection"));
+  auto& window = scene.window;
+  auto* canvas = scene.canvas;
+  // Two dark blocks on the Sky layer: one gets selected, the click lands on the other.
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  auto* sky = document.find_layer(scene.sky_id);
+  CHECK(sky != nullptr);
+  if (sky == nullptr) {
+    return;
+  }
+  const QPoint selected_object(300, 80);
+  const QPoint other_object(300, 220);
+  for (const auto center : {selected_object, other_object}) {
+    for (int y = center.y() - 10; y < center.y() + 10; ++y) {
+      for (int x = center.x() - 10; x < center.x() + 10; ++x) {
+        auto* px = sky->pixels().pixel(x, y);
+        px[0] = px[1] = px[2] = 20;
+      }
+    }
+  }
+  canvas->document_changed();
+  patchy::ui::MainWindowTestAccess::select_layers(window, {scene.sky_id}, scene.sky_id);
+  canvas->set_tool(patchy::ui::CanvasTool::Marquee);
+  QApplication::processEvents();
+  const auto red_at = [&](QPoint point) {
+    const auto* layer = std::as_const(document).find_layer(scene.sky_id);
+    return layer != nullptr ? static_cast<int>(layer->pixels().pixel(point.x(), point.y())[0]) : -1;
+  };
+  CHECK(red_at(selected_object) == 20 && red_at(other_object) == 20);
+  auto* remove_object = require_action(window, "editRemoveObjectAction");
+
+  // Without a selection the menu grays it; closed, it is live again for the Edit menu and a hotkey.
+  auto* menu = right_click_move_canvas(*canvas, other_object);
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  CHECK(!remove_object->isEnabled());
+  menu->close();
+  QApplication::processEvents();
+  CHECK(remove_object->isEnabled());
+
+  const QRect selection(280, 60, 40, 40);
+  drag(*canvas, canvas->widget_position_for_document_point(selection.topLeft()),
+       canvas->widget_position_for_document_point(selection.topLeft() + QPoint(selection.width(), selection.height())));
+  QApplication::processEvents();
+  CHECK(canvas->has_selection());
+  CHECK(canvas->selection_alpha_at(selected_object) != 0U && canvas->selection_alpha_at(other_object) == 0U);
+
+  menu = right_click_move_canvas(*canvas, selected_object);
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  const auto inside_entries = shown_menu_entries(*menu);
+  CHECK(inside_entries.value(0) == QStringLiteral("editRemoveObjectAction"));
+  menu->close();
+  QApplication::processEvents();
+
+  menu = right_click_move_canvas(*canvas, other_object);
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  CHECK(shown_menu_entries(*menu).value(0) == QStringLiteral("editRemoveObjectAction"));
+  if (!patchy::ai::subject_selection_available()) {
+    CHECK(shown_menu_entries(*menu) == inside_entries);
+  }
+  CHECK(remove_object->isEnabled());
+  if (patchy::ai::segmentation_available()) {
+    CHECK(require_action(window, "selectObjectInSelectionAction")->isEnabled());
+  }
+  const QRect selection_on_window(
+      canvas->mapTo(&window, canvas->widget_position_for_document_point(selection.topLeft())),
+      canvas->mapTo(&window, canvas->widget_position_for_document_point(selection.bottomRight())));
+  save_canvas_menus_artifact("local101_marquee_menu_beside_selection", window, {menu}, selection_on_window);
+
+  // The dialog fills on a worker; OK enables once the result is in.
+  int accepted = 0;
+  const auto accept_when_filled = [&accepted](QDialog& dialog) {
+    auto* buttons = dialog.findChild<QDialogButtonBox*>();
+    auto* ok = buttons != nullptr ? buttons->button(QDialogButtonBox::Ok) : nullptr;
+    CHECK(ok != nullptr);
+    for (int i = 0; ok != nullptr && !ok->isEnabled() && i < 400; ++i) {
+      process_events_for(25);
+    }
+    CHECK(ok != nullptr && ok->isEnabled());
+    ++accepted;
+    dialog.accept();
+  };
+  const auto depth = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  when_dialog_visible(QStringLiteral("patchyRemoveObjectDialog"), accept_when_filled);
+  click_move_menu_action(*menu, remove_object);
+  CHECK(accepted == 1);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+  CHECK(red_at(selected_object) == 120);  // the sky filled the selected block
+  CHECK(red_at(other_object) == 20);      // the block under the click is untouched
+
+  // The same command from the Edit menu, after undoing.
+  require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+  QApplication::processEvents();
+  CHECK(red_at(selected_object) == 20);
+  CHECK(canvas->has_selection());
+  when_dialog_visible(QStringLiteral("patchyRemoveObjectDialog"), accept_when_filled);
+  remove_object->trigger();
+  QApplication::processEvents();
+  CHECK(accepted == 2);
+  CHECK(red_at(selected_object) == 120);
+  CHECK(red_at(other_object) == 20);
 }
 
 // Desk card local-101: the canvas menu's layer commands. A layer that is not a smart object
@@ -6931,6 +7057,8 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
       {"ui_move_context_menu_offers_transform_submenus", ui_move_context_menu_offers_transform_submenus},
       {"ui_selection_tool_context_menu_opens_without_selection",
        ui_selection_tool_context_menu_opens_without_selection},
+      {"ui_selection_tool_context_menu_removes_the_selected_object_from_beside_it",
+       ui_selection_tool_context_menu_removes_the_selected_object_from_beside_it},
       {"ui_canvas_context_menu_offers_smart_object_commands", ui_canvas_context_menu_offers_smart_object_commands},
       {"ui_layer_style_color_overlay_swatch_opens_picker", ui_layer_style_color_overlay_swatch_opens_picker},
       {"ui_layer_context_menu_exposes_blending_options_dialog",

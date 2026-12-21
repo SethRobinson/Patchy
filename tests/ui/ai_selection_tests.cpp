@@ -941,25 +941,30 @@ void ui_select_object_in_marquee_selection_finds_the_object() {
   QApplication::processEvents();
   CHECK(canvas->selected_document_region().contains(QPoint(75, 45)));  // the marquee's corner
 
-  // The right-click menu inside the selection offers Select Object.
-  send_mouse(*canvas, QEvent::MouseButtonPress, widget_point(center), Qt::RightButton, Qt::RightButton);
-  send_mouse(*canvas, QEvent::MouseButtonRelease, widget_point(center), Qt::RightButton, Qt::NoButton);
-  QApplication::processEvents();
+  // The right-click menu offers Select Object inside the selection and, with a selection tool,
+  // beside it too (desk card local-101); it works from the selection's box, not the click.
   QAction* select_object = nullptr;
-  for (auto* menu : canvas->findChildren<QMenu*>(QStringLiteral("canvasContextMenu"))) {
-    if (menu->isVisible()) {
-      for (auto* action : menu->actions()) {
-        if (action->objectName() == QStringLiteral("selectObjectInSelectionAction")) {
-          select_object = action;
+  for (const auto click : {center, QPoint(20, 20)}) {
+    select_object = nullptr;
+    send_mouse(*canvas, QEvent::MouseButtonPress, widget_point(click), Qt::RightButton, Qt::RightButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, widget_point(click), Qt::RightButton, Qt::NoButton);
+    QApplication::processEvents();
+    for (auto* menu : canvas->findChildren<QMenu*>(QStringLiteral("canvasContextMenu"))) {
+      if (menu->isVisible()) {
+        for (auto* action : menu->actions()) {
+          if (action->objectName() == QStringLiteral("selectObjectInSelectionAction")) {
+            select_object = action;
+            CHECK(action->isEnabled());
+          }
         }
+        menu->close();
       }
-      menu->close();
     }
-  }
-  QApplication::processEvents();
-  CHECK(select_object != nullptr);
-  if (select_object == nullptr) {
-    return;
+    QApplication::processEvents();
+    CHECK(select_object != nullptr);
+    if (select_object == nullptr) {
+      return;
+    }
   }
   // Present AND shown: Qt keeps hidden actions in a menu's list (the subject-model hold-back
   // once hid this one while the list check still passed).

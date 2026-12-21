@@ -205,8 +205,8 @@ void CanvasWidget::reap_retired_context_menus() {
 // tool's layers-under-the-pointer entries, the Zoom tool's View zoom commands
 // anywhere on the canvas, the host's selection commands
 // (Remove Object, Fill, ...) when the click landed on the selection, or with a selection
-// tool anywhere on the document (less Remove Object and Select Object off the selection;
-// the entries that need a selection are grayed without one), the
+// tool anywhere on the document (the entries that need a selection, Remove Object and
+// Select Object included, are grayed without one), the
 // host's shape commands (Shape Appearance, Free Transform, ...) when it landed
 // on the active vector shape layer, or with the Move tool its layer commands
 // (Free Transform) when it landed inside the Move outline of any other active
@@ -324,33 +324,23 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
   const bool inside_selection = has_selection() && selection_alpha_at(document_point) != 0U;
   const bool selection_tool_on_document =
       !uses_patch_drag(tool_) && selection_tool_index(tool_) >= 0 && document_contains(document_point);
-  if (inside_selection && selection_context_actions_callback_) {
+  // With a selection tool the selection's commands are the same list wherever the click
+  // landed on the document: on the selection, beside it, or without one (desk card local-101,
+  // Seth's decision; it replaced issue 105's rule that Remove Object and Select Object show
+  // only inside the marching ants). They act on the selection, never on the click point, and
+  // the entries that need a selection are grayed below rather than left out.
+  if ((inside_selection || selection_tool_on_document) && selection_context_actions_callback_) {
     append_section(selection_context_actions_callback_());
-  } else if (!inside_selection && selection_tool_on_document) {
-    if (selection_tool_context_actions_callback_) {
-      // Hidden actions (a build without automatic selection) are skipped.
-      QList<QAction*> visible;
-      for (auto* action : selection_tool_context_actions_callback_()) {
-        if (action != nullptr && action->isVisible()) {
-          visible.push_back(action);
-        }
+  }
+  if (!inside_selection && selection_tool_on_document && selection_tool_context_actions_callback_) {
+    // Hidden actions (a build without automatic selection) are skipped.
+    QList<QAction*> visible;
+    for (auto* action : selection_tool_context_actions_callback_()) {
+      if (action != nullptr && action->isVisible()) {
+        visible.push_back(action);
       }
-      append_section(visible);
     }
-    if (selection_context_actions_callback_) {
-      // Off the selection, the commands that act on its content (the first
-      // group: Remove Object, Select Object) make no sense, but the rest of
-      // the selection menu still applies, so a right-click beside the
-      // marching ants no longer opens nothing in a build without the subject
-      // model (GitHub issue 105). The same list without any selection (desk card
-      // local-101): the menu always opens, and the entries that need a selection are
-      // grayed below rather than left out.
-      auto actions = selection_context_actions_callback_();
-      if (const auto first_separator = actions.indexOf(nullptr); first_separator >= 0) {
-        actions = actions.mid(first_separator + 1);
-      }
-      append_section(actions);
-    }
+    append_section(visible);
   }
   if (!edit_locked_) {
     const auto& document = std::as_const(*document_);
