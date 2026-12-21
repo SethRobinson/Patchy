@@ -2368,7 +2368,8 @@ protected:
   // Ctrl drag included, GitHub #678), a path transform box handle (it re-rasterizes the
   // shape per move), a Gradient Fill handle (GitHub #705), a marquee drag (it rebuilds the
   // selection), the Magnetic Lasso's hover trace (an edge search per move), panning,
-  // view rotation and the scrubby zoom (each move re-lays out the view), and every paint
+  // view rotation, the scrubby zoom and the Hand's Ctrl or Alt drag zoom (GitHub #865; each
+  // move re-lays out the view), and every paint
   // stroke, which keeps every recorded position (pending_stroke_positions_; GitHub #597,
   // #660, #677). Every move of the Type tool coalesces too (GitHub #778): its hover asks
   // what a press would work on, a walk over every text layer and every shape's outline for
@@ -2381,7 +2382,8 @@ protected:
     return moving_layer_ || dragging_transform_ || color_picking_ || shape_handle_drag_active() ||
            path_edit_drag_moves_points() || path_transform_drag_handle_ != TransformHandle::None ||
            gradient_handle_drag_.has_value() || selecting_ || magnetic_lassoing_ || panning_ || rotating_view_ ||
-           (zooming_ && zoom_scrubbing_) || coalescing_retouch_stroke() || tool_ == CanvasTool::Text ||
+           (zooming_ && zoom_scrubbing_) || hand_zoom_pending_ || coalescing_retouch_stroke() ||
+           tool_ == CanvasTool::Text ||
            tool_ == CanvasTool::PathSelect || tool_ == CanvasTool::DirectSelect;
   }
   // The canvas drags that scroll the view from its edges (GitHub issue 809): a Move drag (the
@@ -4444,6 +4446,11 @@ private:
   void end_zoom_drag();
   // Multiplies the zoom by kZoomDragFactorPerPixel^delta about zoom_drag_anchor_widget_.
   void apply_zoom_drag_step(double delta_pixels);
+  // One move of a horizontal zoom drag (Scrubby Zoom, the Hand's Ctrl or Alt drag): right
+  // zooms in, left out, vertical travel ignored. Travel of kZoomClickSlopPx from the press
+  // sets `started` (until then the release is a click) and applies all of it at once, so
+  // there is no dead zone; zoom_drag_last_pos_ holds the press point until then.
+  void update_zoom_scrub(QPointF widget_position, bool& started);
   // The press position clamped onto the document frame (margin presses zoom
   // toward the nearest document edge).
   [[nodiscard]] QPointF zoom_click_anchor(QPointF widget_position) const;
@@ -4451,7 +4458,7 @@ private:
   [[nodiscard]] bool zoom_tool_zoom_out_active(Qt::KeyboardModifiers modifiers) const noexcept;
   // One Zoom-tool click: a step along the zoom ladder about zoom_click_anchor(widget_position).
   void zoom_click_step(QPointF widget_position, bool zoom_out);
-  // Ctrl (Cmd on macOS) or Alt makes a Hand click zoom instead of pan (GitHub issue 304).
+  // Ctrl (Cmd on macOS) or Alt makes a Hand press zoom instead of pan (GitHub issue 304).
   [[nodiscard]] static bool hand_click_zooms(Qt::KeyboardModifiers modifiers) noexcept;
   // The open hand, or the Zoom tool's magnifier while hand_click_zooms (Alt shows the minus).
   void apply_hand_cursor(Qt::KeyboardModifiers modifiers);
@@ -5570,10 +5577,15 @@ private:
   bool zoom_scrubbing_{false};
   bool zoom_scrub_started_{false};
   // A Ctrl or Alt left press with the Hand (the tool, or Space held over another
-  // tool): the release is one Zoom-tool click step, in for Ctrl, out for Alt,
-  // and the drag before it does not pan (GitHub issue 304).
+  // tool) until its release (GitHub issue 304). A release within kZoomClickSlopPx
+  // is one Zoom-tool click step, in for Ctrl, out for Alt. A drag past it zooms
+  // live like Scrubby Zoom, whatever that option says (hand_zoom_scrub_started_,
+  // GitHub issue 865), and shares zoom_drag_anchor_widget_ / zoom_drag_last_pos_
+  // with it. The gesture never pans and never reaches the tool, also when Space
+  // or the modifier comes up before the button.
   bool hand_zoom_pending_{false};
   bool hand_zoom_out_{false};
+  bool hand_zoom_scrub_started_{false};
   static constexpr int kZoomClickSlopPx = 8;
   QPoint zoom_start_{};
   QPoint zoom_current_{};
