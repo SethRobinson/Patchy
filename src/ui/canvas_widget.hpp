@@ -238,6 +238,12 @@ public:
   // stale frame the refresh replaces, instead of a blank canvas.
   void set_document_after_canvas_growth(Document* document, QPoint document_shift);
   [[nodiscard]] bool pointer_gesture_active() const noexcept;
+  // True while cursor() is the Hand's: the Hand tool, Space held, or the Hand's drag in flight
+  // (the open or closed hand, or the Zoom tool's magnifier for Ctrl and Alt). The main window
+  // shows that cursor application-wide while it holds Space for a panel (GitHub issue 865).
+  [[nodiscard]] bool hand_cursor_shown() const noexcept {
+    return hand_drag_mode_ != HandDragMode::None || spacebar_panning_ || tool_ == CanvasTool::Pan;
+  }
   [[nodiscard]] double zoom() const noexcept;
   void set_zoom(double zoom);
   // The zoom the user sees: document pixels per DEVICE pixel, so 100% is one

@@ -6063,6 +6063,25 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
     return false;
   }
 
+  if (watched == canvas_) {
+    // The override cursor of a Space hold follows the canvas (GitHub issue 865): where the
+    // pointer is, and each cursor the canvas sets for its Hand (a key going down or up, a
+    // drag changing mode or ending), which reaches the screen only through the override.
+    switch (event->type()) {
+      case QEvent::Enter:
+      case QEvent::Leave:
+        spacebar_canvas_pan_pointer_on_canvas_ = event->type() == QEvent::Enter;
+        [[fallthrough]];
+      case QEvent::CursorChange:
+        if (spacebar_canvas_pan_cursor_active_) {
+          refresh_spacebar_canvas_pan_cursor();
+        }
+        return false;
+      default:
+        break;
+    }
+  }
+
   auto* widget = qobject_cast<QWidget*>(watched);
   if (widget == nullptr) {
     // A mouse event reaches the window first and then the widget Qt routes it to; only that
@@ -6094,7 +6113,7 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       if (!key_event->isAutoRepeat()) {
         spacebar_canvas_pan_down_ = true;
         canvas_->set_spacebar_panning(true);
-        update_spacebar_canvas_pan_cursor(spacebar_canvas_pan_dragging_ ? Qt::ClosedHandCursor : Qt::OpenHandCursor);
+        refresh_spacebar_canvas_pan_cursor();
       }
       key_event->accept();
       return true;
@@ -6107,11 +6126,7 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       if (!key_event->isAutoRepeat()) {
         spacebar_canvas_pan_down_ = false;
         canvas_->set_spacebar_panning(false);
-        if (spacebar_canvas_pan_dragging_) {
-          update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
-        } else {
-          clear_spacebar_canvas_pan_cursor();
-        }
+        refresh_spacebar_canvas_pan_cursor();  // a drag in flight keeps its cursor to the release
       }
       key_event->accept();
       return true;
@@ -6128,38 +6143,49 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
         if (!canvas_->pointer_gesture_active()) {
           canvas_->set_spacebar_panning(true);
         }
+        // The canvas makes the drag its Hand's (a pan, or with Ctrl or Alt a zoom) and sets the
+        // cursor for it, which the override then shows.
         spacebar_canvas_pan_dragging_ = true;
-        update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
+        spacebar_canvas_pan_drag_on_canvas_ = true;
+        spacebar_canvas_pan_pointer_on_canvas_ = true;
+        refresh_spacebar_canvas_pan_cursor();
         return false;
       }
       if (!canvas_->begin_pan_at_global_position(mouse_event->globalPosition().toPoint())) {
         return false;
       }
       spacebar_canvas_pan_dragging_ = true;
-      update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
+      spacebar_canvas_pan_drag_on_canvas_ = false;
+      spacebar_canvas_pan_pointer_on_canvas_ = false;
+      refresh_spacebar_canvas_pan_cursor();
       mouse_event->accept();
       return true;
     }
     case QEvent::MouseMove: {
       auto* mouse_event = static_cast<QMouseEvent*>(event);
       if (!spacebar_canvas_pan_dragging_) {
+        // A hover: over the canvas the cursor is the canvas's Hand cursor, elsewhere the open hand.
+        if (spacebar_canvas_pan_pointer_on_canvas_ != target_is_canvas) {
+          spacebar_canvas_pan_pointer_on_canvas_ = target_is_canvas;
+          if (spacebar_canvas_pan_cursor_active_) {
+            refresh_spacebar_canvas_pan_cursor();
+          }
+        }
         return false;
       }
       if ((mouse_event->buttons() & Qt::LeftButton) == 0) {
         // The release went to another window: the drag is over, and the view stops here.
         spacebar_canvas_pan_dragging_ = false;
+        spacebar_canvas_pan_drag_on_canvas_ = false;
+        spacebar_canvas_pan_pointer_on_canvas_ = target_is_canvas;
         static_cast<void>(canvas_->end_pan());
-        if (spacebar_canvas_pan_down_) {
-          update_spacebar_canvas_pan_cursor(Qt::OpenHandCursor);
-        } else {
-          clear_spacebar_canvas_pan_cursor();
-        }
+        refresh_spacebar_canvas_pan_cursor();
         return false;
       }
       if (!target_in_window) {
         return false;
       }
-      update_spacebar_canvas_pan_cursor(Qt::ClosedHandCursor);
+      refresh_spacebar_canvas_pan_cursor();
       if (target_is_canvas) {
         return false;
       }
@@ -6175,20 +6201,15 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
         return false;
       }
       spacebar_canvas_pan_dragging_ = false;
+      spacebar_canvas_pan_drag_on_canvas_ = false;
+      spacebar_canvas_pan_pointer_on_canvas_ = target_is_canvas;
       if (target_is_canvas) {
-        if (spacebar_canvas_pan_down_) {
-          update_spacebar_canvas_pan_cursor(Qt::OpenHandCursor);
-        } else {
-          clear_spacebar_canvas_pan_cursor();
-        }
+        // The canvas ends its drag next and sets the cursor for the keys still held.
+        refresh_spacebar_canvas_pan_cursor();
         return false;
       }
       static_cast<void>(canvas_->end_pan());
-      if (spacebar_canvas_pan_down_) {
-        update_spacebar_canvas_pan_cursor(Qt::OpenHandCursor);
-      } else {
-        clear_spacebar_canvas_pan_cursor();
-      }
+      refresh_spacebar_canvas_pan_cursor();
       mouse_event->accept();
       return true;
     }
@@ -6294,15 +6315,34 @@ bool MainWindow::spacebar_canvas_pan_blocked_by_text_input(QWidget* widget) cons
   return false;
 }
 
-void MainWindow::update_spacebar_canvas_pan_cursor(Qt::CursorShape cursor) {
+void MainWindow::refresh_spacebar_canvas_pan_cursor() {
+  if (!spacebar_canvas_pan_down_ && !spacebar_canvas_pan_dragging_) {
+    clear_spacebar_canvas_pan_cursor();
+    return;
+  }
+  // The canvas decides what its Hand shows (apply_hand_cursor: the magnifier for Ctrl and Alt,
+  // the cursor of the drag's mode). It speaks for a drag pressed on it and for a hover over it,
+  // unless it dropped its Space state (it lost the keyboard) or kept the tool's own gesture.
+  const bool canvas_speaks = canvas_ != nullptr && canvas_->hand_cursor_shown() &&
+                             (spacebar_canvas_pan_dragging_ ? spacebar_canvas_pan_drag_on_canvas_
+                                                            : spacebar_canvas_pan_pointer_on_canvas_);
+  if (canvas_speaks) {
+    update_spacebar_canvas_pan_cursor(canvas_->cursor());
+  } else {
+    // Over a panel a press pans, whatever the keys: the open hand, or the closed one of that pan.
+    update_spacebar_canvas_pan_cursor(
+        QCursor(spacebar_canvas_pan_dragging_ ? Qt::ClosedHandCursor : Qt::OpenHandCursor));
+  }
+}
+
+void MainWindow::update_spacebar_canvas_pan_cursor(const QCursor& cursor) {
   // The spacebar pan and the pen-hover override share the single application
   // override-cursor slot; release the pen override before taking it over.
   set_canvas_pen_cursor_override(false);
-  const QCursor next_cursor(cursor);
   if (spacebar_canvas_pan_cursor_active_) {
-    QApplication::changeOverrideCursor(next_cursor);
+    QApplication::changeOverrideCursor(cursor);
   } else {
-    QApplication::setOverrideCursor(next_cursor);
+    QApplication::setOverrideCursor(cursor);
     spacebar_canvas_pan_cursor_active_ = true;
   }
 }
@@ -6466,6 +6506,7 @@ void MainWindow::clear_spacebar_canvas_pan_cursor() {
 void MainWindow::reset_spacebar_canvas_pan() {
   spacebar_canvas_pan_down_ = false;
   spacebar_canvas_pan_dragging_ = false;
+  spacebar_canvas_pan_drag_on_canvas_ = false;
   if (canvas_ != nullptr) {
     static_cast<void>(canvas_->end_pan());
     canvas_->set_spacebar_panning(false);

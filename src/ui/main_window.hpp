@@ -882,7 +882,12 @@ private:
   [[nodiscard]] bool spacebar_canvas_pan_target_in_window(QWidget* widget) const noexcept;
   [[nodiscard]] bool spacebar_canvas_pan_target_is_canvas(QWidget* widget) const noexcept;
   [[nodiscard]] bool spacebar_canvas_pan_blocked_by_text_input(QWidget* widget) const noexcept;
-  void update_spacebar_canvas_pan_cursor(Qt::CursorShape cursor);
+  // The application-wide cursor of a Space hold the window took for a panel: the canvas's own
+  // Hand cursor while the pointer is over the canvas or the drag began there (the magnifier
+  // for Ctrl and Alt, the cursor of the drag's mode), else the open hand, or the closed hand
+  // during a pan begun over a panel. Clears it once Space and the button are both up.
+  void refresh_spacebar_canvas_pan_cursor();
+  void update_spacebar_canvas_pan_cursor(const QCursor& cursor);
   void clear_spacebar_canvas_pan_cursor();
   void reset_spacebar_canvas_pan();
   void update_pen_cursor_override(QObject* watched, QEvent* event);
@@ -5758,6 +5763,11 @@ private:
   bool right_dock_width_follows_minimum_{true};
   bool spacebar_canvas_pan_down_{false};
   bool spacebar_canvas_pan_dragging_{false};
+  // The drag in flight was pressed on the canvas, which then owns it (pan, zoom marquee or
+  // live zoom); one pressed over a panel is the window's pan.
+  bool spacebar_canvas_pan_drag_on_canvas_{false};
+  // The pointer was last seen over the active canvas (its enter, leave and mouse events).
+  bool spacebar_canvas_pan_pointer_on_canvas_{false};
   bool spacebar_canvas_pan_cursor_active_{false};
   bool canvas_pen_cursor_active_{false};
   QTimer* pen_hover_tooltip_timer_{nullptr};
