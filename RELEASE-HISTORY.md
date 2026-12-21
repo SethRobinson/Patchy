@@ -3,6 +3,21 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.58 - December 21, 2026
+
+- **Tool palette position.** The tool palette can sit at the left, at the right edge or beside the panels: drag its grip there, or pick the place in Window > Tool Palette Layout, which also holds Customize Tool Palette. The Customize Tool Palette dialog has the same Position choice. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **View.** View > Rotate View > Flip Horizontal and Flip Vertical mirror the view without changing the image, and Reset View turns them off. Panning keeps part of the canvas in view inside the rulers and scroll bars, and zooming out stops at 8 pixels. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Color panel.** A Wheel view in the gear menu shows the Foreground Color window's wheel, with the hex and R, G, B boxes in a column beside it. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Font list.** Sort by Language groups every font under its language, yours first, and the language of the section you are in stays at the top while you scroll. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Copy drags.** Ctrl+Alt drag with a painting tool moves a copy of the selected layers, and Alt-drag and Ctrl+Alt copies are one undo step. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Alignment guides.** Drawing a line, rectangle, ellipse, polygon or custom shape, and dragging a line's ends, show the alignment guide when the point snaps to another layer, the canvas or the selection. ([Issue 864](https://github.com/SethRobinson/Patchy/issues/864))
+- **GIF and PNG Options.** Choose the palette: optimized (still the default), the current one, a built-in one or one from a file. GIF, WebP and JPEG XL Options have one "Animation from visible layers" check, and info marks and long tooltips show as a wrapped panel. ([Issue 863](https://github.com/SethRobinson/Patchy/issues/863), [Issue 856](https://github.com/SethRobinson/Patchy/issues/856))
+- **Keyboard focus.** Buttons, check boxes and radio buttons show which one has keyboard focus in every dialog, on Linux too, with one mark and no dotted frame. Alt+Tab back to Patchy returns to an open non-modal dialog, and New Document's search hint names Ctrl+F. ([Issue 862](https://github.com/SethRobinson/Patchy/issues/862))
+- **Layers panel.** The filter menu has plain Properties names, a new order and a Clipped entry. ([Issue 866](https://github.com/SethRobinson/Patchy/issues/866))
+- **Brush menu.** The brush right-click menu moves when you drag its background or frame with the left button, and a second right-click on the canvas only closes it.
+- **Linux.** The Flatpak opens PDFs.
+- **Homebrew.** On a Mac, `brew install --cask patchy` installs Patchy, and `brew upgrade --cask patchy` updates it. ([Issue 9](https://github.com/SethRobinson/Patchy/issues/9))
+
 ## 1.57 - December 19, 2026
 
 - **Install scripts.** File > Scripts > Install Script from URL and Install Script from File install a script, or a `.patchyscript` package of several scripts with the folders they read, from an https address (GitHub file and gist pages included) or a file. Dropping a `.patchyscript` file on the window, or double-clicking one, opens the same install. Before anything is written, a confirmation shows the source, each script's name, author (linked to their page), version and description, its files, whether it updates or replaces what you already have, and plainly what an installed script can do; Install stays off until you tick that you trust it.
