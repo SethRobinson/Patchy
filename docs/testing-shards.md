@@ -83,4 +83,4 @@ Full runs of 3,889 tests after the fixes above, each matching the serial run's p
 
 The single biggest tests set the floor: under load `ui_shape_appearance_fields_show_on_the_canvas_for_every_shape_kind` takes about 130 s and each `ui_text_size_sweep_keeps_text_fitting_*` 75 to 90 s.
 
-Failed under load: `ui_airbrush_fast_strokes_ignore_mouse_event_density`, once in seven runs (8 shards), the timer-driven stroke case in [testing.md](testing.md#failure-and-lifetime-traps). Investigate any other failure like a full-suite failure ([testing.md](testing.md#driving-dialogs)).
+Failed under load: `ui_airbrush_fast_strokes_ignore_mouse_event_density`, once in seven runs (8 shards), the timer-driven stroke case in [testing.md](testing.md#failure-and-lifetime-traps). `ui_recent_thumbnails_network_files_are_pictured_in_the_background` missed its 8 s wait once (December 2026, 6 shards on a 20-thread host beside a large git fetch; the thumbnail worker is a low-priority thread) and passed alone and in the same order on the idle host. Investigate any other failure like a full-suite failure ([testing.md](testing.md#driving-dialogs)).
