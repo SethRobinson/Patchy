@@ -2368,8 +2368,8 @@ protected:
   // Ctrl drag included, GitHub #678), a path transform box handle (it re-rasterizes the
   // shape per move), a Gradient Fill handle (GitHub #705), a marquee drag (it rebuilds the
   // selection), the Magnetic Lasso's hover trace (an edge search per move), panning,
-  // view rotation, the scrubby zoom and the Hand's Ctrl or Alt drag zoom (GitHub #865; each
-  // move re-lays out the view), and every paint
+  // view rotation, the scrubby zoom and the Hand's drag in every mode (GitHub #865: its pan
+  // and live zoom re-lay out the view), and every paint
   // stroke, which keeps every recorded position (pending_stroke_positions_; GitHub #597,
   // #660, #677). Every move of the Type tool coalesces too (GitHub #778): its hover asks
   // what a press would work on, a walk over every text layer and every shape's outline for
@@ -2382,7 +2382,7 @@ protected:
     return moving_layer_ || dragging_transform_ || color_picking_ || shape_handle_drag_active() ||
            path_edit_drag_moves_points() || path_transform_drag_handle_ != TransformHandle::None ||
            gradient_handle_drag_.has_value() || selecting_ || magnetic_lassoing_ || panning_ || rotating_view_ ||
-           (zooming_ && zoom_scrubbing_) || hand_zoom_pending_ || coalescing_retouch_stroke() ||
+           (zooming_ && zoom_scrubbing_) || hand_drag_mode_ != HandDragMode::None || coalescing_retouch_stroke() ||
            tool_ == CanvasTool::Text ||
            tool_ == CanvasTool::PathSelect || tool_ == CanvasTool::DirectSelect;
   }
@@ -4458,10 +4458,39 @@ private:
   [[nodiscard]] bool zoom_tool_zoom_out_active(Qt::KeyboardModifiers modifiers) const noexcept;
   // One Zoom-tool click: a step along the zoom ladder about zoom_click_anchor(widget_position).
   void zoom_click_step(QPointF widget_position, bool zoom_out);
+  // The Zoom tool's and the Hand's marquee release: fits the view to the rectangle dragged from
+  // zoom_start_ to this widget point, when the drag covers kZoomClickSlopPx and the rectangle
+  // spans more than a pixel on one axis (a thin strip clamped to an edge still zooms to fit).
+  // False, changing nothing, for a smaller one.
+  bool zoom_to_marquee(QPoint release_widget_position);
   // Ctrl (Cmd on macOS) or Alt makes a Hand press zoom instead of pan (GitHub issue 304).
   [[nodiscard]] static bool hand_click_zooms(Qt::KeyboardModifiers modifiers) noexcept;
   // The open hand, or the Zoom tool's magnifier while hand_click_zooms (Alt shows the minus).
+  // During a Hand drag: the closed hand or the magnifier of the mode it is in.
   void apply_hand_cursor(Qt::KeyboardModifiers modifiers);
+  // The Hand's left-button drag (the tool, or Space held over another tool; GitHub issues 304,
+  // 865) does what the keys say while it is held: no key pans, Ctrl draws the Zoom tool's
+  // marquee and zooms into it at the release (with Scrubby Zoom on it zooms live instead), Alt
+  // zooms live, and Alt wins over Ctrl.
+  enum class HandDragMode : std::uint8_t { None, Pan, ZoomRect, ZoomScrub };
+  // The zoom step a Hand click takes, from the keys at its press.
+  enum class HandDragClick : std::uint8_t { None, In, Out };
+  [[nodiscard]] HandDragMode hand_drag_mode_for(Qt::KeyboardModifiers modifiers) const noexcept;
+  void begin_hand_drag(const QMouseEvent& event);
+  // Leaves the current mode and starts `mode` at this widget point: the marquee's corner, the
+  // live zoom's anchor and the pan's last position are all taken there, so the view never jumps.
+  void set_hand_drag_mode(HandDragMode mode, bool alt, QPointF widget_position);
+  // Switches the drag to the mode these modifiers ask for, at the pointer's last position.
+  // Nothing while Space is up over another tool: the drag then keeps its mode until the button
+  // comes up.
+  void sync_hand_drag_mode(Qt::KeyboardModifiers modifiers);
+  // The left button came up: zooms into a marquee still held, or takes the press's click step
+  // when the pointer never travelled kZoomClickSlopPx, then gives the cursor and hover back.
+  void finish_hand_drag(const QMouseEvent& event);
+  // Ends the drag without zooming: a lost release, another application, a new press.
+  void end_hand_drag();
+  // A pan stops moving the view; the Hand's drag may go on in another mode.
+  void stop_pan_motion();
   // Space held with no button down makes the hover the Hand's (GitHub issue 825): the move
   // keeps the hand cursor, the tool's hover feedback goes, and this returns true. False when
   // the move is the tool's: no Space, a button down, or a lasso trace following the pointer.
@@ -5576,16 +5605,20 @@ private:
   // ZoomCanvas drag; the two gestures never overlap.
   bool zoom_scrubbing_{false};
   bool zoom_scrub_started_{false};
-  // A Ctrl or Alt left press with the Hand (the tool, or Space held over another
-  // tool) until its release (GitHub issue 304). A release within kZoomClickSlopPx
-  // is one Zoom-tool click step, in for Ctrl, out for Alt. A drag past it zooms
-  // live like Scrubby Zoom, whatever that option says (hand_zoom_scrub_started_,
-  // GitHub issue 865), and shares zoom_drag_anchor_widget_ / zoom_drag_last_pos_
-  // with it. The gesture never pans and never reaches the tool, also when Space
-  // or the modifier comes up before the button.
-  bool hand_zoom_pending_{false};
-  bool hand_zoom_out_{false};
-  bool hand_zoom_scrub_started_{false};
+  // The Hand's left-button drag in flight and what it is doing (HandDragMode). Pan also sets
+  // panning_, as a middle-button or pen pan does with the mode at None; ZoomRect shares
+  // zoom_start_ / zoom_current_ with the Zoom tool's marquee, ZoomScrub
+  // zoom_drag_anchor_widget_ / zoom_drag_last_pos_ with Scrubby Zoom. The drag never reaches
+  // the tool, also when Space comes up before the button.
+  HandDragMode hand_drag_mode_{HandDragMode::None};
+  // The live zoom was asked for with Alt (the magnifier shows the minus, as the hover does).
+  bool hand_drag_alt_{false};
+  // The press: its point, its click step, and whether the pointer has been
+  // kZoomClickSlopPx away from it since. Until then the release is that click and the live
+  // zoom waits; afterwards the release adds no click step.
+  QPoint hand_drag_press_pos_{};
+  HandDragClick hand_drag_click_{HandDragClick::None};
+  bool hand_drag_travelled_{false};
   static constexpr int kZoomClickSlopPx = 8;
   QPoint zoom_start_{};
   QPoint zoom_current_{};

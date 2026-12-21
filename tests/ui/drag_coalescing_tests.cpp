@@ -657,10 +657,11 @@ void ui_text_box_rotate_drag_coalesces_queued_moves() {
 }
 
 // A marquee drag (it rebuilds the selection per move), the Magnetic Lasso's hover trace (an edge
-// search per move), panning, view rotation, the scrubby zoom and the Hand's Ctrl drag zoom (each
-// re-lays out the view) apply only the newest move of each event-loop pass, and stand where the same moves sent one by one
-// leave them. The Magnetic Lasso's anchors depend on the moves it solved, so it checks that its
-// moves coalesce and that a click after the burst lands where the pointer is.
+// search per move), panning, view rotation, the scrubby zoom and the Hand's Alt drag zoom (each
+// re-lays out the view) apply only the newest move of each event-loop pass, and stand where the
+// same moves sent one by one leave them. The Magnetic Lasso's anchors depend on the moves it
+// solved, so it checks that its moves coalesce and that a click after the burst lands where the
+// pointer is.
 void ui_view_and_selection_drags_coalesce_queued_moves() {
   struct Case {
     const char* name;
@@ -676,7 +677,7 @@ void ui_view_and_selection_drags_coalesce_queued_moves() {
       {"pan", CanvasTool::Pan, false, {4, 5}},
       {"rotate view", CanvasTool::RotateView, false, {7}},
       {"zoom scrub", CanvasTool::Zoom, false, {6}},
-      {"hand zoom drag", CanvasTool::Pan, false, {6}, Qt::ControlModifier},  // GitHub issue 865
+      {"hand zoom drag", CanvasTool::Pan, false, {6}, Qt::AltModifier},  // GitHub issue 865
       {"magnetic lasso", CanvasTool::MagneticLasso, true, {}},
   };
   for (const auto& entry : cases) {
@@ -821,7 +822,11 @@ void ui_canvas_drag_branches_follow_the_wayland_drag_rule() {
       {"paint_ctrl_click_.has_value() && !move_drag_pending_ && !moving_layer_", "not a drag"},
       {"!panning_ && (event->buttons() & Qt::RightButton) != 0 && (event->buttons() & Qt::LeftButton) == 0",
        "not a drag"},
-      {"hand_zoom_pending_", "coalesced: the Hand's Ctrl or Alt drag zoom (GitHub #865)"},
+      {"hand_drag_mode_ != HandDragMode::None && !handling_tablet_event_ && (event->buttons() & Qt::LeftButton) == 0",
+       "not a drag: ends a Hand drag whose release went to another window"},
+      {"hand_drag_mode_ != HandDragMode::None", "not a drag: the Hand's drag follows the keys (GitHub #865)"},
+      {"hand_drag_mode_ == HandDragMode::ZoomRect || hand_drag_mode_ == HandDragMode::ZoomScrub",
+       "coalesced: the Hand's marquee and live zoom (GitHub #865); its pan is panning_"},
       {"panning_ && !handling_tablet_event_ && event->buttons() == Qt::NoButton",
        "not a drag: ends a pan whose release went to another window (GitHub #847)"},
       {"panning_", "coalesced"},

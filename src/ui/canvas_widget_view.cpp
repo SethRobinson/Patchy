@@ -15,6 +15,7 @@
 #include <QApplication>
 #include <QColor>
 #include <QGuiApplication>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPen>
 #include <QPoint>
@@ -937,10 +938,7 @@ bool CanvasWidget::pan_to_global_position(QPoint global_position) {
   return true;
 }
 
-bool CanvasWidget::end_pan() {
-  if (!panning_) {
-    return false;
-  }
+void CanvasWidget::stop_pan_motion() {
   panning_ = false;
 #ifdef Q_OS_WASM
   if (!pan_display_image_.pixels.isNull()) {
@@ -948,6 +946,16 @@ bool CanvasWidget::end_pan() {
     update();  // Restore the exact subpixel sampling at the final pan position.
   }
 #endif
+}
+
+bool CanvasWidget::end_pan() {
+  if (!panning_) {
+    return false;
+  }
+  if (hand_drag_mode_ == HandDragMode::Pan) {
+    hand_drag_mode_ = HandDragMode::None;  // the Hand's drag ends with its pan
+  }
+  stop_pan_motion();
   update_tool_cursor();
   return true;
 }
@@ -1191,14 +1199,147 @@ void CanvasWidget::zoom_click_step(QPointF widget_position, bool zoom_out) {
   zoom_at_widget_point(zoom_click_anchor(widget_position), next_view_zoom / current_view_zoom);
 }
 
+bool CanvasWidget::zoom_to_marquee(QPoint release_widget_position) {
+  if (document_ == nullptr) {
+    return false;
+  }
+  zoom_current_ = clamped_document_point(*document_, document_position(release_widget_position));
+  const auto widget_drag = (release_widget_position - widget_position(zoom_start_)).manhattanLength();
+  const auto zoom_rect = normalized_rect(zoom_start_, zoom_current_);
+  if (widget_drag < kZoomClickSlopPx || (zoom_rect.width() <= 1 && zoom_rect.height() <= 1)) {
+    return false;
+  }
+  zoom_to_document_rect(zoom_rect);
+  return true;
+}
+
 bool CanvasWidget::hand_click_zooms(Qt::KeyboardModifiers modifiers) noexcept {
   return (modifiers & (Qt::ControlModifier | Qt::AltModifier)) != 0;
 }
 
+CanvasWidget::HandDragMode CanvasWidget::hand_drag_mode_for(Qt::KeyboardModifiers modifiers) const noexcept {
+  if ((modifiers & Qt::AltModifier) != 0) {
+    return HandDragMode::ZoomScrub;
+  }
+  if ((modifiers & Qt::ControlModifier) != 0) {
+    // The Zoom tool's own choice between its two drags (tools/zoomScrubby).
+    return zoom_scrubby_ ? HandDragMode::ZoomScrub : HandDragMode::ZoomRect;
+  }
+  return HandDragMode::Pan;
+}
+
+void CanvasWidget::begin_hand_drag(const QMouseEvent& event) {
+  const auto modifiers = event.modifiers();
+  const bool alt = (modifiers & Qt::AltModifier) != 0;
+  hand_drag_press_pos_ = event.pos();
+  hand_drag_travelled_ = false;
+  hand_drag_click_ = !hand_click_zooms(modifiers) ? HandDragClick::None
+                     : alt                        ? HandDragClick::Out
+                                                  : HandDragClick::In;
+  set_hand_drag_mode(hand_drag_mode_for(modifiers), alt, event.position());
+}
+
+void CanvasWidget::set_hand_drag_mode(HandDragMode mode, bool alt, QPointF widget_position) {
+  if (hand_drag_mode_ == HandDragMode::Pan) {
+    stop_pan_motion();
+  }
+  hand_drag_mode_ = mode;
+  hand_drag_alt_ = alt;
+  switch (mode) {
+    case HandDragMode::Pan:
+      panning_ = true;  // its moves read last_mouse_position_, which every mode keeps current
+      break;
+    case HandDragMode::ZoomRect: {
+      // Clamped to the frame like the Zoom tool's: a marquee begun in the grey margin stays on
+      // the canvas edge.
+      const auto point = document_position(widget_position.toPoint());
+      zoom_start_ = document_ != nullptr ? clamped_document_point(*document_, point) : point;
+      zoom_current_ = zoom_start_;
+      break;
+    }
+    case HandDragMode::ZoomScrub:
+      zoom_drag_anchor_widget_ = zoom_click_anchor(widget_position);
+      zoom_drag_last_pos_ = widget_position;
+      break;
+    case HandDragMode::None:
+      break;
+  }
+  update_tool_cursor();
+  // The info panel's "Zoom" rectangle and the marquee come and go with the mode.
+  emit_info_for_widget_position(widget_position.toPoint());
+  update();
+}
+
+void CanvasWidget::sync_hand_drag_mode(Qt::KeyboardModifiers modifiers) {
+  if (hand_drag_mode_ == HandDragMode::None || (!spacebar_panning_ && tool_ != CanvasTool::Pan)) {
+    return;
+  }
+  const bool alt = (modifiers & Qt::AltModifier) != 0;
+  const auto mode = hand_drag_mode_for(modifiers);
+  if (mode == hand_drag_mode_ && (mode != HandDragMode::ZoomScrub || alt == hand_drag_alt_)) {
+    return;
+  }
+  // A move still queued was made in the mode that ends here: it lands first.
+  flush_pending_drag_move();
+  if (hand_drag_mode_ == HandDragMode::None) {
+    return;
+  }
+  set_hand_drag_mode(mode, alt, QPointF(last_mouse_position_));
+}
+
+void CanvasWidget::finish_hand_drag(const QMouseEvent& event) {
+  // A key that changed while another window had the keyboard still counts.
+  sync_hand_drag_mode(event.modifiers());
+  const auto mode = std::exchange(hand_drag_mode_, HandDragMode::None);
+  const bool travelled = hand_drag_travelled_ ||
+                         (event.pos() - hand_drag_press_pos_).manhattanLength() >= kZoomClickSlopPx;
+  const auto click = std::exchange(hand_drag_click_, HandDragClick::None);
+  hand_drag_travelled_ = false;
+  if (mode == HandDragMode::Pan) {
+    stop_pan_motion();
+  }
+  // Ctrl still down: into the rectangle. A live zoom already applied itself on every move. A
+  // press that never travelled is the click of the key held at the press, also when that key
+  // came up just before the button.
+  const bool zoomed = mode == HandDragMode::ZoomRect && zoom_to_marquee(event.pos());
+  if (!zoomed && !travelled && click != HandDragClick::None) {
+    zoom_click_step(event.position(), click == HandDragClick::Out);
+  }
+  emit_info_for_widget_position(event.pos());
+  // The drag held its mode's cursor: back to the hand for the keys held now, or, when Space
+  // came up mid-drag, to the tool's cursor and hover with the pointer still.
+  last_mouse_position_ = event.pos();
+  hover_modifier_override_ = event.modifiers();
+  update_tool_cursor();
+  hover_modifier_override_.reset();
+  if (!spacebar_panning_ && tool_ != CanvasTool::Pan) {
+    restore_tool_hover(event.modifiers());
+  }
+  update();
+}
+
+void CanvasWidget::end_hand_drag() {
+  if (hand_drag_mode_ == HandDragMode::None) {
+    return;
+  }
+  const auto mode = std::exchange(hand_drag_mode_, HandDragMode::None);
+  hand_drag_click_ = HandDragClick::None;
+  hand_drag_travelled_ = false;
+  if (mode == HandDragMode::Pan) {
+    (void)end_pan();
+    return;
+  }
+  update_tool_cursor();
+  update();  // the marquee goes
+}
+
 void CanvasWidget::draw_zoom_preview(QPainter& painter) const {
-  // No marquee while the click would zoom out (Alt, or the Zoom Out mode: a
-  // point zoom, not a rectangle) or while a Scrubby Zoom drag is zooming live.
-  if (!zooming_ || zoom_scrubbing_ || zoom_tool_zoom_out_active(QApplication::keyboardModifiers())) {
+  // The Zoom tool's marquee: none while the click would zoom out (Alt, or the Zoom Out mode: a
+  // point zoom, not a rectangle) or while a Scrubby Zoom drag is zooming live. The Hand's Ctrl
+  // drag draws the same one (GitHub issue 865).
+  const bool zoom_tool_marquee =
+      zooming_ && !zoom_scrubbing_ && !zoom_tool_zoom_out_active(QApplication::keyboardModifiers());
+  if (!zoom_tool_marquee && hand_drag_mode_ != HandDragMode::ZoomRect) {
     return;
   }
 

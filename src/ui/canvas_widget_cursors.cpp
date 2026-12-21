@@ -343,6 +343,15 @@ bool CanvasWidget::apply_selection_cursor_for_mode(SelectionMode mode) {
 }
 
 void CanvasWidget::apply_hand_cursor(Qt::KeyboardModifiers modifiers) {
+  if (hand_drag_mode_ != HandDragMode::None) {
+    // A drag in flight shows what it does now, whatever the keys say (Space may be up).
+    if (hand_drag_mode_ == HandDragMode::Pan) {
+      setCursor(Qt::ClosedHandCursor);
+    } else {
+      apply_zoom_cursor(hand_drag_alt_);
+    }
+    return;
+  }
   if (hand_click_zooms(modifiers)) {
     apply_zoom_cursor((modifiers & Qt::AltModifier) != 0);
   } else {
@@ -457,10 +466,10 @@ void CanvasWidget::update_tool_cursor() {
     setCursor(Qt::BlankCursor);  // the sample loupe stands in for the pointer (GitHub issue 320)
     return;
   }
-  if (hand_zoom_pending_) {
-    // The Hand's Ctrl or Alt zoom keeps the magnifier of its press until the button comes up,
-    // also when Space or the modifier is let go first (GitHub issue 865).
-    apply_zoom_cursor(hand_zoom_out_);
+  if (hand_drag_mode_ != HandDragMode::None) {
+    // The Hand's drag keeps the cursor of its mode until the button comes up, also when Space
+    // is let go first (GitHub issue 865).
+    apply_hand_cursor(Qt::NoModifier);
     return;
   }
   if (ruler_hover_ && rulers_visible_ && !spacebar_panning_ && !transient_read_callback_) {
