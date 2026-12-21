@@ -1484,6 +1484,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/clipboard_format_probe.cpp
       src/ui/canvas_alt_space_filter.hpp
       src/ui/canvas_alt_space_filter.cpp
+      src/ui/space_key_grab.hpp
+      src/ui/space_key_grab.cpp
       src/ui/coalesced_pointer_input.hpp
       src/ui/coalesced_pointer_input.cpp
       src/ui/canvas_widget_brush.cpp

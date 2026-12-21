@@ -4,6 +4,7 @@
 #include "ui/background_workers.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/modifier_names.hpp"
+#include "ui/space_key_grab.hpp"
 #include "ui/tool_modifier_style.hpp"
 #include "ui/view_zoom_gestures.hpp"
 
@@ -1467,6 +1468,7 @@ void ZoomableImagePreview::set_canvas_navigation(std::optional<CanvasNavigation>
     }
     end_hand_drag();
     space_held_ = false;
+    end_space_key_grab(this);
   }
   update_interaction_cursor(mapFromGlobal(QCursor::pos()));
 }
@@ -1536,6 +1538,12 @@ void ZoomableImagePreview::set_space_held(bool held) {
     return;
   }
   space_held_ = held;
+  // X11: the held key's repeats stay Patchy's while Alt zooms (GitHub issue 865).
+  if (held) {
+    begin_space_key_grab(this);
+  } else {
+    end_space_key_grab(this);
+  }
   update_interaction_cursor(mapFromGlobal(QCursor::pos()));
   navigation_changed();
   update();
@@ -1604,6 +1612,7 @@ bool ZoomableImagePreview::eventFilter(QObject* watched, QEvent* event) {
         set_space_held(false);
       } else {
         space_held_ = false;  // the pan goes on until its button comes up
+        end_space_key_grab(this);
       }
       return false;
     default:

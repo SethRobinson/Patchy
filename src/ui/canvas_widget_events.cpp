@@ -26,6 +26,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/modifier_names.hpp"
 #include "ui/qt_geometry.hpp"
+#include "ui/space_key_grab.hpp"
 #include "ui/tool_cursors.hpp"
 #include "ui/touchpad_manipulation.hpp"
 #include "ui/wheel_input.hpp"
@@ -3343,6 +3344,7 @@ void CanvasWidget::hideEvent(QHideEvent* event) {
   // Never leave the pointer locked on a surface that is going away (GitHub issue 637).
   end_brush_adjust_drag(true);
   end_drag_edge_scroll();  // nor a hidden view scrolling under a drag (GitHub issue 809)
+  end_space_key_grab(this);  // nor the keyboard held for a Space this view no longer sees
   QWidget::hideEvent(event);
 }
 
@@ -5509,6 +5511,9 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
 }
 
 void CanvasWidget::begin_space_key_hold(Qt::KeyboardModifiers modifiers) {
+  // X11: the held key's repeats stay Patchy's, so Alt joining it opens no desktop launcher or
+  // window menu (GitHub issue 865). It lets go by itself at the release.
+  begin_space_key_grab(this);
   if (selecting_) {
     spacebar_repositioning_drag_rect_ = true;
     spacebar_reposition_last_document_position_ = document_position(last_mouse_position_);
@@ -5558,6 +5563,9 @@ void CanvasWidget::keyReleaseEvent(QKeyEvent* event) {
   }
   if (!event->isAutoRepeat() && event->key() == layer_nudge_hold_key_) {
     end_layer_nudge_hold();
+  }
+  if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
+    end_space_key_grab(this);
   }
   // Space released mid-path-marquee goes back to resizing WITHOUT set_tool:
   // that would drop the Pen's Ctrl latch and strand the drag.
@@ -5929,6 +5937,7 @@ void CanvasWidget::cancel_pointer_gestures() {
   hand_drag_mode_ = HandDragMode::None;
   zoom_scrubbing_ = zoom_scrub_started_ = false;
   spacebar_repositioning_drag_rect_ = spacebar_panning_ = false;
+  end_space_key_grab(this);
   sync_canvas_drag_edge_scroll(nullptr);
   update();
 }
@@ -5973,6 +5982,7 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
   }
   spacebar_repositioning_drag_rect_ = false;
   spacebar_panning_ = false;
+  end_space_key_grab(this);
   dragging_text_rect_ = false;
   // In-flight crop drags end on focus loss; the established session survives
   // (like the transform box).

@@ -208,6 +208,7 @@
 #include "ui/splash_dialog.hpp"
 #include "ui/update_checker.hpp"
 #include "ui/status_document_info.hpp"
+#include "ui/space_key_grab.hpp"
 #include "ui/zoom_status_bar.hpp"
 #include "ui/tool_palette_footer.hpp"
 #include "ui/theme_manager.hpp"
@@ -6112,6 +6113,7 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       }
       if (!key_event->isAutoRepeat()) {
         spacebar_canvas_pan_down_ = true;
+        begin_space_key_grab(widget);  // X11: Alt joining the held key stays Patchy's
         canvas_->set_spacebar_panning(true);
         refresh_spacebar_canvas_pan_cursor();
       }
@@ -6125,6 +6127,7 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       }
       if (!key_event->isAutoRepeat()) {
         spacebar_canvas_pan_down_ = false;
+        end_space_key_grab(this);
         canvas_->set_spacebar_panning(false);
         refresh_spacebar_canvas_pan_cursor();  // a drag in flight keeps its cursor to the release
       }
@@ -6507,6 +6510,7 @@ void MainWindow::reset_spacebar_canvas_pan() {
   spacebar_canvas_pan_down_ = false;
   spacebar_canvas_pan_dragging_ = false;
   spacebar_canvas_pan_drag_on_canvas_ = false;
+  end_space_key_grab(this);
   if (canvas_ != nullptr) {
     static_cast<void>(canvas_->end_pan());
     canvas_->set_spacebar_panning(false);
