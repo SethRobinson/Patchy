@@ -11,6 +11,7 @@
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/tool_modifier_style.hpp"
+#include "ui/view_zoom_gestures.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -47,8 +48,8 @@ constexpr double kMinZoom = 0.0001;  // 0.01%, Photoshop's floor: a grid of artb
 constexpr double kMinimumCanvasLongSideScreenPixels = 8.0;
 constexpr double kMaxZoom = 128.0;
 // One pixel of drag-zoom travel (the pen ZoomCanvas button vertically, Scrubby
-// Zoom horizontally) multiplies the zoom by this: about 70 px doubles it.
-constexpr double kZoomDragFactorPerPixel = 1.01;
+// Zoom horizontally) multiplies the zoom by kZoomDragFactorPerPixel
+// (view_zoom_gestures.hpp, shared with the dialog previews): about 70 px doubles it.
 constexpr double kMinimumVisibleDocumentFraction = 0.10;
 // The pan limit keeps at least this many screen pixels of the canvas in the view area on
 // each axis, or the whole canvas when it is smaller (GitHub issue 865).
@@ -1200,6 +1201,7 @@ void CanvasWidget::zoom_click_step(QPointF widget_position, bool zoom_out) {
 }
 
 bool CanvasWidget::zoom_to_marquee(QPoint release_widget_position) {
+  static_assert(kZoomClickSlopPx == ::patchy::ui::kZoomClickSlopPx, "the previews share the canvas's click slop");
   if (document_ == nullptr) {
     return false;
   }
@@ -1348,25 +1350,7 @@ void CanvasWidget::draw_zoom_preview(QPainter& painter) const {
     return;
   }
 
-  painter.save();
-  painter.setBrush(QColor(65, 135, 220, 35));
-  painter.setPen(Qt::NoPen);
-  painter.drawRect(preview_rect);
-
-  QPen dark(QColor(15, 18, 22), 1.0);
-  dark.setDashPattern({4.0, 4.0});
-  dark.setDashOffset(selection_dash_offset_ + 4);
-  dark.setCosmetic(true);
-  QPen light(QColor(248, 250, 253), 1.0);
-  light.setDashPattern({4.0, 4.0});
-  light.setDashOffset(selection_dash_offset_);
-  light.setCosmetic(true);
-  painter.setBrush(Qt::NoBrush);
-  painter.setPen(dark);
-  painter.drawRect(preview_rect);
-  painter.setPen(light);
-  painter.drawRect(preview_rect);
-  painter.restore();
+  paint_zoom_marquee(painter, preview_rect, selection_dash_offset_);
 }
 
 QPoint CanvasWidget::document_position(const QPoint& widget_position) const {

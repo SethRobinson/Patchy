@@ -3189,7 +3189,10 @@ void MainWindow::liquify_dialog() {
   const auto dialog_pixels =
       deep_source ? convert_pixel_buffer_depth(original_pixels, BitDepth::UInt8, SampleKind::Color)
                   : original_pixels;
-  const auto mesh = request_liquify(this, dialog_pixels, bounds, selection, document_field_units().ppi);
+  // The workspace zooms and pans by the canvas's own wheel and Zoom tool settings.
+  const CanvasNavigation navigation{canvas_->wheel_zooms(), canvas_->scroll_device(), canvas_->zoom_scrubby()};
+  const auto mesh =
+      request_liquify(this, dialog_pixels, bounds, selection, document_field_units().ppi, navigation);
   if (!mesh.has_value()) {
     statusBar()->showMessage(tr("Cancelled Liquify"));
     return;

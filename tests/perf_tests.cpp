@@ -4457,11 +4457,16 @@ void shape_over_photo_drag_perf() {
   }
 }
 
-// GitHub issue 296: Liquify drag latency on large layers. The workspace edits a proxy
+// GitHub issue 296: Liquify drag latency on large layers. The fitted view renders a proxy
 // whose longest edge is 720 px, so a drag frame should not grow with the layer; Apply
 // renders the full layer once. Drives the real dialog: the open time, each Warp brush
 // move plus its preview repaint at the default and the largest brush, and the Apply
-// render. Then a core breakdown on the proxy: one stroke segment and one proxy render.
+// render. GitHub issue 867 added zoom, a view of the visible part from the layer's own
+// pixels and a grid in layer pixels: the same frames zoomed to 50%, 100% and 400% with the
+// smallest, the default and the largest brush, and a pan. Then a core breakdown: one
+// stroke segment and one proxy render on the 720 px grid, and the grid spacings the
+// workspace's own was chosen from (stroke cost per brush, how often a 5 px dab reaches a
+// node, the field's size, Apply).
 void liquify_drag_perf() {
   struct Result {
     std::string name;
@@ -4490,7 +4495,9 @@ void liquify_drag_perf() {
     }
     const auto size_name = std::to_string(width) + "x" + std::to_string(height);
     double open_ms = 0.0;
-    std::vector<std::pair<int, std::vector<double>>> brushes;
+    std::vector<std::pair<std::string, std::vector<double>>> brushes;
+    std::string pan_line;
+    std::vector<std::string> first_paints;
     const auto opened = Clock::now();
     QTimer::singleShot(0, [&] {
       open_ms = std::chrono::duration<double, std::milli>(Clock::now() - opened).count();
@@ -4510,20 +4517,91 @@ void liquify_drag_perf() {
         return;
       }
       QApplication::processEvents();
-      for (const int brush : {size_spin->value(), 2000}) {
+      auto* view = dynamic_cast<patchy::ui::ZoomableImagePreview*>(preview);
+      const int default_brush = size_spin->value();
+      // A frame is a move and what the application then does with it: the workspace
+      // applies a stroke's moves at the end of the event-loop pass and repaints the part
+      // they changed, so the pass is run, and the paints are counted (one a frame).
+      struct PaintCounter final : QObject {
+        int paints{0};
+        bool eventFilter(QObject*, QEvent* event) override {
+          paints += event->type() == QEvent::Paint ? 1 : 0;
+          return false;
+        }
+      } paint_counter;
+      preview->installEventFilter(&paint_counter);
+      const auto stroke_frames = [&](const std::string& label, int brush) {
         size_spin->setValue(brush);
         const auto start = preview->rect().center() - QPoint(120, 60);
         send_mouse(*preview, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
-        preview->repaint();
+        QApplication::processEvents();
         std::vector<double> frames;
+        const int paints_before = paint_counter.paints;
         for (int frame = 1; frame <= 40; ++frame) {
           frames.push_back(elapsed_ms([&] {
             send_mouse(*preview, QEvent::MouseMove, start + QPoint(6, 3) * frame, Qt::NoButton, Qt::LeftButton);
-            preview->repaint();
+            QApplication::processEvents();
           }));
         }
+        const int paints = paint_counter.paints - paints_before;
         send_mouse(*preview, QEvent::MouseButtonRelease, start + QPoint(6, 3) * 40, Qt::LeftButton, Qt::NoButton);
-        brushes.emplace_back(brush, std::move(frames));
+        QApplication::processEvents();
+        if (paints < 40) {
+          std::cout << "[FAIL] liquifydrag " << label << " brush=" << brush << ": " << paints
+                    << " paints for 40 moves\n";
+          CHECK(paints >= 40);
+        }
+        brushes.emplace_back(label + " brush=" + std::to_string(brush), std::move(frames));
+      };
+      for (const int brush : {default_brush, 2000}) {
+        stroke_frames("zoom=fit", brush);
+      }
+      if (view != nullptr) {
+        for (const double zoom : {0.5, 1.0, 4.0}) {
+          // The first paint at a zoom renders the whole visible part, and at 50% first makes
+          // the half-size copy of the layer.
+          const auto first_paint_ms = elapsed_ms([&] {
+            view->zoom_to(zoom, QPointF(preview->rect().center()));
+            QApplication::processEvents();
+          });
+          const auto label = "zoom=" + std::to_string(static_cast<int>(zoom * 100.0));
+          std::ostringstream first;
+          first << std::fixed << std::setprecision(1) << label << " first_paint_ms=" << first_paint_ms;
+          first_paints.push_back(first.str());
+          for (const int brush : {5, default_brush, 2000}) {
+            stroke_frames(label, brush);
+          }
+        }
+        // A pan at 100%: Space, then each move plus its repaint (the visible part renders
+        // again from the layer for every frame).
+        view->zoom_to(1.0, QPointF(preview->rect().center()));
+        QApplication::processEvents();
+        QKeyEvent space_down(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
+        QApplication::sendEvent(preview, &space_down);
+        const auto start = preview->rect().center();
+        send_mouse(*preview, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+        std::vector<double> moves;
+        std::vector<double> frames;
+        for (int frame = 1; frame <= 40; ++frame) {
+          const auto begun = Clock::now();
+          send_mouse(*preview, QEvent::MouseMove, start + QPoint(-4, 3) * frame, Qt::NoButton, Qt::LeftButton);
+          const auto moved = Clock::now();
+          QApplication::processEvents();
+          moves.push_back(std::chrono::duration<double, std::milli>(moved - begun).count());
+          frames.push_back(std::chrono::duration<double, std::milli>(Clock::now() - begun).count());
+        }
+        send_mouse(*preview, QEvent::MouseButtonRelease, start + QPoint(-4, 3) * 40, Qt::LeftButton, Qt::NoButton);
+        preview->removeEventFilter(&paint_counter);
+        QKeyEvent space_up(QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier);
+        QApplication::sendEvent(preview, &space_up);
+        std::sort(moves.begin(), moves.end());
+        std::sort(frames.begin(), frames.end());
+        std::ostringstream line;
+        line << std::fixed << std::setprecision(2) << "zoom=100 pan move_median_ms=" << moves[moves.size() / 2]
+             << " frame_median_ms=" << frames[frames.size() / 2] << " frame_max_ms=" << frames.back()
+             << " history_bytes=" << preview->property("liquifyHistoryBytes").toULongLong()
+             << " undo_steps=" << preview->property("liquifyUndoSteps").toInt();
+        pan_line = line.str();
       }
       dialog->accept();
     });
@@ -4535,18 +4613,27 @@ void liquify_drag_perf() {
     std::optional<patchy::PixelBuffer> rendered;
     const auto apply_ms = elapsed_ms([&] { rendered = mesh->render(source); });
     CHECK(rendered.has_value());
-    for (const auto& [brush, frames] : brushes) {
+    std::cout << "[PERF] liquifydrag " << size_name << " grid=" << mesh->columns() << "x" << mesh->rows()
+              << " field_mb=" << std::fixed << std::setprecision(1)
+              << static_cast<double>(mesh->columns()) * mesh->rows() * 9.0 / (1024.0 * 1024.0) << '\n';
+    for (const auto& [label, frames] : brushes) {
       auto sorted = frames;
       std::sort(sorted.begin(), sorted.end());
       double total = 0.0;
       for (const auto value : frames) {
         total += value;
       }
-      std::cout << std::fixed << std::setprecision(1) << "[PERF] liquifydrag " << size_name << " brush=" << brush
+      std::cout << std::fixed << std::setprecision(1) << "[PERF] liquifydrag " << size_name << ' ' << label
                 << " open_ms=" << open_ms << " frame_avg_ms=" << total / static_cast<double>(frames.size())
                 << " frame_median_ms=" << sorted[sorted.size() / 2] << " frame_max_ms=" << sorted.back()
                 << " apply_ms=" << apply_ms << '\n';
-      results.push_back(Result{size_name + " brush=" + std::to_string(brush), sorted[sorted.size() / 2], apply_ms});
+      results.push_back(Result{size_name + ' ' + label, sorted[sorted.size() / 2], apply_ms});
+    }
+    for (const auto& line : first_paints) {
+      std::cout << "[PERF] liquifydrag " << size_name << ' ' << line << '\n';
+    }
+    if (!pan_line.empty()) {
+      std::cout << "[PERF] liquifydrag " << size_name << ' ' << pan_line << '\n';
     }
   }
 
@@ -4571,9 +4658,64 @@ void liquify_drag_perf() {
               << " render_median_ms=" << renders[renders.size() / 2] << '\n';
   }
 
+  // The grid spacings the workspace's own was chosen from (GitHub issue 867), on a
+  // 4000x3000 and a 6000x4000 layer in layer pixels: one Warp segment of 34 px (a 6 px
+  // move of the fitted view) with the smallest, the default and the largest brush, how
+  // many of 400 scattered 5 px dabs reach a node at all, the field's size and Apply.
+  for (const auto& [width, height] : {std::pair{4000, 3000}, std::pair{6000, 4000}}) {
+    patchy::PixelBuffer layer(width, height, patchy::PixelFormat::rgba8());
+    layer.clear(200);
+    for (const int spacing : {44, 8, 4, 3, 2}) {
+      const auto make = [&] { return patchy::LiquifyMesh(width, height, patchy::LiquifyMesh::kNodeLimit, spacing); };
+      auto mesh = make();
+      std::cout << std::fixed << std::setprecision(2) << "[PERF] liquifydrag grid " << width << "x" << height
+                << " spacing=" << spacing << " nodes=" << mesh.columns() << "x" << mesh.rows() << " field_mb="
+                << static_cast<double>(mesh.columns()) * mesh.rows() * 9.0 / (1024.0 * 1024.0);
+      for (const double size : {5.0, 300.0, 2000.0}) {
+        std::vector<double> strokes;
+        for (int step = 0; step < 40; ++step) {
+          const double x = 1000.0 + step * 34.0;
+          strokes.push_back(elapsed_ms([&] {
+            mesh.apply_stroke(patchy::LiquifyTool::ForwardWarp, x, 1500.0, x + 34.0, 1517.0, size, 50, 50);
+          }));
+        }
+        std::sort(strokes.begin(), strokes.end());
+        std::cout << " warp" << static_cast<int>(size) << "_ms=" << strokes[strokes.size() / 2];
+      }
+      std::vector<double> twirls;
+      for (int step = 0; step < 12; ++step) {
+        twirls.push_back(elapsed_ms([&] {
+          mesh.apply_stroke(patchy::LiquifyTool::TwirlClockwise, 2000.0, 1500.0, 2000.0, 1500.0, 2000.0, 50, 50);
+        }));
+      }
+      std::sort(twirls.begin(), twirls.end());
+      std::cout << " twirl2000_dab_ms=" << twirls[twirls.size() / 2];
+      // How often the smallest brush has a node inside it.
+      auto probe = make();
+      std::uint64_t seed = 0x51ED270B9A3F1C55ULL;
+      int reached = 0;
+      constexpr int kDabs = 400;
+      for (int dab = 0; dab < kDabs; ++dab) {
+        seed = seed * 6364136223846793005ULL + 1442695040888963407ULL;
+        const double x = 500.0 + static_cast<double>((seed >> 20) % 3000000U) / 1000.0;
+        const double y = 500.0 + static_cast<double>((seed >> 44) % 2000000U) / 1000.0;
+        patchy::LiquifyMeshPatch touched;
+        probe.apply_stroke(patchy::LiquifyTool::FreezeMask, x, y, x, y, 5.0, 100, 100, &touched);
+        if (probe.has_frozen_nodes()) {
+          ++reached;
+          probe.swap_patch(touched);
+        }
+      }
+      std::optional<patchy::PixelBuffer> rendered;
+      const auto apply_ms = elapsed_ms([&] { rendered = mesh.render(layer); });
+      std::cout << " dab5_reaches_a_node=" << reached << "/" << kDabs << " apply_ms=" << apply_ms << '\n';
+    }
+  }
+
   // Ceilings (M2 Ultra, October 2026: frames were 15 to 18 ms and Apply 0.5 to 1 s
-  // before #296, 2 to 4 ms and 14 to 20 ms after). A frame must leave room for a 60 Hz
-  // display on slower machines; Apply is one bounded pass.
+  // before #296, 2 to 4 ms and 14 to 20 ms after; December 2026, with #867's zoom and
+  // grid, every frame above is under 2 ms there and Apply 12 and 20 ms). A frame must
+  // leave room for a 60 Hz display on slower machines; Apply is one bounded pass.
   constexpr double kFrameCeilingMs = 10.0;
   constexpr double kApplyCeilingMs = 400.0;
   for (const auto& result : results) {

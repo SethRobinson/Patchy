@@ -2,10 +2,20 @@
 #include "ui/theme_palette.hpp"
 #include "ui/transparency_checkerboard.hpp"
 #include "ui/background_workers.hpp"
+#include "ui/canvas_widget.hpp"
 #include "ui/modifier_names.hpp"
+#include "ui/tool_modifier_style.hpp"
+#include "ui/view_zoom_gestures.hpp"
 
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QLineEdit>
+#include <QNativeGestureEvent>
+#include <QPlainTextEdit>
+#include <QTextEdit>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -35,10 +45,45 @@ constexpr double kMaximumZoom = 16.0;
 // fits the widget whole.
 constexpr double kMinimumFitZoom = 0.01;
 constexpr double kOverlayHandleHitRadius = 11.0;
-// Scrubby Zoom's sensitivity and click slop, the canvas Zoom tool's values
-// (kZoomDragFactorPerPixel in canvas_widget_view.cpp, CanvasWidget::kZoomClickSlopPx).
-constexpr double kScrubFactorPerPixel = 1.01;
-constexpr double kScrubClickSlop = 8.0;
+// Scrubby Zoom's sensitivity and click slop are the canvas Zoom tool's (view_zoom_gestures.hpp).
+constexpr double kScrubFactorPerPixel = kZoomDragFactorPerPixel;
+constexpr double kScrubClickSlop = kZoomClickSlopPx;
+// A zoom rectangle is fitted with this much room on each side, as the canvas fits its own.
+constexpr double kMarqueeFitMargin = 10.0;
+
+// A field that is typed in keeps Space (a Size field takes "5 mm").
+[[nodiscard]] bool widget_takes_typed_text(const QWidget* widget) {
+  if (qobject_cast<const QLineEdit*>(widget) != nullptr || qobject_cast<const QAbstractSpinBox*>(widget) != nullptr ||
+      qobject_cast<const QTextEdit*>(widget) != nullptr || qobject_cast<const QPlainTextEdit*>(widget) != nullptr) {
+    return true;
+  }
+  const auto* combo = qobject_cast<const QComboBox*>(widget);
+  return combo != nullptr && combo->isEditable();
+}
+
+// The modifiers once `event`'s own key has gone down or come up: a key event's
+// modifiers() are those from before it.
+[[nodiscard]] Qt::KeyboardModifiers modifiers_after_key(const QKeyEvent& event) {
+  auto modifiers = event.modifiers();
+  const bool down = event.type() == QEvent::KeyPress || event.type() == QEvent::ShortcutOverride;
+  switch (event.key()) {
+    case Qt::Key_Control:
+      modifiers.setFlag(Qt::ControlModifier, down);
+      break;
+    case Qt::Key_Alt:
+      modifiers.setFlag(Qt::AltModifier, down);
+      break;
+    case Qt::Key_Shift:
+      modifiers.setFlag(Qt::ShiftModifier, down);
+      break;
+    case Qt::Key_Meta:
+      modifiers.setFlag(Qt::MetaModifier, down);
+      break;
+    default:
+      break;
+  }
+  return modifiers;
+}
 [[nodiscard]] QColor overlay_accent() { return theme().accent_control; }
 constexpr double kPi = 3.14159265358979323846;
 
@@ -378,6 +423,12 @@ void ZoomableImagePreview::paintEvent(QPaintEvent*) {
   paint_content(painter, displayed_rect());
   draw_center_radius_overlay(painter);
   draw_tilt_shift_overlay(painter);
+  if (hand_drag_ == HandDrag::ZoomRect) {
+    const auto marquee = QRectF(widget_point(marquee_start_), widget_point(marquee_current_)).normalized().toRect();
+    if (marquee.width() >= 2 || marquee.height() >= 2) {
+      paint_zoom_marquee(painter, marquee, 0);
+    }
+  }
 }
 
 void ZoomableImagePreview::paint_backdrop(QPainter& painter) {
@@ -447,6 +498,18 @@ void ZoomableImagePreview::resizeEvent(QResizeEvent* event) {
 }
 
 bool ZoomableImagePreview::event(QEvent* event) {
+  if (navigation_ && event->type() == QEvent::NativeGesture) {
+    const auto* gesture = static_cast<QNativeGestureEvent*>(event);
+    if (gesture->gestureType() == Qt::ZoomNativeGesture) {
+      // A trackpad pinch (macOS): value() is this step's scale change. About the pointer,
+      // and dropped under a drag, as on the canvas.
+      if (hand_drag_ == HandDrag::None && !panning_ && !navigation_blocked_by_gesture()) {
+        zoom_to(zoom() * (1.0 + gesture->value()), gesture->position());
+      }
+      event->accept();
+      return true;
+    }
+  }
   const auto handled = QWidget::event(event);
   if (event->type() == QEvent::DevicePixelRatioChange) {
     request_display_cache();
@@ -511,6 +574,16 @@ void ZoomableImagePreview::start_display_cache() {
 }
 
 void ZoomableImagePreview::mousePressEvent(QMouseEvent* event) {
+  if (navigation_) {
+    navigation_modifiers_ = event->modifiers();
+    // Momentum from a flick before this press must not carry into what the press starts.
+    swallow_scroll_momentum_ = true;
+    if (event->button() == Qt::LeftButton && space_held_ && hand_drag_ == HandDrag::None && !panning_) {
+      begin_hand_drag(*event);
+      event->accept();
+      return;
+    }
+  }
   if (event->button() == Qt::LeftButton) {
     const auto overlay_handle = overlay_handle_at(event->position());
     if (overlay_handle != OverlayHandle::None) {
@@ -556,6 +629,9 @@ void ZoomableImagePreview::mousePressEvent(QMouseEvent* event) {
     pan_press_position_ = event->position();
     pan_press_offset_ = pan_offset_;
     setCursor(interaction_cursor(true));
+    if (navigation_) {
+      navigation_changed();
+    }
     event->accept();
     return;
   }
@@ -563,6 +639,17 @@ void ZoomableImagePreview::mousePressEvent(QMouseEvent* event) {
 }
 
 void ZoomableImagePreview::mouseMoveEvent(QMouseEvent* event) {
+  if (navigation_) {
+    navigation_modifiers_ = event->modifiers();
+    if (hand_drag_ != HandDrag::None) {
+      if ((event->buttons() & Qt::LeftButton) != 0) {
+        move_hand_drag(*event);
+        event->accept();
+        return;
+      }
+      end_hand_drag();  // the release went to another window
+    }
+  }
   if (active_overlay_handle_ != OverlayHandle::None &&
       (event->buttons() & Qt::LeftButton) != 0) {
     if (active_overlay_handle_ == OverlayHandle::Center ||
@@ -607,12 +694,23 @@ void ZoomableImagePreview::mouseMoveEvent(QMouseEvent* event) {
     // The pan button's release went elsewhere (a popup took the mouse): the pan is over.
     panning_ = false;
     pan_button_ = Qt::NoButton;
+    if (navigation_) {
+      navigation_changed();
+    }
   }
   update_interaction_cursor(event->position());
   QWidget::mouseMoveEvent(event);
 }
 
 void ZoomableImagePreview::mouseReleaseEvent(QMouseEvent* event) {
+  if (navigation_) {
+    navigation_modifiers_ = event->modifiers();
+    if (event->button() == Qt::LeftButton && hand_drag_ != HandDrag::None) {
+      finish_hand_drag(*event);
+      event->accept();
+      return;
+    }
+  }
   if (event->button() == Qt::LeftButton &&
       active_overlay_handle_ != OverlayHandle::None) {
     const auto finished_handle = active_overlay_handle_;
@@ -664,6 +762,9 @@ void ZoomableImagePreview::mouseReleaseEvent(QMouseEvent* event) {
     panning_ = false;
     pan_button_ = Qt::NoButton;
     update_interaction_cursor(event->position());
+    if (navigation_) {
+      navigation_changed();
+    }
     event->accept();
     return;
   }
@@ -742,6 +843,11 @@ void ZoomableImagePreview::keyReleaseEvent(QKeyEvent* event) {
 }
 
 void ZoomableImagePreview::focusOutEvent(QFocusEvent* event) {
+  if (navigation_) {
+    // Space is the window's here, wherever the focus goes inside it (eventFilter).
+    QWidget::focusOutEvent(event);
+    return;
+  }
   space_held_ = false;
   scrub_armed_ = false;
   scrub_started_ = false;
@@ -749,6 +855,10 @@ void ZoomableImagePreview::focusOutEvent(QFocusEvent* event) {
 }
 
 void ZoomableImagePreview::wheelEvent(QWheelEvent* event) {
+  if (navigation_) {
+    navigation_wheel(event);
+    return;
+  }
   const auto delta = event->angleDelta().y();
   if (delta == 0) {
     event->ignore();
@@ -759,7 +869,7 @@ void ZoomableImagePreview::wheelEvent(QWheelEvent* event) {
 }
 
 void ZoomableImagePreview::leaveEvent(QEvent* event) {
-  if (!panning_ && !scrub_armed_ && active_overlay_handle_ == OverlayHandle::None) {
+  if (!panning_ && !scrub_armed_ && active_overlay_handle_ == OverlayHandle::None && !navigating()) {
     setCursor(interaction_cursor(false));
   }
   QWidget::leaveEvent(event);
@@ -1164,8 +1274,21 @@ void ZoomableImagePreview::request_tilt_shift_overlay(
 }
 
 void ZoomableImagePreview::update_interaction_cursor(QPointF position) {
+  if (hand_drag_ != HandDrag::None) {
+    // A drag in flight shows what it does now, whatever the keys say (Space may be up).
+    setCursor(hand_drag_ == HandDrag::Pan ? QCursor(Qt::ClosedHandCursor) : zoom_magnifier_cursor(hand_drag_alt_));
+    return;
+  }
   if (panning_) {
     setCursor(interaction_cursor(true));
+    return;
+  }
+  if (navigation_ && space_held_) {
+    if ((navigation_modifiers_ & (Qt::ControlModifier | Qt::AltModifier)) != 0) {
+      setCursor(zoom_magnifier_cursor((navigation_modifiers_ & Qt::AltModifier) != 0));
+    } else {
+      setCursor(Qt::OpenHandCursor);
+    }
     return;
   }
   const auto handle = active_overlay_handle_ != OverlayHandle::None
@@ -1323,6 +1446,399 @@ void ZoomableImagePreview::publish_overlay_state() {
               tilt_visible
                   ? tilt_transition_handle_point(*tilt_shift_overlay_, 1.0)
                   : QPointF(-1.0, -1.0));
+}
+
+void ZoomableImagePreview::set_canvas_navigation(std::optional<CanvasNavigation> navigation) {
+  const bool was_on = navigation_.has_value();
+  navigation_ = std::move(navigation);
+  if (navigation_.has_value() == was_on) {
+    return;
+  }
+  if (navigation_) {
+    // Space is taken wherever the focus is in this widget's window, so the filter sits
+    // on the application, like the main window's for the canvas.
+    if (auto* app = QCoreApplication::instance(); app != nullptr) {
+      app->installEventFilter(this);
+    }
+    install_wheel_source_hints();
+  } else {
+    if (auto* app = QCoreApplication::instance(); app != nullptr) {
+      app->removeEventFilter(this);
+    }
+    end_hand_drag();
+    space_held_ = false;
+  }
+  update_interaction_cursor(mapFromGlobal(QCursor::pos()));
+}
+
+bool ZoomableImagePreview::navigating() const noexcept {
+  return navigation_.has_value() && (space_held_ || hand_drag_ != HandDrag::None || panning_);
+}
+
+bool ZoomableImagePreview::navigation_takes_press(const QMouseEvent& event) const {
+  if (!navigation_) {
+    return false;
+  }
+  if (hand_drag_ != HandDrag::None || panning_) {
+    return true;  // a second button during the drag is not a tool press either
+  }
+  return (event.button() == Qt::LeftButton && space_held_) || pan_buttons_.testFlag(event.button());
+}
+
+ZoomableImagePreview::HandDrag ZoomableImagePreview::hand_drag_mode_for(Qt::KeyboardModifiers modifiers) const noexcept {
+  if ((modifiers & Qt::AltModifier) != 0) {
+    return HandDrag::ZoomScrub;
+  }
+  if ((modifiers & Qt::ControlModifier) != 0) {
+    // The Zoom tool's own choice between its two drags (tools/zoomScrubby).
+    return navigation_ && navigation_->scrubby_zoom ? HandDrag::ZoomScrub : HandDrag::ZoomRect;
+  }
+  return HandDrag::Pan;
+}
+
+bool ZoomableImagePreview::navigation_key_target() const {
+  if (!isVisible() || !isEnabled()) {
+    return false;
+  }
+  // The key is this window's own: not a dialog opened over it, not another window.
+  if (auto* modal = QApplication::activeModalWidget(); modal != nullptr && modal != window()) {
+    return false;
+  }
+  const auto* focus = QApplication::focusWidget();
+  if (focus == nullptr) {
+    return window()->isActiveWindow();
+  }
+  return focus->window() == window() && !widget_takes_typed_text(focus);
+}
+
+QPointF ZoomableImagePreview::logical_point(QPointF widget_position) const {
+  const auto z = zoom();
+  return z > 0.0 ? (widget_position - displayed_rect().topLeft()) / z : QPointF();
+}
+
+QPointF ZoomableImagePreview::widget_point(QPointF logical_position) const {
+  return displayed_rect().topLeft() + logical_position * zoom();
+}
+
+QPointF ZoomableImagePreview::clamped_to_frame(QPointF widget_position) const {
+  // A press beside the image zooms toward the nearest point of its frame, not toward
+  // the empty backdrop.
+  const auto frame = displayed_rect();
+  if (frame.isEmpty()) {
+    return widget_position;
+  }
+  return QPointF(std::clamp(widget_position.x(), frame.left(), frame.right()),
+                 std::clamp(widget_position.y(), frame.top(), frame.bottom()));
+}
+
+void ZoomableImagePreview::set_space_held(bool held) {
+  if (space_held_ == held) {
+    return;
+  }
+  space_held_ = held;
+  update_interaction_cursor(mapFromGlobal(QCursor::pos()));
+  navigation_changed();
+  update();
+}
+
+bool ZoomableImagePreview::eventFilter(QObject* watched, QEvent* event) {
+  if (!navigation_) {
+    return QWidget::eventFilter(watched, event);
+  }
+  switch (event->type()) {
+    case QEvent::ShortcutOverride:
+    case QEvent::KeyPress:
+    case QEvent::KeyRelease: {
+      auto* key_event = static_cast<QKeyEvent*>(event);
+      const bool release = event->type() == QEvent::KeyRelease;
+      if (key_event->key() == Qt::Key_Space) {
+        if (release) {
+          if (!space_held_) {
+            return false;
+          }
+          if (!key_event->isAutoRepeat()) {
+            set_space_held(false);
+          }
+          key_event->accept();
+          return true;
+        }
+        if (!space_held_ && !navigation_key_target()) {
+          return false;
+        }
+        // Taken here, the key never presses the focused button or ticks the focused
+        // check box. The override is only claimed; the press that follows sets the state.
+        // Under a stroke the key waits: its repeats arm the Hand once the stroke is over.
+        if (event->type() == QEvent::KeyPress && !space_held_ && !navigation_blocked_by_gesture()) {
+          navigation_modifiers_ = key_event->modifiers();
+          set_space_held(true);
+        }
+        key_event->accept();
+        return true;
+      }
+      if (event->type() != QEvent::ShortcutOverride &&
+          (key_event->key() == Qt::Key_Control || key_event->key() == Qt::Key_Alt ||
+           key_event->key() == Qt::Key_Meta) &&
+          (space_held_ || hand_drag_ != HandDrag::None)) {
+        // Ctrl and Alt switch the Hand's drag between its modes, and the hover cursor
+        // between the hand and the magnifier; the key itself goes on to its widget.
+        navigation_modifiers_ = modifiers_after_key(*key_event);
+        if (hand_drag_ != HandDrag::None) {
+          sync_hand_drag_mode(navigation_modifiers_);
+        } else {
+          update_interaction_cursor(mapFromGlobal(QCursor::pos()));
+        }
+      }
+      return false;
+    }
+    case QEvent::WindowDeactivate:
+      if (watched != window()) {
+        return false;
+      }
+      [[fallthrough]];
+    case QEvent::ApplicationDeactivate:
+      // The key's release goes to whoever has the keyboard now.
+      if (hand_drag_ != HandDrag::None && hand_drag_ != HandDrag::Pan) {
+        end_hand_drag();
+      }
+      if (hand_drag_ == HandDrag::None) {
+        set_space_held(false);
+      } else {
+        space_held_ = false;  // the pan goes on until its button comes up
+      }
+      return false;
+    default:
+      return false;
+  }
+}
+
+void ZoomableImagePreview::begin_hand_drag(const QMouseEvent& event) {
+  const auto modifiers = event.modifiers();
+  const bool alt = (modifiers & Qt::AltModifier) != 0;
+  hand_press_position_ = event.position();
+  hand_last_position_ = event.position();
+  hand_travelled_ = false;
+  // The click a release without travel makes, fixed at the press.
+  hand_click_ = (modifiers & (Qt::ControlModifier | Qt::AltModifier)) == 0 ? HandClick::None
+                : alt                                                     ? HandClick::Out
+                                                                          : HandClick::In;
+  set_hand_drag_mode(hand_drag_mode_for(modifiers), alt, event.position());
+  navigation_changed();
+}
+
+void ZoomableImagePreview::set_hand_drag_mode(HandDrag mode, bool alt, QPointF widget_position) {
+  // Every mode starts at the pointer's place, so a switch never moves the view.
+  hand_drag_ = mode;
+  hand_drag_alt_ = alt;
+  switch (mode) {
+    case HandDrag::Pan:
+      pan_press_position_ = widget_position;
+      pan_press_offset_ = pan_offset_;
+      break;
+    case HandDrag::ZoomRect: {
+      const auto point = logical_point(widget_position);
+      marquee_start_ = QPointF(std::clamp(point.x(), 0.0, static_cast<double>(logical_size_.width())),
+                               std::clamp(point.y(), 0.0, static_cast<double>(logical_size_.height())));
+      marquee_current_ = marquee_start_;
+      break;
+    }
+    case HandDrag::ZoomScrub:
+      scrub_anchor_ = clamped_to_frame(widget_position);
+      scrub_last_position_ = widget_position;
+      break;
+    case HandDrag::None:
+      break;
+  }
+  update_interaction_cursor(widget_position);
+  update();  // the rectangle comes and goes with the mode
+}
+
+void ZoomableImagePreview::sync_hand_drag_mode(Qt::KeyboardModifiers modifiers) {
+  // The drag follows the keys only while Space is held: Space let go keeps the mode
+  // until the button comes up.
+  if (hand_drag_ == HandDrag::None || !space_held_) {
+    return;
+  }
+  const bool alt = (modifiers & Qt::AltModifier) != 0;
+  const auto mode = hand_drag_mode_for(modifiers);
+  if (mode == hand_drag_ && (mode != HandDrag::ZoomScrub || alt == hand_drag_alt_)) {
+    return;
+  }
+  set_hand_drag_mode(mode, alt, hand_last_position_);
+}
+
+void ZoomableImagePreview::move_hand_drag(const QMouseEvent& event) {
+  // A key that changed while another window had the keyboard still counts.
+  sync_hand_drag_mode(event.modifiers());
+  const auto position = event.position();
+  const auto travel = position - hand_press_position_;
+  if (!hand_travelled_ && std::abs(travel.x()) + std::abs(travel.y()) >= kScrubClickSlop) {
+    hand_travelled_ = true;
+  }
+  switch (hand_drag_) {
+    case HandDrag::Pan:
+      pan_offset_ = pan_press_offset_ + position - pan_press_position_;
+      clamp_pan();
+      publish_state();
+      update();
+      break;
+    case HandDrag::ZoomRect: {
+      const auto point = logical_point(position);
+      marquee_current_ = QPointF(std::clamp(point.x(), 0.0, static_cast<double>(logical_size_.width())),
+                                 std::clamp(point.y(), 0.0, static_cast<double>(logical_size_.height())));
+      update();
+      break;
+    }
+    case HandDrag::ZoomScrub:
+      // The live zoom waits for the click slop, then applies all of the travel at once.
+      if (hand_travelled_) {
+        const auto dx = position.x() - scrub_last_position_.x();
+        scrub_last_position_ = position;
+        if (dx != 0.0) {
+          zoom_to(zoom() * std::pow(kScrubFactorPerPixel, dx), scrub_anchor_);
+        }
+      }
+      break;
+    case HandDrag::None:
+      break;
+  }
+  hand_last_position_ = position;
+}
+
+bool ZoomableImagePreview::zoom_to_marquee(QPointF release_widget_position) {
+  const auto point = logical_point(release_widget_position);
+  marquee_current_ = QPointF(std::clamp(point.x(), 0.0, static_cast<double>(logical_size_.width())),
+                             std::clamp(point.y(), 0.0, static_cast<double>(logical_size_.height())));
+  const auto drag = release_widget_position - widget_point(marquee_start_);
+  const auto marquee = QRectF(marquee_start_, marquee_current_).normalized();
+  if (std::abs(drag.x()) + std::abs(drag.y()) < kScrubClickSlop || (marquee.width() <= 1.0 && marquee.height() <= 1.0)) {
+    return false;
+  }
+  // Fit the rectangle to the widget, centered.
+  const auto fit = std::min(std::max(1.0, width() - 2.0 * kMarqueeFitMargin) / std::max(marquee.width(), 1e-6),
+                            std::max(1.0, height() - 2.0 * kMarqueeFitMargin) / std::max(marquee.height(), 1e-6));
+  const auto target = std::clamp(fit, minimum_zoom(), kMaximumZoom);
+  fit_mode_ = false;
+  zoom_ = target;
+  const QPointF centered_top_left((width() - logical_size_.width() * target) / 2.0,
+                                  (height() - logical_size_.height() * target) / 2.0);
+  pan_offset_ = QPointF(width() / 2.0, height() / 2.0) - marquee.center() * target - centered_top_left;
+  clamp_pan();
+  publish_state();
+  update();
+  return true;
+}
+
+void ZoomableImagePreview::finish_hand_drag(const QMouseEvent& event) {
+  sync_hand_drag_mode(event.modifiers());
+  const auto mode = std::exchange(hand_drag_, HandDrag::None);
+  const auto travel = event.position() - hand_press_position_;
+  const bool travelled = hand_travelled_ || std::abs(travel.x()) + std::abs(travel.y()) >= kScrubClickSlop;
+  const auto click = std::exchange(hand_click_, HandClick::None);
+  hand_travelled_ = false;
+  // Ctrl still down: into the rectangle. A live zoom already applied itself on every
+  // move. A press that never travelled is the click of the key held at the press, also
+  // when that key came up just before the button.
+  const bool zoomed = mode == HandDrag::ZoomRect && zoom_to_marquee(event.position());
+  if (!zoomed && !travelled && click != HandClick::None) {
+    zoom_step(click == HandClick::Out ? -1 : 1, clamped_to_frame(event.position()));
+  }
+  update_interaction_cursor(event.position());
+  navigation_changed();
+  update();
+}
+
+void ZoomableImagePreview::end_hand_drag() {
+  if (hand_drag_ == HandDrag::None) {
+    return;
+  }
+  hand_drag_ = HandDrag::None;
+  hand_click_ = HandClick::None;
+  hand_travelled_ = false;
+  update_interaction_cursor(mapFromGlobal(QCursor::pos()));
+  navigation_changed();
+  update();  // the rectangle goes
+}
+
+// The canvas's wheel rules (CanvasWidget::wheelEvent, docs/view-navigation-wheel.md): a
+// stepped wheel zooms at the pointer or pans by the preference and the modifiers, a
+// trackpad's scroll pans on both axes, a pinch zooms. The step lands at once: the
+// canvas's glide is its own.
+void ZoomableImagePreview::navigation_wheel(QWheelEvent* event) {
+  event->accept();
+  if (logical_size_.isEmpty() || hand_drag_ != HandDrag::None || panning_) {
+    return;  // the view holds still under its own drag
+  }
+  // In the GIMP-style tool modifiers Ctrl+wheel zooms and Alt+wheel pans as Ctrl does here.
+  auto wheel_modifiers = event->modifiers();
+  if (tool_modifier(ToolModifierRole::WheelZoom, CanvasTool::Zoom) == Qt::ControlModifier) {
+    const auto ctrl = wheel_modifiers.testFlag(Qt::ControlModifier);
+    wheel_modifiers.setFlag(Qt::ControlModifier, wheel_modifiers.testFlag(Qt::AltModifier));
+    wheel_modifiers.setFlag(Qt::AltModifier, ctrl);
+  }
+  const auto zoom_by = [this, event](double factor) { zoom_to(zoom() * factor, event->position()); };
+
+  const bool phased_scroll = CanvasWidget::wheel_event_is_continuous_scroll(*event);
+  const bool unphased_scroll = !phased_scroll && event->phase() == Qt::NoScrollPhase &&
+                               unphased_wheel_event_is_trackpad(*event, navigation_->scroll_device);
+  if (phased_scroll || unphased_scroll) {
+    if (event->phase() == Qt::ScrollBegin) {
+      swallow_scroll_momentum_ = false;
+    }
+    // A palm on the trackpad must not slide the image under a stroke.
+    if (navigation_blocked_by_gesture() ||
+        (swallow_scroll_momentum_ && event->phase() == Qt::ScrollMomentum)) {
+      return;
+    }
+    const auto delta = unphased_scroll                ? unphased_scroll_pixel_delta(*event)
+                       : !event->pixelDelta().isNull() ? QPointF(event->pixelDelta())
+                                                       : QPointF(event->angleDelta()) / 8.0;
+    if (delta.isNull()) {
+      return;
+    }
+    if (unphased_scroll && event->modifiers().testFlag(Qt::ControlModifier)) {
+      // Where no phase arrives a pinch comes as Ctrl plus the scroll.
+      zoom_by(unphased_pinch_zoom_factor(*event, delta));
+      return;
+    }
+    if ((wheel_modifiers & Qt::AltModifier) != 0) {
+      const auto travel = delta.y() != 0.0 ? delta.y() : delta.x();
+      zoom_by(unphased_scroll ? CanvasWidget::continuous_scroll_zoom_factor(travel)
+                              : CanvasWidget::wheel_zoom_factor(*event));
+      return;
+    }
+    pan_by(unphased_scroll ? delta * unphased_scroll_pan_scale() : delta);
+    return;
+  }
+
+  // A whole notch counts as 120 on every platform (macOS pairs it with a small pixelDelta).
+  const auto angle_delta = event->angleDelta();
+  const bool whole_notches = !angle_delta.isNull() && angle_delta.x() % 120 == 0 && angle_delta.y() % 120 == 0;
+  const auto wheel_delta = whole_notches || event->pixelDelta().isNull() ? angle_delta : event->pixelDelta();
+  const auto primary_delta = wheel_delta.y() != 0 ? wheel_delta.y() : wheel_delta.x();
+  if (primary_delta == 0) {
+    return;
+  }
+  // Alt+wheel always zooms. Checked first: Qt moves an Alt+wheel step onto the x axis on
+  // Windows and Linux.
+  if ((wheel_modifiers & Qt::AltModifier) != 0) {
+    zoom_by(CanvasWidget::wheel_zoom_factor(*event));
+    return;
+  }
+  constexpr double kWheelPanScale = 0.5;
+  if (wheel_delta.y() == 0) {
+    pan_by(QPointF(primary_delta * kWheelPanScale, 0.0));  // a tilt wheel, macOS's Shift+wheel
+    return;
+  }
+  const bool wheel_zooms = navigation_->wheel_zooms;
+  if (wheel_zooms && (wheel_modifiers & (Qt::ControlModifier | Qt::ShiftModifier)) == 0) {
+    zoom_by(stepped_wheel_zoom_factor(*event, primary_delta));
+    return;
+  }
+  // Photoshop's axes: with wheel zoom off a plain wheel scrolls vertically and Ctrl or
+  // Shift horizontally; with it on Ctrl pans vertically, Shift horizontally.
+  const bool pan_vertically = wheel_zooms ? (wheel_modifiers & Qt::ShiftModifier) == 0
+                                          : (wheel_modifiers & (Qt::ControlModifier | Qt::ShiftModifier)) == 0;
+  pan_by(pan_vertically ? QPointF(0.0, primary_delta * kWheelPanScale) : QPointF(primary_delta * kWheelPanScale, 0.0));
 }
 
 namespace {

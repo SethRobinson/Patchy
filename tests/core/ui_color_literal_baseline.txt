@@ -12,7 +12,7 @@ src/ui/canvas_types.hpp 1
 src/ui/canvas_widget.hpp 6
 src/ui/canvas_widget_brush.cpp 13
 src/ui/canvas_widget_crop.cpp 5
-src/ui/canvas_widget_cursors.cpp 18
+src/ui/canvas_widget_cursors.cpp 16
 src/ui/canvas_widget_draw_tools.cpp 6
 src/ui/canvas_widget_move.cpp 5
 src/ui/canvas_widget_object_select.cpp 2
@@ -29,7 +29,6 @@ src/ui/canvas_widget_shared.hpp 2
 src/ui/canvas_widget_spot_healing.cpp 1
 src/ui/canvas_widget_transform.cpp 8
 src/ui/canvas_widget_vector_tools.cpp 9
-src/ui/canvas_widget_view.cpp 3
 src/ui/color_dock_panel.cpp 2
 src/ui/color_dock_panel.hpp 1
 src/ui/color_field_widgets.cpp 10
@@ -93,6 +92,7 @@ src/ui/tool_cursors.cpp 28
 src/ui/tool_palette_customization.hpp 2
 src/ui/tool_palette_footer.cpp 4
 src/ui/tool_palette_footer.hpp 1
+src/ui/view_zoom_gestures.cpp 5
 src/ui/visual_filter_gallery_dialog.cpp 11
 src/ui/web_export.cpp 4
 src/ui/web_export.hpp 1
