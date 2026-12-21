@@ -9,6 +9,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/main_window.hpp"
 #include "ui/tool_palette_footer.hpp"
+#include "ui/tool_palette_layout.hpp"
 #include "ui/tool_palette_position.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
@@ -32,6 +33,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QScopeGuard>
 #include <QScreen>
 #include <QSettings>
@@ -817,7 +819,8 @@ void ui_tool_palette_hides_on_the_home_screen_at_each_position() {
   // Offscreen runs read no saved layout unless asked (MainWindow::panel_layout_persists). With
   // it on, each window below reads the saved spot in its constructor, as a real start does.
   // MainWindowTestAccess::read_panel_layout on a built window that never showed is not that
-  // path (docs/tool-palette-position.md, "Before the first show").
+  // path; ui_tool_palette_moves_before_the_first_show covers it (docs/tool-palette-position.md,
+  // "Narrow canvas and before the first show").
   const bool had_layout_env = qEnvironmentVariableIsSet("PATCHY_PANEL_LAYOUT");
   const QByteArray layout_env = qgetenv("PATCHY_PANEL_LAYOUT");
   qputenv("PATCHY_PANEL_LAYOUT", "1");
@@ -1021,6 +1024,374 @@ void ui_tool_palette_hides_in_full_screen_at_each_position() {
   }
 }
 
+// The palette's tool buttons, wherever they sit: in the bar, in a two-column row, or in the
+// hidden stash.
+QList<QPointer<QToolButton>> all_tool_buttons(patchy::ui::MainWindow& window) {
+  QList<QPointer<QToolButton>> buttons;
+  for (auto* button : window.findChildren<QToolButton*>()) {
+    if (button->objectName().endsWith(QStringLiteral("ToolButton"))) {
+      buttons.push_back(button);
+    }
+  }
+  return buttons;
+}
+
+int stash_child_count(patchy::ui::MainWindow& window) {
+  const auto* stash = window.findChild<QWidget*>(QStringLiteral("toolPaletteStash"));
+  return stash != nullptr ? static_cast<int>(stash->children().size()) : -1;
+}
+
+// The tools that show with the overflow columns open in a short window (420 px asked, the
+// window's minimum height taken): the extension opens columns (it carries no menu of its own),
+// and closes them again.
+QStringList tools_with_the_overflow_open(patchy::ui::MainWindow& window, const Workspace& workspace,
+                                         const Chrome& chrome, const std::string& context) {
+  const QSize full = window.size();
+  window.resize(full.width(), 420);
+  process_events_for(50);
+  auto* extension = workspace.extension;
+  const int collapsed = static_cast<int>(shown_tools(chrome).size());
+  CHECK(extension->isVisible());
+  CHECK(extension->isEnabled());
+  CHECK(extension->menu() == nullptr);
+  extension->click();
+  process_events_for(80);
+  CHECK(extension->isChecked());
+  const auto tools = shown_tools(chrome);
+  std::printf("  %s: %d tools in the short column, %d with the overflow open\n", context.c_str(), collapsed,
+              static_cast<int>(tools.size()));
+  CHECK(static_cast<int>(tools.size()) > collapsed);
+  extension->click();
+  process_events_for(80);
+  CHECK(!extension->isChecked());
+  window.resize(full);
+  process_events_for(50);
+  return tools;
+}
+
+// A tool group's button opens its flyout with the group's members.
+void check_flyout_opens(patchy::ui::MainWindow& window) {
+  auto* button = window.findChild<QToolButton*>(QStringLiteral("marqueeToolButton"));
+  CHECK(button != nullptr && button->isVisible() && button->menu() != nullptr);
+  if (button == nullptr || button->menu() == nullptr) {
+    return;
+  }
+  auto* menu = button->menu();
+  bool opened = false;
+  QTimer::singleShot(0, [&] {
+    opened = menu->isVisible();
+    menu->close();
+  });
+  button->showMenu();
+  QApplication::processEvents();
+  CHECK(opened);
+  CHECK(menu->actions().size() >= 2);
+}
+
+// The palette moved on a built window that has not shown yet (a layout read by
+// MainWindowTestAccess::read_panel_layout, a script run before the first show). Until the show
+// the canvas host has no real size, so beside the panels Qt's toolbar layout folds the tools
+// into its overflow menu instead of columns; that menu must never get a slot's one button
+// (docs/tool-palette-position.md, "Narrow canvas and before the first show"). After the show
+// the palette holds every tool the left edge shows, in the column and with the overflow open,
+// the stash lists no button twice, the flyouts open, the palette moves on to each other spot,
+// and the window is destroyed with every button deleted once.
+void ui_tool_palette_moves_before_the_first_show() {
+  const SettingsGroupRestorer restore_window_settings(QStringLiteral("window"));
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.remove(QStringLiteral("window"));
+    settings.sync();
+  }
+  // The reference: a window shown with the palette where it starts, on the left.
+  QStringList left_tools;
+  QStringList left_open_tools;
+  {
+    patchy::ui::MainWindow window;
+    show_window(window);
+    process_events_for(50);
+    const auto workspace = find_workspace(window);
+    const auto chrome = find_chrome(window);
+    if (!workspace.found() || !chrome.found()) {
+      return;
+    }
+    left_tools = shown_tools(chrome);
+    left_open_tools = tools_with_the_overflow_open(window, workspace, chrome, "reference");
+    std::printf("  reference: %d tools shown, %d with the overflow open\n", static_cast<int>(left_tools.size()),
+                static_cast<int>(left_open_tools.size()));
+    CHECK(left_tools.size() >= 10 && left_open_tools.size() > left_tools.size());
+  }
+  struct Case {
+    const char* name;
+    std::vector<ToolPalettePosition> moves;
+    // Through the saved layout and read_panel_layout, as a test helper does, not the setter.
+    bool through_layout_record;
+  };
+  const Case cases[] = {
+      {"beside panels", {ToolPalettePosition::BesidePanels}, false},
+      {"right edge", {ToolPalettePosition::RightEdge}, false},
+      {"left", {ToolPalettePosition::Left}, false},
+      {"beside panels, back to the left", {ToolPalettePosition::BesidePanels, ToolPalettePosition::Left}, false},
+      {"right edge, back to the left", {ToolPalettePosition::RightEdge, ToolPalettePosition::Left}, false},
+      {"beside panels, then the right edge", {ToolPalettePosition::BesidePanels, ToolPalettePosition::RightEdge}, false},
+      {"right edge, then beside panels", {ToolPalettePosition::RightEdge, ToolPalettePosition::BesidePanels}, false},
+      {"saved beside panels", {ToolPalettePosition::BesidePanels}, true},
+      {"saved right edge", {ToolPalettePosition::RightEdge}, true},
+  };
+  int menu_passes = 0;
+  for (const auto& entry : cases) {
+    const std::string name = entry.name;
+    QList<QPointer<QToolButton>> buttons;
+    {
+      auto window = std::make_unique<patchy::ui::MainWindow>();
+      auto* palette = window->findChild<QToolBar*>(QStringLiteral("toolPalette"));
+      auto* host = window->findChild<QMainWindow*>(QStringLiteral("workspaceCanvasHost"));
+      CHECK(palette != nullptr && palette->layout() != nullptr && host != nullptr);
+      if (palette == nullptr || palette->layout() == nullptr || host == nullptr) {
+        return;
+      }
+      buttons = all_tool_buttons(*window);
+      CHECK(buttons.size() >= 10);
+      const int items_before = palette->layout()->count();
+      const int stash_before = stash_child_count(*window);
+      for (const auto position : entry.moves) {
+        if (entry.through_layout_record) {
+          auto settings = patchy::ui::app_settings();
+          settings.remove(QStringLiteral("window"));
+          if (position != ToolPalettePosition::Left) {
+            settings.setValue(patchy::ui::tool_palette_position_key(),
+                              patchy::ui::tool_palette_position_token(position));
+          }
+          settings.sync();
+          MainWindowTestAccess::read_panel_layout(*window);
+        } else {
+          window->set_tool_palette_position(position);
+        }
+        CHECK(window->tool_palette_position() == position);
+        std::printf("  %s, before the show at %s: canvas host %d x %d, %d palette items (%d before), stash %d "
+                    "(%d before)\n",
+                    name.c_str(), position_name(position), host->width(), host->height(), palette->layout()->count(),
+                    items_before, stash_child_count(*window), stash_before);
+        // The move takes no item from the bar and puts no button in the stash.
+        CHECK(palette->layout()->count() == items_before);
+        CHECK(stash_child_count(*window) == stash_before);
+        CHECK(stash_lists_each_button_once(*window));
+        // Nor does a layout pass before the show, whatever asks for one.
+        const auto* extension = palette->findChild<QToolButton*>(QStringLiteral("qt_toolbar_ext_button"));
+        const bool menu = extension != nullptr && extension->menu() != nullptr;
+        palette->layout()->activate();
+        if (menu) {
+          ++menu_passes;
+          std::printf("  %s: a layout pass with Qt's overflow menu (%d rows): %d palette items, stash %d\n",
+                      name.c_str(), static_cast<int>(extension->menu()->actions().size()), palette->layout()->count(),
+                      stash_child_count(*window));
+        }
+        CHECK(palette->layout()->count() == items_before);
+        CHECK(stash_child_count(*window) == stash_before);
+        CHECK(stash_lists_each_button_once(*window));
+      }
+      const auto position = entry.moves.back();
+      show_window(*window);
+      process_events_for(50);
+      const auto workspace = find_workspace(*window);
+      const auto chrome = find_chrome(*window);
+      if (!workspace.found() || !chrome.found()) {
+        return;
+      }
+      check_palette_at(*window, workspace, position, name + ", first show");
+      const auto tools = shown_tools(chrome);
+      std::printf("  %s: %d tools shown, %d palette items, stash %d\n", name.c_str(), static_cast<int>(tools.size()),
+                  palette->layout()->count(), stash_child_count(*window));
+      CHECK(tools == left_tools);
+      CHECK(palette->layout()->count() == items_before);
+      CHECK(stash_lists_each_button_once(*window));
+      check_flyout_opens(*window);
+      CHECK(tools_with_the_overflow_open(*window, workspace, chrome, name) == left_open_tools);
+      // On to each spot, the left edge last.
+      for (const auto target : {ToolPalettePosition::BesidePanels, ToolPalettePosition::RightEdge,
+                                ToolPalettePosition::Left}) {
+        const std::string context = name + ", then " + position_name(target);
+        move_palette(*window, target);
+        process_events_for(30);
+        check_palette_at(*window, workspace, target, context);
+        CHECK(shown_tools(chrome) == left_tools);
+        CHECK(tools_with_the_overflow_open(*window, workspace, chrome, context) == left_open_tools);
+        CHECK(stash_lists_each_button_once(*window));
+      }
+      check_flyout_opens(*window);
+    }
+    // The window is gone and each button went with it, once.
+    QApplication::processEvents();
+    int left_alive = 0;
+    for (const auto& button : buttons) {
+      left_alive += button != nullptr ? 1 : 0;
+    }
+    CHECK(left_alive == 0);
+  }
+  // Qt used its menu in the unshown canvas host: without that this test checks nothing new,
+  // and a Qt that stops doing it there needs another way in.
+  CHECK(menu_passes > 0);
+}
+
+// The canvas squeezed to its minimum width (GitHub issue 865 follow-up): the panel column
+// dragged as wide as it goes, or the window at its smallest. Beside the panels the palette's
+// main window is then the narrow canvas host, and where Qt's guess of the open columns is as
+// wide as that host its toolbar layout uses its overflow menu instead. The palette keeps every
+// tool: nothing leaves the bar, the stash lists no button twice, the arrow and the expand row
+// open neither a menu nor columns, and the wide window shows the left edge's tools again, in
+// the column and with the overflow open. Every spot, with the wheel and without, and with the
+// columns open when the squeeze comes.
+void ui_tool_palette_keeps_its_tools_beside_a_squeezed_canvas() {
+  const SettingsGroupRestorer restore_palette_settings(QStringLiteral("toolPalette"));
+  int menu_sightings = 0;
+  int wheel_checks = 0;
+  for (const bool wheel : {true, false}) {
+    for (const auto position : patchy::ui::kToolPalettePositions) {
+      const std::string name = std::string(position_name(position)) + (wheel ? ", wheel" : ", no wheel");
+      QList<QPointer<QToolButton>> buttons;
+      {
+        auto window = std::make_unique<patchy::ui::MainWindow>();
+        show_window(*window);
+        auto customization = window->tool_palette_customization();
+        customization.wheel_scroll = wheel;
+        window->apply_tool_palette_customization(customization);
+        process_events_for(50);
+        const auto workspace = find_workspace(*window);
+        const auto chrome = find_chrome(*window);
+        auto* splitter = workspace.found() ? qobject_cast<QSplitter*>(workspace.host->parentWidget()) : nullptr;
+        CHECK(splitter != nullptr);
+        if (!workspace.found() || !chrome.found() || splitter == nullptr) {
+          return;
+        }
+        buttons = all_tool_buttons(*window);
+        auto* palette = workspace.palette;
+        auto* extension = workspace.extension;
+        const auto left_tools = shown_tools(chrome);
+        const auto left_open_tools = tools_with_the_overflow_open(*window, workspace, chrome, name + ", left");
+        CHECK(left_tools.size() >= 10 && left_open_tools.size() > left_tools.size());
+        move_palette(*window, position);
+        process_events_for(30);
+        const int items_before = palette->layout()->count();
+        const QSize full = window->size();
+        const auto column_sizes = splitter->sizes();
+        const auto squeeze = [&] {
+          splitter->setSizes({1, 100000});
+          process_events_for(30);
+        };
+        const auto release = [&] {
+          splitter->setSizes(column_sizes);
+          process_events_for(30);
+        };
+        const auto check_squeezed = [&](const std::string& context) {
+          const bool menu = extension->menu() != nullptr;
+          std::printf("  %s, %s: window %d x %d, canvas host %d x %d, Qt's overflow menu %s, %d palette items\n",
+                      name.c_str(), context.c_str(), window->width(), window->height(), workspace.host->width(),
+                      workspace.host->height(), menu ? "in use" : "not in use", palette->layout()->count());
+          CHECK(palette->layout()->count() == items_before);
+          CHECK(stash_lists_each_button_once(*window));
+          if (!menu) {
+            return;
+          }
+          ++menu_sightings;
+          // No room for columns: a press on the arrow and on the expand row opens nothing.
+          bool popup_opened = false;
+          QTimer::singleShot(0, [&popup_opened] {
+            if (auto* popup = QApplication::activePopupWidget(); popup != nullptr) {
+              popup_opened = true;
+              popup->close();
+            }
+          });
+          const QPoint middle(extension->width() / 2, extension->height() / 2);
+          send_mouse(*extension, QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton);
+          send_mouse(*extension, QEvent::MouseButtonRelease, middle, Qt::LeftButton, Qt::NoButton);
+          if (auto* expand = palette->findChild<QWidget*>(QStringLiteral("toolPaletteExpandArrow"));
+              expand != nullptr && expand->isVisible()) {
+            const QPoint row(expand->width() / 2, expand->height() / 2);
+            send_mouse(*expand, QEvent::MouseButtonPress, row, Qt::LeftButton, Qt::LeftButton);
+            send_mouse(*expand, QEvent::MouseButtonRelease, row, Qt::LeftButton, Qt::NoButton);
+          }
+          process_events_for(30);
+          CHECK(!popup_opened && QApplication::activePopupWidget() == nullptr);
+          CHECK(!extension->isChecked());
+          CHECK(palette->layout()->count() == items_before);
+          // The wheel still reaches the folded tools.
+          if (auto* layout = window->tool_palette_layout(); wheel && layout != nullptr && layout->can_scroll_down()) {
+            const QPoint over(palette->width() / 2, palette->height() / 3);
+            send_wheel(*palette, over, -120);
+            process_events_for(30);
+            CHECK(layout->scroll_offset() == 1);
+            send_wheel(*palette, over, 120);
+            process_events_for(30);
+            CHECK(layout->scroll_offset() == 0);
+            ++wheel_checks;
+          }
+        };
+        // The panel column as wide as it goes, at the window's minimum height and above it.
+        window->resize(full.width(), 1);
+        process_events_for(30);
+        const int shortest = window->height();
+        for (int height = shortest; height <= shortest + 160; height += 40) {
+          window->resize(full.width(), height);
+          process_events_for(30);
+          squeeze();
+          check_squeezed("column widest at height " + std::to_string(height));
+          if (position == ToolPalettePosition::BesidePanels && height == shortest) {
+            save_widget_artifact(wheel ? "ui_palette_beside_panels_squeezed_canvas"
+                                       : "ui_palette_beside_panels_squeezed_canvas_no_wheel",
+                                 *window);
+          }
+          release();
+        }
+        // The window at its smallest.
+        window->resize(1, 1);
+        process_events_for(50);
+        check_squeezed("smallest window");
+        // The columns open when the squeeze comes.
+        window->resize(full.width(), shortest);
+        release();
+        extension->click();
+        process_events_for(80);
+        CHECK(extension->isChecked());
+        squeeze();
+        std::printf("  %s, squeezed with the columns open: canvas host %d x %d, Qt's overflow menu %s, extension "
+                    "%s, %d palette items\n",
+                    name.c_str(), workspace.host->width(), workspace.host->height(),
+                    extension->menu() != nullptr ? "in use" : "not in use",
+                    extension->isChecked() ? "checked" : "unchecked", palette->layout()->count());
+        CHECK(palette->layout()->count() == items_before);
+        CHECK(stash_lists_each_button_once(*window));
+        release();
+        if (extension->isChecked()) {
+          extension->click();
+          process_events_for(80);
+        }
+        CHECK(!extension->isChecked());
+        // Wide again: the palette where it was, with the tools of the left edge.
+        window->resize(full);
+        release();
+        process_events_for(50);
+        if (position == ToolPalettePosition::BesidePanels && wheel) {
+          save_widget_artifact("ui_palette_beside_panels_after_squeeze", *window);
+        }
+        check_palette_at(*window, workspace, position, name + ", wide again");
+        CHECK(shown_tools(chrome) == left_tools);
+        CHECK(tools_with_the_overflow_open(*window, workspace, chrome, name + ", wide again") == left_open_tools);
+        CHECK(palette->layout()->count() == items_before);
+        CHECK(stash_lists_each_button_once(*window));
+        check_flyout_opens(*window);
+      }
+      QApplication::processEvents();
+      int left_alive = 0;
+      for (const auto& button : buttons) {
+        left_alive += button != nullptr ? 1 : 0;
+      }
+      CHECK(left_alive == 0);
+    }
+  }
+  std::printf("  Qt's overflow menu was in use in %d squeezed layouts, the wheel checked in %d\n", menu_sightings,
+              wheel_checks);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> tool_palette_position_tests() {
@@ -1035,5 +1406,8 @@ std::vector<patchy::test::TestCase> tool_palette_position_tests() {
       {"ui_tool_palette_hides_with_hide_panels_at_each_position",
        ui_tool_palette_hides_with_hide_panels_at_each_position},
       {"ui_tool_palette_hides_in_full_screen_at_each_position", ui_tool_palette_hides_in_full_screen_at_each_position},
+      {"ui_tool_palette_moves_before_the_first_show", ui_tool_palette_moves_before_the_first_show},
+      {"ui_tool_palette_keeps_its_tools_beside_a_squeezed_canvas",
+       ui_tool_palette_keeps_its_tools_beside_a_squeezed_canvas},
   };
 }

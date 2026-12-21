@@ -40,7 +40,13 @@ public:
 
 protected:
   QWidget* createWidget(QWidget* parent) override {
-    if (button_ == nullptr) {
+    // Only the palette gets the button. Qt's toolbar layout also adds a folded item to its
+    // overflow menu while the bar's main window has no room for the open columns (the canvas
+    // host squeezed to its minimum, or not shown yet). A menu that took the button pulled it
+    // out of the bar in the middle of the bar's layout pass: Qt dropped the bar's item for the
+    // tool, and the button ended up listed twice in the stash, deleted twice with the window
+    // (docs/tool-palette-position.md, "Narrow canvas and before the first show").
+    if (button_ == nullptr || parent == nullptr || parent != QObject::parent()) {
       return nullptr;
     }
     button_->setParent(parent);
@@ -411,6 +417,8 @@ void ToolPaletteLayout::apply_scroll() {
 
 bool ToolPaletteLayout::expanded() const { return extension_ != nullptr && extension_->isChecked(); }
 
+bool ToolPaletteLayout::overflow_menu_in_use() const { return extension_ != nullptr && extension_->menu() != nullptr; }
+
 bool ToolPaletteLayout::can_scroll_up() const { return scroll_mode() && !expanded() && scroll_offset_ > 0; }
 
 bool ToolPaletteLayout::can_scroll_down() const {
@@ -419,7 +427,9 @@ bool ToolPaletteLayout::can_scroll_down() const {
 }
 
 void ToolPaletteLayout::expand() {
-  if (palette_ == nullptr || extension_ == nullptr || expanded()) {
+  // No room for columns while Qt folds the overflow into its menu: a click would only check
+  // the button.
+  if (palette_ == nullptr || extension_ == nullptr || expanded() || overflow_menu_in_use()) {
     return;
   }
   // The columns hold every item, so scroll back to the top, then lay the bar out at once:
@@ -731,6 +741,15 @@ bool ToolPaletteLayout::eventFilter(QObject* watched, QEvent* event) {
       case QEvent::Move:
       case QEvent::Resize:
         schedule_scroll_update();
+        break;
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseButtonDblClick:
+        // Qt's overflow menu would list a blank row for every folded tool (it gets no button):
+        // the press opens nothing until there is room for columns again.
+        if (overflow_menu_in_use()) {
+          event->accept();
+          return true;
+        }
         break;
       default:
         break;
