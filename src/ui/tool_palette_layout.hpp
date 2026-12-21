@@ -109,6 +109,12 @@ public:
   [[nodiscard]] int bottom_reserve() const noexcept { return bottom_reserve_; }
   // Scrolls back to the top and opens the overflow columns with every tool.
   void expand();
+  // Qt's toolbar layout folds the overflow into a popup menu on the extension button, not
+  // columns, while the palette's main window has no room for them (the canvas host squeezed
+  // to its minimum beside the panels, or not shown yet). That menu gets no tool button, so
+  // the extension and expand() open nothing then (docs/tool-palette-position.md, "Narrow
+  // canvas and before the first show").
+  [[nodiscard]] bool overflow_menu_in_use() const;
   // Two columns (GitHub issue 499): the x, in palette coordinates, the footer centers on (the
   // middle of the two tool columns), or a negative value in one column.
   [[nodiscard]] double footer_center_x() const;
