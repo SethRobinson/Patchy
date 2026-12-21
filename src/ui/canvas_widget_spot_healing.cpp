@@ -1190,6 +1190,10 @@ void CanvasWidget::set_layer_context_actions_callback(std::function<QList<QActio
   layer_context_actions_callback_ = std::move(callback);
 }
 
+void CanvasWidget::set_layer_commands_context_actions_callback(std::function<QList<QAction*>()> callback) {
+  layer_commands_context_actions_callback_ = std::move(callback);
+}
+
 void CanvasWidget::set_path_context_actions_callback(std::function<QList<PathContextEntry>()> callback) {
   path_context_actions_callback_ = std::move(callback);
 }

@@ -2299,6 +2299,10 @@ public:
   // Move outline of the active layer that is not a shape or a group (Free
   // Transform); same contract.
   void set_layer_context_actions_callback(std::function<QList<QAction*>()> callback);
+  // The layer commands that close the layer part of the menu (Duplicate Layer, Convert to
+  // Smart Object or the Smart Objects submenu): with a selection tool anywhere on the
+  // document, and with the Move tool inside the active layer's Move outline. Same contract.
+  void set_layer_commands_context_actions_callback(std::function<QList<QAction*>()> callback);
   // One row of the host's part of the path tools' right-click menu: an action, a
   // separator (everything empty), or a submenu (a title, with `submenu_actions` as its
   // rows; nullptr in there is a separator).
@@ -6541,6 +6545,7 @@ private:
   std::function<bool(int)> brush_rotate_callback_;
   std::function<QList<QAction*>()> shape_context_actions_callback_;
   std::function<QList<QAction*>()> layer_context_actions_callback_;
+  std::function<QList<QAction*>()> layer_commands_context_actions_callback_;
   std::function<QList<PathContextEntry>()> path_context_actions_callback_;
   bool vector_preview_enabled_{false};
   std::optional<std::pair<LayerId, QTransform>> vector_preview_transform_key_;

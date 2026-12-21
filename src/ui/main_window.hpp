@@ -4438,6 +4438,10 @@ private:
   // so a popup never borrows a native menu bar submenu.
   QMenu* canvas_transform_menu_{nullptr};
   QMenu* canvas_rotate_flip_menu_{nullptr};
+  // The canvas menu's layer commands (desk card local-101): Layer > Duplicate Layer, and a
+  // copy of Layer > Smart Objects without Convert to Smart Object, shown for a smart object.
+  QAction* duplicate_layer_action_{nullptr};
+  QMenu* canvas_smart_objects_menu_{nullptr};
   // Context-menu-only commands (no hotkey ids, never in the menu bar).
   QAction* transform_context_apply_action_{nullptr};
   QAction* transform_context_cancel_action_{nullptr};

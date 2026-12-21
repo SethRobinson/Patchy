@@ -7,6 +7,7 @@
 #include "core/layer_metadata.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/pixel_tools.hpp"
+#include "core/smart_object.hpp"
 #include "ui/image_document_io.hpp"
 #include "core/vector_shape.hpp"
 #include "ui/color_panel.hpp"
@@ -164,8 +165,18 @@ void ui_move_layer_menu_selects_overlapping_layers_and_reveals_rows() {
 
   auto* menu = right_click_move_canvas(*canvas, QPoint(20, 20));
   CHECK(menu != nullptr);
-  const auto actions = menu->actions();
-  CHECK(actions.size() == 4); // Select All, then the three layers (GitHub #842).
+  // The active Bottom layer is position-locked, so no transform commands: Duplicate Layer,
+  // Convert to Smart Object and a separator (desk card local-101), then Select All and the
+  // three layers (GitHub #842).
+  const auto actions = menu->actions().mid(3);
+  CHECK(menu->actions().size() == 7);
+  CHECK(menu->actions().value(0) == require_action(window, "layerDuplicateAction"));
+  CHECK(menu->actions().value(1) == require_action(window, "layerConvertSmartObjectAction"));
+  CHECK(menu->actions().value(2) != nullptr && menu->actions().value(2)->isSeparator());
+  CHECK(actions.size() == 4);
+  if (actions.size() != 4) {
+    return;
+  }
   CHECK(actions[0]->text() == QStringLiteral("Select All Layers Here"));
   CHECK(actions[1]->data().toULongLong() == top_id);
   CHECK(actions[1]->text() == QStringLiteral("Ink && Paper"));
@@ -183,15 +194,17 @@ void ui_move_layer_menu_selects_overlapping_layers_and_reveals_rows() {
   menu = right_click_move_canvas(*canvas, QPoint(20, 20));
   CHECK(menu != nullptr);
   // The picked child is the active layer now and can move, so its commands lead the menu
-  // and the list follows: Free Transform, Transform, Rotate & Flip, separator, Select All,
-  // the three layers (GitHub #842).
-  CHECK(menu->actions().size() == 8);
-  if (menu->actions().size() == 8) {
+  // and the list follows: Free Transform, Transform, Rotate & Flip, separator, Duplicate
+  // Layer, Convert to Smart Object, separator, Select All, the three layers (GitHub #842).
+  CHECK(menu->actions().size() == 11);
+  if (menu->actions().size() == 11) {
     CHECK(menu->actions()[0]->objectName() == QStringLiteral("editFreeTransformAction"));
     CHECK(menu->actions()[3]->isSeparator());
-    CHECK(menu->actions()[4]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
-    CHECK(menu->actions()[6]->data().toULongLong() == child_id);
-    CHECK(menu->actions()[6]->isChecked());
+    CHECK(menu->actions()[4]->objectName() == QStringLiteral("layerDuplicateAction"));
+    CHECK(menu->actions()[6]->isSeparator());
+    CHECK(menu->actions()[7]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+    CHECK(menu->actions()[9]->data().toULongLong() == child_id);
+    CHECK(menu->actions()[9]->isChecked());
   }
   click_move_menu_action(*menu, menu->findChild<QAction*>(QStringLiteral("moveMenuSelectAllLayersAction")));
   CHECK(list->selectedItems().size() == 3);
@@ -600,9 +613,12 @@ void ui_move_context_menu_offers_free_transform_on_raster_layer() {
   auto* menu = right_click_move_canvas(*canvas, QPoint(30, 30));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
-    // Free Transform and the Transform and Rotate & Flip submenus, then a separator and the
+    // Free Transform and the Transform and Rotate & Flip submenus, a separator, Duplicate
+    // Layer and Convert to Smart Object (desk card local-101), then a separator and the
     // layer entry last (GitHub #842).
-    CHECK(menu->actions().size() == 5);
+    CHECK(menu->actions().size() == 8);
+    CHECK(menu->actions().value(4) == require_action(window, "layerDuplicateAction"));
+    CHECK(menu->actions().value(5) == require_action(window, "layerConvertSmartObjectAction"));
     CHECK(menu->actions().back()->data().toULongLong() == photo_id);
     auto* transform = free_transform_in(*menu);
     CHECK(transform != nullptr && transform == menu->actions().front());
@@ -636,7 +652,8 @@ void ui_move_context_menu_offers_free_transform_on_raster_layer() {
   canvas->set_tool(patchy::ui::CanvasTool::Gradient);
   CHECK(right_click_move_canvas(*canvas, QPoint(30, 30)) == nullptr);
 
-  // A position-locked layer would refuse Free Transform, so it is not offered.
+  // A position-locked layer would refuse Free Transform, so it is not offered; its layer
+  // commands still lead.
   canvas->set_tool(patchy::ui::CanvasTool::Move);
   if (auto* layer = patchy::ui::MainWindowTestAccess::document(window).find_layer(photo_id)) {
     patchy::set_layer_locks_position(*layer, true);
@@ -645,22 +662,24 @@ void ui_move_context_menu_offers_free_transform_on_raster_layer() {
   CHECK(menu != nullptr);
   if (menu != nullptr) {
     CHECK(free_transform_in(*menu) == nullptr);
+    CHECK(menu->actions().value(0) == require_action(window, "layerDuplicateAction"));
     menu->close();
     QApplication::processEvents();
   }
 }
 
-// The window with the canvas menu and one open submenu painted in place (each is its own
-// top-level popup, so a window grab alone shows neither), cropped around the two menus.
-void save_canvas_menu_with_submenu_artifact(const std::string& name, QWidget& window, QMenu& menu,
-                                            QMenu& submenu) {
+// The window with the open canvas menus painted in place (each popup is its own top-level
+// window, so a window grab alone shows none of them), cropped around the menus.
+void save_canvas_menus_artifact(const std::string& name, QWidget& window, const QList<QMenu*>& popups) {
   const ThemedCaptureScope themed_window(window);
-  const ThemedCaptureScope themed_menu(menu);
-  const ThemedCaptureScope themed_submenu(submenu);
+  std::vector<std::unique_ptr<ThemedCaptureScope>> themed_popups;
+  for (QMenu* popup : popups) {
+    themed_popups.push_back(std::make_unique<ThemedCaptureScope>(*popup));
+  }
   const auto origin = window.mapToGlobal(QPoint(0, 0));
   QRect all(QPoint(0, 0), window.size());
   QRect menus;
-  for (QMenu* popup : {&menu, &submenu}) {
+  for (QMenu* popup : popups) {
     const QRect area(popup->mapToGlobal(QPoint(0, 0)) - origin, popup->size());
     all = all.united(area);
     menus = menus.united(area);
@@ -670,12 +689,18 @@ void save_canvas_menu_with_submenu_artifact(const std::string& name, QWidget& wi
   {
     QPainter painter(&shot);
     painter.drawPixmap(-all.topLeft(), window.grab());
-    for (QMenu* popup : {&menu, &submenu}) {
+    for (QMenu* popup : popups) {
       painter.drawPixmap(popup->mapToGlobal(QPoint(0, 0)) - origin - all.topLeft(), popup->grab());
     }
   }
   save_image_artifact(name,
                       shot.copy(menus.translated(-all.topLeft()).adjusted(-90, -40, 30, 30).intersected(shot.rect())));
+}
+
+// The canvas menu with one open submenu.
+void save_canvas_menu_with_submenu_artifact(const std::string& name, QWidget& window, QMenu& menu,
+                                            QMenu& submenu) {
+  save_canvas_menus_artifact(name, window, {&menu, &submenu});
 }
 
 // Opens `submenu_action`'s submenu the way the keyboard does and returns it while visible.
@@ -742,17 +767,21 @@ void ui_move_context_menu_offers_transform_submenus() {
   CHECK(canvas_rotate_flip->actions().contains(require_action(window, "layerRotateClockwiseAction")));
 
   const auto actions = menu->actions();
-  // Free Transform, Transform, Rotate & Flip, separator, Select All Layers Here, Logo, Sky.
-  CHECK(actions.size() == 7);
-  if (actions.size() == 7) {
+  // Free Transform, Transform, Rotate & Flip, separator, Duplicate Layer, Convert to Smart
+  // Object (desk card local-101), separator, Select All Layers Here, Logo, Sky.
+  CHECK(actions.size() == 10);
+  if (actions.size() == 10) {
     CHECK(actions[0]->objectName() == QStringLiteral("editFreeTransformAction"));
     CHECK(actions[1] == canvas_transform->menuAction());
     CHECK(actions[2] == canvas_rotate_flip->menuAction());
     CHECK(actions[3]->isSeparator());
-    CHECK(actions[4]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
-    CHECK(actions[5]->data().toULongLong() == logo_id);
-    CHECK(actions[5]->isChecked());
-    CHECK(actions[6]->data().toULongLong() == sky_id);
+    CHECK(actions[4]->objectName() == QStringLiteral("layerDuplicateAction"));
+    CHECK(actions[5]->objectName() == QStringLiteral("layerConvertSmartObjectAction"));
+    CHECK(actions[6]->isSeparator());
+    CHECK(actions[7]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+    CHECK(actions[8]->data().toULongLong() == logo_id);
+    CHECK(actions[8]->isChecked());
+    CHECK(actions[9]->data().toULongLong() == sky_id);
     if (auto* submenu = open_canvas_submenu(*menu, actions[1]); submenu != nullptr) {
       save_canvas_menu_with_submenu_artifact("issue842_move_menu_transform", window, *menu, *submenu);
       submenu->hide();
@@ -775,6 +804,291 @@ void ui_move_context_menu_offers_transform_submenus() {
   CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
   if (const auto* logo_layer = std::as_const(patchy::ui::MainWindowTestAccess::document(window)).find_layer(logo_id)) {
     CHECK(logo_layer->bounds().width == 100 && logo_layer->bounds().height == 160);
+  }
+}
+
+// A 480 x 320 document for the canvas menu tests below: a full Sky layer under a smaller,
+// active Logo layer.
+struct CanvasMenuScene {
+  patchy::ui::MainWindow window;
+  patchy::ui::CanvasWidget* canvas{nullptr};
+  patchy::LayerId sky_id{};
+  patchy::LayerId logo_id{};
+
+  explicit CanvasMenuScene(const QString& title) {
+    patchy::Document document(480, 320, patchy::PixelFormat::rgba8());
+    patchy::Layer sky(document.allocate_layer_id(), "Sky",
+        solid_pixels(480, 320, patchy::PixelFormat::rgba8(), QColor(120, 170, 220)));
+    sky_id = sky.id();
+    document.add_layer(std::move(sky));
+    patchy::Layer logo(document.allocate_layer_id(), "Logo",
+        solid_pixels(160, 100, patchy::PixelFormat::rgba8(), QColor(230, 120, 40)));
+    logo.set_bounds({60, 60, 160, 100});
+    logo_id = logo.id();
+    document.add_layer(std::move(logo));
+    document.set_active_layer(logo_id);
+    show_window_empty(window);
+    window.add_document_session(std::move(document), title);
+    QApplication::processEvents();
+    canvas = require_canvas(window);
+    canvas->set_rulers_visible(false);
+    QApplication::processEvents();
+  }
+};
+
+// The object names of a menu's shown entries, "|" for a separator.
+QStringList shown_menu_entries(const QMenu& menu) {
+  QStringList names;
+  for (auto* action : menu.actions()) {
+    if (action->isVisible()) {
+      names.push_back(action->isSeparator() ? QStringLiteral("|") : action->objectName());
+    }
+  }
+  return names;
+}
+
+QAction* menu_entry(const QMenu& menu, const char* object_name) {
+  for (auto* action : menu.actions()) {
+    if (action->objectName() == QLatin1String(object_name)) {
+      return action;
+    }
+  }
+  return nullptr;
+}
+
+// Desk card local-101: with a selection tool the canvas menu opens anywhere on the document
+// without a selection too. The selection commands that would do nothing are grayed for as
+// long as the menu shows and get their own state back when it closes; Remove Object stays
+// inside the marching ants (GitHub issue 105); Duplicate Layer and Convert to Smart Object
+// close the menu.
+void ui_selection_tool_context_menu_opens_without_selection() {
+  CanvasMenuScene scene(QStringLiteral("Selection tool menu"));
+  auto& window = scene.window;
+  auto* canvas = scene.canvas;
+  canvas->set_tool(patchy::ui::CanvasTool::Marquee);
+  QApplication::processEvents();
+  CHECK(!canvas->has_selection());
+
+  const char* const needs_selection[] = {"editStrokeSelectionAction", "selectTransformSelectionAction",
+                                         "editDeselectAction", "selectInverseAction"};
+  auto* menu = right_click_move_canvas(*canvas, QPoint(240, 170));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  const auto entries = shown_menu_entries(*menu);
+  const QStringList selection_part{
+      QStringLiteral("layerFillForegroundAction"), QStringLiteral("layerClearAction"),
+      QStringLiteral("editStrokeSelectionAction"), QStringLiteral("|"),
+      QStringLiteral("editFreeTransformAction"), QStringLiteral("selectTransformSelectionAction"),
+      QStringLiteral("|"),
+      QStringLiteral("editSelectAllAction"), QStringLiteral("editDeselectAction"),
+      QStringLiteral("selectReselectAction"), QStringLiteral("selectInverseAction")};
+  const QStringList layer_part{QStringLiteral("|"), QStringLiteral("layerDuplicateAction"),
+                               QStringLiteral("layerConvertSmartObjectAction")};
+  CHECK(entries.mid(0, selection_part.size()) == selection_part);
+  CHECK(entries.mid(entries.size() - layer_part.size()) == layer_part);
+  CHECK(!entries.contains(QStringLiteral("editRemoveObjectAction")));
+  CHECK(!entries.contains(QStringLiteral("selectObjectInSelectionAction")));
+  for (const char* name : needs_selection) {
+    CHECK(!require_action(window, name)->isEnabled());
+  }
+  CHECK(!require_action(window, "selectReselectAction")->isEnabled());
+  for (const char* name : {"layerFillForegroundAction", "editFreeTransformAction", "editSelectAllAction",
+                           "layerDuplicateAction", "layerConvertSmartObjectAction"}) {
+    CHECK(require_action(window, name)->isEnabled());
+  }
+  save_canvas_menus_artifact("local101_marquee_menu_no_selection", window, {menu});
+  // A grayed entry does nothing when clicked, and the menu stays open.
+  click_move_menu_action(*menu, require_action(window, "editDeselectAction"));
+  CHECK(menu->isVisible());
+  CHECK(!canvas->has_selection());
+  menu->close();
+  QApplication::processEvents();
+  // Closed, every command has its own state back, so the hotkeys work.
+  for (const char* name : needs_selection) {
+    CHECK(require_action(window, name)->isEnabled());
+  }
+  CHECK(require_action(window, "selectReselectAction")->isEnabled());
+
+  // Select All from the menu; then, on the selection, Remove Object leads and Deselect works.
+  menu = right_click_move_canvas(*canvas, QPoint(240, 170));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  click_move_menu_action(*menu, require_action(window, "editSelectAllAction"));
+  CHECK(canvas->has_selection());
+  menu = right_click_move_canvas(*canvas, QPoint(240, 170));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  CHECK(shown_menu_entries(*menu).value(0) == QStringLiteral("editRemoveObjectAction"));
+  CHECK(shown_menu_entries(*menu).mid(shown_menu_entries(*menu).size() - layer_part.size()) == layer_part);
+  for (const char* name : needs_selection) {
+    CHECK(require_action(window, name)->isEnabled());
+  }
+  click_move_menu_action(*menu, require_action(window, "editDeselectAction"));
+  CHECK(!canvas->has_selection());
+
+  // With something to bring back, Reselect is live while Deselect is grayed.
+  menu = right_click_move_canvas(*canvas, QPoint(240, 170));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  CHECK(require_action(window, "selectReselectAction")->isEnabled());
+  CHECK(!require_action(window, "editDeselectAction")->isEnabled());
+  click_move_menu_action(*menu, require_action(window, "selectReselectAction"));
+  CHECK(canvas->has_selection());
+  require_action(window, "editDeselectAction")->trigger();
+  QApplication::processEvents();
+  CHECK(!canvas->has_selection());
+
+  // Every selection tool opens it, not only the marquee.
+  for (const auto tool : {patchy::ui::CanvasTool::EllipticalMarquee, patchy::ui::CanvasTool::Lasso,
+                          patchy::ui::CanvasTool::PolygonLasso, patchy::ui::CanvasTool::MagneticLasso,
+                          patchy::ui::CanvasTool::MagicWand}) {
+    canvas->set_tool(tool);
+    QApplication::processEvents();
+    menu = right_click_move_canvas(*canvas, QPoint(240, 170));
+    CHECK(menu != nullptr);
+    if (menu != nullptr) {
+      CHECK(menu_entry(*menu, "editDeselectAction") != nullptr);
+      CHECK(menu_entry(*menu, "layerDuplicateAction") != nullptr);
+      menu->close();
+      QApplication::processEvents();
+    }
+  }
+
+  // Off the document the menu keeps to the pasteboard colors.
+  canvas->set_tool(patchy::ui::CanvasTool::Marquee);
+  QApplication::processEvents();
+  const QPoint pasteboard(-30, -30);
+  CHECK(canvas->rect().contains(canvas->widget_position_for_document_point(pasteboard)));
+  menu = right_click_move_canvas(*canvas, pasteboard);
+  CHECK(menu != nullptr);
+  if (menu != nullptr) {
+    CHECK(menu_entry(*menu, "editDeselectAction") == nullptr);
+    CHECK(menu_entry(*menu, "layerDuplicateAction") == nullptr);
+    CHECK(menu_entry(*menu, "canvasBackdropDefaultAction") != nullptr);
+    menu->close();
+    QApplication::processEvents();
+  }
+}
+
+// Desk card local-101: the canvas menu's layer commands. A layer that is not a smart object
+// gets Convert to Smart Object; a smart object gets the Smart Objects submenu instead, which
+// holds Layer > Smart Objects' own actions (all but Convert), grayed as there when one does
+// not apply. The Move tool lists the same entries after its transform commands.
+void ui_canvas_context_menu_offers_smart_object_commands() {
+  CanvasMenuScene scene(QStringLiteral("Smart object menu"));
+  auto& window = scene.window;
+  auto* canvas = scene.canvas;
+  canvas->set_tool(patchy::ui::CanvasTool::Marquee);
+  QApplication::processEvents();
+  auto* layer_smart_objects = window.findChild<QMenu*>(QStringLiteral("layerSmartObjectsMenu"));
+  auto* canvas_smart_objects = window.findChild<QMenu*>(QStringLiteral("canvasSmartObjectsMenu"));
+  CHECK(layer_smart_objects != nullptr && canvas_smart_objects != nullptr);
+  if (layer_smart_objects == nullptr || canvas_smart_objects == nullptr) {
+    return;
+  }
+  auto* convert = require_action(window, "layerConvertSmartObjectAction");
+  auto expected_submenu = layer_smart_objects->actions();
+  expected_submenu.removeAll(convert);
+  CHECK(canvas_smart_objects->actions() == expected_submenu);
+  CHECK(canvas_smart_objects->title() == layer_smart_objects->title());
+  const auto active_is_smart_object = [&window] {
+    const auto& doc = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    const auto active = doc.active_layer_id();
+    const auto* layer = active.has_value() ? doc.find_layer(*active) : nullptr;
+    return layer != nullptr && patchy::layer_is_smart_object(*layer);
+  };
+
+  // A pixel layer: Convert to Smart Object, no submenu. Picking it converts the Logo.
+  auto* menu = right_click_move_canvas(*canvas, QPoint(240, 170));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  CHECK(menu->actions().contains(convert));
+  CHECK(!menu->actions().contains(canvas_smart_objects->menuAction()));
+  CHECK(!active_is_smart_object());
+  click_move_menu_action(*menu, convert);
+  CHECK(active_is_smart_object());
+
+  // The smart object: Duplicate Layer, then the Smart Objects submenu in Convert's place.
+  menu = right_click_move_canvas(*canvas, QPoint(240, 170));
+  CHECK(menu != nullptr);
+  if (menu == nullptr) {
+    return;
+  }
+  const auto actions = menu->actions();
+  CHECK(!actions.contains(convert));
+  CHECK(actions.size() >= 2 && actions[actions.size() - 2] == require_action(window, "layerDuplicateAction"));
+  CHECK(!actions.isEmpty() && actions.back() == canvas_smart_objects->menuAction());
+  if (auto* submenu = open_canvas_submenu(*menu, canvas_smart_objects->menuAction()); submenu != nullptr) {
+    // An embedded smart object: the linked-file commands are grayed, the rest are live.
+    for (const char* name : {"layerSmartObjectEditAction", "layerSmartObjectReplaceAction",
+                             "layerSmartObjectExportAction", "layerSmartObjectViaCopyAction",
+                             "layerSmartObjectToLayersAction", "layerSmartObjectToNormalAction"}) {
+      CHECK(require_action(window, name)->isEnabled());
+    }
+    for (const char* name : {"layerSmartObjectUpdateAction", "layerSmartObjectRelinkAction",
+                             "layerSmartObjectEmbedAction"}) {
+      CHECK(!require_action(window, name)->isEnabled());
+    }
+    save_canvas_menu_with_submenu_artifact("local101_marquee_menu_smart_object", window, *menu, *submenu);
+    submenu->hide();
+  } else {
+    CHECK(false);  // the Smart Objects submenu did not open
+  }
+  // Duplicate Layer from the menu adds a copy, which becomes the active layer.
+  const auto layer_count = [&window] {
+    return std::as_const(patchy::ui::MainWindowTestAccess::document(window)).layers().size();
+  };
+  const auto layers_before = layer_count();
+  click_move_menu_action(*menu, require_action(window, "layerDuplicateAction"));
+  CHECK(layer_count() == layers_before + 1U);
+  CHECK(active_is_smart_object());
+
+  // The Move tool, on the active smart object: its transform commands, then the same two.
+  canvas->set_tool(patchy::ui::CanvasTool::Move);
+  QApplication::processEvents();
+  menu = right_click_move_canvas(*canvas, QPoint(100, 100));
+  CHECK(menu != nullptr);
+  if (menu != nullptr) {
+    const auto entries = shown_menu_entries(*menu);
+    CHECK(entries.value(0) == QStringLiteral("editFreeTransformAction"));
+    CHECK(entries.value(3) == QStringLiteral("|"));
+    CHECK(entries.value(4) == QStringLiteral("layerDuplicateAction"));
+    CHECK(menu->actions().value(5) == canvas_smart_objects->menuAction());
+    CHECK(entries.value(6) == QStringLiteral("|"));
+    CHECK(entries.value(7) == QStringLiteral("moveMenuSelectAllLayersAction"));
+    if (auto* submenu = open_canvas_submenu(*menu, canvas_smart_objects->menuAction()); submenu != nullptr) {
+      save_canvas_menu_with_submenu_artifact("local101_move_menu_smart_object", window, *menu, *submenu);
+      submenu->hide();
+    } else {
+      CHECK(false);  // the Smart Objects submenu did not open
+    }
+    menu->close();
+    QApplication::processEvents();
+  }
+
+  // Rasterized again, the layer is back to Convert to Smart Object.
+  require_action(window, "layerSmartObjectToNormalAction")->trigger();
+  QApplication::processEvents();
+  CHECK(!active_is_smart_object());
+  canvas->set_tool(patchy::ui::CanvasTool::Marquee);
+  QApplication::processEvents();
+  menu = right_click_move_canvas(*canvas, QPoint(240, 170));
+  CHECK(menu != nullptr);
+  if (menu != nullptr) {
+    CHECK(menu->actions().contains(convert));
+    CHECK(!menu->actions().contains(canvas_smart_objects->menuAction()));
+    menu->close();
+    QApplication::processEvents();
   }
 }
 
@@ -6615,6 +6929,9 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
       {"ui_move_context_menu_offers_free_transform_on_raster_layer",
        ui_move_context_menu_offers_free_transform_on_raster_layer},
       {"ui_move_context_menu_offers_transform_submenus", ui_move_context_menu_offers_transform_submenus},
+      {"ui_selection_tool_context_menu_opens_without_selection",
+       ui_selection_tool_context_menu_opens_without_selection},
+      {"ui_canvas_context_menu_offers_smart_object_commands", ui_canvas_context_menu_offers_smart_object_commands},
       {"ui_layer_style_color_overlay_swatch_opens_picker", ui_layer_style_color_overlay_swatch_opens_picker},
       {"ui_layer_context_menu_exposes_blending_options_dialog",
        ui_layer_context_menu_exposes_blending_options_dialog},

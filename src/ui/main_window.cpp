@@ -7900,6 +7900,22 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
     }
     return actions;
   });
+  // The layer commands a selection tool offers anywhere on the document, and the Move tool
+  // on the active layer (desk card local-101): Duplicate Layer, then Convert to Smart Object,
+  // or on a smart object the Smart Objects submenu (the Layer menu's own actions, grayed as
+  // there when one does not apply).
+  canvas->set_layer_commands_context_actions_callback([this, canvas] {
+    if (canvas != canvas_ || !has_active_document()) {
+      return QList<QAction*>{};
+    }
+    refresh_smart_object_action_states();
+    const auto& doc = std::as_const(document());
+    const auto active_id = doc.active_layer_id();
+    const auto* active = active_id.has_value() ? doc.find_layer(*active_id) : nullptr;
+    const bool smart_object = active != nullptr && layer_is_smart_object(*active);
+    return QList<QAction*>{duplicate_layer_action_, smart_object ? canvas_smart_objects_menu_->menuAction()
+                                                                 : layer_convert_smart_object_action_};
+  });
   // A path-tool right-click on a path: the Paths panel's commands for that path
   // (GitHub issue 396; docs/vector-commands.md, "Path context menu").
   canvas->set_path_context_actions_callback([this, canvas] {
