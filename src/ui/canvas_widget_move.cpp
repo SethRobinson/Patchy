@@ -19,6 +19,7 @@
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/brush_menu_cursor_guard.hpp"
 #include "ui/image_document_io.hpp"
+#include "ui/menu_action_gate.hpp"
 #include "ui/qt_geometry.hpp"
 #include "ui/theme_palette.hpp"
 
@@ -200,14 +201,18 @@ void CanvasWidget::reap_retired_context_menus() {
 
 // The canvas right-click menu (a right release within the drag distance of
 // its press; canvas_widget_events.cpp). A footprint painting tool's brush
-// settings rows lead (the host's, GitHub issue 734). One builder, four sections: the Move
+// settings rows lead (the host's, GitHub issue 734). One builder, these sections: the Move
 // tool's layers-under-the-pointer entries, the Zoom tool's View zoom commands
 // anywhere on the canvas, the host's selection commands
-// (Remove Object, Fill, ...) when the click landed on the selection, and the
+// (Remove Object, Fill, ...) when the click landed on the selection, or with a selection
+// tool anywhere on the document (less Remove Object and Select Object off the selection;
+// the entries that need a selection are grayed without one), the
 // host's shape commands (Shape Appearance, Free Transform, ...) when it landed
 // on the active vector shape layer, or with the Move tool its layer commands
 // (Free Transform) when it landed inside the Move outline of any other active
-// leaf layer whose position is not locked. Path tools keep their own menu. A popup,
+// leaf layer whose position is not locked, and the host's layer commands (Duplicate
+// Layer, Convert to Smart Object or the Smart Objects submenu) with a selection tool on the
+// document or the Move tool on the active layer. Path tools keep their own menu. A popup,
 // not exec: the entries revalidate their target when picked, so a stale menu
 // after a tool or document change is inert.
 //
@@ -332,12 +337,14 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
       }
       append_section(visible);
     }
-    if (has_selection() && selection_context_actions_callback_) {
+    if (selection_context_actions_callback_) {
       // Off the selection, the commands that act on its content (the first
       // group: Remove Object, Select Object) make no sense, but the rest of
-      // Photoshop's selection menu still applies, so a right-click beside the
+      // the selection menu still applies, so a right-click beside the
       // marching ants no longer opens nothing in a build without the subject
-      // model (GitHub issue 105).
+      // model (GitHub issue 105). The same list without any selection (desk card
+      // local-101): the menu always opens, and the entries that need a selection are
+      // grayed below rather than left out.
       auto actions = selection_context_actions_callback_();
       if (const auto first_separator = actions.indexOf(nullptr); first_separator >= 0) {
         actions = actions.mid(first_separator + 1);
@@ -350,13 +357,24 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
     const auto active_id = document.active_layer_id();
     const auto* active = active_id.has_value() ? document.find_layer(*active_id) : nullptr;
     const bool is_shape = active != nullptr && layer_is_vector_shape(*active);
+    // The layer commands (Duplicate Layer, Convert to Smart Object or the Smart Objects
+    // submenu; desk card local-101) close the layer part: with a selection tool anywhere on
+    // the document, with the Move tool where it offers the active layer's own commands.
+    bool layer_commands = active != nullptr && selection_tool_on_document;
     if (is_shape && shape_context_actions_callback_ &&
         active->bounds().contains(document_point.x(), document_point.y())) {
       append_section(shape_context_actions_callback_());
-    } else if (!is_shape && active != nullptr && layer_context_actions_callback_ && tool_ == CanvasTool::Move &&
-               active->kind() != LayerKind::Group && !layer_effectively_locks_position(*active) &&
-               move_layer_rect_contains_document_point(*active, document_point)) {
-      append_section(layer_context_actions_callback_());
+      layer_commands = layer_commands || tool_ == CanvasTool::Move;
+    } else if (!is_shape && active != nullptr && tool_ == CanvasTool::Move &&
+               active->kind() != LayerKind::Group && move_layer_rect_contains_document_point(*active, document_point)) {
+      // A position-locked layer would refuse Free Transform, so only its layer commands show.
+      if (layer_context_actions_callback_ && !layer_effectively_locks_position(*active)) {
+        append_section(layer_context_actions_callback_());
+      }
+      layer_commands = true;
+    }
+    if (layer_commands && layer_commands_context_actions_callback_) {
+      append_section(layer_commands_context_actions_callback_());
     }
   }
   // The Move tool's layers under the pointer close the canvas sections, after the layer's own
@@ -378,6 +396,22 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
     canvas_context_menu_.clear();
     menu->deleteLater();
     return false;
+  }
+  // The host's selection commands keep their own enabled state whatever the selection (a
+  // hotkey must never be left disabled by a stale check), so the ones that would do nothing
+  // are grayed here for as long as the menu shows (desk card local-101).
+  const bool selection = has_selection();
+  const bool can_reselect = !last_cleared_selection_.isEmpty();
+  MenuActionGate* gate = nullptr;
+  for (auto* action : menu->actions()) {
+    const bool idle = (!selection && action->property(kActionNeedsSelectionProperty).toBool()) ||
+                      (!can_reselect && action->property(kActionNeedsReselectProperty).toBool());
+    if (idle && action->isEnabled()) {
+      if (gate == nullptr) {
+        gate = new MenuActionGate(menu);
+      }
+      gate->gray(action);
+    }
   }
   menu->popup(global_position);
   return true;

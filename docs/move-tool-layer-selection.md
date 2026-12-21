@@ -22,7 +22,8 @@ with Auto-Select off; locks do not block explicit selection.
 These entries close the menu, below a separator after every command section, with **Select All
 Layers Here** above the names (Seth on GitHub #842). On the active layer the menu starts with
 Free Transform and the Transform and Rotate & Flip submenus (shape layers: after Shape
-Appearance), and a text or shape layer's other commands follow them before the list;
+Appearance), a text or shape layer's other commands follow them, and Duplicate Layer with
+Convert to Smart Object (on a smart object: the Smart Objects submenu) comes before the list;
 [canvas-context-menu.md](canvas-context-menu.md) owns those sections.
 
 Hit testing reads the const tree once, using raster alpha and masks or the text

@@ -12233,14 +12233,15 @@ void ui_shape_context_menu_offers_shape_commands() {
     CHECK(find_action(*menu, "editDefineCustomShapeAction") != nullptr);
     // GitHub #842: Shape Appearance, a separator, Free Transform with the Edit > Transform and
     // Layer > Rotate & Flip submenus, a separator, Simplify Path, a separator, Define Custom
-    // Shape and Rasterize; then a separator, Select All Layers Here and the layers under the
+    // Shape and Rasterize; a separator, Duplicate Layer and Convert to Smart Object (desk card
+    // local-101); then a separator, Select All Layers Here and the layers under the
     // pointer (the shape first, checked) close the menu.
     auto* canvas_transform = window.findChild<QMenu*>(QStringLiteral("canvasTransformMenu"));
     auto* canvas_rotate_flip = window.findChild<QMenu*>(QStringLiteral("canvasRotateFlipMenu"));
     CHECK(canvas_transform != nullptr && canvas_rotate_flip != nullptr);
     const auto actions = menu->actions();
-    CHECK(actions.size() >= 14);
-    if (canvas_transform != nullptr && canvas_rotate_flip != nullptr && actions.size() >= 14) {
+    CHECK(actions.size() >= 17);
+    if (canvas_transform != nullptr && canvas_rotate_flip != nullptr && actions.size() >= 17) {
       CHECK(actions[0] == appearance);
       CHECK(actions[1]->isSeparator());
       CHECK(actions[2]->objectName() == QStringLiteral("editFreeTransformAction"));
@@ -12252,11 +12253,14 @@ void ui_shape_context_menu_offers_shape_commands() {
       CHECK(actions[8]->objectName() == QStringLiteral("editDefineCustomShapeAction"));
       CHECK(!actions[9]->isSeparator() && actions[9]->data().toULongLong() == 0);
       CHECK(actions[10]->isSeparator());
-      CHECK(actions[11]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+      CHECK(actions[11]->objectName() == QStringLiteral("layerDuplicateAction"));
+      CHECK(actions[12]->objectName() == QStringLiteral("layerConvertSmartObjectAction"));
+      CHECK(actions[13]->isSeparator());
+      CHECK(actions[14]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
       CHECK(std::as_const(patchy::ui::MainWindowTestAccess::document(window)).active_layer_id() ==
-            std::optional<patchy::LayerId>(actions[12]->data().toULongLong()));
-      CHECK(actions[12]->isChecked());
-      for (qsizetype i = 12; i < actions.size(); ++i) {
+            std::optional<patchy::LayerId>(actions[15]->data().toULongLong()));
+      CHECK(actions[15]->isChecked());
+      for (qsizetype i = 15; i < actions.size(); ++i) {
         CHECK(actions[i]->data().toULongLong() != 0);
       }
     }

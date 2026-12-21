@@ -583,9 +583,10 @@ void ui_text_layer_move_context_menu_lists_layers_last() {
   auto* canvas_rotate_flip = window.findChild<QMenu*>(QStringLiteral("canvasRotateFlipMenu"));
   const auto actions = menu->actions();
   // Free Transform, Transform, Rotate & Flip, separator, Convert to Shape, Create Work Path,
-  // separator, Select All Layers Here, Title, Background.
-  CHECK(actions.size() == 10);
-  if (canvas_transform != nullptr && canvas_rotate_flip != nullptr && actions.size() == 10) {
+  // separator, Duplicate Layer, Convert to Smart Object (desk card local-101), separator,
+  // Select All Layers Here, Title, Background.
+  CHECK(actions.size() == 13);
+  if (canvas_transform != nullptr && canvas_rotate_flip != nullptr && actions.size() == 13) {
     CHECK(actions[0]->objectName() == QStringLiteral("editFreeTransformAction"));
     CHECK(actions[1] == canvas_transform->menuAction());
     CHECK(actions[2] == canvas_rotate_flip->menuAction());
@@ -593,9 +594,12 @@ void ui_text_layer_move_context_menu_lists_layers_last() {
     CHECK(actions[4]->objectName() == QStringLiteral("typeConvertToShapeAction"));
     CHECK(actions[5]->objectName() == QStringLiteral("typeCreateWorkPathAction"));
     CHECK(actions[6]->isSeparator());
-    CHECK(actions[7]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
-    CHECK(actions[8]->data().toULongLong() == id && actions[8]->isChecked());
-    CHECK(actions[9]->data().toULongLong() != 0 && actions[9]->data().toULongLong() != id);
+    CHECK(actions[7]->objectName() == QStringLiteral("layerDuplicateAction"));
+    CHECK(actions[8]->objectName() == QStringLiteral("layerConvertSmartObjectAction"));
+    CHECK(actions[9]->isSeparator());
+    CHECK(actions[10]->objectName() == QStringLiteral("moveMenuSelectAllLayersAction"));
+    CHECK(actions[11]->data().toULongLong() == id && actions[11]->isChecked());
+    CHECK(actions[12]->data().toULongLong() != 0 && actions[12]->data().toULongLong() != id);
   }
   patchy::test::ui::save_window_popup_artifact("issue842_text_layer_move_menu", window, *menu, *menu);
   menu->close();

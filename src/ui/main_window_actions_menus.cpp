@@ -18,6 +18,7 @@
 #include "ui/canvas_widget.hpp"
 #include "filters/gmic/gmic_engine.hpp"
 #include "ui/main_window_shared.hpp"
+#include "ui/menu_action_gate.hpp"
 #include "ui/start_panel.hpp"
 #include "ui/main_window_actions_internal.hpp"
 #include "ui/ocr_model_download.hpp"
@@ -1216,6 +1217,14 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
                        select_background_action_, remove_background_action_, select_object_action_}) {
     action->setProperty("patchy.quickMaskBlocked", true);
   }
+  // What the canvas right-click menu grays while it is open (menu_action_gate.hpp): these do
+  // nothing without a selection, Reselect nothing until one has been deselected. Their own
+  // enabled state stays as it is, for the hotkeys.
+  for (auto* action : {clear_selection_action, inverse_selection_action, transform_selection_action,
+                       stroke_selection_action, remove_object_action, select_object_action_}) {
+    action->setProperty(kActionNeedsSelectionProperty, true);
+  }
+  reselect_action->setProperty(kActionNeedsReselectProperty, true);
   const auto add_menu_command = [this](QMenu* menu, const char* source, const char* object_name, const char* hotkey_id,
                                        const char* status_source, std::function<void()> handler, bool block_channel_view = true) {
     auto* action = menu->addAction(QString());
@@ -1465,6 +1474,19 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   layer_smart_objects_menu->addAction(layer_smart_object_to_layers_action_);
   layer_smart_objects_menu->addAction(layer_smart_object_to_normal_action_);
   connect(layer_smart_objects_menu, &QMenu::aboutToShow, this, [this] { refresh_smart_object_action_states(); });
+  // The canvas right-click menu's copy (desk card local-101): the same actions without
+  // Convert to Smart Object, which that menu lists by itself on a layer that is not one.
+  canvas_smart_objects_menu_ = new QMenu(tr("Smart Objects"), this);
+  canvas_smart_objects_menu_->setObjectName(QStringLiteral("canvasSmartObjectsMenu"));
+  bind_action_text(canvas_smart_objects_menu_->menuAction(),
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Smart Objects"));
+  canvas_smart_objects_menu_->menuAction()->setMenuRole(QAction::NoRole);
+  for (auto* action : layer_smart_objects_menu->actions()) {
+    if (action != layer_convert_smart_object_action_) {
+      canvas_smart_objects_menu_->addAction(action);
+    }
+  }
+  connect(canvas_smart_objects_menu_, &QMenu::aboutToShow, this, [this] { refresh_smart_object_action_states(); });
   // Commands on existing shapes (docs/vector-commands-shapes.md). A submenu keeps the
   // Layer menu inside its wasm-viewport row bound.
   auto* layer_shape_menu = new QMenu(tr("Shape"), layer_menu);
@@ -3769,13 +3791,15 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   ctx.define_brush_tip_action = define_brush_tip_action;
   remove_object_action_ = remove_object_action;
   // The canvas context menu's selection section (a right-click on the
-  // selection): the menus' own QActions, so hotkeys and enable state stay in
-  // step; nullptr is a separator.
+  // selection, or with a selection tool anywhere on the document): the menus' own
+  // QActions, so hotkeys and enable state stay in step; nullptr is a separator. The
+  // last group is the Select menu's own first four, in its order.
   selection_context_actions_ = {remove_object_action, select_object_action_, nullptr,
                                 fill_layer_action,    clear_layer_action,
                                 stroke_selection_action, nullptr,
                                 free_transform_action_, transform_selection_action, nullptr,
-                                clear_selection_action, inverse_selection_action};
+                                select_all_action, clear_selection_action,
+                                reselect_action, inverse_selection_action};
   ctx.add_layer_action = add_layer_action;
   ctx.add_folder_action = add_folder_action;
   ctx.layer_new_menu = layer_new_menu;
@@ -3792,6 +3816,7 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   ctx.add_mask_action = add_mask_action;
   ctx.edit_adjustment_action = edit_adjustment_action;
   ctx.duplicate_layer_action = duplicate_layer_action;
+  duplicate_layer_action_ = duplicate_layer_action;
   ctx.merge_visible_action = merge_visible_action;
   ctx.merge_down_action = merge_down_action;
   ctx.rename_layer_action = rename_layer_action;
