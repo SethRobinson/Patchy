@@ -2,6 +2,7 @@
 // edge, the right edge past the panel column, or beside the panel column. Window > Tool
 // Palette Layout, the Customize Tool Palette dialog and the grip drag move it; the layout record keeps it; Reset Panels puts it
 // back on the left. On the right its flyouts and its overflow columns open toward the canvas.
+#include "core/document.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/app_style.hpp"
 #include "ui/canvas_widget.hpp"
@@ -29,12 +30,14 @@
 #include <QLayout>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMouseEvent>
 #include <QScopeGuard>
 #include <QScreen>
 #include <QSettings>
 #include <QSplitter>
 #include <QSplitterHandle>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
@@ -711,6 +714,313 @@ void ui_tool_palette_customize_dialog_sets_the_position() {
   }
 }
 
+// What the Home Screen, Hide Panels and Full Screen hide with the palette (GitHub issue 865
+// follow-up: at Beside Panels the palette is the canvas host's toolbar, not the window's, and
+// all three missed it).
+struct Chrome {
+  QToolBar* palette{nullptr};
+  QToolBar* options{nullptr};
+  QWidget* column{nullptr};
+  QTabWidget* tabs{nullptr};
+  QMainWindow* host{nullptr};
+  QWidget* start{nullptr};
+  [[nodiscard]] bool found() const {
+    return palette != nullptr && options != nullptr && column != nullptr && tabs != nullptr && host != nullptr &&
+           start != nullptr;
+  }
+};
+
+Chrome find_chrome(patchy::ui::MainWindow& window) {
+  Chrome found;
+  found.palette = window.findChild<QToolBar*>(QStringLiteral("toolPalette"));
+  found.options = window.findChild<QToolBar*>(QStringLiteral("Options"));
+  found.column = MainWindowTestAccess::panel_column(window);
+  found.tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+  found.host = window.findChild<QMainWindow*>(QStringLiteral("workspaceCanvasHost"));
+  found.start = window.findChild<QWidget*>(QStringLiteral("startPanel"));
+  CHECK(found.found());
+  return found;
+}
+
+// With the palette and the column hidden the tab area spans the window: no strip is left
+// where the palette was, in the window or in the canvas host.
+void check_tab_area_spans_window(patchy::ui::MainWindow& window, const Chrome& chrome, const std::string& context) {
+  // A grab lays the window out as a paint does.
+  (void)window.grab();
+  const auto tabs = window_rect(*chrome.tabs, window);
+  std::printf("  %s: palette %s, tab area %d..%d, host width %d, window %d\n", context.c_str(),
+              chrome.palette->isHidden() ? "hidden" : "shown", tabs.left(), tabs.right(), chrome.host->width(),
+              window.width());
+  CHECK(chrome.tabs->width() == chrome.host->width());
+  CHECK(tabs.left() <= 2 && tabs.right() >= window.width() - 3);
+}
+
+bool home_screen_shows_alone(patchy::ui::MainWindow& window, const Chrome& chrome) {
+  return chrome.start->isVisible() && window.home_screen_chrome_hidden() && window.menuBar()->isVisible() &&
+         chrome.palette->isHidden() && chrome.options->isHidden() && chrome.column->isHidden() &&
+         window.statusBar()->isHidden();
+}
+
+void open_test_document(patchy::ui::MainWindow& window, const char* name) {
+  window.add_document_session(patchy::Document(64, 48, patchy::PixelFormat::rgba8()), QString::fromLatin1(name));
+  QApplication::processEvents();
+  process_events_for(50);
+}
+
+void close_test_documents(patchy::ui::MainWindow& window) {
+  while (MainWindowTestAccess::session_count(window) > 0) {
+    CHECK(MainWindowTestAccess::close_document_tab(window, 0));
+    QApplication::processEvents();
+  }
+  QApplication::processEvents();
+}
+
+void toggle_palette_from_the_window_menu(const Chrome& chrome) {
+  chrome.palette->toggleViewAction()->trigger();
+  QApplication::processEvents();
+}
+
+// The palette's tool buttons that show now, by name.
+QStringList shown_tools(const Chrome& chrome) {
+  QStringList names;
+  for (const auto* button : chrome.palette->findChildren<QToolButton*>()) {
+    if (button->isVisible() && button->objectName().endsWith(QStringLiteral("ToolButton"))) {
+      names << button->objectName();
+    }
+  }
+  names.sort();
+  return names;
+}
+
+// No button is listed twice among the children of the hidden stash that keeps the tools the
+// palette does not show: one listed twice is deleted twice with the window.
+bool stash_lists_each_button_once(patchy::ui::MainWindow& window) {
+  const auto* stash = window.findChild<QWidget*>(QStringLiteral("toolPaletteStash"));
+  if (stash == nullptr) {
+    return false;
+  }
+  const auto children = stash->children();
+  for (qsizetype index = 0; index < children.size(); ++index) {
+    if (children.indexOf(children.at(index)) != index) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// The Home Screen hides the palette in every spot (GitHub issue 865 follow-up): at startup
+// with the spot read from the saved layout, and after the last document closes. A document
+// brings it back where it sits, with every tool. Moved on the Home Screen it stays hidden; a
+// palette the user hid stays hidden with the next document.
+void ui_tool_palette_hides_on_the_home_screen_at_each_position() {
+  const SettingsGroupRestorer restore_window_settings(QStringLiteral("window"));
+  // Offscreen runs read no saved layout unless asked (MainWindow::panel_layout_persists). With
+  // it on, each window below reads the saved spot in its constructor, as a real start does.
+  // MainWindowTestAccess::read_panel_layout on a built window that never showed is not that
+  // path (docs/tool-palette-position.md, "Before the first show").
+  const bool had_layout_env = qEnvironmentVariableIsSet("PATCHY_PANEL_LAYOUT");
+  const QByteArray layout_env = qgetenv("PATCHY_PANEL_LAYOUT");
+  qputenv("PATCHY_PANEL_LAYOUT", "1");
+  const auto restore_layout_env = qScopeGuard([had_layout_env, layout_env] {
+    if (had_layout_env) {
+      qputenv("PATCHY_PANEL_LAYOUT", layout_env);
+    } else {
+      qunsetenv("PATCHY_PANEL_LAYOUT");
+    }
+  });
+  QStringList left_tools;
+  for (const auto position : patchy::ui::kToolPalettePositions) {
+    const std::string name = position_name(position);
+    {
+      // A first-launch layout but for the palette's spot.
+      auto settings = patchy::ui::app_settings();
+      settings.remove(QStringLiteral("window"));
+      if (position != ToolPalettePosition::Left) {
+        settings.setValue(patchy::ui::tool_palette_position_key(), patchy::ui::tool_palette_position_token(position));
+      }
+      settings.sync();
+    }
+    patchy::ui::MainWindow window;
+    CHECK(window.tool_palette_position() == position);
+    show_window_empty(window);
+    const auto chrome = find_chrome(window);
+    if (!chrome.found()) {
+      return;
+    }
+    CHECK(chrome.palette->isHidden());
+    CHECK(home_screen_shows_alone(window, chrome));
+    check_tab_area_spans_window(window, chrome, name + ", startup");
+    if (position == ToolPalettePosition::BesidePanels) {
+      save_widget_artifact("ui_issue_865_home_screen_palette_beside_panels", window);
+    }
+
+    open_test_document(window, "Palette back");
+    const auto workspace = find_workspace(window);
+    if (!workspace.found()) {
+      return;
+    }
+    CHECK(!window.home_screen_chrome_hidden());
+    CHECK(chrome.options->isVisible() && chrome.column->isVisible() && window.statusBar()->isVisible());
+    check_palette_at(window, workspace, position, name + ", document opened");
+    // Every tool the palette shows on the left shows in this spot too.
+    const auto tools = shown_tools(chrome);
+    if (position == ToolPalettePosition::Left) {
+      left_tools = tools;
+    }
+    std::printf("  %s: %d tools shown\n", name.c_str(), static_cast<int>(tools.size()));
+    CHECK(tools.size() >= 10 && tools == left_tools);
+    CHECK(stash_lists_each_button_once(window));
+
+    close_test_documents(window);
+    CHECK(chrome.palette->isHidden());
+    CHECK(home_screen_shows_alone(window, chrome));
+    check_tab_area_spans_window(window, chrome, name + ", last document closed");
+
+    // Window > Tool Palette Layout works on the Home Screen: the palette moves and stays
+    // hidden, and the next document shows it where it went.
+    for (const auto target : patchy::ui::kToolPalettePositions) {
+      move_palette(window, target);
+      CHECK(window.tool_palette_position() == target);
+      CHECK(chrome.palette->isHidden());
+      CHECK(home_screen_shows_alone(window, chrome));
+      check_tab_area_spans_window(window, chrome, name + ", moved to " + position_name(target));
+    }
+    move_palette(window, position);
+    CHECK(home_screen_shows_alone(window, chrome));
+    open_test_document(window, "Palette back again");
+    check_palette_at(window, workspace, position, name + ", moved on the Home Screen");
+    CHECK(shown_tools(chrome) == left_tools);
+
+    // A palette the user hid (Window > Tool Palette) stays hidden through the Home Screen.
+    toggle_palette_from_the_window_menu(chrome);
+    CHECK(chrome.palette->isHidden());
+    close_test_documents(window);
+    CHECK(home_screen_shows_alone(window, chrome));
+    open_test_document(window, "Palette hidden by the user");
+    CHECK(chrome.palette->isHidden() && chrome.options->isVisible() && chrome.column->isVisible());
+    toggle_palette_from_the_window_menu(chrome);
+    check_palette_at(window, workspace, position, name + ", shown by the user");
+    CHECK(shown_tools(chrome) == left_tools);
+    CHECK(stash_lists_each_button_once(window));
+  }
+}
+
+// View > Hide Panels hides the palette in every spot and shows it again (GitHub issue 865
+// follow-up). Moved to another spot while hidden it stays hidden and comes back there; a
+// palette the user hid stays hidden.
+void ui_tool_palette_hides_with_hide_panels_at_each_position() {
+  auto&& [window, canvas] = ShownWindowFixture{};
+  (void)canvas;
+  const auto workspace = find_workspace(window);
+  const auto chrome = find_chrome(window);
+  if (!workspace.found() || !chrome.found()) {
+    return;
+  }
+  const auto restore = qScopeGuard([&window] {
+    window.set_panels_hidden(false);
+    window.set_tool_palette_position(ToolPalettePosition::Left);
+  });
+  auto* hide_panels = require_action(window, "viewHidePanelsAction");
+  const auto toggle_hide_panels = [hide_panels] {
+    hide_panels->trigger();
+    process_events_for(30);
+  };
+  for (const auto from : patchy::ui::kToolPalettePositions) {
+    for (const auto to : patchy::ui::kToolPalettePositions) {
+      const std::string context = std::string(position_name(from)) + " to " + position_name(to);
+      move_palette(window, from);
+      check_palette_at(window, workspace, from, context + ", before");
+      toggle_hide_panels();
+      CHECK(window.panels_hidden() && hide_panels->isChecked());
+      CHECK(chrome.palette->isHidden());
+      CHECK(chrome.options->isHidden() && chrome.column->isHidden());
+      check_tab_area_spans_window(window, chrome, context + ", panels hidden");
+      if (from == ToolPalettePosition::BesidePanels && to == from) {
+        save_widget_artifact("ui_issue_865_hide_panels_palette_beside_panels", window);
+      }
+      move_palette(window, to);
+      CHECK(window.tool_palette_position() == to && window.panels_hidden());
+      CHECK(chrome.palette->isHidden());
+      toggle_hide_panels();
+      CHECK(!window.panels_hidden() && !hide_panels->isChecked());
+      CHECK(chrome.options->isVisible() && chrome.column->isVisible());
+      check_palette_at(window, workspace, to, context + ", shown again");
+    }
+  }
+  for (const auto position : patchy::ui::kToolPalettePositions) {
+    const std::string context = std::string(position_name(position)) + ", hidden by the user";
+    move_palette(window, position);
+    toggle_palette_from_the_window_menu(chrome);
+    CHECK(chrome.palette->isHidden());
+    toggle_hide_panels();
+    CHECK(window.panels_hidden() && chrome.palette->isHidden() && chrome.column->isHidden());
+    toggle_hide_panels();
+    CHECK(!window.panels_hidden());
+    CHECK(chrome.palette->isHidden() && chrome.options->isVisible() && chrome.column->isVisible());
+    toggle_palette_from_the_window_menu(chrome);
+    check_palette_at(window, workspace, position, context);
+  }
+}
+
+// Full Screen hides the palette in every spot and Standard shows it again; Full Screen with
+// Menus keeps it (GitHub issue 865 follow-up). Moved to another spot in Full Screen it stays
+// hidden and comes back there; a palette the user hid stays hidden.
+void ui_tool_palette_hides_in_full_screen_at_each_position() {
+  using patchy::ui::MainWindow;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  (void)canvas;
+  const auto workspace = find_workspace(window);
+  const auto chrome = find_chrome(window);
+  if (!workspace.found() || !chrome.found()) {
+    return;
+  }
+  const auto restore = qScopeGuard([&window] {
+    window.set_screen_mode(MainWindow::ScreenMode::Standard);
+    window.set_tool_palette_position(ToolPalettePosition::Left);
+  });
+  const auto set_mode = [&window](MainWindow::ScreenMode mode) {
+    window.set_screen_mode(mode);
+    process_events_for(50);
+    CHECK(window.screen_mode() == mode);
+  };
+  const auto standard_geometry = window.geometry();
+  for (const auto from : patchy::ui::kToolPalettePositions) {
+    for (const auto to : patchy::ui::kToolPalettePositions) {
+      const std::string context = std::string(position_name(from)) + " to " + position_name(to);
+      move_palette(window, from);
+      check_palette_at(window, workspace, from, context + ", before");
+      set_mode(MainWindow::ScreenMode::FullScreenWithMenus);
+      CHECK(chrome.palette->isVisible() && chrome.options->isVisible() && chrome.column->isVisible());
+      set_mode(MainWindow::ScreenMode::FullScreen);
+      CHECK(chrome.palette->isHidden());
+      CHECK(chrome.options->isHidden() && chrome.column->isHidden() && window.menuBar()->isHidden());
+      check_tab_area_spans_window(window, chrome, context + ", full screen");
+      if (from == ToolPalettePosition::BesidePanels && to == from) {
+        save_widget_artifact("ui_issue_865_full_screen_palette_beside_panels", window);
+      }
+      move_palette(window, to);
+      CHECK(window.tool_palette_position() == to);
+      CHECK(chrome.palette->isHidden());
+      set_mode(MainWindow::ScreenMode::Standard);
+      CHECK(window.geometry() == standard_geometry);
+      CHECK(chrome.options->isVisible() && chrome.column->isVisible() && window.menuBar()->isVisible());
+      check_palette_at(window, workspace, to, context + ", standard again");
+    }
+  }
+  for (const auto position : patchy::ui::kToolPalettePositions) {
+    const std::string context = std::string(position_name(position)) + ", hidden by the user";
+    move_palette(window, position);
+    toggle_palette_from_the_window_menu(chrome);
+    CHECK(chrome.palette->isHidden());
+    set_mode(MainWindow::ScreenMode::FullScreen);
+    CHECK(chrome.palette->isHidden() && chrome.column->isHidden());
+    set_mode(MainWindow::ScreenMode::Standard);
+    CHECK(chrome.palette->isHidden() && chrome.options->isVisible() && chrome.column->isVisible());
+    toggle_palette_from_the_window_menu(chrome);
+    check_palette_at(window, workspace, position, context);
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> tool_palette_position_tests() {
@@ -720,5 +1030,10 @@ std::vector<patchy::test::TestCase> tool_palette_position_tests() {
       {"ui_tool_palette_customize_dialog_sets_the_position", ui_tool_palette_customize_dialog_sets_the_position},
       {"ui_tool_palette_grip_drag_moves_palette", ui_tool_palette_grip_drag_moves_palette},
       {"ui_tool_palette_on_the_right_opens_toward_the_canvas", ui_tool_palette_on_the_right_opens_toward_the_canvas},
+      {"ui_tool_palette_hides_on_the_home_screen_at_each_position",
+       ui_tool_palette_hides_on_the_home_screen_at_each_position},
+      {"ui_tool_palette_hides_with_hide_panels_at_each_position",
+       ui_tool_palette_hides_with_hide_panels_at_each_position},
+      {"ui_tool_palette_hides_in_full_screen_at_each_position", ui_tool_palette_hides_in_full_screen_at_each_position},
   };
 }

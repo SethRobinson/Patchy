@@ -1407,6 +1407,28 @@ void MainWindow::cycle_screen_mode() {
   }
 }
 
+namespace {
+
+// The toolbars Full Screen, Hide Panels and the Home Screen hide: the window's own and the
+// canvas host's, where the tool palette sits at Beside Panels (GitHub issue 865 follow-up;
+// docs/tool-palette-position.md). Direct children of those two main windows only: a toolbar
+// nested in a panel or a dialog is not the window's chrome.
+std::vector<QToolBar*> chrome_toolbars(const QMainWindow& window, const QMainWindow* canvas_host) {
+  std::vector<QToolBar*> bars;
+  const QMainWindow* const hosts[] = {&window, canvas_host};
+  for (const auto* host : hosts) {
+    if (host == nullptr) {
+      continue;
+    }
+    for (auto* bar : host->findChildren<QToolBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+      bars.push_back(bar);
+    }
+  }
+  return bars;
+}
+
+}  // namespace
+
 void MainWindow::set_screen_mode(ScreenMode mode) {
   if (applying_screen_mode_) {
     return;
@@ -1436,7 +1458,7 @@ void MainWindow::set_screen_mode(ScreenMode mode) {
       chrome.tab_bar = !document_tabs_->tabBar()->isHidden();
     }
     chrome.status_bar = !statusBar()->isHidden();
-    for (auto* bar : findChildren<QToolBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+    for (auto* bar : chrome_toolbars(*this, workspace_canvas_host_)) {
       chrome.toolbars.emplace_back(bar, !bar->isHidden());
     }
     standard_screen_chrome_ = std::move(chrome);
@@ -1596,7 +1618,7 @@ void MainWindow::set_panels_hidden(bool hidden) {
   set_home_screen_chrome_hidden(false);
   if (hidden) {
     panels_hidden_by_toggle_.clear();
-    for (auto* bar : findChildren<QToolBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+    for (auto* bar : chrome_toolbars(*this, workspace_canvas_host_)) {
       if (!bar->isHidden()) {
         panels_hidden_by_toggle_.emplace_back(bar);
         bar->hide();
@@ -1725,7 +1747,7 @@ void MainWindow::set_home_screen_chrome_hidden(bool hidden) {
 }
 
 void MainWindow::hide_home_screen_bars() {
-  for (auto* bar : findChildren<QToolBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+  for (auto* bar : chrome_toolbars(*this, workspace_canvas_host_)) {
     if (!bar->isHidden()) {
       home_screen_hidden_chrome_.emplace_back(bar);
       bar->hide();
