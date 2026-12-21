@@ -1299,6 +1299,17 @@ void CanvasWidget::apply_zoom_drag_step(double delta_pixels) {
   zoom_at_widget_point(zoom_drag_anchor_widget_, std::pow(kZoomDragFactorPerPixel, delta_pixels));
 }
 
+void CanvasWidget::update_zoom_scrub(QPointF widget_position, bool& started) {
+  if (!started &&
+      (widget_position.toPoint() - zoom_drag_last_pos_.toPoint()).manhattanLength() >= kZoomClickSlopPx) {
+    started = true;
+  }
+  if (started) {
+    apply_zoom_drag_step(widget_position.x() - zoom_drag_last_pos_.x());
+    zoom_drag_last_pos_ = widget_position;
+  }
+}
+
 void CanvasWidget::end_zoom_drag() {
   if (!pen_zoom_dragging_) {
     return;

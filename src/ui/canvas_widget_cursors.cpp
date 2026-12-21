@@ -457,6 +457,12 @@ void CanvasWidget::update_tool_cursor() {
     setCursor(Qt::BlankCursor);  // the sample loupe stands in for the pointer (GitHub issue 320)
     return;
   }
+  if (hand_zoom_pending_) {
+    // The Hand's Ctrl or Alt zoom keeps the magnifier of its press until the button comes up,
+    // also when Space or the modifier is let go first (GitHub issue 865).
+    apply_zoom_cursor(hand_zoom_out_);
+    return;
+  }
   if (ruler_hover_ && rulers_visible_ && !spacebar_panning_ && !transient_read_callback_) {
     setCursor(Qt::ArrowCursor);  // the rulers and their corner, whatever the tool (GitHub issue 472)
     return;

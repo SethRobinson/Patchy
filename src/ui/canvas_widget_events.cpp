@@ -927,6 +927,8 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   if (event->button() == Qt::LeftButton) {
     // A new press also retires a pending selection whose release was lost.
     cancel_move_layer_selection();
+    // And a Hand zoom whose release was lost, so this press's drag is never read as its zoom.
+    hand_zoom_pending_ = hand_zoom_scrub_started_ = false;
   }
 
   // Right-click on a ruler opens the unit menu (Photoshop's gesture); it must win
@@ -1028,12 +1030,16 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   }
 
   if (spacebar_panning_ || tool_ == CanvasTool::Pan || (event->buttons() & Qt::MiddleButton) != 0) {
-    // Ctrl or Alt with the Hand zooms like a Zoom-tool click, on release
-    // (GitHub issue 304); a middle-button pan ignores the modifiers.
+    // Ctrl or Alt with the Hand zooms: a click is one Zoom-tool step on release (GitHub
+    // issue 304), a drag zooms live about the press point like Scrubby Zoom, whether or not
+    // that option is on (GitHub issue 865). A middle-button pan ignores the modifiers.
     if (event->button() == Qt::LeftButton && (event->buttons() & Qt::MiddleButton) == 0 &&
         hand_click_zooms(event->modifiers())) {
       hand_zoom_pending_ = true;
       hand_zoom_out_ = (event->modifiers() & Qt::AltModifier) != 0;
+      hand_zoom_scrub_started_ = false;
+      zoom_drag_anchor_widget_ = zoom_click_anchor(event->position());
+      zoom_drag_last_pos_ = event->position();
       event->accept();
       return;
     }
@@ -2484,10 +2490,19 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     return;
   }
   if (hand_zoom_pending_) {
-    // A Hand zoom click: travel before the release neither pans nor reaches the tool.
-    last_mouse_position_ = event->pos();
-    event->accept();
-    return;
+    // The Hand's Ctrl or Alt press: travel neither pans nor reaches the tool, and past the
+    // click threshold it zooms (GitHub issue 865). The modifiers and Space are read at the
+    // press only, so letting one go mid-drag changes nothing.
+    if (handling_tablet_event_ || (event->buttons() & Qt::LeftButton) != 0) {
+      update_zoom_scrub(event->position(), hand_zoom_scrub_started_);
+      last_mouse_position_ = event->pos();
+      event->accept();
+      return;
+    }
+    // The release went to another window: the gesture is over and this move is a hover, so
+    // the view never zooms under a pointer with no button down. A move made from a tablet
+    // event is left to the pen's own release.
+    hand_zoom_pending_ = hand_zoom_scrub_started_ = false;
   }
   if (panning_ && !handling_tablet_event_ && event->buttons() == Qt::NoButton) {
     // A pan whose release went to another window (GitHub issue 847 follow-up) ends at the first
@@ -3205,18 +3220,9 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
   } else if (zooming_ && document_ != nullptr) {
     clear_move_hover_outline();
     if (zoom_scrubbing_) {
-      // Horizontal travel drives the zoom (right = in, left = out). The first
-      // move past the click slop applies the accumulated delta at once, so the
-      // gesture has no dead zone; zoom_drag_last_pos_ holds the press point
-      // until then.
-      if (!zoom_scrub_started_ &&
-          (event->pos() - zoom_drag_last_pos_.toPoint()).manhattanLength() >= kZoomClickSlopPx) {
-        zoom_scrub_started_ = true;
-      }
-      if (zoom_scrub_started_) {
-        apply_zoom_drag_step(event->position().x() - zoom_drag_last_pos_.x());
-        zoom_drag_last_pos_ = event->position();
-      }
+      // Horizontal travel drives the zoom (right = in, left = out), from the first move
+      // past the click slop.
+      update_zoom_scrub(event->position(), zoom_scrub_started_);
     } else {
       zoom_current_ = clamped_document_point(*document_, document_point);
       update();
@@ -3422,9 +3428,22 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   }
   if (hand_zoom_pending_) {
     if (event->button() == Qt::LeftButton || (event->buttons() & Qt::LeftButton) == 0) {
-      hand_zoom_pending_ = false;
-      zoom_click_step(event->position(), hand_zoom_out_);
+      // A drag already applied its zoom on every move; only a click steps here.
+      const bool scrubbed = hand_zoom_scrub_started_;
+      hand_zoom_pending_ = hand_zoom_scrub_started_ = false;
+      if (!scrubbed) {
+        zoom_click_step(event->position(), hand_zoom_out_);
+      }
       emit_info_for_widget_position(event->pos());
+      // The gesture held the magnifier: back to the hand for the keys held now, or, when
+      // Space came up mid-drag, to the tool's cursor and hover with the pointer still.
+      last_mouse_position_ = event->pos();
+      hover_modifier_override_ = event->modifiers();
+      update_tool_cursor();
+      hover_modifier_override_.reset();
+      if (!spacebar_panning_ && tool_ != CanvasTool::Pan) {
+        restore_tool_hover(event->modifiers());
+      }
     }
     event->accept();
     return;
@@ -5895,7 +5914,7 @@ void CanvasWidget::cancel_pointer_gestures() {
   if (dragging_guide_) {
     cancel_guide_drag();
   }
-  panning_ = zooming_ = hand_zoom_pending_ = false;
+  panning_ = zooming_ = hand_zoom_pending_ = hand_zoom_scrub_started_ = false;
   zoom_scrubbing_ = zoom_scrub_started_ = false;
   spacebar_repositioning_drag_rect_ = spacebar_panning_ = false;
   sync_canvas_drag_edge_scroll(nullptr);
@@ -5942,7 +5961,7 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
   }
   spacebar_repositioning_drag_rect_ = false;
   spacebar_panning_ = false;
-  hand_zoom_pending_ = false;
+  hand_zoom_pending_ = hand_zoom_scrub_started_ = false;
   dragging_text_rect_ = false;
   // In-flight crop drags end on focus loss; the established session survives
   // (like the transform box).
