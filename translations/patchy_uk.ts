@@ -11957,7 +11957,7 @@ Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
         <source>Amount:</source>
-        <translation>Інтенсивність:</translation>
+        <translation>Величина:</translation>
     </message>
     <message>
         <source>Background: it stays at the bottom of the stack, with no transparency or layer styles. Click to make it an ordinary layer.</source>
