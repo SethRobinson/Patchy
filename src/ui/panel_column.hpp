@@ -52,7 +52,7 @@ struct PanelSpec {
   int preferred_height{0};
   // When set and above 0, the height an expand asks for is the title row (and tab bar)
   // plus what it returns, in place of preferred_height: a panel sized to its content
-  // (the Color panel's slider views). Asked each time, so it sees the current style.
+  // (the Color panel's slider views and Wheel). Asked each time, so it sees the current style.
   std::function<int()> preferred_content_height{};
   // A small button at the right end of the title row (the Color panel's settings gear),
   // reparented into it. At most 18 px tall, so every title row keeps one height. While
@@ -107,7 +107,7 @@ public:
   // header widget (a settings gear) sits at the end of the tab bar. A collapsed section
   // keeps its title row, which is how it expands again, and so does a section of its
   // own whose panel has a header widget, which has no tab bar to move to. Sections keep
-  // their heights; one sized to its content (the Color panel's slider views) refits.
+  // their heights; one sized to its content (the Color panel's slider views, its Wheel) refits.
   [[nodiscard]] bool titles_visible() const;
   void set_titles_visible(bool visible);
   // Whether `id`'s title row shows now (its section open and, in a group, in front).
