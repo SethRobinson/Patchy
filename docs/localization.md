@@ -46,6 +46,10 @@ entries, 4 of them in the G'MIC catalog. Neither language has had a full proofre
 who reads it yet; structure, placeholders and plural forms are machine-checked like every
 catalog.
 
+Ukrainian came whole from a contributor (pull request 874, December 2026). Strings added since
+then are machine-translated in that catalog's own terms: look up how it words a similar string
+before filling a new one. No second reader's review of it is recorded.
+
 ## Files
 
 - `translations/patchy_en.ts`: the template. Every extractable string with an empty
@@ -77,7 +81,7 @@ context name identifies the surface.
 3. Fill the unfinished entries in every language file. Only the translation text changes;
    the source, context and message order come from lupdate. A menu entry's `&` letter must
    be free in its menu in that language ([rule](ui-conventions-menus.md#menus)); Arabic,
-   Hebrew, Japanese, Korean and Chinese append the English letter, `(&C)`.
+   Hebrew, Japanese, Korean, Chinese and Ukrainian append the English letter, `(&C)`.
 4. Build. Changed translation inputs run the read-only catalog gate before compiling
    translations. Desktop builds also check the live UI before linking the app or
    connector. Missing translations and broken language switching fail the build.
