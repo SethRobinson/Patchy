@@ -1047,6 +1047,8 @@ void BrushDynamicsButton::open_window(std::optional<QPoint> global_top_left, boo
     window_panel_ = panel;
     connect_panel(*panel);
     connect(window, &QDialog::finished, this, [this] { sync_checked(); });
+    connect(window, &BrushToolWindow::visibility_changed, this,
+            &BrushDynamicsButton::window_visibility_changed);
   }
   load_panel(*window_panel_);
   refresh_window_availability();

@@ -16633,6 +16633,7 @@ void MainWindow::update_document_action_state() {
   refresh_layer_alignment_action_states();
   refresh_merge_visible_action_state();  // two visible layers, or one with something to apply
   refresh_paste_without_document_state();  // a file path copied as text opens with no document
+  refresh_brush_window_actions();
 }
 
 void MainWindow::refresh_convert_for_smart_filters_action_state() {

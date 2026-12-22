@@ -52,8 +52,15 @@ public:
 
   [[nodiscard]] static bool remembered_open(const QString& settings_prefix);
 
+signals:
+  // The window was shown or hidden, by whatever path (its command, Keep Open, the restore at
+  // startup, its title bar): isVisible() is the new state.
+  void visibility_changed();
+
 protected:
   void done(int result) override;
+  void showEvent(QShowEvent* event) override;
+  void hideEvent(QHideEvent* event) override;
   void keyPressEvent(QKeyEvent* event) override;
   void keyReleaseEvent(QKeyEvent* event) override;
   void resizeEvent(QResizeEvent* event) override;

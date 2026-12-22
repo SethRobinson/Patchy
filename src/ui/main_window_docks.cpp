@@ -1019,6 +1019,17 @@ void MainWindow::install_window_panel_entries() {
     });
     window_panel_actions_.push_back(action);
   }
+  // The two floating brush windows show and hide like the panels (GitHub issue 869). Picking a
+  // checkable entry flips its check mark, so put it back: the window's own visibility sets it.
+  // refresh_brush_window_actions also enables them, so they are not document actions.
+  const auto toggles_brush_window = [this](QAction* action, void (MainWindow::*toggle)()) {
+    action->setCheckable(true);
+    action->setAutoRepeat(false);  // a held key must not flash the window
+    connect(action, &QAction::triggered, this, [this, toggle] {
+      refresh_brush_window_actions();
+      QTimer::singleShot(0, this, toggle);
+    });
+  };
   // Brush Dynamics and Effects is the Brush tool's Dynamics panel as a floating window (its id
   // and object name keep the old "brush settings" wording: persisted identifiers).
   window_brush_settings_action_ = new QAction(window_menu);
@@ -1026,9 +1037,7 @@ void MainWindow::install_window_panel_entries() {
   window_brush_settings_action_->setMenuRole(QAction::NoRole);
   bind_action_text(window_brush_settings_action_, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Brush Dynamics and Effects"));
   register_hotkey(window_brush_settings_action_, "window.brush_settings", QKeySequence());
-  register_document_action(window_brush_settings_action_);
-  connect(window_brush_settings_action_, &QAction::triggered, this,
-          [this] { QTimer::singleShot(0, this, [this] { show_brush_settings_window(); }); });
+  toggles_brush_window(window_brush_settings_action_, &MainWindow::toggle_brush_settings_window);
   window_panel_actions_.push_back(window_brush_settings_action_);
   // Brush Tips opens the tip picker's chooser as a floating window (GitHub issue 506
   // follow-up); no default key.
@@ -1037,10 +1046,9 @@ void MainWindow::install_window_panel_entries() {
   window_brush_tips_action_->setMenuRole(QAction::NoRole);
   bind_action_text(window_brush_tips_action_, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Brush Tips"));
   register_hotkey(window_brush_tips_action_, "window.brush_tips", QKeySequence());
-  register_document_action(window_brush_tips_action_);
-  connect(window_brush_tips_action_, &QAction::triggered, this,
-          [this] { QTimer::singleShot(0, this, [this] { show_brush_tips_window(); }); });
+  toggles_brush_window(window_brush_tips_action_, &MainWindow::toggle_brush_tips_window);
   window_panel_actions_.push_back(window_brush_tips_action_);
+  refresh_brush_window_actions();
   // The two toolbars follow the sorted panels as a fixed pair between separators (GitHub
   // issue 513); the Reset Panels separator closes the pair.
   window_toolbars_separator_ = new QAction(window_menu);

@@ -220,6 +220,7 @@ public:
 signals:
   void dynamics_edited(const QString& tip_id, const patchy::BrushDynamics& dynamics,
                        double base_angle_degrees, double base_roundness);
+  void window_visibility_changed();  // the floating window was shown or hidden
 
 private:
   void show_popup();

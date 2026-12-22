@@ -2859,6 +2859,8 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   connect(brush_tip_picker_, &BrushTipPicker::define_requested, this,
           [this] { define_brush_tip_from_selection(); });
   connect(brush_tip_picker_, &BrushTipPicker::manage_requested, this, [this] { open_brush_tip_manager(); });
+  connect(brush_tip_picker_, &BrushTipPicker::window_visibility_changed, this,
+          [this] { refresh_brush_window_actions(); });
   connect(&brush_tip_library(), &BrushTipLibrary::changed, this, [this] {
     // A removed tip must not stay active; re-resolving also refreshes renamed/respaced tips.
     // Re-applying after a library edit must not reset Flow/Airbrush to imported tool settings.
@@ -2876,6 +2878,8 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       [this](const QString& tip_id) { return brush_tip_library().tip(tip_id); });
   brush_dynamics_button_->set_window_key_target([this]() -> QWidget* { return canvas_; });
   add_option_widget(brush_dynamics_button_, {CanvasTool::Brush});
+  connect(brush_dynamics_button_, &BrushDynamicsButton::window_visibility_changed, this,
+          [this] { refresh_brush_window_actions(); });
   connect(brush_dynamics_button_, &BrushDynamicsButton::dynamics_edited, this,
           [this](const QString& tip_id, const patchy::BrushDynamics& dynamics, double base_angle,
                  double base_roundness) {

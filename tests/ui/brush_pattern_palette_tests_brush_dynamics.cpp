@@ -36,6 +36,8 @@
 #include <QFontInfo>
 #include <QFontMetrics>
 #include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -1905,6 +1907,7 @@ void ui_brush_tips_window_floats_and_follows_the_tool() {
   // Where the popup was (kept on the screen).
   CHECK(tips_window->frameGeometry().intersects(popup_rect));
   CHECK(patchy::ui::app_settings().value(QStringLiteral("brushes/tipsWindowOpen")).toBool());
+  CHECK(require_action(window, "windowBrushTipsAction")->isChecked());  // GitHub issue 869
 
   // A click picks the tip and the window stays.
   auto* list = tips_window->findChild<QListWidget*>(QStringLiteral("brushTipPickerList"));
@@ -1946,6 +1949,7 @@ void ui_brush_tips_window_floats_and_follows_the_tool() {
   picker->click();
   QApplication::processEvents();
   CHECK(visible_top_level("brushTipPickerPopup") == nullptr);
+  CHECK(tips_window->isVisible());
   tips_window->close();
   QApplication::processEvents();
   CHECK(!tips_window->isVisible());
@@ -2014,6 +2018,7 @@ void ui_brush_settings_window_floats_and_edits_live() {
   CHECK(settings_window->parentWidget() == &window);
   CHECK(panel->current_section() == patchy::ui::BrushDynamicsPanel::Section::Scattering);
   CHECK(button->isChecked());  // the button reads as pressed while its window is open
+  CHECK(require_action(window, "windowBrushSettingsAction")->isChecked());  // GitHub issue 869
 
   // Edits apply live while the window stays open.
   auto* scatter = settings_window->findChild<QSpinBox*>(QStringLiteral("dynamicsScatterSpin"));
@@ -2027,6 +2032,7 @@ void ui_brush_settings_window_floats_and_edits_live() {
   button->click();
   QApplication::processEvents();
   CHECK(visible_top_level("brushDynamicsPopup") == nullptr);
+  CHECK(settings_window->isVisible());
 
   // Another tip reloads the window; so does a change made outside it (a script, a preset).
   window.set_active_brush_tip(other_id, false);
@@ -2065,6 +2071,155 @@ void ui_brush_settings_window_floats_and_edits_live() {
   settings_window->close();
   QApplication::processEvents();
   clear_brush_tip_test_state();
+}
+
+// Window > Brush Tips and Window > Brush Dynamics and Effects show and hide their window, from the
+// menu or from a shortcut pressed on the canvas or in the window itself (GitHub issue 869).
+// Closing leaves the active tool alone and is remembered; the check mark follows the window.
+void ui_brush_window_commands_show_and_hide_their_windows() {
+  struct Command {
+    const char* action_name;
+    const char* hotkey_id;
+    const char* window_name;
+    const char* open_key;
+  };
+  const Command commands[] = {
+      {"windowBrushTipsAction", "window.brush_tips", "brushTipsWindow", "brushes/tipsWindowOpen"},
+      {"windowBrushSettingsAction", "window.brush_settings", "brushSettingsWindow", "brushes/settingsWindowOpen"}};
+  clear_brush_tip_test_state();
+  for (const auto& command : commands) {
+    // The key as Preferences > Hotkeys stores it.
+    const auto hotkey_setting = QStringLiteral("hotkeys/") + QLatin1String(command.hotkey_id);
+    clear_brush_window_settings();
+    patchy::ui::app_settings().setValue(hotkey_setting, QStringLiteral("F9"));
+    const auto cleanup = qScopeGuard([&hotkey_setting] {
+      patchy::ui::app_settings().remove(hotkey_setting);
+      clear_brush_window_settings();
+      clear_brush_tip_test_state();
+    });
+    patchy::ui::MainWindow window;
+    show_window(window);
+    auto* canvas = require_canvas(window);
+    auto* action = require_action(window, command.action_name);
+    const auto tool_window = [&command] { return visible_top_level(command.window_name); };
+    const auto remembered_open = [&command] {
+      return patchy::ui::app_settings().value(QLatin1String(command.open_key), false).toBool();
+    };
+    // A key event for the native window, so it goes where the keyboard focus is and through the
+    // shortcut handling a real key press meets.
+    const auto press = [](QWidget& top_level, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+      QTest::keyClick(top_level.windowHandle(), key, modifiers);
+      QApplication::processEvents();
+    };
+    const auto press_on_canvas = [&](Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+      window.activateWindow();
+      canvas->setFocus();
+      QApplication::processEvents();
+      press(window, key, modifiers);
+    };
+    const auto opened = [&] {
+      return process_events_until([&] { return tool_window() != nullptr; }) && action->isChecked() &&
+             remembered_open();
+    };
+    const auto closed = [&] {
+      return process_events_until([&] { return tool_window() == nullptr; }) && !action->isChecked() &&
+             !remembered_open();
+    };
+
+    require_action_by_text(window, QStringLiteral("Brush"))->trigger();
+    QApplication::processEvents();
+    CHECK(action->isCheckable() && !action->isChecked());
+    CHECK(tool_window() == nullptr);
+    CHECK(action->shortcuts() == QList<QKeySequence>{QKeySequence(Qt::Key_F9)});
+
+    // Pressed on the canvas, then in the window that opened with the keyboard.
+    press_on_canvas(Qt::Key_F9);
+    CHECK(opened());
+    if (tool_window() == nullptr) {
+      return;
+    }
+    CHECK(QApplication::activeWindow() == tool_window());
+    press(*tool_window(), Qt::Key_F9);
+    CHECK(closed());
+    // Pressed on the canvas both times.
+    press_on_canvas(Qt::Key_F9);
+    CHECK(opened());
+    press_on_canvas(Qt::Key_F9);
+    CHECK(closed());
+
+    // Another tool is active: closing keeps it, opening picks the Brush as before.
+    press_on_canvas(Qt::Key_F9);
+    CHECK(opened());
+    require_action_by_text(window, QStringLiteral("Move"))->trigger();
+    QApplication::processEvents();
+    CHECK(canvas->tool() == patchy::ui::CanvasTool::Move);
+    press_on_canvas(Qt::Key_F9);
+    CHECK(closed());
+    CHECK(canvas->tool() == patchy::ui::CanvasTool::Move);
+    press_on_canvas(Qt::Key_F9);
+    CHECK(opened());
+    CHECK(canvas->tool() == patchy::ui::CanvasTool::Brush);
+
+    // The title bar's close clears the check mark; the menu entry opens and closes.
+    if (auto* open_window = tool_window(); open_window != nullptr) {
+      open_window->close();
+    }
+    CHECK(closed());
+    action->trigger();
+    CHECK(opened());
+    action->trigger();
+    CHECK(closed());
+
+    // A shortcut that types a character closes the window too: the window opened by it leaves
+    // the keyboard out of its text fields.
+    const QKeySequence typed(Qt::SHIFT | Qt::Key_Y);
+    for (const auto& other : window.hotkey_registry().commands()) {
+      CHECK(other.action == nullptr || !other.action->shortcuts().contains(typed));
+    }
+    action->setShortcuts({typed});
+    press_on_canvas(Qt::Key_Y, Qt::ShiftModifier);
+    CHECK(opened());
+    if (tool_window() != nullptr) {
+      press(*tool_window(), Qt::Key_Y, Qt::ShiftModifier);
+    }
+    CHECK(closed());
+    action->setShortcuts({QKeySequence(Qt::Key_F9)});
+
+    // The window stays open when the last document closes: the command can still close it, and
+    // is unavailable from then on.
+    press_on_canvas(Qt::Key_F9);
+    CHECK(opened());
+    require_action(window, "fileCloseAllAction")->trigger();
+    QApplication::processEvents();
+    CHECK(patchy::ui::MainWindowTestAccess::session_count(window) == 0);
+    CHECK(tool_window() != nullptr);
+    CHECK(action->isEnabled() && action->isChecked());
+    if (tool_window() != nullptr) {
+      press(*tool_window(), Qt::Key_F9);
+    }
+    CHECK(closed());
+    CHECK(!action->isEnabled());
+  }
+
+  // The windows open at the last quit come back checked.
+  clear_brush_window_settings();
+  const auto cleanup = qScopeGuard([] { clear_brush_window_settings(); });
+  for (const auto& command : commands) {
+    patchy::ui::app_settings().setValue(QLatin1String(command.open_key), true);
+  }
+  patchy::ui::MainWindow window;
+  show_window(window);
+  for (const auto& command : commands) {
+    CHECK(process_events_until([&] { return visible_top_level(command.window_name) != nullptr; }));
+    CHECK(require_action(window, command.action_name)->isChecked());
+  }
+  // Hidden with the main window, they stay remembered as open.
+  window.close();
+  QApplication::processEvents();
+  for (const auto& command : commands) {
+    CHECK(visible_top_level(command.window_name) == nullptr);
+    CHECK(patchy::ui::app_settings().value(QLatin1String(command.open_key)).toBool());
+  }
 }
 
 // Both windows open beside a canvas with a stroke painted (the card's capture).
@@ -2176,6 +2331,21 @@ void shot_brush_floating_windows() {
     painter.drawImage(settings_at, settings_image);
   }
   save_image_artifact("shot_brush_floating_windows", shot);
+  // The Window menu over them, with both entries checked (GitHub issue 869).
+  auto* window_menu = window.findChild<QMenu*>(QStringLiteral("windowMenu"));
+  CHECK(window_menu != nullptr);
+  if (window_menu != nullptr) {
+    const QPoint menu_at = window.menuBar()->mapTo(
+        &window, window.menuBar()->actionGeometry(window_menu->menuAction()).bottomLeft());
+    window_menu->popup(window.mapToGlobal(menu_at));
+    QApplication::processEvents();
+    {
+      QPainter painter(&shot);
+      painter.drawImage(menu_at, window_menu->grab().toImage());
+    }
+    save_image_artifact("shot_window_menu_brush_windows", shot);
+    window_menu->hide();
+  }
   tips_window->close();
   settings_window->close();
   QApplication::processEvents();
@@ -3247,6 +3417,8 @@ std::vector<patchy::test::TestCase> brush_pattern_palette_tests_part2() {
        ui_brush_tip_picker_labels_are_smaller_with_full_name_tooltips},
       {"ui_brush_tips_window_floats_and_follows_the_tool", ui_brush_tips_window_floats_and_follows_the_tool},
       {"ui_brush_settings_window_floats_and_edits_live", ui_brush_settings_window_floats_and_edits_live},
+      {"ui_brush_window_commands_show_and_hide_their_windows",
+       ui_brush_window_commands_show_and_hide_their_windows},
       {"shot_brush_floating_windows", shot_brush_floating_windows},
       {"shot_brush_keep_open_buttons", shot_brush_keep_open_buttons},
       {"ui_brush_dynamics_popup_tabs_switch_and_remember", ui_brush_dynamics_popup_tabs_switch_and_remember},

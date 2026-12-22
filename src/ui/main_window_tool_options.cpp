@@ -3891,8 +3891,44 @@ void MainWindow::refresh_clone_source_panel() {
   clone_source_panel_->set_state(state);
 }
 
-void MainWindow::show_brush_settings_window() {
-  if (brush_dynamics_button_ == nullptr || canvas_ == nullptr) {
+namespace {
+
+// Closes a floating brush window that is showing, as its title bar would; false when none is.
+bool close_open_brush_window(BrushToolWindow* window) {
+  if (window == nullptr || !window->isVisible()) {
+    return false;
+  }
+  window->close();
+  return true;
+}
+
+// The window opens with the keyboard in its first field, which would take a shortcut that is a
+// plain or Shift letter (or Delete, Home...) as typing, so pressing it again would not close
+// the window. For such a shortcut the window itself holds the keyboard, and passes the keys it
+// does not use to the canvas; a click in a field types there as usual.
+void keep_shortcut_out_of_fields(BrushToolWindow* window, const QAction* action) {
+  if (window == nullptr || action == nullptr) {
+    return;
+  }
+  const auto shortcuts = action->shortcuts();
+  const bool field_takes_one = std::any_of(shortcuts.begin(), shortcuts.end(), [](const QKeySequence& shortcut) {
+    if (shortcut.isEmpty()) {
+      return false;
+    }
+    const auto key = shortcut[0].key();
+    return !(shortcut[0].keyboardModifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) &&
+           (key < Qt::Key_F1 || key > Qt::Key_F35);
+  });
+  if (field_takes_one) {
+    window->setFocus(Qt::OtherFocusReason);
+  }
+}
+
+}  // namespace
+
+void MainWindow::toggle_brush_settings_window() {
+  if (brush_dynamics_button_ == nullptr || close_open_brush_window(brush_dynamics_button_->tool_window()) ||
+      canvas_ == nullptr) {
     return;
   }
   // Dynamics are the Brush tool's alone.
@@ -3900,6 +3936,7 @@ void MainWindow::show_brush_settings_window() {
     activate_tool(CanvasTool::Brush);
   }
   brush_dynamics_button_->open_window();
+  keep_shortcut_out_of_fields(brush_dynamics_button_->tool_window(), window_brush_settings_action_);
 }
 
 namespace {
@@ -3912,14 +3949,31 @@ namespace {
 
 }  // namespace
 
-void MainWindow::show_brush_tips_window() {
-  if (brush_tip_picker_ == nullptr || canvas_ == nullptr) {
+void MainWindow::toggle_brush_tips_window() {
+  if (brush_tip_picker_ == nullptr || close_open_brush_window(brush_tip_picker_->tool_window()) ||
+      canvas_ == nullptr) {
     return;
   }
   if (!tool_takes_brush_tip(canvas_->tool())) {
     activate_tool(CanvasTool::Brush);
   }
   brush_tip_picker_->open_window();
+  keep_shortcut_out_of_fields(brush_tip_picker_->tool_window(), window_brush_tips_action_);
+}
+
+void MainWindow::refresh_brush_window_actions() {
+  const bool can_open = has_active_document() && !preview_dialog_edit_locked();
+  const auto refresh = [can_open](QAction* action, const BrushToolWindow* window) {
+    if (action == nullptr) {
+      return;
+    }
+    const bool open = window != nullptr && window->isVisible();
+    action->setChecked(open);
+    action->setEnabled(open || can_open);
+  };
+  refresh(window_brush_tips_action_, brush_tip_picker_ != nullptr ? brush_tip_picker_->tool_window() : nullptr);
+  refresh(window_brush_settings_action_,
+          brush_dynamics_button_ != nullptr ? brush_dynamics_button_->tool_window() : nullptr);
 }
 
 void MainWindow::refresh_brush_tool_windows(bool edit_allowed) {
