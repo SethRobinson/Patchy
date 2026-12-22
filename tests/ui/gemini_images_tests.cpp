@@ -243,6 +243,10 @@ void ui_gemini_replies_errors_and_models_parse() {
   // The key check's endpoint answers a wrong key with 400 and Google's older error form.
   const char* old_form = R"({"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "API key not valid. Please pass a valid API key."}})";
   CHECK(message(old_form, 400).contains(QStringLiteral("did not accept")));
+  // The picture endpoint wraps the same answer in a list (seen live, 2026-12-22).
+  const QByteArray listed = "[" + QByteArray(old_form) + "]";
+  CHECK(message(listed.constData(), 400).contains(QStringLiteral("did not accept")) &&
+        link(listed.constData(), 400).endsWith(QStringLiteral("/apikeys")));
   const char* no_credit = R"({"error": {"code": "payment_required", "message": "x"}})";
   CHECK(message(no_credit, 402).contains(QStringLiteral("out of credit")) && link(no_credit, 402).endsWith(QStringLiteral("/billing")));
   const char* no_billing = R"({"error": {"code": "failed_precondition", "message": "Billing is disabled."}})";
@@ -305,6 +309,9 @@ void ui_gemini_shapes_sheets_and_prompts() {
   const auto prompt = gemini::split_layers_prompt(elements);
   CHECK(prompt.contains(QStringLiteral("into 3 separate")) && prompt.contains(QStringLiteral("(3) a cat isolated")));
   CHECK(gemini::split_layers_prompt({}).contains(QStringLiteral("3 to 6 separate")));
+  // Shadows leave the background and go with their element, or the elements seem to float.
+  CHECK(prompt.contains(QStringLiteral("its shadow removed")) && prompt.contains(QStringLiteral("includes the shadow")));
+  CHECK(gemini::split_layers_prompt({}).contains(QStringLiteral("includes the shadow")));
   CHECK(gemini::cut_out_prompt(QStringLiteral("100% of %1")).contains(QStringLiteral("100% of %1")));
 }
 
@@ -598,6 +605,9 @@ void run_gemini_dialog_steps(patchy::ui::MainWindow& window, FakeApi& api, const
 
 // The whole path from the menu: every tab's request and what its answer does to the document.
 void ui_gemini_images_dialog_runs_every_tab() {
+  // A key in the developer's environment would fill the empty key field.
+  const EnvironmentVariableRestorer restore_key("GEMINI_API_KEY");
+  qunsetenv("GEMINI_API_KEY");
   SettingsGroupRestorer settings_restore(QStringLiteral("geminiImages"));
   SettingsGroupRestorer openai_restore(QStringLiteral("openAiImages"));
   patchy::ui::set_ui_text_size_percent(115);

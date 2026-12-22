@@ -65,6 +65,7 @@ The same dialog on Google's hosted Nano Banana 3. The model runs on Google's ser
 - **US 12051225 B2** (alpha matte network, to about 2042-09): model-internal; Patchy runs no matting network.
 - **US 12340166 B2** and US 2024/0403543 A1 (document decomposition): annotation metadata of logical layers stored with a document and an indication of it shown. Split Layers stores nothing about the source's elements.
 - US 2026/0051105 A1 (pending): foreground and background made from one picture and used for an animation. Split Layers never animates its parts. Re-read if granted.
+- Shadows in a split's layers (2026-12-22): Split Layers' fixed instruction asks for each element's shadow in its own layer. Adobe Research published a model that does this (arXiv 2411.17864) from an image and an object mask; three searches found no filing for it. US 2026/0388129 A1 (pending, read only in a secondary summary) moves an object with its shadow, from a cutout and a placement mask. Split Layers sends no mask, no cutout and no position. Re-check if a filing appears.
 - Nothing was found on asking a hosted service for a picture's layers, or on a command that sends a picture to a hosted upscaler.
 
 ## Other filings looked at

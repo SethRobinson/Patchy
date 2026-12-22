@@ -127,7 +127,9 @@ ApiError error_from(const QJsonObject& error) {
 }
 
 ApiError parse_api_error(const QByteArray& body) {
-  const auto root = QJsonDocument::fromJson(body).object();
+  const auto document = QJsonDocument::fromJson(body);
+  // A wrong key's error arrives inside a list.
+  const auto root = document.isArray() ? document.array().first().toObject() : document.object();
   if (const auto error = root.value(QStringLiteral("error")).toObject(); !error.isEmpty()) {
     return error_from(error);
   }
@@ -288,6 +290,10 @@ QStringList split_elements(const QString& text) {
 }
 
 QString split_layers_prompt(const QStringList& elements) {
+  // Without this the shadows are in no layer and the elements seem to float.
+  const auto shadows = QStringLiteral(
+      " Each element's layer includes the shadow that element casts, as soft semi-transparent black, so that the layers "
+      "stacked in order look like the original image.");
   auto text = elements.isEmpty()
                   ? QStringLiteral("Decompose this image into 3 to 6 separate full-canvas registered layers")
                   : QStringLiteral("Decompose this image into %1 separate full-canvas registered layers")
@@ -297,15 +303,17 @@ QString split_layers_prompt(const QStringList& elements) {
       "any layer), in this order from back to front: (1) the clean, fully inpainted background with ");
   if (elements.isEmpty()) {
     return text + QStringLiteral(
-                      "all foreground subjects removed, then (2) and onward each main foreground element on its own "
-                      "layer, isolated at its exact original position and size on a transparent background.");
+                      "all foreground subjects and their shadows removed, then (2) and onward each main foreground "
+                      "element on its own layer, isolated at its exact original position and size on a transparent "
+                      "background.") +
+           shadows;
   }
-  text += QStringLiteral("every element listed below removed");
+  text += QStringLiteral("every element listed below and its shadow removed");
   for (qsizetype index = 0; index < elements.size(); ++index) {
     text += QStringLiteral(", (%1) ").arg(index + 2) + elements[index] +
             QStringLiteral(" isolated at its exact original position and size on a transparent background");
   }
-  return text + QLatin1Char('.');
+  return text + QLatin1Char('.') + shadows;
 }
 
 openai::SheetLayout sheet_layout(int frames) {

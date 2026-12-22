@@ -4,7 +4,7 @@ Plugins > Companions > Gemini Image Tools via API Key (built-in) (`pluginsGemini
 
 Code: `src/ui/gemini_images.{hpp,cpp}` (request bodies, reply parsing, errors, key names, `gemini::Client`), the dialog and `src/ui/main_window_openai_images.cpp` shared with OpenAI (the `provider` arguments only name layers and undo steps). `openai::ImageClient` is what the dialog asks of a service; image geometry stays in `openai::`. Tests: `tests/ui/gemini_images_tests.cpp`, with the stand-in server both test files share in `tests/ui/image_tools_test_support.hpp`.
 
-**Not run against Google yet** (2026-12-22): no Gemini key was available, so the request shapes come from Google's documentation and every test uses the local stand-in. Before relying on a tab, run it once with a paid key; Expand and Edit with reference images depend most on how the model really behaves.
+**Run against Google on 2026-12-22** through the real dialog, with a paid key and a 1248x832 scene Gemini drew: Check Key, a wrong key, Create (two variations; with a reference), Edit (selection; selection with a reference; whole picture), Remove, Expand, Cut Out, Split Layers (named and model's choice), Upscale to 2K and 8K, Animate and Describe. Not run live: 4K, a safety refusal, a key without billing. The automated tests use the local stand-in only. To repeat a live run, set `GEMINI_API_KEY`; every picture is billed.
 
 ## What differs from OpenAI's dialog
 
@@ -32,15 +32,23 @@ Code: `src/ui/gemini_images.{hpp,cpp}` (request bodies, reply parsing, errors, k
 
 Edit, Remove, Expand, Cut Out and Split ask for 1K or 2K by the size of the picture sent (`resolution_for`), which is at most 2560x1440 px or 2048 px on a side.
 
-## API facts this code relies on (Google's documentation, 2026-12-22)
+## API facts this code relies on (Google's documentation and live replies, 2026-12-22)
 
 - `POST https://generativelanguage.googleapis.com/v1beta/interactions` with the header `Api-Revision: 2026-05-20`; Patchy always sends `store: false`. `PATCHY_GEMINI_BASE_URL` replaces the base address.
-- The reply's pictures are `image` parts in `model_output` steps. `thought` steps hold drafts and are skipped. A refusal may come as an error status or as a failed interaction with HTTP 200 and `errors`.
+- The reply's pictures are `image` parts in `model_output` steps. `thought` steps hold drafts and are skipped. A refusal may come as an error status or as a failed interaction with HTTP 200 and `errors`. A wrong key is a 400 in Google's older error form, which `/interactions` wraps in a list and `/models` does not; `parse_api_error` reads both.
 - Shapes: 1:1, 1:4, 1:8, 2:3, 3:2, 3:4, 4:1, 4:3, 4:5, 5:4, 8:1, 9:16, 16:9, 21:9. Without one, the output follows the input picture.
 - Transparent output needs PNG. Empty areas can hold traces with alpha 1 to 5; `without_alpha_traces` clears them. Prompts must not mention a checkerboard or a white background.
 - Nano Banana 3 has no free tier: a key without billing is refused, and the error line links to the billing page.
 - Google puts an invisible SynthID watermark in every picture it returns.
 - Splits and 4K or 8K pictures can take minutes; the timeout is 10 minutes.
+
+## Seen live (2026-12-22)
+
+- Placement holds: cut-out and split elements landed at their source position to the pixel in a listed shape (3:2), and within 2 px in an unlisted 5:3 one, where the answer kept the picture's own ratio. Outside a mask, and in the original part of an Expand, the mean difference was at most 1 level of 255.
+- Colors hold less well: an element may come back lighter or darker than in the source, mostly in splits.
+- Shadows: without an instruction a split puts them in no layer and the elements float. `split_layers_prompt` asks for each element's shadow in its own layer; the answer is a contact shadow, softer and shorter than the original. Remove leaves the part of a shadow that lies outside the selection.
+- Times: 7 to 15 s for a 1K picture, 24 to 30 s for an Edit with a reference or of the whole picture, 15 to 22 s at 2K, 36 to 58 s for a split into 4 layers, 40 s for a 6-frame sheet, 58 s for 8K (9984x6656 px), 23 to 25 s for Describe.
+- Output tokens: 1,120 per 1K picture; a split is billed per layer.
 
 ## Not done yet
 
