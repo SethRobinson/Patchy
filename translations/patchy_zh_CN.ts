@@ -22442,6 +22442,50 @@ Do you want to replace it?</source>
         <source>Wheel</source>
         <translation>色轮</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>快速布局</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>滑块方向</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>水平</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>垂直</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>无立方体或色轮</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>立方体或色轮位置</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>滑块上方</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>滑块下方</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>滑块旁边</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>十六进制和 RGB 字段</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>色板</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

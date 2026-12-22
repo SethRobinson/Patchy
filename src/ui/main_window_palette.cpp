@@ -1130,9 +1130,7 @@ void MainWindow::refresh_hdr_exposure_control() {
   const auto background = canvas_ != nullptr ? canvas_->secondary_color() : background_color_;
   if (color_dock_panel_ != nullptr) {
     color_dock_panel_->hdr_controls()->set_color(foreground, intensity.foreground);
-    if (color_dock_panel_->set_hdr_controls_visible(shown) && panel_column_ != nullptr) {
-      panel_column_->refit_panel_height(QStringLiteral("colorDock"));
-    }
+    color_dock_panel_->set_hdr_controls_visible(shown);
   }
   if (auto* hdr = color_dialog_ != nullptr ? color_dialog_->findChild<HdrColorControls*>() : nullptr; hdr != nullptr) {
     const bool for_foreground = color_dialog_->property("patchy.colorTarget").toString() == QStringLiteral("foreground");

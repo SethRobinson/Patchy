@@ -877,6 +877,9 @@ private:
   // screen or a large interface scale never leaves the bottom of the column
   // off-screen (GitHub issue 108).
   void fit_right_dock_floors_to_screen();
+  // The same after a panel's minimum grew: takes back what that grew the window past the
+  // screen, from `height_before` (#213).
+  void fit_right_dock_floors_after_growth(int height_before);
   void save_window_geometry() const;
   bool restore_window_geometry();
   // The panel column's first show: measure the content-fit width once laid out.
@@ -5124,6 +5127,9 @@ private:
   // Palette (indexed) mode UI: dock panel, status chip, advisory compliance scan.
   PalettePanel* palette_panel_{nullptr};
   ColorDockPanel* color_dock_panel_{nullptr};
+  // A queued look at the Color panel's new height limits, and whether its minimum is one.
+  bool color_dock_limits_queued_{false};
+  bool color_dock_minimum_changed_{false};
   // The right-hand panel column (panel_column.hpp) and the splitter that puts it
   // beside the document tabs; the splitter is the central widget.
   PanelColumn* panel_column_{nullptr};

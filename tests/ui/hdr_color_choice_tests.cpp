@@ -94,7 +94,7 @@ int encoded(double linear) { return static_cast<int>(std::lround(patchy::srgb_en
 void ui_hdr_color_choice_captures() {
   patchy::set_deep_editing_override(true);
   const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
-  SettingsValueRestorer view_setting(QStringLiteral("colorPanel/view"));
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   SettingsValueRestorer foreground_setting(QStringLiteral("tools/foregroundColor"));
   for (const int bits : {8, 16, 32}) {
     patchy::ui::MainWindow window;
@@ -151,7 +151,7 @@ void ui_hdr_color_choice_captures() {
 void ui_hdr_color_window_columns_follow_the_picker() {
   patchy::set_deep_editing_override(true);
   const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
-  SettingsValueRestorer view_setting(QStringLiteral("colorPanel/view"));
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   SettingsValueRestorer foreground_setting(QStringLiteral("tools/foregroundColor"));
   ColorSchemeRestorer restore_scheme;
   for (const auto preference : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
@@ -237,7 +237,7 @@ void ui_hdr_color_window_columns_follow_the_picker() {
 void ui_hdr_color_intensity_paints_and_follows() {
   patchy::set_deep_editing_override(true);
   const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
-  SettingsValueRestorer view_setting(QStringLiteral("colorPanel/view"));
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   SettingsValueRestorer foreground_setting(QStringLiteral("tools/foregroundColor"));
   SettingsValueRestorer background_setting(QStringLiteral("tools/backgroundColor"));
   patchy::ui::MainWindow window;
@@ -373,7 +373,7 @@ void ui_hdr_eyedropper_keeps_32_bit_values() {
 void ui_hdr_gradient_stops_carry_intensity() {
   patchy::set_deep_editing_override(true);
   const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
-  SettingsValueRestorer view_setting(QStringLiteral("colorPanel/view"));
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   SettingsValueRestorer foreground_setting(QStringLiteral("tools/foregroundColor"));
   SettingsValueRestorer background_setting(QStringLiteral("tools/backgroundColor"));
   SettingsValueRestorer use_custom(QStringLiteral("tools/gradientUseCustomStops"));

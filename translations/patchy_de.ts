@@ -22531,6 +22531,50 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Wheel</source>
         <translation>Farbrad</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Schnelllayouts</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Ausrichtung der Regler</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Vertikal</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Kein Würfel oder Farbrad</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Position von Würfel oder Farbrad</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Über den Reglern</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Unter den Reglern</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Neben den Reglern</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Hex- und RGB-Felder</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Farbfelder</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

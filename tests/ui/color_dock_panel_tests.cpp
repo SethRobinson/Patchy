@@ -124,6 +124,7 @@ void click(QWidget& widget, QPoint point, Qt::KeyboardModifiers modifiers = Qt::
 bool shows_background_cursor(const QWidget& widget);
 
 void ui_color_panel_click_sets_foreground_and_alt_sets_background() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);
@@ -225,6 +226,7 @@ void ui_color_panel_click_sets_foreground_and_alt_sets_background() {
 }
 
 void ui_color_panel_follows_color_changes_elsewhere() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);
@@ -455,6 +457,7 @@ void hover(QWidget& widget, QPoint point, Qt::KeyboardModifiers modifiers) {
 }
 
 void ui_color_panel_alt_shows_background_cursor() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* panel = open_color_panel(window);
@@ -1424,8 +1427,7 @@ int checked_view_count(const ColorDockPanel& panel) {
 int percent_of(int byte_value) { return static_cast<int>(std::lround(byte_value * 100.0 / 255.0)); }
 
 void ui_color_panel_view_menu_switches_views() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
-  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* panel = open_color_panel(window);
@@ -1435,7 +1437,7 @@ void ui_color_panel_view_menu_switches_views() {
     return;
   }
   // The Hue Cube is the default; the gear at the right end of the panel's title row lists
-  // the views.
+  // the views as its quick layouts (the rest of its menu: ui_color_panel_settings_menu_states).
   CHECK(panel->view() == View::HueCube);
   CHECK(panel->view_action(View::HueCube)->isChecked());
   CHECK(checked_view_count(*panel) == 1);
@@ -1443,8 +1445,11 @@ void ui_color_panel_view_menu_switches_views() {
   CHECK(button->isVisible() && button->isEnabled());
   CHECK(button->popupMode() == QToolButton::InstantPopup);
   CHECK(button->menu() != nullptr);
-  if (button->menu() != nullptr) {
-    const auto entries = button->menu()->actions();
+  auto* views = button->menu() != nullptr ? button->menu()->findChild<QMenu*>(QStringLiteral("colorPanelQuickLayoutsMenu"))
+                                          : nullptr;
+  CHECK(views != nullptr);
+  if (views != nullptr) {
+    const auto entries = views->actions();
     CHECK(entries.size() == 5);
     if (entries.size() == 5) {
       CHECK(entries[0]->text() == QStringLiteral("Hue Cube"));
@@ -1499,8 +1504,8 @@ void ui_color_panel_view_menu_switches_views() {
 
   // RGB Sliders, picked from the gear's menu: three rows of track and number, the cube
   // hidden, and the section shorter.
-  if (button->menu() != nullptr && button->menu()->actions().size() == 5) {
-    button->menu()->actions()[1]->trigger();
+  if (views != nullptr && views->actions().size() == 5) {
+    views->actions()[1]->trigger();
   }
   QApplication::processEvents();
   CHECK(panel->view() == View::RgbSliders);
@@ -1535,8 +1540,8 @@ void ui_color_panel_view_menu_switches_views() {
   // CMYK Sliders: four rows of ink percent, all of them inside the panel, which grows by
   // the fourth row (taller than the cube's 170 with offscreen's tall number boxes).
   const int hsb_height = section->height();
-  if (button->menu() != nullptr && button->menu()->actions().size() == 5) {
-    button->menu()->actions()[3]->trigger();
+  if (views != nullptr && views->actions().size() == 5) {
+    views->actions()[3]->trigger();
   }
   QApplication::processEvents();
   CHECK(panel->view() == View::CmykSliders);
@@ -1552,9 +1557,9 @@ void ui_color_panel_view_menu_switches_views() {
   auto* black = panel->channel_spin(Channel::Black);
   CHECK(black->mapTo(panel, QPoint(0, black->height())).y() <= panel->height());
   save_widget_artifact("ui_color_panel_cmyk_sliders", *section);
-  if (auto* menu = button->menu(); menu != nullptr) {
-    menu->adjustSize();
-    save_widget_artifact("ui_color_panel_view_menu", *menu);
+  if (views != nullptr) {
+    views->adjustSize();
+    save_widget_artifact("ui_color_panel_view_menu", *views);
   }
 
   // Back to the cube: it takes its preferred height back.
@@ -1567,7 +1572,7 @@ void ui_color_panel_view_menu_switches_views() {
 }
 
 void ui_color_panel_sliders_set_foreground() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);
@@ -1660,7 +1665,7 @@ void ui_color_panel_sliders_set_foreground() {
 }
 
 void ui_color_panel_sliders_follow_color_changes_elsewhere() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);
@@ -1721,8 +1726,7 @@ void ui_color_panel_sliders_follow_color_changes_elsewhere() {
 }
 
 void ui_color_panel_view_persists() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
-  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   {
     patchy::ui::MainWindow window;
     show_window(window);
@@ -1760,6 +1764,7 @@ void ui_color_panel_view_persists() {
   CHECK(ColorDockPanel::view_from_token(QStringLiteral("cmykSliders")) == View::CmykSliders);
   CHECK(ColorDockPanel::view_token(View::CmykSliders) == QStringLiteral("cmykSliders"));
   // An unknown value opens the Hue Cube.
+  patchy::ui::app_settings().remove(QStringLiteral("colorPanel"));
   patchy::ui::app_settings().setValue(kColorPanelViewKey, QStringLiteral("brightnessCube"));
   {
     patchy::ui::MainWindow window;
@@ -1785,13 +1790,12 @@ QPoint wheel_square_point(const patchy::ui::ColorWheelWidget& wheel, double x, d
 // GitHub issue 865: the Wheel view. A press on the ring turns the hue, one in the square sets
 // saturation and value, live on every move of a drag; Alt or the right button sets the
 // background; the wheel follows the foreground set elsewhere and keeps its picks through a
-// resize; the view is the gear's fifth entry and is remembered. The hex field and H, S and B
+// resize; the view is the fifth quick layout and is remembered. The hex field and H, S and B
 // sliders sit in a column right of the wheel, which stays as tall as the view (GitHub issue
 // 870); a narrow panel hides their letters, then clips the column; typing there moves the
 // markers, a wheel drag updates the fields.
 void ui_color_panel_wheel_view_picks_and_follows() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
-  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   {
     patchy::ui::MainWindow window;
     show_window(window);
@@ -1807,11 +1811,13 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     auto* wheel = panel->wheel();
     CHECK(wheel != nullptr && !wheel->isVisible());
     auto* button = panel->settings_button();
-    CHECK(button->menu() != nullptr && button->menu()->actions().size() == 5);
-    if (button->menu() == nullptr || button->menu()->actions().size() != 5) {
+    auto* views = button->menu() != nullptr ? button->menu()->findChild<QMenu*>(QStringLiteral("colorPanelQuickLayoutsMenu"))
+                                            : nullptr;
+    CHECK(views != nullptr && views->actions().size() == 5);
+    if (views == nullptr || views->actions().size() != 5) {
       return;
     }
-    button->menu()->actions()[4]->trigger();
+    views->actions()[4]->trigger();
     QApplication::processEvents();
     CHECK(panel->view() == View::Wheel);
     CHECK(panel->view_action(View::Wheel)->isChecked());
@@ -1841,7 +1847,7 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     if (hex_row == nullptr || hue_label == nullptr) {
       return;
     }
-    CHECK(page->objectName() == QStringLiteral("colorPanelWheelView"));
+    CHECK(page->objectName() == QStringLiteral("colorPanelViews"));
     CHECK(page->isAncestorOf(hex) && hex_row->parentWidget() == page);
     // The wheel and the column form one block, centered across the view when it is wider
     // than the block (the #865 follow-up); with no room to spare both margins are 0.
@@ -2131,7 +2137,7 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     panel->view_action(View::HueCube)->trigger();
     QApplication::processEvents();
     CHECK(panel->view() == View::HueCube && panel->field()->isVisible() && !panel->wheel()->isVisible());
-    CHECK(panel->hex_edit()->isVisible() && !panel->wheel()->parentWidget()->isAncestorOf(panel->hex_edit()));
+    CHECK(panel->hex_edit()->isVisible());
     CHECK(panel->hex_edit()->mapTo(panel, QPoint(0, 0)).y() >=
           panel->field()->mapTo(panel, QPoint(0, panel->field()->height())).y());
     const auto middle_y = [&](QWidget* box) { return box->mapTo(panel, QPoint(0, box->height() / 2)).y(); };
@@ -2244,8 +2250,7 @@ void drag_section_to(patchy::ui::PanelColumn& column, QWidget& section, int heig
 // stay as it gets wider or taller, and nothing overlaps or is clipped at any height from the
 // smallest to the largest. Captures: ui_color_panel_wheel_<form>.png.
 void ui_color_panel_wheel_view_adapts_to_its_width() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
-  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   window.resize(1400, 900);
@@ -2349,17 +2354,14 @@ void ui_color_panel_wheel_view_adapts_to_its_width() {
   CHECK(canvas->primary_color().rgb() == color.rgb());
 
   // The cube and back at this width: the hex line is the cube's again, then the wheel's.
-  const int wheel_label_width = parts.hex_label.width();
   panel->view_action(View::HueCube)->trigger();
   QApplication::processEvents();
-  CHECK(panel->field()->isVisible() && !parts.page.isVisible());
-  CHECK(!parts.page.isAncestorOf(&parts.hex));
-  CHECK(parts.hex_label.isVisible() && parts.hex_label.width() <= wheel_label_width);
-  CHECK(panel->cube_rgb_spin(Channel::Blue)->isVisible());
+  CHECK(panel->field()->isVisible() && !parts.wheel.isVisible());
+  CHECK(parts.hex_label.isVisible() && panel->cube_rgb_spin(Channel::Blue)->isVisible());
   CHECK(parts.hex_row.width() == panel->field()->parentWidget()->width());
   panel->view_action(View::Wheel)->trigger();
   QApplication::processEvents();
-  CHECK(parts.form() == WheelViewParts::kSlidersWithRgb && parts.page.isAncestorOf(&parts.hex));
+  CHECK(parts.form() == WheelViewParts::kSlidersWithRgb);
   parts.check_layout("back on the wheel");
   // From the narrow wheel, whose hex line has no R, G, B, the cube shows them.
   MainWindowTestAccess::set_right_dock_stack_width(window, default_width);
@@ -2374,7 +2376,7 @@ void ui_color_panel_wheel_view_adapts_to_its_width() {
   // Other heights: the wheel is as tall as the view, and the room it leaves decides, so a
   // taller panel needs more width for the slider rows and a shorter one less.
   const int margins = panel_size.height() - parts.page.height();
-  const int lowest_page = parts.page.minimumSizeHint().height();
+  const int lowest_page = panel->findChild<QWidget*>(QStringLiteral("colorPanelParts"))->minimumSizeHint().height();
   int previous_slider_width = 0;
   for (const int page_height : {lowest_page, 96, 130, wheel_size, 206}) {
     int sliders_from = 0;
@@ -2443,8 +2445,7 @@ void ui_color_panel_wheel_view_adapts_to_its_width() {
 // back to the other panels on a view change. A height set by dragging stays until then, down to
 // the smallest, where the four rows still fit. The 32-bit row goes under the view.
 void ui_color_panel_wheel_view_height() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
-  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::set_deep_editing_override(true);
   const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
   patchy::ui::MainWindow window;
@@ -2548,9 +2549,8 @@ void ui_color_panel_wheel_view_height() {
 // showing one is never a pick.
 void ui_color_panel_wheel_view_rows_set_foreground() {
   const QString foreground_key = QStringLiteral("tools/foregroundColor");
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   SettingsValueRestorer foreground_setting(foreground_key);
-  patchy::ui::app_settings().remove(kColorPanelViewKey);
   patchy::ui::MainWindow window;
   show_window(window);
   window.resize(1400, 900);
@@ -2572,7 +2572,7 @@ void ui_color_panel_wheel_view_rows_set_foreground() {
   CHECK(hue->maximum() == 359 && saturation->maximum() == 100 && brightness->maximum() == 100);
   CHECK(hue->suffix() == panel->channel_spin(Channel::Hue)->suffix());
   CHECK(saturation->suffix() == panel->channel_spin(Channel::Saturation)->suffix());
-  CHECK(panel->wheel_channel_spin(Channel::Red) == nullptr && panel->wheel_channel_track(Channel::Cyan) == nullptr);
+  CHECK(!panel->wheel_channel_spin(Channel::Red)->isVisible() && !panel->wheel_channel_track(Channel::Cyan)->isVisible());
   const auto shows_foreground = [&] {
     const auto color = canvas->primary_color();
     bool same = parts.hex.text() == color.name(QColor::HexRgb).mid(1).toUpper();
@@ -2749,7 +2749,7 @@ std::array<int, 4> shown_inks(const ColorDockPanel& panel) {
 // The #404 follow-up: the CMYK sliders show the Color Picker window's numbers, set the
 // foreground through the working space, keep inks as set, and follow changes elsewhere.
 void ui_color_panel_cmyk_sliders_set_foreground() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);
@@ -2838,6 +2838,7 @@ void ui_color_panel_cmyk_sliders_set_foreground() {
 // renders the field's gradient again (its hue does not change), writes the settings file
 // or restyles the gradient preview; the release writes the pair once.
 void ui_color_panel_field_drag_keeps_per_move_work_small() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   const QString foreground_key = QStringLiteral("tools/foregroundColor");
   SettingsValueRestorer foreground_setting(foreground_key);
   // The release check needs the default foreground-to-background gradient; an earlier test
@@ -3047,7 +3048,7 @@ void ui_color_picker_window_drag_keeps_per_move_work_small() {
 // foreground once and leaves the background alone. A "#" label sits before the field,
 // which shows and copies bare digits and drops a typed or pasted "#" (the follow-up).
 void ui_color_panel_hex_and_rgb_fields_set_foreground() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);
@@ -3195,7 +3196,7 @@ void ui_color_panel_hex_and_rgb_fields_set_foreground() {
 // GitHub issue 577: the hex field and R, G, B boxes follow the foreground set anywhere else,
 // and showing it never comes back as a pick.
 void ui_color_panel_hex_and_rgb_fields_follow_the_foreground() {
-  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::ui::MainWindow window;
   show_window(window);
   auto* canvas = require_canvas(window);

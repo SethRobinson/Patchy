@@ -22620,6 +22620,50 @@ Czy chcesz go zastąpić?</translation>
         <source>Wheel</source>
         <translation>Koło</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Szybkie układy</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Orientacja suwaków</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Pozioma</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Pionowa</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Bez kostki i koła</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Pozycja kostki lub koła</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Nad suwakami</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Pod suwakami</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Obok suwaków</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Pola szesnastkowe i RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Próbki kolorów</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

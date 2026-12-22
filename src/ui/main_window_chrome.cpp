@@ -1733,6 +1733,7 @@ void MainWindow::set_home_screen_chrome_hidden(bool hidden) {
         reapply_right_dock_stack_width();
         panel_column_->restore_floors();
         fit_right_dock_floors_to_screen();
+        panel_column_->settle_preferred_heights();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
       }
       if (size() != size_before && !isMaximized() && !isFullScreen()) {

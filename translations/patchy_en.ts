@@ -22513,6 +22513,50 @@ Do you want to replace it?</source>
         <source>Wheel</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

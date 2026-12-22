@@ -22531,6 +22531,50 @@ Each item&apos;s own View setting still applies.</source>
         <source>Wheel</source>
         <translation>גלגל</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>פריסות מהירות</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>כיוון המחוונים</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>אופקי</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>אנכי</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>ללא קובייה או גלגל</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>מיקום הקובייה או הגלגל</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>מעל המחוונים</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>מתחת למחוונים</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>לצד המחוונים</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>שדות Hex ו-RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>דוגמיות צבע</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

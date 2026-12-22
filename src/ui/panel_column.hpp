@@ -52,8 +52,16 @@ struct PanelSpec {
   int preferred_height{0};
   // When set and above 0, the height an expand asks for is the title row (and tab bar)
   // plus what it returns, in place of preferred_height: a panel sized to its content
-  // (the Color panel's slider views and Wheel). Asked each time, so it sees the current style.
+  // (the Color panel). Asked each time, so it sees the current style.
   std::function<int()> preferred_content_height{};
+  // When set, the section's maximum while expanded, in place of expanded_maximum_height, asked
+  // with the height of the title row (and tab bar) above the panel. Asked again by
+  // refresh_panel_limits.
+  std::function<int(int header_height)> maximum_height{};
+  // For a panel without a floor of its own (expanded_minimum_height 0) whose content can need
+  // more than a short screen has: how low lower_floors may take the section, title row included.
+  // Under its content's minimum the panel scrolls. 0: never lowered.
+  int scrolling_floor{0};
   // A small button at the right end of the title row (the Color panel's settings gear),
   // reparented into it. At most 18 px tall, so every title row keeps one height. While
   // the title rows are hidden it sits at the end of its group's tab bar instead.
@@ -107,7 +115,7 @@ public:
   // header widget (a settings gear) sits at the end of the tab bar. A collapsed section
   // keeps its title row, which is how it expands again, and so does a section of its
   // own whose panel has a header widget, which has no tab bar to move to. Sections keep
-  // their heights; one sized to its content (the Color panel's slider views, its Wheel) refits.
+  // their heights; one sized to its content (the Color panel) refits.
   [[nodiscard]] bool titles_visible() const;
   void set_titles_visible(bool visible);
   // Whether `id`'s title row shows now (its section open and, in a group, in front).
@@ -121,6 +129,9 @@ public:
   // the first one (Layers) taking what is left. Before the first show it is applied
   // when the column gets its height.
   void apply_preferred_heights();
+  // After apply_preferred_heights, once the column has its real width: a panel sized to its
+  // content is asked again, as its height can follow the width. Does nothing at other times.
+  void settle_preferred_heights();
   // Lowers expanded sections' floors by up to `excess` pixels (bottom up, the first
   // section added (Layers) last wherever it sits, never below its title row plus `keep`,
   // and with `keep_content` never below its content's own minimum). Returns how much
@@ -131,6 +142,11 @@ public:
   // Re-applies the expanded sections' floors after their content's minimum height
   // changed (wrapped Layers rows): an unlowered floor is at least that minimum.
   void refresh_floors();
+  // The panel's largest height (its maximum_height answer) or, with `minimum_changed`, also its
+  // content's minimum changed: a section now over its maximum gives the difference to its
+  // neighbors, and a floor lowered for the screen returns to the content's, so fit the floors to
+  // the screen after a changed minimum.
+  void refresh_panel_limits(const QString& id, bool minimum_changed);
   // The panel's preferred height changed (its preferred_content_height answers
   // differently). When the panel is open, expanded and in front, its section takes the
   // new height at once: a shorter one hands the difference to its neighbors, a taller
@@ -224,6 +240,9 @@ private:
   // it shows. A collapsed section's is its collapsed_height.
   [[nodiscard]] int header_height(const Section& section) const;
   [[nodiscard]] int section_floor(const Section& section) const;
+  [[nodiscard]] int section_maximum(const Section& section) const;
+  // The height its panels' own minimums ask for, title row and tab bar included.
+  [[nodiscard]] int content_floor(const Section& section) const;
   [[nodiscard]] int section_preferred(const Section& section) const;
   [[nodiscard]] Section* section_for_drag_handle(const QObject* handle) const;
   [[nodiscard]] Page* page_for_header(const QObject* header) const;
@@ -255,6 +274,8 @@ private:
   QSplitter* splitter_{nullptr};
   std::vector<std::unique_ptr<Section>> sections_;
   bool preferred_heights_pending_{true};
+  // The heights are apply_preferred_heights' and settle_preferred_heights has not run since.
+  bool preferred_heights_unsettled_{false};
   // A title-row drag: the section pressed, the title row or tab bar pressed, where, and
   // whether the drag has started.
   Section* drag_section_{nullptr};

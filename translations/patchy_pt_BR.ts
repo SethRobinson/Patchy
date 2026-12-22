@@ -22531,6 +22531,50 @@ Deseja substituí-lo?</translation>
         <source>Wheel</source>
         <translation>Círculo cromático</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Layouts rápidos</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Orientação dos controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Vertical</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Sem cubo ou círculo cromático</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Posição do cubo ou do círculo cromático</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Acima dos controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Abaixo dos controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Ao lado dos controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Campos hexadecimal e RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Amostras de cor</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

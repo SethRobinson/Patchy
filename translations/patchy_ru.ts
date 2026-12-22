@@ -22620,6 +22620,50 @@ Do you want to replace it?</source>
         <source>Wheel</source>
         <translation>Колесо</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>Быстрые макеты</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>Ориентация слайдеров</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Горизонтальная</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Вертикальная</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>Без куба и колеса</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>Положение куба или колеса</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>Над слайдерами</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>Под слайдерами</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>Рядом со слайдерами</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>Поля Hex и RGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>Образцы цвета</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

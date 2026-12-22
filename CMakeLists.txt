@@ -1542,6 +1542,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/color_panel.cpp
       src/ui/background_pick_cursor.hpp
       src/ui/background_pick_cursor.cpp
+      src/ui/color_panel_layout.hpp
+      src/ui/color_panel_layout.cpp
       src/ui/color_dock_panel.hpp
       src/ui/color_dock_panel.cpp
       src/ui/hdr_color_controls.hpp
@@ -3221,6 +3223,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/combo_fit_tests.cpp
       tests/ui/history_panel_tests.cpp
       tests/ui/color_dock_panel_tests.cpp
+      tests/ui/color_panel_layout_tests.cpp
       tests/ui/hdr_color_choice_tests.cpp
       tests/ui/clone_source_tests.cpp
       tests/ui/brush_adjust_pointer_lock_tests.cpp

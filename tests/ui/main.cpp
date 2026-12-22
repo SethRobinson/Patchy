@@ -583,6 +583,7 @@ int main(int argc, char* argv[]) {
            combo_fit_tests,
            history_panel_tests,
            color_dock_panel_tests,
+           color_panel_layout_tests,
            hdr_color_choice_tests,
            clone_source_tests,
            history_stroke_patch_tests,

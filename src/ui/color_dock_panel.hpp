@@ -1,20 +1,23 @@
 #pragma once
 
 // The right column's Color panel (docs/right-docks-color-panel.md, "Color panel"; GitHub issue 365):
-// the foreground/background pair with its swap and default glyphs, and one of five
-// views picked from the settings gear (GitHub issue 404): the Hue Cube (a saturation/value
-// field and a hue strip), RGB Sliders, HSB Sliders, CMYK Sliders or the Wheel (a hue ring
-// around a saturation/value square, GitHub issue 865). Every view shows and edits the
-// foreground. In the cube or the wheel a click or drag sets the foreground; with Alt
-// (Option on macOS) held at the press, or with the right button, it sets the background
-// for the whole drag, as the Pick tool's Alt-click does. A slider or its number sets the
-// foreground, as do the hex field and R, G, B boxes under the cube (GitHub issue 577) and
-// the hex field and H, S, B rows beside the wheel (GitHub issue 870).
+// parts picked from the settings gear (GitHub issues 404, 870 and 872): the
+// foreground/background pair with its swap and default glyphs, the hex field with R, G, B
+// boxes (GitHub issue 577), any mix of RGB, HSB and CMYK sliders, horizontal or vertical, and
+// the Hue Cube (a saturation/value field and a hue strip) or the Wheel (a hue ring around a
+// saturation/value square, GitHub issue 865) above, below or beside them. Five views, the
+// panel's fixed layouts before that, stay one click each. color_panel_layout.hpp decides where
+// every part goes. All of them show and edit the foreground. In the cube or the wheel a click
+// or drag sets the foreground; with Alt (Option on macOS) held at the press, or with the right
+// button, it sets the background for the whole drag, as the Pick tool's Alt-click does. A
+// slider, a number or the hex field sets the foreground.
 // MainWindow applies each pick and pushes every color change back through set_colors.
 
 #include "ui/color_field_widgets.hpp"
+#include "ui/color_panel_layout.hpp"
 
 #include <QColor>
+#include <QSize>
 #include <QString>
 #include <QWidget>
 
@@ -28,10 +31,9 @@ class QEvent;
 class QLabel;
 class QLineEdit;
 class QMenu;
+class QResizeEvent;
 class QSpinBox;
-class QStackedWidget;
 class QToolButton;
-class QVBoxLayout;
 
 namespace patchy {
 class CmykWorkingSpace;
@@ -40,7 +42,7 @@ class CmykWorkingSpace;
 namespace patchy::ui {
 
 class BackgroundPickCursor;
-class ColorWheelViewPage;
+class ColorPanelPartsArea;
 class HdrColorControls;
 class ColorChannelTrack;
 class ColorWellSwatch;
@@ -50,7 +52,7 @@ class ColorDockPanel final : public QWidget, public HsvFieldSource {
   Q_OBJECT
 
 public:
-  // Append only: the order is the menu's.
+  // The quick layouts. Append only: the order is their menu's.
   enum class View { HueCube, RgbSliders, HsbSliders, CmykSliders, Wheel };
   Q_ENUM(View)
   // Red, Green and Blue are 0..255, Hue 0..359 degrees, Saturation and Brightness
@@ -63,17 +65,29 @@ public:
   // Shows the current pair. Cheap: it stores the colors and repaints only what changed.
   void set_colors(QColor foreground, QColor background);
 
+  // What the panel shows now, and the change of it: the menu's entries follow, parts_changed
+  // and then refit_requested are emitted. Parts with nothing on are ignored.
+  [[nodiscard]] const ColorPanelParts& parts() const noexcept { return parts_; }
+  void set_parts(const ColorPanelParts& parts);
+  // The view last shown: the one the parts still match, or the one they started from.
   [[nodiscard]] View view() const noexcept { return view_; }
-  // Shows `view` and checks its menu entry; emits view_changed when it changes.
+  // Shows `view`: its parts, with horizontal sliders.
   void set_view(View view);
+  [[nodiscard]] static ColorPanelParts parts_of_view(View view);
+  // The view that looks as `parts` do.
+  [[nodiscard]] static std::optional<View> view_of_parts(const ColorPanelParts& parts);
   // The settings value for a view ("hueCube", "rgbSliders", "hsbSliders", "cmykSliders",
   // "wheel"; persisted, never renamed) and back (nullopt for anything else).
   [[nodiscard]] static QString view_token(View view);
   [[nodiscard]] static std::optional<View> view_from_token(const QString& token);
-  // The panel's height for the current view, margins included, when the view asks for one:
-  // the slider views' rows, or the height the Wheel opens at (GitHub issue 870). 0 for the
-  // Hue Cube, which takes the panel's own preferred height.
+  // The panel's height, margins included, for what it shows: the rows and, over or under them,
+  // the cube or the wheel at its opening size, or during a refit_requested at the size it is to
+  // keep. 0 for the Hue Cube view, which takes the panel's own preferred height.
   [[nodiscard]] int fitted_height() const;
+  // The most its section takes with `header_height` above the panel: where the wheel is as wide
+  // as the panel, the cube or the vertical sliders are at their largest, or everything fits.
+  // Known once the panel was laid out; QWIDGETSIZE_MAX before.
+  [[nodiscard]] int maximum_section_height(int header_height) const;
 
   [[nodiscard]] ColorWellSwatch* foreground_chip() const noexcept { return foreground_chip_; }
   [[nodiscard]] ColorWellSwatch* background_chip() const noexcept { return background_chip_; }
@@ -89,12 +103,12 @@ public:
   [[nodiscard]] QAction* view_action(View view) const;
   [[nodiscard]] QWidget* channel_track(Channel channel) const;
   [[nodiscard]] QSpinBox* channel_spin(Channel channel) const;
-  // The row under the cube: the foreground as "#RRGGBB" and its Red, Green and Blue boxes. In
-  // the Wheel view it is the first row beside the wheel, the boxes shown once they fit.
+  // The fields' row: the foreground as "#RRGGBB" and its Red, Green and Blue boxes, which show
+  // without the RGB sliders and, beside the cube or the wheel, once they fit.
   [[nodiscard]] QLineEdit* hex_edit() const noexcept { return hex_edit_; }
   [[nodiscard]] QSpinBox* cube_rgb_spin(Channel channel) const;
-  // The Hue, Saturation and Brightness rows beside the wheel, apart from the HSB Sliders
-  // view's own; nullptr for any other channel. The tracks show once they fit.
+  // The plain rows, without arrows on the boxes: beside the cube or the wheel, and as vertical
+  // sliders, in place of the channel's other row.
   [[nodiscard]] QWidget* wheel_channel_track(Channel channel) const;
   [[nodiscard]] QSpinBox* wheel_channel_spin(Channel channel) const;
 
@@ -105,12 +119,12 @@ public:
   [[nodiscard]] QColor channel_color(Channel channel, int level) const;
   // Sets one channel of the foreground and emits the pick.
   void set_channel(Channel channel, int level);
-  // The compact 32-bit controls under the views (ui/hdr_color_controls.hpp): the
+  // The compact 32-bit controls under the parts (ui/hdr_color_controls.hpp): the
   // foreground's linear value and Intensity. MainWindow shows them while the active
   // document is 32-bit and connects their signals.
   [[nodiscard]] HdrColorControls* hdr_controls() const noexcept { return hdr_controls_; }
-  // Returns whether that changed (the slider views' fitted height did too).
-  bool set_hdr_controls_visible(bool visible);
+  // Emits refit_requested when that changed, since the panel's height did too.
+  void set_hdr_controls_visible(bool visible);
   // The working CMYK space changed (Preferences): the same foreground has other ink numbers.
   void working_cmyk_space_changed();
   // A press on a channel track: until its release the canvas's answer does not move it.
@@ -136,26 +150,56 @@ signals:
   // The release that ends a drag in the field, the hue strip, the wheel or a track. MainWindow
   // writes the settings the drag's picks left for it here (GitHub issue 464).
   void pick_finished();
-  // The user (or set_view) picked another view.
-  void view_changed(patchy::ui::ColorDockPanel::View view);
+  // The user (or set_parts, set_view) picked other parts.
+  void parts_changed();
+  // The panel's section should take fitted_height() now.
+  void refit_requested();
+  // The panel's least or largest height changed with its width; `minimum_changed` for the least.
+  void height_limits_changed(bool minimum_changed);
 
 protected:
   void changeEvent(QEvent* event) override;
+  bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-  static constexpr int kChannelCount = 10;
+  static constexpr int kChannelCount = kColorPanelChannelCount;
   static constexpr int kViewCount = 5;
 
-  QWidget* build_slider_page(Channel first, int rows);
+  friend class ColorPanelPartsArea;
+
+  // A slider's widgets: its letter, its track and its number box.
+  struct ChannelRow {
+    QLabel* label{nullptr};
+    ColorChannelTrack* track{nullptr};
+    QSpinBox* spin{nullptr};
+  };
+
+  // set_parts; with `fresh` the control takes its opening size even where it stays in place.
+  void change_parts(const ColorPanelParts& parts, bool fresh);
+  void build_settings_menu();
+  void sync_settings_menu();
+  // Both rows of every channel, named colorPanel<Channel>... and colorPanelWheel<Channel>...
+  void build_channel_rows();
   // A channel's number box in its range and unit; each new value is a pick of the foreground.
   QSpinBox* make_channel_spin(Channel channel, QWidget* parent);
   void retranslate();
   void adopt_foreground(QColor color);
   void produce_foreground(QColor color);
   void refresh_channel_views();
-  // Moves the hex and RGB row under the cube, or beside the wheel, for whichever `view`
-  // shows.
-  void place_hex_row(View view);
+  // Places every part for the area's current size.
+  void lay_out_parts();
+  // The same after a widget's size hint may have changed.
+  void refresh_parts();
+  // The shown widgets' size hints, measured again after a change of parts, font, style or text.
+  const ColorPanelMetrics& metrics() const;
+  [[nodiscard]] QSize parts_minimum() const;
+  // Everything in the panel but the parts: its margins and the 32-bit controls.
+  [[nodiscard]] int chrome_height() const;
+  // The size the cube or the wheel has now, or is to have again after a panel too short for it;
+  // 0 when it has none yet.
+  [[nodiscard]] int kept_extent() const;
+  // Emits refit_requested for a control `extent` large (0: its opening size).
+  void request_refit(int extent);
   // Repaints the views drawn from the HSV state: the field, the wheel and, when the hue
   // changed, the hue strip.
   void update_hsv_views(bool hue_changed);
@@ -176,37 +220,55 @@ private:
   ColorWellSwatch* background_chip_{nullptr};
   ColorWellGlyphButton* swap_{nullptr};
   ColorWellGlyphButton* default_{nullptr};
-  QVBoxLayout* well_column_{nullptr};
+  QWidget* well_{nullptr};
   HdrColorControls* hdr_controls_{nullptr};
   QToolButton* settings_button_{nullptr};
   QMenu* view_menu_{nullptr};
-  QActionGroup* view_group_{nullptr};
+  QMenu* quick_menu_{nullptr};
+  QMenu* orientation_menu_{nullptr};
+  QMenu* position_menu_{nullptr};
   std::array<QAction*, kViewCount> view_actions_{};
-  QStackedWidget* views_{nullptr};
+  std::array<QAction*, kColorPanelSetCount> set_actions_{};
+  std::array<QAction*, 2> orientation_actions_{};
+  std::array<QAction*, 3> control_actions_{};
+  std::array<QAction*, 3> position_actions_{};
+  QAction* fields_action_{nullptr};
+  QAction* swatches_action_{nullptr};
+  // The parts: the area holds the well and, under it, the page with everything else.
+  ColorPanelPartsArea* area_{nullptr};
+  QWidget* page_{nullptr};
   ColorPlaneWidget* field_{nullptr};
   HueSliderWidget* hue_strip_{nullptr};
   BackgroundPickCursor* field_cursor_{nullptr};
   BackgroundPickCursor* hue_strip_cursor_{nullptr};
   ColorWheelWidget* wheel_{nullptr};
   BackgroundPickCursor* wheel_cursor_{nullptr};
-  std::array<QLabel*, kChannelCount> channel_labels_{};
-  std::array<ColorChannelTrack*, kChannelCount> channel_tracks_{};
-  std::array<QSpinBox*, kChannelCount> channel_spins_{};
+  std::array<ChannelRow, kChannelCount> full_rows_{};
+  std::array<ChannelRow, kChannelCount> plain_rows_{};
   QWidget* hex_row_{nullptr};
-  QVBoxLayout* cube_layout_{nullptr};
-  ColorWheelViewPage* wheel_page_{nullptr};
   QLabel* hex_label_{nullptr};
   QLineEdit* hex_edit_{nullptr};
   std::array<QLabel*, 3> cube_rgb_labels_{};
   std::array<QSpinBox*, 3> cube_rgb_spins_{};
-  // The R, G, B letters and boxes of the hex row as one widget, so the Wheel view can take
-  // them off its line.
+  // The R, G, B letters and boxes as one widget.
   QWidget* rgb_group_{nullptr};
-  // Hue, Saturation and Brightness beside the wheel.
-  std::array<QLabel*, 3> wheel_labels_{};
-  std::array<ColorChannelTrack*, 3> wheel_tracks_{};
-  std::array<QSpinBox*, 3> wheel_spins_{};
+  ColorPanelParts parts_;
   View view_{View::HueCube};
+  mutable ColorPanelMetrics metrics_;
+  mutable bool metrics_stale_{true};
+  // The last layout of a visible panel: the control's size (-1: none yet) and the limits its
+  // width gave.
+  int shown_extent_{-1};
+  ColorPanelHeights shown_heights_;
+  QSize reported_minimum_;
+  // A layout that request_refit follows at once, which tells the column about the limits.
+  bool refit_follows_{false};
+  // During refit_requested, the size the control is to have.
+  int refit_extent_{0};
+  // The size it was last asked to have, and the one the panel had room for: while it still has
+  // that one, the next change of parts asks for the first again.
+  int wanted_extent_{0};
+  int settled_extent_{-1};
   int hue_{0};
   int saturation_{0};
   int value_{0};

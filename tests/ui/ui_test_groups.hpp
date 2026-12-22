@@ -157,6 +157,7 @@ std::vector<patchy::test::TestCase> start_panel_grid_tests();
 std::vector<patchy::test::TestCase> start_panel_sort_tests();
 std::vector<patchy::test::TestCase> history_panel_tests();
 std::vector<patchy::test::TestCase> color_dock_panel_tests();
+std::vector<patchy::test::TestCase> color_panel_layout_tests();
 std::vector<patchy::test::TestCase> hdr_color_choice_tests();
 std::vector<patchy::test::TestCase> clone_source_tests();
 std::vector<patchy::test::TestCase> brush_adjust_pointer_lock_tests();

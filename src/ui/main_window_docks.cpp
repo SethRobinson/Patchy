@@ -91,12 +91,14 @@
 #include <QResizeEvent>
 #include <QScopeGuard>
 #include <QScrollArea>
+#include <QSettings>
 #include <QSignalBlocker>
 #include <QSize>
 #include <QSizePolicy>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QString>
+#include <QStringList>
 #include <QStringLiteral>
 #include <QStyle>
 #include <QTabBar>
@@ -161,12 +163,103 @@ constexpr int kHistoryDockPreferredHeight = 190;
 constexpr int kPropertiesDockPreferredHeight = 230;
 constexpr int kPaletteDockPreferredHeight = 320;
 // The Color panel stays compact: a short field reads fine and leaves the height to Layers.
-// This is the Hue Cube's height; the slider views and the Wheel ask for their own
-// (ColorDockPanel::fitted_height).
+// This is the Hue Cube view's height; anything else the panel shows asks for its own
+// (ColorDockPanel::fitted_height, maximum_section_height).
 constexpr int kColorDockPreferredHeight = 170;
-constexpr int kColorDockMaximumHeight = 280;
-// The Color panel's view (ColorDockPanel::view_token; GitHub issue 404). Never renamed.
+// How low a short screen may take the Color panel's section: the tallest minimum of its quick
+// layouts (CMYK Sliders with the 32-bit controls). A larger combination then scrolls.
+constexpr int kColorDockScrollingFloor = 240;
+// What the Color panel shows. The view (ColorDockPanel::view_token; GitHub issue 404) is the
+// last quick layout; the others are its parts (GitHub issues 870 and 872) and decide where
+// they are set. None is ever renamed.
 constexpr char kColorPanelViewKey[] = "colorPanel/view";
+constexpr char kColorPanelSlidersKey[] = "colorPanel/sliders";
+constexpr char kColorPanelOrientationKey[] = "colorPanel/sliderOrientation";
+constexpr char kColorPanelControlKey[] = "colorPanel/control";
+constexpr char kColorPanelCubePositionKey[] = "colorPanel/cubePosition";
+constexpr char kColorPanelWheelPositionKey[] = "colorPanel/wheelPosition";
+constexpr char kColorPanelFieldsKey[] = "colorPanel/fields";
+constexpr char kColorPanelSwatchesKey[] = "colorPanel/swatches";
+// Their values, in the enums' order.
+constexpr std::array<const char*, kColorPanelSetCount> kColorPanelSetTokens = {"rgb", "hsb", "cmyk"};
+constexpr std::array<const char*, 2> kColorPanelOrientationTokens = {"horizontal", "vertical"};
+constexpr std::array<const char*, 3> kColorPanelControlTokens = {"none", "cube", "wheel"};
+constexpr std::array<const char*, 3> kColorPanelPositionTokens = {"above", "below", "beside"};
+
+template <typename Enum, std::size_t Count>
+void read_color_panel_choice(const QSettings& settings, const char* key, const std::array<const char*, Count>& tokens,
+                             Enum& choice) {
+  const auto value = settings.value(QString::fromLatin1(key)).toString();
+  for (std::size_t index = 0; index < tokens.size(); ++index) {
+    if (value == QLatin1String(tokens[index])) {
+      choice = static_cast<Enum>(index);
+    }
+  }
+}
+
+void read_color_panel_switch(const QSettings& settings, const char* key, bool& on) {
+  const auto value = settings.value(QString::fromLatin1(key)).toString();
+  if (value == QLatin1String("true") || value == QLatin1String("false")) {
+    on = value == QLatin1String("true");
+  }
+}
+
+// The saved parts; a key that is missing or holds an unknown value leaves its part as the saved
+// view has it, and the view an unknown one opens is the Hue Cube.
+ColorPanelParts read_color_panel_parts(const QSettings& settings) {
+  const auto view =
+      ColorDockPanel::view_from_token(settings.value(QString::fromLatin1(kColorPanelViewKey)).toString());
+  const auto saved_view = ColorDockPanel::parts_of_view(view.value_or(ColorDockPanel::View::HueCube));
+  auto parts = saved_view;
+  if (settings.contains(QString::fromLatin1(kColorPanelSlidersKey))) {
+    const auto text = settings.value(QString::fromLatin1(kColorPanelSlidersKey)).toString();
+    const auto saved = text.split(QLatin1Char(','), Qt::SkipEmptyParts);
+    std::array<bool, kColorPanelSetCount> sliders{};
+    bool known = true;
+    for (const auto& name : saved) {
+      const auto found = std::find_if(kColorPanelSetTokens.begin(), kColorPanelSetTokens.end(),
+                                      [&name](const char* token) { return name == QLatin1String(token); });
+      if (found == kColorPanelSetTokens.end()) {
+        known = false;
+        break;
+      }
+      sliders[static_cast<std::size_t>(found - kColorPanelSetTokens.begin())] = true;
+    }
+    if (known) {
+      parts.sliders = sliders;
+    }
+  }
+  read_color_panel_choice(settings, kColorPanelOrientationKey, kColorPanelOrientationTokens, parts.orientation);
+  read_color_panel_choice(settings, kColorPanelControlKey, kColorPanelControlTokens, parts.control);
+  read_color_panel_choice(settings, kColorPanelCubePositionKey, kColorPanelPositionTokens, parts.cube_position);
+  read_color_panel_choice(settings, kColorPanelWheelPositionKey, kColorPanelPositionTokens, parts.wheel_position);
+  read_color_panel_switch(settings, kColorPanelFieldsKey, parts.fields);
+  read_color_panel_switch(settings, kColorPanelSwatchesKey, parts.swatches);
+  return parts.count() > 0 ? parts : saved_view;
+}
+
+void write_color_panel_parts(QSettings& settings, const ColorPanelParts& parts) {
+  // An earlier Patchy opens on the last quick layout.
+  if (const auto view = ColorDockPanel::view_of_parts(parts)) {
+    settings.setValue(QString::fromLatin1(kColorPanelViewKey), ColorDockPanel::view_token(*view));
+  }
+  QStringList sliders;
+  for (std::size_t set = 0; set < parts.sliders.size(); ++set) {
+    if (parts.sliders[set]) {
+      sliders << QString::fromLatin1(kColorPanelSetTokens[set]);
+    }
+  }
+  const auto write = [&settings](const char* key, const char* value) {
+    settings.setValue(QString::fromLatin1(key), QString::fromLatin1(value));
+  };
+  settings.setValue(QString::fromLatin1(kColorPanelSlidersKey), sliders.join(QLatin1Char(',')));
+  write(kColorPanelOrientationKey, kColorPanelOrientationTokens[static_cast<std::size_t>(parts.orientation)]);
+  write(kColorPanelControlKey, kColorPanelControlTokens[static_cast<std::size_t>(parts.control)]);
+  write(kColorPanelCubePositionKey, kColorPanelPositionTokens[static_cast<std::size_t>(parts.cube_position)]);
+  write(kColorPanelWheelPositionKey, kColorPanelPositionTokens[static_cast<std::size_t>(parts.wheel_position)]);
+  write(kColorPanelFieldsKey, parts.fields ? "true" : "false");
+  write(kColorPanelSwatchesKey, parts.swatches ? "true" : "false");
+}
 
 // The Layers panel rows that wrap instead of clipping (GitHub issues 96 and 199).
 // Each reports two widths: minimumSize() is the narrowest width it fits whole,
@@ -781,6 +874,16 @@ void MainWindow::fit_right_dock_floors_to_screen() {
   }
 }
 
+void MainWindow::fit_right_dock_floors_after_growth(int height_before) {
+  const int grown = height();
+  const bool forced = grown > height_before && grown <= minimumHeight();
+  fit_right_dock_floors_to_screen();
+  const int budget = available_window_height();
+  if (forced && budget > 0 && !isMaximized() && !isFullScreen() && grown > budget) {
+    resize(width(), std::max({height_before, budget, minimumHeight()}));
+  }
+}
+
 void MainWindow::refresh_layers_panel_floor() {
   // The panel's explicit floor overrides its layout's minimum, so on font metrics where
   // the content needs more (241 px on macOS), or with wrapped rows, the panel could be
@@ -895,15 +998,7 @@ bool MainWindow::handle_right_dock_resize_event(QObject* watched, QEvent* event)
       if (panel_column_ != nullptr) {
         panel_column_->refresh_floors();
       }
-      QTimer::singleShot(0, this, [this, height_before] {
-        const int grown = this->height();
-        const bool forced = grown > height_before && grown <= minimumHeight();
-        fit_right_dock_floors_to_screen();
-        const int budget = available_window_height();
-        if (forced && budget > 0 && !isMaximized() && !isFullScreen() && grown > budget) {
-          resize(width(), std::max({height_before, budget, minimumHeight()}));
-        }
-      });
+      QTimer::singleShot(0, this, [this, height_before] { fit_right_dock_floors_after_growth(height_before); });
     } else if (shrank) {
       // Unwrapped rows: the floors follow the content back down, in this pass, so the
       // overflow area places the panel for it right after.
@@ -928,6 +1023,7 @@ bool MainWindow::handle_right_dock_resize_event(QObject* watched, QEvent* event)
     // minimum read far too tall. Fit again from the full floors with the real sizes.
     panel_column_->restore_floors();
     fit_right_dock_floors_to_screen();
+    panel_column_->settle_preferred_heights();
   });
   return false;
 }
@@ -1680,6 +1776,7 @@ void MainWindow::reset_panels() {
   right_dock_minimum_width_ = 0;
   update_right_dock_minimum_width();
   fit_right_dock_floors_to_screen();
+  panel_column_->settle_preferred_heights();
   sort_window_panel_entries();
   if (home_chrome) {
     set_home_screen_chrome_hidden(true);
@@ -3176,25 +3273,52 @@ void MainWindow::create_color_dock(std::vector<PanelSpec>& specs) {
   connect(color_dock_panel_->background_chip(), &QPushButton::clicked, this, [this] { choose_secondary_color(); });
   register_document_widget(color_dock_panel_);
   color_dock_panel_->set_colors(foreground_color_, background_color_);
-  if (const auto view = ColorDockPanel::view_from_token(
-          app_settings().value(QString::fromLatin1(kColorPanelViewKey)).toString())) {
-    color_dock_panel_->set_view(*view);
-  }
-  // The slider views and the wheel ask for their own height, the cube for the spec's; a view
-  // picked while the panel is open and in front resizes it at once.
-  connect(color_dock_panel_, &ColorDockPanel::view_changed, this, [this](ColorDockPanel::View view) {
-    app_settings().setValue(QString::fromLatin1(kColorPanelViewKey), ColorDockPanel::view_token(view));
-    if (panel_column_ != nullptr) {
-      panel_column_->refit_panel_height(QStringLiteral("colorDock"));
+  color_dock_panel_->set_parts(read_color_panel_parts(app_settings()));
+  connect(color_dock_panel_, &ColorDockPanel::parts_changed, this, [this] {
+    auto settings = app_settings();
+    write_color_panel_parts(settings, color_dock_panel_->parts());
+  });
+  // A change of parts while the panel is open and in front resizes it at once: first the limits
+  // the new parts have, on a short screen too, then the height.
+  connect(color_dock_panel_, &ColorDockPanel::refit_requested, this, [this] {
+    if (panel_column_ == nullptr) {
+      return;
     }
+    panel_column_->refresh_panel_limits(QStringLiteral("colorDock"), true);
+    fit_right_dock_floors_to_screen();
+    panel_column_->refit_panel_height(QStringLiteral("colorDock"));
+  });
+  // Another width changes how large the wheel can get and how vertical sliders wrap. The signal
+  // comes from inside a layout pass, so the section follows after it.
+  connect(color_dock_panel_, &ColorDockPanel::height_limits_changed, this, [this](bool minimum_changed) {
+    color_dock_minimum_changed_ = color_dock_minimum_changed_ || minimum_changed;
+    if (color_dock_limits_queued_) {
+      return;
+    }
+    color_dock_limits_queued_ = true;
+    QTimer::singleShot(0, this, [this, height_before = height()] {
+      color_dock_limits_queued_ = false;
+      const bool new_minimum = std::exchange(color_dock_minimum_changed_, false);
+      if (panel_column_ == nullptr) {
+        return;
+      }
+      panel_column_->refresh_panel_limits(QStringLiteral("colorDock"), new_minimum);
+      if (new_minimum) {
+        fit_right_dock_floors_after_growth(height_before);
+      }
+    });
   });
   specs.push_back(PanelSpec{.id = QStringLiteral("colorDock"),
                             .object_prefix = QStringLiteral("color"),
                             .title = tr("Color"),
                             .content = color_dock_panel_,
-                            .expanded_maximum_height = kColorDockMaximumHeight,
                             .preferred_height = kColorDockPreferredHeight,
                             .preferred_content_height = [panel = color_dock_panel_] { return panel->fitted_height(); },
+                            .maximum_height =
+                                [panel = color_dock_panel_](int header_height) {
+                                  return panel->maximum_section_height(header_height);
+                                },
+                            .scrolling_floor = kColorDockScrollingFloor,
                             .header_widget = color_dock_panel_->settings_button()});
 }
 

@@ -22442,6 +22442,50 @@ Do you want to replace it?</source>
         <source>Wheel</source>
         <translation>색상환</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>빠른 배치</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>슬라이더 방향</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>가로</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>세로</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>큐브 및 색상환 없음</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>큐브 또는 색상환 위치</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>슬라이더 위</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>슬라이더 아래</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>슬라이더 옆</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>16진수 및 RGB 필드</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>색상 견본</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

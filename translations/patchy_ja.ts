@@ -22442,6 +22442,50 @@ Do you want to replace it?</source>
         <source>Wheel</source>
         <translation>ホイール</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>クイックレイアウト</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>スライダーの向き</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>水平</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>垂直</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>キューブとホイールなし</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>キューブまたはホイールの位置</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>スライダーの上</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>スライダーの下</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>スライダーの横</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>16進数と RGB のフィールド</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>カラースウォッチ</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

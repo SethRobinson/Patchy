@@ -22887,6 +22887,50 @@ Each item&apos;s own View setting still applies.</source>
         <source>Wheel</source>
         <translation>عجلة</translation>
     </message>
+    <message>
+        <source>Quick Layouts</source>
+        <translation>تخطيطات سريعة</translation>
+    </message>
+    <message>
+        <source>Slider Orientation</source>
+        <translation>اتجاه أشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>أفقي</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>رأسي</translation>
+    </message>
+    <message>
+        <source>No Cube or Wheel</source>
+        <translation>بلا مكعب أو عجلة</translation>
+    </message>
+    <message>
+        <source>Cube or Wheel Position</source>
+        <translation>موضع المكعب أو العجلة</translation>
+    </message>
+    <message>
+        <source>Above Sliders</source>
+        <translation>فوق أشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Below Sliders</source>
+        <translation>تحت أشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Beside Sliders</source>
+        <translation>بجانب أشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Hex and RGB Fields</source>
+        <translation>حقول Hex وRGB</translation>
+    </message>
+    <message>
+        <source>Color Swatches</source>
+        <translation>عينات الألوان</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

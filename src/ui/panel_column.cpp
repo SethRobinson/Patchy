@@ -78,6 +78,9 @@ public:
     return {0, content_minimum().height() + bar + frameWidth() * 2};
   }
 
+  // The panel's minimum changed and its section is measured now, before the layout request.
+  void refresh_placement() { place_content(); }
+
 protected:
   void resizeEvent(QResizeEvent* event) override {
     QScrollArea::resizeEvent(event);
@@ -160,6 +163,20 @@ private:
   bool vertical_check_queued_{false};
   bool vertical_confirmed_{false};
 };
+
+// Every layout between a panel and the column caches its child's minimum until a posted event:
+// for a caller that reads the sizes now.
+void invalidate_layouts_between(QWidget* panel, const QWidget* column) {
+  for (auto* level = panel; level != nullptr && level != column; level = level->parentWidget()) {
+    if (level->layout() != nullptr) {
+      level->layout()->invalidate();
+    }
+    if (auto* area = dynamic_cast<RightDockOverflowArea*>(level)) {
+      area->refresh_placement();
+    }
+    level->updateGeometry();
+  }
+}
 
 // The smallest height a section's widget accepts: its explicit minimum, else its
 // layout's.
@@ -714,24 +731,37 @@ void PanelColumn::place_header_widgets(Section& section) {
   }
 }
 
+int PanelColumn::content_floor(const Section& section) const {
+  // Read from the bodies, not the section's layout, whose cached item sizes lag a
+  // change inside a body.
+  int body = 0;
+  for (const auto& page : section.pages) {
+    body = std::max(body, page->body->minimumSizeHint().height());
+  }
+  return header_height(section) + body;
+}
+
+int PanelColumn::section_maximum(const Section& section) const {
+  const auto& spec = section.front()->spec;
+  return spec.maximum_height ? spec.maximum_height(header_height(section)) : spec.expanded_maximum_height;
+}
+
 int PanelColumn::section_floor(const Section& section) const {
   const auto& spec = section.front()->spec;
   if (spec.expanded_minimum_height <= 0) {
-    return 0;
+    if (spec.scrolling_floor <= 0 || section.floor_reduction == 0) {
+      return 0;
+    }
+    const auto content = content_floor(section);
+    return std::max(std::min(content, spec.scrolling_floor), content - section.floor_reduction);
   }
   const auto floor = std::max(header_height(section), spec.expanded_minimum_height - section.floor_reduction);
   // The explicit floor hides the content's own minimum from the splitter, so a panel
   // that needs more (the Layers panel with its footer wrapped) would be clipped. While
   // the screen fit has not lowered it, the floor is at least that minimum; a lowered
   // floor lets the section go under it and its overflow area scrolls (#213 follow-up).
-  // Read from the bodies, not the section's layout, whose cached item sizes lag a
-  // change inside a body.
   if (section.floor_reduction == 0) {
-    int body = 0;
-    for (const auto& page : section.pages) {
-      body = std::max(body, page->body->minimumSizeHint().height());
-    }
-    return std::max(floor, header_height(section) + body);
+    return std::max(floor, content_floor(section));
   }
   return floor;
 }
@@ -749,7 +779,7 @@ int PanelColumn::section_preferred(const Section& section) const {
   const auto floor = std::max(section_floor(section), section.widget->minimumSizeHint().height());
   const auto content = spec.preferred_content_height ? spec.preferred_content_height() : 0;
   const auto preferred = content > 0 ? header_height(section) + content : spec.preferred_height;
-  return std::clamp(std::max(preferred, floor), floor, spec.expanded_maximum_height);
+  return std::clamp(std::max(preferred, floor), floor, std::max(floor, section_maximum(section)));
 }
 
 void PanelColumn::apply_section_state(Section& section) {
@@ -776,7 +806,7 @@ void PanelColumn::apply_section_state(Section& section) {
     section.widget->setMaximumHeight(height);
   } else {
     section.widget->setMinimumHeight(section_floor(section));
-    section.widget->setMaximumHeight(section.front()->spec.expanded_maximum_height);
+    section.widget->setMaximumHeight(section_maximum(section));
   }
   section.widget->updateGeometry();
   // A splitter does not pass its children's size changes on to its own parent, so the
@@ -823,6 +853,26 @@ void PanelColumn::grant_preferred_height(Section& section) {
   splitter_->setSizes(sizes);
 }
 
+void PanelColumn::refresh_panel_limits(const QString& id, bool minimum_changed) {
+  auto* target = page(id);
+  auto* section = section_of(id);
+  if (target == nullptr || section == nullptr || !section->expanded || section->front() != target) {
+    return;
+  }
+  invalidate_layouts_between(target->spec.content, this);
+  if (minimum_changed && target->spec.scrolling_floor > 0) {
+    section->floor_reduction = 0;
+  }
+  apply_section_state(*section);
+  // The widget obeys a lower maximum at once, its slot in the splitter does not.
+  const auto sizes = splitter_->sizes();
+  const auto index = section_index(section);
+  if (section->widget->isVisibleTo(this) && index >= 0 && index < sizes.size() &&
+      sizes[index] > section->widget->maximumHeight()) {
+    settle_sizes(*section);
+  }
+}
+
 void PanelColumn::refit_panel_height(const QString& id) {
   auto* target = page(id);
   auto* section = section_of(id);
@@ -852,7 +902,7 @@ void PanelColumn::fit_section_to_preferred(Section& section) {
   // to the nearest expanded sections as a collapse does.
   section.widget->setMaximumHeight(want);
   settle_sizes(section);
-  section.widget->setMaximumHeight(section.front()->spec.expanded_maximum_height);
+  section.widget->setMaximumHeight(section_maximum(section));
 }
 
 void PanelColumn::settle_sizes(const Section& changed) {
@@ -912,6 +962,7 @@ bool PanelColumn::restore_heights(const QByteArray& state) {
     return false;
   }
   preferred_heights_pending_ = false;
+  preferred_heights_unsettled_ = false;
   return true;
 }
 
@@ -921,6 +972,7 @@ void PanelColumn::apply_preferred_heights() {
     return;
   }
   preferred_heights_pending_ = false;
+  preferred_heights_unsettled_ = true;
   const auto handles = splitter_->handleWidth() * std::max(0, splitter_->count() - 1);
   const auto total = std::max(0, splitter_->height() - handles);
   QList<int> sizes;
@@ -959,6 +1011,21 @@ void PanelColumn::apply_preferred_heights() {
   splitter_->setSizes(sizes);
 }
 
+void PanelColumn::settle_preferred_heights() {
+  if (!isVisible() || preferred_heights_pending_ || !std::exchange(preferred_heights_unsettled_, false)) {
+    return;
+  }
+  for (const auto& section : sections_) {
+    const auto& spec = section->front()->spec;
+    if (section->expanded && section->widget->isVisibleTo(this) && spec.preferred_content_height &&
+        spec.preferred_content_height() > 0) {
+      invalidate_layouts_between(spec.content, this);
+      apply_section_state(*section);
+      fit_section_to_preferred(*section);
+    }
+  }
+}
+
 int PanelColumn::lower_floors(int excess, int keep, bool keep_content) {
   int lowered = 0;
   // Bottom up, the fill section (Layers) last wherever it sits.
@@ -980,6 +1047,17 @@ int PanelColumn::lower_floors(int excess, int keep, bool keep_content) {
     }
     const auto& spec = section.front()->spec;
     if (spec.expanded_minimum_height <= 0) {
+      if (spec.scrolling_floor > 0) {
+        const auto content = content_floor(section);
+        const auto lowest = std::max(header_height(section) + keep, spec.scrolling_floor);
+        const auto take = std::min(excess, std::max(0, content - section.floor_reduction - lowest));
+        if (take > 0) {
+          section.floor_reduction += take;
+          excess -= take;
+          lowered += take;
+          apply_section_state(section);
+        }
+      }
       continue;
     }
     // A floor under what the section's own content needs clips the panel's bottom row

@@ -1,0 +1,19 @@
+# Patent research: the Color panel
+
+Child of [patent-research.md](patent-research.md), which says how the searches and the claim reading are done. The feature is in [right-docks-color-panel.md](right-docks-color-panel.md).
+
+## Wheel view (2026-12-20, GitHub issue 865)
+
+A hue ring around a saturation/value square as a fifth Color panel view, the Foreground Color window's Wheel reused. Claims read at the USPTO Patent Public Search service. Adobe US 10809898 B2 "Color picker" (filed 2018-05-15, term adjustment 28 days, about 2038-06-12 before any disclaimer): independent claims 1, 11 and 18 all require a touchscreen picker showing a portion of a color map that a gesture changes (pans or zooms) while an indicator enclosing a fixed position shows the color under it; claim 1 adds a previous-color designator touching the indicator inside a separator container, claim 11 a designator that a user input disables and the indicator expanding over it, claim 18 a map chosen as another image from features extracted from the edited image. Patchy's wheel shows the whole hue range and square at once and moves its markers over a fixed map; it has no previous-color designator and builds no map from the image. Adobe US 11861763 B2 "Contrast ratio color picker" (to about 2041-09-18): claim 1 needs a color wheel filtered by a contrast threshold chosen from the content type, with failing colors masked and unselectable; Patchy filters nothing. Title and claim queries (`(color WITH (wheel OR ring OR picker)).ti. AND adobe.as.`, `(hue WITH (wheel OR ring)).clm. AND adobe.as.`) found no other Adobe patent on a hue ring picker. Prior art: Photoshop CS5's HUD Hue Wheel (2010), GIMP's and Krita's wheel selectors.
+
+## Parts, swatches beside the wheel, vertical sliders (2026-12-23, GitHub issues 870 and 872)
+
+The panel shows any mix of slider sets, the cube or the wheel above, below or beside them, the hex and RGB fields, and the foreground and background swatches, which sit in the empty corner of the wheel's square when the wheel is on top. Sliders can be vertical.
+
+- **The swatches in the wheel's corner against US 10809898 B2.** All three independent claims (1, 11, 18) were read again in full. Each needs a touchscreen picker that shows a portion of a color map a gesture changes, with an indicator that encloses the picked position. Claim 1 also needs a previous-color designator that touches the indicator inside a separator container; claim 11 one that surrounds the indicator and that the user can disable; claim 18 a map chosen from features of the image. The pair shows the current foreground and background, not the color before the pick; it is outside the hue ring, touches neither marker (at least 4 px from the ring) and stays where it is while the markers move over the fixed map. Turning Color Swatches off removes the pair and changes nothing about the markers.
+- **Queries** (USPTO Patent Public Search, granted patents): `(color WITH (wheel OR ring OR picker)).ti. AND adobe.as.` returned US 11861763 and US 10809898 only. A swatch or background color together with a wheel in picker claims: none. Color sliders with an orientation or vertical limitation in color-titled patents, and the same by assignee Adobe: none. Pickers or sliders whose claims hide, show or toggle parts: three, by title about other things. Foreground and background colors with a color wheel in the claims: four, by title about other things. `G06F3/04847.cpc.` with a color wheel or picker in the claims and assignee Adobe: US 10809898 only. A query cannot prove a negative.
+
+## Boundary
+
+- The map stays fixed and the marker moves; no panning or zooming map under a fixed indicator, no previous-color ring around it, no image-derived color map, without a new check.
+- The swatch pair stays outside the ring and shows the current foreground and background: no swatch of the color before the pick that touches, encloses or follows a marker, without a new check.
