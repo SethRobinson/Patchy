@@ -161,6 +161,8 @@ constexpr int kHistoryDockPreferredHeight = 190;
 constexpr int kPropertiesDockPreferredHeight = 230;
 constexpr int kPaletteDockPreferredHeight = 320;
 // The Color panel stays compact: a short field reads fine and leaves the height to Layers.
+// This is the Hue Cube's height; the slider views and the Wheel ask for their own
+// (ColorDockPanel::fitted_height).
 constexpr int kColorDockPreferredHeight = 170;
 constexpr int kColorDockMaximumHeight = 280;
 // The Color panel's view (ColorDockPanel::view_token; GitHub issue 404). Never renamed.
@@ -3170,8 +3172,8 @@ void MainWindow::create_color_dock(std::vector<PanelSpec>& specs) {
           app_settings().value(QString::fromLatin1(kColorPanelViewKey)).toString())) {
     color_dock_panel_->set_view(*view);
   }
-  // The slider views ask for their own height, the cube and the wheel for the spec's; a view picked
-  // while the panel is open and in front resizes it at once.
+  // The slider views and the wheel ask for their own height, the cube for the spec's; a view
+  // picked while the panel is open and in front resizes it at once.
   connect(color_dock_panel_, &ColorDockPanel::view_changed, this, [this](ColorDockPanel::View view) {
     app_settings().setValue(QString::fromLatin1(kColorPanelViewKey), ColorDockPanel::view_token(view));
     if (panel_column_ != nullptr) {

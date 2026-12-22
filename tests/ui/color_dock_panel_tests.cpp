@@ -8,17 +8,21 @@
 // to CMYK sliders in the working CMYK space (the issue's follow-up). A drag in the field
 // keeps its per-move work small: no gradient re-render, no settings write until the
 // release (GitHub issue 464). The Wheel view (GitHub issue 865) picks like the cube, Alt and
-// right button included, follows the foreground and is remembered. The row under the cube shows the foreground as hex and R, G,
+// right button included, follows the foreground and is remembered; beside it sit the hex field
+// and H, S, B, as boxes, then as sliders, then with R, G, B, as the panel gets wider (GitHub
+// issue 870). The row under the cube shows the foreground as hex and R, G,
 // B, and typing, Ctrl+V or a number sets it (GitHub issue 577). In the Foreground Color window
 // a right-click or right-drag sets the background like Alt (GitHub issue 639).
 #include "color/color_management.hpp"
 #include "core/document.hpp"
 #include "core/palette_presets.hpp"
+#include "core/pixel_depth.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/color_dock_panel.hpp"
 #include "ui/color_field_widgets.hpp"
 #include "ui/color_panel.hpp"
+#include "ui/hdr_color_controls.hpp"
 #include "ui/main_window.hpp"
 #include "ui/panel_column.hpp"
 #include "ui/theme_palette.hpp"
@@ -57,6 +61,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -1376,10 +1381,10 @@ QPoint wheel_square_point(const patchy::ui::ColorWheelWidget& wheel, double x, d
 // GitHub issue 865: the Wheel view. A press on the ring turns the hue, one in the square sets
 // saturation and value, live on every move of a drag; Alt or the right button sets the
 // background; the wheel follows the foreground set elsewhere and keeps its picks through a
-// resize; the view is the gear's fifth entry and is remembered. The cube's hex and RGB boxes
-// sit in a column right of the wheel, which stays as tall as the view; a narrow panel hides
-// their letters, then clips the column; typing there moves the markers, a wheel drag updates
-// the fields.
+// resize; the view is the gear's fifth entry and is remembered. The hex field and H, S and B
+// boxes sit in a column right of the wheel, which stays as tall as the view (GitHub issue
+// 870); a narrow panel hides their letters, then clips the column; typing there moves the
+// markers, a wheel drag updates the fields.
 void ui_color_panel_wheel_view_picks_and_follows() {
   SettingsValueRestorer view_setting(kColorPanelViewKey);
   patchy::ui::app_settings().remove(kColorPanelViewKey);
@@ -1411,44 +1416,47 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     CHECK(!panel->field()->isVisible() && !panel->hue_strip()->isVisible());
     CHECK(wheel->isVisible() && wheel->width() >= 40 && wheel->height() >= 40);
     CHECK(wheel->objectName() == QStringLiteral("colorPanelWheel"));
-    // It fills the section like the cube, which keeps its height.
-    CHECK(panel->fitted_height() == 0);
-    CHECK(section->height() == cube_height);
+    // It opens taller than the cube, for a larger wheel (GitHub issue 870).
+    CHECK(panel->height() == panel->fitted_height());
+    CHECK(section->height() > cube_height);
     const auto geometry = wheel->wheel_geometry();
     CHECK(geometry.outer > geometry.inner && geometry.inner > 0.0);
     CHECK(wheel->rect().contains(geometry.square));
     // The wheel is a square at the left, as tall as the view at the default panel size; the
-    // cube's hex and RGB boxes (the same fields) are in a column to its right, # on top, then
-    // R, G and B, their letters shown, inside the view and not stretched across it.
+    // cube's hex field and H, S and B boxes are in a column to its right, # on top, their
+    // letters shown, inside the view and not stretched across it. R, G and B are off it.
     auto* hex = panel->hex_edit();
     auto* red = panel->cube_rgb_spin(Channel::Red);
-    auto* green = panel->cube_rgb_spin(Channel::Green);
-    auto* blue = panel->cube_rgb_spin(Channel::Blue);
+    auto* hue_spin = panel->wheel_channel_spin(Channel::Hue);
+    auto* saturation_spin = panel->wheel_channel_spin(Channel::Saturation);
+    auto* brightness_spin = panel->wheel_channel_spin(Channel::Brightness);
     auto* page = wheel->parentWidget();
     auto* hex_row = window.findChild<QWidget*>(QStringLiteral("colorPanelHexRow"));
-    auto* red_label = window.findChild<QLabel*>(QStringLiteral("colorPanelCubeRedLabel"));
-    CHECK(hex_row != nullptr && red_label != nullptr);
-    if (hex_row == nullptr || red_label == nullptr) {
+    auto* hue_label = window.findChild<QLabel*>(QStringLiteral("colorPanelWheelHueLabel"));
+    CHECK(hex_row != nullptr && hue_label != nullptr);
+    if (hex_row == nullptr || hue_label == nullptr) {
       return;
     }
     CHECK(page->objectName() == QStringLiteral("colorPanelWheelView"));
     CHECK(page->isAncestorOf(hex) && hex_row->parentWidget() == page);
     // The wheel and the column form one block, centered across the view when it is wider
-    // than the block (the #865 follow-up); with no room to spare the wheel starts at the left.
+    // than the block (the #865 follow-up); with no room to spare both margins are 0.
     const auto block_centered = [&] {
       const int left = wheel->x();
       const int right = page->width() - (hex_row->x() + hex_row->width());
-      return hex_row->width() < 116 ? left == 0 : std::abs(left - right) <= 1;
+      return left >= 0 && right >= 0 && std::abs(left - right) <= 1;
     };
     CHECK(wheel->y() == 0);
     CHECK(block_centered());
     CHECK(wheel->height() == page->height() && wheel->width() == wheel->height());
     CHECK(wheel->height() >= 80);
-    CHECK(hex->isVisible() && red->isVisible() && red_label->isVisible());
+    CHECK(hex->isVisible() && !red->isVisible() && hue_label->isVisible());
+    CHECK(!panel->wheel_channel_track(Channel::Hue)->isVisible());
     const auto box_in_page = [&](QWidget* box) { return QRect(box->mapTo(page, QPoint(0, 0)), box->size()); };
     int previous_top = -1;
-    for (auto* box : {static_cast<QWidget*>(hex), static_cast<QWidget*>(red), static_cast<QWidget*>(green),
-                      static_cast<QWidget*>(blue)}) {
+    const std::array<QWidget*, 4> boxes = {hex, hue_spin, saturation_spin, brightness_spin};
+    for (auto* box : boxes) {
+      CHECK(box->isVisible());
       const auto rect = box_in_page(box);
       CHECK(rect.left() > wheel->geometry().right());
       CHECK(rect.right() < page->width() && rect.top() >= 0 && rect.bottom() < page->height());
@@ -1462,7 +1470,9 @@ void ui_color_panel_wheel_view_picks_and_follows() {
       const auto color = canvas->primary_color();
       return hex->text() == color.name(QColor::HexRgb).mid(1).toUpper() && red->value() == color.red() &&
              panel->cube_rgb_spin(Channel::Green)->value() == color.green() &&
-             panel->cube_rgb_spin(Channel::Blue)->value() == color.blue();
+             panel->cube_rgb_spin(Channel::Blue)->value() == color.blue() && hue_spin->value() == panel->hue() &&
+             saturation_spin->value() == percent_of(panel->saturation()) &&
+             brightness_spin->value() == percent_of(panel->value());
     };
     CHECK(shows_foreground());
     CHECK(!wheel->toolTip().isEmpty() && wheel->toolTip() == panel->field()->toolTip());
@@ -1584,21 +1594,20 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     QTest::keyClick(hex, Qt::Key_Return);
     QApplication::processEvents();
     CHECK(shows_foreground());
-    // So does an R value.
-    const auto before_red = wheel->grab().toImage();
-    red->setFocus(Qt::OtherFocusReason);
+    // So does an H value.
+    const auto before_hue = wheel->grab().toImage();
+    hue_spin->setFocus(Qt::OtherFocusReason);
     QApplication::processEvents();
-    red->selectAll();
-    QTest::keyClicks(red, QStringLiteral("200"));
-    QTest::keyClick(red, Qt::Key_Return);
+    hue_spin->selectAll();
+    QTest::keyClicks(hue_spin, QStringLiteral("62"));
+    QTest::keyClick(hue_spin, Qt::Key_Return);
     QApplication::processEvents();
-    const QColor with_red(200, 0xCC, 0x66);
-    CHECK(canvas->primary_color().rgb() == with_red.rgb());
-    CHECK(panel->hue() == with_red.hsvHue() && panel->saturation() == with_red.hsvSaturation() &&
-          panel->value() == with_red.value());
-    CHECK(wheel->grab().toImage() != before_red);
+    const auto with_hue = QColor::fromHsv(62, typed.hsvSaturation(), typed.value()).toRgb();
+    CHECK(canvas->primary_color().rgb() == with_hue.rgb());
+    CHECK(panel->hue() == 62 && panel->saturation() == typed.hsvSaturation() && panel->value() == typed.value());
+    CHECK(wheel->grab().toImage() != before_hue);
     CHECK(shows_foreground());
-    red->clearFocus();
+    hue_spin->clearFocus();
     QApplication::processEvents();
     save_widget_artifact("ui_color_panel_wheel_typed", *section);
 
@@ -1608,8 +1617,7 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     const int page_height = page->height();
     const int usable = std::min(page_height, 96);
     int field_minimum = 0;
-    for (auto* box : {static_cast<QWidget*>(hex), static_cast<QWidget*>(red), static_cast<QWidget*>(green),
-                      static_cast<QWidget*>(blue)}) {
+    for (auto* box : boxes) {
       field_minimum = std::max({field_minimum, box->minimumSizeHint().width(), box->minimumWidth()});
     }
     const QSize panel_size = panel->size();
@@ -1623,29 +1631,28 @@ void ui_color_panel_wheel_view_picks_and_follows() {
       CHECK(!wheel->geometry().intersects(hex_row->geometry()));
     };
     narrow_to(usable + 8 + field_minimum);
-    CHECK(!red_label->isVisible());
+    CHECK(!hue_label->isVisible());
     CHECK(hex_row->width() == field_minimum);
-    CHECK(box_in_page(hex).right() < page->width() && box_in_page(blue).right() < page->width());
+    CHECK(box_in_page(hex).right() < page->width() && box_in_page(brightness_spin).right() < page->width());
     save_widget_artifact("ui_color_panel_wheel_narrow", *section);
     narrow_to(usable + 8 + field_minimum / 2);
-    CHECK(!red_label->isVisible());
+    CHECK(!hue_label->isVisible());
     CHECK(hex_row->width() == field_minimum / 2);
     save_widget_artifact("ui_color_panel_wheel_narrowest", *section);
     // Back to its width: the letters and the full column return, the color unchanged.
     panel->resize(panel_size);
     QApplication::processEvents();
     CHECK(page->width() == panel_size.width() - page_margin);
-    CHECK(red_label->isVisible() && wheel->height() == page_height);
-    CHECK(canvas->primary_color().rgb() == with_red.rgb());
-    // A wide panel (about 510 px, as in the report): the block sits in the middle with equal
-    // margins, the column at its widest, the wheel as tall as the view; a click still picks
-    // where it lands.
+    CHECK(hue_label->isVisible() && wheel->height() == page_height);
+    CHECK(canvas->primary_color().rgb() == with_hue.rgb());
+    // A wide panel (about 510 px): the block sits in the middle with equal margins, the
+    // column at its widest, the wheel as tall as the view; a click still picks where it lands.
     panel->resize(510 + page_margin, panel_size.height());
     QApplication::processEvents();
     save_widget_artifact("ui_color_panel_wheel_wide", *panel);
     CHECK(page->width() == 510);
     CHECK(wheel->height() == page_height && wheel->y() == 0);
-    CHECK(hex_row->width() == 116 && red_label->isVisible());
+    CHECK(hex_row->width() == 300 && hue_label->isVisible() && red->isVisible());
     CHECK(wheel->x() > 0);
     CHECK(hex_row->x() - wheel->geometry().right() <= 12);
     CHECK(block_centered());
@@ -1662,11 +1669,11 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     // Put the color the next steps expect back.
     hex->setFocus(Qt::OtherFocusReason);
     hex->selectAll();
-    QTest::keyClicks(hex, with_red.name(QColor::HexRgb).mid(1).toUpper());
+    QTest::keyClicks(hex, with_hue.name(QColor::HexRgb).mid(1).toUpper());
     QTest::keyClick(hex, Qt::Key_Return);
     hex->clearFocus();
     QApplication::processEvents();
-    CHECK(canvas->primary_color().rgb() == with_red.rgb());
+    CHECK(canvas->primary_color().rgb() == with_hue.rgb());
 
     // A change made elsewhere moves the markers: Swap gives the panel the old background.
     const auto shown_before = wheel->grab().toImage();
@@ -1728,6 +1735,499 @@ void ui_color_panel_wheel_view_picks_and_follows() {
     CHECK(std::abs(middle_y(panel->cube_rgb_spin(Channel::Blue)) - middle_y(panel->hex_edit())) <= 2);
     CHECK(patchy::ui::app_settings().value(kColorPanelViewKey).toString() == QStringLiteral("hueCube"));
   }
+}
+
+// The Wheel view's widgets and what its layout must hold at any size (GitHub issue 870).
+struct WheelViewParts {
+  explicit WheelViewParts(ColorDockPanel& color_panel)
+      : panel(color_panel),
+        wheel(*color_panel.wheel()),
+        page(*wheel.parentWidget()),
+        hex(*color_panel.hex_edit()),
+        hex_label(*color_panel.findChild<QLabel*>(QStringLiteral("colorPanelHexLabel"))),
+        hex_row(*color_panel.findChild<QWidget*>(QStringLiteral("colorPanelHexRow"))) {}
+
+  // Which form the column beside the wheel has: 0 boxes, 1 sliders, 2 sliders with R, G, B.
+  [[nodiscard]] int form() const {
+    const bool sliders = panel.wheel_channel_track(Channel::Hue)->isVisible();
+    const bool rgb = panel.cube_rgb_spin(Channel::Red)->isVisible();
+    CHECK(!rgb || sliders);
+    return rgb ? 2 : (sliders ? 1 : 0);
+  }
+
+  [[nodiscard]] QRect in_page(const QWidget& widget) const {
+    return {widget.mapTo(&page, QPoint(0, 0)), widget.size()};
+  }
+
+  // Every row is there, inside the page and as tall as its text needs, and nothing touches
+  // anything else.
+  void check_layout(const std::string& context) const {
+    std::vector<QRect> rects{wheel.geometry()};
+    const auto add = [&](const QWidget* widget) {
+      if (widget != nullptr && widget->isVisible()) {
+        rects.push_back(in_page(*widget));
+      }
+    };
+    add(&hex_label);
+    add(&hex);
+    for (const auto channel : {Channel::Red, Channel::Green, Channel::Blue}) {
+      add(panel.cube_rgb_spin(channel));
+    }
+    for (const char* name : {"colorPanelCubeRedLabel", "colorPanelCubeGreenLabel", "colorPanelCubeBlueLabel",
+                             "colorPanelWheelHueLabel", "colorPanelWheelSaturationLabel",
+                             "colorPanelWheelBrightnessLabel"}) {
+      add(panel.findChild<QLabel*>(QString::fromLatin1(name)));
+    }
+    bool good = hex.isVisible() && wheel.width() == wheel.height();
+    for (const auto channel : {Channel::Hue, Channel::Saturation, Channel::Brightness}) {
+      const auto* spin = panel.wheel_channel_spin(channel);
+      good = good && spin->isVisible() && spin->height() >= spin->fontMetrics().height();
+      add(spin);
+      const auto* track = panel.wheel_channel_track(channel);
+      good = good && (!track->isVisible() || track->width() >= 100);
+      add(track);
+    }
+    for (std::size_t i = 0; i < rects.size(); ++i) {
+      good = good && page.rect().contains(rects[i]) && !rects[i].isEmpty();
+      for (std::size_t j = i + 1; j < rects.size(); ++j) {
+        good = good && !rects[i].intersects(rects[j]);
+      }
+    }
+    if (!good) {
+      std::printf("[INFO] %s: page %dx%d, form %d\n", context.c_str(), page.width(), page.height(), form());
+      for (const auto& rect : rects) {
+        std::printf("[INFO]   %d,%d %dx%d\n", rect.x(), rect.y(), rect.width(), rect.height());
+      }
+    }
+    CHECK(good);
+  }
+
+  ColorDockPanel& panel;
+  QWidget& wheel;
+  QWidget& page;
+  QLineEdit& hex;
+  QLabel& hex_label;
+  QWidget& hex_row;
+};
+
+// GitHub issue 870: the room beside the wheel picks the column's form. Boxes for hex, H, S and
+// B at the default width; H, S and B sliders once a track gets 100 px; R, G and B on the hex
+// line once they fit there. The wheel keeps its size through every form, each form starts at
+// one width whichever way the panel is dragged, and nothing overlaps or is clipped at any
+// height from the smallest to the largest. Captures: ui_color_panel_wheel_<form>.png.
+void ui_color_panel_wheel_view_adapts_to_its_width() {
+  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1400, 900);
+  auto* canvas = require_canvas(window);
+  auto* panel = open_color_panel(window);
+  auto* column = MainWindowTestAccess::panel_column(window);
+  CHECK(column != nullptr);
+  if (panel == nullptr || column == nullptr) {
+    return;
+  }
+  const QColor color(0xC8, 0xCC, 0x66);
+  panel->hex_edit()->setText(QStringLiteral("C8CC66"));
+  CHECK(QMetaObject::invokeMethod(panel->hex_edit(), "editingFinished", Qt::DirectConnection));
+  panel->view_action(View::Wheel)->trigger();
+  QApplication::processEvents();
+  const WheelViewParts parts(*panel);
+  auto* section = column->section_widget(kColorPanel);
+  const int default_width = column->width();
+  const int wheel_size = parts.wheel.width();
+  CHECK(parts.wheel.height() == parts.page.height());
+
+  // The column at its default width: letters and boxes.
+  std::printf("[INFO] Default column %d px: section %d px tall, wheel %d px, form %d\n", default_width,
+              section->height(), wheel_size, parts.form());
+  CHECK(parts.form() == 0);
+  CHECK(parts.hex_label.isVisible());
+  parts.check_layout("default width");
+  save_widget_artifact("ui_color_panel_wheel_boxes", *section);
+
+  // Dragged wider and back one pixel at a time: each form starts at one width, the same one
+  // both ways, and the wheel keeps its size.
+  const QSize panel_size = panel->size();
+  constexpr int kWidest = 560;
+  std::vector<int> forms;
+  bool wheel_kept = true;
+  for (int width = panel_size.width(); width <= kWidest; ++width) {
+    panel->resize(width, panel_size.height());
+    QApplication::processEvents();
+    forms.push_back(parts.form());
+    wheel_kept = wheel_kept && parts.wheel.width() == wheel_size && parts.wheel.height() == wheel_size;
+  }
+  CHECK(wheel_kept);
+  CHECK(std::is_sorted(forms.begin(), forms.end()));
+  CHECK(forms.front() == 0 && forms.back() == 2);
+  bool same_both_ways = true;
+  for (int width = kWidest; width >= panel_size.width(); --width) {
+    panel->resize(width, panel_size.height());
+    QApplication::processEvents();
+    same_both_ways =
+        same_both_ways && parts.form() == forms[static_cast<std::size_t>(width - panel_size.width())];
+  }
+  CHECK(same_both_ways);
+  const auto first_width = [&](int form) {
+    return panel_size.width() +
+           static_cast<int>(std::lower_bound(forms.begin(), forms.end(), form) - forms.begin());
+  };
+  const int slider_width = first_width(1);
+  const int rgb_width = first_width(2);
+  std::printf("[INFO] Sliders from %d px, R, G, B from %d px\n", slider_width, rgb_width);
+  CHECK(slider_width > panel_size.width() && rgb_width > slider_width);
+  // The sliders start as soon as a track gets its 100 px, not later.
+  panel->resize(slider_width, panel_size.height());
+  QApplication::processEvents();
+  CHECK(panel->wheel_channel_track(Channel::Hue)->width() == 100);
+
+  // The real column at each form, with the block centered and the fields in line.
+  const auto show_at = [&](int width, int form, const char* artifact) {
+    MainWindowTestAccess::set_right_dock_stack_width(window, width);
+    QApplication::processEvents();
+    CHECK(column->width() == width);
+    CHECK(parts.form() == form);
+    CHECK(parts.wheel.width() == wheel_size);
+    parts.check_layout(artifact);
+    const int left = parts.wheel.x();
+    const int right = parts.page.width() - (parts.hex_row.x() + parts.hex_row.width());
+    CHECK(left >= 0 && std::abs(left - right) <= 1);
+    for (const auto channel : {Channel::Hue, Channel::Saturation, Channel::Brightness}) {
+      CHECK(parts.in_page(*panel->wheel_channel_track(channel)).left() == parts.in_page(parts.hex).left());
+      CHECK(parts.in_page(*panel->wheel_channel_spin(channel)).right() ==
+            parts.hex_row.x() + parts.hex_row.width() - 1);
+    }
+    save_widget_artifact(artifact, *section);
+  };
+  show_at(slider_width + 4, 1, "ui_color_panel_wheel_sliders");
+  CHECK(parts.in_page(parts.hex).right() == parts.hex_row.x() + parts.hex_row.width() - 1);
+  show_at(rgb_width + 6, 2, "ui_color_panel_wheel_sliders_rgb");
+  const int narrow_track = panel->wheel_channel_track(Channel::Hue)->width();
+  const int narrow_hex = parts.hex.width();
+  show_at(620, 2, "ui_color_panel_wheel_sliders_widest");
+  // The extra width went to the tracks and the hex field, up to a limit.
+  CHECK(panel->wheel_channel_track(Channel::Hue)->width() > narrow_track);
+  CHECK(parts.hex.width() > narrow_hex);
+  CHECK(parts.hex_row.width() == 300 && parts.wheel.x() > 0);
+  CHECK(canvas->primary_color().rgb() == color.rgb());
+
+  // The cube and back at this width: the hex line is the cube's again, then the wheel's.
+  const int wheel_label_width = parts.hex_label.width();
+  panel->view_action(View::HueCube)->trigger();
+  QApplication::processEvents();
+  CHECK(panel->field()->isVisible() && !parts.page.isVisible());
+  CHECK(!parts.page.isAncestorOf(&parts.hex));
+  CHECK(parts.hex_label.isVisible() && parts.hex_label.width() <= wheel_label_width);
+  CHECK(panel->cube_rgb_spin(Channel::Blue)->isVisible());
+  CHECK(parts.hex_row.width() == panel->field()->parentWidget()->width());
+  panel->view_action(View::Wheel)->trigger();
+  QApplication::processEvents();
+  CHECK(parts.form() == 2 && parts.page.isAncestorOf(&parts.hex));
+  parts.check_layout("back on the wheel");
+  // From the narrow wheel, whose hex line has no R, G, B, the cube shows them.
+  MainWindowTestAccess::set_right_dock_stack_width(window, default_width);
+  QApplication::processEvents();
+  CHECK(parts.form() == 0 && !panel->cube_rgb_spin(Channel::Red)->isVisible());
+  panel->view_action(View::HueCube)->trigger();
+  QApplication::processEvents();
+  CHECK(panel->cube_rgb_spin(Channel::Red)->isVisible() && panel->cube_rgb_spin(Channel::Blue)->isVisible());
+  panel->view_action(View::Wheel)->trigger();
+  QApplication::processEvents();
+
+  // Other heights: the wheel is as tall as the view, and the room it leaves decides, so a
+  // taller panel needs more width for the sliders and a shorter one less.
+  const int margins = panel_size.height() - parts.page.height();
+  int previous_slider_width = 0;
+  for (const int page_height : {parts.page.minimumSizeHint().height(), 96, 130, wheel_size, 206}) {
+    int sliders_from = 0;
+    for (int width = 330; width <= 640; width += 5) {
+      panel->resize(width, page_height + margins);
+      QApplication::processEvents();
+      const auto context = "page height " + std::to_string(page_height) + ", panel " + std::to_string(width);
+      parts.check_layout(context);
+      // Only a panel too narrow for the boxes makes the wheel smaller.
+      CHECK(parts.wheel.height() == page_height || parts.form() == 0);
+      if (sliders_from == 0 && parts.form() >= 1) {
+        sliders_from = width;
+      }
+    }
+    std::printf("[INFO] Page %d px tall: sliders from about %d px\n", page_height, sliders_from);
+    CHECK(sliders_from >= previous_slider_width);
+    previous_slider_width = sliders_from;
+  }
+  panel->resize(panel_size);
+  QApplication::processEvents();
+}
+
+// GitHub issue 870: the Wheel view opens at its own height, for a wheel of 156 px, and gives it
+// back to the other panels on a view change. A height set by dragging stays until then, down to
+// the smallest, where the four rows still fit. The 32-bit row goes under the view.
+void ui_color_panel_wheel_view_height() {
+  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  patchy::set_deep_editing_override(true);
+  const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1400, 1000);
+  auto* panel = open_color_panel(window);
+  auto* column = MainWindowTestAccess::panel_column(window);
+  CHECK(column != nullptr);
+  if (panel == nullptr || column == nullptr) {
+    return;
+  }
+  auto* section = column->section_widget(kColorPanel);
+  auto* splitter = column->splitter();
+  const int cube_height = section->height();
+  CHECK(cube_height == 170);
+  const auto show_view = [&](View view) {
+    panel->view_action(view)->trigger();
+    QApplication::processEvents();
+  };
+  show_view(View::Wheel);
+  const WheelViewParts parts(*panel);
+  std::printf("[INFO] Cube %d px, Wheel %d px\n", cube_height, section->height());
+  const int wheel_height = section->height();
+  CHECK(parts.wheel.height() == 156 && parts.wheel.width() == 156);
+  CHECK(wheel_height > cube_height && wheel_height <= 280);
+  CHECK(panel->height() == panel->fitted_height());
+  show_view(View::HueCube);
+  CHECK(section->height() == cube_height);
+  show_view(View::HsbSliders);
+  CHECK(section->height() < cube_height);
+  show_view(View::Wheel);
+  CHECK(section->height() == wheel_height);
+
+  // The section's divider dragged to `height`.
+  const int index = splitter->indexOf(section);
+  const auto drag_to = [&](int height) {
+    auto sizes = splitter->sizes();
+    CHECK(index >= 0 && index + 1 < sizes.size());
+    sizes[index + 1] += sizes[index] - height;
+    sizes[index] = height;
+    splitter->setSizes(sizes);
+    QApplication::processEvents();
+  };
+  // Back to the height it had before, and to the smallest it takes.
+  drag_to(170);
+  CHECK(section->height() == std::max(170, section->minimumSizeHint().height()));
+  parts.check_layout("dragged to 170");
+  save_widget_artifact("ui_color_panel_wheel_short", *section);
+  const int dragged = section->height();
+  // A resize of the column keeps a dragged height.
+  MainWindowTestAccess::set_right_dock_stack_width(window, 420);
+  QApplication::processEvents();
+  CHECK(section->height() == dragged);
+  parts.check_layout("dragged to 170, wider");
+  drag_to(60);
+  std::printf("[INFO] Smallest section %d px, wheel %d px\n", section->height(), parts.wheel.height());
+  parts.check_layout("smallest");
+  CHECK(section->height() <= dragged);
+  drag_to(400);
+  CHECK(section->height() == 280);
+  parts.check_layout("tallest");
+  save_widget_artifact("ui_color_panel_wheel_tallest", *section);
+  // The next view change takes the view's own height again.
+  show_view(View::HueCube);
+  CHECK(section->height() == cube_height);
+  show_view(View::Wheel);
+  CHECK(section->height() == wheel_height);
+
+  // With the title rows hidden the section gives up the row, and the wheel keeps its size.
+  auto* titles = require_action(window, "windowShowPanelTitlesAction");
+  titles->trigger();
+  QApplication::processEvents();
+  CHECK(section->height() < wheel_height && parts.wheel.height() == 156);
+  titles->trigger();
+  QApplication::processEvents();
+  CHECK(section->height() == wheel_height && parts.wheel.height() == 156);
+
+  // A 32-bit document's controls under the view: the section grows for them up to its cap, and
+  // the wheel gives only what is missing.
+  CHECK(run_script(window, QStringLiteral("app.newDocument(64, 48).convertBitDepth(32);")));
+  QApplication::processEvents();
+  auto* hdr = panel->hdr_controls();
+  CHECK(hdr->isVisible());
+  CHECK(section->height() > wheel_height && section->height() <= 280);
+  std::printf("[INFO] 32-bit: section %d px, wheel %d px, controls %d px\n", section->height(), parts.wheel.height(),
+              hdr->height());
+  CHECK(parts.wheel.height() == 156 || section->height() == 280);
+  CHECK(parts.wheel.height() >= 130);
+  parts.check_layout("32-bit");
+  CHECK(hdr->mapTo(panel, QPoint(0, 0)).y() >= parts.page.mapTo(panel, QPoint(0, parts.page.height())).y());
+  CHECK(hdr->mapTo(panel, QPoint(0, hdr->height())).y() <= panel->height());
+  save_widget_artifact("ui_color_panel_wheel_32bit", *section);
+}
+
+// GitHub issue 870: H, S and B beside the wheel set the foreground as the HSB Sliders view's do
+// (degrees and percent, a gray keeps its hue, black keeps hue and saturation, a track drag
+// leaves the settings write to its release), and so do R, G and B on the hex line of a wide
+// panel. All of them follow the foreground, and showing one is never a pick.
+void ui_color_panel_wheel_view_rows_set_foreground() {
+  const QString foreground_key = QStringLiteral("tools/foregroundColor");
+  SettingsValueRestorer view_setting(kColorPanelViewKey);
+  SettingsValueRestorer foreground_setting(foreground_key);
+  patchy::ui::app_settings().remove(kColorPanelViewKey);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1400, 900);
+  auto* canvas = require_canvas(window);
+  auto* panel = open_color_panel(window);
+  if (panel == nullptr) {
+    return;
+  }
+  panel->view_action(View::Wheel)->trigger();
+  require_action(window, "colorDefaultAction")->trigger();
+  QApplication::processEvents();
+  const WheelViewParts parts(*panel);
+  const auto background = canvas->secondary_color();
+  int picks = 0;
+  QObject::connect(panel, &ColorDockPanel::color_picked, panel, [&picks] { ++picks; });
+  auto* hue = panel->wheel_channel_spin(Channel::Hue);
+  auto* saturation = panel->wheel_channel_spin(Channel::Saturation);
+  auto* brightness = panel->wheel_channel_spin(Channel::Brightness);
+  CHECK(hue->maximum() == 359 && saturation->maximum() == 100 && brightness->maximum() == 100);
+  CHECK(hue->suffix() == panel->channel_spin(Channel::Hue)->suffix());
+  CHECK(saturation->suffix() == panel->channel_spin(Channel::Saturation)->suffix());
+  CHECK(panel->wheel_channel_spin(Channel::Red) == nullptr && panel->wheel_channel_track(Channel::Cyan) == nullptr);
+  const auto shows_foreground = [&] {
+    const auto color = canvas->primary_color();
+    bool same = parts.hex.text() == color.name(QColor::HexRgb).mid(1).toUpper();
+    for (const auto channel : {Channel::Red, Channel::Green, Channel::Blue}) {
+      same = same && panel->cube_rgb_spin(channel)->value() == panel->channel_value(channel);
+    }
+    for (const auto channel : {Channel::Hue, Channel::Saturation, Channel::Brightness}) {
+      // The HSB Sliders view's own widgets show the same numbers.
+      same = same && panel->wheel_channel_spin(channel)->value() == panel->channel_value(channel) &&
+             panel->channel_spin(channel)->value() == panel->channel_value(channel);
+    }
+    return same && QColor(panel->channel_value(Channel::Red), panel->channel_value(Channel::Green),
+                          panel->channel_value(Channel::Blue)).rgb() == color.rgb();
+  };
+
+  // The boxes at the default width; a typed number applies as it is typed.
+  CHECK(parts.form() == 0);
+  hue->setValue(200);
+  CHECK(canvas->primary_color().rgb() == QColor(Qt::black).rgb());
+  CHECK(hue->value() == 200);
+  brightness->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  brightness->selectAll();
+  QTest::keyClicks(brightness, QStringLiteral("80"));
+  CHECK(panel->value() == 204);
+  saturation->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  saturation->selectAll();
+  QTest::keyClicks(saturation, QStringLiteral("60"));
+  QTest::keyClick(saturation, Qt::Key_Return);
+  QApplication::processEvents();
+  CHECK(canvas->primary_color().rgb() == QColor::fromHsv(200, 153, 204).rgb());
+  CHECK(shows_foreground());
+  QTest::keyClick(saturation, Qt::Key_Up);
+  CHECK(saturation->value() == 61);
+  saturation->setValue(60);
+  // Tab goes from the hex field down the rows, past the R, G, B boxes that are not there.
+  parts.hex.setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  QTest::keyClick(&parts.hex, Qt::Key_Tab);
+  CHECK(hue->hasFocus());
+  hue->clearFocus();
+  QApplication::processEvents();
+
+  // A gray keeps its hue; black keeps hue and saturation.
+  const auto strong = canvas->primary_color();
+  saturation->setValue(0);
+  const auto gray = canvas->primary_color();
+  CHECK(gray.red() == gray.green() && gray.green() == gray.blue());
+  CHECK(hue->value() == 200 && shows_foreground());
+  saturation->setValue(60);
+  CHECK(canvas->primary_color().rgb() == strong.rgb());
+  brightness->setValue(0);
+  CHECK(canvas->primary_color().rgb() == QColor(Qt::black).rgb());
+  CHECK(hue->value() == 200 && saturation->value() == 60);
+  brightness->setValue(80);
+  CHECK(canvas->primary_color().rgb() == strong.rgb());
+
+  // Wide enough for the tracks and R, G, B.
+  MainWindowTestAccess::set_right_dock_stack_width(window, 560);
+  QApplication::processEvents();
+  CHECK(parts.form() == 2);
+  CHECK(shows_foreground());
+  int finished = 0;
+  QObject::connect(panel, &ColorDockPanel::pick_finished, panel, [&finished] { ++finished; });
+  for (const auto channel : {Channel::Hue, Channel::Saturation, Channel::Brightness}) {
+    auto* track = panel->wheel_channel_track(channel);
+    const auto stored = patchy::ui::app_settings().value(foreground_key).toString();
+    CHECK(stored == canvas->primary_color().name(QColor::HexRgb));
+    const auto before = track->grab().toImage();
+    const int from = track->width() / 4;
+    const int to = track->width() * 5 / 8;
+    send_mouse(*track, QEvent::MouseButtonPress, QPoint(from, 6), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    CHECK(panel->picking());
+    CHECK(panel->channel_value(channel) == track_value_at(*track, channel, from));
+    send_mouse(*track, QEvent::MouseMove, QPoint(to, 6), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(panel->channel_value(channel) == track_value_at(*track, channel, to));
+    CHECK(canvas->primary_color().rgb() ==
+          QColor::fromHsv(panel->hue(), panel->saturation(), panel->value()).rgb());
+    // Nothing is written before the release.
+    CHECK(patchy::ui::app_settings().value(foreground_key).toString() == stored);
+    const int finished_before = finished;
+    send_mouse(*track, QEvent::MouseButtonRelease, QPoint(to, 6), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::processEvents();
+    CHECK(!panel->picking() && finished == finished_before + 1);
+    CHECK(patchy::ui::app_settings().value(foreground_key).toString() ==
+          canvas->primary_color().name(QColor::HexRgb));
+    CHECK(track->grab().toImage() != before);
+    CHECK(shows_foreground());
+  }
+  // Alt does nothing on a track: the background stays.
+  auto* hue_track = panel->wheel_channel_track(Channel::Hue);
+  click(*hue_track, QPoint(hue_track->width() / 3, 6), Qt::AltModifier);
+  CHECK(panel->hue() == track_value_at(*hue_track, Channel::Hue, hue_track->width() / 3));
+  CHECK(canvas->secondary_color().rgb() == background.rgb());
+
+  // R, G and B on the hex line: a typed number applies on Return, as under the cube.
+  auto* green = panel->cube_rgb_spin(Channel::Green);
+  panel->cube_rgb_spin(Channel::Red)->setValue(200);
+  panel->cube_rgb_spin(Channel::Blue)->setValue(40);
+  green->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  green->selectAll();
+  const auto before_green = canvas->primary_color();
+  QTest::keyClicks(green, QStringLiteral("100"));
+  CHECK(canvas->primary_color().rgb() == before_green.rgb());
+  QTest::keyClick(green, Qt::Key_Return);
+  QApplication::processEvents();
+  const QColor from_rgb(200, 100, 40);
+  CHECK(canvas->primary_color().rgb() == from_rgb.rgb());
+  CHECK(panel->hue() == from_rgb.hsvHue() && shows_foreground());
+  CHECK(canvas->secondary_color().rgb() == background.rgb());
+  green->clearFocus();
+
+  // A change made elsewhere shows in every field and is no pick.
+  const int picks_before = picks;
+  require_action(window, "colorSwapAction")->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->primary_color().rgb() == background.rgb());
+  CHECK(shows_foreground());
+  require_action(window, "colorSwapAction")->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->primary_color().rgb() == from_rgb.rgb());
+  CHECK(shows_foreground());
+  CHECK(picks == picks_before);
+  // A pick on the wheel moves the sliders, and one in the HSB Sliders view the wheel's rows.
+  click(parts.wheel, wheel_ring_point(parts.wheel, 120.0));
+  CHECK(hue->value() == panel->hue() && shows_foreground());
+  panel->set_view(View::HsbSliders);
+  QApplication::processEvents();
+  panel->channel_spin(Channel::Hue)->setValue(300);
+  panel->channel_spin(Channel::Saturation)->setValue(40);
+  panel->set_view(View::Wheel);
+  QApplication::processEvents();
+  CHECK(hue->value() == 300 && saturation->value() == 40 && shows_foreground());
 }
 
 // The inks the Color Picker window shows for `color`, in the working CMYK space.
@@ -2475,6 +2975,9 @@ std::vector<patchy::test::TestCase> color_dock_panel_tests() {
        ui_color_panel_sliders_follow_color_changes_elsewhere},
       {"ui_color_panel_view_persists", ui_color_panel_view_persists},
       {"ui_color_panel_wheel_view_picks_and_follows", ui_color_panel_wheel_view_picks_and_follows},
+      {"ui_color_panel_wheel_view_adapts_to_its_width", ui_color_panel_wheel_view_adapts_to_its_width},
+      {"ui_color_panel_wheel_view_height", ui_color_panel_wheel_view_height},
+      {"ui_color_panel_wheel_view_rows_set_foreground", ui_color_panel_wheel_view_rows_set_foreground},
       {"ui_color_panel_cmyk_sliders_set_foreground", ui_color_panel_cmyk_sliders_set_foreground},
       {"ui_color_panel_field_drag_keeps_per_move_work_small", ui_color_panel_field_drag_keeps_per_move_work_small},
       {"ui_color_picker_window_drag_keeps_per_move_work_small", ui_color_picker_window_drag_keeps_per_move_work_small},

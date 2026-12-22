@@ -653,8 +653,8 @@ void PanelColumn::set_titles_visible(bool visible) {
   if (show_titles_ == visible) {
     return;
   }
-  // A section sitting at a height fitted to its content (the Color panel's slider views)
-  // follows the row in or out; every other section keeps its height, and its panel
+  // A section sitting at a height fitted to its content (the Color panel's slider views and
+  // Wheel) follows the row in or out; every other section keeps its height, and its panel
   // takes or gives the row's room.
   const bool laid_out = isVisible() && !preferred_heights_pending_;
   const auto sizes = splitter_->sizes();

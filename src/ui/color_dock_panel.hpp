@@ -8,7 +8,8 @@
 // foreground. In the cube or the wheel a click or drag sets the foreground; with Alt
 // (Option on macOS) held at the press, or with the right button, it sets the background
 // for the whole drag, as the Pick tool's Alt-click does. A slider or its number sets the
-// foreground, as do the hex field and R, G, B boxes under the cube (GitHub issue 577).
+// foreground, as do the hex field and R, G, B boxes under the cube (GitHub issue 577) and
+// the hex field and H, S, B rows beside the wheel (GitHub issue 870).
 // MainWindow applies each pick and pushes every color change back through set_colors.
 
 #include "ui/color_field_widgets.hpp"
@@ -69,9 +70,9 @@ public:
   // "wheel"; persisted, never renamed) and back (nullopt for anything else).
   [[nodiscard]] static QString view_token(View view);
   [[nodiscard]] static std::optional<View> view_from_token(const QString& token);
-  // The panel's height for the current view, margins included, when the view has a
-  // natural height (the slider views); 0 for the Hue Cube and the Wheel, which fill what
-  // they get.
+  // The panel's height for the current view, margins included, when the view asks for one:
+  // the slider views' rows, or the height the Wheel opens at (GitHub issue 870). 0 for the
+  // Hue Cube, which takes the panel's own preferred height.
   [[nodiscard]] int fitted_height() const;
 
   [[nodiscard]] ColorWellSwatch* foreground_chip() const noexcept { return foreground_chip_; }
@@ -88,10 +89,14 @@ public:
   [[nodiscard]] QAction* view_action(View view) const;
   [[nodiscard]] QWidget* channel_track(Channel channel) const;
   [[nodiscard]] QSpinBox* channel_spin(Channel channel) const;
-  // The row under the cube, a column right of the wheel in the Wheel view: the foreground as
-  // "#RRGGBB" and its Red, Green and Blue boxes.
+  // The row under the cube: the foreground as "#RRGGBB" and its Red, Green and Blue boxes. In
+  // the Wheel view it is the first row beside the wheel, the boxes shown once they fit.
   [[nodiscard]] QLineEdit* hex_edit() const noexcept { return hex_edit_; }
   [[nodiscard]] QSpinBox* cube_rgb_spin(Channel channel) const;
+  // The Hue, Saturation and Brightness rows beside the wheel, apart from the HSB Sliders
+  // view's own; nullptr for any other channel. The tracks show once they fit.
+  [[nodiscard]] QWidget* wheel_channel_track(Channel channel) const;
+  [[nodiscard]] QSpinBox* wheel_channel_spin(Channel channel) const;
 
   // The foreground in a channel's own range, as its slider and number show it.
   [[nodiscard]] int channel_value(Channel channel) const;
@@ -142,15 +147,15 @@ private:
   static constexpr int kViewCount = 5;
 
   QWidget* build_slider_page(Channel first, int rows);
+  // A channel's number box in its range and unit; each new value is a pick of the foreground.
+  QSpinBox* make_channel_spin(Channel channel, QWidget* parent);
   void retranslate();
   void adopt_foreground(QColor color);
   void produce_foreground(QColor color);
   void refresh_channel_views();
-  // Moves the hex and RGB row under the cube, or into the column beside the wheel, for
-  // whichever `view` shows.
+  // Moves the hex and RGB row under the cube, or beside the wheel, for whichever `view`
+  // shows.
   void place_hex_row(View view);
-  // Gives the row its layout: one line under the cube, or a column of four beside the wheel.
-  void lay_out_hex_row(bool beside_wheel);
   // Repaints the views drawn from the HSV state: the field, the wheel and, when the hue
   // changed, the hue strip.
   void update_hsv_views(bool hue_changed);
@@ -194,6 +199,13 @@ private:
   QLineEdit* hex_edit_{nullptr};
   std::array<QLabel*, 3> cube_rgb_labels_{};
   std::array<QSpinBox*, 3> cube_rgb_spins_{};
+  // The R, G, B letters and boxes of the hex row as one widget, so the Wheel view can take
+  // them off its line.
+  QWidget* rgb_group_{nullptr};
+  // Hue, Saturation and Brightness beside the wheel.
+  std::array<QLabel*, 3> wheel_labels_{};
+  std::array<ColorChannelTrack*, 3> wheel_tracks_{};
+  std::array<QSpinBox*, 3> wheel_spins_{};
   View view_{View::HueCube};
   int hue_{0};
   int saturation_{0};
