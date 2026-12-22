@@ -41846,7 +41846,7 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Hue:</source>
-        <translation>Цветовой тон:</translation>
+        <translation>Тон:</translation>
     </message>
     <message>
         <source>Sat:</source>
