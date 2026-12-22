@@ -16,6 +16,7 @@
   <summary xml:lang="pl">Edytor grafiki rastrowej z obsługą formatu PSD</summary>
   <summary xml:lang="pt_BR">Editor de imagens raster com foco no formato PSD</summary>
   <summary xml:lang="ru">Редактор растровых изображений с поддержкой формата PSD</summary>
+  <summary xml:lang="uk">Редактор растрових зображень із підтримкою формату PSD</summary>
   <summary xml:lang="zh_CN">以 PSD 为核心的位图图像编辑器</summary>
   <summary xml:lang="zh_TW">以 PSD 為核心的點陣圖影像編輯器</summary>
   <description>
@@ -100,6 +101,18 @@
     </p>
     <p xml:lang="ru">
       Patchy: быстрый редактор изображений на основе форматов Photoshop PSD и PSB. Слои, группы, маски, обтравочные маски, корректирующие слои, стили слоёв, редактируемый текст, слои-фигуры и смарт-объекты со смарт-фильтрами сохраняются при обмене файлами с Photoshop. Редактор включает инструменты рисования, ретуши и выделения в стиле Photoshop (в том числе выделение объектов), векторные контуры и деформированный текст, редактирование в 16 и 32 битах, Camera Raw, цветопробу CMYK и экспорт в CMYK для печати, импорт файлов PDF и Affinity, JPEG XL, редактирование пиксельной графики с ограничением палитры и точным экспортом в индексированные PNG/BMP, почти 400 фильтров G'MIC с предпросмотром в реальном времени и скрипты на JavaScript.
+    </p>
+    <p xml:lang="uk">
+      Patchy — швидкий редактор зображень для роботи з файлами Photoshop у форматах PSD і PSB.
+      Під час обміну файлами з Photoshop зберігаються шари, групи, маски, відсічні маски,
+      коригувальні шари, стилі шарів, редагований текст, шари фігур і смарт-об’єкти зі смарт-фільтрами.
+      Редактор пропонує звичні для користувачів Photoshop інструменти малювання, ретушування
+      та виділення, зокрема виділення об’єктів. Підтримуються векторні контури, деформація тексту,
+      16- і 32-бітове редагування, Camera Raw, кольоропроба й експорт у CMYK для друку,
+      імпорт PDF і файлів Affinity, а також формат JPEG XL. Можна створювати піксельну графіку
+      з обмеженою палітрою й точно відтворювати її під час експорту в індексовані PNG і BMP.
+      Доступні майже 400 фільтрів G'MIC із попереднім переглядом у реальному часі
+      та підтримка скриптів JavaScript.
     </p>
     <p xml:lang="zh_CN">
       Patchy 是一款围绕 Photoshop PSD 和 PSB 格式打造的快速图像编辑器：图层、组、蒙版、剪贴蒙版、调整图层、图层样式、可编辑文字、形状图层以及带智能滤镜的智能对象可在与 Photoshop 交换文件时保留。它提供 Photoshop 风格的绘画、修饰和选择工具（包括对象选择）、矢量路径和变形文字、16 位与 32 位编辑、Camera Raw、用于印刷的 CMYK 校样和 CMYK 导出、PDF 和 Affinity 文件导入、JPEG XL、受调色板约束并可精确导出索引 PNG/BMP 的像素画编辑、近 400 个带实时预览的 G'MIC 滤镜，以及 JavaScript 脚本。
@@ -265,6 +278,19 @@
     <keyword xml:lang="ru">Графика</keyword>
     <keyword xml:lang="ru">Дизайн</keyword>
     <keyword xml:lang="ru">Иллюстрация</keyword>
+    <keyword xml:lang="uk">Зображення</keyword>
+    <keyword xml:lang="uk">Фото</keyword>
+    <keyword xml:lang="uk">Світлина</keyword>
+    <keyword xml:lang="uk">Малюнок</keyword>
+    <keyword xml:lang="uk">Редактор</keyword>
+    <keyword xml:lang="uk">Малювання</keyword>
+    <keyword xml:lang="uk">Креслення</keyword>
+    <keyword xml:lang="uk">Графіка</keyword>
+    <keyword xml:lang="uk">Дизайн</keyword>
+    <keyword xml:lang="uk">Ілюстрація</keyword>
+    <keyword xml:lang="uk">Растр</keyword>
+    <keyword xml:lang="uk">Шари</keyword>
+    <keyword xml:lang="uk">Ретуш</keyword>
     <keyword xml:lang="zh_CN">图像</keyword>
     <keyword xml:lang="zh_CN">图片</keyword>
     <keyword xml:lang="zh_CN">照片</keyword>

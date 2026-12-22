@@ -16,7 +16,7 @@ SCRIPT = ROOT / "scripts/check-translations.py"
 spec = importlib.util.spec_from_file_location("translation_validator", SCRIPT)
 validator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(validator)
-LANGUAGES = ("ar", "de", "es", "fr", "he", "it", "ja", "ko", "pl", "pt_BR", "ru", "zh_CN", "zh_TW")
+LANGUAGES = ("ar", "de", "es", "fr", "he", "it", "ja", "ko", "pl", "pt_BR", "ru", "uk", "zh_CN", "zh_TW")
 
 
 class TranslationValidatorTests(unittest.TestCase):
@@ -108,7 +108,7 @@ class TranslationValidatorTests(unittest.TestCase):
         # Independent expectations include Korean's single form and both Slavic
         # three-form catalogs; a two-form assumption must never silently pass.
         counts = {"ar": 6, "de": 2, "es": 2, "fr": 2, "he": 2, "it": 2, "ja": 1, "ko": 1,
-                  "pl": 3, "pt_BR": 2, "ru": 3, "zh_CN": 1, "zh_TW": 1}
+                  "pl": 3, "pt_BR": 2, "ru": 3, "uk": 3, "zh_CN": 1, "zh_TW": 1}
         template = validator.read_catalog(self.template, "en")
         next(iter(template.values())).set("numerus", "yes")
         for language, expected in counts.items():
