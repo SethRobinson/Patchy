@@ -835,6 +835,10 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
 // `depth` is the document's: deep documents write their channels at it.
 void append_encoded_layers(const Layer& layer, std::vector<EncodedLayer>& encoded_layers, bool large_document,
                            Rect canvas, BitDepth depth = BitDepth::UInt8);
+// Gives both records of every folder Photoshop's empty channels: transparency, then the written
+// file's `color_channels` planes, then the mask the encoder added (docs/psd-layer-blocks.md,
+// "Folder records"). Runs once the output color mode is settled.
+void add_section_record_channels(std::vector<EncodedLayer>& encoded_layers, std::uint16_t color_channels);
 
 // Vector shape/path codec: vmsk/vsms path records, SoCo/GdFl/PtFl fill
 // content, vstk stroke style, vogk live-shape origination, and the saved-path

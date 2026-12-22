@@ -14,7 +14,7 @@ Photoshop-style artboards: canvases inside one document, each with its own rect 
 - Children clip to the rect; the background paints under them inside the group, so the artboard's opacity and blend mode apply to both.
 - Layers outside every artboard ("loose") render normally; the composite outside every artboard and loose layer is transparent.
 - The canvas grows live as artboards move past it, and Photoshop shrinkwraps the canvas on save to the artboards plus loose content. Patchy grows after each edit (`grow_canvas_to_artboards`, never shrinks mid-drag) and offers the shrinkwrap as Image > Fit Canvas to Artboards (`fit_canvas_to_artboards`, `artboard_document_extent`). Both return the coordinate shift when the canvas grows up or left; callers pan the view by it (`CanvasWidget::shift_view_for_document_offset`) so the artwork stays put on screen.
-- Folder records of artboards have a zero rect and four channels, `lsct` Normal, `lyvr` 160.
+- Folder records of artboards are ordinary folder records ([psd-layer-blocks.md](psd-layer-blocks.md#folder-records)), `lsct` Normal, with `lyvr` 160.
 
 ## Compositor (`render/layer_compositor.hpp`, `core/layer_render_utils.cpp`)
 

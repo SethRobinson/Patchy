@@ -3056,6 +3056,7 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
     apply_cmyk_proof_layer_colors(encoded_layers, *color_plan.cmyk, depth, options.large_document,
                                   document.metadata().smart_objects);
   }
+  add_section_record_channels(encoded_layers, color_channels);
 
   BigEndianWriter layer_info;
   // A NEGATIVE layer count is the spec's "first alpha channel contains the merged
