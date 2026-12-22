@@ -11300,6 +11300,7 @@ void ui_space_shift_drag_ends_clean() {
     scene.hover(from);
     CHECK(!canvas->rotating_view());
     CHECK(scene.cursor() != Qt::OpenHandCursor && scene.cursor() != Qt::ClosedHandCursor);
+    CHECK(QApplication::overrideCursor() == nullptr);
   };
 
   // Escape, with Shift down as it is: the angle the turn started from, and the rest of the drag
@@ -11452,8 +11453,7 @@ void ui_space_shift_drag_ends_clean() {
   send_tablet(*canvas, QEvent::TabletRelease, to, 0.0, Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
   CHECK(!canvas->rotating_view());
   CHECK(turn.angle_is(turned));
-  scene.key_up(Qt::Key_Shift);
-  scene.key_up(Qt::Key_Space);
+  keys_up();  // its hover is the mouse's, which takes the pen's application-wide cursor down
   CHECK(scene.layer_bytes() == bytes_before);
   CHECK(canvas->tool() == CanvasTool::Brush);
   std::printf("[INFO] undo steps: %td before, %td after (the marquee adds its own)\n", undo_before,
