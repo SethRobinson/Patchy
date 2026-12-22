@@ -24838,6 +24838,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Dock the tool palette between the canvas and the side panels</source>
         <translation>עגינת לוח הכלים בין הקנבס לחלוניות הצד</translation>
     </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>יצירה, עריכה, גזירה, הפרדה והגדלה של תמונות באמצעות מפתח ה-Google Gemini שלכם</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40288,6 +40292,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Tool Palette Layout</source>
         <translation>פריסת לוח הכלים</translation>
     </message>
+    <message>
+        <source>Gemini Image Tools via API Key (built-in)...</source>
+        <translation>כלי התמונה של Gemini דרך מפתח API (מובנה)...</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools</source>
+        <translation>כלי התמונה של Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini %1: %2</source>
+        <translation>Gemini %1: %2</translation>
+    </message>
+    <message>
+        <source>Gemini: %1</source>
+        <translation>Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Gemini Animation</source>
+        <translation>אנימציית Gemini</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41161,16 +41185,331 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>המפתח לעולם אינו נכתב לקובץ ההגדרות של Patchy, ו-Patchy שולח אותו רק אל OpenAI.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy שומר את המפתח במנהל האישורים של Windows, תחת אישורי Windows, כאישור הכללי &quot;com.rtsoft.patchy.openai&quot;. רק חשבון Windows שלך יכול לקרוא אותו. כדי למחוק אותו יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;.</translation>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google לא קיבלה את מפתח ה-API הזה. יש לבדוק שהוא הועתק במלואו, או ליצור מפתח חדש.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy שומר את המפתח בצרור המפתחות של ההתחברות כפריט הסיסמה &quot;com.rtsoft.patchy.openai&quot; (חשבון &quot;api-key&quot;), שהיישום גישה לצרור מפתחות מציג. רק חשבון macOS שלך יכול לקרוא אותו. כדי למחוק אותו יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;.</translation>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>בחשבון ה-API של Gemini נגמרה היתרה, ולכן לא נוצר דבר. כדי להמשיך יש להוסיף יתרה.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
-        <translation>Patchy שומר את המפתח בקובץ %1. הקובץ אינו מוצפן: רק חשבון המשתמש שלך יכול לפתוח אותו, אך כל תוכנה שפועלת בשמך יכולה לקרוא אותו. כדי למחוק את הקובץ יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;. לחלופין ניתן להגדיר את משתנה הסביבה OPENAI_API_KEY, שתיבת הדו-שיח קוראת בעת פתיחתה.</translation>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>ל-Nano Banana 3 אין רמה חינמית. יש להפעיל חיוב בפרויקט Google של המפתח הזה ואז לנסות שוב.</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>מפתח ה-API הזה ניצל את המכסה היומית שלו. יש להמתין לאיפוס המכסה, או לבקש מ-Google להגדיל אותה.</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google מגבילה כרגע בקשות מהמפתח הזה. יש להמתין רגע ולנסות שוב.</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>מערכת הבטיחות של Google דחתה את הבקשה הזו. כדאי לנסח מחדש את הפרומפט או להשתמש בתמונות אחרות.</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>התשובה של Gemini לא הכילה תמונה. כדאי לנסח מחדש את הפרומפט.</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>מפתח ה-API הזה אינו יכול להשתמש במודל Gemini הזה.</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>אירעה בעיה בצד של Google (HTTP %1). יש לנסות שוב בעוד רגע.</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google החזירה קוד מצב HTTP %1.</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini שלח תשובה ש-Patchy לא הצליח לקרוא.</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>הגדלה מקבלת תמונות של 16 עד 16384 px בכל צד, עד 67 מגה-פיקסל, כשצד אחד גדול לכל היותר פי 8 מהאחר.</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>התמונה הזו קטנה מכדי להגדיל אותה ל-8K בבת אחת. יש להגדיל אותה תחילה ל-2K, ואז להגדיל את התוצאה.</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini ענה ללא תמונה: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini לא שלח תיאור.</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>הגדרת חיוב</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google לא ענתה בזמן.</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>לא ניתן להגיע אל Google: %1</translation>
+    </message>
+    <message>
+        <source>This API key has reached its own spending limit, so nothing was generated. Raise the key&apos;s limit to keep going.</source>
+        <translation>מפתח ה-API הזה הגיע למגבלת ההוצאות שלו, ולכן לא נוצר דבר. כדי להמשיך יש להעלות את המגבלה של המפתח.</translation>
+    </message>
+    <message>
+        <source>%1 (about %2 MP)</source>
+        <translation>%1 (כ-%2 MP)</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools via API Key</source>
+        <translation>כלי התמונה של Gemini דרך מפתח API</translation>
+    </message>
+    <message>
+        <source>Enlarge a picture and let Gemini add detail. The result opens as a new document; this one stays as it is.</source>
+        <translation>הגדלת תמונה והוספת פרטים בידי Gemini. התוצאה נפתחת כמסמך חדש; המסמך הזה נשאר כפי שהוא.</translation>
+    </message>
+    <message>
+        <source>The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more.</source>
+        <translation>הגודל המרבי שאליו יש להגיע. תמונה גדלה לכל היותר פי 4 בכל צד, וגדלים גדולים יותר עולים יותר.</translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation>רזולוציה:</translation>
+    </message>
+    <message>
+        <source>Upscale</source>
+        <translation>הגדלה</translation>
+    </message>
+    <message>
+        <source>Cut out an object</source>
+        <translation>גזירת אובייקט</translation>
+    </message>
+    <message>
+        <source>Split into layers</source>
+        <translation>הפרדה לשכבות</translation>
+    </message>
+    <message>
+        <source>Task:</source>
+        <translation>משימה:</translation>
+    </message>
+    <message>
+        <source>Gemini redraws the whole visible image as a filled-in background and up to 5 elements in front of it, each on its own layer in a new folder. The selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini מצייר מחדש את כל התמונה הגלויה כרקע מושלם ועד 5 רכיבים לפניו, כל אחד בשכבה משלו בתיקייה חדשה. הבחירה אינה בשימוש, ופרטים עדינים עשויים להיות שונים מהמקור.</translation>
+    </message>
+    <message>
+        <source>Gemini redraws what you name on a new transparent layer, in its place on the canvas. It works on the whole visible image: the selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini מצייר מחדש את מה שציינתם בשכבה שקופה חדשה, במקומו על הקנבס. הוא עובד על כל התמונה הגלויה: הבחירה אינה בשימוש, ופרטים עדינים עשויים להיות שונים מהמקור.</translation>
+    </message>
+    <message>
+        <source>Optional: what to put on its own layer, one per line, from back to front</source>
+        <translation>לא חובה: מה לשים בשכבה נפרדת, פריט אחד בכל שורה, מאחור לפנים</translation>
+    </message>
+    <message>
+        <source>Name what to cut out, for example: the red car with its driver</source>
+        <translation>יש לציין מה לגזור, לדוגמה: המכונית האדומה עם הנהג שלה</translation>
+    </message>
+    <message>
+        <source>Extract</source>
+        <translation>חילוץ</translation>
+    </message>
+    <message>
+        <source>Square (1:1)</source>
+        <translation>ריבוע (1:1)</translation>
+    </message>
+    <message>
+        <source>Landscape (3:2)</source>
+        <translation>לרוחב (3:2)</translation>
+    </message>
+    <message>
+        <source>Portrait (2:3)</source>
+        <translation>לאורך (2:3)</translation>
+    </message>
+    <message>
+        <source>Wide (16:9)</source>
+        <translation>רחב (16:9)</translation>
+    </message>
+    <message>
+        <source>Tall (9:16)</source>
+        <translation>גבוה (9:16)</translation>
+    </message>
+    <message>
+        <source>Larger pictures take longer and cost more</source>
+        <translation>תמונות גדולות יותר אורכות יותר זמן ועולות יותר</translation>
+    </message>
+    <message>
+        <source>How much of the original next to the new area takes Gemini&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses Gemini&apos;s whole picture</source>
+        <translation>כמה מהמקור שליד האזור החדש מקבל את הגרסה של Gemini לפני המעבר ההדרגתי אל המקור: 0% שומר על המקור עד הקצה שלו, 100% משתמש בתמונה המלאה של Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more</source>
+        <translation>Gemini מצייר את כל המסגרות על גיליון אחד, ולכן הרבה מסגרות גדולות דורשות תמונה גדולה יותר, שעולה יותר</translation>
+    </message>
+    <message>
+        <source>The image below goes to Google&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <translation>התמונה שלמטה נשלחת אל המודל %1 של Google, שכותב כאן תיאור מפורט שלה. דבר לא נוסף למסמך.</translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation>מזערית</translation>
+    </message>
+    <message>
+        <source>How long the model plans a picture before drawing it. High follows long prompts better and takes longer.</source>
+        <translation>כמה זמן המודל מתכנן תמונה לפני שהוא מצייר אותה. גבוהה נצמדת טוב יותר לפרומפטים ארוכים ואורכת יותר זמן.</translation>
+    </message>
+    <message>
+        <source>Extra high</source>
+        <translation>גבוהה מאוד</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>מרבית</translation>
+    </message>
+    <message>
+        <source>Higher quality takes longer and costs more</source>
+        <translation>איכות גבוהה יותר אורכת יותר זמן ועולה יותר</translation>
+    </message>
+    <message>
+        <source>Thinking:</source>
+        <translation>חשיבה:</translation>
+    </message>
+    <message>
+        <source>The thinking level applies to every image tab but Upscale. Describe always uses %1.</source>
+        <translation>רמת החשיבה חלה על כל לשוניות התמונה מלבד הגדלה. הלשונית תיאור משתמשת תמיד ב-%1.</translation>
+    </message>
+    <message>
+        <source>Your prompt and pictures are sent to Google, and generations use your API key, so be careful as they cost real money.</source>
+        <translation>הפרומפט והתמונות נשלחים אל Google, והיצירות משתמשות במפתח ה-API שלך, ולכן כדאי להיזהר: הן עולות כסף אמיתי.</translation>
+    </message>
+    <message>
+        <source>Using the key from the GEMINI_API_KEY environment variable.</source>
+        <translation>נעשה שימוש במפתח ממשתנה הסביבה GEMINI_API_KEY.</translation>
+    </message>
+    <message>
+        <source>Enter your Gemini API key first.</source>
+        <translation>יש להזין תחילה את מפתח ה-API של Gemini.</translation>
+    </message>
+    <message>
+        <source>The key works, but it cannot use Nano Banana 3.</source>
+        <translation>המפתח תקין, אך אינו יכול להשתמש ב-Nano Banana 3.</translation>
+    </message>
+    <message>
+        <source>Split Into Layers</source>
+        <translation>הפרדה לשכבות</translation>
+    </message>
+    <message>
+        <source>Cut Out</source>
+        <translation>גזירה</translation>
+    </message>
+    <message>
+        <source>Gemini Expand</source>
+        <translation>הרחבה באמצעות Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no animation.</source>
+        <translation>התשובה של Gemini לא הכילה אנימציה.</translation>
+    </message>
+    <message>
+        <source>Gemini drew %1 frames, to fill a %2 x %3 sheet.</source>
+        <translation>Gemini צייר %1 מסגרות כדי למלא גיליון של %2 x %3.</translation>
+    </message>
+    <message>
+        <source>Describe the change first, so Gemini knows what to do with the reference images.</source>
+        <translation>יש לתאר תחילה את השינוי, כדי ש-Gemini יידע מה לעשות עם תמונות הייחוס.</translation>
+    </message>
+    <message>
+        <source>Gemini Remove</source>
+        <translation>הסרה באמצעות Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini Edit</source>
+        <translation>עריכה באמצעות Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini Edit: %1</source>
+        <translation>עריכה באמצעות Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Upscaling...</source>
+        <translation>מגדיל...</translation>
+    </message>
+    <message>
+        <source>Gemini Upscale</source>
+        <translation>הגדלה באמצעות Gemini</translation>
+    </message>
+    <message>
+        <source>Opened the upscaled picture, %1 x %2 px, as a new document.</source>
+        <translation>התמונה המוגדלת, %1 x %2 px, נפתחה כמסמך חדש.</translation>
+    </message>
+    <message>
+        <source>Name what to cut out first.</source>
+        <translation>יש לציין תחילה מה לגזור.</translation>
+    </message>
+    <message>
+        <source>Cutting out...</source>
+        <translation>גוזר...</translation>
+    </message>
+    <message>
+        <source>Gemini Cut Out: %1</source>
+        <translation>גזירה באמצעות Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Gemini can put at most %1 elements on layers of their own.</source>
+        <translation>Gemini יכול לשים לכל היותר %1 רכיבים בשכבות משלהם.</translation>
+    </message>
+    <message>
+        <source>Splitting into layers...</source>
+        <translation>מפריד לשכבות...</translation>
+    </message>
+    <message>
+        <source>Splitting...</source>
+        <translation>מפריד...</translation>
+    </message>
+    <message>
+        <source>Gemini Background</source>
+        <translation>רקע Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini Layer %1</source>
+        <translation>שכבת Gemini %1</translation>
+    </message>
+    <message>
+        <source>Gemini Layers</source>
+        <translation>שכבות Gemini</translation>
+    </message>
+    <message>
+        <source>Stopped. Google may still bill a request it had already started.</source>
+        <translation>נעצר. ייתכן ש-Google עדיין תחייב על בקשה שכבר התחילה.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n variation(s) failed: %1</source>
+        <translation>
+            <numerusform>וריאציה אחת נכשלה: %1</numerusform>
+            <numerusform>%n וריאציות נכשלו: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gemini takes at most %1 reference images.</source>
+        <translation>Gemini מקבל %1 תמונות ייחוס לכל היותר.</translation>
+    </message>
+    <message>
+        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to Google.</source>
+        <translation>המפתח לעולם אינו נכתב לקובץ ההגדרות של Patchy, ו-Patchy שולח אותו רק אל Google.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;%1&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy שומר את המפתח במנהל האישורים של Windows, תחת אישורי Windows, כאישור הכללי &quot;%1&quot;. רק חשבון Windows שלך יכול לקרוא אותו. כדי למחוק אותו יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in your login keychain as the password item &quot;%1&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy שומר את המפתח בצרור המפתחות של ההתחברות כפריט הסיסמה &quot;%1&quot; (חשבון &quot;api-key&quot;), שהיישום גישה לצרור מפתחות מציג. רק חשבון macOS שלך יכול לקרוא אותו. כדי למחוק אותו יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the %2 environment variable, which the dialog reads when it opens.</source>
+        <translation>Patchy שומר את המפתח בקובץ %1. הקובץ אינו מוצפן: רק חשבון המשתמש שלך יכול לפתוח אותו, אך כל תוכנה שפועלת בשמך יכולה לקרוא אותו. כדי למחוק את הקובץ יש לבטל את הסימון של &quot;לזכור את המפתח במחשב זה&quot;. לחלופין ניתן להגדיר את משתנה הסביבה %2, שתיבת הדו-שיח קוראת בעת פתיחתה.</translation>
     </message>
 </context>
 <context>

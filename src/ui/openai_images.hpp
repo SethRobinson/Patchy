@@ -32,9 +32,8 @@ inline constexpr int kMaxReferenceImages = 16;
 // The dialog's ceiling on images per request (the API allows 10; each one is billed).
 inline constexpr int kMaxImagesPerRequest = 4;
 // Request sizes for the GPT image models: both edges divisible by 16, aspect between 1:3
-// and 3:1, at most 3840 px on the long edge and 3840x2160 in area. The minimum pixel
-// budget is not published: 1024x512 was refused and 1024x640 accepted (probed
-// 2026-11-06), so the floor here is 1024x640.
+// and 3:1, at most 3840 px on the long edge, and between 655,360 (1024x640) and 8,294,400
+// (3840x2160) pixels in all.
 inline constexpr int kRequestSizeStep = 16;
 inline constexpr int kMaxRequestEdge = 3840;
 inline constexpr std::int64_t kMaxRequestPixels = 3840LL * 2160LL;
@@ -59,7 +58,7 @@ struct GenerateRequest {
   QString model;
   QString prompt;
   QSize size;                 // empty: "auto"
-  QString quality{QStringLiteral("auto")};      // auto, low, medium, high
+  QString quality{QStringLiteral("auto")};      // auto, low, medium, high, xhigh, max
   QString background{QStringLiteral("auto")};   // auto, transparent, opaque
   int count{1};
   // Optional reference images: sent through the edits endpoint with the prompt, without a
@@ -79,6 +78,12 @@ struct GenerateRequest {
   bool animated_gif{false};
   int frame_count{9};
   int frame_duration_ms{200};
+  // Gemini only (gemini_images.hpp); an OpenAI request ignores them. For Gemini, `quality`
+  // holds the thinking level and `size` is unused.
+  QString resolution;    // "1K", "2K", "4K" or "8K"; empty leaves it to the model
+  QString aspect_ratio;  // "3:2"; empty follows the input image
+  bool upscale{false};       // the one reference image, enlarged; no prompt goes with it
+  bool split_layers{false};  // every returned image is kept, back to front
 };
 
 struct GenerateResult {
@@ -87,6 +92,9 @@ struct GenerateResult {
   std::int64_t input_tokens{0};
   std::int64_t output_tokens{0};
   std::int64_t total_tokens{0};
+  // Gemini sends one request per variation: how many failed while others arrived, and why.
+  int failed_count{0};
+  QString failed_message;
 };
 
 // Edit and Remove (docs/openai-images.md#edit-and-remove). The fixed instructions: constant
@@ -117,8 +125,10 @@ inline constexpr char kMaskedEditComplexity[] = "low";
 // Describe (docs/openai-images-tabs.md#describe): the image goes to a text model through the
 // Responses API with this fixed instruction, and the reply is shown as text. Patchy never puts
 // the description into a prompt or a generation request (docs/legal-constraints.md,
-// "Prompt-driven image generation"), and describes only the image as it is now.
-inline constexpr char kDescribeModel[] = "gpt-6.1-sol";
+// "Prompt-driven image generation"), and describes only the image as it is now. The model is an
+// alias OpenAI moves to its newest ChatGPT model, so Describe needs no Patchy release to stay
+// current (Seth, 2026-12-22). OpenAI has no such alias for image models: those ids are pinned.
+inline constexpr char kDescribeModel[] = "chat-latest";
 inline constexpr char kDescribeInstructions[] =
     "Describe this image in detail and accurately. Cover the overall scene and setting; each person (apparent age "
     "range, build, hair, clothing, pose, expression and what they are doing, without guessing who they are); the "
@@ -325,6 +335,9 @@ class KeyStore {
   virtual bool clear() = 0;
 };
 [[nodiscard]] std::unique_ptr<KeyStore> make_system_key_store();
+// The same store for another service: `credential` names the Windows credential and the macOS
+// keychain item, `file_path` the plain file elsewhere (all persisted identifiers).
+[[nodiscard]] std::unique_ptr<KeyStore> make_system_key_store(const QString& credential, const QString& file_path);
 // <per-user app data>/openai-api-key (a persisted name), the plain-file store's file.
 [[nodiscard]] QString key_file_path();
 // The plain-file store at `path`: written atomically (QSaveFile) with owner-only read and
@@ -336,10 +349,6 @@ void set_key_store_factory_for_testing(std::function<std::unique_ptr<KeyStore>()
 // OPENAI_API_KEY from the environment, trimmed.
 [[nodiscard]] QString environment_api_key();
 
-// One request at a time against the OpenAI REST API. The base URL is
-// https://api.openai.com/v1 unless PATCHY_OPENAI_BASE_URL names another (tests point it
-// at a local server). Callbacks run on the owner's thread; a cancelled request calls
-// neither.
 // Describe's request: the instruction and the image (scaled to kDescribeMaxEdge, metadata-free
 // PNG) as a data URL, `store: false` so OpenAI keeps no copy for later retrieval.
 [[nodiscard]] QJsonObject describe_request_json(const QImage& image, const QString& model);
@@ -350,29 +359,53 @@ struct DescribeResult {
 // The reply's output_text parts joined; a refusal or an empty reply sets `error`.
 [[nodiscard]] DescribeResult parse_describe_response(const QByteArray& body, QString* error);
 
-class Client final {
+// What the dialog asks of a service: one action at a time. Callbacks run on the owner's
+// thread; a cancelled request calls neither.
+class ImageClient {
+ public:
+  ImageClient() = default;
+  virtual ~ImageClient() = default;
+  ImageClient(const ImageClient&) = delete;
+  ImageClient& operator=(const ImageClient&) = delete;
+
+  virtual void set_base_url(const QUrl& url) = 0;
+  virtual void set_api_key(const QString& key) = 0;
+  [[nodiscard]] virtual bool busy() const = 0;
+  // The image models this key can use.
+  virtual void list_models(std::function<void(QStringList)> done, std::function<void(QString)> failed) = 0;
+  virtual void generate(const GenerateRequest& request, std::function<void(GenerateResult)> done,
+                        std::function<void(QString)> failed) = 0;
+  // A written description of `image` (Describe).
+  virtual void describe(const QImage& image, std::function<void(DescribeResult)> done,
+                        std::function<void(QString)> failed) = 0;
+  virtual void cancel() = 0;
+  // The help link for the last failure, empty when none applies.
+  [[nodiscard]] virtual ErrorHelp last_error_help() const = 0;
+};
+
+// The OpenAI REST API. The base URL is https://api.openai.com/v1 unless PATCHY_OPENAI_BASE_URL
+// names another (tests point it at a local server).
+class Client final : public ImageClient {
  public:
   explicit Client(QObject* owner);
-  ~Client();
-  Client(const Client&) = delete;
-  Client& operator=(const Client&) = delete;
+  ~Client() override;
 
-  void set_base_url(const QUrl& url) { base_url_ = url; }
+  void set_base_url(const QUrl& url) override { base_url_ = url; }
   [[nodiscard]] QUrl base_url() const { return base_url_; }
-  void set_api_key(const QString& key) { api_key_ = key.trimmed(); }
-  [[nodiscard]] bool busy() const;
+  void set_api_key(const QString& key) override { api_key_ = key.trimmed(); }
+  [[nodiscard]] bool busy() const override;
 
-  // GET /models: the image models this key can use.
-  void list_models(std::function<void(QStringList)> done, std::function<void(QString)> failed);
+  // GET /models.
+  void list_models(std::function<void(QStringList)> done, std::function<void(QString)> failed) override;
   void generate(const GenerateRequest& request, std::function<void(GenerateResult)> done,
-                std::function<void(QString)> failed);
-  // POST /responses: a written description of `image` (Describe).
-  void describe(const QImage& image, std::function<void(DescribeResult)> done, std::function<void(QString)> failed);
-  void cancel();
-  // The last request's path and body, for tests (the key is never kept here).
+                std::function<void(QString)> failed) override;
+  // POST /responses.
+  void describe(const QImage& image, std::function<void(DescribeResult)> done,
+                std::function<void(QString)> failed) override;
+  void cancel() override;
+  // The last request's path, for tests (the key is never kept here).
   [[nodiscard]] QString last_request_path() const { return last_path_; }
-  // The help link for the last failure (api_error_help), empty when none applies.
-  [[nodiscard]] ErrorHelp last_error_help() const { return last_help_; }
+  [[nodiscard]] ErrorHelp last_error_help() const override { return last_help_; }
 
  private:
   [[nodiscard]] QNetworkRequest make_request(const QString& path) const;

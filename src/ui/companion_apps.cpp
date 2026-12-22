@@ -223,16 +223,20 @@ bool CompanionMenu::eventFilter(QObject* watched, QEvent* event) {
   return QObject::eventFilter(watched, event);
 }
 
-void CompanionMenu::set_builtin_action(QAction* action) {
-  builtin_action_ = action;
+void CompanionMenu::set_builtin_actions(const QList<QAction*>& actions) {
+  builtin_actions_ = QList<QPointer<QAction>>(actions.begin(), actions.end());
   rebuild();
 }
 
 void CompanionMenu::rebuild() {
-  // clear() deletes only the actions the menu owns; the built-in one belongs to the window.
+  // clear() deletes only the actions the menu owns; the built-in ones belong to the window.
   menu_->clear();
-  if (builtin_action_ != nullptr) {
-    menu_->addAction(builtin_action_);
+  for (const auto& action : builtin_actions_) {
+    if (action != nullptr) {
+      menu_->addAction(action);
+    }
+  }
+  if (!menu_->isEmpty()) {
     menu_->addSeparator();
   }
   QStringList problems;

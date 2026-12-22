@@ -52,8 +52,9 @@ constexpr std::array kWebDesktopOnlyCommands{
                                          "version of Patchy for Windows, macOS and Linux."),
                        "gmicDesktopOnlyMessageBox"},
     DesktopOnlyCommand{"filterGeglFiltersAction"},
-    // Plugins: no network backend for the OpenAI requests, no other apps to talk to.
+    // Plugins: no network backend for the image tools' requests, no other apps to talk to.
     DesktopOnlyCommand{"pluginsOpenAiImagesAction"},
+    DesktopOnlyCommand{"pluginsGeminiImagesAction"},
     // Window: a browser tab is one window.
     DesktopOnlyCommand{"windowFloatDocumentAction"},
     DesktopOnlyCommand{"windowFloatAllAction"},

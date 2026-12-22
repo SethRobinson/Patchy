@@ -5541,6 +5541,8 @@ void ui_web_desktop_only_commands_offer_the_desktop_version() {
   check_path("fileExportDocumentsToFolderAction", QStringLiteral("File › Export › Documents to Folder"));
   check_path("pluginsOpenAiImagesAction",
              QStringLiteral("Plugins › Companions › OpenAI Image Tools via API Key (built-in)"));
+  check_path("pluginsGeminiImagesAction",
+             QStringLiteral("Plugins › Companions › Gemini Image Tools via API Key (built-in)"));
   // A command in no menu of the window (the document tab menu's Float in Window) is named alone.
   QAction loose(QStringLiteral("&Loose Command..."));
   CHECK(patchy::ui::action_menu_path(&loose, &window) == QStringLiteral("Loose Command"));

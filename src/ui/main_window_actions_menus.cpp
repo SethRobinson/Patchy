@@ -3087,8 +3087,9 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
 #endif
   legacy_plugins_menu_ = plugins_menu->addMenu(tr("Legacy Photoshop Plug-ins"));
   legacy_plugins_menu_->setObjectName(QStringLiteral("legacyPluginsMenu"));
-  // Plugins > Companions > OpenAI Image Tools via API Key (docs/openai-images.md): built in, owned
-  // by the window and placed at the top of the Companions submenu by CompanionMenu.
+  // Plugins > Companions > OpenAI and Gemini Image Tools via API Key (docs/openai-images.md,
+  // docs/gemini-images.md): built in, owned by the window and placed at the top of the
+  // Companions submenu by CompanionMenu.
   auto* openai_images_action = new QAction(tr("OpenAI Image Tools via API Key (built-in)..."), this);
   openai_images_action->setObjectName(QStringLiteral("pluginsOpenAiImagesAction"));
   openai_images_action->setMenuRole(QAction::NoRole);
@@ -3096,20 +3097,31 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   register_hotkey(openai_images_action, "plugins.openai_images");
   bind_action_text(openai_images_action,
                    QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "OpenAI Image Tools via API Key (built-in)..."));
+  auto* gemini_images_action = new QAction(tr("Gemini Image Tools via API Key (built-in)..."), this);
+  gemini_images_action->setObjectName(QStringLiteral("pluginsGeminiImagesAction"));
+  gemini_images_action->setMenuRole(QAction::NoRole);
+  gemini_images_action->setProperty(kWorksWithoutDocumentProperty, true);
+  register_hotkey(gemini_images_action, "plugins.gemini_images");
+  bind_action_text(gemini_images_action,
+                   QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Gemini Image Tools via API Key (built-in)..."));
 #ifndef Q_OS_WASM
-  connect(openai_images_action, &QAction::triggered, this, [this] { open_openai_images_dialog(); });
+  connect(openai_images_action, &QAction::triggered, this,
+          [this] { open_image_tools_dialog(ImageToolsProvider::OpenAi); });
+  connect(gemini_images_action, &QAction::triggered, this,
+          [this] { open_image_tools_dialog(ImageToolsProvider::Gemini); });
   // Plugins > Companions (docs/companions.md); the Plugins menu owns it.
   auto* companion_menu = new CompanionMenu(plugins_menu, *this);
-  companion_menu->set_builtin_action(openai_images_action);
+  companion_menu->set_builtin_actions({openai_images_action, gemini_images_action});
 #else
-  // The web build has no companion apps to start and no network backend for the OpenAI
-  // requests. Its Companions submenu holds the one built-in entry, a desktop-only command.
+  // The web build has no companion apps to start and no network backend for the image tools'
+  // requests. Its Companions submenu holds the two built-in entries, desktop-only commands.
   auto* companions_menu = plugins_menu->addMenu(QCoreApplication::translate("patchy::ui::CompanionMenu", "&Companions"));
   companions_menu->setObjectName(QStringLiteral("companionsMenu"));
   companions_menu->menuAction()->setMenuRole(QAction::NoRole);
   bind_translated_text(companions_menu, QT_TRANSLATE_NOOP("patchy::ui::CompanionMenu", "&Companions"),
                        "patchy::ui::CompanionMenu");
   companions_menu->addAction(openai_images_action);
+  companions_menu->addAction(gemini_images_action);
 #endif
 
   auto* zoom_in = view_menu->addAction(tr("Zoom &In"));

@@ -4,6 +4,7 @@
 // folder; picking its entry tells the running companion to show itself, or starts it with
 // the connector endpoint in its environment. The manifest keys are a file-format contract.
 #include <QDeadlineTimer>
+#include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QProcessEnvironment>
@@ -69,9 +70,9 @@ class CompanionMenu final : public QObject {
   CompanionMenu(QMenu* plugins_menu, MainWindow& window);
   [[nodiscard]] QMenu* menu() const { return menu_; }
   void rebuild();
-  // A command built into Patchy that heads the submenu above the manifest entries (OpenAI
-  // Images via API Key, docs/openai-images.md). The window owns it, so a rebuild keeps it.
-  void set_builtin_action(QAction* action);
+  // The commands built into Patchy that head the submenu above the manifest entries (OpenAI
+  // and Gemini Image Tools, docs/openai-images.md). The window owns them, so a rebuild keeps them.
+  void set_builtin_actions(const QList<QAction*>& actions);
   // Show the running companion, or start it. Returns false when it could not be started.
   bool activate(const CompanionManifest& manifest);
   // Asks the attached companion to quit (companionCommand "quit"). False when none is attached.
@@ -89,7 +90,7 @@ class CompanionMenu final : public QObject {
  private:
   MainWindow& window_;
   QMenu* menu_;
-  QPointer<QAction> builtin_action_;
+  QList<QPointer<QAction>> builtin_actions_;
   Launcher launcher_;
   bool can_launch_;
   // Companions started but not attached yet, by id: a second pick inside the grace period does

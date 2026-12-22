@@ -2245,13 +2245,16 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
         "-framework AVFoundation"
         "-framework Quartz"
         "-framework ImageCaptureCore"
-        # Security: the keychain item a remembered OpenAI API key lives in.
+        # Security: the keychain items the remembered OpenAI and Gemini API keys live in.
         "-framework Security"
       )
     endif()
     if(NOT EMSCRIPTEN)
-      # OpenAI Image Tools (docs/openai-images.md): desktop only, since the wasm Qt has no TLS backend.
+      # OpenAI and Gemini Image Tools (docs/openai-images.md, docs/gemini-images.md): desktop only,
+      # since the wasm Qt has no TLS backend.
       target_sources(patchy_ui PRIVATE
+        src/ui/gemini_images.hpp
+        src/ui/gemini_images.cpp
         src/ui/openai_images.hpp
         src/ui/openai_images.cpp
         src/ui/openai_images_dialog.hpp
@@ -3208,6 +3211,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/companion_tests.cpp
       tests/ui/single_instance_tests.cpp
       tests/ui/openai_images_tests.cpp
+      tests/ui/gemini_images_tests.cpp
       tests/ui/unicode_path_tests.cpp
       tests/ui/start_panel_grid_tests.cpp
       tests/ui/start_panel_sort_tests.cpp

@@ -573,6 +573,7 @@ int main(int argc, char* argv[]) {
            companion_tests,
            single_instance_tests,
            openai_images_tests,
+           gemini_images_tests,
            unicode_path_tests,
            start_panel_grid_tests,
            start_panel_sort_tests,

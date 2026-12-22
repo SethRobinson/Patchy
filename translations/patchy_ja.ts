@@ -24749,6 +24749,10 @@ Do you want to replace it?</source>
         <source>Dock the tool palette between the canvas and the side panels</source>
         <translation>ツールパレットをカンバスとサイドパネルの間にドッキング</translation>
     </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>Google Gemini キーを使って画像を生成、編集、切り抜き、分割、高解像度化</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40136,6 +40140,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Tool Palette Layout</source>
         <translation>ツールパレットのレイアウト</translation>
     </message>
+    <message>
+        <source>Gemini Image Tools via API Key (built-in)...</source>
+        <translation>API キーで Gemini 画像ツール (内蔵)...</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools</source>
+        <translation>Gemini 画像ツール</translation>
+    </message>
+    <message>
+        <source>Gemini %1: %2</source>
+        <translation>Gemini %1: %2</translation>
+    </message>
+    <message>
+        <source>Gemini: %1</source>
+        <translation>Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Gemini Animation</source>
+        <translation>Gemini アニメーション</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40560,14 +40584,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>キーが Patchy の設定ファイルに書き込まれることはなく、Patchy が送信する先は OpenAI だけです。</translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy はキーを Windows の資格情報マネージャーの「Windows 資格情報」に、汎用資格情報「com.rtsoft.patchy.openai」として保存します。読み取れるのはあなたの Windows アカウントだけです。削除するには「このコンピューターにキーを保存する」のチェックを外してください。</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy はキーをログインキーチェーンにパスワード項目「com.rtsoft.patchy.openai」(アカウント「api-key」)として保存します。キーチェーンアクセス App で確認できます。読み取れるのはあなたの macOS アカウントだけです。削除するには「このコンピューターにキーを保存する」のチェックを外してください。</translation>
-    </message>
-    <message>
         <source>The key will be saved unencrypted in %1. Only your user account can open the file, but any program running as you can read it.</source>
         <translation>キーは暗号化されずに %1 に保存されます。ファイルを開けるのはあなたのユーザーアカウントだけですが、あなたとして動作するプログラムはどれでも読み取れます。</translation>
     </message>
@@ -40590,10 +40606,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The images arrived, but the document they were made for is closed.</source>
         <translation>画像は届きましたが、作成対象のドキュメントは閉じられています。</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
-        <translation>Patchy はキーをファイル %1 に保存します。このファイルは暗号化されていません。開けるのはあなたのユーザーアカウントだけですが、あなたとして動作するプログラムはどれでも読み取れます。ファイルを削除するには「このコンピューターにキーを保存する」のチェックを外してください。代わりに環境変数 OPENAI_API_KEY を設定することもでき、ダイアログを開くときに読み込みます。</translation>
     </message>
     <message>
         <source> px</source>
@@ -41016,6 +41028,332 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Full color (experimental)</source>
         <translation>フルカラー (試験的)</translation>
+    </message>
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google はこの API キーを受け付けませんでした。全体がコピーされているか確認するか、新しいキーを作成してください。</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>Gemini API アカウントのクレジットが不足しているため、何も生成されませんでした。続けるにはクレジットを追加してください。</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>Nano Banana 3 に無料枠はありません。このキーの Google プロジェクトで課金を有効にしてから、再試行してください。</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>この API キーは 1 日の割り当てを使い切りました。リセットされるまで待つか、Google に引き上げを依頼してください。</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google が現在このキーからのリクエストを制限しています。少し待ってから再試行してください。</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>Google の安全システムがこのリクエストを拒否しました。プロンプトを言い換えるか、別の画像を使ってください。</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>Gemini の応答に画像が含まれていませんでした。プロンプトを言い換えてください。</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>この API キーではこの Gemini モデルを使えません。</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>Google 側で問題が発生しました (HTTP %1)。少し待ってから再試行してください。</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google が HTTP ステータス %1 を返しました。</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini から Patchy が読み取れない応答が返されました。</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>高解像度化できるのは、一辺が 16 から 16384 px、合計 67 メガピクセルまでで、長辺が短辺の 8 倍以内の画像です。</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>この画像は小さすぎて一度に 8K にはできません。まず 2K に高解像度化し、その結果をもう一度高解像度化してください。</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini の応答に画像がありませんでした: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini から説明が返されませんでした。</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>課金を設定</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google から時間内に応答がありませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>Google に接続できませんでした: %1</translation>
+    </message>
+    <message>
+        <source>This API key has reached its own spending limit, so nothing was generated. Raise the key&apos;s limit to keep going.</source>
+        <translation>この API キー自体の利用上限に達したため、何も生成されませんでした。続けるにはキーの上限を引き上げてください。</translation>
+    </message>
+    <message>
+        <source>%1 (about %2 MP)</source>
+        <translation>%1 (約 %2 MP)</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools via API Key</source>
+        <translation>API キーで Gemini 画像ツール</translation>
+    </message>
+    <message>
+        <source>Enlarge a picture and let Gemini add detail. The result opens as a new document; this one stays as it is.</source>
+        <translation>画像を拡大し、Gemini に細部を補わせます。結果は新しいドキュメントとして開き、このドキュメントはそのまま残ります。</translation>
+    </message>
+    <message>
+        <source>The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more.</source>
+        <translation>目標とする最大サイズです。画像の各辺は最大 4 倍までしか大きくならず、大きいサイズほど料金が高くなります。</translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation>解像度:</translation>
+    </message>
+    <message>
+        <source>Upscale</source>
+        <translation>高解像度化</translation>
+    </message>
+    <message>
+        <source>Cut out an object</source>
+        <translation>オブジェクトを切り抜く</translation>
+    </message>
+    <message>
+        <source>Split into layers</source>
+        <translation>レイヤーに分割</translation>
+    </message>
+    <message>
+        <source>Task:</source>
+        <translation>作業:</translation>
+    </message>
+    <message>
+        <source>Gemini redraws the whole visible image as a filled-in background and up to 5 elements in front of it, each on its own layer in a new folder. The selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini が表示画像全体を描き直し、補完した背景とその手前の最大 5 個の要素を、新しいフォルダー内のそれぞれのレイヤーに分けます。選択範囲は使われず、細部は元の画像と異なる場合があります。</translation>
+    </message>
+    <message>
+        <source>Gemini redraws what you name on a new transparent layer, in its place on the canvas. It works on the whole visible image: the selection is not used, and fine detail can differ from the original.</source>
+        <translation>入力した対象を Gemini が新しい透明レイヤーの同じ位置に描き直します。表示画像全体を対象とし、選択範囲は使われません。細部は元の画像と異なる場合があります。</translation>
+    </message>
+    <message>
+        <source>Optional: what to put on its own layer, one per line, from back to front</source>
+        <translation>省略可: 別レイヤーにするものを、奥から手前の順に 1 行に 1 つずつ</translation>
+    </message>
+    <message>
+        <source>Name what to cut out, for example: the red car with its driver</source>
+        <translation>切り抜くものを入力してください。例: 運転手の乗った赤い車</translation>
+    </message>
+    <message>
+        <source>Extract</source>
+        <translation>抽出</translation>
+    </message>
+    <message>
+        <source>Square (1:1)</source>
+        <translation>正方形 (1:1)</translation>
+    </message>
+    <message>
+        <source>Landscape (3:2)</source>
+        <translation>横長 (3:2)</translation>
+    </message>
+    <message>
+        <source>Portrait (2:3)</source>
+        <translation>縦長 (2:3)</translation>
+    </message>
+    <message>
+        <source>Wide (16:9)</source>
+        <translation>ワイド (16:9)</translation>
+    </message>
+    <message>
+        <source>Tall (9:16)</source>
+        <translation>縦長ワイド (9:16)</translation>
+    </message>
+    <message>
+        <source>Larger pictures take longer and cost more</source>
+        <translation>画像が大きいほど時間がかかり、料金も高くなります</translation>
+    </message>
+    <message>
+        <source>How much of the original next to the new area takes Gemini&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses Gemini&apos;s whole picture</source>
+        <translation>新しい領域の隣で、元画像のどこまでを Gemini 版に置き換えてから元画像になじませるか。0% は元画像を端まで残し、100% は Gemini の画像全体を使います</translation>
+    </message>
+    <message>
+        <source>Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more</source>
+        <translation>Gemini は全フレームを 1 枚のシートに描くため、大きいフレームが多いとより大きい画像が必要になり、料金が高くなります</translation>
+    </message>
+    <message>
+        <source>The image below goes to Google&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <translation>下の画像が Google の %1 モデルに送られ、ここに詳しい説明が書き込まれます。ドキュメントには何も追加されません。</translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation>最小</translation>
+    </message>
+    <message>
+        <source>How long the model plans a picture before drawing it. High follows long prompts better and takes longer.</source>
+        <translation>モデルが描き始める前に画像の構成を考える時間です。「高」は長いプロンプトによく従いますが、時間がかかります。</translation>
+    </message>
+    <message>
+        <source>Extra high</source>
+        <translation>最高</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>最大</translation>
+    </message>
+    <message>
+        <source>Higher quality takes longer and costs more</source>
+        <translation>品質が高いほど時間がかかり、料金も高くなります</translation>
+    </message>
+    <message>
+        <source>Thinking:</source>
+        <translation>思考:</translation>
+    </message>
+    <message>
+        <source>The thinking level applies to every image tab but Upscale. Describe always uses %1.</source>
+        <translation>思考レベルは「高解像度化」以外のすべての画像タブに適用されます。説明は常に %1 を使います。</translation>
+    </message>
+    <message>
+        <source>Your prompt and pictures are sent to Google, and generations use your API key, so be careful as they cost real money.</source>
+        <translation>プロンプトと画像は Google に送信され、生成にはあなたの API キーが使われます。実際に料金がかかるので注意してください。</translation>
+    </message>
+    <message>
+        <source>Using the key from the GEMINI_API_KEY environment variable.</source>
+        <translation>環境変数 GEMINI_API_KEY のキーを使用しています。</translation>
+    </message>
+    <message>
+        <source>Enter your Gemini API key first.</source>
+        <translation>先に Gemini の API キーを入力してください。</translation>
+    </message>
+    <message>
+        <source>The key works, but it cannot use Nano Banana 3.</source>
+        <translation>キーは有効ですが、Nano Banana 3 は使えません。</translation>
+    </message>
+    <message>
+        <source>Split Into Layers</source>
+        <translation>レイヤーに分割</translation>
+    </message>
+    <message>
+        <source>Cut Out</source>
+        <translation>切り抜く</translation>
+    </message>
+    <message>
+        <source>Gemini Expand</source>
+        <translation>Gemini 拡張</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no animation.</source>
+        <translation>Gemini の応答にアニメーションが含まれていませんでした。</translation>
+    </message>
+    <message>
+        <source>Gemini drew %1 frames, to fill a %2 x %3 sheet.</source>
+        <translation>%2 x %3 のシートを埋めるため、Gemini は %1 フレームを描きました。</translation>
+    </message>
+    <message>
+        <source>Describe the change first, so Gemini knows what to do with the reference images.</source>
+        <translation>先に変更内容を入力してください。Gemini が参照画像をどう使うか判断できます。</translation>
+    </message>
+    <message>
+        <source>Gemini Remove</source>
+        <translation>Gemini 削除</translation>
+    </message>
+    <message>
+        <source>Gemini Edit</source>
+        <translation>Gemini 編集</translation>
+    </message>
+    <message>
+        <source>Gemini Edit: %1</source>
+        <translation>Gemini 編集: %1</translation>
+    </message>
+    <message>
+        <source>Upscaling...</source>
+        <translation>高解像度化しています...</translation>
+    </message>
+    <message>
+        <source>Gemini Upscale</source>
+        <translation>Gemini 高解像度化</translation>
+    </message>
+    <message>
+        <source>Opened the upscaled picture, %1 x %2 px, as a new document.</source>
+        <translation>高解像度化した画像 (%1 x %2 px) を新しいドキュメントとして開きました。</translation>
+    </message>
+    <message>
+        <source>Name what to cut out first.</source>
+        <translation>先に切り抜くものを入力してください。</translation>
+    </message>
+    <message>
+        <source>Cutting out...</source>
+        <translation>切り抜いています...</translation>
+    </message>
+    <message>
+        <source>Gemini Cut Out: %1</source>
+        <translation>Gemini 切り抜き: %1</translation>
+    </message>
+    <message>
+        <source>Gemini can put at most %1 elements on layers of their own.</source>
+        <translation>Gemini が別々のレイヤーに分けられる要素は最大 %1 個です。</translation>
+    </message>
+    <message>
+        <source>Splitting into layers...</source>
+        <translation>レイヤーに分割しています...</translation>
+    </message>
+    <message>
+        <source>Splitting...</source>
+        <translation>分割しています...</translation>
+    </message>
+    <message>
+        <source>Gemini Background</source>
+        <translation>Gemini 背景</translation>
+    </message>
+    <message>
+        <source>Gemini Layer %1</source>
+        <translation>Gemini レイヤー %1</translation>
+    </message>
+    <message>
+        <source>Gemini Layers</source>
+        <translation>Gemini レイヤー</translation>
+    </message>
+    <message>
+        <source>Stopped. Google may still bill a request it had already started.</source>
+        <translation>停止しました。すでに開始されたリクエストは Google から課金される場合があります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n variation(s) failed: %1</source>
+        <translation>
+            <numerusform>%n 個のバリエーションが失敗しました: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gemini takes at most %1 reference images.</source>
+        <translation>Gemini が受け付ける参照画像は最大 %1 枚です。</translation>
+    </message>
+    <message>
+        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to Google.</source>
+        <translation>キーが Patchy の設定ファイルに書き込まれることはなく、Patchy が送信する先は Google だけです。</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;%1&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy はキーを Windows の資格情報マネージャーの「Windows 資格情報」に、汎用資格情報「%1」として保存します。読み取れるのはあなたの Windows アカウントだけです。削除するには「このコンピューターにキーを保存する」のチェックを外してください。</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in your login keychain as the password item &quot;%1&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy はキーをログインキーチェーンにパスワード項目「%1」(アカウント「api-key」)として保存します。キーチェーンアクセス App で確認できます。読み取れるのはあなたの macOS アカウントだけです。削除するには「このコンピューターにキーを保存する」のチェックを外してください。</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the %2 environment variable, which the dialog reads when it opens.</source>
+        <translation>Patchy はキーをファイル %1 に保存します。このファイルは暗号化されていません。開けるのはあなたのユーザーアカウントだけですが、あなたとして動作するプログラムはどれでも読み取れます。ファイルを削除するには「このコンピューターにキーを保存する」のチェックを外してください。代わりに環境変数 %2 を設定することもでき、ダイアログを開くときに読み込みます。</translation>
     </message>
 </context>
 <context>

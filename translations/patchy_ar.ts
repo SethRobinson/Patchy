@@ -25194,6 +25194,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Dock the tool palette between the canvas and the side panels</source>
         <translation>تثبيت لوحة الأدوات بين لوحة الرسم واللوحات الجانبية</translation>
     </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>توليد الصور وتحريرها وقصّ أجزاء منها وفصلها وتكبيرها باستخدام مفتاح Google Gemini الخاص بك</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40896,6 +40900,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Tool Palette Layout</source>
         <translation>تخطيط لوحة الأدوات</translation>
     </message>
+    <message>
+        <source>Gemini Image Tools via API Key (built-in)...</source>
+        <translation>أدوات صور Gemini عبر مفتاح API (مدمجة)...</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools</source>
+        <translation>أدوات صور Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini %1: %2</source>
+        <translation>Gemini %1: %2</translation>
+    </message>
+    <message>
+        <source>Gemini: %1</source>
+        <translation>Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Gemini Animation</source>
+        <translation>حركة Gemini</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -41781,16 +41805,335 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>لا يُكتب المفتاح أبدا في ملف إعدادات Patchy، ولا يرسله Patchy إلا إلى OpenAI.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>يحفظ Patchy المفتاح في &quot;إدارة بيانات الاعتماد&quot; في Windows، ضمن &quot;بيانات اعتماد Windows&quot;، كبيانات اعتماد عامة باسم &quot;com.rtsoft.patchy.openai&quot;. لا يستطيع قراءته إلا حساب Windows الخاص بك. ألغِ تحديد &quot;تذكّر المفتاح على هذا الحاسوب&quot; لحذفه.</translation>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>لم يقبل Google مفتاح API هذا. تحقق من أنه نُسخ كاملا، أو أنشئ مفتاحا جديدا.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>يحفظ Patchy المفتاح في سلسلة مفاتيح تسجيل الدخول كعنصر كلمة سر باسم &quot;com.rtsoft.patchy.openai&quot; (الحساب &quot;api-key&quot;)، ويعرضه تطبيق &quot;الوصول إلى سلسلة المفاتيح&quot;. لا يستطيع قراءته إلا حساب macOS الخاص بك. ألغِ تحديد &quot;تذكّر المفتاح على هذا الحاسوب&quot; لحذفه.</translation>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>نفد رصيد حسابك في Gemini API، فلم يُولَّد شيء. أضف رصيدا للمتابعة.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
-        <translation>يحفظ Patchy المفتاح في الملف %1. الملف غير مشفر: لا يستطيع فتحه إلا حساب المستخدم الخاص بك، لكن أي برنامج يعمل باسمك يستطيع قراءته. ألغِ تحديد &quot;تذكّر المفتاح على هذا الحاسوب&quot; لحذف الملف. يمكنك بدلا من ذلك تعيين متغير البيئة OPENAI_API_KEY الذي يقرؤه مربع الحوار عند فتحه.</translation>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>لا توجد فئة مجانية لنموذج Nano Banana 3. فعّل الفوترة لمشروع Google الخاص بهذا المفتاح، ثم حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>استنفد مفتاح API هذا حصته اليومية. انتظر حتى تتجدد، أو اطلب من Google زيادتها.</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>يقيّد Google الطلبات من هذا المفتاح حاليا. انتظر لحظة وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>رفض نظام الأمان في Google هذا الطلب. جرّب إعادة صياغة الموجّه أو استخدام صور أخرى.</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>لم يتضمن رد Gemini أي صورة. جرّب إعادة صياغة الموجّه.</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>لا يستطيع مفتاح API هذا استخدام نموذج Gemini هذا.</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>حدثت مشكلة لدى Google (HTTP %1). حاول مرة أخرى بعد لحظة.</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>أعاد Google حالة HTTP %1.</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>أرسل Gemini ردا تعذرت على Patchy قراءته.</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>يقبل &quot;تكبير&quot; صورا يتراوح طول ضلعها بين 16 و16384 px، حتى 67 ميغابكسل، على ألا يزيد أحد الضلعين عن 8 أضعاف الآخر.</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>هذه الصورة أصغر من أن تُكبَّر إلى 8K دفعة واحدة. كبّرها إلى 2K أولا، ثم كبّر النتيجة.</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>أجاب Gemini دون صورة: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>لم يرسل Gemini أي وصف.</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>إعداد الفوترة</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>لم يرد Google في الوقت المحدد.</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>تعذر الوصول إلى Google: %1</translation>
+    </message>
+    <message>
+        <source>This API key has reached its own spending limit, so nothing was generated. Raise the key&apos;s limit to keep going.</source>
+        <translation>بلغ مفتاح API هذا حد الإنفاق الخاص به، فلم يُولَّد شيء. ارفع حد المفتاح للمتابعة.</translation>
+    </message>
+    <message>
+        <source>%1 (about %2 MP)</source>
+        <translation>%1 (حوالي %2 MP)</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools via API Key</source>
+        <translation>أدوات صور Gemini عبر مفتاح API</translation>
+    </message>
+    <message>
+        <source>Enlarge a picture and let Gemini add detail. The result opens as a new document; this one stays as it is.</source>
+        <translation>كبّر صورة ودع Gemini يضيف التفاصيل. تُفتح النتيجة كمستند جديد، ويبقى هذا المستند كما هو.</translation>
+    </message>
+    <message>
+        <source>The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more.</source>
+        <translation>أكبر حجم مطلوب. لا تكبر الصورة أكثر من 4 أضعاف في كل ضلع، والأحجام الأكبر تكلف أكثر.</translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation>الدقة:</translation>
+    </message>
+    <message>
+        <source>Upscale</source>
+        <translation>تكبير</translation>
+    </message>
+    <message>
+        <source>Cut out an object</source>
+        <translation>قصّ عنصر</translation>
+    </message>
+    <message>
+        <source>Split into layers</source>
+        <translation>فصل إلى طبقات</translation>
+    </message>
+    <message>
+        <source>Task:</source>
+        <translation>المهمة:</translation>
+    </message>
+    <message>
+        <source>Gemini redraws the whole visible image as a filled-in background and up to 5 elements in front of it, each on its own layer in a new folder. The selection is not used, and fine detail can differ from the original.</source>
+        <translation>يعيد Gemini رسم الصورة المرئية كلها على شكل خلفية مكتملة وما يصل إلى 5 عناصر أمامها، كل منها على طبقة خاصة في مجلد جديد. لا يُستخدم التحديد، وقد تختلف التفاصيل الدقيقة عن الأصل.</translation>
+    </message>
+    <message>
+        <source>Gemini redraws what you name on a new transparent layer, in its place on the canvas. It works on the whole visible image: the selection is not used, and fine detail can differ from the original.</source>
+        <translation>يعيد Gemini رسم ما تسميه على طبقة شفافة جديدة، في مكانه على لوحة الرسم. ويعمل على الصورة المرئية كلها: لا يُستخدم التحديد، وقد تختلف التفاصيل الدقيقة عن الأصل.</translation>
+    </message>
+    <message>
+        <source>Optional: what to put on its own layer, one per line, from back to front</source>
+        <translation>اختياري: ما يوضع على طبقة خاصة به، عنصر واحد في كل سطر، من الخلف إلى الأمام</translation>
+    </message>
+    <message>
+        <source>Name what to cut out, for example: the red car with its driver</source>
+        <translation>سمِّ ما تريد قصّه، مثلا: السيارة الحمراء مع سائقها</translation>
+    </message>
+    <message>
+        <source>Extract</source>
+        <translation>استخراج</translation>
+    </message>
+    <message>
+        <source>Square (1:1)</source>
+        <translation>مربع (1:1)</translation>
+    </message>
+    <message>
+        <source>Landscape (3:2)</source>
+        <translation>أفقي (3:2)</translation>
+    </message>
+    <message>
+        <source>Portrait (2:3)</source>
+        <translation>عمودي (2:3)</translation>
+    </message>
+    <message>
+        <source>Wide (16:9)</source>
+        <translation>عريض (16:9)</translation>
+    </message>
+    <message>
+        <source>Tall (9:16)</source>
+        <translation>طويل (9:16)</translation>
+    </message>
+    <message>
+        <source>Larger pictures take longer and cost more</source>
+        <translation>الصور الأكبر تستغرق وقتا أطول وتكلف أكثر</translation>
+    </message>
+    <message>
+        <source>How much of the original next to the new area takes Gemini&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses Gemini&apos;s whole picture</source>
+        <translation>مقدار ما يأخذ نسخة Gemini من الأصل المجاور للمنطقة الجديدة قبل أن يتلاشى في الأصل: القيمة 0% تبقي الأصل حتى حافته، والقيمة 100% تستخدم صورة Gemini كاملة</translation>
+    </message>
+    <message>
+        <source>Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more</source>
+        <translation>يرسم Gemini كل الإطارات على ورقة واحدة، لذلك تحتاج الإطارات الكبيرة الكثيرة إلى صورة أكبر تكلف أكثر</translation>
+    </message>
+    <message>
+        <source>The image below goes to Google&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <translation>تُرسل الصورة أدناه إلى نموذج %1 من Google، فيكتب وصفا مفصلا لها هنا. لا يضاف شيء إلى المستند.</translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation>أدنى حد</translation>
+    </message>
+    <message>
+        <source>How long the model plans a picture before drawing it. High follows long prompts better and takes longer.</source>
+        <translation>المدة التي يخطط فيها النموذج للصورة قبل رسمها. الخيار &quot;عالٍ&quot; يتبع الموجّهات الطويلة بشكل أفضل ويستغرق وقتا أطول.</translation>
+    </message>
+    <message>
+        <source>Extra high</source>
+        <translation>عالٍ جدا</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>أقصى حد</translation>
+    </message>
+    <message>
+        <source>Higher quality takes longer and costs more</source>
+        <translation>الجودة الأعلى تستغرق وقتا أطول وتكلف أكثر</translation>
+    </message>
+    <message>
+        <source>Thinking:</source>
+        <translation>التفكير:</translation>
+    </message>
+    <message>
+        <source>The thinking level applies to every image tab but Upscale. Describe always uses %1.</source>
+        <translation>يسري مستوى التفكير على كل علامات تبويب الصور ما عدا &quot;تكبير&quot;. أما &quot;وصف&quot; فيستخدم دائما %1.</translation>
+    </message>
+    <message>
+        <source>Your prompt and pictures are sent to Google, and generations use your API key, so be careful as they cost real money.</source>
+        <translation>يُرسل موجّهك وصورك إلى Google، وعمليات التوليد تستخدم مفتاح API الخاص بك، فكن حذرا لأنها تكلف مالا حقيقيا.</translation>
+    </message>
+    <message>
+        <source>Using the key from the GEMINI_API_KEY environment variable.</source>
+        <translation>يُستخدم المفتاح من متغير البيئة GEMINI_API_KEY.</translation>
+    </message>
+    <message>
+        <source>Enter your Gemini API key first.</source>
+        <translation>أدخل مفتاح API الخاص بـ Gemini أولا.</translation>
+    </message>
+    <message>
+        <source>The key works, but it cannot use Nano Banana 3.</source>
+        <translation>المفتاح يعمل، لكنه لا يستطيع استخدام Nano Banana 3.</translation>
+    </message>
+    <message>
+        <source>Split Into Layers</source>
+        <translation>فصل إلى طبقات</translation>
+    </message>
+    <message>
+        <source>Cut Out</source>
+        <translation>قصّ</translation>
+    </message>
+    <message>
+        <source>Gemini Expand</source>
+        <translation>توسيع بـ Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no animation.</source>
+        <translation>لم يتضمن رد Gemini أي حركة.</translation>
+    </message>
+    <message>
+        <source>Gemini drew %1 frames, to fill a %2 x %3 sheet.</source>
+        <translation>رسم Gemini %1 من الإطارات لملء ورقة %2 x %3.</translation>
+    </message>
+    <message>
+        <source>Describe the change first, so Gemini knows what to do with the reference images.</source>
+        <translation>صف التغيير أولا، ليعرف Gemini ما يفعله بالصور المرجعية.</translation>
+    </message>
+    <message>
+        <source>Gemini Remove</source>
+        <translation>إزالة بـ Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini Edit</source>
+        <translation>تحرير بـ Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini Edit: %1</source>
+        <translation>تحرير بـ Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Upscaling...</source>
+        <translation>جارٍ التكبير...</translation>
+    </message>
+    <message>
+        <source>Gemini Upscale</source>
+        <translation>تكبير بـ Gemini</translation>
+    </message>
+    <message>
+        <source>Opened the upscaled picture, %1 x %2 px, as a new document.</source>
+        <translation>فُتحت الصورة المكبّرة، %1 x %2 px، كمستند جديد.</translation>
+    </message>
+    <message>
+        <source>Name what to cut out first.</source>
+        <translation>سمِّ ما تريد قصّه أولا.</translation>
+    </message>
+    <message>
+        <source>Cutting out...</source>
+        <translation>جارٍ القص...</translation>
+    </message>
+    <message>
+        <source>Gemini Cut Out: %1</source>
+        <translation>قصّ بـ Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Gemini can put at most %1 elements on layers of their own.</source>
+        <translation>يستطيع Gemini وضع %1 من العناصر على الأكثر على طبقات خاصة بها.</translation>
+    </message>
+    <message>
+        <source>Splitting into layers...</source>
+        <translation>جارٍ الفصل إلى طبقات...</translation>
+    </message>
+    <message>
+        <source>Splitting...</source>
+        <translation>جارٍ الفصل...</translation>
+    </message>
+    <message>
+        <source>Gemini Background</source>
+        <translation>خلفية Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini Layer %1</source>
+        <translation>طبقة Gemini %1</translation>
+    </message>
+    <message>
+        <source>Gemini Layers</source>
+        <translation>طبقات Gemini</translation>
+    </message>
+    <message>
+        <source>Stopped. Google may still bill a request it had already started.</source>
+        <translation>تم الإيقاف. قد يحتسب Google مع ذلك تكلفة طلب كان قد بدأه.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n variation(s) failed: %1</source>
+        <translation>
+            <numerusform>لم يفشل أي تنويع: %1</numerusform>
+            <numerusform>فشل تنويع واحد: %1</numerusform>
+            <numerusform>فشل تنويعان: %1</numerusform>
+            <numerusform>فشلت %n تنويعات: %1</numerusform>
+            <numerusform>فشل %n تنويعا: %1</numerusform>
+            <numerusform>فشل %n تنويع: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gemini takes at most %1 reference images.</source>
+        <translation>يقبل Gemini %1 من الصور المرجعية على الأكثر.</translation>
+    </message>
+    <message>
+        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to Google.</source>
+        <translation>لا يُكتب المفتاح أبدا في ملف إعدادات Patchy، ولا يرسله Patchy إلا إلى Google.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;%1&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>يحفظ Patchy المفتاح في &quot;إدارة بيانات الاعتماد&quot; في Windows، ضمن &quot;بيانات اعتماد Windows&quot;، كبيانات اعتماد عامة باسم &quot;%1&quot;. لا يستطيع قراءته إلا حساب Windows الخاص بك. ألغِ تحديد &quot;تذكّر المفتاح على هذا الحاسوب&quot; لحذفه.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in your login keychain as the password item &quot;%1&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>يحفظ Patchy المفتاح في سلسلة مفاتيح تسجيل الدخول كعنصر كلمة سر باسم &quot;%1&quot; (الحساب &quot;api-key&quot;)، ويعرضه تطبيق &quot;الوصول إلى سلسلة المفاتيح&quot;. لا يستطيع قراءته إلا حساب macOS الخاص بك. ألغِ تحديد &quot;تذكّر المفتاح على هذا الحاسوب&quot; لحذفه.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the %2 environment variable, which the dialog reads when it opens.</source>
+        <translation>يحفظ Patchy المفتاح في الملف %1. الملف غير مشفر: لا يستطيع فتحه إلا حساب المستخدم الخاص بك، لكن أي برنامج يعمل باسمك يستطيع قراءته. ألغِ تحديد &quot;تذكّر المفتاح على هذا الحاسوب&quot; لحذف الملف. يمكنك بدلا من ذلك تعيين متغير البيئة %2 الذي يقرؤه مربع الحوار عند فتحه.</translation>
     </message>
 </context>
 <context>
