@@ -2,6 +2,7 @@
 
 #include "ui/action_icons.hpp"
 #include "core/layer.hpp"
+#include "ui/gemini_images.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/main_window.hpp"
@@ -59,17 +60,19 @@
 namespace patchy::ui {
 namespace {
 
-// Persisted settings keys (never renamed).
-constexpr char kModelKey[] = "openAiImages/model";
-constexpr char kSizeKey[] = "openAiImages/size";
-constexpr char kQualityKey[] = "openAiImages/quality";
-constexpr char kBackgroundKey[] = "openAiImages/background";
-constexpr char kCountKey[] = "openAiImages/count";
-constexpr char kTargetKey[] = "openAiImages/target";
-constexpr char kAnimateColorsKey[] = "openAiImages/animateColors";
-constexpr char kEdgeBlendKey[] = "openAiImages/edgeBlend";
+// Persisted settings keys (never renamed), in the group openAiImages/ or geminiImages/.
+constexpr char kModelKey[] = "model";
+constexpr char kSizeKey[] = "size";
+constexpr char kQualityKey[] = "quality";
+constexpr char kBackgroundKey[] = "background";
+constexpr char kCountKey[] = "count";
+constexpr char kTargetKey[] = "target";
+constexpr char kAnimateColorsKey[] = "animateColors";
+constexpr char kEdgeBlendKey[] = "edgeBlend";
 constexpr int kEdgeBlendDefault = 80;  // percent (Seth, 2026-11-06)
-constexpr char kExpandBlendKey[] = "openAiImages/expandBlend";
+constexpr char kExpandBlendKey[] = "expandBlend";
+constexpr char kResolutionKey[] = "resolution";
+constexpr char kUpscaleResolutionKey[] = "upscaleResolution";
 constexpr int kExpandBlendDefault = 25;  // percent: the probe's best seam (docs/openai-images-tabs.md#expand)
 
 // Size tokens stored in kSizeKey.
@@ -114,6 +117,40 @@ void size_prompt_edit(QPlainTextEdit& edit, int lines = kPromptLines) {
   const int margins = static_cast<int>(std::ceil(2.0 * edit.document()->documentMargin()));
   edit.setFixedHeight(edit.fontMetrics().lineSpacing() * lines + frame + margins);
   edit.setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+}
+
+// The global sheet themes QTextEdit but not QPlainTextEdit (ai_setup_dialog.cpp).
+void style_text_box(QPlainTextEdit& edit) {
+  set_themed_style(edit, QStringLiteral(R"(
+    QPlainTextEdit {
+      background: @field_bg_large;
+      color: @text_primary;
+      border: 1px solid @field_border;
+      selection-background-color: @accent;
+      selection-color: @text_on_accent;
+    }
+  )"));
+}
+
+// Gemini's picture sizes from `lowest` up, with their area on a square picture.
+void add_resolutions(QComboBox& combo, int lowest) {
+  constexpr std::pair<const char*, int> kResolutions[] = {{"1K", 1}, {"2K", 4}, {"4K", 17}, {"8K", 67}};
+  for (auto index = static_cast<std::size_t>(lowest); index < std::size(kResolutions); ++index) {
+    const auto name = QString::fromLatin1(kResolutions[index].first);
+    combo.addItem(QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "%1 (about %2 MP)")
+                      .arg(name)
+                      .arg(kResolutions[index].second),
+                  name);
+  }
+}
+
+// The words a layer is named by, cut at 48 characters.
+QString short_words(const QString& text) {
+  auto words = text.simplified();
+  if (words.size() > 48) {
+    words = words.left(48).trimmed() + QStringLiteral("...");
+  }
+  return words;
 }
 
 // The reference list: image files or image data dropped from outside (a file manager, a
@@ -458,23 +495,136 @@ void OpenAiExpandFrameView::leaveEvent(QEvent* event) {
   QWidget::leaveEvent(event);
 }
 
-OpenAiImagesDialog::OpenAiImagesDialog(MainWindow* window, QWidget* parent)
-    : QDialog(parent), window_(window), client_(std::make_unique<openai::Client>(this)),
-      key_store_(openai::make_key_store()) {
-  setObjectName(QStringLiteral("openAiImagesDialog"));
-  setWindowTitle(tr("OpenAI Image Tools via API Key"));
+OpenAiImagesDialog::OpenAiImagesDialog(MainWindow* window, QWidget* parent, ImageToolsProvider provider)
+    : QDialog(parent), provider_(provider), window_(window) {
+  if (gemini()) {
+    client_ = std::make_unique<gemini::Client>(this);
+    key_store_ = gemini::make_key_store();
+  } else {
+    client_ = std::make_unique<openai::Client>(this);
+    key_store_ = openai::make_key_store();
+  }
+  setObjectName(named("Dialog"));
+  setWindowTitle(gemini() ? tr("Gemini Image Tools via API Key") : tr("OpenAI Image Tools via API Key"));
   build_ui();
   load_settings();
 }
 
 OpenAiImagesDialog::~OpenAiImagesDialog() { client_->cancel(); }
 
+QString OpenAiImagesDialog::named(const char* name) const {
+  return (gemini() ? QStringLiteral("geminiImages") : QStringLiteral("openAiImages")) + QString::fromLatin1(name);
+}
+
+QString OpenAiImagesDialog::setting_key(const char* name) const {
+  return named("/") + QString::fromLatin1(name);
+}
+
+int OpenAiImagesDialog::max_references() const {
+  return gemini() ? gemini::kMaxReferenceImages : openai::kMaxReferenceImages;
+}
+
+int OpenAiImagesDialog::tab_index(Tab tab) const {
+  const auto found = std::find(tab_order_.begin(), tab_order_.end(), tab);
+  return found == tab_order_.end() ? -1 : static_cast<int>(found - tab_order_.begin());
+}
+
+OpenAiImagesDialog::Tab OpenAiImagesDialog::current_tab() const {
+  const int index = mode_tabs_->currentIndex();
+  return index >= 0 && index < static_cast<int>(tab_order_.size()) ? tab_order_[static_cast<std::size_t>(index)]
+                                                                   : CreateTab;
+}
+
+void OpenAiImagesDialog::add_tab(Tab tab, QWidget* page, const QString& text) {
+  tab_order_.push_back(tab);  // first: adding the first tab already reports a change
+  mode_tabs_->addTab(page, text);
+}
+
+bool OpenAiImagesDialog::splitting() const {
+  return extract_mode_combo_ != nullptr && extract_mode_combo_->currentData().toString() == QLatin1String("split");
+}
+
+// Upscale (Gemini): a picture enlarged by the service's upscaler, as a new document. It takes no
+// prompt and no selection (docs/gemini-images.md#upscale).
+void OpenAiImagesDialog::build_upscale_page() {
+  auto* page = new QWidget(mode_tabs_);
+  page->setObjectName(QStringLiteral("openAiImagesUpscalePage"));
+  auto* layout = new QVBoxLayout(page);
+  layout->setContentsMargins(0, 8, 0, 0);
+  auto* hint = new QLabel(tr("Enlarge a picture and let Gemini add detail. The result opens as a new document; this one "
+                             "stays as it is."),
+                          page);
+  hint->setObjectName(QStringLiteral("openAiImagesUpscaleHint"));
+  hint->setWordWrap(true);
+  layout->addWidget(hint);
+  auto* options = new QFormLayout();
+  upscale_source_combo_ = new QComboBox(page);
+  upscale_source_combo_->setObjectName(QStringLiteral("openAiImagesUpscaleSourceCombo"));
+  upscale_source_combo_->addItem(tr("The visible image"), QStringLiteral("visible"));
+  upscale_source_combo_->addItem(tr("The active layer"), QStringLiteral("layer"));
+  options->addRow(tr("Image:"), upscale_source_combo_);
+  upscale_resolution_combo_ = new QComboBox(page);
+  upscale_resolution_combo_->setObjectName(QStringLiteral("openAiImagesUpscaleResolutionCombo"));
+  add_resolutions(*upscale_resolution_combo_, 1);
+  upscale_resolution_combo_->setToolTip(
+      tr("The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more."));
+  options->addRow(tr("Resolution:"), upscale_resolution_combo_);
+  layout->addLayout(options);
+  layout->addStretch(1);
+  add_tab(UpscaleTab, page, tr("Upscale"));
+}
+
+// Extract (Gemini): what the user names cut out onto a transparent layer, or the picture split
+// into a background and foreground layers. The words go to the service as typed, the selection is
+// never used, and the results stay pictures (docs/legal-constraints.md, "Prompt-driven image
+// generation").
+void OpenAiImagesDialog::build_extract_page() {
+  auto* page = new QWidget(mode_tabs_);
+  page->setObjectName(QStringLiteral("openAiImagesExtractPage"));
+  auto* layout = new QVBoxLayout(page);
+  layout->setContentsMargins(0, 8, 0, 0);
+  auto* hint = new QLabel(page);
+  hint->setObjectName(QStringLiteral("openAiImagesExtractHint"));
+  hint->setWordWrap(true);
+  layout->addWidget(hint);
+  auto* options = new QFormLayout();
+  extract_mode_combo_ = new QComboBox(page);
+  extract_mode_combo_->setObjectName(QStringLiteral("openAiImagesExtractModeCombo"));
+  extract_mode_combo_->addItem(tr("Cut out an object"), QStringLiteral("cutOut"));
+  extract_mode_combo_->addItem(tr("Split into layers"), QStringLiteral("split"));
+  options->addRow(tr("Task:"), extract_mode_combo_);
+  layout->addLayout(options);
+  extract_prompt_edit_ = new QPlainTextEdit(page);
+  extract_prompt_edit_->setObjectName(QStringLiteral("openAiImagesExtractPromptEdit"));
+  extract_prompt_edit_->setAccessibleName(tr("Prompt"));
+  extract_prompt_edit_->setTabChangesFocus(true);
+  style_text_box(*extract_prompt_edit_);
+  size_prompt_edit(*extract_prompt_edit_);
+  layout->addWidget(extract_prompt_edit_);
+  layout->addStretch(1);
+  const auto describe_mode = [this, hint] {
+    hint->setText(splitting()
+                      ? tr("Gemini redraws the whole visible image as a filled-in background and up to 5 elements in "
+                           "front of it, each on its own layer in a new folder. The selection is not used, and fine "
+                           "detail can differ from the original.")
+                      : tr("Gemini redraws what you name on a new transparent layer, in its place on the canvas. It "
+                           "works on the whole visible image: the selection is not used, and fine detail can differ "
+                           "from the original."));
+    extract_prompt_edit_->setPlaceholderText(
+        splitting() ? tr("Optional: what to put on its own layer, one per line, from back to front")
+                    : tr("Name what to cut out, for example: the red car with its driver"));
+  };
+  describe_mode();
+  connect(extract_mode_combo_, &QComboBox::currentIndexChanged, this, describe_mode);
+  add_tab(ExtractTab, page, tr("Extract"));
+}
+
 void OpenAiImagesDialog::build_ui() {
   auto* root = new QVBoxLayout(this);
   root->setContentsMargins(0, 0, 0, 0);
-  auto* content = install_dark_dialog_chrome(*this, root, tr("OpenAI Image Tools via API Key"));
+  auto* content = install_dark_dialog_chrome(*this, root, windowTitle());
 
-  // Config (the last tab): the user's own key, billed by OpenAI, and the image model and
+  // Config (the last tab): the user's own key, billed by the service, and the image model and
   // quality every image tab uses (Seth, 2026-11-06).
   auto* config_page = new QWidget(this);
   config_page->setObjectName(QStringLiteral("openAiImagesConfigPage"));
@@ -485,7 +635,9 @@ void OpenAiImagesDialog::build_ui() {
   key_edit_ = new QLineEdit(this);
   key_edit_->setObjectName(QStringLiteral("openAiImagesKeyEdit"));
   key_edit_->setEchoMode(QLineEdit::Password);
-  key_edit_->setPlaceholderText(QStringLiteral("sk-..."));  // the key format, not prose
+  if (!gemini()) {
+    key_edit_->setPlaceholderText(QStringLiteral("sk-..."));  // the key format, not prose
+  }
   key_label->setBuddy(key_edit_);
   check_button_ = new QPushButton(tr("Check Key"), this);
   check_button_->setObjectName(QStringLiteral("openAiImagesCheckKeyButton"));
@@ -510,15 +662,15 @@ void OpenAiImagesDialog::build_ui() {
   storage_info->setToolTip(tr("Where the key is saved"));
   storage_info->setAccessibleName(tr("Where the key is saved"));
   connect(storage_info, &QToolButton::clicked, this, [this] {
-    show_information_message(this, tr("Where the Key Is Saved"), key_storage_note(),
-                             QStringLiteral("openAiImagesKeyStorageMessage"));
+    show_information_message(this, tr("Where the Key Is Saved"), key_storage_note(provider_),
+                             named("KeyStorageMessage"));
   });
   connect(remember_check_, &QCheckBox::toggled, this, [this](bool remember) {
     if (remember && key_store_->unencrypted_file()) {
       // No system keyring here: say plainly where the key goes and that it is not encrypted.
       show_status(tr("The key will be saved unencrypted in %1. Only your user account can open the file, but "
                      "any program running as you can read it.")
-                      .arg(QDir::toNativeSeparators(openai::key_file_path())),
+                      .arg(QDir::toNativeSeparators(gemini() ? gemini::key_file_path() : openai::key_file_path())),
                   true);
     }
     if (!remember && !stored_key_.isEmpty()) {
@@ -532,9 +684,10 @@ void OpenAiImagesDialog::build_ui() {
   key_link->setTextFormat(Qt::RichText);
   key_link->setTextInteractionFlags(Qt::TextBrowserInteraction);
   key_link->setOpenExternalLinks(true);
-  set_themed_label_text(*key_link,
-                        QStringLiteral("<a style=\"color:@accent\" href=\"https://platform.openai.com/api-keys\">%1</a>")
-                            .arg(tr("Create an API key").toHtmlEscaped()));
+  set_themed_label_text(*key_link, QStringLiteral("<a style=\"color:@accent\" href=\"%1\">%2</a>")
+                                       .arg(gemini() ? QStringLiteral("https://aistudio.google.com/apikeys")
+                                                     : QStringLiteral("https://platform.openai.com/api-keys"),
+                                            tr("Create an API key").toHtmlEscaped()));
   remember_row->addWidget(remember_check_);
   remember_row->addWidget(storage_info, 0, Qt::AlignVCenter);
   remember_row->addStretch(1);
@@ -567,16 +720,7 @@ void OpenAiImagesDialog::build_ui() {
          "from image 1 wearing the hat from image 2"));
   prompt_edit_->setAccessibleName(tr("Prompt"));
   prompt_edit_->setTabChangesFocus(true);
-  // The global sheet themes QTextEdit but not QPlainTextEdit (ai_setup_dialog.cpp).
-  set_themed_style(*prompt_edit_, QStringLiteral(R"(
-    QPlainTextEdit {
-      background: @field_bg_large;
-      color: @text_primary;
-      border: 1px solid @field_border;
-      selection-background-color: @accent;
-      selection-color: @text_on_accent;
-    }
-  )"));
+  style_text_box(*prompt_edit_);
   size_prompt_edit(*prompt_edit_);
   create_layout->addWidget(prompt_edit_);
 
@@ -586,7 +730,7 @@ void OpenAiImagesDialog::build_ui() {
   auto* references_layout = new QVBoxLayout(references_box_);
   references_layout->setContentsMargins(0, 6, 0, 0);
   auto* references_label =
-      new QLabel(tr("References (up to %1; the prompt names them by number):").arg(openai::kMaxReferenceImages),
+      new QLabel(tr("References (up to %1; the prompt names them by number):").arg(max_references()),
                  references_box_);
   auto* reference_buttons = new QHBoxLayout();
   reference_buttons->addWidget(references_label);
@@ -662,9 +806,17 @@ void OpenAiImagesDialog::build_ui() {
   size_combo_ = new QComboBox(create_page);
   size_combo_->setObjectName(QStringLiteral("openAiImagesSizeCombo"));
   size_combo_->addItem(tr("Match the canvas"), QString::fromLatin1(kSizeCanvas));
-  size_combo_->addItem(tr("Square (1024 x 1024)"), QStringLiteral("1024x1024"));
-  size_combo_->addItem(tr("Landscape (1536 x 1024)"), QStringLiteral("1536x1024"));
-  size_combo_->addItem(tr("Portrait (1024 x 1536)"), QStringLiteral("1024x1536"));
+  if (gemini()) {
+    size_combo_->addItem(tr("Square (1:1)"), QStringLiteral("1:1"));
+    size_combo_->addItem(tr("Landscape (3:2)"), QStringLiteral("3:2"));
+    size_combo_->addItem(tr("Portrait (2:3)"), QStringLiteral("2:3"));
+    size_combo_->addItem(tr("Wide (16:9)"), QStringLiteral("16:9"));
+    size_combo_->addItem(tr("Tall (9:16)"), QStringLiteral("9:16"));
+  } else {
+    size_combo_->addItem(tr("Square (1024 x 1024)"), QStringLiteral("1024x1024"));
+    size_combo_->addItem(tr("Landscape (1536 x 1024)"), QStringLiteral("1536x1024"));
+    size_combo_->addItem(tr("Portrait (1024 x 1536)"), QStringLiteral("1024x1536"));
+  }
   size_combo_->addItem(tr("Chosen by the model"), QString::fromLatin1(kSizeAuto));
   size_combo_->setToolTip(tr("Match the canvas requests the canvas's shape and scales the result to fit it"));
   // Size and Background share a row, to keep the dialog short.
@@ -683,12 +835,19 @@ void OpenAiImagesDialog::build_ui() {
   create_row_layout->addSpacing(8);
   create_row_layout->addWidget(background_label);
   create_row_layout->addWidget(background_combo_, 2);
+  if (gemini()) {
+    resolution_combo_ = new QComboBox(create_page);
+    resolution_combo_->setObjectName(QStringLiteral("openAiImagesResolutionCombo"));
+    add_resolutions(*resolution_combo_, 0);
+    resolution_combo_->setToolTip(tr("Larger pictures take longer and cost more"));
+    create_options->addRow(tr("Resolution:"), resolution_combo_);
+  }
   create_layout->addLayout(create_options);
   create_layout->addStretch(1);
-  mode_tabs_->addTab(create_page, tr("Create"));
+  add_tab(CreateTab, create_page, tr("Create"));
 
-  // Edit and Remove work on the selection: the visible image around it goes to OpenAI with a
-  // mask, and the result comes back as a new layer masked to the selection
+  // Edit and Remove work on the selection: the visible image around it goes to the service with a
+  // mask or an outline, and the result comes back as a new layer masked to the selection
   // (docs/openai-images.md#edit-and-remove).
   const auto add_hint = [](QWidget* page, QVBoxLayout* layout, const QString& text, const char* object_name) {
     auto* hint = new QLabel(text, page);
@@ -711,19 +870,11 @@ void OpenAiImagesDialog::build_ui() {
       tr("Describe what the selection should become, or leave it empty to continue the surroundings"));
   edit_prompt_edit_->setAccessibleName(tr("Prompt"));
   edit_prompt_edit_->setTabChangesFocus(true);
-  set_themed_style(*edit_prompt_edit_, QStringLiteral(R"(
-    QPlainTextEdit {
-      background: @field_bg_large;
-      color: @text_primary;
-      border: 1px solid @field_border;
-      selection-background-color: @accent;
-      selection-color: @text_on_accent;
-    }
-  )"));
+  style_text_box(*edit_prompt_edit_);
   size_prompt_edit(*edit_prompt_edit_);
   edit_layout->addWidget(edit_prompt_edit_);
   edit_layout->addStretch(1);
-  mode_tabs_->addTab(edit_page, tr("Edit"));
+  add_tab(EditTab, edit_page, tr("Edit"));
 
   auto* remove_page = new QWidget(mode_tabs_);
   remove_page->setObjectName(QStringLiteral("openAiImagesRemovePage"));
@@ -734,7 +885,7 @@ void OpenAiImagesDialog::build_ui() {
               "on a new layer, masked to the selection, so the original stays underneath."),
            "openAiImagesRemoveHint");
   remove_layout->addStretch(1);
-  mode_tabs_->addTab(remove_page, tr("Remove"));
+  add_tab(RemoveTab, remove_page, tr("Remove"));
 
   // Expand grows the canvas by the pixels typed for each side (never a list of shapes, never a
   // crop) and fills the new area on a new layer masked to it.
@@ -794,8 +945,10 @@ void OpenAiImagesDialog::build_ui() {
   expand_blend_slider_->setValue(kExpandBlendDefault);
   expand_blend_slider_->setMinimumWidth(160);
   expand_blend_slider_->setToolTip(
-      tr("How much of the original next to the new area takes OpenAI's version before fading into the original: "
-         "0% keeps the original up to its edge, 100% uses OpenAI's whole picture"));
+      gemini() ? tr("How much of the original next to the new area takes Gemini's version before fading into the "
+                    "original: 0% keeps the original up to its edge, 100% uses Gemini's whole picture")
+               : tr("How much of the original next to the new area takes OpenAI's version before fading into the "
+                    "original: 0% keeps the original up to its edge, 100% uses OpenAI's whole picture"));
   blend_label->setBuddy(expand_blend_slider_);
   expand_blend_label_ = new QLabel(expand_page);
   expand_blend_label_->setMinimumWidth(40);
@@ -817,18 +970,14 @@ void OpenAiImagesDialog::build_ui() {
   expand_prompt_edit_->setPlaceholderText(tr("Optional: describe what the new area shows"));
   expand_prompt_edit_->setAccessibleName(tr("Prompt"));
   expand_prompt_edit_->setTabChangesFocus(true);
-  set_themed_style(*expand_prompt_edit_, QStringLiteral(R"(
-    QPlainTextEdit {
-      background: @field_bg_large;
-      color: @text_primary;
-      border: 1px solid @field_border;
-      selection-background-color: @accent;
-      selection-color: @text_on_accent;
-    }
-  )"));
+  style_text_box(*expand_prompt_edit_);
   expand_prompt_edit_->setMaximumHeight(70);
   expand_layout->addWidget(expand_prompt_edit_);
-  mode_tabs_->addTab(expand_page, tr("Expand"));
+  add_tab(ExpandTab, expand_page, tr("Expand"));
+  if (gemini()) {
+    build_upscale_page();
+    build_extract_page();
+  }
 
   // Animate: an animated GIF from the prompt, or from the prompt and one image. Each GIF
   // opens as a new document with a layer per frame (docs/openai-images-tabs.md#animate).
@@ -845,15 +994,7 @@ void OpenAiImagesDialog::build_ui() {
   animate_prompt_edit_->setPlaceholderText(tr("Describe the motion, for example: the flag waves in the wind"));
   animate_prompt_edit_->setAccessibleName(tr("Prompt"));
   animate_prompt_edit_->setTabChangesFocus(true);
-  set_themed_style(*animate_prompt_edit_, QStringLiteral(R"(
-    QPlainTextEdit {
-      background: @field_bg_large;
-      color: @text_primary;
-      border: 1px solid @field_border;
-      selection-background-color: @accent;
-      selection-color: @text_on_accent;
-    }
-  )"));
+  style_text_box(*animate_prompt_edit_);
   size_prompt_edit(*animate_prompt_edit_);
   animate_layout->addWidget(animate_prompt_edit_);
   // Two columns of options, to keep the dialog short.
@@ -867,6 +1008,7 @@ void OpenAiImagesDialog::build_ui() {
     label->setBuddy(field);
     animate_options->addWidget(label, row, column);
     animate_options->addWidget(field, row, column + 1, 1, span);
+    return label;
   };
   animate_source_combo_ = new QComboBox(animate_page);
   animate_source_combo_->setObjectName(QStringLiteral("openAiImagesAnimateSourceCombo"));
@@ -884,7 +1026,10 @@ void OpenAiImagesDialog::build_ui() {
       tr("GIF uses OpenAI's animation mode, with 256 colors shared by all frames. Full color asks for the frames "
          "as one full-color picture and cuts it into layers, with soft transparency; the frame count rounds up to "
          "fill its grid."));
-  add_option(0, 2, tr("Colors:"), animate_colors_combo_);
+  auto* colors_label = add_option(0, 2, tr("Colors:"), animate_colors_combo_);
+  // Gemini has no GIF mode: its frames always come as one full-color sheet.
+  colors_label->setVisible(!gemini());
+  animate_colors_combo_->setVisible(!gemini());
   // A starting image goes first, so the references' numbers move up by one.
   connect(animate_source_combo_, &QComboBox::currentIndexChanged, this, [this] { number_references(); });
   animate_frames_spin_ = new QSpinBox(animate_page);
@@ -905,7 +1050,8 @@ void OpenAiImagesDialog::build_ui() {
   animate_size_combo_->addItem(tr("720 x 720"), 720);
   animate_size_combo_->addItem(tr("960 x 960"), 960);
   animate_size_combo_->setToolTip(
-      tr("OpenAI draws every frame on one sheet, so more than 9 frames allow at most 720 x 720"));
+      gemini() ? tr("Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more")
+               : tr("OpenAI draws every frame on one sheet, so more than 9 frames allow at most 720 x 720"));
   add_option(2, 0, tr("Frame size:"), animate_size_combo_);
   // Sizes too large for the frame count are greyed out (openai::max_gif_frame_edge).
   const auto limit_sizes = [this](int frames) {
@@ -926,17 +1072,21 @@ void OpenAiImagesDialog::build_ui() {
       animate_size_combo_->setCurrentIndex(fallback);
     }
   };
-  connect(animate_frames_spin_, &QSpinBox::valueChanged, this, limit_sizes);
-  limit_sizes(animate_frames_spin_->value());
+  if (!gemini()) {
+    connect(animate_frames_spin_, &QSpinBox::valueChanged, this, limit_sizes);
+    limit_sizes(animate_frames_spin_->value());
+  }
   animate_background_combo_ = new QComboBox(animate_page);
   animate_background_combo_->setObjectName(QStringLiteral("openAiImagesAnimateBackgroundCombo"));
   animate_background_combo_->addItem(tr("Transparent"), QStringLiteral("transparent"));
   animate_background_combo_->addItem(tr("Opaque"), QStringLiteral("opaque"));
-  animate_background_combo_->setToolTip(tr("GIF transparency is on or off per pixel, so soft edges come out hard"));
+  if (!gemini()) {
+    animate_background_combo_->setToolTip(tr("GIF transparency is on or off per pixel, so soft edges come out hard"));
+  }
   add_option(2, 2, tr("Background:"), animate_background_combo_);
   animate_layout->addLayout(animate_options);
   animate_layout->addStretch(1);
-  mode_tabs_->addTab(animate_page, tr("Animate"));
+  add_tab(AnimateTab, animate_page, tr("Animate"));
 
   // Describe: the image goes to a text model and its description fills the box here. Text
   // only: nothing turns it into a prompt or adds it to the document
@@ -946,9 +1096,12 @@ void OpenAiImagesDialog::build_ui() {
   auto* describe_layout = new QVBoxLayout(describe_page);
   describe_layout->setContentsMargins(0, 8, 0, 0);
   add_hint(describe_page, describe_layout,
-           tr("The image below goes to OpenAI's %1 model, which writes a detailed description of it here. Nothing "
-              "is added to the document.")
-               .arg(QString::fromLatin1(openai::kDescribeModel)),
+           gemini() ? tr("The image below goes to Google's %1 model, which writes a detailed description of it here. "
+                         "Nothing is added to the document.")
+                          .arg(QString::fromLatin1(gemini::kDescribeModel))
+                    : tr("The image below goes to OpenAI's %1 model, which writes a detailed description of it here. "
+                         "Nothing is added to the document.")
+                          .arg(QString::fromLatin1(openai::kDescribeModel)),
            "openAiImagesDescribeHint");
   auto* describe_options = new QFormLayout();
   describe_source_combo_ = new QComboBox(describe_page);
@@ -970,20 +1123,12 @@ void OpenAiImagesDialog::build_ui() {
   describe_text_edit_->setPlaceholderText(tr("The description appears here"));
   describe_text_edit_->setAccessibleName(tr("Description"));
   describe_text_edit_->setTabChangesFocus(true);
-  set_themed_style(*describe_text_edit_, QStringLiteral(R"(
-    QPlainTextEdit {
-      background: @field_bg_large;
-      color: @text_primary;
-      border: 1px solid @field_border;
-      selection-background-color: @accent;
-      selection-color: @text_on_accent;
-    }
-  )"));
+  style_text_box(*describe_text_edit_);
   size_prompt_edit(*describe_text_edit_, kDescribeLines);
   describe_layout->addWidget(describe_text_edit_);
   describe_layout->addStretch(1);
   connect(describe_source_combo_, &QComboBox::currentIndexChanged, this, [this] { refresh_describe_preview(); });
-  mode_tabs_->addTab(describe_page, tr("Describe"));
+  add_tab(DescribeTab, describe_page, tr("Describe"));
   content->addWidget(mode_tabs_, 1);
   content->addWidget(references_box_);
 
@@ -991,9 +1136,14 @@ void OpenAiImagesDialog::build_ui() {
   auto* shared_options = new QFormLayout();
   model_combo_ = new QComboBox(this);
   model_combo_->setObjectName(QStringLiteral("openAiImagesModelCombo"));
-  model_combo_->addItem(tr("%1 (higher quality)").arg(QString::fromLatin1(kModelIds[0])),
-                        QString::fromLatin1(kModelIds[0]));
-  model_combo_->addItem(tr("%1 (faster)").arg(QString::fromLatin1(kModelIds[1])), QString::fromLatin1(kModelIds[1]));
+  if (gemini()) {
+    model_combo_->addItem(QStringLiteral("Nano Banana 3 (%1)").arg(QString::fromLatin1(gemini::kImageModel)),
+                          QString::fromLatin1(gemini::kImageModel));
+  } else {
+    model_combo_->addItem(tr("%1 (higher quality)").arg(QString::fromLatin1(kModelIds[0])),
+                          QString::fromLatin1(kModelIds[0]));
+    model_combo_->addItem(tr("%1 (faster)").arg(QString::fromLatin1(kModelIds[1])), QString::fromLatin1(kModelIds[1]));
+  }
   model_combo_->setToolTip(tr("Check Key greys out a model your key cannot use"));
   // Model and Quality share a row, to keep the dialog short.
   auto* model_row = new QWidget(this);
@@ -1002,11 +1152,24 @@ void OpenAiImagesDialog::build_ui() {
   model_row_layout->addWidget(model_combo_, 3);
   quality_combo_ = new QComboBox(this);
   quality_combo_->setObjectName(QStringLiteral("openAiImagesQualityCombo"));
+  // Gemini has no quality setting: how long the model plans the picture takes its place.
   quality_combo_->addItem(tr("Automatic"), QStringLiteral("auto"));
-  quality_combo_->addItem(tr("Low"), QStringLiteral("low"));
+  if (gemini()) {
+    quality_combo_->addItem(tr("Minimal"), QStringLiteral("minimal"));
+  } else {
+    quality_combo_->addItem(tr("Low"), QStringLiteral("low"));
+  }
   quality_combo_->addItem(tr("Medium"), QStringLiteral("medium"));
   quality_combo_->addItem(tr("High"), QStringLiteral("high"));
-  auto* quality_label = new QLabel(tr("Quality:"), model_row);
+  if (gemini()) {
+    quality_combo_->setToolTip(tr("How long the model plans a picture before drawing it. High follows long prompts "
+                                  "better and takes longer."));
+  } else {
+    quality_combo_->addItem(tr("Extra high"), QStringLiteral("xhigh"));
+    quality_combo_->addItem(tr("Maximum"), QStringLiteral("max"));
+    quality_combo_->setToolTip(tr("Higher quality takes longer and costs more"));
+  }
+  auto* quality_label = new QLabel(gemini() ? tr("Thinking:") : tr("Quality:"), model_row);
   quality_label->setBuddy(quality_combo_);
   model_row_layout->addSpacing(8);
   model_row_layout->addWidget(quality_label);
@@ -1015,11 +1178,13 @@ void OpenAiImagesDialog::build_ui() {
   config_options->addRow(tr("Model:"), model_row);
   config_layout->addLayout(config_options);
   add_hint(config_page, config_layout,
-           tr("The model and quality apply to every image tab. Describe always uses %1.")
-               .arg(QString::fromLatin1(openai::kDescribeModel)),
+           gemini() ? tr("The thinking level applies to every image tab but Upscale. Describe always uses %1.")
+                          .arg(QString::fromLatin1(gemini::kDescribeModel))
+                    : tr("The model and quality apply to every image tab. Describe always uses %1.")
+                          .arg(QString::fromLatin1(openai::kDescribeModel)),
            "openAiImagesConfigHint");
   config_layout->addStretch(1);
-  mode_tabs_->addTab(config_page, tr("Config"));
+  add_tab(ConfigTab, config_page, tr("Config"));
   // Variations: one button per count, each image its own layer.
   auto* count_row = new QHBoxLayout();
   count_row->setSpacing(2);
@@ -1106,20 +1271,26 @@ void OpenAiImagesDialog::build_ui() {
   shared_options->addRow(target_label_, masked_row);
   content->addLayout(shared_options);
   shared_options->setRowVisible(masked_row, false);
-  connect(mode_tabs_, &QTabWidget::currentChanged, this, [this, shared_options, count_row, masked_row] {
-    const bool masked = mode_tabs_->currentIndex() == EditTab || mode_tabs_->currentIndex() == RemoveTab;
+  const auto update_rows = [this, shared_options, count_row, masked_row] {
+    const bool masked = current_tab() == EditTab || current_tab() == RemoveTab;
     shared_options->setRowVisible(masked_row, masked);
-    // Variations apply to the image tabs; Describe uses a text model, Config sends nothing.
-    const bool images = mode_tabs_->currentIndex() != DescribeTab && mode_tabs_->currentIndex() != ConfigTab;
+    // Variations apply to the image tabs; Describe uses a text model, Config sends nothing, and
+    // Upscale and a split have one answer.
+    const auto tab = current_tab();
+    const bool images =
+        tab != DescribeTab && tab != ConfigTab && tab != UpscaleTab && !(tab == ExtractTab && splitting());
     shared_options->setRowVisible(count_row, images);
-    const int tab = mode_tabs_->currentIndex();
     fit_tabs_to_current_page();
     references_box_->setVisible(tab == CreateTab || tab == EditTab || tab == AnimateTab);
     number_references();
     // After the shown and hidden widgets settle, so the minimum is the new tab's.
     QTimer::singleShot(0, this, &OpenAiImagesDialog::fit_height_to_current_tab);
     update_action_button();
-  });
+  };
+  connect(mode_tabs_, &QTabWidget::currentChanged, this, update_rows);
+  if (extract_mode_combo_ != nullptr) {
+    connect(extract_mode_combo_, &QComboBox::currentIndexChanged, this, update_rows);
+  }
   // Both option groups share one label column, so their fields start at the same x.
   int label_width = 0;
   std::vector<QWidget*> option_labels;
@@ -1135,9 +1306,12 @@ void OpenAiImagesDialog::build_ui() {
     label->setMinimumWidth(label_width);
   }
 
-  auto* notice = new QLabel(tr("Your prompt and any reference images are sent to OpenAI, and generations use your API "
-                                "key, so be careful as they cost real money."),
-                             this);
+  auto* notice =
+      new QLabel(gemini() ? tr("Your prompt and pictures are sent to Google, and generations use your API key, so be "
+                               "careful as they cost real money.")
+                          : tr("Your prompt and any reference images are sent to OpenAI, and generations use your API "
+                               "key, so be careful as they cost real money."),
+                 this);
   notice->setObjectName(QStringLiteral("openAiImagesNoticeLabel"));
   notice->setWordWrap(true);
   content->addWidget(notice);
@@ -1188,31 +1362,47 @@ void OpenAiImagesDialog::build_ui() {
   // belongs to (Seth, 2026-11-06). QTabWidget's preferred size counts every page, so the
   // height comes from the minimum size, where hidden pages ask for nothing.
   fit_tabs_to_current_page();
-  resize(760, std::max(minimumSizeHint().height(), kDialogFloorHeight));
+  // Wide enough for every tab's name: Gemini's two extra tabs need more in some languages.
+  resize(std::max(760, mode_tabs_->tabBar()->sizeHint().width() + 40),
+         std::max(minimumSizeHint().height(), kDialogFloorHeight));
+  if (gemini()) {
+    // The names above are OpenAI's; the prefix is 12 characters long.
+    for (auto* child : findChildren<QObject*>()) {
+      if (const auto name = child->objectName(); name.startsWith(QStringLiteral("openAiImages"))) {
+        child->setObjectName(QStringLiteral("geminiImages") + name.sliced(12));
+      }
+    }
+  }
 }
 
 void OpenAiImagesDialog::load_settings() {
   auto settings = app_settings();
   // A model the dialog no longer offers (an older family) falls back to the default.
-  select_data(*model_combo_, openai::default_model());
-  select_data(*model_combo_, settings.value(QString::fromLatin1(kModelKey), openai::default_model()).toString());
-  select_data(*size_combo_, settings.value(QString::fromLatin1(kSizeKey), QString::fromLatin1(kSizeCanvas)).toString());
-  select_data(*quality_combo_, settings.value(QString::fromLatin1(kQualityKey), QStringLiteral("auto")).toString());
+  if (gemini()) {
+    select_data(*resolution_combo_, settings.value(setting_key(kResolutionKey), QStringLiteral("1K")).toString());
+    select_data(*upscale_resolution_combo_,
+                settings.value(setting_key(kUpscaleResolutionKey), QStringLiteral("2K")).toString());
+  } else {
+    select_data(*model_combo_, openai::default_model());
+  }
+  select_data(*model_combo_, settings.value(setting_key(kModelKey)).toString());
+  select_data(*size_combo_, settings.value(setting_key(kSizeKey), QString::fromLatin1(kSizeCanvas)).toString());
+  select_data(*quality_combo_, settings.value(setting_key(kQualityKey), QStringLiteral("auto")).toString());
   select_data(*background_combo_,
-              settings.value(QString::fromLatin1(kBackgroundKey), QStringLiteral("transparent")).toString());
-  count_group_->button(std::clamp(settings.value(QString::fromLatin1(kCountKey), 1).toInt(), 1,
+              settings.value(setting_key(kBackgroundKey), QStringLiteral("transparent")).toString());
+  count_group_->button(std::clamp(settings.value(setting_key(kCountKey), 1).toInt(), 1,
                                   openai::kMaxImagesPerRequest))
       ->setChecked(true);
 
-  select_data(*target_combo_, settings.value(QString::fromLatin1(kTargetKey), QStringLiteral("new")).toString());
-  select_data(*animate_colors_combo_, settings.value(QString::fromLatin1(kAnimateColorsKey), QStringLiteral("gif")).toString());
+  select_data(*target_combo_, settings.value(setting_key(kTargetKey), QStringLiteral("new")).toString());
+  select_data(*animate_colors_combo_, settings.value(setting_key(kAnimateColorsKey), QStringLiteral("gif")).toString());
   {
     const QSignalBlocker block_edge(edge_slider_);
-    edge_slider_->setValue(std::clamp(settings.value(QString::fromLatin1(kEdgeBlendKey), kEdgeBlendDefault).toInt(), 0, 100));
+    edge_slider_->setValue(std::clamp(settings.value(setting_key(kEdgeBlendKey), kEdgeBlendDefault).toInt(), 0, 100));
     edge_value_label_->setText(tr("%1%").arg(edge_slider_->value()));
     const QSignalBlocker block_expand(expand_blend_slider_);
     expand_blend_slider_->setValue(
-        std::clamp(settings.value(QString::fromLatin1(kExpandBlendKey), kExpandBlendDefault).toInt(), 0, 100));
+        std::clamp(settings.value(setting_key(kExpandBlendKey), kExpandBlendDefault).toInt(), 0, 100));
     expand_blend_label_->setText(tr("%1%").arg(expand_blend_slider_->value()));
   }
 
@@ -1221,29 +1411,35 @@ void OpenAiImagesDialog::load_settings() {
   if (!stored_key_.isEmpty()) {
     key_edit_->setText(stored_key_);
     remember_check_->setChecked(true);
-  } else if (const auto environment_key = openai::environment_api_key(); !environment_key.isEmpty()) {
+  } else if (const auto environment_key = gemini() ? gemini::environment_api_key() : openai::environment_api_key();
+             !environment_key.isEmpty()) {
     key_edit_->setText(environment_key);
-    show_status(tr("Using the key from the OPENAI_API_KEY environment variable."));
+    show_status(gemini() ? tr("Using the key from the GEMINI_API_KEY environment variable.")
+                         : tr("Using the key from the OPENAI_API_KEY environment variable."));
   }
 }
 
 void OpenAiImagesDialog::save_settings() const {
   auto settings = app_settings();
-  settings.setValue(QString::fromLatin1(kModelKey), model_combo_->currentData().toString());
-  settings.setValue(QString::fromLatin1(kSizeKey), size_combo_->currentData().toString());
-  settings.setValue(QString::fromLatin1(kQualityKey), quality_combo_->currentData().toString());
-  settings.setValue(QString::fromLatin1(kBackgroundKey), background_combo_->currentData().toString());
-  settings.setValue(QString::fromLatin1(kCountKey), image_count());
-  settings.setValue(QString::fromLatin1(kTargetKey), target_combo_->currentData().toString());
-  settings.setValue(QString::fromLatin1(kAnimateColorsKey), animate_colors_combo_->currentData().toString());
-  settings.setValue(QString::fromLatin1(kEdgeBlendKey), edge_slider_->value());
+  settings.setValue(setting_key(kModelKey), model_combo_->currentData().toString());
+  settings.setValue(setting_key(kSizeKey), size_combo_->currentData().toString());
+  settings.setValue(setting_key(kQualityKey), quality_combo_->currentData().toString());
+  settings.setValue(setting_key(kBackgroundKey), background_combo_->currentData().toString());
+  settings.setValue(setting_key(kCountKey), image_count());
+  settings.setValue(setting_key(kTargetKey), target_combo_->currentData().toString());
+  settings.setValue(setting_key(kAnimateColorsKey), animate_colors_combo_->currentData().toString());
+  settings.setValue(setting_key(kEdgeBlendKey), edge_slider_->value());
+  if (gemini()) {
+    settings.setValue(setting_key(kResolutionKey), resolution_combo_->currentData().toString());
+    settings.setValue(setting_key(kUpscaleResolutionKey), upscale_resolution_combo_->currentData().toString());
+  }
 }
 
 QString OpenAiImagesDialog::take_api_key() {
   const auto key = key_edit_->text().trimmed();
   if (key.isEmpty()) {
-    mode_tabs_->setCurrentIndex(ConfigTab);  // the key lives on the Config tab
-    show_status(tr("Enter your OpenAI API key first."), true);
+    mode_tabs_->setCurrentIndex(tab_index(ConfigTab));  // the key lives on the Config tab
+    show_status(gemini() ? tr("Enter your Gemini API key first.") : tr("Enter your OpenAI API key first."), true);
     key_edit_->setFocus();
     return {};
   }
@@ -1267,10 +1463,14 @@ void OpenAiImagesDialog::check_key() {
       [this](QStringList models) {
         set_busy(false);
         select_available_models(models);
-        const bool any = std::any_of(std::begin(kModelIds), std::end(kModelIds),
-                                     [&](const char* id) { return models.contains(QString::fromLatin1(id)); });
+        bool any = false;
+        for (int row = 0; row < model_combo_->count(); ++row) {
+          any = any || models.contains(model_combo_->itemData(row).toString());
+        }
         if (!any) {
-          show_status(tr("The key works, but it cannot use the GPT Image 2.6 models."), true);
+          show_status(gemini() ? tr("The key works, but it cannot use Nano Banana 3.")
+                               : tr("The key works, but it cannot use the GPT Image 2.6 models."),
+                      true);
           return;
         }
         show_status(tr("The key works."));
@@ -1290,7 +1490,15 @@ openai::GenerateRequest OpenAiImagesDialog::build_request(bool* fit_to_canvas) c
   request.count = image_count();
   const auto size_token = size_combo_->currentData().toString();
   *fit_to_canvas = size_token == QLatin1String(kSizeCanvas);
-  if (*fit_to_canvas) {
+  if (gemini()) {
+    request.resolution = resolution_combo_->currentData().toString();
+    if (*fit_to_canvas) {
+      request.aspect_ratio =
+          gemini::nearest_aspect_ratio(window_ != nullptr ? window_->openai_canvas_size() : QSize());
+    } else if (size_token != QLatin1String(kSizeAuto)) {
+      request.aspect_ratio = size_token;
+    }
+  } else if (*fit_to_canvas) {
     request.size = openai::fit_request_size(window_ != nullptr ? window_->openai_canvas_size() : QSize());
   } else if (size_token != QLatin1String(kSizeAuto)) {
     const auto parts = size_token.split(QLatin1Char('x'));
@@ -1309,8 +1517,8 @@ void OpenAiImagesDialog::update_action_button() {
     return;  // the button shows the request's progress until it ends
   }
   // Config has nothing to send: no action button there.
-  generate_button_->setVisible(mode_tabs_->currentIndex() != ConfigTab);
-  switch (mode_tabs_->currentIndex()) {
+  generate_button_->setVisible(current_tab() != ConfigTab);
+  switch (current_tab()) {
     case EditTab:
       generate_button_->setText(tr("Edit"));
       break;
@@ -1328,6 +1536,12 @@ void OpenAiImagesDialog::update_action_button() {
                                 window_->openai_canvas_size());
       }
       update_expand_readout();
+      break;
+    case UpscaleTab:
+      generate_button_->setText(tr("Upscale"));
+      break;
+    case ExtractTab:
+      generate_button_->setText(splitting() ? tr("Split Into Layers") : tr("Cut Out"));
       break;
     case AnimateTab:
       generate_button_->setText(tr("Animate"));
@@ -1396,12 +1610,14 @@ void OpenAiImagesDialog::generate_expand() {
   request.background = QStringLiteral("opaque");
   request.size = sent.image.size();
   request.complexity = QString::fromLatin1(openai::kMaskedEditComplexity);
+  // Gemini's answer follows the frame's own shape: no aspect ratio is ever asked for here.
+  request.resolution = gemini::resolution_for(sent.image.size());
   // The frame alone, its new area transparent, and no mask (docs/openai-images-tabs.md#expand).
   request.edit_image = sent.image;
   const auto typed = expand_prompt_edit_->toPlainText().trimmed();
   request.prompt = typed.isEmpty() ? QString::fromLatin1(openai::kExpandPromptWhenEmpty)
                                    : typed + QStringLiteral("\n\n") + QString::fromLatin1(openai::kExpandKeepInstructions);
-  const auto name = tr("OpenAI Expand");
+  const auto name = gemini() ? tr("Gemini Expand") : tr("OpenAI Expand");
   set_busy(true, tr("Expanding..."), tr("Expanding..."));
   client_->generate(
       request,
@@ -1422,7 +1638,7 @@ void OpenAiImagesDialog::generate_expand() {
         set.expand_adjustable = true;
         LayerId layer_id = 0;
         const auto added = window_->add_openai_expanded_layers(session_id, {set.prepare(set.images.front())}, canvas,
-                                                               margins, name, &layer_id);
+                                                               margins, name, &layer_id, provider_);
         if (added < 0) {
           show_status(tr("The images arrived, but that document is closed or its canvas changed meanwhile."), true);
           return;
@@ -1440,7 +1656,7 @@ void OpenAiImagesDialog::generate_expand() {
         }
         update_action_button();  // a fresh thumbnail of the grown canvas
         present_results(std::move(set));
-        report_added(added, result.total_tokens);
+        report_added(added, result);
       },
       [this](const QString& message) {
         set_busy(false);
@@ -1531,7 +1747,7 @@ void OpenAiImagesDialog::generate_animation() {
     request.references.push_back(openai::prepare_reference_image(image));
   }
   const bool from_image = !request.references.empty();
-  const auto extra = reference_images(openai::kMaxReferenceImages - static_cast<int>(request.references.size()));
+  const auto extra = reference_images(max_references() - static_cast<int>(request.references.size()));
   request.references.insert(request.references.end(), extra.begin(), extra.end());
   if (take_api_key().isEmpty()) {
     return;
@@ -1542,14 +1758,17 @@ void OpenAiImagesDialog::generate_animation() {
   request.count = image_count();
   request.background = animate_background_combo_->currentData().toString();
   const int edge = animate_size_combo_->currentData().toInt();
-  const bool sheet = animate_colors_combo_->currentData().toString() == QLatin1String("sheet");
-  const auto layout = openai::sheet_layout(animate_frames_spin_->value());
+  const bool sheet = gemini() || animate_colors_combo_->currentData().toString() == QLatin1String("sheet");
+  const auto layout = gemini() ? gemini::sheet_layout(animate_frames_spin_->value())
+                               : openai::sheet_layout(animate_frames_spin_->value());
   const int delay_ms = animate_delay_spin_->value();
   if (sheet) {
     // Full color: an ordinary PNG request for the frames on one sheet, cut into frames on
     // arrival (docs/openai-images-tabs.md#animate).
     request.prompt = openai::sheet_animation_prompt(prompt, layout, from_image, static_cast<int>(extra.size()));
     request.size = openai::sheet_request_size(layout, edge);
+    request.aspect_ratio = gemini::sheet_aspect_ratio(layout);
+    request.resolution = gemini::sheet_resolution(layout, edge);
   } else {
     request.prompt = openai::animation_prompt(prompt, animate_frames_spin_->value(), from_image,
                                              static_cast<int>(extra.size()));
@@ -1572,17 +1791,18 @@ void OpenAiImagesDialog::generate_animation() {
           for (const auto& image : result.images) {
             animations.push_back(openai::sheet_frames(image, layout, delay_ms, QSize(edge, edge)));
           }
-          added = window_->add_openai_animation_frame_documents(std::move(animations));
+          added = window_->add_openai_animation_frame_documents(std::move(animations), provider_);
         } else {
           added = window_->add_openai_animation_documents(result.encoded);
         }
         if (added <= 0) {
-          show_status(tr("OpenAI's reply held no animation."), true);
+          show_status(gemini() ? tr("Gemini's reply held no animation.") : tr("OpenAI's reply held no animation."), true);
           return;
         }
         auto message = tr("Opened %n animation(s).", nullptr, added);
         if (sheet && layout.frames() != animate_frames_spin_->value()) {
-          message += QLatin1Char(' ') + tr("Full color drew %1 frames, to fill a %2 x %3 sheet.")
+          message += QLatin1Char(' ') + (gemini() ? tr("Gemini drew %1 frames, to fill a %2 x %3 sheet.")
+                                                  : tr("Full color drew %1 frames, to fill a %2 x %3 sheet."))
                                             .arg(layout.frames())
                                             .arg(layout.columns)
                                             .arg(layout.rows);
@@ -1623,6 +1843,14 @@ void OpenAiImagesDialog::generate_masked(bool remove) {
   // result shows as much of it as Edge blend asks for, and its tone is matched to the original
   // on a ring just outside. The result layer keeps only the part Edge blend can show: three
   // bands past the selection (`keep`, in region coordinates).
+  // Gemini takes the selection as a hard mask. References never go with a mask, so with them the
+  // selection is outlined on a copy of the picture instead (docs/gemini-images.md#edit).
+  const bool outlined = !remove && !whole && (!gemini() || references_list_->count() > 0);
+  if (gemini() && outlined && typed_prompt.isEmpty()) {
+    show_status(tr("Describe the change first, so Gemini knows what to do with the reference images."), true);
+    edit_prompt_edit_->setFocus();
+    return;
+  }
   const int band = openai::seam_band(openai::coverage_bounds(coverage).size());
   const auto request_cover = openai::dilate_coverage(coverage, 3 * band);
   const auto ring = openai::tone_ring(coverage, band);
@@ -1646,9 +1874,9 @@ void OpenAiImagesDialog::generate_masked(bool remove) {
   save_settings();
   // Edit marks the selection with a red outline (markup) and says what to change; Remove sends
   // a mask, since the whole area is to be redrawn (docs/openai-images.md#edit-and-remove).
-  const auto sent = remove  ? openai::masked_edit_images(context, request_cover)
-                    : whole ? openai::masked_edit_images(context, coverage)
-                            : openai::masked_edit_images(context, coverage, openai::markup_edge_pad(context.size()));
+  const auto sent = whole      ? openai::masked_edit_images(context, coverage)
+                    : outlined ? openai::masked_edit_images(context, coverage, openai::markup_edge_pad(context.size()))
+                               : openai::masked_edit_images(context, request_cover);
   openai::GenerateRequest request;
   request.model = model_combo_->currentData().toString();
   request.quality = quality_combo_->currentData().toString();
@@ -1658,30 +1886,40 @@ void OpenAiImagesDialog::generate_masked(bool remove) {
   request.background = QStringLiteral("opaque");
   request.size = sent.image.size();
   request.complexity = QString::fromLatin1(openai::kMaskedEditComplexity);
+  request.resolution = gemini::resolution_for(sent.image.size());
   request.edit_image = sent.image;
-  if (remove) {
+  if (outlined) {
+    request.edit_markup = openai::markup_overlay(coverage, sent);
+  } else if (!whole) {
     request.edit_mask = sent.mask;
-  } else {
-    if (!whole) {
-      request.edit_markup = openai::markup_overlay(coverage, sent);
-    }
-    // References follow the picture (image 1) as image 2 onward (Seth's decision, 2026-11-06).
-    request.references = reference_images(openai::kMaxReferenceImages - 1);
   }
-  const auto typed = edit_prompt_edit_->toPlainText().trimmed();
-  request.prompt = remove ? QString::fromLatin1(openai::kRemovePrompt)
-                   : whole ? typed + QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditWholeInstructions)
-                   : typed.isEmpty()
-                       ? QString::fromLatin1(openai::kEditPromptWhenEmpty)
-                       : typed + QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditOutlineInstructions);
-  if (!request.references.empty()) {
+  if (whole || outlined) {
+    // References follow the picture (image 1) as image 2 onward (Seth's decision, 2026-11-06).
+    // Gemini's outlined copy of the picture takes one more place.
+    request.references = reference_images(max_references() - (gemini() && outlined ? 2 : 1));
+  }
+  const auto fixed_text = [this, whole, outlined, empty = typed_prompt.isEmpty()] {
+    if (whole) {
+      return QString::fromLatin1(openai::kEditWholeInstructions);
+    }
+    if (gemini()) {
+      return QString::fromLatin1(outlined ? gemini::kMarkedCopyInstructions
+                                 : empty  ? gemini::kMaskPromptWhenEmpty
+                                          : gemini::kMaskInstructions);
+    }
+    return QString::fromLatin1(empty ? openai::kEditPromptWhenEmpty : openai::kEditOutlineInstructions);
+  };
+  request.prompt = remove                   ? QString::fromLatin1(openai::kRemovePrompt)
+                   : typed_prompt.isEmpty() ? fixed_text()
+                                            : typed_prompt + QStringLiteral("\n\n") + fixed_text();
+  // Gemini's text for the outlined copy says the same.
+  if (!request.references.empty() && !(gemini() && outlined)) {
     request.prompt += QStringLiteral("\n\n") + QString::fromLatin1(openai::kEditReferencesNote);
   }
-  auto words = typed.simplified();
-  if (words.size() > 48) {
-    words = words.left(48).trimmed() + QStringLiteral("...");
-  }
-  const auto name = remove ? tr("OpenAI Remove") : (words.isEmpty() ? tr("OpenAI Edit") : tr("OpenAI Edit: %1").arg(words));
+  const auto words = short_words(typed_prompt);
+  const auto name = remove            ? (gemini() ? tr("Gemini Remove") : tr("OpenAI Remove"))
+                    : words.isEmpty() ? (gemini() ? tr("Gemini Edit") : tr("OpenAI Edit"))
+                                      : (gemini() ? tr("Gemini Edit: %1") : tr("OpenAI Edit: %1")).arg(words);
   set_busy(true, remove ? tr("Removing...") : tr("Editing..."), remove ? tr("Removing...") : tr("Editing..."));
   client_->generate(
       request,
@@ -1712,7 +1950,7 @@ void OpenAiImagesDialog::generate_masked(bool remove) {
           };
           std::uint64_t revision = 0;
           if (!window_->openai_write_into_layer(active_session, active_layer, active_revision, layer_region,
-                                                set.prepare(set.images.front()), true, &revision)) {
+                                                set.prepare(set.images.front()), true, &revision, provider_)) {
             show_status(tr("The images arrived, but the active layer changed or closed meanwhile."), true);
             return;
           }
@@ -1722,7 +1960,7 @@ void OpenAiImagesDialog::generate_masked(bool remove) {
           set.into_active_layer = true;
           set.region = layer_region;
           present_results(std::move(set));
-          report_added(0, result.total_tokens);
+          report_added(0, result);
           return;
         }
         // A layer over the region whose mask is the selection grown and feathered as Edge blend
@@ -1735,7 +1973,7 @@ void OpenAiImagesDialog::generate_masked(bool remove) {
         const auto added = window_->add_openai_masked_layers(
             session_id, {set.images.front()}, layer_region,
             whole ? QImage() : openai::edge_coverage(selection, band, amount), name,
-            whole ? 0.0 : openai::edge_feather(band, amount), &layer_id);
+            whole ? 0.0 : openai::edge_feather(band, amount), &layer_id, provider_);
         if (added <= 0) {
           show_status(tr("The images arrived, but the document they were made for is closed."), true);
           return;
@@ -1743,7 +1981,188 @@ void OpenAiImagesDialog::generate_masked(bool remove) {
         set.session_id = session_id;
         set.layer_id = layer_id;
         present_results(std::move(set));
-        report_added(added, result.total_tokens);
+        report_added(added, result);
+      },
+      [this](const QString& message) {
+        set_busy(false);
+        show_error(message, client_->last_error_help());
+      });
+}
+
+void OpenAiImagesDialog::generate_upscale() {
+  QString error;
+  QString label;
+  const auto image = window_ == nullptr ? QImage()
+                     : upscale_source_combo_->currentData().toString() == QLatin1String("layer")
+                         ? window_->openai_reference_from_active_layer(&label, &error)
+                         : window_->openai_reference_from_visible_image(&error);
+  if (image.isNull()) {
+    show_status(error.isEmpty() ? tr("Open a document first.") : error, true);
+    return;
+  }
+  openai::GenerateRequest request;
+  request.model = model_combo_->currentData().toString();
+  request.resolution = upscale_resolution_combo_->currentData().toString();
+  request.upscale = true;
+  request.references = {image};
+  if (const auto problem = gemini::upscale_problem(image.size(), request.resolution); !problem.isEmpty()) {
+    show_status(problem, true);
+    return;
+  }
+  if (take_api_key().isEmpty()) {
+    return;
+  }
+  save_settings();
+  set_busy(true, tr("Upscaling..."), tr("Upscaling..."));
+  client_->generate(
+      request,
+      [this](openai::GenerateResult result) {
+        set_busy(false);
+        if (window_ == nullptr || result.images.empty()) {
+          return;
+        }
+        const auto& picture = result.images.front();
+        if (!window_->add_image_tools_document(picture, tr("Gemini Upscale"), provider_)) {
+          return;
+        }
+        auto message = tr("Opened the upscaled picture, %1 x %2 px, as a new document.")
+                           .arg(picture.width())
+                           .arg(picture.height());
+        if (result.total_tokens > 0) {
+          message += QLatin1Char(' ') +
+                     tr("%1 tokens used.").arg(QLocale().toString(static_cast<qlonglong>(result.total_tokens)));
+        }
+        show_status(message);
+      },
+      [this](const QString& message) {
+        set_busy(false);
+        show_error(message, client_->last_error_help());
+      });
+}
+
+void OpenAiImagesDialog::generate_cut_out() {
+  const auto wanted = extract_prompt_edit_->toPlainText().trimmed();
+  if (wanted.isEmpty()) {
+    show_status(tr("Name what to cut out first."), true);
+    extract_prompt_edit_->setFocus();
+    return;
+  }
+  QString error;
+  std::int64_t session_id = -1;
+  QSize canvas;
+  QImage visible;
+  if (window_ == nullptr || !window_->openai_expand_source(&session_id, &canvas, &visible, &error)) {
+    show_status(error.isEmpty() ? tr("Open a document first.") : error, true);
+    return;
+  }
+  if (take_api_key().isEmpty()) {
+    return;
+  }
+  save_settings();
+  openai::GenerateRequest request;
+  request.model = model_combo_->currentData().toString();
+  request.quality = quality_combo_->currentData().toString();
+  request.count = image_count();
+  request.background = QStringLiteral("transparent");
+  request.prompt = gemini::cut_out_prompt(wanted);
+  request.aspect_ratio = gemini::own_aspect_ratio(canvas);
+  request.references = {openai::prepare_reference_image(visible)};
+  request.resolution = gemini::resolution_for(request.references.front().size());
+  set_busy(true, tr("Cutting out..."), tr("Cutting out..."));
+  client_->generate(
+      request,
+      [this, session_id, canvas, name = tr("Gemini Cut Out: %1").arg(short_words(wanted))](
+          openai::GenerateResult result) {
+        set_busy(false);
+        if (window_ == nullptr || result.images.empty()) {
+          return;
+        }
+        // The returned pixels are the layer: no selection and no mask is ever made from them.
+        openai::MaskedEditImages whole;
+        whole.padded_size = canvas;
+        whole.content_rect = QRect(QPoint(), canvas);
+        ResultSet set;
+        for (const auto& image : result.images) {
+          set.images.push_back(openai::result_for_region(image, whole));
+        }
+        set.prepare = [](const QImage& image) { return image; };
+        LayerId layer_id = 0;
+        const auto added = window_->add_openai_masked_layers(session_id, {set.images.front()}, QRect(QPoint(), canvas),
+                                                             QImage(), name, 0.0, &layer_id, provider_);
+        if (added <= 0) {
+          show_status(tr("The images arrived, but the document they were made for is closed."), true);
+          return;
+        }
+        set.session_id = session_id;
+        set.layer_id = layer_id;
+        present_results(std::move(set));
+        report_added(added, result);
+      },
+      [this](const QString& message) {
+        set_busy(false);
+        show_error(message, client_->last_error_help());
+      });
+}
+
+void OpenAiImagesDialog::generate_split() {
+  const auto elements = gemini::split_elements(extract_prompt_edit_->toPlainText());
+  if (elements.size() > gemini::kMaxSplitElements) {
+    show_status(tr("Gemini can put at most %1 elements on layers of their own.").arg(gemini::kMaxSplitElements), true);
+    extract_prompt_edit_->setFocus();
+    return;
+  }
+  QString error;
+  std::int64_t session_id = -1;
+  QSize canvas;
+  QImage visible;
+  if (window_ == nullptr || !window_->openai_expand_source(&session_id, &canvas, &visible, &error)) {
+    show_status(error.isEmpty() ? tr("Open a document first.") : error, true);
+    return;
+  }
+  if (take_api_key().isEmpty()) {
+    return;
+  }
+  save_settings();
+  openai::GenerateRequest request;
+  request.model = model_combo_->currentData().toString();
+  request.quality = quality_combo_->currentData().toString();
+  if (request.quality == QLatin1String("auto")) {
+    request.quality = QStringLiteral("high");  // Google's advice for a split that lines up
+  }
+  request.split_layers = true;
+  request.prompt = gemini::split_layers_prompt(elements);
+  request.aspect_ratio = gemini::own_aspect_ratio(canvas);
+  request.references = {openai::prepare_reference_image(visible)};
+  request.resolution = gemini::resolution_for(request.references.front().size());
+  set_busy(true, tr("Splitting into layers..."), tr("Splitting..."));
+  client_->generate(
+      request,
+      [this, session_id, canvas, elements](openai::GenerateResult result) {
+        set_busy(false);
+        if (window_ == nullptr || result.images.empty()) {
+          return;
+        }
+        QStringList names;
+        // The model may return another number of layers than asked for: the typed names are used
+        // only when they fit.
+        const bool named_elements = result.images.size() == static_cast<std::size_t>(elements.size()) + 1U;
+        for (std::size_t index = 0; index < result.images.size(); ++index) {
+          const auto number = static_cast<int>(index);
+          names.push_back(index == 0       ? tr("Gemini Background")
+                          : named_elements ? short_words(elements[number - 1])
+                                           : tr("Gemini Layer %1").arg(number));
+        }
+        const auto added = window_->add_image_tools_split_layers(session_id, result.images, canvas, names,
+                                                                 tr("Gemini Layers"), provider_);
+        if (added < 0) {
+          show_status(tr("The images arrived, but that document is closed or its canvas changed meanwhile."), true);
+          return;
+        }
+        if (added == 0) {
+          show_status(tr("The images arrived, but could not be added to a document."), true);
+          return;
+        }
+        report_added(added, result);
       },
       [this](const QString& message) {
         set_busy(false);
@@ -1772,13 +2191,17 @@ void OpenAiImagesDialog::generate() {
 }
 
 QString OpenAiImagesDialog::busy_button_text() const {
-  switch (mode_tabs_->currentIndex()) {
+  switch (current_tab()) {
     case EditTab:
       return tr("Editing...");
     case RemoveTab:
       return tr("Removing...");
     case ExpandTab:
       return tr("Expanding...");
+    case UpscaleTab:
+      return tr("Upscaling...");
+    case ExtractTab:
+      return splitting() ? tr("Splitting...") : tr("Cutting out...");
     case AnimateTab:
       return tr("Building animation...");
     case DescribeTab:
@@ -1789,20 +2212,32 @@ QString OpenAiImagesDialog::busy_button_text() const {
 }
 
 void OpenAiImagesDialog::start_request() {
-  if (mode_tabs_->currentIndex() == ExpandTab) {
+  if (current_tab() == ExpandTab) {
     generate_expand();
     return;
   }
-  if (mode_tabs_->currentIndex() == AnimateTab) {
+  if (current_tab() == AnimateTab) {
     generate_animation();
     return;
   }
-  if (mode_tabs_->currentIndex() == DescribeTab) {
+  if (current_tab() == UpscaleTab) {
+    generate_upscale();
+    return;
+  }
+  if (current_tab() == ExtractTab) {
+    if (splitting()) {
+      generate_split();
+    } else {
+      generate_cut_out();
+    }
+    return;
+  }
+  if (current_tab() == DescribeTab) {
     generate_description();
     return;
   }
-  if (mode_tabs_->currentIndex() == EditTab || mode_tabs_->currentIndex() == RemoveTab) {
-    generate_masked(mode_tabs_->currentIndex() == RemoveTab);
+  if (current_tab() == EditTab || current_tab() == RemoveTab) {
+    generate_masked(current_tab() == RemoveTab);
     return;
   }
   if (prompt_edit_->toPlainText().trimmed().isEmpty()) {
@@ -1827,7 +2262,8 @@ void OpenAiImagesDialog::start_request() {
         }
         LayerId layer_id = 0;
         const auto added =
-            window_->add_openai_generated_layers(target_session_id_, {result.images.front()}, prompt, fit_to_canvas, &layer_id);
+            window_->add_openai_generated_layers(target_session_id_, {result.images.front()}, prompt, fit_to_canvas,
+                                                 &layer_id, provider_);
         if (added <= 0) {
           show_status(tr("The images arrived, but could not be added to a document."), true);
           return;
@@ -1843,7 +2279,7 @@ void OpenAiImagesDialog::start_request() {
           return openai::placed_image(image, canvas, fit_to_canvas, &origin);
         };
         present_results(std::move(set));
-        report_added(added, result.total_tokens);
+        report_added(added, result);
       },
       [this](const QString& error) {
         set_busy(false);
@@ -1857,7 +2293,8 @@ void OpenAiImagesDialog::cancel_request() {
   }
   client_->cancel();
   set_busy(false);
-  show_status(tr("Stopped. OpenAI may still bill a request it had already started."));
+  show_status(gemini() ? tr("Stopped. Google may still bill a request it had already started.")
+                       : tr("Stopped. OpenAI may still bill a request it had already started."));
 }
 
 void OpenAiImagesDialog::set_busy(bool busy, const QString& message, const QString& button_text) {
@@ -1911,7 +2348,7 @@ void OpenAiImagesDialog::advance_spinner() {
 void OpenAiImagesDialog::show_error(const QString& message, const openai::ErrorHelp& help) {
   show_status(message, true);
   if (!help.url.isEmpty()) {
-    // A link to the OpenAI page that fixes it, after the message.
+    // A link to the service's page that fixes it, after the message.
     set_themed_label_text(*status_label_, message.toHtmlEscaped() +
                                               QStringLiteral(" <a style=\"color:@accent\" href=\"%1\">%2</a>")
                                                   .arg(help.url.toHtmlEscaped(), help.text.toHtmlEscaped()));
@@ -1954,14 +2391,14 @@ void OpenAiImagesDialog::apply_edge_blend() {
   }
   results_->revision = revision;
   QSettings settings = app_settings();
-  settings.setValue(QString::fromLatin1(kEdgeBlendKey), edge_slider_->value());
+  settings.setValue(setting_key(kEdgeBlendKey), edge_slider_->value());
 }
 
 double OpenAiImagesDialog::expand_blend_amount() const { return expand_blend_slider_->value() / 100.0; }
 
 void OpenAiImagesDialog::apply_expand_blend() {
   QSettings settings = app_settings();
-  settings.setValue(QString::fromLatin1(kExpandBlendKey), expand_blend_slider_->value());
+  settings.setValue(setting_key(kExpandBlendKey), expand_blend_slider_->value());
   if (!results_.has_value() || !results_->expand_adjustable || window_ == nullptr) {
     return;
   }
@@ -1980,13 +2417,17 @@ int OpenAiImagesDialog::result_count() const { return results_.has_value() ? sta
 
 int OpenAiImagesDialog::shown_variation() const { return results_.has_value() ? results_->shown : -1; }
 
-void OpenAiImagesDialog::report_added(int added, std::int64_t tokens) {
+void OpenAiImagesDialog::report_added(int added, const openai::GenerateResult& result) {
   auto message = added > 0 ? tr("Added %n layer(s).", nullptr, added) : tr("Wrote the result into the active layer.");
   if (result_count() > 1) {
     message += QLatin1Char(' ') + tr("Click a result to see another variation.");
   }
-  if (tokens > 0) {
-    message += QLatin1Char(' ') + tr("%1 tokens used.").arg(QLocale().toString(static_cast<qlonglong>(tokens)));
+  if (result.total_tokens > 0) {
+    message += QLatin1Char(' ') +
+               tr("%1 tokens used.").arg(QLocale().toString(static_cast<qlonglong>(result.total_tokens)));
+  }
+  if (result.failed_count > 0) {
+    message += QLatin1Char(' ') + tr("%n variation(s) failed: %1", nullptr, result.failed_count).arg(result.failed_message);
   }
   show_status(message);
 }
@@ -2061,8 +2502,11 @@ void OpenAiImagesDialog::add_reference(const QImage& image, const QString& label
   if (image.isNull()) {
     return;
   }
-  if (references_list_->count() >= openai::kMaxReferenceImages) {
-    show_status(tr("OpenAI takes at most %1 reference images.").arg(openai::kMaxReferenceImages), true);
+  if (references_list_->count() >= max_references()) {
+    show_status((gemini() ? tr("Gemini takes at most %1 reference images.")
+                          : tr("OpenAI takes at most %1 reference images."))
+                    .arg(max_references()),
+                true);
     return;
   }
   const auto prepared = openai::prepare_reference_image(image);
@@ -2106,10 +2550,10 @@ int OpenAiImagesDialog::first_reference_number() const {
   if (mode_tabs_ == nullptr) {
     return 1;
   }
-  if (mode_tabs_->currentIndex() == EditTab) {
+  if (current_tab() == EditTab) {
     return 2;
   }
-  if (mode_tabs_->currentIndex() == AnimateTab && animate_source_combo_ != nullptr &&
+  if (current_tab() == AnimateTab && animate_source_combo_ != nullptr &&
       animate_source_combo_->currentData().toString() != QLatin1String("prompt")) {
     return 2;
   }
@@ -2181,7 +2625,7 @@ void OpenAiImagesDialog::add_reference_from_file() {
   const auto paths = get_open_file_names(
       this, tr("Add Reference Images"), QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
       tr("Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff)"), nullptr,
-      QStringLiteral("openAiImagesReferenceFileDialog"));
+      named("ReferenceFileDialog"));
   for (const auto& path : paths) {
     QString error;
     const auto image = openai::load_reference_image_file(path, &error);
@@ -2261,24 +2705,30 @@ bool OpenAiImagesDialog::add_references_from_mime(const QMimeData* mime) {
   return true;
 }
 
-QString OpenAiImagesDialog::key_storage_note() {
-  const auto common = tr("The key is never written to Patchy's settings file, and Patchy sends it only to OpenAI.");
+QString OpenAiImagesDialog::key_storage_note(ImageToolsProvider provider) {
+  const bool gemini = provider == ImageToolsProvider::Gemini;
+  const auto common = gemini ? tr("The key is never written to Patchy's settings file, and Patchy sends it only to Google.")
+                             : tr("The key is never written to Patchy's settings file, and Patchy sends it only to OpenAI.");
+  // Where the key is kept: the credential or keychain item, or the file, and the variable.
+  [[maybe_unused]] const auto item = gemini ? gemini::credential_name() : QStringLiteral("com.rtsoft.patchy.openai");
 #if defined(Q_OS_WIN)
   return tr("Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic "
-            "credential \"com.rtsoft.patchy.openai\". Only your Windows account can read it. Untick "
-            "\"Remember the key on this computer\" to delete it.") +
+            "credential \"%1\". Only your Windows account can read it. Untick \"Remember the key on this "
+            "computer\" to delete it.")
+             .arg(item) +
          QStringLiteral("\n\n") + common;
 #elif defined(Q_OS_MACOS)
-  return tr("Patchy saves the key in your login keychain as the password item \"com.rtsoft.patchy.openai\" "
-            "(account \"api-key\"), which the Keychain Access app shows. Only your macOS account can read it. "
-            "Untick \"Remember the key on this computer\" to delete it.") +
+  return tr("Patchy saves the key in your login keychain as the password item \"%1\" (account \"api-key\"), "
+            "which the Keychain Access app shows. Only your macOS account can read it. Untick \"Remember the key "
+            "on this computer\" to delete it.")
+             .arg(item) +
          QStringLiteral("\n\n") + common;
 #else
   return tr("Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, "
             "but any program running as you can read it. Untick \"Remember the key on this computer\" to delete "
-            "the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when "
-            "it opens.")
-             .arg(QDir::toNativeSeparators(openai::key_file_path())) +
+            "the file. You can instead set the %2 environment variable, which the dialog reads when it opens.")
+             .arg(QDir::toNativeSeparators(gemini ? gemini::key_file_path() : openai::key_file_path()),
+                  gemini ? QStringLiteral("GEMINI_API_KEY") : QStringLiteral("OPENAI_API_KEY")) +
          QStringLiteral("\n\n") + common;
 #endif
 }
@@ -2307,7 +2757,7 @@ void OpenAiImagesDialog::select_available_models(const QStringList& available) {
 void OpenAiImagesDialog::update_reference_buttons() {
   // Documents open and close while this non-modal dialog stays up, so the layer and visible
   // buttons stay enabled and report a missing document when used.
-  const bool room = references_list_->count() < openai::kMaxReferenceImages;
+  const bool room = references_list_->count() < max_references();
   add_layer_button_->setEnabled(window_ != nullptr && room);
   add_visible_button_->setEnabled(window_ != nullptr && room);
   add_file_button_->setEnabled(room);

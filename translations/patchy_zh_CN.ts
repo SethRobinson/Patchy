@@ -24749,6 +24749,10 @@ Do you want to replace it?</source>
         <source>Dock the tool palette between the canvas and the side panels</source>
         <translation>将工具面板停靠在画布和侧面板之间</translation>
     </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>使用您的 Google Gemini 密钥生成、编辑、抠出、拆分和放大图像</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40136,6 +40140,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Tool Palette Layout</source>
         <translation>工具面板布局</translation>
     </message>
+    <message>
+        <source>Gemini Image Tools via API Key (built-in)...</source>
+        <translation>通过 API 密钥使用 Gemini 图像工具 (内置)...</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools</source>
+        <translation>Gemini 图像工具</translation>
+    </message>
+    <message>
+        <source>Gemini %1: %2</source>
+        <translation>Gemini %1: %2</translation>
+    </message>
+    <message>
+        <source>Gemini: %1</source>
+        <translation>Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Gemini Animation</source>
+        <translation>Gemini 动画</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40560,14 +40584,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>密钥绝不会写入 Patchy 的设置文件，Patchy 只会把它发送给 OpenAI。</translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy 将密钥保存在 Windows 凭据管理器的“Windows 凭据”中，作为普通凭据“com.rtsoft.patchy.openai”。只有您的 Windows 账户可以读取它。取消勾选“在此电脑上记住密钥”即可删除。</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy 将密钥保存在您的登录钥匙串中，作为密码项“com.rtsoft.patchy.openai”(账户“api-key”)，可在“钥匙串访问”应用中查看。只有您的 macOS 账户可以读取它。取消勾选“在此电脑上记住密钥”即可删除。</translation>
-    </message>
-    <message>
         <source>The key will be saved unencrypted in %1. Only your user account can open the file, but any program running as you can read it.</source>
         <translation>密钥将以未加密形式保存在 %1。只有您的用户账户能打开该文件，但以您的身份运行的任何程序都能读取它。</translation>
     </message>
@@ -40590,10 +40606,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The images arrived, but the document they were made for is closed.</source>
         <translation>图像已收到，但对应的文档已关闭。</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
-        <translation>Patchy 将密钥保存在文件 %1 中。该文件未加密：只有您的用户账户能打开它，但以您的身份运行的任何程序都能读取它。取消勾选“在此电脑上记住密钥”即可删除该文件。您也可以改为设置环境变量 OPENAI_API_KEY，对话框打开时会读取它。</translation>
     </message>
     <message>
         <source> px</source>
@@ -41016,6 +41028,332 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Full color (experimental)</source>
         <translation>全彩（实验性）</translation>
+    </message>
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google 未接受此 API 密钥。请检查是否完整复制，或创建一个新密钥。</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>您的 Gemini API 账户余额不足，因此未生成任何内容。请充值后继续。</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>Nano Banana 3 没有免费层级。请为此密钥所属的 Google 项目启用结算，然后重试。</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>此 API 密钥已用完每日配额。请等待配额重置，或向 Google 申请提高配额。</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google 目前正在限制此密钥的请求。请稍候再试。</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>Google 的安全系统拒绝了此请求。请尝试改写提示词或使用其他图像。</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>Gemini 的回复中没有图片。请尝试改写提示词。</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>此 API 密钥无法使用此 Gemini 模型。</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>Google 方面出现问题 (HTTP %1)。请稍后重试。</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google 返回了 HTTP 状态 %1。</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini 返回了 Patchy 无法读取的回复。</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>放大支持每边 16 到 16384 px、总计不超过 6700 万像素的图片，且一边最多为另一边的 8 倍。</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>这张图片太小，无法一次放大到 8K。请先放大到 2K，再放大所得结果。</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini 的回复中没有图片：%1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini 没有返回描述。</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>设置结算</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google 未及时响应。</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>无法连接到 Google: %1</translation>
+    </message>
+    <message>
+        <source>This API key has reached its own spending limit, so nothing was generated. Raise the key&apos;s limit to keep going.</source>
+        <translation>此 API 密钥已达到其自身的支出上限，因此未生成任何内容。请提高该密钥的上限后继续。</translation>
+    </message>
+    <message>
+        <source>%1 (about %2 MP)</source>
+        <translation>%1 (约 %2 MP)</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools via API Key</source>
+        <translation>通过 API 密钥使用 Gemini 图像工具</translation>
+    </message>
+    <message>
+        <source>Enlarge a picture and let Gemini add detail. The result opens as a new document; this one stays as it is.</source>
+        <translation>放大图片，并让 Gemini 补充细节。结果会作为新文档打开，当前文档保持不变。</translation>
+    </message>
+    <message>
+        <source>The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more.</source>
+        <translation>要达到的最大尺寸。图片每边最多放大到 4 倍，尺寸越大费用越高。</translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation>分辨率:</translation>
+    </message>
+    <message>
+        <source>Upscale</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>Cut out an object</source>
+        <translation>抠出一个对象</translation>
+    </message>
+    <message>
+        <source>Split into layers</source>
+        <translation>拆分为图层</translation>
+    </message>
+    <message>
+        <source>Task:</source>
+        <translation>任务:</translation>
+    </message>
+    <message>
+        <source>Gemini redraws the whole visible image as a filled-in background and up to 5 elements in front of it, each on its own layer in a new folder. The selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini 会把整个可见图像重新绘制为补全的背景和其前方最多 5 个元素，各自放在新文件夹中的单独图层上。不使用选区，细节可能与原图不同。</translation>
+    </message>
+    <message>
+        <source>Gemini redraws what you name on a new transparent layer, in its place on the canvas. It works on the whole visible image: the selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini 会在新的透明图层上重新绘制您指定的内容，并保持其在画布上的位置。它处理整个可见图像：不使用选区，细节可能与原图不同。</translation>
+    </message>
+    <message>
+        <source>Optional: what to put on its own layer, one per line, from back to front</source>
+        <translation>可选：要单独放在图层上的内容，每行一项，从后到前</translation>
+    </message>
+    <message>
+        <source>Name what to cut out, for example: the red car with its driver</source>
+        <translation>写出要抠出的内容，例如：红色汽车和它的司机</translation>
+    </message>
+    <message>
+        <source>Extract</source>
+        <translation>提取</translation>
+    </message>
+    <message>
+        <source>Square (1:1)</source>
+        <translation>正方形 (1:1)</translation>
+    </message>
+    <message>
+        <source>Landscape (3:2)</source>
+        <translation>横向 (3:2)</translation>
+    </message>
+    <message>
+        <source>Portrait (2:3)</source>
+        <translation>纵向 (2:3)</translation>
+    </message>
+    <message>
+        <source>Wide (16:9)</source>
+        <translation>宽幅 (16:9)</translation>
+    </message>
+    <message>
+        <source>Tall (9:16)</source>
+        <translation>竖幅 (9:16)</translation>
+    </message>
+    <message>
+        <source>Larger pictures take longer and cost more</source>
+        <translation>图片越大，耗时越长，费用越高</translation>
+    </message>
+    <message>
+        <source>How much of the original next to the new area takes Gemini&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses Gemini&apos;s whole picture</source>
+        <translation>新区域旁边的原图有多少部分改用 Gemini 的版本，再过渡到原图：0% 将原图保留到边缘，100% 使用 Gemini 的整张图片</translation>
+    </message>
+    <message>
+        <source>Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more</source>
+        <translation>Gemini 会把所有帧画在一张拼图上，因此帧多且尺寸大时需要更大的图片，费用也更高</translation>
+    </message>
+    <message>
+        <source>The image below goes to Google&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <translation>下方图像会发送到 Google 的 %1 模型，由它在此处写出详细描述。不会向文档添加任何内容。</translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation>最低</translation>
+    </message>
+    <message>
+        <source>How long the model plans a picture before drawing it. High follows long prompts better and takes longer.</source>
+        <translation>模型在绘制前构思图片的时间。“高”能更好地遵循较长的提示词，但耗时更长。</translation>
+    </message>
+    <message>
+        <source>Extra high</source>
+        <translation>极高</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>最高</translation>
+    </message>
+    <message>
+        <source>Higher quality takes longer and costs more</source>
+        <translation>质量越高，耗时越长，费用越高</translation>
+    </message>
+    <message>
+        <source>Thinking:</source>
+        <translation>思考:</translation>
+    </message>
+    <message>
+        <source>The thinking level applies to every image tab but Upscale. Describe always uses %1.</source>
+        <translation>思考级别适用于除“放大”以外的所有图像标签页。描述始终使用 %1。</translation>
+    </message>
+    <message>
+        <source>Your prompt and pictures are sent to Google, and generations use your API key, so be careful as they cost real money.</source>
+        <translation>您的提示词和图片会发送到 Google，生成会使用您的 API 密钥，请注意：这会花费真实的钱。</translation>
+    </message>
+    <message>
+        <source>Using the key from the GEMINI_API_KEY environment variable.</source>
+        <translation>正在使用环境变量 GEMINI_API_KEY 中的密钥。</translation>
+    </message>
+    <message>
+        <source>Enter your Gemini API key first.</source>
+        <translation>请先输入您的 Gemini API 密钥。</translation>
+    </message>
+    <message>
+        <source>The key works, but it cannot use Nano Banana 3.</source>
+        <translation>密钥有效，但无法使用 Nano Banana 3。</translation>
+    </message>
+    <message>
+        <source>Split Into Layers</source>
+        <translation>拆分为图层</translation>
+    </message>
+    <message>
+        <source>Cut Out</source>
+        <translation>抠出</translation>
+    </message>
+    <message>
+        <source>Gemini Expand</source>
+        <translation>Gemini 扩展</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no animation.</source>
+        <translation>Gemini 的回复中没有动画。</translation>
+    </message>
+    <message>
+        <source>Gemini drew %1 frames, to fill a %2 x %3 sheet.</source>
+        <translation>Gemini 为填满 %2 x %3 的拼图绘制了 %1 帧。</translation>
+    </message>
+    <message>
+        <source>Describe the change first, so Gemini knows what to do with the reference images.</source>
+        <translation>请先描述要做的更改，以便 Gemini 知道如何使用参考图像。</translation>
+    </message>
+    <message>
+        <source>Gemini Remove</source>
+        <translation>Gemini 移除</translation>
+    </message>
+    <message>
+        <source>Gemini Edit</source>
+        <translation>Gemini 编辑</translation>
+    </message>
+    <message>
+        <source>Gemini Edit: %1</source>
+        <translation>Gemini 编辑：%1</translation>
+    </message>
+    <message>
+        <source>Upscaling...</source>
+        <translation>正在放大...</translation>
+    </message>
+    <message>
+        <source>Gemini Upscale</source>
+        <translation>Gemini 放大</translation>
+    </message>
+    <message>
+        <source>Opened the upscaled picture, %1 x %2 px, as a new document.</source>
+        <translation>已将放大后的图片 (%1 x %2 px) 作为新文档打开。</translation>
+    </message>
+    <message>
+        <source>Name what to cut out first.</source>
+        <translation>请先写出要抠出的内容。</translation>
+    </message>
+    <message>
+        <source>Cutting out...</source>
+        <translation>正在抠出...</translation>
+    </message>
+    <message>
+        <source>Gemini Cut Out: %1</source>
+        <translation>Gemini 抠出：%1</translation>
+    </message>
+    <message>
+        <source>Gemini can put at most %1 elements on layers of their own.</source>
+        <translation>Gemini 最多可将 %1 个元素放在各自的图层上。</translation>
+    </message>
+    <message>
+        <source>Splitting into layers...</source>
+        <translation>正在拆分为图层...</translation>
+    </message>
+    <message>
+        <source>Splitting...</source>
+        <translation>正在拆分...</translation>
+    </message>
+    <message>
+        <source>Gemini Background</source>
+        <translation>Gemini 背景</translation>
+    </message>
+    <message>
+        <source>Gemini Layer %1</source>
+        <translation>Gemini 图层 %1</translation>
+    </message>
+    <message>
+        <source>Gemini Layers</source>
+        <translation>Gemini 图层</translation>
+    </message>
+    <message>
+        <source>Stopped. Google may still bill a request it had already started.</source>
+        <translation>已停止。Google 仍可能对已开始的请求计费。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n variation(s) failed: %1</source>
+        <translation>
+            <numerusform>%n 个变体失败：%1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gemini takes at most %1 reference images.</source>
+        <translation>Gemini 最多接受 %1 张参考图像。</translation>
+    </message>
+    <message>
+        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to Google.</source>
+        <translation>密钥绝不会写入 Patchy 的设置文件，Patchy 只会把它发送给 Google。</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;%1&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy 将密钥保存在 Windows 凭据管理器的“Windows 凭据”中，作为普通凭据“%1”。只有您的 Windows 账户可以读取它。取消勾选“在此电脑上记住密钥”即可删除。</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in your login keychain as the password item &quot;%1&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy 将密钥保存在您的登录钥匙串中，作为密码项“%1”(账户“api-key”)，可在“钥匙串访问”应用中查看。只有您的 macOS 账户可以读取它。取消勾选“在此电脑上记住密钥”即可删除。</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the %2 environment variable, which the dialog reads when it opens.</source>
+        <translation>Patchy 将密钥保存在文件 %1 中。该文件未加密：只有您的用户账户能打开它，但以您的身份运行的任何程序都能读取它。取消勾选“在此电脑上记住密钥”即可删除该文件。您也可以改为设置环境变量 %2，对话框打开时会读取它。</translation>
     </message>
 </context>
 <context>

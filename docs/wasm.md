@@ -283,8 +283,8 @@ section in a new tab (`desktop_download_url`); OK closes the box. Code:
   see [OCR engines](ocr-engines.md)); Filter > G'MIC Filter Library (no engine;
   its own message in `gmicDesktopOnlyMessageBox`) and GEGL Filters
   (`filterGeglFiltersAction`, a row only wasm has, where desktop builds have the
-  submenu; GEGL runs in a helper process); Plugins > Companions > OpenAI Image Tools
-  (no TLS backend, no QProcess; a plain submenu stands in for `CompanionMenu`);
+  submenu; GEGL runs in a helper process); Plugins > Companions > OpenAI and Gemini Image
+  Tools (no TLS backend, no QProcess; a plain submenu stands in for `CompanionMenu`);
   Window > Arrange > Float in Window, Float All in Windows, Tile and Cascade (float
   windows are off, below); Help > Set up AI Control (no connector). The document
   tab menu's Float in Window answers with the same prompt.

@@ -508,6 +508,9 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"plugins.rescan", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Look for new or removed plug-ins")},
     {"plugins.openai_images",
      QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Generate pictures from a text prompt with your OpenAI key")},
+    {"plugins.gemini_images",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch",
+                       "Generate, edit, cut out, split and upscale pictures with your Google Gemini key")},
     {"pluginsLegacyWindowsOnlyNote", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "8BF plug-ins need Windows")},
     // View
     {"view.zoom_in", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Magnify the view")},

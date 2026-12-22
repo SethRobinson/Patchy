@@ -2,6 +2,7 @@
 // reference file reader, and the dialog end to end against a local stand-in for the API.
 // Nothing here reaches the network or the system key store.
 #include "formats/gif_document_io.hpp"
+#include "image_tools_test_support.hpp"
 #include "test_harness.hpp"
 #include "test_scratch_remove.hpp"
 #include "ui/edit_conversions.hpp"
@@ -23,11 +24,9 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
-#include <QElapsedTimer>
 #include <QUrl>
 #include <QDropEvent>
 #include <QDragEnterEvent>
-#include <QImageWriter>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -45,30 +44,17 @@
 #include <QTabWidget>
 #include <QTest>
 #include <QToolButton>
-#include <QTcpServer>
-#include <QTcpSocket>
 #include <QTimer>
 #include <QFile>
 
-#include <chrono>
 #include <cmath>
 #include <memory>
-#include <thread>
 #include <vector>
 
 namespace {
 using namespace patchy::test::ui;
+using namespace patchy::test::image_tools;
 namespace openai = patchy::ui::openai;
-
-template <typename Predicate> bool wait_until(Predicate ready, int timeout_ms = 10000) {
-  QElapsedTimer deadline;
-  deadline.start();
-  while (!ready() && deadline.elapsed() < timeout_ms) {
-    QApplication::processEvents(QEventLoop::AllEvents, 10);
-    std::this_thread::sleep_for(std::chrono::milliseconds(1));
-  }
-  return ready();
-}
 
 // 32x16: the left half opaque red, the right half green at alpha 128.
 QImage half_transparent_image() {
@@ -84,15 +70,6 @@ QImage half_transparent_image() {
     }
   }
   return image;
-}
-
-QByteArray png_of(const QImage& image) {
-  QByteArray bytes;
-  QBuffer buffer(&bytes);
-  buffer.open(QIODevice::WriteOnly);
-  QImageWriter writer(&buffer, "png");
-  (void)writer.write(image);
-  return bytes;
 }
 
 // Variation 1 is half_transparent_image; later ones have a blue left half instead of red.
@@ -158,84 +135,6 @@ QByteArray gif_response() {
   QJsonArray data;
   data.append(QJsonObject{{"b64_json", QString::fromLatin1(three_frame_gif().toBase64())}});
   return QJsonDocument(QJsonObject{{"created", 1}, {"output_format", "gif"}, {"data", data}}).toJson(QJsonDocument::Compact);
-}
-
-// A one-request-per-connection HTTP/1.1 stand-in for api.openai.com.
-struct FakeApi {
-  struct Request {
-    QByteArray method;
-    QByteArray path;
-    QByteArray headers;
-    QByteArray body;
-  };
-  QTcpServer server;
-  std::vector<Request> requests;
-  int status{200};
-  QByteArray reply_body;
-
-  bool start() {
-    if (!server.listen(QHostAddress::LocalHost, 0)) {
-      return false;
-    }
-    QObject::connect(&server, &QTcpServer::newConnection, &server, [this] {
-      while (auto* socket = server.nextPendingConnection()) {
-        auto buffer = std::make_shared<QByteArray>();
-        QObject::connect(socket, &QTcpSocket::readyRead, socket, [this, socket, buffer] {
-          buffer->append(socket->readAll());
-          const auto header_end = buffer->indexOf("\r\n\r\n");
-          if (header_end < 0) {
-            return;
-          }
-          const auto headers = buffer->left(header_end);
-          qsizetype length = 0;
-          for (const auto& line : headers.split('\n')) {
-            if (line.toLower().startsWith("content-length:")) {
-              length = line.mid(15).trimmed().toLongLong();
-            }
-          }
-          if (buffer->size() < header_end + 4 + length) {
-            return;
-          }
-          const auto request_line = headers.left(headers.indexOf("\r\n")).split(' ');
-          requests.push_back({request_line.value(0), request_line.value(1), headers, buffer->mid(header_end + 4, length)});
-          const QByteArray reason = status == 200 ? "OK" : "Error";
-          socket->write("HTTP/1.1 " + QByteArray::number(status) + " " + reason +
-                        "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(reply_body.size()) +
-                        "\r\nConnection: close\r\n\r\n" + reply_body);
-          socket->disconnectFromHost();
-        });
-        QObject::connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
-      }
-    });
-    return true;
-  }
-  [[nodiscard]] QUrl base_url() const {
-    return QUrl(QStringLiteral("http://127.0.0.1:%1/v1").arg(server.serverPort()));
-  }
-};
-
-struct MemoryKeyStore final : openai::KeyStore {
-  std::shared_ptr<QString> value;
-  explicit MemoryKeyStore(std::shared_ptr<QString> shared) : value(std::move(shared)) {}
-  [[nodiscard]] bool available() const override { return true; }
-  [[nodiscard]] QString load() const override { return *value; }
-  bool save(const QString& key) override {
-    *value = key;
-    return true;
-  }
-  bool clear() override {
-    value->clear();
-    return true;
-  }
-};
-
-const patchy::Layer* find_layer_named(const patchy::Document& document, const std::string& name) {
-  for (const auto& layer : document.layers()) {
-    if (layer.name() == name) {
-      return &layer;
-    }
-  }
-  return nullptr;
 }
 
 // Request sizes stay inside the API's rules for any canvas: edges on the 16 px grid, aspect
@@ -337,6 +236,10 @@ void ui_openai_responses_keep_alpha_usage_and_errors() {
   const QByteArray limit = R"({"error": {"message": "Billing hard limit has been reached", "code": "billing_hard_limit_reached"}})";
   CHECK(openai::api_error_message(limit, 400).contains(QStringLiteral("spending limit")));
   CHECK(openai::api_error_help(limit, 400).url.contains(QStringLiteral("limits")));
+  // A key can have a limit of its own; it comes with the rate limits' status.
+  const QByteArray key_limit = R"({"error": {"message": "x", "code": "api_key_spend_limit_exceeded"}})";
+  CHECK(openai::api_error_message(key_limit, 429).contains(QStringLiteral("own spending limit")));
+  CHECK(openai::api_error_help(key_limit, 429).url.contains(QStringLiteral("api-keys")));
   const QByteArray busy = R"({"error": {"message": "Rate limit reached", "code": "rate_limit_exceeded"}})";
   CHECK(openai::api_error_message(busy, 429).contains(QStringLiteral("Wait a moment")));
   CHECK(openai::api_error_help(busy, 429).url.isEmpty());
@@ -793,6 +696,16 @@ void run_openai_dialog_steps(patchy::ui::MainWindow& window, FakeApi& api, const
   CHECK(tabs->tabText(patchy::ui::OpenAiImagesDialog::ConfigTab) == QStringLiteral("Config"));
   tabs->setCurrentIndex(patchy::ui::OpenAiImagesDialog::ConfigTab);
   CHECK(key_edit->isVisible() && !generate->isVisible());
+  // Every quality GPT Image 2.6 takes.
+  if (const auto* quality = dialog->findChild<QComboBox*>(QStringLiteral("openAiImagesQualityCombo")); quality != nullptr) {
+    QStringList levels;
+    for (int row = 0; row < quality->count(); ++row) {
+      levels.push_back(quality->itemData(row).toString());
+    }
+    CHECK(levels == QStringList({"auto", "low", "medium", "high", "xhigh", "max"}));
+  } else {
+    CHECK(!"no Quality list");
+  }
   CHECK(dialog->findChild<QComboBox*>(QStringLiteral("openAiImagesModelCombo"))->isVisible());
   tabs->setCurrentIndex(patchy::ui::OpenAiImagesDialog::CreateTab);
   CHECK(!key_edit->isVisible() && generate->isVisible());

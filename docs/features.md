@@ -67,6 +67,9 @@ Related documents:
   - Edit and Remove redraw the selected area (from a prompt, or from its surroundings) on a new layer masked to the selection, or straight into the active layer. An Edge blend slider (0 to 100%) sets how far past the selection the result shows and how soft its edge is, adjustable after the result arrives; with several variations you click through them on the one result
   - Expand grows the canvas by the pixels you type or drag for each side and fills the new area on a new layer
   - Animate makes a short GIF animation from a prompt (optionally starting from a layer) and opens it with one layer per frame, in OpenAI's 256-color GIF mode or in full color from one generated sheet
+- **Gemini Image Tools via API Key** (Plugins > Companions, built-in). The same tools on Google's Nano Banana 3 with your own Gemini API key, billed to your Google account ([gemini-images.md](gemini-images.md)). Create, Edit, Remove, Expand, Animate and Describe work as above, plus:
+  - Extract cuts out an object you name onto a transparent layer in its place, or splits the picture into a filled-in background and up to 5 elements on layers of their own
+  - Upscale enlarges a picture to 2K, 4K or 8K, up to 4 times a side, and opens the result as a new document
   - Describe writes a detailed text description of the visible image or the active layer
 
 ### Installing Photoshop plug-ins (Windows)
@@ -91,7 +94,7 @@ Photoshop features not supported yet, or only partly:
 - True CMYK and Lab editing, CMYK saves of edited PSD files, editable spot separations and RGB component channels, multi-channel overlays, and full color-management parity (Patchy edits in RGB and converts the other modes on open; for print output see [Color and print](#color-and-print))
 - OpenEXR imports single-part scanline or tiled RGB/RGBA or luminance images with supported compression; multipart, deep, and some compression types are unsupported. AVIF is desktop-only and exports still images, although sequences can be imported
 - 16 and 32-bit gaps: filters without a deep version run on an 8-bit copy at 16 bits (unchanged pixels keep full precision) and are disabled at 32 bits, as are Liquify and the Filter Gallery; Smart Object contents and their Smart Filters render at 8 bits; Spot Healing, Remove Object, and Patch heal at 8-bit precision. Duplicate to New Layer copies a Remove Object variation at the source layer's native depth
-- Layer comps, timeline/video editing, generative fill and expand inside a selection (animated GIF, WebP and PNG are supported; OpenAI Image Tools via API Key makes new layers from a prompt)
+- Layer comps, timeline/video editing, generative fill and expand inside a selection (animated GIF, WebP and PNG are supported; OpenAI and Gemini Image Tools via API Key make new layers from a prompt)
 - Photoshop's own automation surfaces: Actions (.atn), UXP/JSX panels, and scripts written for Photoshop (Patchy has its own JavaScript scripting and batch processing)
 - High-fidelity PSD/PSB edge cases and byte-perfect preservation of every Photoshop-only metadata block
 - Performance: Patchy is slower than Photoshop, especially on large documents, and has no GPU acceleration (layer styles are not rendered in pixel shaders, for example). Rendering only on the CPU helps porting, keeps output the same on every platform, and adds stability, so it is a deliberate trade-off for now. Canvas compositing and image flattening are multithreaded, splitting large images (4 Mpx and up) into strips rendered on all CPU cores

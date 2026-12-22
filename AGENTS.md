@@ -103,7 +103,7 @@ Releases build the `release` preset into `build\release` (release gate, packagin
 - [UI conventions](docs/ui-conventions.md), [theme files](docs/theme-files.md), [bundled themes](docs/bundled-themes.md) and [localization](docs/localization.md). Update the [theme authoring guide](docs/making-themes.md) with theme format changes. [Hotkey files and shortcut sets](docs/hotkey-sets.md) *(legal)*: sets are Patchy's own tables from published manuals only.
 - [Contributor PR review](docs/pr-review.md); [update prompt, one-click and installer updates](docs/auto-update.md).
 - [Performance](docs/performance.md), [stress harness](docs/stress-test.md), [Move drag previews](docs/interactive-previews.md) *(legal)*, [cold startup and permanent phase names](docs/startup-performance.md), [Testy benchmark](docs/testy.md).
-- [OpenAI Image Tools](docs/openai-images.md) *(legal)*: built in, the user's own key; results are plain layers.
+- [OpenAI](docs/openai-images.md), [Gemini](docs/gemini-images.md) Image Tools *(legal)*: own key; plain layers.
 - [Scripting](docs/scripting.md); single-instance forwarding: its CLI section. [MCP connector, patchy-control skill](docs/ai-control.md); [companions](docs/companions.md); automation [feedback](docs/automation-feedback.md), [brushes](docs/brush-automation.md), [vectors](docs/vector-automation.md), [batch appearance](docs/batch-appearance.md).
 - [Document recovery](docs/document-recovery.md); [Flatpak, update repository](packaging/linux/README.md); [AppImage](docs/appimage.md); logo and icon art: `packaging/branding/`.
 

@@ -24820,6 +24820,10 @@ Do you want to replace it?</source>
         <source>Dock the tool palette between the canvas and the side panels</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40198,6 +40202,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Tool Palette Layout</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Gemini Image Tools via API Key (built-in)...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Animation</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40624,14 +40648,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The key will be saved unencrypted in %1. Only your user account can open the file, but any program running as you can read it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -40653,10 +40669,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>The images arrived, but the document they were made for is closed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -41080,6 +41092,333 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Full color (experimental)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This API key has reached its own spending limit, so nothing was generated. Raise the key&apos;s limit to keep going.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (about %2 MP)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools via API Key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enlarge a picture and let Gemini add detail. The result opens as a new document; this one stays as it is.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Upscale</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cut out an object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Split into layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Task:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini redraws the whole visible image as a filled-in background and up to 5 elements in front of it, each on its own layer in a new folder. The selection is not used, and fine detail can differ from the original.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini redraws what you name on a new transparent layer, in its place on the canvas. It works on the whole visible image: the selection is not used, and fine detail can differ from the original.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Optional: what to put on its own layer, one per line, from back to front</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name what to cut out, for example: the red car with its driver</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Extract</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Square (1:1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Landscape (3:2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portrait (2:3)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wide (16:9)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tall (9:16)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Larger pictures take longer and cost more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How much of the original next to the new area takes Gemini&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses Gemini&apos;s whole picture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The image below goes to Google&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How long the model plans a picture before drawing it. High follows long prompts better and takes longer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Extra high</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Higher quality takes longer and costs more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Thinking:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The thinking level applies to every image tab but Upscale. Describe always uses %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your prompt and pictures are sent to Google, and generations use your API key, so be careful as they cost real money.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Using the key from the GEMINI_API_KEY environment variable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter your Gemini API key first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The key works, but it cannot use Nano Banana 3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Split Into Layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cut Out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Expand</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no animation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini drew %1 frames, to fill a %2 x %3 sheet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Describe the change first, so Gemini knows what to do with the reference images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Edit: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Upscaling...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Upscale</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Opened the upscaled picture, %1 x %2 px, as a new document.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name what to cut out first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cutting out...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Cut Out: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini can put at most %1 elements on layers of their own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Splitting into layers...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Splitting...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Layer %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gemini Layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped. Google may still bill a request it had already started.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n variation(s) failed: %1</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gemini takes at most %1 reference images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to Google.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;%1&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in your login keychain as the password item &quot;%1&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the %2 environment variable, which the dialog reads when it opens.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

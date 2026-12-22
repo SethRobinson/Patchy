@@ -1,6 +1,7 @@
-// Plugins > OpenAI Image Tools (docs/openai-images.md): the window side of the dialog. Results are
-// plain pixel layers; nothing about the request is kept on them for regeneration
-// (docs/legal-constraints.md, "Prompt-driven image generation").
+// Plugins > Companions > OpenAI Image Tools (docs/openai-images.md) and Gemini Image Tools
+// (docs/gemini-images.md): the window side of the dialogs. Results are plain pixel layers;
+// nothing about the request is kept on them for regeneration (docs/legal-constraints.md,
+// "Prompt-driven image generation").
 #include "core/layer.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/layer_render_utils.hpp"
@@ -32,15 +33,42 @@ namespace {
 
 constexpr int kLayerNamePromptChars = 48;
 
-QString layer_name_for_prompt(const QString& prompt, int index, int count) {
+// The history name of what a dialog did.
+QString tools_name(ImageToolsProvider provider) {
+  return provider == ImageToolsProvider::Gemini ? MainWindow::tr("Gemini Image Tools")
+                                                : MainWindow::tr("OpenAI Image Tools");
+}
+
+QString layer_name_for_prompt(const QString& prompt, int index, int count, ImageToolsProvider provider) {
   auto words = prompt.simplified();
   if (words.size() > kLayerNamePromptChars) {
     words = words.left(kLayerNamePromptChars).trimmed() + QStringLiteral("...");
   }
+  const bool gemini = provider == ImageToolsProvider::Gemini;
   if (count > 1) {
-    return MainWindow::tr("OpenAI %1: %2").arg(index + 1).arg(words);
+    return (gemini ? MainWindow::tr("Gemini %1: %2") : MainWindow::tr("OpenAI %1: %2")).arg(index + 1).arg(words);
   }
-  return MainWindow::tr("OpenAI: %1").arg(words);
+  return (gemini ? MainWindow::tr("Gemini: %1") : MainWindow::tr("OpenAI: %1")).arg(words);
+}
+
+// The part of an RGBA8888 image that draws anything; empty when nothing does.
+QRect drawn_rect(const QImage& rgba) {
+  int left = rgba.width();
+  int top = rgba.height();
+  int right = -1;
+  int bottom = -1;
+  for (int y = 0; y < rgba.height(); ++y) {
+    const auto* row = rgba.constScanLine(y);
+    for (int x = 0; x < rgba.width(); ++x) {
+      if (row[x * 4 + 3] != 0) {
+        left = std::min(left, x);
+        right = std::max(right, x);
+        top = std::min(top, y);
+        bottom = std::max(bottom, y);
+      }
+    }
+  }
+  return right < left ? QRect() : QRect(QPoint(left, top), QPoint(right, bottom));
 }
 
 PixelBuffer pixels_at_depth(const QImage& image, BitDepth depth) {
@@ -60,16 +88,17 @@ std::pair<PixelBuffer, QPoint> placed_pixels(const QImage& image, QSize canvas, 
 
 }  // namespace
 
-void MainWindow::open_openai_images_dialog() {
-  if (openai_images_dialog_ != nullptr) {
-    openai_images_dialog_->show();
-    openai_images_dialog_->raise();
-    openai_images_dialog_->activateWindow();
+void MainWindow::open_image_tools_dialog(ImageToolsProvider provider) {
+  auto& open_dialog = provider == ImageToolsProvider::Gemini ? gemini_images_dialog_ : openai_images_dialog_;
+  if (open_dialog != nullptr) {
+    open_dialog->show();
+    open_dialog->raise();
+    open_dialog->activateWindow();
     return;
   }
-  auto* dialog = new OpenAiImagesDialog(this, this);
+  auto* dialog = new OpenAiImagesDialog(this, this, provider);
   dialog->setAttribute(Qt::WA_DeleteOnClose);
-  openai_images_dialog_ = dialog;
+  open_dialog = dialog;
   run_non_modal_dialog(*dialog);
 }
 
@@ -104,29 +133,15 @@ QImage MainWindow::openai_reference_from_active_layer(QString* label, QString* e
   const auto full = render_layer_isolated(doc, *layer);
   // Crop to the pixels the layer actually draws, so a small layer is not sent as a
   // mostly transparent canvas.
-  int left = full.width();
-  int top = full.height();
-  int right = -1;
-  int bottom = -1;
   const auto rgba = full.convertToFormat(QImage::Format_RGBA8888);
-  for (int y = 0; y < rgba.height(); ++y) {
-    const auto* row = rgba.constScanLine(y);
-    for (int x = 0; x < rgba.width(); ++x) {
-      if (row[x * 4 + 3] != 0) {
-        left = std::min(left, x);
-        right = std::max(right, x);
-        top = std::min(top, y);
-        bottom = std::max(bottom, y);
-      }
-    }
-  }
-  if (right < left || bottom < top) {
+  const auto drawn = drawn_rect(rgba);
+  if (drawn.isEmpty()) {
     return fail(tr("The active layer has no visible pixels."));
   }
   if (label != nullptr) {
     *label = QString::fromStdString(layer->name());
   }
-  return rgba.copy(QRect(QPoint(left, top), QPoint(right, bottom)));
+  return rgba.copy(drawn);
 }
 
 QImage MainWindow::openai_reference_from_visible_image(QString* error) const {
@@ -142,7 +157,8 @@ QImage MainWindow::openai_reference_from_visible_image(QString* error) const {
 }
 
 int MainWindow::add_openai_generated_layers(std::int64_t session_id, const std::vector<QImage>& images,
-                                            const QString& prompt, bool fit_to_canvas, LayerId* added_top) {
+                                            const QString& prompt, bool fit_to_canvas, LayerId* added_top,
+                                            ImageToolsProvider provider) {
   std::vector<QImage> usable;
   for (const auto& image : images) {
     if (!image.isNull()) {
@@ -155,7 +171,7 @@ int MainWindow::add_openai_generated_layers(std::int64_t session_id, const std::
   const int count = static_cast<int>(usable.size());
   auto* target = session_id >= 0 ? session_with_id(session_id) : nullptr;
   if (target == nullptr) {
-    // The document closed while OpenAI worked, or there was none: a new document the size
+    // The document closed while the service worked, or there was none: a new document the size
     // of the first image.
     const auto first_size = usable.front().size();
     Document new_document(first_size.width(), first_size.height(), PixelFormat::rgba8());
@@ -166,7 +182,7 @@ int MainWindow::add_openai_generated_layers(std::int64_t session_id, const std::
                                             BitDepth::UInt8);
       const auto width = pixels.width();
       const auto height = pixels.height();
-      auto& layer = new_document.add_pixel_layer(layer_name_for_prompt(prompt, index, count).toStdString(),
+      auto& layer = new_document.add_pixel_layer(layer_name_for_prompt(prompt, index, count, provider).toStdString(),
                                                  std::move(pixels));
       layer.set_bounds(Rect{origin.x(), origin.y(), width, height});
     }
@@ -174,7 +190,7 @@ int MainWindow::add_openai_generated_layers(std::int64_t session_id, const std::
       *added_top = new_document.layers().back().id();
     }
     add_document_session(std::move(new_document), tr("Untitled-%1").arg(sessions_.size() + 1), QString(),
-                         tr("OpenAI Image Tools"));
+                         tools_name(provider));
     mark_session_modified(session());
     apply_opening_view(session());
     refresh_layer_list();
@@ -197,13 +213,14 @@ int MainWindow::add_openai_generated_layers(std::int64_t session_id, const std::
   const auto depth = std::as_const(doc).color_state().bit_depth;
   const auto selected = selected_layer_ids();
   std::optional<LayerId> anchor = selected.empty() ? std::nullopt : std::optional<LayerId>{selected.front()};
-  push_undo_snapshot(tr("OpenAI Image Tools"));
+  push_undo_snapshot(tools_name(provider));
   std::vector<LayerId> added_top_to_bottom;
   for (int index = 0; index < count; ++index) {
     auto [pixels, origin] = placed_pixels(usable[static_cast<std::size_t>(index)], canvas, fit_to_canvas, depth);
     const auto width = pixels.width();
     const auto height = pixels.height();
-    Layer layer(doc.allocate_layer_id(), layer_name_for_prompt(prompt, index, count).toStdString(), std::move(pixels));
+    Layer layer(doc.allocate_layer_id(), layer_name_for_prompt(prompt, index, count, provider).toStdString(),
+                std::move(pixels));
     layer.set_bounds(Rect{origin.x(), origin.y(), width, height});
     const auto id = layer.id();
     insert_layer_after_anchor(doc, std::move(layer), anchor);
@@ -267,7 +284,7 @@ bool MainWindow::openai_masked_source(std::int64_t* session_id, QRect* region, Q
 
 int MainWindow::add_openai_masked_layers(std::int64_t session_id, const std::vector<QImage>& images, QRect region,
                                          const QImage& coverage, const QString& name, double feather,
-                                         LayerId* added_top) {
+                                         LayerId* added_top, ImageToolsProvider provider) {
   std::vector<QImage> usable;
   for (const auto& image : images) {
     if (!image.isNull() && image.size() == region.size()) {
@@ -303,7 +320,7 @@ int MainWindow::add_openai_masked_layers(std::int64_t session_id, const std::vec
   const int count = static_cast<int>(usable.size());
   const auto selected = selected_layer_ids();
   std::optional<LayerId> anchor = selected.empty() ? std::nullopt : std::optional<LayerId>{selected.front()};
-  push_undo_snapshot(tr("OpenAI Image Tools"));
+  push_undo_snapshot(tools_name(provider));
   std::vector<LayerId> added_top_to_bottom;
   for (int index = 0; index < count; ++index) {
     auto pixels = pixels_from_image_rgba(usable[static_cast<std::size_t>(index)].convertToFormat(QImage::Format_RGBA8888));
@@ -359,7 +376,7 @@ bool MainWindow::openai_expand_source(std::int64_t* session_id, QSize* canvas, Q
 
 int MainWindow::add_openai_expanded_layers(std::int64_t session_id, const std::vector<QImage>& images,
                                            QSize canvas_before, QMargins margins, const QString& name,
-                                           LayerId* added_top) {
+                                           LayerId* added_top, ImageToolsProvider provider) {
   auto* target = session_id >= 0 ? session_with_id(session_id) : nullptr;
   if (target == nullptr || shutting_down_ ||
       QSize(std::as_const(target->document).width(), std::as_const(target->document).height()) != canvas_before) {
@@ -388,7 +405,7 @@ int MainWindow::add_openai_expanded_layers(std::int64_t session_id, const std::v
   }
   const QSize grown(canvas_before.width() + margins.left() + margins.right(),
                     canvas_before.height() + margins.top() + margins.bottom());
-  push_undo_snapshot(tr("OpenAI Image Tools"));
+  push_undo_snapshot(tools_name(provider));
   // Canvas Size's own work, the old origin at (left, top); then the new layers over it.
   (void)resize_canvas_without_history(Rect{-margins.left(), -margins.top(), grown.width(), grown.height()},
                                       QColor(Qt::white), false, false);  // color-literal-ok: hidden fill
@@ -444,7 +461,8 @@ int MainWindow::add_openai_animation_documents(const std::vector<QByteArray>& gi
   return add_openai_animation_frame_documents(std::move(animations));
 }
 
-int MainWindow::add_openai_animation_frame_documents(std::vector<std::vector<openai::GifFrame>> animations) {
+int MainWindow::add_openai_animation_frame_documents(std::vector<std::vector<openai::GifFrame>> animations,
+                                                     ImageToolsProvider provider) {
   if (shutting_down_) {
     return 0;
   }
@@ -468,7 +486,9 @@ int MainWindow::add_openai_animation_frame_documents(std::vector<std::vector<ope
     }
     document->print_settings().horizontal_ppi = kUntaggedImportPpi;
     document->print_settings().vertical_ppi = kUntaggedImportPpi;
-    add_document_session(std::move(*document), tr("OpenAI Animation"), QString(), tr("OpenAI Image Tools"));
+    add_document_session(std::move(*document),
+                         provider == ImageToolsProvider::Gemini ? tr("Gemini Animation") : tr("OpenAI Animation"),
+                         QString(), tools_name(provider));
     mark_session_modified(session());
     apply_opening_view(session());
     ++added;
@@ -481,6 +501,85 @@ int MainWindow::add_openai_animation_frame_documents(std::vector<std::vector<ope
                                 nullptr, added));
   }
   return added;
+}
+
+int MainWindow::add_image_tools_split_layers(std::int64_t session_id, const std::vector<QImage>& pictures,
+                                             QSize canvas_before, const QStringList& names,
+                                             const QString& folder_name, ImageToolsProvider provider) {
+  auto* target = session_id >= 0 ? session_with_id(session_id) : nullptr;
+  if (target == nullptr || shutting_down_ ||
+      QSize(std::as_const(target->document).width(), std::as_const(target->document).height()) != canvas_before) {
+    return -1;
+  }
+  struct Part {
+    QImage image;
+    QPoint origin;
+    QString name;
+  };
+  std::vector<Part> parts;
+  for (std::size_t index = 0; index < pictures.size(); ++index) {
+    auto image = pictures[index].convertToFormat(QImage::Format_RGBA8888);
+    if (!image.isNull() && image.size() != canvas_before) {
+      image = image.convertToFormat(QImage::Format_RGBA8888_Premultiplied)
+                  .scaled(canvas_before, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                  .convertToFormat(QImage::Format_RGBA8888);
+    }
+    if (const auto drawn = drawn_rect(image); !drawn.isEmpty()) {
+      parts.push_back({image.copy(drawn), drawn.topLeft(), names.value(static_cast<qsizetype>(index), folder_name)});
+    }
+  }
+  if (parts.empty()) {
+    return 0;
+  }
+  if (preview_dialog_edit_locked()) {
+    show_preview_dialog_edit_lock_message();
+    return 0;
+  }
+  if (target != active_session()) {
+    activate_document_session(*target);
+  }
+  canvas_->finish_free_transform();
+  finish_active_text_editor();
+  auto& doc = document();
+  const auto depth = std::as_const(doc).color_state().bit_depth;
+  const auto selected = selected_layer_ids();
+  const auto anchor = selected.empty() ? std::nullopt : std::optional<LayerId>{selected.front()};
+  push_undo_snapshot(tools_name(provider));
+  Layer folder(doc.allocate_layer_id(), folder_name.toStdString(), LayerKind::Group);
+  folder.set_blend_mode(BlendMode::PassThrough);
+  const auto folder_id = folder.id();
+  for (const auto& part : parts) {
+    Layer layer(doc.allocate_layer_id(), part.name.toStdString(), pixels_at_depth(part.image, depth));
+    layer.set_bounds(Rect{part.origin.x(), part.origin.y(), part.image.width(), part.image.height()});
+    folder.add_child(std::move(layer));  // each one on top of the last
+  }
+  insert_layer_after_anchor(doc, std::move(folder), anchor);
+  doc.set_active_layer(folder_id);
+  refresh_layer_list();
+  refresh_layer_controls();
+  canvas_->document_changed();
+  select_layers_in_layer_list({folder_id}, folder_id);
+  update_undo_redo_actions();
+  const int count = static_cast<int>(parts.size());
+  statusBar()->showMessage(tr("Added %n layer(s)", nullptr, count));
+  return count;
+}
+
+bool MainWindow::add_image_tools_document(const QImage& picture, const QString& name, ImageToolsProvider provider) {
+  if (picture.isNull() || shutting_down_) {
+    return false;
+  }
+  Document new_document(picture.width(), picture.height(), PixelFormat::rgba8());
+  new_document.print_settings().horizontal_ppi = kUntaggedImportPpi;
+  new_document.print_settings().vertical_ppi = kUntaggedImportPpi;
+  new_document.add_pixel_layer(name.toStdString(), pixels_at_depth(picture, BitDepth::UInt8));
+  add_document_session(std::move(new_document), name, QString(), tools_name(provider));
+  mark_session_modified(session());
+  apply_opening_view(session());
+  refresh_layer_list();
+  refresh_layer_controls();
+  update_undo_redo_actions();
+  return true;
 }
 
 std::optional<std::uint64_t> MainWindow::openai_layer_revision(std::int64_t session_id, LayerId layer_id) const {
@@ -604,7 +703,8 @@ bool MainWindow::openai_active_layer_region(QRect region, std::int64_t* session_
 }
 
 bool MainWindow::openai_write_into_layer(std::int64_t session_id, LayerId layer_id, std::uint64_t expected_revision,
-                                         QRect region, const QImage& composed, bool push_undo, std::uint64_t* revision) {
+                                         QRect region, const QImage& composed, bool push_undo, std::uint64_t* revision,
+                                         ImageToolsProvider provider) {
   if (openai_layer_revision(session_id, layer_id) != expected_revision || shutting_down_ || preview_dialog_edit_locked() ||
       composed.size() != region.size()) {
     return false;
@@ -641,7 +741,7 @@ bool MainWindow::openai_write_into_layer(std::int64_t session_id, LayerId layer_
     painter.drawImage(region.topLeft() - united.topLeft(), composed.convertToFormat(QImage::Format_RGBA8888));
   }
   if (push_undo) {
-    push_undo_snapshot(tr("OpenAI Image Tools"));
+    push_undo_snapshot(tools_name(provider));
     layer = doc.find_layer(layer_id);
   }
   if (opaque) {

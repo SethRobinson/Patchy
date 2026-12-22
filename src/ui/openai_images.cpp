@@ -23,6 +23,7 @@
 #include <limits>
 #include <cmath>
 #include <cstring>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -54,16 +55,15 @@ std::function<std::unique_ptr<KeyStore>()>& key_store_factory() {
 }
 
 #if defined(Q_OS_WIN)
-// Persisted identifier: the Credential Manager entry a remembered key lives in.
-constexpr wchar_t kCredentialTarget[] = L"com.rtsoft.patchy.openai";
-constexpr wchar_t kCredentialUser[] = L"api-key";
+constexpr wchar_t kCredentialUser[] = L"api-key";  // a persisted identifier
 
 class WindowsKeyStore final : public KeyStore {
  public:
+  explicit WindowsKeyStore(const QString& credential) : target_(credential.toStdWString()) {}
   [[nodiscard]] bool available() const override { return true; }
   [[nodiscard]] QString load() const override {
     PCREDENTIALW credential = nullptr;
-    if (CredReadW(kCredentialTarget, CRED_TYPE_GENERIC, 0, &credential) == FALSE || credential == nullptr) {
+    if (CredReadW(target_.c_str(), CRED_TYPE_GENERIC, 0, &credential) == FALSE || credential == nullptr) {
       return {};
     }
     const auto key = QString::fromUtf8(reinterpret_cast<const char*>(credential->CredentialBlob),
@@ -75,7 +75,7 @@ class WindowsKeyStore final : public KeyStore {
     QByteArray blob = key.trimmed().toUtf8();
     CREDENTIALW credential{};
     credential.Type = CRED_TYPE_GENERIC;
-    credential.TargetName = const_cast<LPWSTR>(kCredentialTarget);
+    credential.TargetName = const_cast<LPWSTR>(target_.c_str());
     credential.UserName = const_cast<LPWSTR>(kCredentialUser);
     credential.CredentialBlobSize = static_cast<DWORD>(blob.size());
     credential.CredentialBlob = reinterpret_cast<LPBYTE>(blob.data());
@@ -85,24 +85,31 @@ class WindowsKeyStore final : public KeyStore {
     return saved;
   }
   bool clear() override {
-    return CredDeleteW(kCredentialTarget, CRED_TYPE_GENERIC, 0) != FALSE || GetLastError() == ERROR_NOT_FOUND;
+    return CredDeleteW(target_.c_str(), CRED_TYPE_GENERIC, 0) != FALSE || GetLastError() == ERROR_NOT_FOUND;
   }
+
+ private:
+  std::wstring target_;  // the Credential Manager entry's name
 };
 #elif defined(Q_OS_MACOS)
-// Persisted identifiers: the keychain generic item a remembered key lives in.
-CFMutableDictionaryRef keychain_query() {
+// The keychain generic item a remembered key lives in: `service` and the account "api-key"
+// (persisted identifiers).
+CFMutableDictionaryRef keychain_query(const QString& service) {
   auto* query = CFDictionaryCreateMutable(nullptr, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
   CFDictionarySetValue(query, kSecClass, kSecClassGenericPassword);
-  CFDictionarySetValue(query, kSecAttrService, CFSTR("com.rtsoft.patchy.openai"));
+  const auto service_name = service.toCFString();
+  CFDictionarySetValue(query, kSecAttrService, service_name);
+  CFRelease(service_name);
   CFDictionarySetValue(query, kSecAttrAccount, CFSTR("api-key"));
   return query;
 }
 
 class MacKeyStore final : public KeyStore {
  public:
+  explicit MacKeyStore(QString service) : service_(std::move(service)) {}
   [[nodiscard]] bool available() const override { return true; }
   [[nodiscard]] QString load() const override {
-    auto* query = keychain_query();
+    auto* query = keychain_query(service_);
     CFDictionarySetValue(query, kSecReturnData, kCFBooleanTrue);
     CFDictionarySetValue(query, kSecMatchLimit, kSecMatchLimitOne);
     CFTypeRef result = nullptr;
@@ -120,7 +127,7 @@ class MacKeyStore final : public KeyStore {
   bool save(const QString& key) override {
     (void)clear();
     const auto bytes = key.trimmed().toUtf8();
-    auto* query = keychain_query();
+    auto* query = keychain_query(service_);
     auto* data = CFDataCreate(nullptr, reinterpret_cast<const UInt8*>(bytes.constData()), bytes.size());
     CFDictionarySetValue(query, kSecValueData, data);
     const auto status = SecItemAdd(query, nullptr);
@@ -129,11 +136,14 @@ class MacKeyStore final : public KeyStore {
     return status == errSecSuccess;
   }
   bool clear() override {
-    auto* query = keychain_query();
+    auto* query = keychain_query(service_);
     const auto status = SecItemDelete(query);
     CFRelease(query);
     return status == errSecSuccess || status == errSecItemNotFound;
   }
+
+ private:
+  QString service_;
 };
 #endif
 
@@ -1038,6 +1048,10 @@ QString api_error_message(const QByteArray& body, int http_status) {
     return QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "Your OpenAI account has reached its spending limit, so nothing was generated. Raise the limit "
                 "to keep going.");
   }
+  if (error.code == QLatin1String("api_key_spend_limit_exceeded")) {
+    return QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "This API key has reached its own spending limit, so nothing was generated. Raise the key's limit "
+                "to keep going.");
+  }
   if (http_status == 429) {
     return QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "OpenAI is limiting requests from this key right now. Wait a moment and try again.");
   }
@@ -1063,7 +1077,8 @@ QString api_error_message(const QByteArray& body, int http_status) {
 
 ErrorHelp api_error_help(const QByteArray& body, int http_status) {
   const auto error = parse_api_error(body);
-  if (http_status == 401 || error.code == QLatin1String("invalid_api_key")) {
+  if (http_status == 401 || error.code == QLatin1String("invalid_api_key") ||
+      error.code == QLatin1String("api_key_spend_limit_exceeded")) {
     return {QStringLiteral("https://platform.openai.com/api-keys"), QCoreApplication::translate("patchy::ui::OpenAiImagesDialog", "Manage API keys")};
   }
   if (out_of_credit(error)) {
@@ -1181,12 +1196,17 @@ QImage load_reference_image_file(const QString& path, QString* error) {
 }
 
 std::unique_ptr<KeyStore> make_system_key_store() {
+  return make_system_key_store(QStringLiteral("com.rtsoft.patchy.openai"), key_file_path());  // persisted
+}
+
+std::unique_ptr<KeyStore> make_system_key_store([[maybe_unused]] const QString& credential,
+                                                [[maybe_unused]] const QString& file_path) {
 #if defined(Q_OS_WIN)
-  return std::make_unique<WindowsKeyStore>();
+  return std::make_unique<WindowsKeyStore>(credential);
 #elif defined(Q_OS_MACOS)
-  return std::make_unique<MacKeyStore>();
+  return std::make_unique<MacKeyStore>(credential);
 #else
-  return std::make_unique<FileKeyStore>(key_file_path());
+  return std::make_unique<FileKeyStore>(file_path);
 #endif
 }
 

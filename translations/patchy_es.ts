@@ -24838,6 +24838,10 @@ Do you want to replace it?</source>
         <source>Dock the tool palette between the canvas and the side panels</source>
         <translation>Acoplar la paleta de herramientas entre el lienzo y los paneles laterales</translation>
     </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>Generar, editar, recortar, separar y ampliar imágenes con su clave de Google Gemini</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40288,6 +40292,26 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <source>Tool Palette Layout</source>
         <translation>Disposición de la paleta de herramientas</translation>
     </message>
+    <message>
+        <source>Gemini Image Tools via API Key (built-in)...</source>
+        <translation>Herramientas de imagen de Gemini con clave de API (integrado)...</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools</source>
+        <translation>Herramientas de imagen de Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini %1: %2</source>
+        <translation>Gemini %1: %2</translation>
+    </message>
+    <message>
+        <source>Gemini: %1</source>
+        <translation>Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Gemini Animation</source>
+        <translation>Animación de Gemini</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40714,14 +40738,6 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <translation>La clave nunca se escribe en el archivo de configuración de Patchy, y Patchy solo la envía a OpenAI.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy guarda la clave en el Administrador de credenciales de Windows, en Credenciales de Windows, como la credencial genérica &quot;com.rtsoft.patchy.openai&quot;. Solo su cuenta de Windows puede leerla. Desmarque «Recordar la clave en este equipo» para eliminarla.</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy guarda la clave en su llavero de inicio de sesión como el elemento de contraseña &quot;com.rtsoft.patchy.openai&quot; (cuenta &quot;api-key&quot;), que muestra la app Acceso a Llaveros. Solo su cuenta de macOS puede leerla. Desmarque «Recordar la clave en este equipo» para eliminarla.</translation>
-    </message>
-    <message>
         <source>The key will be saved unencrypted in %1. Only your user account can open the file, but any program running as you can read it.</source>
         <translation>La clave se guardará sin cifrar en %1. Solo su cuenta de usuario puede abrir el archivo, pero cualquier programa que se ejecute con su cuenta puede leerlo.</translation>
     </message>
@@ -40744,10 +40760,6 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>The images arrived, but the document they were made for is closed.</source>
         <translation>Las imágenes llegaron, pero el documento para el que se crearon está cerrado.</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
-        <translation>Patchy guarda la clave en el archivo %1. El archivo no está cifrado: solo su cuenta de usuario puede abrirlo, pero cualquier programa que se ejecute con su cuenta puede leerlo. Desmarque «Recordar la clave en este equipo» para eliminar el archivo. También puede definir la variable de entorno OPENAI_API_KEY, que el cuadro de diálogo lee al abrirse.</translation>
     </message>
     <message>
         <source> px</source>
@@ -41171,6 +41183,333 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>Full color (experimental)</source>
         <translation>Color completo (experimental)</translation>
+    </message>
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google no aceptó esta clave de API. Compruebe que se copió completa o cree una nueva.</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>Su cuenta de la API de Gemini se quedó sin crédito, así que no se generó nada. Añada crédito para continuar.</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>Nano Banana 3 no tiene nivel gratuito. Active la facturación en el proyecto de Google de esta clave y vuelva a intentarlo.</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>Esta clave de API agotó su cuota diaria. Espere a que se restablezca o pida a Google que la aumente.</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google está limitando ahora las solicitudes de esta clave. Espere un momento y vuelva a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>El sistema de seguridad de Google rechazó esta solicitud. Pruebe a reformular la descripción o a usar otras imágenes.</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>La respuesta de Gemini no contenía ninguna imagen. Pruebe a reformular la descripción.</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>Esta clave de API no puede usar este modelo de Gemini.</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>Google tuvo un problema por su parte (HTTP %1). Vuelva a intentarlo en un momento.</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google devolvió el estado HTTP %1.</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini envió una respuesta que Patchy no pudo leer.</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>Ampliar admite imágenes de 16 a 16384 px por lado, hasta 67 megapíxeles, con un lado como máximo 8 veces mayor que el otro.</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>Esta imagen es demasiado pequeña para ampliarla a 8K de una vez. Amplíela primero a 2K y después amplíe el resultado.</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini respondió sin ninguna imagen: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini no envió ninguna descripción.</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>Configurar la facturación</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google no respondió a tiempo.</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>No se pudo conectar con Google: %1</translation>
+    </message>
+    <message>
+        <source>This API key has reached its own spending limit, so nothing was generated. Raise the key&apos;s limit to keep going.</source>
+        <translation>Esta clave de API alcanzó su propio límite de gasto, así que no se generó nada. Aumente el límite de la clave para continuar.</translation>
+    </message>
+    <message>
+        <source>%1 (about %2 MP)</source>
+        <translation>%1 (unos %2 MP)</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools via API Key</source>
+        <translation>Herramientas de imagen de Gemini con clave de API</translation>
+    </message>
+    <message>
+        <source>Enlarge a picture and let Gemini add detail. The result opens as a new document; this one stays as it is.</source>
+        <translation>Amplíe una imagen y deje que Gemini añada detalle. El resultado se abre como un documento nuevo; este se queda como está.</translation>
+    </message>
+    <message>
+        <source>The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more.</source>
+        <translation>El tamaño máximo que se busca. Una imagen crece como máximo 4 veces en cada lado, y los tamaños mayores cuestan más.</translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation>Resolución:</translation>
+    </message>
+    <message>
+        <source>Upscale</source>
+        <translation>Ampliar</translation>
+    </message>
+    <message>
+        <source>Cut out an object</source>
+        <translation>Recortar un objeto</translation>
+    </message>
+    <message>
+        <source>Split into layers</source>
+        <translation>Separar en capas</translation>
+    </message>
+    <message>
+        <source>Task:</source>
+        <translation>Tarea:</translation>
+    </message>
+    <message>
+        <source>Gemini redraws the whole visible image as a filled-in background and up to 5 elements in front of it, each on its own layer in a new folder. The selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini vuelve a dibujar toda la imagen visible como un fondo rellenado y hasta 5 elementos delante de él, cada uno en su propia capa dentro de una carpeta nueva. La selección no se usa, y los detalles finos pueden diferir del original.</translation>
+    </message>
+    <message>
+        <source>Gemini redraws what you name on a new transparent layer, in its place on the canvas. It works on the whole visible image: the selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini vuelve a dibujar lo que usted indique en una capa transparente nueva, en su lugar en el lienzo. Trabaja con toda la imagen visible: la selección no se usa, y los detalles finos pueden diferir del original.</translation>
+    </message>
+    <message>
+        <source>Optional: what to put on its own layer, one per line, from back to front</source>
+        <translation>Opcional: qué poner en su propia capa, uno por línea, de atrás hacia delante</translation>
+    </message>
+    <message>
+        <source>Name what to cut out, for example: the red car with its driver</source>
+        <translation>Indique qué recortar, por ejemplo: el coche rojo con su conductor</translation>
+    </message>
+    <message>
+        <source>Extract</source>
+        <translation>Extraer</translation>
+    </message>
+    <message>
+        <source>Square (1:1)</source>
+        <translation>Cuadrado (1:1)</translation>
+    </message>
+    <message>
+        <source>Landscape (3:2)</source>
+        <translation>Horizontal (3:2)</translation>
+    </message>
+    <message>
+        <source>Portrait (2:3)</source>
+        <translation>Vertical (2:3)</translation>
+    </message>
+    <message>
+        <source>Wide (16:9)</source>
+        <translation>Panorámico (16:9)</translation>
+    </message>
+    <message>
+        <source>Tall (9:16)</source>
+        <translation>Alto (9:16)</translation>
+    </message>
+    <message>
+        <source>Larger pictures take longer and cost more</source>
+        <translation>Las imágenes más grandes tardan más y cuestan más</translation>
+    </message>
+    <message>
+        <source>How much of the original next to the new area takes Gemini&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses Gemini&apos;s whole picture</source>
+        <translation>Cuánto del original junto al área nueva toma la versión de Gemini antes de fundirse con el original: 0% conserva el original hasta su borde, 100% usa toda la imagen de Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more</source>
+        <translation>Gemini dibuja todos los fotogramas en una sola hoja, así que muchos fotogramas grandes necesitan una imagen mayor, que cuesta más</translation>
+    </message>
+    <message>
+        <source>The image below goes to Google&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <translation>La imagen de abajo se envía al modelo %1 de Google, que escribe aquí una descripción detallada. No se añade nada al documento.</translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation>Mínima</translation>
+    </message>
+    <message>
+        <source>How long the model plans a picture before drawing it. High follows long prompts better and takes longer.</source>
+        <translation>Cuánto tiempo planifica el modelo una imagen antes de dibujarla. Alta sigue mejor las descripciones largas y tarda más.</translation>
+    </message>
+    <message>
+        <source>Extra high</source>
+        <translation>Muy alta</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>Máxima</translation>
+    </message>
+    <message>
+        <source>Higher quality takes longer and costs more</source>
+        <translation>Una calidad mayor tarda más y cuesta más</translation>
+    </message>
+    <message>
+        <source>Thinking:</source>
+        <translation>Reflexión:</translation>
+    </message>
+    <message>
+        <source>The thinking level applies to every image tab but Upscale. Describe always uses %1.</source>
+        <translation>El nivel de reflexión se aplica a todas las pestañas de imagen menos Ampliar. Describir siempre usa %1.</translation>
+    </message>
+    <message>
+        <source>Your prompt and pictures are sent to Google, and generations use your API key, so be careful as they cost real money.</source>
+        <translation>Su descripción y sus imágenes se envían a Google, y las generaciones usan su clave de API, así que tenga cuidado: cuestan dinero real.</translation>
+    </message>
+    <message>
+        <source>Using the key from the GEMINI_API_KEY environment variable.</source>
+        <translation>Se usa la clave de la variable de entorno GEMINI_API_KEY.</translation>
+    </message>
+    <message>
+        <source>Enter your Gemini API key first.</source>
+        <translation>Escriba primero su clave de API de Gemini.</translation>
+    </message>
+    <message>
+        <source>The key works, but it cannot use Nano Banana 3.</source>
+        <translation>La clave funciona, pero no puede usar Nano Banana 3.</translation>
+    </message>
+    <message>
+        <source>Split Into Layers</source>
+        <translation>Separar en capas</translation>
+    </message>
+    <message>
+        <source>Cut Out</source>
+        <translation>Recortar</translation>
+    </message>
+    <message>
+        <source>Gemini Expand</source>
+        <translation>Gemini Expandir</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no animation.</source>
+        <translation>La respuesta de Gemini no contenía ninguna animación.</translation>
+    </message>
+    <message>
+        <source>Gemini drew %1 frames, to fill a %2 x %3 sheet.</source>
+        <translation>Gemini dibujó %1 fotogramas para llenar una hoja de %2 x %3.</translation>
+    </message>
+    <message>
+        <source>Describe the change first, so Gemini knows what to do with the reference images.</source>
+        <translation>Describa primero el cambio, para que Gemini sepa qué hacer con las imágenes de referencia.</translation>
+    </message>
+    <message>
+        <source>Gemini Remove</source>
+        <translation>Gemini Quitar</translation>
+    </message>
+    <message>
+        <source>Gemini Edit</source>
+        <translation>Gemini Editar</translation>
+    </message>
+    <message>
+        <source>Gemini Edit: %1</source>
+        <translation>Gemini Editar: %1</translation>
+    </message>
+    <message>
+        <source>Upscaling...</source>
+        <translation>Ampliando...</translation>
+    </message>
+    <message>
+        <source>Gemini Upscale</source>
+        <translation>Gemini Ampliar</translation>
+    </message>
+    <message>
+        <source>Opened the upscaled picture, %1 x %2 px, as a new document.</source>
+        <translation>La imagen ampliada, de %1 x %2 px, se abrió como un documento nuevo.</translation>
+    </message>
+    <message>
+        <source>Name what to cut out first.</source>
+        <translation>Indique primero qué recortar.</translation>
+    </message>
+    <message>
+        <source>Cutting out...</source>
+        <translation>Recortando...</translation>
+    </message>
+    <message>
+        <source>Gemini Cut Out: %1</source>
+        <translation>Gemini Recortar: %1</translation>
+    </message>
+    <message>
+        <source>Gemini can put at most %1 elements on layers of their own.</source>
+        <translation>Gemini puede poner como máximo %1 elementos en capas propias.</translation>
+    </message>
+    <message>
+        <source>Splitting into layers...</source>
+        <translation>Separando en capas...</translation>
+    </message>
+    <message>
+        <source>Splitting...</source>
+        <translation>Separando...</translation>
+    </message>
+    <message>
+        <source>Gemini Background</source>
+        <translation>Fondo de Gemini</translation>
+    </message>
+    <message>
+        <source>Gemini Layer %1</source>
+        <translation>Capa de Gemini %1</translation>
+    </message>
+    <message>
+        <source>Gemini Layers</source>
+        <translation>Capas de Gemini</translation>
+    </message>
+    <message>
+        <source>Stopped. Google may still bill a request it had already started.</source>
+        <translation>Detenido. Google puede cobrar igualmente una solicitud que ya había empezado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n variation(s) failed: %1</source>
+        <translation>
+            <numerusform>Falló %n variación: %1</numerusform>
+            <numerusform>Fallaron %n variaciones: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gemini takes at most %1 reference images.</source>
+        <translation>Gemini admite como máximo %1 imágenes de referencia.</translation>
+    </message>
+    <message>
+        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to Google.</source>
+        <translation>La clave nunca se escribe en el archivo de configuración de Patchy, y Patchy solo la envía a Google.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;%1&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy guarda la clave en el Administrador de credenciales de Windows, en Credenciales de Windows, como la credencial genérica &quot;%1&quot;. Solo su cuenta de Windows puede leerla. Desmarque «Recordar la clave en este equipo» para eliminarla.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in your login keychain as the password item &quot;%1&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy guarda la clave en su llavero de inicio de sesión como el elemento de contraseña &quot;%1&quot; (cuenta &quot;api-key&quot;), que muestra la app Acceso a Llaveros. Solo su cuenta de macOS puede leerla. Desmarque «Recordar la clave en este equipo» para eliminarla.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the %2 environment variable, which the dialog reads when it opens.</source>
+        <translation>Patchy guarda la clave en el archivo %1. El archivo no está cifrado: solo su cuenta de usuario puede abrirlo, pero cualquier programa que se ejecute con su cuenta puede leerlo. Desmarque «Recordar la clave en este equipo» para eliminar el archivo. También puede definir la variable de entorno %2, que el cuadro de diálogo lee al abrirse.</translation>
     </message>
 </context>
 <context>

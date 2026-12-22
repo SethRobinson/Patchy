@@ -1,7 +1,10 @@
 #pragma once
-// Plugins > OpenAI Image Tools (docs/openai-images.md): a non-modal dialog that sends the user's
-// prompt, and optional reference images, to OpenAI's Images API with the user's own API key
-// and adds each returned image to the document as a new pixel layer.
+// Plugins > Companions > OpenAI Image Tools (docs/openai-images.md) and Gemini Image Tools
+// (docs/gemini-images.md): a non-modal dialog that sends the user's prompt, and optional
+// reference images, to the service with the user's own API key and adds each returned image to
+// the document as a new pixel layer. One class serves both, so they stay alike: the Gemini one
+// adds the Upscale and Extract tabs, and its widgets' names start with geminiImages.
+#include "ui/image_tools_provider.hpp"
 #include "ui/openai_images.hpp"
 
 #include <QDialog>
@@ -76,11 +79,23 @@ class OpenAiExpandFrameView final : public QWidget {
 class OpenAiImagesDialog final : public QDialog {
   Q_OBJECT
  public:
-  // The operation tabs, in order.
-  enum Tab { CreateTab = 0, EditTab = 1, RemoveTab = 2, ExpandTab = 3, AnimateTab = 4, DescribeTab = 5, ConfigTab = 6 };
+  // The operation tabs. OpenAI's stand in this order; Gemini's put Upscale and Extract after
+  // Expand (tab_index).
+  enum Tab {
+    CreateTab = 0,
+    EditTab = 1,
+    RemoveTab = 2,
+    ExpandTab = 3,
+    AnimateTab = 4,
+    DescribeTab = 5,
+    ConfigTab = 6,
+    UpscaleTab = 7,
+    ExtractTab = 8
+  };
   // `window` may be null (the offscreen dialog sweep): the reference buttons and results
   // then have nowhere to go.
-  explicit OpenAiImagesDialog(MainWindow* window, QWidget* parent = nullptr);
+  explicit OpenAiImagesDialog(MainWindow* window, QWidget* parent = nullptr,
+                              ImageToolsProvider provider = ImageToolsProvider::OpenAi);
   ~OpenAiImagesDialog() override;
 
   void done(int result) override;
@@ -94,7 +109,9 @@ class OpenAiImagesDialog final : public QDialog {
  public:
 
   // Tests.
-  [[nodiscard]] openai::Client& client() { return *client_; }
+  [[nodiscard]] openai::ImageClient& client() { return *client_; }
+  // Where `tab` stands in the tab bar; -1 when this service has no such tab.
+  [[nodiscard]] int tab_index(Tab tab) const;
   [[nodiscard]] int reference_count() const;
   // The Variations choice: images per request.
   [[nodiscard]] int image_count() const;
@@ -103,7 +120,7 @@ class OpenAiImagesDialog final : public QDialog {
   // holds none. Paste and Ctrl+V outside the text fields call it.
   bool paste_references_from_clipboard();
   // The platform's note on where a remembered key is kept (the info mark beside Remember).
-  [[nodiscard]] static QString key_storage_note();
+  [[nodiscard]] static QString key_storage_note(ImageToolsProvider provider = ImageToolsProvider::OpenAi);
   [[nodiscard]] bool busy() const;
   // The Results row: how many variations it holds (0 without a current result) and which one
   // the result layer shows; show_variation swaps another in (tests click its buttons too).
@@ -112,6 +129,16 @@ class OpenAiImagesDialog final : public QDialog {
   bool show_variation(int index);
 
  private:
+  [[nodiscard]] bool gemini() const { return provider_ == ImageToolsProvider::Gemini; }
+  // The settings group and the object names' prefix: openAiImages or geminiImages (persisted).
+  [[nodiscard]] QString named(const char* name) const;
+  [[nodiscard]] QString setting_key(const char* name) const;
+  [[nodiscard]] int max_references() const;
+  [[nodiscard]] Tab current_tab() const;
+  void add_tab(Tab tab, QWidget* page, const QString& text);
+  void build_upscale_page();
+  void build_extract_page();
+  [[nodiscard]] bool splitting() const;  // Extract's Split into layers
   void build_ui();
   void load_settings();
   void save_settings() const;
@@ -126,6 +153,9 @@ class OpenAiImagesDialog final : public QDialog {
   void generate_expand();
   void generate_animation();
   void generate_description();
+  void generate_upscale();
+  void generate_cut_out();
+  void generate_split();
   // Describe: the image the chosen source gives now (null with `error` when there is none),
   // and the preview of it on the tab.
   [[nodiscard]] QImage describe_source_image(QString* error) const;
@@ -150,7 +180,7 @@ class OpenAiImagesDialog final : public QDialog {
   };
   void present_results(ResultSet results);
   void clear_results();
-  void report_added(int added, std::int64_t tokens);
+  void report_added(int added, const openai::GenerateResult& result);
   // Edge blend: the slider's amount (0 to 1), and its application to the current result.
   [[nodiscard]] double edge_amount() const;
   void apply_edge_blend();
@@ -183,8 +213,9 @@ class OpenAiImagesDialog final : public QDialog {
   void select_available_models(const QStringList& available);
   [[nodiscard]] openai::GenerateRequest build_request(bool* fit_to_canvas) const;
 
+  ImageToolsProvider provider_;
   QPointer<MainWindow> window_;
-  std::unique_ptr<openai::Client> client_;
+  std::unique_ptr<openai::ImageClient> client_;
   std::unique_ptr<openai::KeyStore> key_store_;
   QString stored_key_;
   std::int64_t target_session_id_{-1};
@@ -209,6 +240,10 @@ class OpenAiImagesDialog final : public QDialog {
   QComboBox* animate_size_combo_{nullptr};
   QComboBox* animate_background_combo_{nullptr};
   QComboBox* animate_colors_combo_{nullptr};
+  QComboBox* upscale_source_combo_{nullptr};
+  QComboBox* upscale_resolution_combo_{nullptr};
+  QComboBox* extract_mode_combo_{nullptr};
+  QPlainTextEdit* extract_prompt_edit_{nullptr};
   QComboBox* describe_source_combo_{nullptr};
   QLabel* describe_preview_{nullptr};
   QPlainTextEdit* describe_text_edit_{nullptr};
@@ -221,6 +256,7 @@ class OpenAiImagesDialog final : public QDialog {
   QPushButton* remove_reference_button_{nullptr};
   QComboBox* model_combo_{nullptr};
   QComboBox* size_combo_{nullptr};
+  QComboBox* resolution_combo_{nullptr};  // Gemini's Create
   QComboBox* quality_combo_{nullptr};
   QComboBox* background_combo_{nullptr};
   QButtonGroup* count_group_{nullptr};
@@ -238,6 +274,7 @@ class OpenAiImagesDialog final : public QDialog {
   QLabel* target_label_{nullptr};
   std::optional<ResultSet> results_;
   QTabWidget* mode_tabs_{nullptr};
+  std::vector<Tab> tab_order_;  // what each tab of mode_tabs_ is
   QLabel* status_label_{nullptr};
   QPushButton* generate_button_{nullptr};
   QPushButton* stop_button_{nullptr};

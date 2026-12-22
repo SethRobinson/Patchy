@@ -24749,6 +24749,10 @@ Do you want to replace it?</source>
         <source>Dock the tool palette between the canvas and the side panels</source>
         <translation>도구 팔레트를 캔버스와 사이드 패널 사이에 고정</translation>
     </message>
+    <message>
+        <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
+        <translation>Google Gemini 키로 그림을 생성, 편집, 오려내기, 분리, 업스케일</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40136,6 +40140,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Tool Palette Layout</source>
         <translation>도구 팔레트 배치</translation>
     </message>
+    <message>
+        <source>Gemini Image Tools via API Key (built-in)...</source>
+        <translation>API 키로 Gemini 이미지 도구 (내장)...</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools</source>
+        <translation>Gemini 이미지 도구</translation>
+    </message>
+    <message>
+        <source>Gemini %1: %2</source>
+        <translation>Gemini %1: %2</translation>
+    </message>
+    <message>
+        <source>Gemini: %1</source>
+        <translation>Gemini: %1</translation>
+    </message>
+    <message>
+        <source>Gemini Animation</source>
+        <translation>Gemini 애니메이션</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40560,14 +40584,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>키는 Patchy 설정 파일에 기록되지 않으며, Patchy는 OpenAI에만 키를 보냅니다.</translation>
     </message>
     <message>
-        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;com.rtsoft.patchy.openai&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy는 키를 Windows 자격 증명 관리자의 Windows 자격 증명에 일반 자격 증명 &quot;com.rtsoft.patchy.openai&quot;로 저장합니다. 사용자의 Windows 계정만 읽을 수 있습니다. 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요.</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in your login keychain as the password item &quot;com.rtsoft.patchy.openai&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
-        <translation>Patchy는 키를 로그인 키체인에 암호 항목 &quot;com.rtsoft.patchy.openai&quot;(계정 &quot;api-key&quot;)로 저장하며, 키체인 접근 앱에서 볼 수 있습니다. 사용자의 macOS 계정만 읽을 수 있습니다. 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요.</translation>
-    </message>
-    <message>
         <source>The key will be saved unencrypted in %1. Only your user account can open the file, but any program running as you can read it.</source>
         <translation>키는 암호화되지 않은 상태로 %1에 저장됩니다. 파일은 사용자 계정만 열 수 있지만, 사용자 권한으로 실행되는 모든 프로그램이 읽을 수 있습니다.</translation>
     </message>
@@ -40590,10 +40606,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>The images arrived, but the document they were made for is closed.</source>
         <translation>이미지를 받았지만, 대상 문서가 닫혀 있습니다.</translation>
-    </message>
-    <message>
-        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the OPENAI_API_KEY environment variable, which the dialog reads when it opens.</source>
-        <translation>Patchy는 키를 파일 %1에 저장합니다. 이 파일은 암호화되지 않습니다. 사용자 계정만 열 수 있지만, 사용자 권한으로 실행되는 모든 프로그램이 읽을 수 있습니다. 파일을 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요. 대신 OPENAI_API_KEY 환경 변수를 설정할 수도 있으며, 대화 상자가 열릴 때 이 값을 읽습니다.</translation>
     </message>
     <message>
         <source> px</source>
@@ -41016,6 +41028,332 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Full color (experimental)</source>
         <translation>풀 컬러 (실험적)</translation>
+    </message>
+    <message>
+        <source>Google did not accept this API key. Check that it was copied whole, or create a new one.</source>
+        <translation>Google이 이 API 키를 받아들이지 않았습니다. 전체가 복사되었는지 확인하거나 새 키를 만드세요.</translation>
+    </message>
+    <message>
+        <source>Your Gemini API account is out of credit, so nothing was generated. Add credit to keep going.</source>
+        <translation>Gemini API 계정의 크레딧이 소진되어 아무것도 생성되지 않았습니다. 계속하려면 크레딧을 추가하세요.</translation>
+    </message>
+    <message>
+        <source>Nano Banana 3 has no free tier. Turn on billing for this key&apos;s Google project, then try again.</source>
+        <translation>Nano Banana 3에는 무료 등급이 없습니다. 이 키의 Google 프로젝트에서 결제를 켠 뒤 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>This API key has used up its daily quota. Wait until it resets, or ask Google to raise it.</source>
+        <translation>이 API 키의 일일 할당량을 모두 썼습니다. 초기화될 때까지 기다리거나 Google에 할당량을 늘려 달라고 요청하세요.</translation>
+    </message>
+    <message>
+        <source>Google is limiting requests from this key right now. Wait a moment and try again.</source>
+        <translation>Google이 지금 이 키의 요청을 제한하고 있습니다. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Google&apos;s safety system declined this request. Try rewording the prompt or using other images.</source>
+        <translation>Google 안전 시스템이 이 요청을 거부했습니다. 프롬프트를 바꾸거나 다른 이미지를 사용해 보세요.</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no picture. Try rewording the prompt.</source>
+        <translation>Gemini 응답에 그림이 없습니다. 프롬프트를 바꿔 보세요.</translation>
+    </message>
+    <message>
+        <source>This API key cannot use this Gemini model.</source>
+        <translation>이 API 키로는 이 Gemini 모델을 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Google had a problem on its side (HTTP %1). Try again in a moment.</source>
+        <translation>Google 쪽에 문제가 생겼습니다 (HTTP %1). 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Google returned HTTP status %1.</source>
+        <translation>Google이 HTTP 상태 %1을(를) 반환했습니다.</translation>
+    </message>
+    <message>
+        <source>Gemini sent a reply Patchy could not read.</source>
+        <translation>Gemini가 Patchy가 읽을 수 없는 응답을 보냈습니다.</translation>
+    </message>
+    <message>
+        <source>Upscale takes pictures from 16 to 16384 px on a side, up to 67 megapixels, with one side at most 8 times the other.</source>
+        <translation>업스케일은 한 변이 16~16384 px이고 최대 67메가픽셀이며 한 변이 다른 변의 8배 이하인 그림을 받습니다.</translation>
+    </message>
+    <message>
+        <source>This picture is too small to upscale to 8K at once. Upscale it to 2K first, then upscale the result.</source>
+        <translation>이 그림은 한 번에 8K로 업스케일하기에는 너무 작습니다. 먼저 2K로 업스케일한 다음 그 결과를 업스케일하세요.</translation>
+    </message>
+    <message>
+        <source>Gemini answered without a picture: %1</source>
+        <translation>Gemini가 그림 없이 응답했습니다: %1</translation>
+    </message>
+    <message>
+        <source>Gemini sent no description.</source>
+        <translation>Gemini가 설명을 보내지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Set up billing</source>
+        <translation>결제 설정</translation>
+    </message>
+    <message>
+        <source>Google did not answer in time.</source>
+        <translation>Google이 제때 응답하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Could not reach Google: %1</source>
+        <translation>Google에 연결할 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>This API key has reached its own spending limit, so nothing was generated. Raise the key&apos;s limit to keep going.</source>
+        <translation>이 API 키가 자체 지출 한도에 도달하여 아무것도 생성되지 않았습니다. 계속하려면 키의 한도를 늘리세요.</translation>
+    </message>
+    <message>
+        <source>%1 (about %2 MP)</source>
+        <translation>%1 (약 %2 MP)</translation>
+    </message>
+    <message>
+        <source>Gemini Image Tools via API Key</source>
+        <translation>API 키로 Gemini 이미지 도구</translation>
+    </message>
+    <message>
+        <source>Enlarge a picture and let Gemini add detail. The result opens as a new document; this one stays as it is.</source>
+        <translation>그림을 확대하고 Gemini가 세부를 더하게 합니다. 결과는 새 문서로 열리고 이 문서는 그대로 남습니다.</translation>
+    </message>
+    <message>
+        <source>The largest size to reach. A picture grows at most 4 times on each side, and larger sizes cost more.</source>
+        <translation>도달할 최대 크기입니다. 그림은 각 변이 최대 4배까지 커지며, 크기가 클수록 비용이 더 듭니다.</translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation>해상도:</translation>
+    </message>
+    <message>
+        <source>Upscale</source>
+        <translation>업스케일</translation>
+    </message>
+    <message>
+        <source>Cut out an object</source>
+        <translation>개체 오려내기</translation>
+    </message>
+    <message>
+        <source>Split into layers</source>
+        <translation>레이어로 분리</translation>
+    </message>
+    <message>
+        <source>Task:</source>
+        <translation>작업:</translation>
+    </message>
+    <message>
+        <source>Gemini redraws the whole visible image as a filled-in background and up to 5 elements in front of it, each on its own layer in a new folder. The selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini가 보이는 이미지 전체를 채워진 배경과 그 앞의 최대 5개 요소로 다시 그려, 새 폴더 안에 각각의 레이어로 넣습니다. 선택 영역은 사용하지 않으며, 미세한 부분은 원본과 다를 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Gemini redraws what you name on a new transparent layer, in its place on the canvas. It works on the whole visible image: the selection is not used, and fine detail can differ from the original.</source>
+        <translation>Gemini가 지정한 대상을 새 투명 레이어에, 캔버스의 원래 자리에 다시 그립니다. 보이는 이미지 전체를 대상으로 하며 선택 영역은 사용하지 않습니다. 미세한 부분은 원본과 다를 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Optional: what to put on its own layer, one per line, from back to front</source>
+        <translation>선택 사항: 별도 레이어에 넣을 것을 뒤에서 앞 순서로 한 줄에 하나씩</translation>
+    </message>
+    <message>
+        <source>Name what to cut out, for example: the red car with its driver</source>
+        <translation>오려낼 대상을 적으세요. 예: 운전자가 탄 빨간 자동차</translation>
+    </message>
+    <message>
+        <source>Extract</source>
+        <translation>추출</translation>
+    </message>
+    <message>
+        <source>Square (1:1)</source>
+        <translation>정사각형 (1:1)</translation>
+    </message>
+    <message>
+        <source>Landscape (3:2)</source>
+        <translation>가로 (3:2)</translation>
+    </message>
+    <message>
+        <source>Portrait (2:3)</source>
+        <translation>세로 (2:3)</translation>
+    </message>
+    <message>
+        <source>Wide (16:9)</source>
+        <translation>와이드 (16:9)</translation>
+    </message>
+    <message>
+        <source>Tall (9:16)</source>
+        <translation>세로 와이드 (9:16)</translation>
+    </message>
+    <message>
+        <source>Larger pictures take longer and cost more</source>
+        <translation>그림이 클수록 시간이 더 걸리고 비용도 더 듭니다</translation>
+    </message>
+    <message>
+        <source>How much of the original next to the new area takes Gemini&apos;s version before fading into the original: 0% keeps the original up to its edge, 100% uses Gemini&apos;s whole picture</source>
+        <translation>새 영역 옆의 원본 중 얼마만큼을 Gemini 버전으로 바꾼 뒤 원본에 섞을지 정합니다. 0%는 원본을 가장자리까지 유지하고, 100%는 Gemini의 그림 전체를 사용합니다</translation>
+    </message>
+    <message>
+        <source>Gemini draws every frame on one sheet, so many large frames need a larger picture, which costs more</source>
+        <translation>Gemini는 모든 프레임을 시트 하나에 그리므로, 큰 프레임이 많으면 더 큰 그림이 필요하고 비용도 더 듭니다</translation>
+    </message>
+    <message>
+        <source>The image below goes to Google&apos;s %1 model, which writes a detailed description of it here. Nothing is added to the document.</source>
+        <translation>아래 이미지가 Google의 %1 모델로 전송되며, 모델이 여기에 자세한 설명을 작성합니다. 문서에는 아무것도 추가되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation>최소</translation>
+    </message>
+    <message>
+        <source>How long the model plans a picture before drawing it. High follows long prompts better and takes longer.</source>
+        <translation>모델이 그리기 전에 그림을 구상하는 시간입니다. 높음은 긴 프롬프트를 더 잘 따르지만 시간이 더 걸립니다.</translation>
+    </message>
+    <message>
+        <source>Extra high</source>
+        <translation>매우 높음</translation>
+    </message>
+    <message>
+        <source>Maximum</source>
+        <translation>최대</translation>
+    </message>
+    <message>
+        <source>Higher quality takes longer and costs more</source>
+        <translation>품질이 높을수록 시간이 더 걸리고 비용도 더 듭니다</translation>
+    </message>
+    <message>
+        <source>Thinking:</source>
+        <translation>사고 수준:</translation>
+    </message>
+    <message>
+        <source>The thinking level applies to every image tab but Upscale. Describe always uses %1.</source>
+        <translation>사고 수준은 업스케일을 제외한 모든 이미지 탭에 적용됩니다. 설명은 항상 %1을(를) 사용합니다.</translation>
+    </message>
+    <message>
+        <source>Your prompt and pictures are sent to Google, and generations use your API key, so be careful as they cost real money.</source>
+        <translation>프롬프트와 그림은 Google로 전송되며, 생성에는 사용자의 API 키가 쓰입니다. 실제 비용이 드니 주의하세요.</translation>
+    </message>
+    <message>
+        <source>Using the key from the GEMINI_API_KEY environment variable.</source>
+        <translation>GEMINI_API_KEY 환경 변수의 키를 사용합니다.</translation>
+    </message>
+    <message>
+        <source>Enter your Gemini API key first.</source>
+        <translation>먼저 Gemini API 키를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>The key works, but it cannot use Nano Banana 3.</source>
+        <translation>키는 작동하지만 Nano Banana 3를 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Split Into Layers</source>
+        <translation>레이어로 분리</translation>
+    </message>
+    <message>
+        <source>Cut Out</source>
+        <translation>오려내기</translation>
+    </message>
+    <message>
+        <source>Gemini Expand</source>
+        <translation>Gemini 확장</translation>
+    </message>
+    <message>
+        <source>Gemini&apos;s reply held no animation.</source>
+        <translation>Gemini 응답에 애니메이션이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Gemini drew %1 frames, to fill a %2 x %3 sheet.</source>
+        <translation>Gemini가 %2 x %3 시트를 채우려고 %1프레임을 그렸습니다.</translation>
+    </message>
+    <message>
+        <source>Describe the change first, so Gemini knows what to do with the reference images.</source>
+        <translation>먼저 변경 내용을 설명하세요. 그래야 Gemini가 참조 이미지로 무엇을 할지 알 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Gemini Remove</source>
+        <translation>Gemini 제거</translation>
+    </message>
+    <message>
+        <source>Gemini Edit</source>
+        <translation>Gemini 편집</translation>
+    </message>
+    <message>
+        <source>Gemini Edit: %1</source>
+        <translation>Gemini 편집: %1</translation>
+    </message>
+    <message>
+        <source>Upscaling...</source>
+        <translation>업스케일 중...</translation>
+    </message>
+    <message>
+        <source>Gemini Upscale</source>
+        <translation>Gemini 업스케일</translation>
+    </message>
+    <message>
+        <source>Opened the upscaled picture, %1 x %2 px, as a new document.</source>
+        <translation>업스케일한 그림(%1 x %2 px)을 새 문서로 열었습니다.</translation>
+    </message>
+    <message>
+        <source>Name what to cut out first.</source>
+        <translation>먼저 오려낼 대상을 적으세요.</translation>
+    </message>
+    <message>
+        <source>Cutting out...</source>
+        <translation>오려내는 중...</translation>
+    </message>
+    <message>
+        <source>Gemini Cut Out: %1</source>
+        <translation>Gemini 오려내기: %1</translation>
+    </message>
+    <message>
+        <source>Gemini can put at most %1 elements on layers of their own.</source>
+        <translation>Gemini는 요소를 최대 %1개까지 각각의 레이어에 넣을 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Splitting into layers...</source>
+        <translation>레이어로 분리 중...</translation>
+    </message>
+    <message>
+        <source>Splitting...</source>
+        <translation>분리 중...</translation>
+    </message>
+    <message>
+        <source>Gemini Background</source>
+        <translation>Gemini 배경</translation>
+    </message>
+    <message>
+        <source>Gemini Layer %1</source>
+        <translation>Gemini 레이어 %1</translation>
+    </message>
+    <message>
+        <source>Gemini Layers</source>
+        <translation>Gemini 레이어</translation>
+    </message>
+    <message>
+        <source>Stopped. Google may still bill a request it had already started.</source>
+        <translation>중지했습니다. 이미 시작된 요청은 Google에서 비용이 청구될 수 있습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n variation(s) failed: %1</source>
+        <translation>
+            <numerusform>변형 %n개가 실패했습니다: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Gemini takes at most %1 reference images.</source>
+        <translation>Gemini는 참조 이미지를 최대 %1개까지 받습니다.</translation>
+    </message>
+    <message>
+        <source>The key is never written to Patchy&apos;s settings file, and Patchy sends it only to Google.</source>
+        <translation>키는 Patchy 설정 파일에 기록되지 않으며, Patchy는 Google에만 키를 보냅니다.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in Windows Credential Manager, under Windows Credentials, as the generic credential &quot;%1&quot;. Only your Windows account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy는 키를 Windows 자격 증명 관리자의 Windows 자격 증명에 일반 자격 증명 &quot;%1&quot;로 저장합니다. 사용자의 Windows 계정만 읽을 수 있습니다. 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in your login keychain as the password item &quot;%1&quot; (account &quot;api-key&quot;), which the Keychain Access app shows. Only your macOS account can read it. Untick &quot;Remember the key on this computer&quot; to delete it.</source>
+        <translation>Patchy는 키를 로그인 키체인에 암호 항목 &quot;%1&quot;(계정 &quot;api-key&quot;)로 저장하며, 키체인 접근 앱에서 볼 수 있습니다. 사용자의 macOS 계정만 읽을 수 있습니다. 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요.</translation>
+    </message>
+    <message>
+        <source>Patchy saves the key in the file %1. The file is not encrypted: only your user account can open it, but any program running as you can read it. Untick &quot;Remember the key on this computer&quot; to delete the file. You can instead set the %2 environment variable, which the dialog reads when it opens.</source>
+        <translation>Patchy는 키를 파일 %1에 저장합니다. 이 파일은 암호화되지 않습니다. 사용자 계정만 열 수 있지만, 사용자 권한으로 실행되는 모든 프로그램이 읽을 수 있습니다. 파일을 삭제하려면 “이 컴퓨터에 키 기억” 확인란을 해제하세요. 대신 %2 환경 변수를 설정할 수도 있으며, 대화 상자가 열릴 때 이 값을 읽습니다.</translation>
     </message>
 </context>
 <context>

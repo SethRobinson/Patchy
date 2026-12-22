@@ -27,6 +27,7 @@
 #include "ui/channel_panel.hpp"
 #include "ui/hotkey_registry.hpp"
 #include "ui/image_save_options.hpp"
+#include "ui/image_tools_provider.hpp"
 #include "ui/watermark_settings.hpp"
 #include "ui/layer_style_dialog.hpp"
 #include "ui/layer_row_options.hpp"
@@ -580,8 +581,10 @@ public:
   // Help > Set up AI Control: the paste-into-your-assistant dialog
   // (ai_setup_dialog.hpp), single non-modal instance like the guide.
   void open_ai_setup_dialog();
-  // Plugins > OpenAI Image Tools (docs/openai-images.md): single non-modal instance. Not on wasm.
-  void open_openai_images_dialog();
+  // Plugins > Companions > OpenAI Image Tools (docs/openai-images.md) and Gemini Image Tools
+  // (docs/gemini-images.md): one non-modal instance each. Not on wasm.
+  void open_image_tools_dialog(ImageToolsProvider provider);
+  // The functions below serve both dialogs; `provider` only names layers and undo steps.
   // The dialog's view of the window: the active document's canvas size (empty without one),
   // its session id (-1 without one), and reference images from the active layer (rendered
   // alone, cropped to its bounds) or from the visible composite. Null images set *error.
@@ -594,7 +597,8 @@ public:
   // from the prompt, as one undo step. `fit_to_canvas` scales each image to fit the
   // canvas; otherwise it keeps its pixel size. All are centered. Returns the layers added.
   int add_openai_generated_layers(std::int64_t session_id, const std::vector<QImage>& images, const QString& prompt,
-                                  bool fit_to_canvas, LayerId* added_top = nullptr);
+                                  bool fit_to_canvas, LayerId* added_top = nullptr,
+                                  ImageToolsProvider provider = ImageToolsProvider::OpenAi);
   // Edit and Remove: the active document's selection as a request source. `region` is the
   // context area (openai::context_region), `context` the visible image over it (RGBA8) and
   // `coverage` the selection over it (Grayscale8). With no selection, `whole_when_none` takes
@@ -606,7 +610,8 @@ public:
   // is the shape), as one undo step. Returns the layers added; 0 when that document has closed.
   int add_openai_masked_layers(std::int64_t session_id, const std::vector<QImage>& images, QRect region,
                                const QImage& coverage, const QString& name, double feather = 0.0,
-                               LayerId* added_top = nullptr);
+                               LayerId* added_top = nullptr,
+                               ImageToolsProvider provider = ImageToolsProvider::OpenAi);
   // Expand: the active document's visible image at full size, for the request frame. False
   // with *error without a document or when a geometry change is not possible now.
   bool openai_expand_source(std::int64_t* session_id, QSize* canvas, QImage* visible, QString* error) const;
@@ -616,7 +621,8 @@ public:
   // one undo step. Returns the layers added; -1 when
   // that document has closed or its canvas is no longer `canvas_before`.
   int add_openai_expanded_layers(std::int64_t session_id, const std::vector<QImage>& images, QSize canvas_before,
-                                 QMargins margins, const QString& name, LayerId* added_top = nullptr);
+                                 QMargins margins, const QString& name, LayerId* added_top = nullptr,
+                                 ImageToolsProvider provider = ImageToolsProvider::OpenAi);
   // Variations (docs/openai-images.md#variations): the content revision of a layer, or none when
   // the document or layer is gone; a swap of a result layer's pixels for another variation
   // (same size and place, no history step), refused when the layer changed since `expected`.
@@ -634,13 +640,23 @@ public:
   bool openai_active_layer_region(QRect region, std::int64_t* session_id, LayerId* layer_id, std::uint64_t* revision,
                                   QImage* pixels, QString* error) const;
   bool openai_write_into_layer(std::int64_t session_id, LayerId layer_id, std::uint64_t expected_revision, QRect region,
-                               const QImage& composed, bool push_undo, std::uint64_t* revision);
+                               const QImage& composed, bool push_undo, std::uint64_t* revision,
+                               ImageToolsProvider provider = ImageToolsProvider::OpenAi);
   // Animate: each GIF the API returned opens as a new untitled document, one layer per frame,
   // frame 1 on top and every delay in the layer name, as opening an animated GIF does
   // (docs/animation.md). Returns the documents added.
   int add_openai_animation_documents(const std::vector<QByteArray>& gifs);
   // The same from frames already decoded (Animate's full-color sheets, sliced).
-  int add_openai_animation_frame_documents(std::vector<std::vector<openai::GifFrame>> animations);
+  int add_openai_animation_frame_documents(std::vector<std::vector<openai::GifFrame>> animations,
+                                           ImageToolsProvider provider = ImageToolsProvider::OpenAi);
+  // Split Layers (Gemini): `pictures`, back to front and each covering the canvas, as pixel
+  // layers trimmed to what they draw, named by `names` (one per picture), in a new folder above
+  // the selection, as one undo step. Returns the layers added; -1 when the document with
+  // `session_id` has closed or its canvas is no longer `canvas_before`.
+  int add_image_tools_split_layers(std::int64_t session_id, const std::vector<QImage>& pictures, QSize canvas_before,
+                                   const QStringList& names, const QString& folder_name, ImageToolsProvider provider);
+  // Upscale (Gemini): the picture as a new untitled document of its own size.
+  bool add_image_tools_document(const QImage& picture, const QString& name, ImageToolsProvider provider);
   // Help > Search Commands (command_search.hpp, GitHub issue 554): a popup listing every
   // enabled menu command, filtered as you type; Enter runs the chosen one. A second
   // request while it is open closes it.
@@ -5287,6 +5303,7 @@ private:
   QPointer<QDialog> scripting_guide_dialog_;
   QPointer<QDialog> ai_setup_dialog_;
   QPointer<QDialog> openai_images_dialog_;
+  QPointer<QDialog> gemini_images_dialog_;
   QMenu* scripts_menu_{nullptr};
   QHash<QString, QAction*> script_actions_;  // hotkey command id -> persistent script action
   FilterRegistry filters_;
