@@ -3,6 +3,15 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.59 - December 22, 2026
+
+- **Liquify.** The Liquify window zooms and pans like the canvas: the mouse wheel, Space and a drag, Ctrl++, Ctrl+-, Ctrl+0 and Ctrl+1, and a Zoom row with Fit and 100%. Zoomed in, the preview shows the layer's own pixels, and a small brush now changes a large layer. ([Issue 867](https://github.com/SethRobinson/Patchy/issues/867))
+- **Hand tool and Space.** With the Hand tool, or Space held with any tool, a Ctrl-drag draws a rectangle to zoom into and an Alt-drag zooms smoothly about the point where it starts. With Scrubby Zoom ticked the Ctrl-drag zooms smoothly too. Press or let go of the keys during a drag to switch between panning and zooming. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Shapes.** A line's midpoint and the center of a rectangle, ellipse or custom shape snap while you draw, so a shape drawn from its corner can be centered on the canvas or another layer. Resizing a shape by its box handles shows the alignment guide. ([Issue 864](https://github.com/SethRobinson/Patchy/issues/864))
+- **Tool palette.** Beside the panels, the palette hides with the Home Screen, Hide Panels and Full Screen, and keeps every tool when the canvas is squeezed narrow. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Color panel.** The Wheel view centers the wheel and its boxes on a wide panel. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+- **Keyboard focus.** A dialog opened with a click shows no focus mark on its first button until you press Tab. ([Issue 862](https://github.com/SethRobinson/Patchy/issues/862))
+
 ## 1.58 - December 21, 2026
 
 - **Tool palette position.** The tool palette can sit at the left, at the right edge or beside the panels: drag its grip there, or pick the place in Window > Tool Palette Layout, which also holds Customize Tool Palette. The Customize Tool Palette dialog has the same Position choice. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))

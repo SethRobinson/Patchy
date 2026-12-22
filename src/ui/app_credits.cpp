@@ -37,6 +37,7 @@ QString contributors_link_html(const QString& link_color) {
       {"aamacl", "https://github.com/aamacl", 3},
       {"sysman2007", "https://github.com/sysman2007", 3},
       {"heshmatagha", "https://github.com/heshmatagha", 3},
+      {"sakurahomesay", "https://github.com/sakurahomesay", 3},
       {"alexanderadam", "https://github.com/alexanderadam", 2},
       {"WinterTreat", "https://github.com/WinterTreat", 2},
       {"Oppa-YA", "https://github.com/Oppa-YA", 2},
@@ -62,8 +63,9 @@ QString contributors_link_html(const QString& link_color) {
       {"dragon57", "https://github.com/dragon57", 1},
       {"jlauha", "https://github.com/jlauha", 1},
       {"TheUnsleepingAlchemist", "https://github.com/TheUnsleepingAlchemist", 1},
-      {"sakurahomesay", "https://github.com/sakurahomesay", 1},
       {"fire", "https://github.com/fire", 1},
+      {"opsimathic", "https://github.com/opsimathic", 1},
+      {"athaliasby", "https://github.com/athaliasby", 1},
   };
 
   QStringList links;

@@ -339,6 +339,17 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.60" date="2026-12-23">
+      <description>
+        <ul>
+          <li>Gemini Image Tools creates, edits, extracts and upscales pictures with your own Gemini API key.</li>
+          <li>Remove Object copies from anywhere around the selection, for much cleaner walls, grass and textures.</li>
+          <li>The Color panel's Wheel view has a larger wheel with H, S and B sliders beside it.</li>
+          <li>PSD groups and adjustment layers are saved the way Photoshop saves them.</li>
+          <li>On X11, holding Space and then pressing Alt to zoom no longer opens the desktop's launcher.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.59" date="2026-12-22">
       <description>
         <ul>
