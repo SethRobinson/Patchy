@@ -40717,7 +40717,7 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Medium</source>
-        <translation>Середній</translation>
+        <translation>Середня</translation>
     </message>
     <message>
         <source>High</source>
@@ -40729,7 +40729,7 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Transparent</source>
-        <translation>Прозорий</translation>
+        <translation>Прозоре</translation>
     </message>
     <message>
         <source>Opaque</source>
@@ -40925,7 +40925,7 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Right:</source>
-        <translation>Праве:</translation>
+        <translation>Праворуч:</translation>
     </message>
     <message>
         <source>Top:</source>
@@ -40933,7 +40933,7 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Bottom:</source>
-        <translation>Нижнє:</translation>
+        <translation>Унизу:</translation>
     </message>
     <message>
         <source>Optional: describe what the new area shows</source>
