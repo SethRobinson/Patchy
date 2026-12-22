@@ -1,7 +1,8 @@
 // CanvasWidget's Rotate View tool (docs/view-navigation-rotation.md): a drag turns the
 // view about the view area's center the way the pointer travels around it, Shift snaps
 // the angle to 15-degree steps, Escape puts the angle back. Only the view turns; the
-// document never changes, so the tool needs no undo.
+// document never changes, so the tool needs no undo. The Hand's Shift drag (Space + Shift
+// over any tool, HandDragMode::Rotate) is the same turn without the snap.
 
 #include "ui/canvas_widget.hpp"
 
@@ -36,7 +37,9 @@ bool CanvasWidget::rotating_view() const noexcept {
 void CanvasWidget::begin_rotate_view_drag(QPointF widget_position) {
   rotating_view_ = true;
   rotate_view_pivot_ = view_content_rect().center();
-  rotate_view_start_angle_ = view_rotation_degrees_;
+  // The user's angle, which set_view_rotation takes: Space + Shift also turns the view under a
+  // Crop session that adds a turn of its own (view_rotation()).
+  rotate_view_start_angle_ = view_user_rotation_degrees_;
   const auto offset = widget_position - rotate_view_pivot_;
   rotate_view_pointer_valid_ = std::hypot(offset.x(), offset.y()) >= kRotateViewDeadZone;
   rotate_view_start_pointer_degrees_ = rotate_view_pointer_valid_ ? pointer_degrees(offset) : 0.0;

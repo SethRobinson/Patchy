@@ -346,15 +346,26 @@ bool CanvasWidget::apply_selection_cursor_for_mode(SelectionMode mode) {
 void CanvasWidget::apply_hand_cursor(Qt::KeyboardModifiers modifiers) {
   if (hand_drag_mode_ != HandDragMode::None) {
     // A drag in flight shows what it does now, whatever the keys say (Space may be up).
-    if (hand_drag_mode_ == HandDragMode::Pan) {
-      setCursor(Qt::ClosedHandCursor);
-    } else {
-      apply_zoom_cursor(hand_drag_alt_);
+    switch (hand_drag_mode_) {
+      case HandDragMode::Pan:
+      case HandDragMode::Rotate:  // as in the Rotate View tool: the compass tells the two apart
+        setCursor(Qt::ClosedHandCursor);
+        break;
+      case HandDragMode::ZoomRect:
+      case HandDragMode::ZoomScrub:
+        apply_zoom_cursor(hand_drag_alt_);
+        break;
+      case HandDragMode::None:
+      case HandDragMode::Cancelled:
+        setCursor(Qt::OpenHandCursor);
+        break;
     }
     return;
   }
   if (hand_click_zooms(modifiers)) {
     apply_zoom_cursor((modifiers & Qt::AltModifier) != 0);
+  } else if (hand_drag_mode_for(modifiers) == HandDragMode::Rotate) {
+    setCursor(rotate_cursor());
   } else {
     setCursor(Qt::OpenHandCursor);
   }

@@ -344,15 +344,19 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
     }
   }
   // The Hand (the tool, or Space held over another tool) shows the magnifier
-  // while Ctrl or Alt would make a click zoom (GitHub issue 304). Its drag in flight follows
-  // the two keys (GitHub issue 865): the mode, the cursor and the marquee change on the key
+  // while Ctrl or Alt would make a click zoom (GitHub issue 304) and the Rotate View cursor
+  // while Shift would make a drag turn the view (issue 875). Its drag in flight follows the
+  // three keys (issue 865): the mode, the cursor, the marquee and the compass change on the key
   // event itself, with the pointer still. A middle-button or pen pan ignores them.
   if ((event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) && isVisible() &&
       (tool_ == CanvasTool::Pan || spacebar_panning_ || hand_drag_mode_ != HandDragMode::None)) {
     auto* key_event = static_cast<QKeyEvent*>(event);
-    if (!key_event->isAutoRepeat() && (key_event->key() == Qt::Key_Control || key_event->key() == Qt::Key_Alt)) {
+    if (!key_event->isAutoRepeat() && (key_event->key() == Qt::Key_Control || key_event->key() == Qt::Key_Alt ||
+                                       key_event->key() == Qt::Key_Shift)) {
       // The event reports the modifier state before this key; fold it in.
-      const auto bit = key_event->key() == Qt::Key_Alt ? Qt::AltModifier : Qt::ControlModifier;
+      const auto bit = key_event->key() == Qt::Key_Alt     ? Qt::AltModifier
+                       : key_event->key() == Qt::Key_Shift ? Qt::ShiftModifier
+                                                           : Qt::ControlModifier;
       const auto modifiers = event->type() == QEvent::KeyPress ? (key_event->modifiers() | bit)
                                                                : (key_event->modifiers() & ~bit);
       if (hand_drag_mode_ != HandDragMode::None) {
@@ -1050,8 +1054,9 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
   if (spacebar_panning_ || tool_ == CanvasTool::Pan || (event->buttons() & Qt::MiddleButton) != 0) {
     // The Hand's left-button drag pans, and with Ctrl or Alt it zooms: a click is one
     // Zoom-tool step on release (GitHub issue 304), a Ctrl drag draws the Zoom tool's marquee
-    // (a live zoom with Scrubby Zoom on) and an Alt drag zooms live (GitHub issue 865). The
-    // keys can change while the button is down. A middle-button pan ignores them.
+    // (a live zoom with Scrubby Zoom on) and an Alt drag zooms live (GitHub issue 865), and a
+    // Shift drag turns the view (GitHub issue 875). The keys can change while the button is
+    // down. A middle-button pan ignores them.
     if (event->button() == Qt::LeftButton && (event->buttons() & Qt::MiddleButton) == 0) {
       begin_hand_drag(*event);
       event->accept();
@@ -2519,14 +2524,17 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
       hand_drag_travelled_ = true;
     }
   }
-  if (hand_drag_mode_ == HandDragMode::ZoomRect || hand_drag_mode_ == HandDragMode::ZoomScrub) {
-    // Neither mode pans or reaches the tool. The pan mode is the panning_ branch below.
-    if (hand_drag_mode_ == HandDragMode::ZoomRect) {
+  if (hand_drag_mode_ != HandDragMode::None && hand_drag_mode_ != HandDragMode::Pan) {
+    // No other mode pans or reaches the tool. The pan mode is the panning_ branch below.
+    if (hand_drag_mode_ == HandDragMode::Rotate) {
+      // Without Shift: it is held to turn, so it cannot also ask for the tool's 15-degree snap.
+      update_rotate_view_drag(event->position(), event->modifiers() & ~Qt::ShiftModifier);
+    } else if (hand_drag_mode_ == HandDragMode::ZoomRect) {
       if (document_ != nullptr) {
         zoom_current_ = clamped_document_point(*document_, document_position(event->pos()));
       }
       update();
-    } else if (hand_drag_travelled_) {
+    } else if (hand_drag_mode_ == HandDragMode::ZoomScrub && hand_drag_travelled_) {
       // Scrubby Zoom's move, started: under the click threshold the release is a click, and the
       // first move past it applies all the travel since the mode began (no dead zone).
       bool started = true;
@@ -2554,6 +2562,11 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
       notify_view_changed();
     }
     return;
+  }
+  if (rotating_view_ && !handling_tablet_event_ && (event->buttons() & Qt::LeftButton) == 0) {
+    // A turn whose release went to another window ends here too, so the view never turns under
+    // a hover and the compass goes. This move is that hover.
+    end_rotate_view_drag(false);
   }
   if (rotating_view_) {
     update_rotate_view_drag(event->position(), event->modifiers());
@@ -3344,6 +3357,11 @@ void CanvasWidget::hideEvent(QHideEvent* event) {
   // Never leave the pointer locked on a surface that is going away (GitHub issue 637).
   end_brush_adjust_drag(true);
   end_drag_edge_scroll();  // nor a hidden view scrolling under a drag (GitHub issue 809)
+  if (rotating_view_) {
+    // Nor the compass standing there when the view comes back: a hidden view gets no release.
+    end_hand_drag();
+    end_rotate_view_drag(false);
+  }
   end_space_key_grab(this);  // nor the keyboard held for a Space this view no longer sees
   QWidget::hideEvent(event);
 }
@@ -4762,8 +4780,15 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
     // Another key ends a held arrow's nudge run: the next nudge is a new undo step.
     end_layer_nudge_hold();
   }
-  if (rotating_view_ && event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier) {
-    // Escape during a Rotate View drag puts the drag's angle back.
+  const bool hand_turns_view = hand_drag_mode_ == HandDragMode::Rotate;
+  if (rotating_view_ && event->key() == Qt::Key_Escape &&
+      (event->modifiers() & ~(hand_turns_view ? Qt::ShiftModifier : Qt::NoModifier)) == Qt::NoModifier) {
+    // Escape during a Rotate View drag puts the drag's angle back. The Hand's turn has Shift
+    // down with it, and the rest of its drag, button still down, is nobody's.
+    if (hand_turns_view) {
+      hand_drag_mode_ = HandDragMode::Cancelled;
+      hand_drag_click_ = HandDragClick::None;
+    }
     end_rotate_view_drag(true);
     event->accept();
     return;
@@ -5552,7 +5577,8 @@ void CanvasWidget::begin_space_key_hold(Qt::KeyboardModifiers modifiers) {
   } else {
     spacebar_panning_ = true;
     apply_hand_cursor(modifiers);
-    invalidate_brush_overlay();  // the hand replaces the dab preview
+    invalidate_brush_overlay();        // the hand replaces the dab preview
+    refresh_stroke_connect_preview();  // and Shift's line, when Shift went down before Space
     clear_tool_hover_feedback();  // and the tool's hover highlights (GitHub issue 825)
   }
 }
@@ -5933,7 +5959,7 @@ void CanvasWidget::cancel_pointer_gestures() {
   if (dragging_guide_) {
     cancel_guide_drag();
   }
-  panning_ = zooming_ = false;
+  panning_ = zooming_ = rotating_view_ = false;
   hand_drag_mode_ = HandDragMode::None;
   zoom_scrubbing_ = zoom_scrub_started_ = false;
   spacebar_repositioning_drag_rect_ = spacebar_panning_ = false;
@@ -5997,16 +6023,19 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
     clear_move_snap_guides();
     cancel_smart_filter_mask_edit();
   }
-  // A pan only moves the view: it outlives the keyboard moving away (a filter dialog taking it
-  // back mid-drag, GitHub issue 847) and ends at its release, at the first move without its
-  // button or when the application deactivates.
-  // The Hand's drag goes on with it as a pan; its marquee or live zoom ends here.
+  // A pan or a turn only moves the view: it outlives the keyboard moving away (a filter dialog
+  // taking it back mid-drag, GitHub issue 847) and ends at its release, at the first move
+  // without its button or when the application deactivates.
+  // The Hand's drag goes on with it as a pan or a turn; its marquee or live zoom ends here.
   const bool was_panning = panning_;
-  const bool was_hand_pan = hand_drag_mode_ == HandDragMode::Pan;
+  const bool was_rotating_view = rotating_view_;
+  const auto hand_mode = hand_drag_mode_;
   cancel_pointer_gestures();
   panning_ = was_panning;
-  if (was_panning && was_hand_pan) {
-    hand_drag_mode_ = HandDragMode::Pan;
+  rotating_view_ = was_rotating_view;
+  if ((was_panning && hand_mode == HandDragMode::Pan) || hand_mode == HandDragMode::Rotate ||
+      hand_mode == HandDragMode::Cancelled) {
+    hand_drag_mode_ = hand_mode;
   }
   if (was_painting) {
     // A click cut short keeps its held first dab, like a released one.
