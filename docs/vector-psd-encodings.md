@@ -330,7 +330,8 @@ ending on the canvas edge fades there (photoshop-vector-mask-feather.psd).
 
 ## Vector masks on layers (mask data section, channels)
 
-- Vector-mask-ONLY layer: no mask section or channel.
+- Vector-mask-ONLY layer: no mask section or channel, except on an adjustment
+  layer ([psd-layer-blocks.md](psd-layer-blocks.md#adjustment-records)).
 - Raster + vector masks: the 20-byte section holds the raster mask
   (channel -2); the vector mask stays in vmsk.
 - A SHAPE layer's own path carries the same parameters

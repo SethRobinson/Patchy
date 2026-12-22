@@ -323,6 +323,9 @@ struct DecodedLayer {
 enum class EncodedLayerKind {
   Pixel,
   Adjustment,
+  // An adjustment layer Patchy keeps but cannot apply (an unknown kind, or a block it cannot read):
+  // a pixel layer without pixels in the model, an adjustment record in the file.
+  AdjustmentPlaceholder,
   Group,
   GroupBoundary
 };
@@ -346,6 +349,9 @@ struct EncodedLayer {
   // instead of the stale object (see write_layered_rgb8 in psd_document_io.cpp).
   std::optional<std::int32_t> text_index_override;
   bool preserve_native_color_blocks{false};
+  // The rect of an adjustment record's mask when the user painted none: Photoshop still writes
+  // one, marked as rendered from other data. Empty means full coverage.
+  std::optional<Rect> rendered_mask_bounds;
 };
 
 struct ImageResource {
@@ -822,6 +828,8 @@ std::optional<LayerStyle> parse_patchy_layer_style(std::span<const std::uint8_t>
 // Layer-record codec: the per-layer record read (bounds/channels/blend/flags/
 // mask/blending-ranges/name and the tagged-block walk) and the write/encode
 // pipeline for the layer info section (definitions in psd_layer_records.cpp).
+// True for the blocks of an adjustment layer, whether or not Patchy can apply it.
+[[nodiscard]] bool has_adjustment_block(const std::vector<UnknownPsdBlock>& blocks);
 LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
                               const CmykColorConverter& cmyk, std::span<const TextFrameGeometry> text_frames,
                               bool has_text_engine, bool named_key_text_engine = false);
@@ -835,10 +843,10 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
 // `depth` is the document's: deep documents write their channels at it.
 void append_encoded_layers(const Layer& layer, std::vector<EncodedLayer>& encoded_layers, bool large_document,
                            Rect canvas, BitDepth depth = BitDepth::UInt8);
-// Gives both records of every folder Photoshop's empty channels: transparency, then the written
-// file's `color_channels` planes, then the mask the encoder added (docs/psd-layer-blocks.md,
-// "Folder records"). Runs once the output color mode is settled.
-void add_section_record_channels(std::vector<EncodedLayer>& encoded_layers, std::uint16_t color_channels);
+// Gives every adjustment record and both records of every folder Photoshop's empty channels:
+// transparency, then the written file's `color_channels` planes, then the mask the encoder added
+// (docs/psd-layer-blocks.md, "Folder records"). Runs once the output color mode is settled.
+void add_empty_record_channels(std::vector<EncodedLayer>& encoded_layers, std::uint16_t color_channels);
 
 // Vector shape/path codec: vmsk/vsms path records, SoCo/GdFl/PtFl fill
 // content, vstk stroke style, vogk live-shape origination, and the saved-path

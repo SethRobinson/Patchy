@@ -6,6 +6,8 @@
 #include "core/document_depth.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/layer_tree.hpp"
+#include "core/vector_raster.hpp"
+#include "core/vector_shape.hpp"
 #include "formats/acv_curves_io.hpp"
 #include "formats/bmp_document_io.hpp"
 #include "formats/aseprite_document_io.hpp"
@@ -310,8 +312,8 @@ void psd_reader_preserves_layer_group_hierarchy() {
   CHECK(px[2] == 220);
 }
 
-// One folder or closing record as the file holds it (GitHub issue 871).
-struct PsdSectionRecord {
+// One layer record as the file holds it (GitHub issue 871).
+struct PsdRawRecord {
   std::string name;
   std::array<std::uint32_t, 4> rect{};
   std::vector<std::int16_t> channel_ids;
@@ -322,13 +324,16 @@ struct PsdSectionRecord {
   std::uint8_t clipping{0};
   std::uint8_t flags{0};
   bool has_mask{false};
+  std::vector<std::uint8_t> mask_data;
+  // Every block in file order.
+  std::vector<std::pair<std::string, std::vector<std::uint8_t>>> blocks;
   // Every lsct and lspf block, so a duplicate shows.
   std::vector<std::uint32_t> section_types;
   std::string section_blend_key;
   std::vector<std::uint32_t> protections;
 };
 
-std::vector<PsdSectionRecord> psd_section_records(std::span<const std::uint8_t> bytes) {
+std::vector<PsdRawRecord> psd_raw_records(std::span<const std::uint8_t> bytes) {
   patchy::psd::BigEndianReader file(bytes);
   const auto header = patchy::psd::read_header(file);
   const bool large = header.large_document;
@@ -368,9 +373,9 @@ std::vector<PsdSectionRecord> psd_section_records(std::span<const std::uint8_t> 
 
   patchy::psd::BigEndianReader reader(layer_info);
   const auto count = std::abs(static_cast<int>(static_cast<std::int16_t>(reader.read_u16())));
-  std::vector<PsdSectionRecord> records;
+  std::vector<PsdRawRecord> records;
   for (int index = 0; index < count; ++index) {
-    PsdSectionRecord record;
+    PsdRawRecord record;
     for (auto& edge : record.rect) {
       edge = reader.read_u32();
     }
@@ -389,13 +394,14 @@ std::vector<PsdSectionRecord> psd_section_records(std::span<const std::uint8_t> 
     patchy::psd::BigEndianReader extra(extra_bytes);
     const auto mask_length = extra.read_u32();
     record.has_mask = mask_length != 0U;
-    extra.skip(mask_length);
+    record.mask_data = extra.read_bytes(mask_length);
     extra.skip(extra.read_u32());
     record.name = read_pascal_padded(extra, 4);
     while (extra.remaining() >= 12U) {
       extra.skip(4);
       const auto key = key_of(extra);
       const auto payload = extra.read_bytes(extra.read_u32());
+      record.blocks.emplace_back(key, payload);
       patchy::psd::BigEndianReader block(payload);
       if (key == "lsct") {
         record.section_types.push_back(block.read_u32());
@@ -419,14 +425,20 @@ std::vector<PsdSectionRecord> psd_section_records(std::span<const std::uint8_t> 
     }
   }
   CHECK(reader.remaining() <= 3U);
-  std::erase_if(records, [](const PsdSectionRecord& record) { return record.section_types.empty(); });
+  return records;
+}
+
+// The folder and closing records only.
+std::vector<PsdRawRecord> psd_section_records(std::span<const std::uint8_t> bytes) {
+  auto records = psd_raw_records(bytes);
+  std::erase_if(records, [](const PsdRawRecord& record) { return record.section_types.empty(); });
   return records;
 }
 
 // What every folder and closing record holds whatever the folder is: an empty rect, transparency
 // first and then each color channel as a bare compression marker, a mask last, the "pixel data
 // irrelevant" flag, one lsct and one lspf.
-void check_section_record_shape(const PsdSectionRecord& record, std::int16_t color_channels) {
+void check_section_record_shape(const PsdRawRecord& record, std::int16_t color_channels) {
   CHECK((record.rect == std::array<std::uint32_t, 4>{}));
   std::vector<std::int16_t> ids{-1};
   for (std::int16_t channel = 0; channel < color_channels; ++channel) {
@@ -611,7 +623,7 @@ void psd_group_records_written_like_photoshop() {
         }
         const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document, write);
         CHECK(bytes[25] == (cmyk ? 4U : 3U));
-        std::map<std::string, PsdSectionRecord> folders;
+        std::map<std::string, PsdRawRecord> folders;
         std::size_t closing = 0;
         for (const auto& record : psd_section_records(bytes)) {
           check_section_record_shape(record, cmyk ? 4 : 3);
@@ -718,6 +730,523 @@ void psd_group_records_from_older_patchy_files_still_read() {
   const auto before = patchy::Compositor{}.flatten_rgb8(document);
   const auto after = patchy::Compositor{}.flatten_rgb8(patchy::psd::DocumentIo::read(resaved));
   CHECK(std::ranges::equal(before.data(), after.data()));
+}
+
+// The adjustment records of a file, by layer name.
+bool is_adjustment_block(std::string_view key) {
+  static const std::set<std::string_view> keys{"levl", "curv", "hue2", "blnc", "nvrt", "post", "thrs", "brit", "expA",
+                                               "mixr", "phfl", "grdm", "blwh", "clrL", "selc", "vibA", "clrd", "grnA"};
+  return keys.contains(key);
+}
+
+std::map<std::string, PsdRawRecord> psd_adjustment_records(std::span<const std::uint8_t> bytes) {
+  std::map<std::string, PsdRawRecord> records;
+  for (auto& record : psd_raw_records(bytes)) {
+    if (std::ranges::any_of(record.blocks, [](const auto& block) { return is_adjustment_block(block.first); })) {
+      CHECK(!records.contains(record.name));
+      records.emplace(record.name, record);
+    }
+  }
+  return records;
+}
+
+struct PsdRawMask {
+  std::array<std::uint32_t, 4> rect{};
+  std::uint8_t default_color{0};
+  std::uint8_t flags{0};
+};
+
+PsdRawMask psd_raw_mask(const PsdRawRecord& record) {
+  CHECK(record.mask_data.size() >= 20U);
+  patchy::psd::BigEndianReader reader(record.mask_data);
+  PsdRawMask mask;
+  for (auto& edge : mask.rect) {
+    edge = reader.read_u32();
+  }
+  mask.default_color = reader.read_u8();
+  mask.flags = reader.read_u8();
+  return mask;
+}
+
+// What every adjustment record holds whatever its kind and state: a folder record's zero rect,
+// empty channels, flags and lspf, and always a mask channel.
+void check_adjustment_record_shape(const PsdRawRecord& record, std::int16_t color_channels) {
+  CHECK((record.rect == std::array<std::uint32_t, 4>{}));
+  std::vector<std::int16_t> ids{-1};
+  for (std::int16_t channel = 0; channel < color_channels; ++channel) {
+    ids.push_back(channel);
+  }
+  ids.push_back(-2);
+  auto written = record.channel_ids;
+  if (!written.empty() && written.back() == -3) {
+    written.pop_back();  // Photoshop's painted mask beside the one it renders with a vector mask
+  }
+  if (written != ids) {
+    std::cout << "  " << record.name << " channels:";
+    for (const auto id : record.channel_ids) {
+      std::cout << ' ' << id;
+    }
+    std::cout << " of " << color_channels << " colors\n";
+  }
+  CHECK(written == ids);
+  for (std::size_t index = 0; index < record.channel_ids.size(); ++index) {
+    if (record.channel_ids[index] >= -1) {
+      CHECK(record.channel_lengths[index] == 2U);
+      CHECK(record.compressions[index] == 0U);
+    }
+  }
+  CHECK(record.has_mask);
+  CHECK((record.flags & 0x18U) == 0x18U);
+  CHECK(record.section_types.empty());
+  CHECK(record.protections.size() == 1U);
+  // Transparency, pixels and Lock All go with the record's transparency-protected bit.
+  CHECK(((record.flags & 0x01U) != 0U) == ((record.protections.front() & 0x80000003U) != 0U));
+  std::set<std::string> keys;
+  for (const auto& [key, payload] : record.blocks) {
+    CHECK(keys.insert(key).second);
+  }
+}
+
+// The merged image a file ends with.
+std::vector<std::uint8_t> psd_merged_image_bytes(std::span<const std::uint8_t> bytes) {
+  patchy::psd::BigEndianReader file(bytes);
+  const bool large = patchy::psd::read_header(file).large_document;
+  file.skip(file.read_u32());
+  file.skip(file.read_u32());
+  file.skip(static_cast<std::size_t>(large ? file.read_u64() : static_cast<std::uint64_t>(file.read_u32())));
+  return file.read_bytes(file.remaining());
+}
+
+std::map<std::string, std::string> adjustment_metadata(const patchy::Layer& layer) {
+  std::map<std::string, std::string> values;
+  for (const auto& [key, value] : layer.metadata()) {
+    if (key.starts_with("patchy.adjustment.")) {
+      values.emplace(key, value);
+    }
+  }
+  return values;
+}
+
+// Everything an adjustment layer carries, both ways through the file.
+void check_same_adjustment_layers(const std::vector<patchy::Layer>& before, const std::vector<patchy::Layer>& after) {
+  CHECK(before.size() == after.size());
+  for (std::size_t index = 0; index < std::min(before.size(), after.size()); ++index) {
+    const auto& a = before[index];
+    const auto& b = after[index];
+    CHECK(a.name() == b.name());
+    CHECK(a.kind() == b.kind());
+    CHECK(a.bounds() == b.bounds());
+    const auto settings_a = adjustment_metadata(a);
+    const auto settings_b = adjustment_metadata(b);
+    if (settings_a != settings_b) {
+      for (const auto& [key, value] : settings_a) {
+        const auto found = settings_b.find(key);
+        if (found == settings_b.end() || found->second != value) {
+          std::cout << "  " << a.name() << ' ' << key << ": " << value.substr(0, 60) << " -> "
+                    << (found == settings_b.end() ? std::string("(none)") : found->second.substr(0, 60)) << '\n';
+        }
+      }
+      for (const auto& [key, value] : settings_b) {
+        if (!settings_a.contains(key)) {
+          std::cout << "  " << a.name() << ' ' << key << ": (none) -> " << value.substr(0, 60) << '\n';
+        }
+      }
+    }
+    CHECK(settings_a == settings_b);
+    CHECK(a.blend_mode() == b.blend_mode());
+    CHECK(std::abs(a.opacity() - b.opacity()) <= 1.0F / 255.0F);
+    CHECK(std::abs(a.fill_opacity() - b.fill_opacity()) <= 1.0F / 255.0F);
+    CHECK(a.visible() == b.visible());
+    CHECK(a.clipped() == b.clipped());
+    CHECK(a.color_label() == b.color_label());
+    CHECK(patchy::layer_lock_flags(a) == patchy::layer_lock_flags(b));
+    CHECK(patchy::layer_mask_linked(a) == patchy::layer_mask_linked(b));
+    CHECK(a.mask().has_value() == b.mask().has_value());
+    if (a.mask().has_value() && b.mask().has_value()) {
+      CHECK(a.mask()->bounds == b.mask()->bounds);
+      CHECK(a.mask()->default_color == b.mask()->default_color);
+      CHECK(a.mask()->disabled == b.mask()->disabled);
+      CHECK(a.mask()->density == b.mask()->density);
+      CHECK(a.mask()->feather == b.mask()->feather);
+      // A mask without pixels has no samples whose depth could matter.
+      CHECK(a.mask()->pixels.empty() == b.mask()->pixels.empty());
+      if (!a.mask()->pixels.empty()) {
+        CHECK(a.mask()->pixels.format() == b.mask()->pixels.format());
+        CHECK(std::ranges::equal(a.mask()->pixels.data(), b.mask()->pixels.data()));
+      }
+    }
+    const auto* vector_a = a.vector_mask();
+    const auto* vector_b = b.vector_mask();
+    CHECK((vector_a == nullptr) == (vector_b == nullptr));
+    if (vector_a != nullptr && vector_b != nullptr) {
+      CHECK(vector_a->disabled == vector_b->disabled);
+      CHECK(vector_a->inverted == vector_b->inverted);
+      CHECK(vector_a->density == vector_b->density);
+      CHECK(vector_a->feather == vector_b->feather);
+      CHECK(vector_a->path.subpaths.size() == vector_b->path.subpaths.size());
+    }
+    check_same_adjustment_layers(a.children(), b.children());
+  }
+}
+
+std::vector<std::uint8_t> committed_fixture_bytes(std::string_view name) {
+  std::ifstream stream(patchy::test::committed_psd_fixture_path(name), std::ios::binary);
+  std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+  CHECK(bytes.size() > 26U);
+  return bytes;
+}
+
+// GitHub issue 871: Patchy's adjustment records are the ones Photoshop writes. The fixtures are one
+// scene (every adjustment kind the mode offers, masks of each sort, clipped, hidden, locked)
+// saved by Photoshop 2027 in each color mode and depth.
+void psd_adjustment_records_match_photoshop_fixtures() {
+  struct Case {
+    const char* file;
+    std::int16_t color_channels;
+  };
+  for (const auto& test : {Case{"adjustment-records/rgb.psd", 3}, Case{"adjustment-records/rgb.psb", 3},
+                           Case{"adjustment-records/cmyk.psd", 4}, Case{"adjustment-records/gray.psd", 1},
+                           Case{"adjustment-records/lab.psd", 3}, Case{"adjustment-records/rgb16.psd", 3},
+                           Case{"adjustment-records/rgb32.psd", 3}}) {
+    const auto original = committed_fixture_bytes(test.file);
+    const auto expected = psd_adjustment_records(original);
+    CHECK(expected.size() >= 20U);
+    const bool eight_bit = original[23] == 8U;
+
+    patchy::psd::ReadOptions read;
+    read.keep_bit_depth = true;
+    auto document = patchy::psd::DocumentIo::read(original, read);
+    if (test.color_channels == 4 || original[25] == 9U) {
+      // Kinds the native-color save does not keep would turn the whole file into RGB.
+      std::erase_if(document.layers(), [](const patchy::Layer& layer) {
+        return layer.name() == "photo filter" || layer.name() == "selective" || layer.name() == "lookup";
+      });
+    }
+    const auto layer_named = [&document](const char* name) {
+      const auto* layer = find_layer_named(std::as_const(document).layers(), name);
+      CHECK(layer != nullptr);
+      return layer;
+    };
+    // A mask Photoshop only rendered is not one the user painted.
+    CHECK(layer_named("levels")->mask().has_value());
+    CHECK(!layer_named("levels no mask")->mask().has_value());
+    CHECK(!layer_named("levels vector")->mask().has_value());
+    CHECK(!layer_named("levels vector off")->mask().has_value());
+    CHECK(!layer_named("levels vector soft")->mask().has_value());
+    CHECK(layer_named("levels both masks")->mask().has_value());
+    CHECK(layer_named("levels vector")->vector_mask() != nullptr);
+    CHECK(layer_named("levels masked")->bounds() == patchy::Rect::from_size(40, 40));
+
+    patchy::psd::WriteOptions write;
+    write.large_document = original[5] == 2U;
+    const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(document, write);
+    // The same color mode and depth, so the channel lists compare like with like.
+    CHECK(std::equal(resaved.begin() + 22, resaved.begin() + 26, original.begin() + 22));
+    const auto written = psd_adjustment_records(resaved);
+    std::size_t compared = 0;
+    for (const auto& [name, theirs] : expected) {
+      check_adjustment_record_shape(theirs, test.color_channels);
+      if (find_layer_named(std::as_const(document).layers(), name) == nullptr) {
+        continue;
+      }
+      CHECK(written.contains(name));
+      if (!written.contains(name)) {
+        continue;
+      }
+      ++compared;
+      const auto& ours = written.at(name);
+      check_adjustment_record_shape(ours, test.color_channels);
+      CHECK(ours.blend_key == theirs.blend_key);
+      CHECK(ours.opacity == theirs.opacity);
+      CHECK(ours.clipping == theirs.clipping);
+      CHECK(ours.flags == theirs.flags);
+      CHECK(ours.protections == theirs.protections);
+      // The settings go back byte for byte, but for Levels: Patchy regenerates Photoshop's
+      // 29 records and leaves out the extension after them.
+      for (const auto& [key, payload] : theirs.blocks) {
+        if (is_adjustment_block(key) || key == "CgEd" || key == "vmsk") {
+          const auto block = std::ranges::find_if(ours.blocks, [&key](const auto& entry) { return entry.first == key; });
+          CHECK(block != ours.blocks.end());
+          if (key == "levl") {
+            CHECK(block->second.size() >= 292U && block->second.size() <= payload.size());
+            CHECK(std::equal(block->second.begin(), block->second.end(), payload.begin()));
+          } else {
+            CHECK(block->second == payload);
+          }
+        }
+      }
+      if (name == "levels both masks" || name == "levels both plain") {
+        // Photoshop adds its render of both masks; Patchy writes the painted one alone.
+        CHECK((psd_raw_mask(ours).flags & 0x08U) == 0U);
+        continue;
+      }
+      const auto our_mask = psd_raw_mask(ours);
+      const auto their_mask = psd_raw_mask(theirs);
+      CHECK(our_mask.default_color == their_mask.default_color);
+      CHECK(our_mask.flags == their_mask.flags);
+      CHECK(ours.mask_data.size() == theirs.mask_data.size());
+      if (name != "levels vector" && name != "levels vector soft") {
+        CHECK(ours.mask_data == theirs.mask_data);
+      } else if (name == "levels vector") {
+        // The rendered plane is there for 8 bits only; Photoshop's has a pixel of slack.
+        CHECK((our_mask.rect == std::array<std::uint32_t, 4>{}) == !eight_bit);
+        CHECK((their_mask.rect == std::array<std::uint32_t, 4>{}) == !eight_bit);
+      }
+    }
+    CHECK(compared >= 20U);
+
+    // And back: the same layers and picture, and a second save changes nothing.
+    const auto reopened = patchy::psd::DocumentIo::read(resaved, read);
+    check_same_adjustment_layers(std::as_const(document).layers(), reopened.layers());
+    const auto again = patchy::psd::DocumentIo::write_layered_rgb8(reopened, write);
+    CHECK(psd_merged_image_bytes(again) == psd_merged_image_bytes(resaved));
+    check_same_adjustment_layers(reopened.layers(), patchy::psd::DocumentIo::read(again, read).layers());
+  }
+}
+
+patchy::VectorPath rectangle_path(double left, double top, double right, double bottom) {
+  patchy::PathSubpath subpath;
+  subpath.closed = true;
+  for (const auto& [x, y] : {std::pair{left, top}, std::pair{right, top}, std::pair{right, bottom},
+                             std::pair{left, bottom}}) {
+    patchy::PathAnchor anchor;
+    anchor.anchor_x = anchor.in_x = anchor.out_x = x;
+    anchor.anchor_y = anchor.in_y = anchor.out_y = y;
+    subpath.anchors.push_back(anchor);
+  }
+  patchy::VectorPath path;
+  path.subpaths.push_back(std::move(subpath));
+  return path;
+}
+
+// Adjustment layers made in Patchy: each kind, then one per state a record carries.
+patchy::Document adjustment_record_document() {
+  patchy::Document document(32, 24, patchy::PixelFormat::rgb8());
+  // With the locks a Background gets on open (adopt_photoshop_background).
+  patchy::set_layer_lock_flags(document.add_pixel_layer("Background", solid_rgb(32, 24, 240, 236, 228)),
+                               patchy::kLayerLockPosition | patchy::kLayerLockTransparentPixels);
+  patchy::PixelBuffer paint(32, 24, patchy::PixelFormat::rgba8());
+  for (int y = 0; y < 24; ++y) {
+    for (int x = 0; x < 32; ++x) {
+      auto* pixel = paint.pixel(x, y);
+      pixel[0] = static_cast<std::uint8_t>(x * 8);
+      pixel[1] = static_cast<std::uint8_t>(y * 10);
+      pixel[2] = static_cast<std::uint8_t>(255 - x * 5);
+      pixel[3] = x < 28 ? 255U : 0U;
+    }
+  }
+  document.add_pixel_layer("Paint", std::move(paint));
+  const auto make = [&document](const std::string& name, patchy::AdjustmentKind kind) {
+    patchy::AdjustmentSettings settings;
+    settings.kind = kind;
+    if (kind == patchy::AdjustmentKind::Levels) {
+      settings.levels.black_input = 12;
+      settings.levels.gamma_percent = 130;
+    } else if (kind == patchy::AdjustmentKind::HueSaturation) {
+      settings.hue_saturation.hue_shift = 20;
+    } else if (kind == patchy::AdjustmentKind::Posterize) {
+      settings.posterize.levels = 9;
+    } else if (kind == patchy::AdjustmentKind::BrightnessContrast) {
+      settings.brightness_contrast.brightness = 6;
+    }
+    patchy::Layer layer(document.allocate_layer_id(), name, patchy::LayerKind::Adjustment);
+    patchy::configure_adjustment_layer(layer, settings);
+    layer.set_bounds(patchy::Rect::from_size(32, 24));
+    return layer;
+  };
+  int number = 0;
+  for (const auto kind :
+       {patchy::AdjustmentKind::Levels, patchy::AdjustmentKind::Curves, patchy::AdjustmentKind::HueSaturation,
+        patchy::AdjustmentKind::ColorBalance, patchy::AdjustmentKind::Invert, patchy::AdjustmentKind::Posterize,
+        patchy::AdjustmentKind::Threshold, patchy::AdjustmentKind::BrightnessContrast,
+        patchy::AdjustmentKind::Exposure, patchy::AdjustmentKind::ChannelMixer, patchy::AdjustmentKind::PhotoFilter,
+        patchy::AdjustmentKind::GradientMap, patchy::AdjustmentKind::BlackWhite,
+        patchy::AdjustmentKind::SelectiveColor, patchy::AdjustmentKind::Vibrance}) {
+    auto layer = make("Kind " + std::to_string(++number), kind);
+    // The later ones would leave little of the picture for the states below.
+    layer.set_visible(kind != patchy::AdjustmentKind::Threshold && kind != patchy::AdjustmentKind::GradientMap &&
+                      kind != patchy::AdjustmentKind::BlackWhite);
+    document.add_layer(std::move(layer));
+  }
+  const auto state = [&](const char* name, const std::function<void(patchy::Layer&)>& change) {
+    auto layer = make(name, patchy::AdjustmentKind::Levels);
+    change(layer);
+    document.add_layer(std::move(layer));
+  };
+  const auto painted_mask = [](bool disabled) {
+    patchy::PixelBuffer pixels(9, 7, patchy::PixelFormat::gray8());
+    pixels.clear(255);
+    pixels.pixel(2, 3)[0] = 90;
+    return patchy::LayerMask{patchy::Rect{4, 5, 9, 7}, std::move(pixels), 0, disabled};
+  };
+  const auto vector_mask = [](patchy::Layer& layer, bool disabled, std::uint8_t density, double feather) {
+    patchy::LayerVectorMask mask;
+    mask.path = rectangle_path(6, 4, 22, 18);
+    mask.disabled = disabled;
+    mask.density = density;
+    mask.feather = feather;
+    layer.set_vector_mask(std::move(mask));
+    patchy::update_vector_mask_raster(layer, patchy::Rect::from_size(32, 24));
+  };
+  state("Plain", [](patchy::Layer&) {});
+  state("Masked", [&](patchy::Layer& layer) { layer.set_mask(painted_mask(false)); });
+  state("Mask off", [&](patchy::Layer& layer) {
+    layer.set_mask(painted_mask(true));
+    patchy::set_layer_mask_linked(layer, false);
+  });
+  // A reveal-all mask nobody painted on yet is still the user's mask.
+  state("Empty mask", [](patchy::Layer& layer) {
+    layer.set_mask(patchy::LayerMask{patchy::Rect{}, patchy::PixelBuffer(0, 0, patchy::PixelFormat::gray8()), 255, false});
+  });
+  state("Vector", [&](patchy::Layer& layer) { vector_mask(layer, false, 255, 0.0); });
+  state("Vector off", [&](patchy::Layer& layer) { vector_mask(layer, true, 255, 0.0); });
+  state("Vector soft", [&](patchy::Layer& layer) { vector_mask(layer, false, 153, 1.5); });
+  state("Both", [&](patchy::Layer& layer) {
+    layer.set_mask(painted_mask(false));
+    vector_mask(layer, false, 255, 0.0);
+  });
+  state("Clipped", [](patchy::Layer& layer) { layer.set_clipped(true); });
+  state("Hidden", [](patchy::Layer& layer) { layer.set_visible(false); });
+  state("Multiply", [](patchy::Layer& layer) {
+    layer.set_blend_mode(patchy::BlendMode::Multiply);
+    // Values a file can store: 16-bit pixels would show the rounding of any other.
+    layer.set_opacity(128.0F / 255.0F);
+    layer.set_fill_opacity(153.0F / 255.0F);
+    layer.set_color_label(patchy::kLayerColorGreen);
+  });
+  state("Lock transparency",
+        [](patchy::Layer& layer) { patchy::set_layer_lock_flags(layer, patchy::kLayerLockTransparentPixels); });
+  state("Lock pixels", [](patchy::Layer& layer) { patchy::set_layer_lock_flags(layer, patchy::kLayerLockImagePixels); });
+  state("Lock position", [](patchy::Layer& layer) { patchy::set_layer_lock_flags(layer, patchy::kLayerLockPosition); });
+  state("Lock all", [](patchy::Layer& layer) { patchy::set_layer_locks_all(layer, true); });
+  patchy::Layer group(document.allocate_layer_id(), "Folder", patchy::LayerKind::Group);
+  group.set_blend_mode(patchy::BlendMode::PassThrough);
+  group.add_child(make("In folder", patchy::AdjustmentKind::Levels));
+  document.add_layer(std::move(group));
+  return document;
+}
+
+void psd_adjustment_records_written_like_photoshop() {
+  for (const auto depth : {patchy::BitDepth::UInt8, patchy::BitDepth::UInt16, patchy::BitDepth::Float32}) {
+    for (const bool large : {false, true}) {
+      auto document = adjustment_record_document();
+      if (depth != patchy::BitDepth::UInt8) {
+        patchy::convert_document_depth(document, depth);
+      }
+      patchy::psd::WriteOptions write;
+      write.large_document = large;
+      const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document, write);
+      auto records = psd_adjustment_records(bytes);
+      CHECK(records.size() == 31U);
+      for (const auto& [name, record] : records) {
+        check_adjustment_record_shape(record, 3);
+      }
+      const auto expect = [&records](const char* name, std::uint8_t flags, std::uint32_t protection) {
+        CHECK(records.contains(name));
+        CHECK(records[name].flags == flags);
+        CHECK(records[name].protections.front() == protection);
+      };
+      expect("Plain", 0x18U, 0U);
+      expect("Hidden", 0x1AU, 0U);
+      expect("Lock transparency", 0x19U, 1U);
+      expect("Lock pixels", 0x19U, 2U);
+      expect("Lock position", 0x18U, 4U);
+      expect("Lock all", 0x19U, 0x80000000U);
+      CHECK(records["Clipped"].clipping == 1U);
+      CHECK(records["Multiply"].blend_key == "mul ");
+      CHECK(records["Multiply"].opacity == 128U);
+
+      // The mask: painted ones as they are, the rest marked as rendered.
+      const auto mask = [&records](const char* name) { return psd_raw_mask(records[name]); };
+      const auto plane_length = [&records](const char* name) { return records[name].channel_lengths.back(); };
+      const std::array<std::uint32_t, 4> nothing{};
+      for (const char* name : {"Plain", "Vector off", "In folder"}) {
+        CHECK(mask(name).rect == nothing);
+        CHECK(mask(name).default_color == 255U);
+        CHECK(mask(name).flags == 0x08U);
+        CHECK(plane_length(name) == 2U);
+      }
+      CHECK((mask("Masked").rect == std::array<std::uint32_t, 4>{5U, 4U, 12U, 13U}));
+      CHECK(mask("Masked").flags == 0U);
+      CHECK(plane_length("Masked") > 2U);
+      CHECK(mask("Mask off").flags == 0x03U);
+      CHECK(mask("Empty mask").rect == nothing);
+      CHECK(mask("Empty mask").default_color == 255U);
+      CHECK(mask("Empty mask").flags == 0U);
+      CHECK(mask("Both").flags == 0U);
+      CHECK(mask("Vector soft").flags == 0x18U);
+      CHECK(plane_length("Vector soft") > 2U);
+      CHECK(mask("Vector").flags == 0x08U);
+      CHECK((mask("Vector").rect == nothing) == (depth != patchy::BitDepth::UInt8));
+      CHECK((plane_length("Vector") == 2U) == (depth != patchy::BitDepth::UInt8));
+
+      // Read back twice over: the same layers and the same picture.
+      patchy::psd::ReadOptions read;
+      read.keep_bit_depth = true;
+      const auto reopened = patchy::psd::DocumentIo::read(bytes, read);
+      check_same_adjustment_layers(std::as_const(document).layers(), reopened.layers());
+      const auto again = patchy::psd::DocumentIo::write_layered_rgb8(reopened, write);
+      CHECK(psd_merged_image_bytes(again) == psd_merged_image_bytes(bytes));
+      check_same_adjustment_layers(std::as_const(document).layers(),
+                                   patchy::psd::DocumentIo::read(again, read).layers());
+    }
+  }
+
+  // Unlocking a layer a file had locked leaves an unlocked record, and locking it a locked one.
+  auto reopened = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(adjustment_record_document()));
+  for (auto& layer : reopened.layers()) {
+    if (layer.name() == "Lock all" || layer.name() == "Plain") {
+      patchy::set_layer_locks_all(layer, layer.name() == "Plain");
+    }
+  }
+  const auto records = psd_adjustment_records(patchy::psd::DocumentIo::write_layered_rgb8(reopened));
+  CHECK(records.at("Lock all").protections == std::vector<std::uint32_t>{0U});
+  CHECK(records.at("Lock all").flags == 0x18U);
+  CHECK(records.at("Plain").protections == std::vector<std::uint32_t>{0x80000000U});
+  CHECK(records.at("Plain").flags == 0x19U);
+}
+
+// Files Patchy saved before this have canvas-sized adjustment records with no channels but the mask,
+// no lspf unless locked and no rendered masks. They read, and render, as they did.
+void psd_adjustment_records_from_older_patchy_files_still_read() {
+  const auto original = committed_fixture_bytes("adjustment-records/patchy-before-871.psd");
+  const auto old_records = psd_adjustment_records(original);
+  CHECK(old_records.size() >= 30U);
+  CHECK((old_records.at("levels").rect == std::array<std::uint32_t, 4>{0U, 0U, 40U, 40U}));
+  CHECK(old_records.at("levels").channel_ids == std::vector<std::int16_t>{-2});
+  CHECK(old_records.at("levels").protections.empty());
+  CHECK(old_records.at("levels vector").channel_ids.empty());
+
+  const auto document = patchy::psd::DocumentIo::read(original);
+  const auto find = [&document](const char* name) {
+    const auto* layer = find_layer_named(document.layers(), name);
+    CHECK(layer != nullptr);
+    CHECK(layer->kind() == patchy::LayerKind::Adjustment);
+    CHECK(layer->bounds() == patchy::Rect::from_size(40, 40));
+    return layer;
+  };
+  CHECK(find("levels masked")->mask()->bounds == (patchy::Rect{8, 4, 22, 22}));
+  CHECK(find("levels mask off")->mask()->disabled);
+  CHECK(!find("levels vector")->mask().has_value());
+  CHECK(find("levels vector")->vector_mask() != nullptr);
+  CHECK(find("levels vector soft")->vector_mask()->density == 153U);
+  CHECK(find("levels clipped")->clipped());
+  CHECK(find("levels multiply")->blend_mode() == patchy::BlendMode::Multiply);
+  CHECK(std::lround(find("levels multiply")->opacity() * 100.0F) == 50);
+  CHECK(find("levels multiply")->color_label() == patchy::kLayerColorGreen);
+  CHECK(!find("levels hidden")->visible());
+  CHECK(patchy::layer_lock_flags(*find("levels")) == patchy::kLayerLockNone);
+  CHECK(patchy::layer_lock_flags(*find("lock position")) == patchy::kLayerLockPosition);
+  CHECK(patchy::layer_locks_all(*find("lock all")));
+
+  const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  const auto records = psd_adjustment_records(resaved);
+  CHECK(records.size() == old_records.size());
+  for (const auto& [name, record] : records) {
+    check_adjustment_record_shape(record, 3);
+  }
+  CHECK(psd_merged_image_bytes(resaved) == psd_merged_image_bytes(original));
+  check_same_adjustment_layers(document.layers(), patchy::psd::DocumentIo::read(resaved).layers());
 }
 
 // Issue 179: a save writes the Layers panel's open/closed folders (the session's collapsed
@@ -2013,6 +2542,10 @@ std::vector<patchy::test::TestCase> psd_structure_tests() {
       {"psd_group_records_match_photoshop_fixtures", psd_group_records_match_photoshop_fixtures},
       {"psd_group_records_written_like_photoshop", psd_group_records_written_like_photoshop},
       {"psd_group_records_from_older_patchy_files_still_read", psd_group_records_from_older_patchy_files_still_read},
+      {"psd_adjustment_records_match_photoshop_fixtures", psd_adjustment_records_match_photoshop_fixtures},
+      {"psd_adjustment_records_written_like_photoshop", psd_adjustment_records_written_like_photoshop},
+      {"psd_adjustment_records_from_older_patchy_files_still_read",
+       psd_adjustment_records_from_older_patchy_files_still_read},
       {"psd_blending_ranges_round_trip_for_layers_and_group_records",
        psd_blending_ranges_round_trip_for_layers_and_group_records},
       {"psd_photoshop_blend_if_4b_fixture_round_trips_and_matches_render",

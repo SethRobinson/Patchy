@@ -1485,6 +1485,13 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
       // real plane (with its own link/disable flags) is the layer's mask.
       decoded_mask = std::move(decoded_real_user_mask);
       mask_linked = record.mask->real_user_mask->linked;
+    } else if (decoded_mask.has_value() && record.mask->from_rendering && decoded_mask->bounds.empty() &&
+               decoded_mask->default_color == 255U && !record.mask->user_density.has_value() &&
+               !record.mask->user_feather.has_value() &&
+               (adjustment_settings.has_value() || has_adjustment_block(record.additional_blocks))) {
+      // The empty rendered mask Photoshop (and Patchy) writes on an adjustment layer that has
+      // none. Photoshop shows no mask for it (hasUserMask false, 2027).
+      decoded_mask.reset();
     }
     if (decoded_mask.has_value()) {
       // Raster mask density/feather (mask parameter bits 0/1). The plane is the
@@ -3056,7 +3063,7 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
     apply_cmyk_proof_layer_colors(encoded_layers, *color_plan.cmyk, depth, options.large_document,
                                   document.metadata().smart_objects);
   }
-  add_section_record_channels(encoded_layers, color_channels);
+  add_empty_record_channels(encoded_layers, color_channels);
 
   BigEndianWriter layer_info;
   // A NEGATIVE layer count is the spec's "first alpha channel contains the merged

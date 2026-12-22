@@ -169,6 +169,21 @@ bool encoded_layer_is_section(const EncodedLayer& encoded) noexcept {
   return encoded.kind == EncodedLayerKind::Group || encoded.kind == EncodedLayerKind::GroupBoundary;
 }
 
+// Folder, closing and adjustment records hold no pixels. Photoshop writes them in one shape:
+// a zero rect, empty channels, the "pixel data irrelevant" flag and an explicit lspf
+// (docs/psd-layer-blocks.md, "Folder records" and "Adjustment records").
+bool encoded_layer_has_no_pixels(const EncodedLayer& encoded) noexcept {
+  return encoded_layer_is_section(encoded) || encoded.kind == EncodedLayerKind::Adjustment ||
+         encoded.kind == EncodedLayerKind::AdjustmentPlaceholder;
+}
+
+// An adjustment layer Patchy keeps without applying it: the model holds a pixel layer without
+// pixels. One something was painted on is an ordinary pixel layer to the writer.
+bool layer_is_empty_adjustment_placeholder(const Layer& layer) {
+  return layer.kind() == LayerKind::Pixel && layer.pixels().empty() && !layer_is_vector_shape(layer) &&
+         has_adjustment_block(layer.unknown_psd_blocks());
+}
+
 BlendMode encoded_layer_blend_mode(const EncodedLayer& encoded) noexcept {
   if (!encoded_layer_uses_source_state(encoded)) {
     return BlendMode::Normal;
@@ -353,6 +368,24 @@ void append_deep_mask_channel(const Layer& layer, EncodedLayer& encoded, BitDept
   }
 }
 
+// Photoshop gives every adjustment record a mask channel. Without a painted mask it holds the
+// vector mask's coverage (8-bit files, enabled mask) or nothing, which means full coverage, and
+// write_layer_record marks it as rendered (docs/psd-layer-blocks.md, "Adjustment records").
+void append_rendered_mask_channel(const Layer& layer, EncodedLayer& encoded, BitDepth depth, bool large_document) {
+  encoded.rendered_mask_bounds = Rect{};
+  if (const auto* mask = layer.vector_mask();
+      depth == BitDepth::UInt8 && mask != nullptr && !mask->disabled && !mask->inverted) {
+    const auto plane = vector_mask_derived_plane(*mask);
+    if (!plane.bounds.empty()) {
+      encoded.rendered_mask_bounds = plane.bounds;
+      encoded.channels.push_back(encode_channel(kChannelUserMask, plane.pixels.width(), plane.pixels.height(),
+                                                plane.pixels.data(), large_document));
+      return;
+    }
+  }
+  encoded.channels.push_back(EncodedChannel{kChannelUserMask, 0, 0, kCompressionRaw, {}});
+}
+
 // encode_layer for a 16 or 32-bit document: the same channels in the same order, with
 // samples at `depth`. Rasters an 8-bit generator produced (text, smart object previews)
 // convert on the way out.
@@ -511,14 +544,16 @@ EncodedLayer encode_layer(const Layer& layer, bool large_document, bool bottom_r
 }
 
 EncodedLayer encode_adjustment_layer(const Layer& layer, bool large_document, BitDepth depth) {
-  if (layer.kind() != LayerKind::Adjustment || !adjustment_settings_from_layer(layer).has_value()) {
+  const bool placeholder = layer_is_empty_adjustment_placeholder(layer);
+  if (!placeholder && (layer.kind() != LayerKind::Adjustment || !adjustment_settings_from_layer(layer).has_value())) {
     throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Adjustment layer is missing Patchy adjustment settings"));
   }
 
   EncodedLayer encoded;
   encoded.layer = &layer;
-  encoded.kind = EncodedLayerKind::Adjustment;
-  encoded.bounds = layer.bounds();
+  encoded.kind = placeholder ? EncodedLayerKind::AdjustmentPlaceholder : EncodedLayerKind::Adjustment;
+  // The record rect stays empty like a folder's, although the model gives the layer canvas-sized
+  // bounds: it sizes the empty channels add_empty_record_channels gives the record.
   encoded.blending_ranges = &layer.raw_psd_blending_ranges();
   if (depth != BitDepth::UInt8) {
     append_deep_mask_channel(layer, encoded, depth, large_document);
@@ -539,6 +574,9 @@ EncodedLayer encode_adjustment_layer(const Layer& layer, bool large_document, Bi
                                                 plane.pixels.data(), large_document));
     }
   }
+  if (encoded.channels.empty()) {
+    append_rendered_mask_channel(layer, encoded, depth, large_document);
+  }
   return encoded;
 }
 
@@ -554,7 +592,7 @@ EncodedLayer encode_group(const Layer& layer, bool large_document, BitDepth dept
   encoded.layer = &layer;
   encoded.kind = EncodedLayerKind::Group;
   // The record rect stays empty, as Photoshop writes it whatever the folder holds: it sizes the
-  // empty channels add_section_record_channels gives the record. A mask has its own rect.
+  // empty channels add_empty_record_channels gives the record. A mask has its own rect.
   encoded.blending_ranges = &layer.raw_psd_blending_ranges();
   // Photoshop carries a group's raster mask on the folder record: the -2
   // channel plus the mask-data block (write_layer_record adds the block).
@@ -581,6 +619,12 @@ EncodedLayer encode_group(const Layer& layer, bool large_document, BitDepth dept
 }
 
 }  // namespace
+
+bool has_adjustment_block(const std::vector<UnknownPsdBlock>& blocks) {
+  return std::any_of(blocks.begin(), blocks.end(), [](const UnknownPsdBlock& block) {
+    return is_native_adjustment_block_key(block.key) || photoshop_placeholder_adjustment_kind(block.key) != nullptr;
+  });
+}
 
 LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
                               const CmykColorConverter& cmyk, std::span<const TextFrameGeometry> text_frames,
@@ -1074,15 +1118,15 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
     record_flags |= 0x02U;
   }
   // Bit 4: "pixel data irrelevant to document appearance" — Photoshop sets it
-  // on shape/fill layers and on both records of a folder (whose channels are empty).
-  if (encoded_layer_is_section(encoded) ||
+  // on shape/fill layers, adjustment layers and both records of a folder (whose channels are empty).
+  if (encoded_layer_has_no_pixels(encoded) ||
       (encoded.layer != nullptr && layer_is_vector_shape(*encoded.layer))) {
     record_flags |= 0x10U;
   }
   const auto protection_flags = encoded.layer != nullptr ? psd_protection_for_layer(*encoded.layer) : 0U;
   // Bit 0: transparency protected. Photoshop sets it beside an lspf that locks transparency,
   // pixels or everything, never for a position lock alone.
-  if (encoded.kind == EncodedLayerKind::Group &&
+  if (encoded_layer_has_no_pixels(encoded) &&
       (protection_flags & (kPsdProtectTransparency | kPsdProtectComposite | kPsdProtectAll)) != 0U) {
     record_flags |= 0x01U;
   }
@@ -1100,9 +1144,7 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
 
   BigEndianWriter extra;
   if (encoded.layer != nullptr &&
-      (encoded.kind == EncodedLayerKind::Pixel || encoded.kind == EncodedLayerKind::Adjustment ||
-       encoded.kind == EncodedLayerKind::Group) &&
-      encoded.layer->mask().has_value()) {
+      encoded.kind != EncodedLayerKind::GroupBoundary && encoded.layer->mask().has_value()) {
     const auto& mask = *encoded.layer->mask();
     BigEndianWriter mask_data;
     mask_data.write_u32(static_cast<std::uint32_t>(mask.bounds.y));
@@ -1162,6 +1204,17 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
     if ((parameter_flags & 0x04U) != 0) { mask_data.write_u8(vector_mask->density); }
     if ((parameter_flags & 0x08U) != 0) { write_f64(mask_data, vector_mask->feather); }
     while (mask_data.bytes().size() % 4U != 0) { mask_data.write_u8(0); }
+    write_length_prefixed_block(extra, mask_data.bytes());
+  } else if (encoded.rendered_mask_bounds.has_value()) {
+    const auto& bounds = *encoded.rendered_mask_bounds;
+    BigEndianWriter mask_data;
+    mask_data.write_u32(static_cast<std::uint32_t>(bounds.y));
+    mask_data.write_u32(static_cast<std::uint32_t>(bounds.x));
+    mask_data.write_u32(static_cast<std::uint32_t>(bounds.y + bounds.height));
+    mask_data.write_u32(static_cast<std::uint32_t>(bounds.x + bounds.width));
+    mask_data.write_u8(bounds.empty() ? 255U : 0U);  // default color
+    mask_data.write_u8(0x08);                        // bit 3: rendered from other data
+    mask_data.write_u16(0);
     write_length_prefixed_block(extra, mask_data.bytes());
   } else {
     extra.write_u32(0);  // layer mask data
@@ -1419,8 +1472,9 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
     const auto fill_opacity_byte = static_cast<std::uint8_t>(
         std::clamp(std::lround(encoded.layer->fill_opacity() * 255.0F), 0L, 255L));
     bool wrote_fill_opacity = false;
-    // A folder says "nothing locked" outright, as Photoshop's always do (GitHub issue 871).
-    if (protection_flags != 0U || encoded.kind == EncodedLayerKind::Group) {
+    // Folders and adjustment layers say "nothing locked" outright, as Photoshop's always do
+    // (GitHub issue 871).
+    if (protection_flags != 0U || encoded_layer_has_no_pixels(encoded)) {
       BigEndianWriter protection;
       protection.write_u32(protection_flags);
       write_additional_layer_block(extra, {'l', 's', 'p', 'f'}, protection.bytes(), large_document);
@@ -1587,13 +1641,13 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
 
 void append_encoded_layers(const Layer& layer, std::vector<EncodedLayer>& encoded_layers, bool large_document,
                            Rect canvas, BitDepth depth) {
-  if (layer.kind() == LayerKind::Pixel) {
-    encoded_layers.push_back(encode_layer(layer, large_document, encoded_layers.empty(), canvas, depth));
+  if (layer.kind() == LayerKind::Adjustment || layer_is_empty_adjustment_placeholder(layer)) {
+    encoded_layers.push_back(encode_adjustment_layer(layer, large_document, depth));
     return;
   }
 
-  if (layer.kind() == LayerKind::Adjustment) {
-    encoded_layers.push_back(encode_adjustment_layer(layer, large_document, depth));
+  if (layer.kind() == LayerKind::Pixel) {
+    encoded_layers.push_back(encode_layer(layer, large_document, encoded_layers.empty(), canvas, depth));
     return;
   }
 
@@ -1609,9 +1663,9 @@ void append_encoded_layers(const Layer& layer, std::vector<EncodedLayer>& encode
   throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Layered PSD export currently supports pixel, adjustment, and group layers only"));
 }
 
-void add_section_record_channels(std::vector<EncodedLayer>& encoded_layers, std::uint16_t color_channels) {
+void add_empty_record_channels(std::vector<EncodedLayer>& encoded_layers, std::uint16_t color_channels) {
   for (auto& encoded : encoded_layers) {
-    if (!encoded_layer_is_section(encoded)) {
+    if (!encoded_layer_has_no_pixels(encoded)) {
       continue;
     }
     std::vector<EncodedChannel> channels;
@@ -1620,7 +1674,7 @@ void add_section_record_channels(std::vector<EncodedLayer>& encoded_layers, std:
     for (std::uint16_t channel = 0; channel < color_channels; ++channel) {
       channels.push_back(EncodedChannel{channel, 0, 0, kCompressionRaw, {}});
     }
-    // What the encoder put there: the folder's mask, which Photoshop writes last.
+    // What the encoder put there: the layer's mask, which Photoshop writes last.
     std::move(encoded.channels.begin(), encoded.channels.end(), std::back_inserter(channels));
     encoded.channels = std::move(channels);
   }
