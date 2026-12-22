@@ -311,7 +311,7 @@ class Filler {
 public:
   Filler(const MultiscaleInpaintOptions& options, const std::function<void(std::int64_t, std::int64_t)>& progress)
       : options_(options), progress_(progress) {
-    const auto workers = max_blocking_fanout_workers(std::clamp(hardware_worker_threads(), 1, 16));
+    const auto workers = max_blocking_fanout_workers(multiscale_inpaint_workers(hardware_worker_threads()));
     workers_ = options.single_threaded ? 1 : std::max(1, workers);
   }
 

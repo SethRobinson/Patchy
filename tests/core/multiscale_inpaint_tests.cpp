@@ -188,6 +188,23 @@ void multiscale_inpaint_is_deterministic_and_varies_by_attempt() {
   CHECK(hash == 17877418098838108096ULL);
 }
 
+// Never fewer threads than the 16 (or all, on a smaller machine) the fill started out with;
+// past 20 all but four.
+void multiscale_inpaint_leaves_four_threads_free_on_large_machines() {
+  CHECK(patchy::multiscale_inpaint_workers(0) == 1);
+  CHECK(patchy::multiscale_inpaint_workers(1) == 1);
+  CHECK(patchy::multiscale_inpaint_workers(4) == 4);
+  CHECK(patchy::multiscale_inpaint_workers(12) == 12);
+  CHECK(patchy::multiscale_inpaint_workers(16) == 16);
+  CHECK(patchy::multiscale_inpaint_workers(20) == 16);
+#if !defined(__EMSCRIPTEN__)
+  CHECK(patchy::multiscale_inpaint_workers(24) == 20);
+  CHECK(patchy::multiscale_inpaint_workers(32) == 28);
+#else
+  CHECK(patchy::multiscale_inpaint_workers(32) == 16);
+#endif
+}
+
 // Issue #23's banner: the band stays dark, its stripe stays, no white is dragged in from
 // the dots beside it, with and without the tone match.
 void multiscale_inpaint_keeps_the_banner_dark() {
@@ -418,6 +435,8 @@ std::vector<patchy::test::TestCase> multiscale_inpaint_tests() {
       {"multiscale_inpaint_is_deterministic_and_varies_by_attempt",
        multiscale_inpaint_is_deterministic_and_varies_by_attempt},
       {"multiscale_inpaint_keeps_the_banner_dark", multiscale_inpaint_keeps_the_banner_dark},
+      {"multiscale_inpaint_leaves_four_threads_free_on_large_machines",
+       multiscale_inpaint_leaves_four_threads_free_on_large_machines},
       {"multiscale_inpaint_reports_progress_and_cancels", multiscale_inpaint_reports_progress_and_cancels},
       {"multiscale_inpaint_respects_excluded_and_missing_sources",
        multiscale_inpaint_respects_excluded_and_missing_sources},

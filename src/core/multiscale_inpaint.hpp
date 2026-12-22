@@ -2,6 +2,7 @@
 
 #include "core/exemplar_inpaint.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -53,6 +54,17 @@ struct MultiscaleInpaintOptions {
   const std::uint8_t* excluded{nullptr};
   Rect excluded_bounds{};
 };
+
+// Threads for the full searches on a machine with `threads` of them: all of them up to 16,
+// and past that all but four, which stay free for the interface and other programs. The
+// web build stays at 16, the most its worker pool is sized for (docs/wasm-files-threads.md).
+[[nodiscard]] constexpr int multiscale_inpaint_workers(int threads) noexcept {
+#if defined(__EMSCRIPTEN__)
+  return std::clamp(threads, 1, 16);
+#else
+  return std::max(std::clamp(threads, 1, 16), threads - 4);
+#endif
+}
 
 // Same image, hole and result contract as exemplar_inpaint: `image` is RGBA8 filled in
 // place, `hole` covers `bounds` (clipped to the image), nothing outside the hole changes,
