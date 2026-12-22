@@ -14,7 +14,8 @@ namespace patchy {
 // smooth tone offset that makes the hole's rim meet its surroundings.
 //
 // The picture around the hole is halved until the hole is shallow, and the smallest
-// version is filled with exemplar_inpaint. Then, from the smallest to full size:
+// version is filled with exemplar_inpaint, guided by a smooth blend of the colors around
+// the hole (avoid_strays). Then, from the smallest to full size:
 //   1. Anchors: one hole cell per block of a regular lattice takes the best source found
 //      by an EXHAUSTIVE scan of every valid place in the whole working window (integer L1
 //      over the patch, plus a fixed penalty on the offset, first in scan order wins a

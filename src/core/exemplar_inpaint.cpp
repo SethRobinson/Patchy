@@ -37,6 +37,75 @@ inline std::int64_t uniform_below(std::uint64_t draw, std::int64_t count) noexce
   return static_cast<std::int64_t>(((draw >> 32U) * static_cast<std::uint64_t>(count)) >> 32U);
 }
 
+// How far a candidate's new pixels may sit from the smooth blend before it costs anything
+// (ExemplarInpaintOptions::avoid_strays).
+constexpr std::uint8_t kSmoothGuideSlack = 48;
+
+// The hole (`unknown`) as a smooth blend of the colors around it: RGBA8 over the window,
+// alpha unused, zero outside the hole. Excluded cells lend no color. Empty when nothing
+// known borders the hole. Transparent neighbours count as the black they store, so a
+// cut-out's edge pulls toward neither side.
+std::vector<std::uint8_t> smooth_guide(const std::vector<std::uint8_t>& pixels, const std::vector<std::uint8_t>& unknown,
+                                       const std::vector<std::uint8_t>& excluded, std::int32_t width,
+                                       std::int32_t height) {
+  // The hole's box and the ring of cells around it.
+  auto x0 = width;
+  auto y0 = height;
+  std::int32_t x1 = -1;
+  std::int32_t y1 = -1;
+  for (std::int32_t y = 0; y < height; ++y) {
+    for (std::int32_t x = 0; x < width; ++x) {
+      if (unknown[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)] != 0U) {
+        x0 = std::min(x0, x);
+        x1 = std::max(x1, x);
+        y0 = std::min(y0, y);
+        y1 = std::max(y1, y);
+      }
+    }
+  }
+  if (x1 < 0) {
+    return {};
+  }
+  x0 = std::max(0, x0 - 1);
+  y0 = std::max(0, y0 - 1);
+  const auto grid_width = std::min(width, x1 + 2) - x0;
+  const auto grid_height = std::min(height, y1 + 2) - y0;
+  const auto count = static_cast<std::size_t>(grid_width) * static_cast<std::size_t>(grid_height);
+  std::vector<std::uint8_t> interior(count, 0U);
+  std::vector<std::int16_t> colors(count * 3U, 0);
+  const auto window_cell = [&](std::size_t grid) {
+    return (static_cast<std::size_t>(y0) + grid / static_cast<std::size_t>(grid_width)) * static_cast<std::size_t>(width) +
+           static_cast<std::size_t>(x0) + grid % static_cast<std::size_t>(grid_width);
+  };
+  bool any_color = false;
+  for (std::size_t grid = 0; grid < count; ++grid) {
+    const auto cell = window_cell(grid);
+    if (unknown[cell] != 0U || (!excluded.empty() && excluded[cell] != 0U)) {
+      interior[grid] = 1U;
+      continue;
+    }
+    any_color = true;
+    for (std::size_t c = 0; c < 3U; ++c) {
+      colors[grid * 3U + c] = pixels[cell * 4U + c];
+    }
+  }
+  if (!any_color) {
+    return {};
+  }
+  solve_heal_membrane(interior.data(), grid_width, grid_height, colors.data());
+  std::vector<std::uint8_t> guide(unknown.size() * 4U, 0U);
+  for (std::size_t grid = 0; grid < count; ++grid) {
+    const auto cell = window_cell(grid);
+    if (unknown[cell] == 0U) {
+      continue;
+    }
+    for (std::size_t c = 0; c < 3U; ++c) {
+      guide[cell * 4U + c] = static_cast<std::uint8_t>(std::clamp<std::int32_t>(colors[grid * 3U + c], 0, 255));
+    }
+  }
+  return guide;
+}
+
 }  // namespace
 
 ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, std::int32_t height,
@@ -368,6 +437,13 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
   std::vector<std::uint8_t> row_mean_rows(static_cast<std::size_t>(patch) * row_bytes);
   std::vector<std::uint8_t> column_mean_rows(static_cast<std::size_t>(patch) * row_bytes);
   std::vector<std::uint8_t> fill_mask_rows(static_cast<std::size_t>(patch) * row_bytes);
+  std::vector<std::uint8_t> guide;
+  if (options.avoid_strays) {
+    guide = smooth_guide(px, unknown, excluded_cells, lw, lh);
+  }
+  const bool guided = !guide.empty();
+  std::vector<std::uint8_t> guide_rows(static_cast<std::size_t>(patch) * row_bytes);
+  std::vector<std::uint8_t> guide_mask_rows(static_cast<std::size_t>(patch) * row_bytes);
   while (remaining > 0) {
     if (options.cancel != nullptr && options.cancel->load(std::memory_order_relaxed)) {
       result.cancelled = true;
@@ -485,6 +561,33 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
         }
       }
     }
+    if (guided) {
+      std::fill(guide_rows.begin(), guide_rows.end(), std::uint8_t{0});
+      std::fill(guide_mask_rows.begin(), guide_mask_rows.end(), std::uint8_t{0});
+      for (std::int32_t y = ty0; y <= ty1; ++y) {
+        for (std::int32_t x = tx0; x <= tx1; ++x) {
+          const auto cell = static_cast<std::size_t>(y) * lw + x;
+          if (unknown[cell] == 0U) {
+            continue;
+          }
+          const auto byte = static_cast<std::size_t>(y - ty0) * row_bytes + static_cast<std::size_t>(x - tx0) * 4U;
+          std::memcpy(guide_rows.data() + byte, guide.data() + cell * 4U, 3U);
+          std::memset(guide_mask_rows.data() + byte, 0xFF, 3U);
+        }
+      }
+    }
+    // One row of a candidate patch: the known pixels, plus how far the new ones stray from
+    // the smooth blend.
+    const auto row_difference = [&](const std::uint8_t* source, std::int32_t r) {
+      const auto offset = static_cast<std::size_t>(r) * row_bytes;
+      auto difference = static_cast<std::int64_t>(
+          masked_row_distance(source, target_rows.data() + offset, mask_rows.data() + offset, row_chunks));
+      if (guided) {
+        difference += masked_row_excess(source, guide_rows.data() + offset, guide_mask_rows.data() + offset,
+                                        kSmoothGuideSlack, row_chunks);
+      }
+      return difference;
+    };
     const auto new_conf = static_cast<std::uint8_t>(
         std::clamp<std::int64_t>(target_conf_sum / std::max(1, patch_w * patch_h), 0, 255));
 
@@ -574,8 +677,7 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
             for (std::int32_t r = 0; r < patch_h; ++r) {
               const auto source_y = sy + (ty0 - ty) + r;
               const auto* source = px.data() + (static_cast<std::size_t>(source_y) * lw + (sx + (tx0 - tx))) * 4U;
-              distance += masked_row_distance(source, target_rows.data() + static_cast<std::size_t>(r) * row_bytes,
-                                              mask_rows.data() + static_cast<std::size_t>(r) * row_bytes, row_chunks);
+              distance += row_difference(source, r);
               if (distance > prune_at) {
                 pruned = true;
                 break;
@@ -680,8 +782,7 @@ ExemplarInpaintResult exemplar_inpaint(std::uint8_t* image, std::int32_t width, 
         for (std::int32_t r = 0; r < patch_h; ++r) {
           const auto source_y = sy + (ty0 - ty) + r;
           const auto* source = px.data() + (static_cast<std::size_t>(source_y) * lw + (sx + (tx0 - tx))) * 4U;
-          distance += masked_row_distance(source, target_rows.data() + static_cast<std::size_t>(r) * row_bytes,
-                                          mask_rows.data() + static_cast<std::size_t>(r) * row_bytes, row_chunks);
+          distance += row_difference(source, r);
           if (distance > threshold) {
             return false;
           }

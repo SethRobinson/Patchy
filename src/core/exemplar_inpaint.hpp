@@ -53,6 +53,11 @@ struct ExemplarInpaintOptions {
   // the columns, so a stray object near the hole is not copied where plain surroundings
   // fit just as well. A looser limit cuts real detail (a hazy tree line lost a piece at 4).
   // Variations then draw only among candidates about that plain.
+  // The match itself also counts how far a candidate's new pixels stray from a smooth blend
+  // of the colors around the hole (the estimate that guides the search in Drori, Cohen-Or
+  // and Yeshurun, "Fragment-Based Image Completion", SIGGRAPH 2003), past 48 levels: an
+  // object the hole's edge cuts into then stops growing across it, while ordinary texture
+  // and joints cost nothing. A lower limit smears a beach or a horizon into the blend.
   bool avoid_strays{false};
   bool single_threaded{false};     // skip the candidate-scan fan-out (PATCHY_RENDER_SINGLE_THREADED)
   // Polled once per copied patch; a set flag stops the fill (the image is

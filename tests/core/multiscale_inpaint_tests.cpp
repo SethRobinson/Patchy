@@ -70,6 +70,15 @@ std::int64_t changed_outside(const Picture& a, const Picture& b, const patchy::R
   return count;
 }
 
+// FNV-1a over the pixels, for results pinned across toolchains.
+std::uint64_t picture_hash(const Picture& picture) {
+  std::uint64_t hash = 14695981039346656037ULL;
+  for (const auto byte : picture.pixels) {
+    hash = (hash ^ byte) * 1099511628211ULL;
+  }
+  return hash;
+}
+
 // Pixels whose largest channel difference passes `slack`.
 std::int64_t different_pixels(const Picture& a, const Picture& b, std::int32_t slack) {
   std::int64_t count = 0;
@@ -174,10 +183,7 @@ void multiscale_inpaint_is_deterministic_and_varies_by_attempt() {
       CHECK(p[0] >= p[1] && p[0] - p[1] < 60 && p[3] == 255);
     }
   }
-  std::uint64_t hash = 14695981039346656037ULL;
-  for (const auto byte : first.pixels) {
-    hash = (hash ^ byte) * 1099511628211ULL;
-  }
+  const auto hash = picture_hash(first);
   std::cout << "multiscale stone hash " << hash << "\n";
   CHECK(hash == 17877418098838108096ULL);
 }
@@ -360,10 +366,53 @@ void multiscale_inpaint_follows_a_thin_hole() {
   }
 }
 
+// A lamp stood on a dark stool in front of a pale curtain, and the selection cuts into the
+// stool: the stool must not grow up through the whole curtain. The posts beside it are what
+// a growing stool would be copied from.
+void multiscale_inpaint_does_not_grow_an_object_the_selection_touches() {
+  auto original = stone(520, 360);
+  constexpr std::int32_t stool_top = 250;
+  for (std::int32_t y = 0; y < original.height; ++y) {
+    for (std::int32_t x = 0; x < original.width; ++x) {
+      const auto grain = (original.at(x, y)[1] - 128) / 8;
+      const bool stool = y >= stool_top && x >= 180 && x < 220;
+      const bool post = y >= 90 && ((x >= 60 && x < 100) || (x >= 380 && x < 420));
+      if (stool || post) {
+        original.set(x, y, 62 + grain, 40 + grain, 30 + grain);
+      } else {
+        const auto fold = (x / 9) % 2 == 0 ? 6 : 0;
+        original.set(x, y, 232 + fold + grain, 228 + fold + grain, 216 + fold + grain);
+      }
+    }
+  }
+  for (const auto reach : {6, 14, 22}) {
+    const patchy::Rect bounds{155, 60, 90, stool_top + reach - 60};
+    auto filled = original;
+    cover(filled, bounds);
+    CHECK(fill(filled, bounds).filled);
+    std::int32_t dark = 0;
+    for (std::int32_t y = bounds.y; y < stool_top - 40; ++y) {
+      for (std::int32_t x = bounds.x; x < bounds.x + bounds.width; ++x) {
+        dark += filled.at(x, y)[1] < 140 ? 1 : 0;
+      }
+    }
+    std::cout << "multiscale stool reaching " << reach << " px: " << dark << " dark pixels in the curtain\n";
+    CHECK(dark == 0);
+    // The smooth guide's part of the distance has its own SIMD paths; this result needs them.
+    if (reach == 14) {
+      const auto hash = picture_hash(filled);
+      std::cout << "multiscale stool hash " << hash << "\n";
+      CHECK(hash == 17451517997289684841ULL);
+    }
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> multiscale_inpaint_tests() {
   return {
+      {"multiscale_inpaint_does_not_grow_an_object_the_selection_touches",
+       multiscale_inpaint_does_not_grow_an_object_the_selection_touches},
       {"multiscale_inpaint_finds_texture_far_from_the_hole", multiscale_inpaint_finds_texture_far_from_the_hole},
       {"multiscale_inpaint_follows_a_thin_hole", multiscale_inpaint_follows_a_thin_hole},
       {"multiscale_inpaint_is_deterministic_and_varies_by_attempt",
