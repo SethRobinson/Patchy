@@ -38,8 +38,11 @@
 #include <QContextMenuEvent>
 #include <QDataStream>
 #include <QDialog>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QEnterEvent>
+#include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
@@ -1195,13 +1198,15 @@ void ui_color_picker_hue_cube_tab_fills_its_page() {
         save_widget_artifact("ui_color_picker_hue_cube_ru", *request);
       }
       const QSize least = request->minimumSizeHint().expandedTo(request->minimumSize());
-      CHECK(request->size() == opening);
-      for (const QSize size : {opening, least}) {
+      // Wider than in English only where the number rows' labels need it.
+      const QSize language_opening = request->size();
+      CHECK(language_opening == QSize(640, 450).expandedTo(least));
+      for (const QSize size : {language_opening, least}) {
         request->resize(size);
         QApplication::processEvents();
         if (language.code == QStringLiteral("de") || language.code == QStringLiteral("pt_BR")) {
           save_widget_artifact("ui_color_picker_hue_cube_" + language.code.toStdString() +
-                                   (size == opening ? "_opening" : "_smallest"),
+                                   (size == language_opening ? "_opening" : "_smallest"),
                                *request);
         }
         const int tabs_end = bar->tabRect(bar->count() - 1).right();
@@ -1224,6 +1229,178 @@ void ui_color_picker_hue_cube_tab_fills_its_page() {
     }));
     (void)patchy::ui::request_patchy_color(&window, QColor(40, 90, 200), QStringLiteral("Color Overlay"));
   }
+}
+
+// What the number rows under a color window's tabs have to show: the text beside each box
+// (direct children of the picker column, the color's name aside) and the boxes themselves.
+struct PickerFooter {
+  QList<QLabel*> labels;
+  QList<QWidget*> fields;
+};
+
+PickerFooter picker_footer(QDialog& dialog) {
+  PickerFooter footer;
+  auto* column = dialog.findChild<QWidget*>(QStringLiteral("patchyColorPickerColumn"));
+  CHECK(column != nullptr);
+  for (auto* label : column->findChildren<QLabel*>(QString(), Qt::FindDirectChildrenOnly)) {
+    if (label->objectName() != QStringLiteral("patchyColorNameLabel")) {
+      footer.labels.push_back(label);
+    }
+  }
+  for (const char* name : {"patchyColorHueSpin", "patchyColorSaturationSpin", "patchyColorValueSpin",
+                           "patchyColorRedSpin", "patchyColorGreenSpin", "patchyColorBlueSpin", "patchyColorHtmlEdit",
+                           "patchyColorCyanSpin", "patchyColorMagentaSpin", "patchyColorYellowSpin",
+                           "patchyColorBlackSpin"}) {
+    auto* field = column->findChild<QWidget*>(QLatin1String(name), Qt::FindDirectChildrenOnly);
+    CHECK(field != nullptr);
+    footer.fields.push_back(field);
+  }
+  CHECK(footer.labels.size() == footer.fields.size());
+  return footer;
+}
+
+// Each label shows its whole text, and each box is as wide as it needs, inside the picker, and
+// clear of every other label and box. Returns how many of these fail, printing each.
+int cut_picker_footer_parts(QDialog& dialog, const std::string& where) {
+  auto* picker = dialog.findChild<QWidget*>(QStringLiteral("patchyAdvancedColorPicker"));
+  CHECK(picker != nullptr);
+  const auto footer = picker_footer(dialog);
+  int cut = 0;
+  const auto report = [&](const QWidget* widget, const QString& text, const char* what, int has, int needs) {
+    ++cut;
+    std::printf("[INFO] %s: %s \"%s\" %s: %d of %d\n", where.c_str(), widget->metaObject()->className(),
+                text.toUtf8().constData(), what, has, needs);
+  };
+  const auto in_picker = [picker](const QWidget* widget) {
+    return QRect(widget->mapTo(picker, QPoint(0, 0)), widget->size());
+  };
+  QList<QWidget*> parts = footer.fields;
+  for (auto* label : footer.labels) {
+    parts.push_back(label);
+    CHECK(!label->text().isEmpty());
+    const int needs = label->fontMetrics().horizontalAdvance(label->text());
+    if (label->contentsRect().width() < needs) {
+      report(label, label->text(), "is cut", label->contentsRect().width(), needs);
+    }
+  }
+  for (auto* field : footer.fields) {
+    if (field->width() < field->minimumWidth()) {
+      report(field, field->objectName(), "is narrow", field->width(), field->minimumWidth());
+    }
+  }
+  for (auto* part : parts) {
+    const auto box = in_picker(part);
+    if (!picker->rect().contains(box) || part->visibleRegion().boundingRect() != part->rect()) {
+      report(part, part->objectName(), "ends outside", box.right() + 1, picker->width());
+    }
+    for (auto* other : parts) {
+      if (other != part && box.intersects(in_picker(other))) {
+        report(part, part->objectName(), "runs into another", box.right() + 1, in_picker(other).left());
+      }
+    }
+  }
+  std::fflush(stdout);
+  return cut;
+}
+
+// The number rows under the tabs stay whole in every language, at the opening size and at the
+// smallest size the window allows, in the Foreground Color window and in the window the other
+// color buttons open: long words (Russian, Brazilian Portuguese, Polish) used to be cut and to
+// push the C, M, Y and K boxes out of the window, and at the smallest size every language was.
+void ui_color_picker_number_rows_fit_in_every_language() {
+  SettingsValueRestorer tab_setting(QStringLiteral("colorPanel/lastTab"));
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto& languages = patchy::ui::LocalizationManager::instance();
+  const auto restore_language = qScopeGuard([&languages] { languages.set_language(QStringLiteral("en"), false); });
+  int cut = 0;
+  int windows = 0;
+  const auto check_window = [&](QDialog& dialog, const std::string& code, const char* kind) {
+    auto* picker = dialog.findChild<QWidget*>(QStringLiteral("patchyAdvancedColorPicker"));
+    CHECK(picker != nullptr);
+    QApplication::processEvents();
+    const QSize opening = dialog.size();
+    for (const bool smallest : {false, true}) {
+      if (smallest) {
+        dialog.resize(1, 1);
+        QApplication::processEvents();
+      }
+      const std::string size = smallest ? "smallest" : "opening";
+      // 640 x 450, or as large as the window's rows need in this language.
+      CHECK(!smallest || opening == QSize(640, 450).expandedTo(dialog.size()));
+      const auto width_of = [&](const char* name) {
+        return dialog.findChild<QWidget*>(QLatin1String(name))->minimumSizeHint().width();
+      };
+      std::printf("[INFO] %s %s %s: window %dx%d, picker %d, contents ask for %d (swatches %d, right column %d, tabs %d)\n",
+                  code.c_str(), kind, size.c_str(), dialog.width(), dialog.height(), picker->width(),
+                  picker->layout()->minimumSize().width(), width_of("patchyColorSwatchColumn"),
+                  width_of("patchyColorPickerColumn"), width_of("patchyColorPickerTabs"));
+      save_widget_artifact("ui_color_picker_number_rows_" + code + "_" + kind + "_" + size, dialog);
+      cut += cut_picker_footer_parts(dialog, code + " " + kind + " " + size);
+    }
+    // The window still grows and comes back.
+    dialog.resize(opening + QSize(200, 100));
+    QApplication::processEvents();
+    CHECK(dialog.size() == opening + QSize(200, 100));
+    cut += cut_picker_footer_parts(dialog, code + " " + kind + " larger");
+    ++windows;
+  };
+  const auto available = languages.available_languages();
+  CHECK(available.size() >= 14);
+  for (const auto& language : available) {
+    CHECK(languages.set_language(language.code, false));
+    const auto code = language.code.toStdString();
+    auto* dialog = open_color_window(window, "foregroundColorButton");
+    CHECK(dialog != nullptr);
+    check_window(*dialog, code, "foreground");
+    dialog->close();
+    QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QTimer::singleShot(0, &window, guarded([&] {
+      auto* request = patchy::ui::open_color_picker_dialog();
+      CHECK(request != nullptr);
+      const auto close_request = qScopeGuard([request] { request->reject(); });
+      check_window(*request, code, "request");
+    }));
+    (void)patchy::ui::request_patchy_color(&window, QColor(40, 90, 200), QStringLiteral("Color Overlay"));
+  }
+  CHECK(windows == 2 * static_cast<int>(available.size()));
+
+  // A remembered palette file with a long name leaves the window's width to the rows.
+  SettingsValueRestorer choice_setting(QStringLiteral("palettes/lastPaletteChoice"));
+  SettingsValueRestorer file_setting(QStringLiteral("palettes/lastPaletteFile"));
+  QDir().mkpath(QStringLiteral("test-artifacts"));
+  const auto palette_path =
+      QFileInfo(QStringLiteral("test-artifacts/ui_color_picker_number_rows_%1.gpl").arg(QString(90, QLatin1Char('W'))))
+          .absoluteFilePath();
+  {
+    QFile file(palette_path);
+    CHECK(file.open(QIODevice::WriteOnly));
+    file.write("GIMP Palette\nName: Long\n#\n255 0 0 Red\n0 0 255 Blue\n");
+  }
+  const auto remove_palette = qScopeGuard([&palette_path] { QFile::remove(palette_path); });
+  CHECK(languages.set_language(QStringLiteral("en"), false));
+  auto* plain = open_color_window(window, "foregroundColorButton");
+  CHECK(plain != nullptr);
+  const QSize plain_opening = plain->size();
+  const QSize plain_least = plain->minimumSizeHint();
+  plain->close();
+  QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(QStringLiteral("palettes/lastPaletteChoice"), QStringLiteral("file"));
+    settings.setValue(QStringLiteral("palettes/lastPaletteFile"), palette_path);
+    settings.sync();
+  }
+  auto* named = open_color_window(window, "foregroundColorButton");
+  CHECK(named != nullptr);
+  auto* combo = named->findChild<QComboBox*>(QStringLiteral("patchyColorPaletteCombo"));
+  CHECK(combo != nullptr && combo->currentText().contains(QStringLiteral("WWWW")));
+  save_widget_artifact("ui_color_picker_number_rows_long_palette_name", *named);
+  CHECK(named->size() == plain_opening && named->minimumSizeHint() == plain_least);
+  cut += cut_picker_footer_parts(*named, "long palette name");
+  named->close();
+  QApplication::processEvents();
+  CHECK(cut == 0);
 }
 
 using View = ColorDockPanel::View;
@@ -3288,6 +3465,7 @@ std::vector<patchy::test::TestCase> color_dock_panel_tests() {
       {"ui_color_picker_without_background_pick_ignores_right_click",
        ui_color_picker_without_background_pick_ignores_right_click},
       {"ui_color_picker_hue_cube_tab_fills_its_page", ui_color_picker_hue_cube_tab_fills_its_page},
+      {"ui_color_picker_number_rows_fit_in_every_language", ui_color_picker_number_rows_fit_in_every_language},
       {"ui_color_panel_view_menu_switches_views", ui_color_panel_view_menu_switches_views},
       {"ui_color_panel_sliders_set_foreground", ui_color_panel_sliders_set_foreground},
       {"ui_color_panel_sliders_follow_color_changes_elsewhere",

@@ -72,7 +72,8 @@ namespace patchy::ui {
 
 namespace {
 
-// Wide enough for the footer's three field blocks (HSV, RGB, CMYK) beside the preview.
+// Wide enough for the footer's three field blocks (HSV, RGB, CMYK) beside the preview in most
+// languages; the picker's own minimum opens the window wider where the labels need it.
 constexpr QSize kColorDialogSize{640, 450};
 constexpr int kChannelSliderHeight = 20;
 constexpr int kChannelSliderWidth = 184;
@@ -979,7 +980,10 @@ PatchyColorPickerPrivate::~PatchyColorPickerPrivate() {
 
 void PatchyColorPickerPrivate::build_ui() {
   owner_.setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-  owner_.setMinimumSize(470, 360);
+  // The smallest width is what the layout asks for, which follows the labels' text. A minimum
+  // set here would replace that: a narrower one cut the footer's labels and pushed the CMYK
+  // fields out of the window.
+  owner_.setMinimumHeight(360);
   custom_colors_.fill(Qt::white);
   load_custom_colors();
 
@@ -1001,6 +1005,9 @@ void PatchyColorPickerPrivate::build_ui() {
   palette_combo_ = new QComboBox(swatch_column);
   palette_combo_->setObjectName(QStringLiteral("patchyColorPaletteCombo"));
   palette_combo_->setToolTip(PatchyColorPicker::tr("Choose which palette the swatches below show"));
+  // The swatches below set the column's width: a loaded palette file's long name must not
+  // widen the window.
+  palette_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   swatch_layout->addWidget(palette_combo_);
 
   palette_grid_ = new PickerPaletteGrid(*this, swatch_column);
@@ -1149,8 +1156,7 @@ void PatchyColorPickerPrivate::build_ui() {
   )"));
 
   // Long tab names shorten with an ellipsis when the window is narrow, so all three tabs
-  // stay in view without scroll arrows. A minimum width would push the hue bar out of the
-  // window instead, which can get narrower than its contents ask for.
+  // stay in view without scroll arrows and the names never set the window's width.
   tabs_->setElideMode(Qt::ElideRight);
 
   // Re-open on whichever mode was used last.
@@ -1204,6 +1210,8 @@ void PatchyColorPickerPrivate::build_ui() {
   footer_row->addLayout(preview_column);
 
   hue_spin_ = create_spin(picker_column, QStringLiteral("patchyColorHueSpin"), 359);
+  // The label beside it may be shorter than the word (Russian).
+  hue_spin_->setAccessibleName(PatchyColorPicker::tr("Hue"));
   // Saturation and Value read as percentages, like Photoshop's and GIMP's HSB fields
   // (GitHub issue 149); the model keeps Qt's 0-255 channels.
   saturation_spin_ = create_spin(picker_column, QStringLiteral("patchyColorSaturationSpin"), 100);
