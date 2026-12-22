@@ -1,7 +1,7 @@
 #pragma once
 
 // The saturation/value field, the vertical hue strip and the hue wheel, shared by the
-// color picker window (color_panel.cpp, its Square and Wheel tabs) and the docked Color
+// color picker window (color_panel.cpp, its Hue Cube and Wheel tabs) and the docked Color
 // panel (color_dock_panel.cpp, its Hue Cube and Wheel views). All draw and edit an
 // HsvFieldSource, which owns the HSV state and decides what a pick changes.
 

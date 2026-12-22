@@ -23,6 +23,7 @@
 #include "ui/color_field_widgets.hpp"
 #include "ui/color_panel.hpp"
 #include "ui/hdr_color_controls.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/panel_column.hpp"
 #include "ui/theme_palette.hpp"
@@ -42,6 +43,7 @@
 #include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPushButton>
@@ -643,7 +645,7 @@ void ui_color_picker_foreground_window_alt_pick_sets_background() {
   CHECK(picker->currentColor().rgb() == second.rgb());
   CHECK(window.statusBar()->currentMessage() == QStringLiteral("Background color changed"));
 
-  // The Square field: an Alt-click gives the background the color a plain click there
+  // The Hue Cube field: an Alt-click gives the background the color a plain click there
   // gives the foreground.
   const QPoint spot(plane->width() * 3 / 4, plane->height() / 4);
   click(*plane, spot, Qt::AltModifier);
@@ -759,7 +761,7 @@ int wheel_hue_at(const QWidget& wheel, QPoint point) {
 }
 
 // GitHub issue 639: in the Foreground Color window a right-click or right-drag does what an
-// Alt-click does on the Square field, hue strip and Wheel, and a right-click does on custom
+// Alt-click does on the Hue Cube field, hue strip and Wheel, and a right-click does on custom
 // colors and read-only palette swatches; the window keeps showing the foreground.
 void ui_color_picker_foreground_window_right_pick_sets_background() {
   patchy::ui::MainWindow window;
@@ -794,7 +796,7 @@ void ui_color_picker_foreground_window_right_pick_sets_background() {
   CHECK(picker->currentColor().rgb() == second.rgb());
   CHECK(window.statusBar()->currentMessage() == QStringLiteral("Background color changed"));
 
-  // The Square field: a right-click gives the background what a plain click there gives
+  // The Hue Cube field: a right-click gives the background what a plain click there gives
   // the foreground, and a right-drag follows the pointer with the background cursor shown.
   const QPoint spot(plane->width() * 3 / 4, plane->height() / 4);
   right_click(*plane, spot);
@@ -997,6 +999,231 @@ void ui_color_picker_without_background_pick_ignores_right_click() {
   CHECK(palette_menu_actions(*grid, picker_cell(1)).isEmpty());
   dialog->close();
   QApplication::processEvents();
+}
+
+// The brightness of a pixel's darkest channel: high only on the markers' white lines where the
+// color under them is saturated or dark.
+int darkest_channel(QRgb pixel) { return std::min({qRed(pixel), qGreen(pixel), qBlue(pixel)}); }
+
+// The center of the plane's crosshair, searched for around `near` (a saturated spot).
+QPointF crosshair_center(QWidget& plane, QPoint near) {
+  const auto image = plane.grab().toImage();
+  QRect lines;
+  for (int y = std::max(1, near.y() - 14); y <= std::min(image.height() - 2, near.y() + 14); ++y) {
+    for (int x = std::max(1, near.x() - 14); x <= std::min(image.width() - 2, near.x() + 14); ++x) {
+      if (darkest_channel(image.pixel(x, y)) > 90) {
+        lines |= QRect(x, y, 1, 1);
+      }
+    }
+  }
+  return lines.isEmpty() ? QPointF(-100.0, -100.0) : QRectF(lines).center() - QPointF(0.5, 0.5);
+}
+
+// The row of the hue bar's marker line, or -100.
+double hue_marker_row(QWidget& strip) {
+  const auto image = strip.grab().toImage();
+  int first = -1;
+  int last = -1;
+  for (int y = 1; y < image.height() - 1; ++y) {
+    if (darkest_channel(image.pixel(image.width() / 2, y)) > 90) {
+      first = first < 0 ? y : first;
+      last = y;
+    }
+  }
+  return first < 0 ? -100.0 : (first + last) / 2.0;
+}
+
+// The picker's color plane and hue bar cover their tab page: plane, gap, bar, no space left.
+void check_hue_cube_fills_page(QDialog& dialog) {
+  auto* tabs = dialog.findChild<QTabWidget*>(QStringLiteral("patchyColorPickerTabs"));
+  auto* plane = dialog.findChild<QWidget*>(QStringLiteral("patchyColorPlane"));
+  auto* strip = dialog.findChild<QWidget*>(QStringLiteral("patchyHueSlider"));
+  CHECK(tabs != nullptr && plane != nullptr && strip != nullptr);
+  auto* page = tabs->widget(0);
+  CHECK(tabs->currentIndex() == 0 && plane->parentWidget() == page && strip->parentWidget() == page);
+  const auto area = page->layout()->contentsRect();
+  const auto plane_box = plane->geometry();
+  const auto strip_box = strip->geometry();
+  CHECK(plane_box.topLeft() == area.topLeft() && plane_box.bottom() == area.bottom());
+  CHECK(strip_box.topRight() == area.topRight() && strip_box.bottom() == area.bottom());
+  CHECK(strip_box.width() == patchy::ui::HueSliderWidget::kDefaultWidth);
+  CHECK(strip_box.left() - plane_box.right() - 1 == page->layout()->spacing());
+  CHECK(plane_box.width() >= patchy::ui::ColorPlaneWidget::kDefaultSize);
+  CHECK(plane_box.height() >= patchy::ui::ColorPlaneWidget::kDefaultSize);
+  // Neither runs past the window's edge.
+  CHECK(plane->visibleRegion().boundingRect() == plane->rect());
+  CHECK(strip->visibleRegion().boundingRect() == strip->rect());
+}
+
+// GitHub issue 873: the color windows' first tab is called Hue Cube, like the Color panel's
+// view, and its plane and hue bar fill the tab at the opening size, larger, and back at the
+// smallest size. Picks at the edges, a drag past them, a right-click and the markers follow
+// the size. The window opens at the size it always had.
+void ui_color_picker_hue_cube_tab_fills_its_page() {
+  const QString tab_key = QStringLiteral("colorPanel/lastTab");
+  SettingsValueRestorer tab_setting(tab_key);
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(tab_key, 0);
+    settings.sync();
+  }
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto* dialog = open_color_window(window, "foregroundColorButton");
+  if (dialog == nullptr) {
+    return;
+  }
+  auto* picker = dialog->findChild<patchy::ui::PatchyColorPicker*>(QStringLiteral("patchyAdvancedColorPicker"));
+  auto* tabs = dialog->findChild<QTabWidget*>(QStringLiteral("patchyColorPickerTabs"));
+  auto* plane = dialog->findChild<QWidget*>(QStringLiteral("patchyColorPlane"));
+  auto* strip = dialog->findChild<QWidget*>(QStringLiteral("patchyHueSlider"));
+  CHECK(picker != nullptr && tabs != nullptr && plane != nullptr && strip != nullptr);
+  const QSize opening = dialog->size();
+  const QSize smallest = dialog->minimumSizeHint().expandedTo(dialog->minimumSize());
+  std::printf("[INFO] color window opens at %dx%d, smallest %dx%d; plane %dx%d, bar %dx%d\n", opening.width(),
+              opening.height(), smallest.width(), smallest.height(), plane->width(), plane->height(), strip->width(),
+              strip->height());
+  std::fflush(stdout);
+  picker->setCurrentColor(QColor(0x2f, 0x7d, 0xd8));
+  QApplication::processEvents();
+  save_widget_artifact("ui_color_picker_hue_cube_opening", *dialog);
+  dialog->resize(960, 700);
+  QApplication::processEvents();
+  save_widget_artifact("ui_color_picker_hue_cube_large", *dialog);
+  dialog->resize(opening);
+  QApplication::processEvents();
+
+  CHECK(tabs->tabText(0) == QStringLiteral("Hue Cube"));
+  CHECK(tabs->tabText(1) == QStringLiteral("Wheel"));
+  CHECK(tabs->tabText(2) == QStringLiteral("Sliders"));
+  // 640 x 450, or as high as the window's rows need with the fonts in use.
+  CHECK(opening == QSize(640, 450).expandedTo(smallest));
+
+  for (const QSize size : {opening, QSize(960, 700), smallest}) {
+    dialog->resize(size);
+    QApplication::processEvents();
+    CHECK(dialog->size() == size);
+    check_hue_cube_fills_page(*dialog);
+    const int right = plane->width() - 1;
+    const int bottom = plane->height() - 1;
+
+    // The hue bar's ends and middle.
+    click(*plane, QPoint(right, 0));
+    click(*strip, QPoint(4, 0));
+    CHECK(canvas->primary_color().hsvHue() == 0);
+    click(*strip, QPoint(4, strip->height() - 1));
+    CHECK(canvas->primary_color().hsvHue() == 359);
+    const int hue_row = strip->height() * 3 / 5;
+    click(*strip, QPoint(4, hue_row));
+    const int hue = strip_hue_at(hue_row, strip->height());
+    CHECK(std::abs(canvas->primary_color().hsvHue() - hue) <= 1);
+    CHECK(std::abs(hue_marker_row(*strip) - hue_row) <= 2.0);
+
+    // The plane's corners, and a spot near the far right edge, close to full saturation.
+    click(*plane, QPoint(0, 0));
+    CHECK(canvas->primary_color().rgb() == QColor(Qt::white).rgb());
+    click(*plane, QPoint(right, bottom));
+    CHECK(canvas->primary_color().rgb() == QColor(Qt::black).rgb());
+    click(*plane, QPoint(0, bottom));
+    CHECK(canvas->primary_color().rgb() == QColor(Qt::black).rgb());
+    click(*plane, QPoint(right, 0));
+    CHECK(canvas->primary_color().hsvSaturation() == 255 && canvas->primary_color().value() == 255);
+    const QPoint near_edge(right - 6, plane->height() / 3);
+    click(*plane, near_edge);
+    CHECK(canvas->primary_color().hsvSaturation() >= 245 && canvas->primary_color().hsvSaturation() < 255);
+    CHECK(canvas->primary_color().rgb() == field_color_at(hue, near_edge, plane->size()).rgb());
+
+    // The crosshair is drawn where the click was, within one of the 256 steps.
+    const QPoint spot(plane->width() * 4 / 5, plane->height() / 2);
+    click(*plane, spot);
+    CHECK(canvas->primary_color().rgb() == field_color_at(hue, spot, plane->size()).rgb());
+    const auto cross = crosshair_center(*plane, spot);
+    const double step = plane->width() / 256.0;
+    CHECK(std::abs(cross.x() - spot.x()) <= step + 1.0 && std::abs(cross.y() - spot.y()) <= step + 1.0);
+
+    // A drag past the top right corner stops at the corner's color.
+    send_mouse(*plane, QEvent::MouseButtonPress, spot, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*plane, QEvent::MouseMove, QPoint(right + 60, -40), Qt::NoButton, Qt::LeftButton);
+    CHECK(canvas->primary_color().hsvSaturation() == 255 && canvas->primary_color().value() == 255);
+    send_mouse(*plane, QEvent::MouseButtonRelease, QPoint(right + 60, -40), Qt::LeftButton, Qt::NoButton);
+
+    // A right-click near the far edge sets the background and leaves the foreground.
+    const auto foreground = canvas->primary_color();
+    right_click(*plane, near_edge);
+    CHECK(canvas->secondary_color().rgb() == field_color_at(hue, near_edge, plane->size()).rgb());
+    CHECK(canvas->primary_color().rgb() == foreground.rgb());
+  }
+  dialog->close();
+  QApplication::processEvents();
+
+  // The window the other color buttons open (Fill, layer styles, adjustments) is the same.
+  bool request_checked = false;
+  QTimer::singleShot(0, &window, guarded([&] {
+    auto* request = patchy::ui::open_color_picker_dialog();
+    CHECK(request != nullptr && request->isVisible());
+    const auto close_request = qScopeGuard([request] { request->reject(); });
+    QApplication::processEvents();
+    save_widget_artifact("ui_color_picker_hue_cube_request", *request);
+    CHECK(request->size() == opening);
+    check_hue_cube_fills_page(*request);
+    auto* request_plane = request->findChild<QWidget*>(QStringLiteral("patchyColorPlane"));
+    auto* request_picker = request->findChild<patchy::ui::PatchyColorPicker*>(QStringLiteral("patchyAdvancedColorPicker"));
+    CHECK(request_plane != nullptr && request_picker != nullptr);
+    click(*request_plane, QPoint(request_plane->width() - 7, 0));
+    CHECK(request_picker->currentColor().hsvSaturation() >= 245);
+    CHECK(request_picker->currentColor().value() == 255);
+    request_checked = true;
+  }));
+  (void)patchy::ui::request_patchy_color(&window, QColor(40, 90, 200), QStringLiteral("Color Overlay"));
+  CHECK(request_checked);
+
+  // In every language all three tabs show without scroll arrows, at the opening and the
+  // smallest size, and at the opening size each name shows whole. Brazilian Portuguese is the
+  // exception: its Wheel and Sliders names alone nearly fill the row, so names are shortened.
+  auto& languages = patchy::ui::LocalizationManager::instance();
+  const auto restore_language = qScopeGuard([&languages] { languages.set_language(QStringLiteral("en"), false); });
+  for (const auto& language : languages.available_languages()) {
+    CHECK(languages.set_language(language.code, false));
+    QTimer::singleShot(0, &window, guarded([&] {
+      auto* request = patchy::ui::open_color_picker_dialog();
+      CHECK(request != nullptr);
+      const auto close_request = qScopeGuard([request] { request->reject(); });
+      QApplication::processEvents();
+      auto* bar = request->findChild<QTabWidget*>(QStringLiteral("patchyColorPickerTabs"))->tabBar();
+      if (language.code == QStringLiteral("ru")) {
+        save_widget_artifact("ui_color_picker_hue_cube_ru", *request);
+      }
+      const QSize least = request->minimumSizeHint().expandedTo(request->minimumSize());
+      CHECK(request->size() == opening);
+      for (const QSize size : {opening, least}) {
+        request->resize(size);
+        QApplication::processEvents();
+        if (language.code == QStringLiteral("de") || language.code == QStringLiteral("pt_BR")) {
+          save_widget_artifact("ui_color_picker_hue_cube_" + language.code.toStdString() +
+                                   (size == opening ? "_opening" : "_smallest"),
+                               *request);
+        }
+        const int tabs_end = bar->tabRect(bar->count() - 1).right();
+        int whole_names = 0;
+        for (int index = 0; index < bar->count(); ++index) {
+          whole_names +=
+              bar->tabRect(index).width() >= bar->fontMetrics().horizontalAdvance(bar->tabText(index)) + 28 ? 1 : 0;
+        }
+        std::printf("[INFO] %s: window %dx%d, tabs end at %d of %d, %d names whole\n",
+                    language.code.toUtf8().constData(), request->width(), request->height(), tabs_end,
+                    bar->parentWidget()->width(), whole_names);
+        std::fflush(stdout);
+        CHECK(tabs_end < bar->parentWidget()->width());
+        for (const auto* arrow : bar->findChildren<QToolButton*>()) {
+          CHECK(!arrow->isVisible());
+        }
+        CHECK(whole_names == bar->count() || size == least || language.code == QStringLiteral("pt_BR"));
+        check_hue_cube_fills_page(*request);
+      }
+    }));
+    (void)patchy::ui::request_patchy_color(&window, QColor(40, 90, 200), QStringLiteral("Color Overlay"));
+  }
 }
 
 using View = ColorDockPanel::View;
@@ -2504,7 +2731,7 @@ void ui_color_panel_field_drag_keeps_per_move_work_small() {
   CHECK(field->plane_render_count() == renders + 1);
 }
 
-// GitHub issue 609: a drag in the Foreground Color window's Square field or hue strip sets
+// GitHub issue 609: a drag in the Foreground Color window's Hue Cube field or hue strip sets
 // the foreground on every move, like the Color panel's field (issue 464), but no move writes
 // the settings file or restyles the gradient preview, and a field drag never renders the
 // field's gradient again; the release writes the pair once. Prints the time per move.
@@ -2581,7 +2808,7 @@ void ui_color_picker_window_drag_keeps_per_move_work_small() {
 
   const auto renders = plane->plane_render_count();
   const auto field_drag = drag(*plane, QPoint(plane->width() / 6, plane->height() / 6),
-                               QPoint(plane->width() * 5 / 6, plane->height() * 5 / 6), "Square field");
+                               QPoint(plane->width() * 5 / 6, plane->height() * 5 / 6), "Hue Cube field");
   (void)plane->grab();
   const auto field_renders = plane->plane_render_count() - renders;
   const auto strip_drag =
@@ -2628,7 +2855,7 @@ void ui_color_picker_window_drag_keeps_per_move_work_small() {
         (void)picker.grab();
         warned += warning->isVisible() ? 1 : 0;
       }
-      std::printf("[INFO] Picker alone, Square field drag: %.3f ms per move (%d moves, %d with the gamut warning)\n",
+      std::printf("[INFO] Picker alone, Hue Cube field drag: %.3f ms per move (%d moves, %d with the gamut warning)\n",
                   static_cast<double>(timer.nsecsElapsed()) / 1.0e6 / kMoves, kMoves, warned);
       std::fflush(stdout);
       CHECK(warned > 0);
@@ -3060,6 +3287,7 @@ std::vector<patchy::test::TestCase> color_dock_panel_tests() {
        ui_color_picker_foreground_window_palette_menu_sets_background},
       {"ui_color_picker_without_background_pick_ignores_right_click",
        ui_color_picker_without_background_pick_ignores_right_click},
+      {"ui_color_picker_hue_cube_tab_fills_its_page", ui_color_picker_hue_cube_tab_fills_its_page},
       {"ui_color_panel_view_menu_switches_views", ui_color_panel_view_menu_switches_views},
       {"ui_color_panel_sliders_set_foreground", ui_color_panel_sliders_set_foreground},
       {"ui_color_panel_sliders_follow_color_changes_elsewhere",

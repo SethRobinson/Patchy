@@ -41813,10 +41813,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Пользовательские цвета</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Квадрат</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Колесо</translation>
     </message>
@@ -41955,6 +41951,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Set as Background Color</source>
         <translation>Установить как цвет фона</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>Куб цветового тона</translation>
     </message>
 </context>
 <context>

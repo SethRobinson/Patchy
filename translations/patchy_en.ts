@@ -41566,10 +41566,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -41707,6 +41703,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Set as Background Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

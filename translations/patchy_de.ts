@@ -41656,10 +41656,6 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <translation>Eigene Farben</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Quadrat</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Farbrad</translation>
     </message>
@@ -41798,6 +41794,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Set as Background Color</source>
         <translation>Als Hintergrundfarbe festlegen</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>Farbtonwürfel</translation>
     </message>
 </context>
 <context>

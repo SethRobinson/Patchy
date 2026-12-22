@@ -46,13 +46,13 @@ public:
   void focus_hex_field();
   // The Foreground Color window's Alt pick (GitHub issue 365): with a handler set, a
   // press with Alt (Option on macOS) on the palette swatches, the custom colors, the
-  // Square field and hue strip, the Wheel or a Pick Screen Color click hands the color
+  // Hue Cube field and hue strip, the Wheel or a Pick Screen Color click hands the color
   // under the pointer to `handler` (MainWindow sets the background) instead of editing
   // this picker's color, and Alt held over those areas shows the background cursor.
   // The Sliders tab has no Alt pick. Set once, right after construction; no handler
   // (the default) means Alt clicks act like plain clicks.
   void set_background_pick_handler(std::function<void(QColor)> handler);
-  // True from a press on the Square field, the hue strip or the Wheel to its release (or
+  // True from a press on the Hue Cube field, the hue strip or the Wheel to its release (or
   // the picker hiding). The moves between report a color each; MainWindow holds the
   // settings write and the gradient refresh for color_drag_finished (GitHub issue 609).
   [[nodiscard]] bool color_drag_active() const noexcept;

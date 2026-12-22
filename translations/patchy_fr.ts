@@ -41656,10 +41656,6 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <translation>Couleurs personnalisées</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Carré</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Roue</translation>
     </message>
@@ -41798,6 +41794,10 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Set as Background Color</source>
         <translation>Définir comme couleur d&apos;arrière-plan</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>Cube de teinte</translation>
     </message>
 </context>
 <context>

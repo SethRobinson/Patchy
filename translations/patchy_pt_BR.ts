@@ -41656,10 +41656,6 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
         <translation>Cores personalizadas</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Quadrado</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Círculo cromático</translation>
     </message>
@@ -41798,6 +41794,10 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>Set as Background Color</source>
         <translation>Definir como cor de fundo</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>Cubo de matiz</translation>
     </message>
 </context>
 <context>

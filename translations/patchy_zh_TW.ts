@@ -41499,10 +41499,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>自訂顏色</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>方形</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>色輪</translation>
     </message>
@@ -41641,6 +41637,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Set as Background Color</source>
         <translation>設為背景色</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>色相立方體</translation>
     </message>
 </context>
 <context>

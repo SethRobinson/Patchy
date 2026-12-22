@@ -42296,10 +42296,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>إضافة اللون الحالي في مقدمة الألوان المخصصة، أو استبدال الخانة المحددة (انقر على خانة لتحديدها)</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>مربع</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>عجلة</translation>
     </message>
@@ -42426,6 +42422,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>File: %1</source>
         <translation>الملف: %1</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>مكعب الصبغة</translation>
     </message>
 </context>
 <context>

@@ -41813,10 +41813,6 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <translation>Kolory niestandardowe</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Kwadrat</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Koło</translation>
     </message>
@@ -41955,6 +41951,10 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>Set as Background Color</source>
         <translation>Ustaw jako kolor tła</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>Kostka barwy</translation>
     </message>
 </context>
 <context>

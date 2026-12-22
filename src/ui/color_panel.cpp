@@ -1069,17 +1069,20 @@ void PatchyColorPickerPrivate::build_ui() {
   tabs_ = new QTabWidget(picker_column);
   tabs_->setObjectName(QStringLiteral("patchyColorPickerTabs"));
 
-  // Square mode: saturation/value plane + vertical hue bar (the original layout).
-  auto* square_page = new QWidget(tabs_);
-  auto* square_layout = new QHBoxLayout(square_page);
-  square_layout->setContentsMargins(2, 6, 2, 2);
-  square_layout->setSpacing(10);
-  color_plane_ = new ColorPlaneWidget(*this, square_page);
-  hue_slider_ = new HueSliderWidget(*this, square_page);
-  square_layout->addWidget(color_plane_);
-  square_layout->addWidget(hue_slider_);
-  square_layout->addStretch(1);
-  tabs_->addTab(square_page, PatchyColorPicker::tr("Square"));
+  // Hue Cube mode: saturation/value plane + vertical hue bar, filling the page like the
+  // Color panel's view of the same name (GitHub issue 873). Their default sizes stay the
+  // minimum, so the window opens and shrinks as before.
+  auto* cube_page = new QWidget(tabs_);
+  auto* cube_layout = new QHBoxLayout(cube_page);
+  cube_layout->setContentsMargins(2, 6, 2, 2);
+  cube_layout->setSpacing(10);
+  color_plane_ = new ColorPlaneWidget(*this, cube_page);
+  color_plane_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+  hue_slider_ = new HueSliderWidget(*this, cube_page);
+  hue_slider_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+  cube_layout->addWidget(color_plane_, 1);
+  cube_layout->addWidget(hue_slider_);
+  tabs_->addTab(cube_page, PatchyColorPicker::tr("Hue Cube"));
 
   // Wheel mode: hue ring around an inner saturation/value square. The wheel widget
   // expands to fill this page (it self-centers the circle), so there is no wasted
@@ -1144,6 +1147,11 @@ void PatchyColorPickerPrivate::build_ui() {
       border-bottom-color: @picker_tab_selected_bg;
     }
   )"));
+
+  // Long tab names shorten with an ellipsis when the window is narrow, so all three tabs
+  // stay in view without scroll arrows. A minimum width would push the hue bar out of the
+  // window instead, which can get narrower than its contents ask for.
+  tabs_->setElideMode(Qt::ElideRight);
 
   // Re-open on whichever mode was used last.
   {

@@ -41656,10 +41656,6 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <translation>Colori personalizzati</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>Quadrato</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>Ruota</translation>
     </message>
@@ -41798,6 +41794,10 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>Set as Background Color</source>
         <translation>Imposta come colore di sfondo</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>Cubo tonalità</translation>
     </message>
 </context>
 <context>

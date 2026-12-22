@@ -41547,10 +41547,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>青:</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>スクエア</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>ホイール</translation>
     </message>
@@ -41641,6 +41637,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Set as Background Color</source>
         <translation>背景色に設定</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>色相キューブ</translation>
     </message>
 </context>
 <context>

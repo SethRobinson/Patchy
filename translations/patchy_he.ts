@@ -41668,10 +41668,6 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>הוספת הצבע הנוכחי בתחילת הצבעים המותאמים אישית, או החלפת המשבצת שנבחרה (לחיצה על משבצת בוחרת אותה)</translation>
     </message>
     <message>
-        <source>Square</source>
-        <translation>ריבוע</translation>
-    </message>
-    <message>
         <source>Wheel</source>
         <translation>גלגל</translation>
     </message>
@@ -41798,6 +41794,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>File: %1</source>
         <translation>קובץ: %1</translation>
+    </message>
+    <message>
+        <source>Hue Cube</source>
+        <translation>קוביית גוון</translation>
     </message>
 </context>
 <context>
