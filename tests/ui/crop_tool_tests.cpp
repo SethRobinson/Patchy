@@ -4399,6 +4399,32 @@ void ui_crop_move_image_gives_the_view_rotation_back() {
   QApplication::processEvents();
   CHECK(std::abs(canvas->view_rotation() - 35.0) < 1e-9);
   CHECK(std::abs(view_angle() - 5.0) < 1e-9);
+  // So does a Space + Shift drag (GitHub issue 875): a quarter turn about the view's centre,
+  // from the angle the user had, with no jump by the box's turn at the first move.
+  {
+    const auto pivot = canvas->view_content_rect().center();
+    const auto above = (pivot + QPointF(0.0, -150.0)).toPoint();
+    const auto right = (pivot + QPointF(150.0, 0.0)).toPoint();
+    send_key_press(*canvas, Qt::Key_Space);
+    send_key_press(*canvas, Qt::Key_Shift, Qt::ShiftModifier);
+    send_mouse(*canvas, QEvent::MouseButtonPress, above, Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+    CHECK(std::abs(view_angle() - 5.0) < 1e-9);
+    send_mouse(*canvas, QEvent::MouseMove, above, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+    CHECK(std::abs(view_angle() - 5.0) < 1e-6);
+    send_mouse(*canvas, QEvent::MouseMove, right, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+    CHECK(std::abs(canvas->view_rotation() - 125.0) < 1.0);
+    CHECK(std::abs(view_angle() - 95.0) < 1.0);
+    CHECK(canvas->crop_session_angle() == 30.0);
+    // Escape gives the angle back and leaves the crop alone.
+    send_key(*canvas, Qt::Key_Escape, Qt::ShiftModifier);
+    CHECK(std::abs(canvas->view_rotation() - 35.0) < 1e-9);
+    CHECK(canvas->crop_session_angle() == 30.0);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, right, Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+    send_key_release(*canvas, Qt::Key_Shift);
+    send_key_release(*canvas, Qt::Key_Space);
+    CHECK(canvas->crop_session_active());
+    CHECK(std::abs(view_angle() - 5.0) < 1e-9);
+  }
   send_key(*canvas, Qt::Key_Escape);
   CHECK(std::abs(view_angle() - 35.0) < 1e-9);
   canvas->set_view_rotation(20.0);

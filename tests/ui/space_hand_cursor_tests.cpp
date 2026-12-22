@@ -491,7 +491,10 @@ struct PanelSpaceInput {
   Qt::KeyboardModifiers held{Qt::NoModifier};
 
   static Qt::KeyboardModifier bit_of(int key) {
-    return key == Qt::Key_Control ? Qt::ControlModifier : key == Qt::Key_Alt ? Qt::AltModifier : Qt::NoModifier;
+    return key == Qt::Key_Control ? Qt::ControlModifier
+           : key == Qt::Key_Alt   ? Qt::AltModifier
+           : key == Qt::Key_Shift ? Qt::ShiftModifier
+                                  : Qt::NoModifier;
   }
   void key_down(int key) {
     send_key_press(*QApplication::focusWidget(), key, held);
@@ -572,6 +575,95 @@ void ui_space_from_a_panel_drag_follows_the_keys() {
   input.key_up(Qt::Key_Control);
   input.key_up(Qt::Key_Space);
   CHECK(canvas.tool() == CanvasTool::Brush);
+}
+
+// Space + Shift with the keyboard on a panel (GitHub issue 875): a drag on the canvas turns the
+// view, Shift up mid-drag pans on, and the application-wide cursor of the Space hold shows the
+// canvas's (the Rotate View tool's cursor, then the closed hand). Over the panel a drag pans.
+void ui_space_from_a_panel_shift_drag_turns_the_view() {
+  SettingsValueRestorer active_tool(QStringLiteral("tools/activeTool"));
+  Scene scene;
+  auto& canvas = *scene.canvas;
+  auto* layer_list = scene.window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layer_list != nullptr && layer_list->viewport() != nullptr);
+  if (layer_list == nullptr || layer_list->viewport() == nullptr) {
+    return;
+  }
+  const auto pivot = canvas.view_content_rect().center();
+  const auto around = [pivot](double degrees) {
+    const auto radians = degrees * 3.14159265358979323846 / 180.0;
+    return (pivot + 120.0 * QPointF(std::cos(radians), std::sin(radians))).toPoint();
+  };
+  const auto degrees_between = [pivot](QPoint from, QPoint to) {
+    const auto a = QPointF(from) - pivot;
+    const auto b = QPointF(to) - pivot;
+    return std::remainder(
+        (std::atan2(b.y(), b.x()) - std::atan2(a.y(), a.x())) * 180.0 / 3.14159265358979323846, 360.0);
+  };
+  const auto shown = [&canvas] {
+    return QApplication::overrideCursor() != nullptr ? *QApplication::overrideCursor() : canvas.cursor();
+  };
+  const auto from = around(-30.0);
+  const auto to = around(8.0);
+  canvas.set_tool(CanvasTool::RotateView);
+  hover(canvas, from);
+  const auto turn_cursor = look_of(canvas.cursor());
+  scene.pick("toolBrushAction");
+  hover(canvas, from);
+  const auto brush_cursor = look_of(canvas.cursor());
+
+  PanelSpaceInput input{canvas};
+  for (const bool shift_first : {false, true}) {
+    canvas.set_view_rotation(0.0);
+    layer_list->setFocus(Qt::OtherFocusReason);
+    QApplication::processEvents();
+    CHECK(QApplication::focusWidget() == layer_list);
+    input.rest(from);
+    input.key_down(shift_first ? Qt::Key_Shift : Qt::Key_Space);
+    input.key_down(shift_first ? Qt::Key_Space : Qt::Key_Shift);
+    CHECK(QApplication::overrideCursor() != nullptr);
+    CHECK(same_look(look_of(shown()), turn_cursor));
+    input.press(from);
+    CHECK(canvas.rotating_view());
+    CHECK(shown().shape() == Qt::ClosedHandCursor);
+    input.move(to);
+    CHECK(std::abs(canvas.view_rotation() - degrees_between(from, to)) < 1e-6);
+    input.key_up(Qt::Key_Shift);
+    CHECK(!canvas.rotating_view());
+    CHECK(shown().shape() == Qt::ClosedHandCursor);
+    const auto origin = scene.at(0, 0);
+    input.move(to + QPoint(12, 7));
+    CHECK((scene.at(0, 0) - origin - QPoint(12, 7)).manhattanLength() <= 1);
+    CHECK(std::abs(canvas.view_rotation() - degrees_between(from, to)) < 1e-6);
+    input.release(to + QPoint(12, 7));
+    CHECK(shown().shape() == Qt::OpenHandCursor);
+    input.key_up(Qt::Key_Space);
+    CHECK(QApplication::overrideCursor() == nullptr);
+    input.rest(from);
+    CHECK(same_look(look_of(canvas.cursor()), brush_cursor));
+    CHECK(canvas.tool() == CanvasTool::Brush);
+  }
+
+  // Begun over the panel, the drag is the window's pan, whatever the keys.
+  canvas.set_view_rotation(0.0);
+  layer_list->setFocus(Qt::OtherFocusReason);
+  QApplication::processEvents();
+  input.key_down(Qt::Key_Space);
+  input.key_down(Qt::Key_Shift);
+  const auto start = scene.at(0, 0);
+  const auto panel_point = layer_list->viewport()->rect().center();
+  send_mouse(*layer_list->viewport(), QEvent::MouseButtonPress, panel_point, Qt::LeftButton, Qt::LeftButton,
+             input.held);
+  send_mouse(*layer_list->viewport(), QEvent::MouseMove, panel_point + QPoint(30, 20), Qt::NoButton, Qt::LeftButton,
+             input.held);
+  CHECK(scene.at(0, 0) == start + QPoint(30, 20));
+  CHECK(!canvas.rotating_view());
+  CHECK(canvas.view_rotation() == 0.0);
+  send_mouse(*layer_list->viewport(), QEvent::MouseButtonRelease, panel_point + QPoint(30, 20), Qt::LeftButton,
+             Qt::NoButton, input.held);
+  input.key_up(Qt::Key_Shift);
+  input.key_up(Qt::Key_Space);
+  CHECK(QApplication::overrideCursor() == nullptr);
 }
 
 // GitHub issue 865 follow-up: Space pressed while a panel has the keyboard is the window's key
@@ -1053,6 +1145,7 @@ std::vector<patchy::test::TestCase> space_hand_cursor_tests() {
       {"ui_space_hover_hides_move_hover_outline_until_release",
        ui_space_hover_hides_move_hover_outline_until_release},
       {"ui_space_from_a_panel_drag_follows_the_keys", ui_space_from_a_panel_drag_follows_the_keys},
+      {"ui_space_from_a_panel_shift_drag_turns_the_view", ui_space_from_a_panel_shift_drag_turns_the_view},
       {"ui_space_from_a_panel_shows_the_canvas_hand_cursor", ui_space_from_a_panel_shows_the_canvas_hand_cursor},
       {"ui_space_hold_keeps_the_x11_keyboard_grab_until_the_hold_ends",
        ui_space_hold_keeps_the_x11_keyboard_grab_until_the_hold_ends},

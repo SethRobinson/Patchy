@@ -1891,8 +1891,9 @@ std::optional<QLineF> CanvasWidget::stroke_connect_preview_line() const {
       (held == Qt::ShiftModifier && !last_stroke_end_alt_swapped_) ||
       (alt_swaps && held == (Qt::ShiftModifier | Qt::AltModifier) && last_stroke_end_alt_swapped_);
   if (!line_modifiers || !stroke_connect_preview_pointer_inside_ || !last_stroke_end_document_.has_value() ||
-      document_ == nullptr || painting_ || spacebar_panning_ || panning_ || brush_adjust_dragging_ ||
-      move_drag_pending_ || moving_layer_ || !isVisible() || transient_read_callback_ ||
+      document_ == nullptr || painting_ || spacebar_panning_ || panning_ ||
+      hand_drag_mode_ != HandDragMode::None || brush_adjust_dragging_ || move_drag_pending_ || moving_layer_ ||
+      !isVisible() || transient_read_callback_ ||
       !tool_supports_shift_click_stroke_connect(effective_tool_for_input())) {
     return std::nullopt;
   }

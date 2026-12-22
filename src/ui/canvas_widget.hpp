@@ -239,7 +239,8 @@ public:
   void set_document_after_canvas_growth(Document* document, QPoint document_shift);
   [[nodiscard]] bool pointer_gesture_active() const noexcept;
   // True while cursor() is the Hand's: the Hand tool, Space held, or the Hand's drag in flight
-  // (the open or closed hand, or the Zoom tool's magnifier for Ctrl and Alt). The main window
+  // (the open or closed hand, the Zoom tool's magnifier for Ctrl and Alt, or the Rotate View
+  // tool's cursor for Shift). The main window
   // shows that cursor application-wide while it holds Space for a panel (GitHub issue 865).
   [[nodiscard]] bool hand_cursor_shown() const noexcept {
     return hand_drag_mode_ != HandDragMode::None || spacebar_panning_ || tool_ == CanvasTool::Pan;
@@ -2377,8 +2378,8 @@ protected:
   // Ctrl drag included, GitHub #678), a path transform box handle (it re-rasterizes the
   // shape per move), a Gradient Fill handle (GitHub #705), a marquee drag (it rebuilds the
   // selection), the Magnetic Lasso's hover trace (an edge search per move), panning,
-  // view rotation, the scrubby zoom and the Hand's drag in every mode (GitHub #865: its pan
-  // and live zoom re-lay out the view), and every paint
+  // view rotation, the scrubby zoom and the Hand's drag in every mode (GitHub #865: its pan,
+  // live zoom and turn re-lay out the view), and every paint
   // stroke, which keeps every recorded position (pending_stroke_positions_; GitHub #597,
   // #660, #677). Every move of the Type tool coalesces too (GitHub #778): its hover asks
   // what a press would work on, a walk over every text layer and every shape's outline for
@@ -4474,20 +4475,24 @@ private:
   bool zoom_to_marquee(QPoint release_widget_position);
   // Ctrl (Cmd on macOS) or Alt makes a Hand press zoom instead of pan (GitHub issue 304).
   [[nodiscard]] static bool hand_click_zooms(Qt::KeyboardModifiers modifiers) noexcept;
-  // The open hand, or the Zoom tool's magnifier while hand_click_zooms (Alt shows the minus).
+  // The open hand, the Zoom tool's magnifier while hand_click_zooms (Alt shows the minus), or
+  // the Rotate View tool's cursor while Shift would make a drag turn the view.
   // During a Hand drag: the closed hand or the magnifier of the mode it is in.
   void apply_hand_cursor(Qt::KeyboardModifiers modifiers);
   // The Hand's left-button drag (the tool, or Space held over another tool; GitHub issues 304,
-  // 865) does what the keys say while it is held: no key pans, Ctrl draws the Zoom tool's
+  // 865, 875) does what the keys say while it is held: no key pans, Ctrl draws the Zoom tool's
   // marquee and zooms into it at the release (with Scrubby Zoom on it zooms live instead), Alt
-  // zooms live, and Alt wins over Ctrl.
-  enum class HandDragMode : std::uint8_t { None, Pan, ZoomRect, ZoomScrub };
+  // zooms live, and Shift turns the view as the Rotate View tool's drag does, without its snap.
+  // Alt wins over Ctrl, and both over Shift. Cancelled is a turn Escape took back: the drag does
+  // nothing more, whatever the keys, and still keeps the button from the tool until it comes up.
+  enum class HandDragMode : std::uint8_t { None, Pan, ZoomRect, ZoomScrub, Rotate, Cancelled };
   // The zoom step a Hand click takes, from the keys at its press.
   enum class HandDragClick : std::uint8_t { None, In, Out };
   [[nodiscard]] HandDragMode hand_drag_mode_for(Qt::KeyboardModifiers modifiers) const noexcept;
   void begin_hand_drag(const QMouseEvent& event);
   // Leaves the current mode and starts `mode` at this widget point: the marquee's corner, the
-  // live zoom's anchor and the pan's last position are all taken there, so the view never jumps.
+  // live zoom's anchor, the turn's first direction and the pan's last position are all taken
+  // there, so the view never jumps.
   void set_hand_drag_mode(HandDragMode mode, bool alt, QPointF widget_position);
   // Switches the drag to the mode these modifiers ask for, at the pointer's last position.
   // Nothing while Space is up over another tool: the drag then keeps its mode until the button
@@ -4576,7 +4581,7 @@ private:
   bool view_flipped_vertically_{false};
   // Open UprightOverlayScope count: while nonzero the view reports angle 0, unmirrored.
   mutable int upright_overlay_depth_{0};
-  // Rotate View tool drag (canvas_widget_rotate_view.cpp).
+  // Rotate View tool drag, or the Hand's Shift drag (canvas_widget_rotate_view.cpp).
   bool rotating_view_{false};
   bool rotate_view_pointer_valid_{false};
   double rotate_view_start_angle_{0.0};
@@ -5617,8 +5622,9 @@ private:
   // The Hand's left-button drag in flight and what it is doing (HandDragMode). Pan also sets
   // panning_, as a middle-button or pen pan does with the mode at None; ZoomRect shares
   // zoom_start_ / zoom_current_ with the Zoom tool's marquee, ZoomScrub
-  // zoom_drag_anchor_widget_ / zoom_drag_last_pos_ with Scrubby Zoom. The drag never reaches
-  // the tool, also when Space comes up before the button.
+  // zoom_drag_anchor_widget_ / zoom_drag_last_pos_ with Scrubby Zoom, Rotate rotating_view_ and
+  // its state with the Rotate View tool. The drag never reaches the tool, also when Space comes
+  // up before the button.
   HandDragMode hand_drag_mode_{HandDragMode::None};
   // The live zoom was asked for with Alt (the magnifier shows the minus, as the hover does).
   bool hand_drag_alt_{false};
