@@ -27,6 +27,7 @@ Related documents:
 | pl | Polish | Polski |
 | pt_BR | Portuguese (Brazil) | Português (Brasil) |
 | ru | Russian | Русский |
+| uk | Ukrainian | Українська |
 | zh_CN | Chinese (Simplified) | 简体中文 |
 | zh_TW | Chinese (Traditional) | 繁體中文 |
 
@@ -96,8 +97,8 @@ cross builds. `scripts/check-translations.py` uses only the standard library and
 CMake-generated lupdate manifest. It compares a fresh extraction in temporary build
 storage with the English template, then validates every configured catalog's exact
 message keys, language, plural forms, completion, placeholders, accelerators and
-punctuation. Korean, Japanese and Chinese have one plural form; Russian and Polish
-have three; Arabic has six (zero, one, two, 3 to 10, 11 to 99, other); the remaining
+punctuation. Korean, Japanese and Chinese have one plural form; Russian, Polish and
+Ukrainian have three; Arabic has six (zero, one, two, 3 to 10, 11 to 99, other); the remaining
 shipped languages have two. A direction mark or isolate in a translation fails too. Duplicate messages and malformed catalogs fail too. Ordinary builds never
 update source catalogs. `scripts/update-translations.ps1 -Check` runs this same gate;
 the update target remains independent so unfinished catalogs can still be regenerated.

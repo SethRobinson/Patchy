@@ -80,7 +80,7 @@ def plural_form_count(language):
     # (3-10), many (11-99) and other; Hebrew has singular and plural.
     if language in ("ja", "ko") or language.startswith("zh"):
         return 1
-    if language in ("pl", "ru"):
+    if language in ("pl", "ru", "uk"):
         return 3
     if language == "ar":
         return 6
