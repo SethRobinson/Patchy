@@ -29,7 +29,7 @@ A folder is two layer records: a closing `</Layer group>` record below its child
 - Pass Through stands only in the folder's `lsct`; the record's own blend key is then `norm`. Every other mode stands in both.
 - `lspf` on both records, 0 when nothing is locked; the closing record's is 0 even in a locked folder.
 
-Earlier Patchy files have no channels but the mask, no `lspf` unless locked, no 0x10 flag and `pass` in the record too. Current Photoshop opens those unlocked, but a user of Photoshop CS2 reported every folder locked for good (#871). Nobody has checked CS2 with the new shape; the missing transparency channel, which makes a record a Background for Photoshop, is the likely cause, not a proven one. The reader takes the mode from `lsct`, so both forms read alike (`psd_group_records_*`).
+Earlier Patchy files have no channels but the mask, no `lspf` unless locked, no 0x10 flag and `pass` in the record too. Current Photoshop opens those unlocked, but a user of Photoshop CS2 reported every folder locked for good (#871). Their file resaved by another editor opened unlocked in CS2 with two things put back: the empty channels on both records and the closing record's `lspf` (its flags were still 0x08 and its folder records had no `lspf`). So one of those two, or both, is the cause. Nobody has checked CS2 with Patchy's new files yet. The reader takes the mode from `lsct`, so both forms read alike (`psd_group_records_*`).
 
 ## Adjustment presets
 
