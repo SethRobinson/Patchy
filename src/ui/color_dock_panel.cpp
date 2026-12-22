@@ -182,23 +182,33 @@ private:
 // a square as tall as the page, and a column of four rows to its right: the hex field, then H,
 // S and B. The wheel is sized first; the room left beside it, never a fixed page width, picks
 // the column's form:
-//  - a letter and a box in each row, the column at most kBoxColumnMaximumWidth wide;
-//  - H, S and B as slider rows (letter, track, box) once a track gets kTrackMinimumWidth;
-//  - the R, G and B boxes after the hex field, once its line has room for them.
+//  - H, S and B as slider rows (letter, track, box) once a track gets kTrackMinimumWidth, and
+//    the R, G and B boxes after the hex field once its line has room for them;
+//  - with less room (a tall page has a larger wheel) a letter and a box in each row and the
+//    track under the box, when the page is tall enough for these lines;
+//  - on a page too narrow and too short for either, a letter and a box in each row, the column
+//    at most kBoxColumnMaximumWidth wide.
 // Tracks and hex field then grow until the column is kSliderColumnMaximumWidth wide, and the
 // block of wheel and column is centered across a wider page. When the page is too narrow for
-// the first form, the wheel first shrinks toward kUsableWheel with the boxes at their minimum
-// width, then the letters hide, then the column is clipped at its right edge; the wheel never
-// goes below min(page height, kUsableWheel) for it. Every choice follows from the page's size
-// and size hints that do not depend on the form shown, so no width can switch back and forth.
+// the letters and boxes, the wheel first shrinks toward kUsableWheel with the boxes at their
+// minimum width, then the letters hide, then the column is clipped at its right edge; the wheel
+// never goes below min(page height, kUsableWheel) for it. Every choice follows from the page's
+// size and size hints that do not depend on the form shown, so no width can switch back and
+// forth, and the sliders never go away as the page gets wider or taller.
 class ColorWheelViewPage final : public QWidget {
 public:
   static constexpr int kGap = 8;
   static constexpr int kUsableWheel = 96;
   static constexpr int kBoxColumnMaximumWidth = 116;
   static constexpr int kSliderColumnMaximumWidth = 300;
-  static constexpr int kTrackMinimumWidth = 100;
+  static constexpr int kTrackMinimumWidth = 60;
   static constexpr int kTrackSpacing = 6;
+  // A track under its box: the lowest it gets, and the gap to the box.
+  static constexpr int kLowTrackHeight = 10;
+  static constexpr int kTrackBelowBoxSpacing = 2;
+  // The hex row and the H, S and B rows.
+  static constexpr int kRowCount = 4;
+  static constexpr int kTrackCount = 3;
 
   // The hex row, which the cube shares: its "#" label, its field and its R, G, B group.
   struct HexRow {
@@ -256,12 +266,20 @@ public:
     side = std::clamp(side, 0, std::max(0, std::min(w, h)));
     const int room = std::max(0, w - side - kGap);
 
+    // The tracks under the boxes are as wide as the boxes, so that form needs only the height.
+    const int stacked_height =
+        kRowCount * std::min(minimum_row_height(), box_height) +
+        kTrackCount * (kTrackBelowBoxSpacing + kLowTrackHeight + kColumnRowSpacing);
     const int sliders_need = lead + kTrackMinimumWidth + kTrackSpacing + spin_width;
     const int rgb_needs = lead + hex_minimum + kColumnLabelSpacing + hex_.rgb_group->minimumSizeHint().width();
-    const bool sliders = show_labels && room >= sliders_need;
+    // Slider rows only on a page wide enough to keep them until it is tall enough for tracks
+    // under the boxes: on a narrower one they would go and come back as it gets taller.
+    const bool sliders = show_labels && room >= sliders_need && w >= stacked_height + kGap + sliders_need;
+    const bool stacked = show_labels && !sliders && h >= stacked_height;
     const bool rgb = sliders && room >= rgb_needs;
-    const int widest = !sliders ? kBoxColumnMaximumWidth
-                                : std::max({kSliderColumnMaximumWidth, sliders_need, rgb ? rgb_needs : 0});
+    const int widest = sliders   ? std::max({kSliderColumnMaximumWidth, sliders_need, rgb ? rgb_needs : 0})
+                       : stacked ? sliders_need
+                                 : kBoxColumnMaximumWidth;
     const int column_width = std::min(room, widest);
     // Width the block does not need is split evenly on both sides (the #865 follow-up).
     const int left = std::max(0, w - (side + kGap + column_width)) / 2;
@@ -269,12 +287,20 @@ public:
     const int field_x = column_x + (show_labels ? lead : 0);
     const int field_width = std::max(0, column_x + column_width - field_x);
 
-    // The rows close up, then get lower, before they would leave a short page.
-    constexpr int kRowCount = 4;
-    const int gap = std::clamp((h - kRowCount * box_height) / (kRowCount - 1), kColumnRowSpacing,
-                               sliders ? kSliderRowSpacing : kBoxRowSpacing);
-    const int row_height = std::clamp((h - (kRowCount - 1) * gap) / kRowCount, 0, box_height);
-    int y = std::max(0, h - (kRowCount * row_height + (kRowCount - 1) * gap)) / 2;
+    // The rows close up, then get lower, before they would leave a short page. Tracks under the
+    // boxes get lower before the gap to the next box does, so each reads as its own box's.
+    constexpr int kSmallestGaps = (kRowCount - 1) * kColumnRowSpacing;
+    const int below_boxes = stacked ? kTrackCount * (kTrackBelowBoxSpacing + kLowTrackHeight) : 0;
+    const int row_height = std::clamp((h - below_boxes - kSmallestGaps) / kRowCount, 0, box_height);
+    const int track_height =
+        stacked ? std::clamp((h - kRowCount * row_height) / kTrackCount - kBoxRowSpacing - kTrackBelowBoxSpacing,
+                             kLowTrackHeight, kTrackHeight)
+                : kTrackHeight;
+    const int track_step = stacked ? kTrackBelowBoxSpacing + track_height : 0;
+    const int lines_height = kRowCount * row_height + kTrackCount * track_step;
+    const int gap = std::clamp((h - lines_height) / (kRowCount - 1), kColumnRowSpacing,
+                               sliders || stacked ? kSliderRowSpacing : kBoxRowSpacing);
+    int y = std::max(0, h - (lines_height + (kRowCount - 1) * gap)) / 2;
 
     wheel_->setGeometry(left, (h - side) / 2, side, side);
     // "#" takes the letters' width, so the hex field starts where the other rows' fields do.
@@ -283,18 +309,22 @@ public:
     hex_.rgb_group->setVisible(rgb);
     hex_.row->setGeometry(column_x, y, column_width, row_height);
     hex_.row->layout()->activate();
+    y += row_height + gap;
     for (const auto& row : rows_) {
-      y += row_height + gap;
       row.label->setGeometry(column_x, y, label_width, row_height);
       if (sliders) {
-        row.track->setGeometry(field_x, y + (row_height - kTrackHeight) / 2,
-                               field_width - kTrackSpacing - spin_width, kTrackHeight);
+        row.track->setGeometry(field_x, y + (row_height - track_height) / 2,
+                               field_width - kTrackSpacing - spin_width, track_height);
         row.spin->setGeometry(column_x + column_width - spin_width, y, spin_width, row_height);
       } else {
         row.spin->setGeometry(field_x, y, field_width, row_height);
+        if (stacked) {
+          row.track->setGeometry(field_x, y + row_height + kTrackBelowBoxSpacing, field_width, track_height);
+        }
       }
       row.label->setVisible(show_labels);
-      row.track->setVisible(sliders);
+      row.track->setVisible(sliders || stacked);
+      y += row_height + track_step + gap;
     }
   }
 
@@ -318,8 +348,8 @@ protected:
   }
 
 private:
-  // The four rows at their lowest: the theme's minimum height for a field, or its text's.
-  [[nodiscard]] int minimum_height() const {
+  // A row at its lowest: the theme's minimum height for a field, or its text's.
+  [[nodiscard]] int minimum_row_height() const {
     int row_height = 0;
     for (auto* field : {hex_.field, rows_[0].spin, rows_[1].spin, rows_[2].spin}) {
       if (field != nullptr) {
@@ -327,7 +357,11 @@ private:
         row_height = std::max({row_height, field->minimumHeight(), field->fontMetrics().height() + 4});
       }
     }
-    return std::max(kWheelMinimum, 4 * row_height + 3 * kColumnRowSpacing);
+    return row_height;
+  }
+
+  [[nodiscard]] int minimum_height() const {
+    return std::max(kWheelMinimum, kRowCount * minimum_row_height() + (kRowCount - 1) * kColumnRowSpacing);
   }
 
   void refresh_hints() {
@@ -519,6 +553,7 @@ ColorDockPanel::ColorDockPanel(QAction* swap_colors, QAction* default_colors, QW
     label->setObjectName(QStringLiteral("colorPanelWheel%1Label").arg(name));
     auto* track = new ColorChannelTrack(*this, channel, wheel_page);
     track->setObjectName(QStringLiteral("colorPanelWheel%1Track").arg(name));
+    track->setMinimumHeight(ColorWheelViewPage::kLowTrackHeight);
     auto* spin = make_channel_spin(channel, wheel_page);
     spin->setObjectName(QStringLiteral("colorPanelWheel%1Spin").arg(name));
     // As plain as the hex field and the R, G, B boxes beside them.
