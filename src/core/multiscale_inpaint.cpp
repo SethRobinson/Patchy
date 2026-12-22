@@ -36,7 +36,9 @@ constexpr std::int64_t kKnownWeight = 6;
 constexpr std::int32_t kCoarseRounds = 3;
 constexpr std::int32_t kSweeps = 3;
 // Patch comparisons the anchors of one round may cost; the lattice is as fine as fits.
+// Past 131,072 hole cells the budget grows with the hole, or a huge one gets only a handful.
 constexpr std::int64_t kAnchorBudget = std::int64_t{1} << 25U;
+constexpr std::int64_t kAnchorBudgetPerCell = 256;
 // The lattice is never coarser than the hole is deep (or this), so a long thin hole (a wire,
 // a scratch) keeps an anchor every few pixels. When that costs more than the budget, each
 // anchor scans a square around itself instead of the whole window, never smaller than this.
@@ -332,23 +334,25 @@ public:
   [[nodiscard]] Lattice plan_lattice(const Level& level) const {
     Lattice lattice;
     const auto hole_cells = static_cast<std::int64_t>(level.cells.size());
+    const auto budget = std::max(kAnchorBudget, kAnchorBudgetPerCell * hole_cells);
     const auto deepest = level.cells.empty() ? 1 : level.depth[static_cast<std::size_t>(level.cells.back())];
     const auto coarsest = std::max(kFinestDepthStep, deepest);
     while (lattice.step < coarsest &&
-           hole_cells / (static_cast<std::int64_t>(lattice.step) * lattice.step) * level.valid_count > kAnchorBudget) {
+           hole_cells / (static_cast<std::int64_t>(lattice.step) * lattice.step) * level.valid_count > budget) {
       ++lattice.step;
     }
     for (;;) {
       choose_anchors(level, lattice);
       if (lattice.step >= coarsest ||
-          static_cast<std::int64_t>(lattice.anchors.size()) * level.valid_count <= kAnchorBudget) {
+          static_cast<std::int64_t>(lattice.anchors.size()) * level.valid_count <= budget) {
         break;
       }
-      ++lattice.step;
+      // Each try walks the whole hole, so a coarse lattice grows by eighths.
+      lattice.step = std::min(coarsest, lattice.step + std::max(1, lattice.step / 8));
     }
     lattice.reach = std::max(level.width, level.height);
     lattice.places = level.valid_count;
-    const auto affordable = kAnchorBudget / std::max<std::int64_t>(1, static_cast<std::int64_t>(lattice.anchors.size()));
+    const auto affordable = budget / std::max<std::int64_t>(1, static_cast<std::int64_t>(lattice.anchors.size()));
     if (affordable < level.valid_count) {
       std::int64_t reach = kMinimumReach;
       while ((2 * reach + 17) * (2 * reach + 17) <= affordable) {
