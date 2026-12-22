@@ -970,12 +970,23 @@ void ui_space_hold_keeps_the_x11_keyboard_grab_until_the_hold_ends() {
     menu.close();
     QApplication::processEvents();
     CHECK(QApplication::activePopupWidget() == nullptr);
-    CHECK(patchy::ui::space_key_grab_active());
-    repeat(canvas, QEvent::KeyRelease);
-    repeat(canvas, QEvent::KeyPress);
-    CHECK(counts(before + 1, let_go));  // the popup's grab went with it: taken now
-    send_key_release(canvas, Qt::Key_Space);
-    CHECK(counts(before + 1, let_go + 1));
+    // macOS offscreen has no active window right after a popup closes, and a window that goes
+    // inactive ends the hold. Everywhere else it goes on.
+    const bool still_held = patchy::ui::space_key_grab_active();
+#if !defined(Q_OS_MACOS)
+    CHECK(still_held);
+#endif
+    if (still_held) {
+      repeat(canvas, QEvent::KeyRelease);
+      repeat(canvas, QEvent::KeyPress);
+      CHECK(counts(before + 1, let_go));  // the popup's grab went with it: taken now
+      send_key_release(canvas, Qt::Key_Space);
+      CHECK(counts(before + 1, let_go + 1));
+    } else {
+      send_key_release(canvas, Qt::Key_Space);
+      CHECK(counts(before, let_go));  // never taken from the popup, so nothing to let go
+    }
+    CHECK(!patchy::ui::space_key_grab_active());
     canvas.setFocus();
     QApplication::processEvents();
   }
