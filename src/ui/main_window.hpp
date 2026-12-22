@@ -4252,12 +4252,16 @@ private:
   // Clone source settings (GitHub issue 424, docs/healing.md "Clone source settings"):
   // the gear popup's panel follows the active canvas.
   void refresh_clone_source_panel();
-  // Window > Brush Dynamics and Effects: picks the Brush tool from any other tool and opens the
-  // floating Brush Dynamics and Effects window (the Dynamics popup's panel; GitHub issue 506).
-  void show_brush_settings_window();
-  // Window > Brush Tips: the floating tip chooser, picking the Brush tool first when the active
-  // tool takes no tip.
-  void show_brush_tips_window();
+  // Window > Brush Dynamics and Effects: closes the floating Brush Dynamics and Effects window
+  // (the Dynamics popup's panel; GitHub issue 506) when it is open, whatever the tool (GitHub
+  // issue 869); otherwise picks the Brush tool from any other tool and opens it.
+  void toggle_brush_settings_window();
+  // Window > Brush Tips: the same for the floating tip chooser, picking the Brush tool first
+  // when the active tool takes no tip.
+  void toggle_brush_tips_window();
+  // Both entries' check mark (the window is showing) and enabled state: opening needs a
+  // document and no edit lock, closing an open window needs neither.
+  void refresh_brush_window_actions();
   // Which brush windows the active tool can use; called from refresh_options_bar.
   void refresh_brush_tool_windows(bool edit_allowed);
   // Reopens the brush windows that were open when Patchy last quit (first show only).

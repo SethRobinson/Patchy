@@ -105,6 +105,7 @@ signals:
   void import_requested();
   void define_requested();  // "New from Selection": make a tip from the current selection/image
   void manage_requested();
+  void window_visibility_changed();  // the floating window was shown or hidden
 
 protected:
   void paintEvent(QPaintEvent* event) override;

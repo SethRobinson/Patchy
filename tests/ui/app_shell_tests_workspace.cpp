@@ -1387,7 +1387,8 @@ void ui_window_menu_hides_collapsed_panel() {
 
 // F6, F7 and F8 show the Color, Layers and Info panels and bring them to the front; the
 // same key on a panel already in front hides it (GitHub issue 469). Brush Dynamics and Effects
-// has a command of its own with no key, which opens the Brush tool's floating Dynamics window.
+// has a command of its own with no key, which shows and hides the Brush tool's floating Dynamics
+// window (ui_brush_window_commands_show_and_hide_their_windows).
 void ui_window_panel_hotkeys_show_and_hide_panels() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -1517,11 +1518,13 @@ void ui_window_menu_lists_panels_and_toolbars() {
     if (action->isCheckable() && !action->objectName().startsWith(QStringLiteral("windowDocument"))) {
       entry_texts << action->text().remove(QLatin1Char('&'));
       // Every panel is open on a first launch but Assets, which Window > Assets opens
-      // (GitHub issue 751).
-      CHECK(action->isChecked() == (action->objectName() != QStringLiteral("windowPanelAssetsAction")));
+      // (GitHub issue 751). The two floating brush windows start closed (GitHub issue 869).
+      CHECK(action->isChecked() == (action->objectName() != QStringLiteral("windowPanelAssetsAction") &&
+                                    !action->objectName().startsWith(QStringLiteral("windowBrush"))));
     }
   }
-  CHECK(entry_texts == QStringList({QStringLiteral("Assets"), QStringLiteral("Channels"), QStringLiteral("Color"),
+  CHECK(entry_texts == QStringList({QStringLiteral("Assets"), QStringLiteral("Brush Dynamics and Effects"),
+                                    QStringLiteral("Brush Tips"), QStringLiteral("Channels"), QStringLiteral("Color"),
                                     QStringLiteral("History"),
                                     QStringLiteral("Info"), QStringLiteral("Layers"), QStringLiteral("Palette"),
                                     QStringLiteral("Paths"), QStringLiteral("Properties"),

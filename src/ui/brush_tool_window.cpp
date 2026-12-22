@@ -163,6 +163,16 @@ void BrushToolWindow::done(int result) {
   QDialog::done(result);
 }
 
+void BrushToolWindow::showEvent(QShowEvent* event) {
+  QDialog::showEvent(event);
+  emit visibility_changed();
+}
+
+void BrushToolWindow::hideEvent(QHideEvent* event) {
+  QDialog::hideEvent(event);
+  emit visibility_changed();
+}
+
 void BrushToolWindow::resizeEvent(QResizeEvent* event) {
   QDialog::resizeEvent(event);
   place_corner_grip();
@@ -186,7 +196,7 @@ bool BrushToolWindow::forward_key(QKeyEvent* event) {
 
 void BrushToolWindow::keyPressEvent(QKeyEvent* event) {
   // Escape too: it cancels the canvas gesture, as it would with the canvas focused. The
-  // window closes from its title bar, like Photoshop's panels.
+  // window closes from its title bar or the command that opened it.
   if (!forward_key(event)) {
     QDialog::keyPressEvent(event);
   }

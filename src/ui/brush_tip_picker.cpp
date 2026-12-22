@@ -498,6 +498,7 @@ void BrushTipPicker::open_window(std::optional<QPoint> global_top_left, bool act
     connect(browser, &BrushTipBrowser::import_requested, this, &BrushTipPicker::import_requested);
     connect(browser, &BrushTipBrowser::define_requested, this, &BrushTipPicker::define_requested);
     connect(browser, &BrushTipBrowser::manage_requested, this, &BrushTipPicker::manage_requested);
+    connect(window, &BrushToolWindow::visibility_changed, this, &BrushTipPicker::window_visibility_changed);
     window_ = window;
     window_browser_ = browser;
   }
