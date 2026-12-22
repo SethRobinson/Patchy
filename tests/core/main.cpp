@@ -198,6 +198,7 @@ int main(int argc, char** argv) {
            font_substitutes_tests,
            font_style_class_tests,
            infra_selection_tests,
+           multiscale_inpaint_tests,
            color_range_tests,
            color_replace_tests,
            font_match_tests,

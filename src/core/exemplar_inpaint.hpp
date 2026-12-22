@@ -27,7 +27,8 @@ namespace patchy {
 // propagation, no coarse-to-fine map, and no patch rotation, scale, mirror, or
 // color adaptation. Those are the claimed elements of Adobe's active
 // US 8285055 / US 8340463 / US 8355592 (into 2031) and US 9396530 (to 2034),
-// which this implementation deliberately does not practice. Read
+// which this implementation deliberately does not practice. The user-facing
+// fill (core/multiscale_inpaint.hpp) starts its smallest level with this one. Read
 // docs/legal-constraints-filters.md ("Content-aware fill and exemplar inpainting")
 // and docs/patent-research-inpainting.md before changing the search, the
 // variation pick, or the fill order. Deterministic across toolchains: integers
@@ -47,6 +48,12 @@ struct ExemplarInpaintOptions {
   // variation N, a deterministic near-best pick per target (see above); each
   // N is reproducible run to run and different N usually give different fills.
   std::int32_t attempt{0};
+  // Among the candidates that match about as well as the best one (2 levels per known
+  // pixel), copy the one whose new pixels best carry on the known ones along the rows or
+  // the columns, so a stray object near the hole is not copied where plain surroundings
+  // fit just as well. A looser limit cuts real detail (a hazy tree line lost a piece at 4).
+  // Variations then draw only among candidates about that plain.
+  bool avoid_strays{false};
   bool single_threaded{false};     // skip the candidate-scan fan-out (PATCHY_RENDER_SINGLE_THREADED)
   // Polled once per copied patch; a set flag stops the fill (the image is
   // left unchanged and the result reports `cancelled`). Lets a host run the

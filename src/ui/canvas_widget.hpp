@@ -1253,8 +1253,8 @@ public:
   // an undo entry for it if the selection actually changed.
   void run_selection_command(QString label, const std::function<void()>& command);
   // Edit > Remove Object: fill the current selection from its surroundings
-  // (canvas_widget_spot_healing.cpp). ContentAware is the exhaustive exemplar
-  // fill of core/exemplar_inpaint.hpp (deterministic per variation; falls
+  // (canvas_widget_spot_healing.cpp). ContentAware is the multi-scale copy
+  // fill of core/multiscale_inpaint.hpp (deterministic per variation; falls
   // back to NearestEdge when no clean source patch is in reach). NearestEdge
   // is the selection form of Spot Healing: one shape-derived mirror or shift.
   enum class RemoveObjectMethod { ContentAware, NearestEdge };
@@ -1263,12 +1263,11 @@ public:
     // NearestEdge: < 0 continues the canvas's own cycle (running again on the
     // same selection walks the geometry-only candidates), >= 0 forces that
     // candidate (wrapping) and becomes the cycle's position. ContentAware:
-    // the variation, where 0 (or any negative value) is the byte-stable
-    // best-match fill and N > 0 is variation N (a deterministic near-best
-    // pick per patch; see core/exemplar_inpaint.hpp).
+    // the variation, where 0 (or any negative value) is the default fill and
+    // N > 0 is variation N, the same every time (core/multiscale_inpaint.hpp).
     int attempt{-1};
     // ContentAware only: strength of the tone match that follows the fill,
-    // 0 (the raw exemplar fill, the default) to 100 (the full low-pass
+    // 0 (the raw fill, the default) to 100 (the full low-pass
     // replacement).
     int tone_match{0};
     // Extra edge feather in pixels, grown outward from the selection (a
@@ -1286,15 +1285,15 @@ public:
     RemoveObjectMethod method{RemoveObjectMethod::ContentAware};  // the method that ran (fallback included)
     int source_index{0};  // NearestEdge: 1-based candidate that was used
     int source_count{0};  // NearestEdge: candidates available
-    int attempt{0};       // ContentAware: the variation that ran (0 = best match)
-    std::int64_t patches{0};  // ContentAware: source patches copied
+    int attempt{0};       // ContentAware: the variation that ran (0 = the default fill)
+    std::int64_t patches{0};  // ContentAware: source patches searched for
     QString error;  // the refusal (also reported to the status bar) when !applied
   };
   RemoveObjectResult remove_object_in_selection(const RemoveObjectOptions& options);
   // The same run in stages, so a host can keep the UI thread free: prepare
   // (UI thread: the prechecks, the padded coverage, the retouch snapshot),
-  // compute (ANY thread: the exemplar fill and tone match over the job's own
-  // copies, cancellable per patch; nothing to do for NearestEdge), commit
+  // compute (ANY thread: the fill and tone match over the job's own copies,
+  // cancellable while it runs; nothing to do for NearestEdge), commit
   // (UI thread: the source map, the history push, the heal write, the
   // status). remove_object_in_selection(options) is the three in turn under
   // the progress overlay. A job's snapshot must be the document as it should
@@ -4055,14 +4054,14 @@ private:
                         std::int64_t mask_area, QPoint destination_offset, QPoint source_offset,
                         const QImage& source_snapshot, const QImage& tone_snapshot, bool transparent,
                         int edge_band = 0);
-  // Content-Aware Move's fill of the old spot: the exhaustive exemplar fill of
-  // core/exemplar_inpaint.hpp on a copy of `snapshot` (the drop region excluded from the
+  // Content-Aware Move's fill of the old spot: the copy fill of
+  // core/multiscale_inpaint.hpp on a copy of `snapshot` (the drop region excluded from the
   // sources), then its tone match. Runs on a worker under the progress overlay; a null
   // image when no clean source patch is in reach.
   struct ContentAwareMoveHoleFill {
     bool block{false};  // heal the hole in from `offset` (the whole-hole block match)
     QPoint offset;
-    QImage filled;  // otherwise the exemplar fill (null: neither found a clean source)
+    QImage filled;  // otherwise the copy fill (null: neither found a clean source)
   };
   [[nodiscard]] ContentAwareMoveHoleFill content_aware_move_hole_fill(QRect hole_bounds,
                                                                       const std::vector<std::uint8_t>& hole_mask,

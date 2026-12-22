@@ -8,7 +8,7 @@ On 16/32-bit layers the Healing Brush (like Clone) runs at depth (`retouch_sourc
 
 Related documents:
 
-- [healing-remove-object.md](healing-remove-object.md): Edit > Remove Object (dialog, worker fill, variations, tone match, edge feather), the content-aware exemplar fill with its Nearest Edge fallback, and the entry points that share the command.
+- [healing-remove-object.md](healing-remove-object.md): Edit > Remove Object (dialog, worker fill, variations, tone match, edge feather), the multi-scale content-aware fill with its Nearest Edge fallback, and the entry points that share the command.
 
 ## Alpha in the membrane
 

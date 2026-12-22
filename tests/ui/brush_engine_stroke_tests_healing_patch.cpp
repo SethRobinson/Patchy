@@ -1376,7 +1376,7 @@ void ui_remove_object_parallel_heal_detaches_shared_pixels() {
 }
 
 // Edit > Remove Object (the content-aware default): on a periodic texture the
-// exhaustive exemplar search finds exact source patches, so the marked block
+// content-aware fill finds exact source patches, so the marked block
 // is restored to the pattern (the default Tone match of 0 leaves the raw
 // fill; the tolerance predates that default) and nothing outside the
 // selection moves.
@@ -1928,7 +1928,7 @@ void ui_remove_object_banner_variations_tone_and_feather() {
   CHECK(std::abs(band_mean(second, false) - fixture.band_value) <= 20.0);
   CHECK(std::abs(band_mean(third, false) - fixture.band_value) <= 20.0);
 
-  // Tone match 0 is the raw exemplar fill; 100 moves some hole pixels.
+  // Tone match 0 is the raw content-aware fill; 100 moves some hole pixels.
   const auto raw = run(0, 0, 0);
   save_widget_artifact("ui_remove_object_banner_tone_off", canvas);
   CHECK(differing(raw, first, true) > 0);

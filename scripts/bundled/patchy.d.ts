@@ -700,11 +700,12 @@ interface PatchyLayer {
   /**
    * Edit > Remove Object: fills the document selection from its surroundings
    * (the dialog's fill, without the dialog). `method` "contentAware"
-   * (default) is the deterministic exemplar fill (an exhaustive best-patch
-   * search over the nearby image, no AI); it falls back to "nearestEdge" when
+   * (default) copies matching texture from the image around the selection
+   * (deterministic, worked out from a small version of the image up to full
+   * size, no AI); it falls back to "nearestEdge" when
    * no clean source patch is in reach. For it, `attempt` is the variation:
-   * 0 (default) is the best-match fill and each N > 0 is a different,
-   * reproducible near-best fill (the dialog's Reroll); `toneMatch` (0..100,
+   * 0 (default) is the normal fill and each N > 0 is a different,
+   * reproducible one (the dialog's Reroll); `toneMatch` (0..100,
    * default 0) scales the tone match that follows the fill, 0 keeping the
    * raw fill; `feather` (px, default 0) softens the fill's edge outward from
    * the selection on top of the selection's own feather. "nearestEdge" is the
@@ -713,7 +714,7 @@ interface PatchyLayer {
    * tries the next source candidate, and `attempt` picks one explicitly
    * (0-based, wrapping); `feather` applies, `toneMatch` does not. The layer
    * must be the document's active layer and a selection must exist. Returns
-   * the method that ran, the number of patches copied (content-aware), the
+   * the method that ran, the number of patch searches made (content-aware), the
    * 1-based source used plus the candidate count (nearest edge), and the
    * 0-based `attempt` that ran.
    */

@@ -8,14 +8,14 @@
 // (core/heal_membrane.hpp) interpolates the boundary tone differences across
 // the interior. Remove Object's nearest-edge mode takes only the user's repeat
 // count, which walks the geometrically valid candidates in their fixed order;
-// its content-aware mode is the exhaustive exemplar search of
-// core/exemplar_inpaint.hpp, whose variation number (the dialog's Reroll) is a
-// per-patch near-best pick from a fresh full scan, never a perturbed or
-// propagated offset. Do not add PatchMatch-style offset propagation or
-// perturbation, reshuffling, or gradient-domain compositing of source
-// gradients: those are claimed by Adobe's active patents (US 8285055,
-// US 8340463, US 8355592, into 2031) and US 9058699 (to 2029); a
-// content-driven source search must be the exhaustive exemplar search
+// its content-aware mode is the multi-scale copy fill of
+// core/multiscale_inpaint.hpp: full scans plus copying on from the sources the
+// neighbouring pixels used, with nothing random or perturbed. Do not add a
+// random or perturbed source place, offsets carried between scales,
+// reshuffling, or gradient-domain compositing of source gradients: those are
+// claimed by Adobe's active patents (US 8285055, US 8811749, US 8340463,
+// US 8355592, into 2031; US 9396530, into 2034) and US 9058699 (to 2029); a
+// content-driven source search must stay what
 // docs/legal-constraints-filters.md allows. Live classify-and-display during input is
 // claimed by US 8050498 (to Nov 3, 2029), so the drag shows only the raw
 // footprint overlay, and the Remove Object dialog (main_window_layer_ops.cpp)
@@ -30,6 +30,7 @@
 #include "core/heal_membrane.hpp"
 #include "core/layer.hpp"
 #include "core/layer_render_utils.hpp"
+#include "core/multiscale_inpaint.hpp"
 #include "core/palette.hpp"
 #include "core/pixel_buffer.hpp"
 #include "core/pixel_depth.hpp"
@@ -232,8 +233,8 @@ void CanvasWidget::finish_spot_heal_stroke() {
 
 // Edit > Remove Object: the selection is the footprint and its own feather
 // (plus the requested extra feather) is the write's skirt. ContentAware fills
-// a copy of the snapshot with the exhaustive exemplar search
-// (core/exemplar_inpaint.hpp) and writes it through the shared heal with an
+// a copy of the snapshot with the multi-scale copy fill
+// (core/multiscale_inpaint.hpp) and writes it through the shared heal with an
 // identity map (the membrane then solves to zero, so the fill lands as
 // computed). NearestEdge is the stroke's source map plus membrane; running it
 // again on the same selection walks the geometry-only candidates (the user's
@@ -346,16 +347,12 @@ CanvasWidget::RemoveObjectComputed CanvasWidget::compute_remove_object(
     return computed;
   }
   computed.filled = job.snapshot.copy();
-  ExemplarInpaintOptions inpaint_options;
-  inpaint_options.patch_size = 9;
-  // Reach grows with the selection so the sources for a wide object are in
-  // the window, capped so the exhaustive scan stays interactive.
-  inpaint_options.search_radius = std::clamp(std::max(job.bounds.width(), job.bounds.height()) / 2 + 32, 48, 96);
+  MultiscaleInpaintOptions inpaint_options;
   inpaint_options.attempt = std::max(0, job.options.attempt);
   inpaint_options.single_threaded = qEnvironmentVariableIsSet("PATCHY_RENDER_SINGLE_THREADED");
   inpaint_options.cancel = cancel;
   int last_percent = -1;
-  computed.inpaint = exemplar_inpaint(
+  computed.inpaint = multiscale_inpaint(
       computed.filled.bits(), computed.filled.width(), computed.filled.height(), job.mask.data(),
       to_core_rect(job.bounds), inpaint_options, [&](std::int64_t done, std::int64_t total) {
         if (!progress_percent) {

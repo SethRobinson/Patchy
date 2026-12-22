@@ -276,6 +276,7 @@ add_library(patchy_core
   src/core/red_eye.cpp
   src/core/perspective_planes.cpp
   src/core/exemplar_inpaint.cpp
+  src/core/multiscale_inpaint.cpp
   src/core/floating_selection.cpp
   src/core/stroke_stabilizer.cpp
   src/core/style_contour.cpp
@@ -2883,6 +2884,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/image_trace_tests.cpp
     tests/core/pixel_presence_tests.cpp
     tests/core/infra_selection_tests.cpp
+    tests/core/multiscale_inpaint_tests.cpp
     tests/core/color_range_tests.cpp
     tests/core/color_replace_tests.cpp
     tests/core/font_match_tests.cpp

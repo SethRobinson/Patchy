@@ -4,16 +4,16 @@
 // the dragged offset is the ONLY source choice for the dragged region, the drag
 // shows at most a raw ghost of the frozen snapshot at the pointer offset (never
 // anything inside the original spot: Adobe US 9575641 / US 10332291, to 2033),
-// Content-Aware Move fills the hole it leaves with the exhaustive exemplar searches
-// of core/exemplar_inpaint.hpp, falling back to the shape-derived map of
+// Content-Aware Move fills the hole it leaves with the whole-hole match of
+// core/exemplar_inpaint.hpp or the copy fill of core/multiscale_inpaint.hpp, falling back to the shape-derived map of
 // core/spot_heal.hpp, and all healing runs ONCE on release using the classic healing membrane of
 // the expired US 6587592 (core/heal_membrane.hpp): boundary tone differences interpolated across the
-// interior, plus the dragged source texture. No PatchMatch-style offset
-// propagation or perturbation, no reshuffling, no gradient-domain compositing
-// of source gradients, and no live per-move classification may be added:
-// those are claimed by Adobe's active patents (US 8285055, US 8340463,
-// US 8355592, into 2031), US 9058699 (to 2029), and US 8050498 (to Nov 3,
-// 2029). Content-driven source search stays the exhaustive exemplar search that
+// interior, plus the dragged source texture. No random or perturbed source
+// place, no offsets carried between scales, no reshuffling, no gradient-domain
+// compositing of source gradients, and no live per-move classification may be
+// added: those are claimed by Adobe's active patents (US 8285055, US 8811749,
+// US 8340463, US 8355592, into 2031; US 9396530, into 2034), US 9058699 (to
+// 2029), and US 8050498 (to Nov 3, 2029). Content-driven source search stays what
 // docs/legal-constraints-filters.md describes; see the dated records in
 // docs/patent-research.md, docs/patent-research-inpainting.md and
 // docs/patent-research-content-aware-move.md.
@@ -25,6 +25,7 @@
 #include "core/exemplar_inpaint.hpp"
 #include "core/heal_membrane.hpp"
 #include "core/layer.hpp"
+#include "core/multiscale_inpaint.hpp"
 #include "core/palette.hpp"
 #include "core/pixel_buffer.hpp"
 #include "core/pixel_tools.hpp"
@@ -414,7 +415,7 @@ void CanvasWidget::commit_patch_tool_drag() {
 // continuation US 10332291 (to 2033), which need the original spot updated with the
 // content of the current selection location during the drag. The hole is filled by
 // content_aware_move_hole_fill (exemplar_block_match's whole-hole block match, else
-// Remove Object's exemplar_inpaint fill) or, when neither finds a clean source, by the
+// Remove Object's multiscale_inpaint fill) or, when neither finds a clean source, by the
 // shape-derived rigid map (spot_heal_source_map), each healed in through the membrane.
 // No structure or color adaptation settings (docs/legal-constraints-filters.md).
 void CanvasWidget::commit_content_aware_move(QPoint delta, QRect bounds, const std::vector<std::uint8_t>& mask,
@@ -596,9 +597,7 @@ CanvasWidget::ContentAwareMoveHoleFill CanvasWidget::content_aware_move_hole_fil
       snapshot.bytesPerLine() != snapshot.width() * 4) {
     return {};
   }
-  ExemplarInpaintOptions options;
-  options.patch_size = 9;
-  options.search_radius = std::clamp(std::max(hole_bounds.width(), hole_bounds.height()) / 2 + 32, 48, 96);
+  MultiscaleInpaintOptions options;
   options.single_threaded = qEnvironmentVariableIsSet("PATCHY_RENDER_SINGLE_THREADED");
   options.excluded = drop_mask.data();
   options.excluded_bounds = to_core_rect(drop_bounds);
@@ -622,12 +621,12 @@ CanvasWidget::ContentAwareMoveHoleFill CanvasWidget::content_aware_move_hole_fil
       }
     }
     auto filled = snapshot.copy();
-    const auto result = exemplar_inpaint(filled.bits(), filled.width(), filled.height(), hole_mask.data(),
-                                         to_core_rect(hole_bounds), options,
-                                         [progress](std::int64_t done, std::int64_t total) {
-                                           progress->store(static_cast<int>(total > 0 ? done * 100 / total : 100),
-                                                           std::memory_order_relaxed);
-                                         });
+    const auto result = multiscale_inpaint(filled.bits(), filled.width(), filled.height(), hole_mask.data(),
+                                           to_core_rect(hole_bounds), options,
+                                           [progress](std::int64_t done, std::int64_t total) {
+                                             progress->store(static_cast<int>(total > 0 ? done * 100 / total : 100),
+                                                             std::memory_order_relaxed);
+                                           });
     if (!result.filled) {
       return fill;
     }
