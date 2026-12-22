@@ -165,8 +165,18 @@ std::string encoded_layer_name(const EncodedLayer& encoded) {
   return encoded.kind == EncodedLayerKind::GroupBoundary ? "</Layer group>" : encoded.layer->name();
 }
 
+bool encoded_layer_is_section(const EncodedLayer& encoded) noexcept {
+  return encoded.kind == EncodedLayerKind::Group || encoded.kind == EncodedLayerKind::GroupBoundary;
+}
+
 BlendMode encoded_layer_blend_mode(const EncodedLayer& encoded) noexcept {
-  return encoded_layer_uses_source_state(encoded) ? encoded.layer->blend_mode() : BlendMode::Normal;
+  if (!encoded_layer_uses_source_state(encoded)) {
+    return BlendMode::Normal;
+  }
+  const auto mode = encoded.layer->blend_mode();
+  // Photoshop keeps Pass Through in the folder's lsct block only: the record itself says Normal.
+  // Every other mode stands in both places.
+  return encoded.kind == EncodedLayerKind::Group && mode == BlendMode::PassThrough ? BlendMode::Normal : mode;
 }
 
 float encoded_layer_opacity(const EncodedLayer& encoded) noexcept {
@@ -543,11 +553,11 @@ EncodedLayer encode_group(const Layer& layer, bool large_document, BitDepth dept
   EncodedLayer encoded;
   encoded.layer = &layer;
   encoded.kind = EncodedLayerKind::Group;
-  encoded.bounds = layer.bounds();
+  // The record rect stays empty, as Photoshop writes it whatever the folder holds: it sizes the
+  // empty channels add_section_record_channels gives the record. A mask has its own rect.
   encoded.blending_ranges = &layer.raw_psd_blending_ranges();
   // Photoshop carries a group's raster mask on the folder record: the -2
   // channel plus the mask-data block (write_layer_record adds the block).
-  // Mask-less groups keep their historical zero-channel record byte for byte.
   if (depth != BitDepth::UInt8) {
     append_deep_mask_channel(layer, encoded, depth, large_document);
   } else if (layer.mask().has_value()) {
@@ -1064,9 +1074,17 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
     record_flags |= 0x02U;
   }
   // Bit 4: "pixel data irrelevant to document appearance" — Photoshop sets it
-  // on shape/fill layers (whose channels are empty).
-  if (encoded.layer != nullptr && layer_is_vector_shape(*encoded.layer)) {
+  // on shape/fill layers and on both records of a folder (whose channels are empty).
+  if (encoded_layer_is_section(encoded) ||
+      (encoded.layer != nullptr && layer_is_vector_shape(*encoded.layer))) {
     record_flags |= 0x10U;
+  }
+  const auto protection_flags = encoded.layer != nullptr ? psd_protection_for_layer(*encoded.layer) : 0U;
+  // Bit 0: transparency protected. Photoshop sets it beside an lspf that locks transparency,
+  // pixels or everything, never for a position lock alone.
+  if (encoded.kind == EncodedLayerKind::Group &&
+      (protection_flags & (kPsdProtectTransparency | kPsdProtectComposite | kPsdProtectAll)) != 0U) {
+    record_flags |= 0x01U;
   }
   // Bit 5: the Layers panel shows the rows under the layer (effects and Smart Filters, one
   // bit for both; issue 361). Photoshop sets it on new effects and keeps it through a resave.
@@ -1173,6 +1191,9 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
   if (encoded.kind == EncodedLayerKind::GroupBoundary) {
     const auto payload = section_divider_payload(3U, BlendMode::Normal, false);
     write_additional_layer_block(extra, {'l', 's', 'c', 't'}, payload, large_document);
+    // The closing record is never locked, even when its folder is.
+    const std::array<std::uint8_t, 4> unlocked{};
+    write_additional_layer_block(extra, {'l', 's', 'p', 'f'}, unlocked, large_document);
   } else if (encoded.kind == EncodedLayerKind::Group) {
     const auto payload =
         section_divider_payload(group_section_divider_type(*encoded.layer), encoded.layer->blend_mode(), true);
@@ -1398,8 +1419,8 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
     const auto fill_opacity_byte = static_cast<std::uint8_t>(
         std::clamp(std::lround(encoded.layer->fill_opacity() * 255.0F), 0L, 255L));
     bool wrote_fill_opacity = false;
-    const auto protection_flags = psd_protection_for_layer(*encoded.layer);
-    if (protection_flags != 0U) {
+    // A folder says "nothing locked" outright, as Photoshop's always do (GitHub issue 871).
+    if (protection_flags != 0U || encoded.kind == EncodedLayerKind::Group) {
       BigEndianWriter protection;
       protection.write_u32(protection_flags);
       write_additional_layer_block(extra, {'l', 's', 'p', 'f'}, protection.bytes(), large_document);
@@ -1586,6 +1607,23 @@ void append_encoded_layers(const Layer& layer, std::vector<EncodedLayer>& encode
   }
 
   throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Layered PSD export currently supports pixel, adjustment, and group layers only"));
+}
+
+void add_section_record_channels(std::vector<EncodedLayer>& encoded_layers, std::uint16_t color_channels) {
+  for (auto& encoded : encoded_layers) {
+    if (!encoded_layer_is_section(encoded)) {
+      continue;
+    }
+    std::vector<EncodedChannel> channels;
+    channels.reserve(encoded.channels.size() + color_channels + 1U);
+    channels.push_back(EncodedChannel{kChannelTransparency, 0, 0, kCompressionRaw, {}});
+    for (std::uint16_t channel = 0; channel < color_channels; ++channel) {
+      channels.push_back(EncodedChannel{channel, 0, 0, kCompressionRaw, {}});
+    }
+    // What the encoder put there: the folder's mask, which Photoshop writes last.
+    std::move(encoded.channels.begin(), encoded.channels.end(), std::back_inserter(channels));
+    encoded.channels = std::move(channels);
+  }
 }
 
 }  // namespace patchy::psd

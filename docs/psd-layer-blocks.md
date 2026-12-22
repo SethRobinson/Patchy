@@ -19,6 +19,18 @@ Split from [file-formats.md](file-formats.md). Render calibration: [ps-compat.md
 - `shpa` is the specification's Photoshop 6.0 "Pattern data": a u32 version (0 for Photoshop 6), then a u32 count of pattern sets. Files of that era carry it on every layer record, folder and divider records included, as 8 zero bytes (version 0, no sets). Patchy does not model it: the block stays in `unknown_psd_blocks`, is written back byte for byte on layer and folder records (the copy on a folder's closing divider record goes with that record's other blocks), and `is_understood_layer_block_key` lists it with Photoshop's bookkeeping keys so the compatibility report does not count it (#768; `psd_shpa_layer_block_is_understood_and_round_trips`). Photoshop 2027 opens such a resave without a prompt, with the same layers and the same flatten as the original (December 2026).
 - Layer origins stay verbatim, however far off-canvas. Corruption guard: |origin| <= 2^23. `psd_far_offcanvas_layer_keeps_true_origin` pins it.
 
+## Folder records
+
+A folder is two layer records: a closing `</Layer group>` record below its children (`lsct` 3) and the folder's own above them (`lsct` 1 open, 2 closed). Photoshop writes both in one shape, the same from CS2 to 2027 in every color mode and depth and in PSB (`test-fixtures/psd/group-records/`, saved by Photoshop 2027 over COM, and the CS2 to CC files of the local corpus). Patchy writes that shape (#871):
+
+- Rect 0,0,0,0 whatever the folder holds; the model ignores a folder's `bounds()`.
+- Transparency (-1) first, then the file's color channels (3 RGB and Lab, 4 CMYK, 1 gray and duotone), each only its 2-byte compression marker; the mask (-2) last, with its own rect in the mask data. `add_section_record_channels` adds them once the output color mode is settled.
+- Record flags 0x18 (bit 3 as on every record, bit 4 "pixel data irrelevant"), plus 0x02 when hidden and bit 0 when `lspf` locks transparency, pixels or everything. The closing record is always 0x18, Normal, 100%.
+- Pass Through stands only in the folder's `lsct`; the record's own blend key is then `norm`. Every other mode stands in both.
+- `lspf` on both records, 0 when nothing is locked; the closing record's is 0 even in a locked folder.
+
+Earlier Patchy files have no channels but the mask, no `lspf` unless locked, no 0x10 flag and `pass` in the record too. Current Photoshop opens those unlocked, but a user of Photoshop CS2 reported every folder locked for good (#871). Their file resaved by another editor opened unlocked in CS2 with two things put back: the empty channels on both records and the closing record's `lspf` (its flags were still 0x08 and its folder records had no `lspf`). So one of those two, or both, is the cause. Nobody has checked CS2 with Patchy's new files yet. The reader takes the mode from `lsct`, so both forms read alike (`psd_group_records_*`).
+
 ## Adjustment presets
 
 Hue/Saturation (`.ahu`), Levels (`.alv`) and Black & White (`.blw`) preset files hold the same payload as the `hue2`, `levl` and `blwh` blocks (`formats/photoshop_adjustment_presets`, sharing this codec): `.ahu` is the 136-byte fresh-layer `hue2` shape (the 100-byte header-plus-ranges and 16-byte header-only shapes read too), `.alv` is version 2 plus 29 records (bytes after them, Photoshop's extension for more channels, are ignored; the channel tab is not stored), `.blw` is descriptor version 16 plus the `blwh` descriptor. Taken from observed behavior, like `.acv`: Photoshop 2026 applies these files through its `Usng` preset load and ignores a `.blw` without the leading version word. Dialog use: [adjustment-presets.md](adjustment-presets.md).
