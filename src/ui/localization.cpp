@@ -318,6 +318,7 @@ LocalizationManager::LocalizationManager()
                  {QStringLiteral("pl"), QStringLiteral("Polish"), QStringLiteral("Polski")},
                  {QStringLiteral("pt_BR"), QStringLiteral("Portuguese (Brazil)"), QStringLiteral("Português (Brasil)")},
                  {QStringLiteral("ru"), QStringLiteral("Russian"), QStringLiteral("Русский")},
+                 {QStringLiteral("uk"), QStringLiteral("Ukrainian"), QStringLiteral("Українська")},
                  {QStringLiteral("zh_CN"), QStringLiteral("Chinese (Simplified)"), QStringLiteral("简体中文")},
                  {QStringLiteral("zh_TW"), QStringLiteral("Chinese (Traditional)"), QStringLiteral("繁體中文")}},
       current_language_(source_language()),

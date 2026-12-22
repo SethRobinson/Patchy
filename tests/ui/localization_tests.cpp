@@ -240,12 +240,13 @@ void ui_translation_compiled_catalogs_match_sources() {
                           .arg(language, message.context, message.source);
           break;
         }
-        if (message.numerus && (language == QStringLiteral("ru") || language == QStringLiteral("pl"))) {
+        if (message.numerus && (language == QStringLiteral("ru") || language == QStringLiteral("uk") ||
+                                language == QStringLiteral("pl"))) {
           CHECK(message.translations.size() == 3);
           // Pin Qt's compiled choice at the singular/few/many boundaries. Polish
-          // uses many for 21 and 101, where Russian returns to singular.
+          // uses many for 21 and 101, where Russian and Ukrainian return to singular.
           const bool singular = count == 1 ||
-              (language == QStringLiteral("ru") && (count == 21 || count == 101));
+              (language != QStringLiteral("pl") && (count == 21 || count == 101));
           const int form = singular ? 0 : (count == 2 || count == 22) ? 1 : 2;
           CHECK(translated == message.translations[form]);
         }

@@ -465,7 +465,7 @@ void ui_animation_texts_explain_all_layers_in_every_language() {
   const auto original_language = localization.current_language();
   const QSize document_size(16, 12);
   for (const auto* code :
-       {"en", "ar", "de", "es", "fr", "he", "it", "ja", "ko", "pl", "pt_BR", "ru", "zh_CN", "zh_TW"}) {
+       {"en", "ar", "de", "es", "fr", "he", "it", "ja", "ko", "pl", "pt_BR", "ru", "uk", "zh_CN", "zh_TW"}) {
     const auto language = QString::fromLatin1(code);
     CHECK(localization.set_language(language, false));
     const bool capture = language == QStringLiteral("en") || language == QStringLiteral("de");

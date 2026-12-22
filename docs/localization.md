@@ -27,6 +27,7 @@ Related documents:
 | pl | Polish | Polski |
 | pt_BR | Portuguese (Brazil) | Português (Brasil) |
 | ru | Russian | Русский |
+| uk | Ukrainian | Українська |
 | zh_CN | Chinese (Simplified) | 简体中文 |
 | zh_TW | Chinese (Traditional) | 繁體中文 |
 
@@ -44,6 +45,10 @@ speaker's machine-assisted review of the 1.46 catalogs (issue 758) then correcte
 entries, 4 of them in the G'MIC catalog. Neither language has had a full proofread by a person
 who reads it yet; structure, placeholders and plural forms are machine-checked like every
 catalog.
+
+Ukrainian came whole from a contributor (pull request 874, December 2026). Strings added since
+then are machine-translated in that catalog's own terms: look up how it words a similar string
+before filling a new one. No second reader's review of it is recorded.
 
 ## Files
 
@@ -76,7 +81,7 @@ context name identifies the surface.
 3. Fill the unfinished entries in every language file. Only the translation text changes;
    the source, context and message order come from lupdate. A menu entry's `&` letter must
    be free in its menu in that language ([rule](ui-conventions-menus.md#menus)); Arabic,
-   Hebrew, Japanese, Korean and Chinese append the English letter, `(&C)`.
+   Hebrew, Japanese, Korean, Chinese and Ukrainian append the English letter, `(&C)`.
 4. Build. Changed translation inputs run the read-only catalog gate before compiling
    translations. Desktop builds also check the live UI before linking the app or
    connector. Missing translations and broken language switching fail the build.
@@ -96,8 +101,8 @@ cross builds. `scripts/check-translations.py` uses only the standard library and
 CMake-generated lupdate manifest. It compares a fresh extraction in temporary build
 storage with the English template, then validates every configured catalog's exact
 message keys, language, plural forms, completion, placeholders, accelerators and
-punctuation. Korean, Japanese and Chinese have one plural form; Russian and Polish
-have three; Arabic has six (zero, one, two, 3 to 10, 11 to 99, other); the remaining
+punctuation. Korean, Japanese and Chinese have one plural form; Russian, Polish and
+Ukrainian have three; Arabic has six (zero, one, two, 3 to 10, 11 to 99, other); the remaining
 shipped languages have two. A direction mark or isolate in a translation fails too. Duplicate messages and malformed catalogs fail too. Ordinary builds never
 update source catalogs. `scripts/update-translations.ps1 -Check` runs this same gate;
 the update target remains independent so unfinished catalogs can still be regenerated.
