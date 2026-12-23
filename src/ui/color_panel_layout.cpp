@@ -788,12 +788,17 @@ ColorPanelHeights beside_heights(const ColorPanelParts& parts, const ColorPanelM
     rows_heights = beside_heights(rows, m, width, 0);
     side = fit_beside(rows, m, room, rows_heights.opening).side;
   }
+  int most = 0;
+  for (const auto& plan : plans) {
+    most = std::max(most, control_room(room, plan));
+  }
+  const int needed = std::max(side, std::min(side + upright_strip(parts), most));
   int opening = 0;
   for (const auto& plan : plans) {
     // Shorter tracks before a taller panel.
     const int height = std::max(side, rows_heights.opening > 0 ? std::clamp(rows_heights.opening, plan.least_height, plan.full_height)
                                                                : plan.full_height);
-    if (control_room(room, plan) >= side + upright_strip(parts) && (opening == 0 || height < opening)) {
+    if (control_room(room, plan) >= needed && (opening == 0 || height < opening)) {
       opening = height;
     }
   }

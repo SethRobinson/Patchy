@@ -894,8 +894,8 @@ void ui_color_panel_numbers_fit_in_every_language_and_theme() {
 
 // Vertical sliders never open the panel taller than the same choices with horizontal ones, and the
 // cube or the wheel never smaller, at the default width in every combination; two sets or more are
-// clearly shorter where they do not stand beside a control. Seth, December 22, 2026: they are to
-// take less height (GitHub issue 872).
+// clearly shorter, and beside a control too with the fields and the swatches on. Seth, December 22,
+// 2026: they are to take less height (GitHub issue 872).
 void ui_color_panel_vertical_never_opens_taller() {
   SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   PanelWindow opened;
@@ -921,7 +921,8 @@ void ui_color_panel_vertical_never_opens_taller() {
     ++compared;
     const bool beside = parts.control != ColorPanelControl::None && parts.position() == ColorPanelPosition::Beside;
     const bool good = vertical <= horizontal && vertical_control.width() >= horizontal_control.width() &&
-                      (beside || parts.slider_sets() < 2 || vertical <= horizontal - 60);
+                      (parts.slider_sets() < 2 || (beside ? !parts.fields || !parts.swatches || vertical <= horizontal - 20
+                                                          : vertical <= horizontal - 60));
     bad += good ? 0 : 1;
     if (!good || (parts.fields && parts.swatches) || (parts.control == ColorPanelControl::None && parts.swatches)) {
       const auto* track = panel.wheel_channel_track(parts.sliders[0]   ? Channel::Red
