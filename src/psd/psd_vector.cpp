@@ -10,13 +10,20 @@
 #include "core/rect_utils.hpp"
 #include "core/vector_live_shapes.hpp"
 #include "core/vector_raster.hpp"
+#include "core/worker_budget.hpp"
 #include "psd/psd_layer_effects.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <condition_variable>
 #include <cstring>
+#include <exception>
+#include <mutex>
 #include <numbers>
+#include <system_error>
+#include <thread>
 #include <utility>
+#include <vector>
 
 namespace patchy::psd {
 
@@ -1518,48 +1525,152 @@ bool cut_uncut_shape_pixels_to_baked_plane(Layer& layer, const LayerMask& plane,
   return true;
 }
 
+namespace {
+
+// Draws one layer's shape or vector mask from its path, or settles that the stored pixels
+// stay. Touches no layer but its own: finalize_vector_layers runs it on several at once.
+void finalize_vector_layer(Layer& layer, Rect canvas, const PatternStore& patterns) {
+  if (std::as_const(layer).vector_shape() != nullptr) {
+    // Stored pixels wholly off the canvas cannot be Photoshop's render of a path that
+    // lands on it: psd-tools' issue397.psd keeps a stale raster at (2352, 1548) on a
+    // 240x186 canvas, and Photoshop draws the shape from its path. Only then is the
+    // path rasterized for the check, so a normal open does no extra work.
+    const bool stale_off_canvas =
+        intersect_rect(layer.bounds(), canvas).empty() &&
+        !rasterize_vector_shape(*std::as_const(layer).vector_shape(), canvas, &patterns, &layer).bounds.empty();
+    // Feather and Density are numbers Photoshop applies on screen: the pixels it stores
+    // are the crisp shape at Density 100% (seven probes re-saved by Photoshop 27.11,
+    // docs/vector-tools-appearance.md, "Feather and Density in files Photoshop saved").
+    // Kept as they are, such a shape opened hard-edged and without its Density tint, so
+    // it is drawn from its path instead, the way a file with no stored pixels is.
+    const bool edge_values = std::as_const(layer).vector_shape()->density != 255 ||
+                             std::as_const(layer).vector_shape()->feather > 0.05;
+    if (stale_off_canvas || edge_values || !has_visible_alpha(std::as_const(layer).pixels())) {
+      update_vector_shape_raster(layer, canvas, &patterns);
+    } else {
+      layer.metadata()[kLayerMetadataVectorRasterStatus] = kVectorRasterStatusPhotoshop;
+      // Photoshop's pixels stay, but its effects follow the shape, not those
+      // pixels' alpha: record the silhouette beside them.
+      refresh_vector_shape_effect_matte(layer, canvas, &patterns);
+    }
+  }
+  if (std::as_const(layer).vector_mask() != nullptr && std::as_const(layer).vector_mask()->cache.empty()) {
+    update_vector_mask_raster(layer, canvas);
+  }
+}
+
+// Roughly what drawing the layer's paths needs at its peak: a few RGBA planes over the shape,
+// or over the canvas when the path does not bound it.
+std::size_t vector_layer_raster_bytes(const Layer& layer, Rect canvas) {
+  constexpr double kBytesPerPixel = 16.0;
+  const double canvas_pixels = static_cast<double>(canvas.width) * canvas.height;
+  const auto path_pixels = [&](const VectorPath& path, bool unbounded) {
+    const auto hull = path.bounds();
+    if (unbounded || !hull.has_value()) {
+      return canvas_pixels;
+    }
+    const double pixels = (hull->right - hull->left + 4.0) * (hull->bottom - hull->top + 4.0);
+    return std::isfinite(pixels) ? std::clamp(pixels, 0.0, 4.0 * canvas_pixels + 1.0) : canvas_pixels;
+  };
+  double pixels = 0.0;
+  if (const auto* shape = layer.vector_shape(); shape != nullptr) {
+    pixels = path_pixels(shape->path, shape->path_disabled || shape->path_inverted || shape->density != 255);
+  }
+  if (const auto* mask = layer.vector_mask(); mask != nullptr && mask->cache.empty()) {
+    pixels = std::max(pixels, path_pixels(mask->path, mask->inverted));
+  }
+  return static_cast<std::size_t>(pixels * kBytesPerPixel);
+}
+
+}  // namespace
+
 void finalize_vector_layers(Document& document) {
   const Rect canvas = Rect::from_size(document.width(), document.height());
-  const auto process = [&](auto&& self, std::vector<Layer>& layers) -> void {
+  const PatternStore& patterns = std::as_const(document).metadata().patterns;
+  struct Job {
+    Layer* layer{nullptr};
+    std::size_t bytes{0};
+  };
+  std::vector<Job> jobs;
+  std::size_t total_bytes = 0;
+  // A group's own mask waits with the rest: no layer's work reads another layer.
+  const auto collect = [&](auto&& self, std::vector<Layer>& layers) -> void {
     for (auto& layer : layers) {
-      if (!layer.children().empty()) {
+      const auto& view = std::as_const(layer);
+      if (!view.children().empty()) {
         self(self, layer.children());
       }
-      if (!vector_lock_reason(layer).empty()) {
+      if ((view.vector_shape() == nullptr && view.vector_mask() == nullptr) || !vector_lock_reason(view).empty()) {
         continue;
       }
-      if (layer.vector_shape() != nullptr) {
-        // Stored pixels wholly off the canvas cannot be Photoshop's render of a path that
-        // lands on it: psd-tools' issue397.psd keeps a stale raster at (2352, 1548) on a
-        // 240x186 canvas, and Photoshop draws the shape from its path. Only then is the
-        // path rasterized for the check, so a normal open does no extra work.
-        const bool stale_off_canvas =
-            intersect_rect(layer.bounds(), canvas).empty() &&
-            !rasterize_vector_shape(*std::as_const(layer).vector_shape(), canvas, &document.metadata().patterns,
-                                    &layer)
-                 .bounds.empty();
-        // Feather and Density are numbers Photoshop applies on screen: the pixels it stores
-        // are the crisp shape at Density 100% (seven probes re-saved by Photoshop 27.11,
-        // docs/vector-tools-appearance.md, "Feather and Density in files Photoshop saved").
-        // Kept as they are, such a shape opened hard-edged and without its Density tint, so
-        // it is drawn from its path instead, the way a file with no stored pixels is.
-        const bool edge_values = std::as_const(layer).vector_shape()->density != 255 ||
-                                 std::as_const(layer).vector_shape()->feather > 0.05;
-        if (stale_off_canvas || edge_values || !has_visible_alpha(std::as_const(layer).pixels())) {
-          update_vector_shape_raster(layer, canvas, &document.metadata().patterns);
-        } else {
-          layer.metadata()[kLayerMetadataVectorRasterStatus] = kVectorRasterStatusPhotoshop;
-          // Photoshop's pixels stay, but its effects follow the shape, not those
-          // pixels' alpha: record the silhouette beside them.
-          refresh_vector_shape_effect_matte(layer, canvas, &document.metadata().patterns);
-        }
-      }
-      if (layer.vector_mask() != nullptr && layer.vector_mask()->cache.empty()) {
-        update_vector_mask_raster(layer, canvas);
-      }
+      jobs.push_back(Job{&layer, vector_layer_raster_bytes(view, canvas)});
+      total_bytes += jobs.back().bytes;
     }
   };
-  process(process, document.layers());
+  collect(collect, document.layers());
+
+  const auto workers = std::min(jobs.size(), static_cast<std::size_t>(psd_decode_workers(total_bytes)));
+  if (workers <= 1U) {
+    for (const auto& job : jobs) {
+      finalize_vector_layer(*job.layer, canvas, patterns);
+    }
+    return;
+  }
+
+  // Layers start in document order. A layer waits until its planes fit beside those being
+  // drawn, and one too large for the limit is drawn alone, on as many threads as its size
+  // leaves idle.
+  constexpr std::size_t kBytesInFlight = std::size_t{256} << 20U;
+  std::mutex mutex;
+  std::condition_variable room;
+  std::size_t next = 0;
+  std::size_t in_flight = 0;
+  std::size_t failed_index = jobs.size();
+  std::exception_ptr failure;
+  const auto work = [&] {
+    std::unique_lock lock(mutex);
+    while (next < jobs.size() && !failure) {
+      const auto bytes = std::min(jobs[next].bytes, kBytesInFlight);
+      if (in_flight > 0 && in_flight + bytes > kBytesInFlight) {
+        room.wait(lock);
+        continue;
+      }
+      const auto index = next++;
+      in_flight += bytes;
+      lock.unlock();
+      std::exception_ptr error;
+      try {
+        const ThreadFanoutBudgetScope inner_threads(static_cast<int>(workers * bytes / kBytesInFlight));
+        finalize_vector_layer(*jobs[index].layer, canvas, patterns);
+      } catch (...) {
+        error = std::current_exception();
+      }
+      lock.lock();
+      in_flight -= bytes;
+      // The first layer's failure is the one a single thread would have stopped at.
+      if (error && index < failed_index) {
+        failed_index = index;
+        failure = error;
+      }
+      room.notify_all();
+    }
+  };
+  std::vector<std::thread> others;
+  others.reserve(workers - 1U);
+  try {
+    while (others.size() + 1U < workers) {
+      others.emplace_back(work);
+    }
+  } catch (const std::system_error&) {
+    // No thread to be had: the ones that started and the caller do it all.
+  }
+  work();
+  for (auto& other : others) {
+    other.join();
+  }
+  if (failure) {
+    std::rethrow_exception(failure);
+  }
 }
 
 void parse_document_path_resources(Document& document, std::span<const std::uint8_t> image_resources) {

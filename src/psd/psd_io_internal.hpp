@@ -27,6 +27,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <map>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -634,6 +636,32 @@ struct ChannelDecodeInfo {
   bool color_channel{true};
   std::uint64_t zip_payload_length{0};
 };
+// Threads for decoding `decoded_bytes` of image data, the calling one included: one for
+// little data, else the machine's share (docs/performance-psd-open.md). ScopedPsdDecodeWorkers
+// sets an exact count for the reads the calling thread makes, whatever their size; without a
+// count it changes nothing. No result depends on the count.
+[[nodiscard]] int psd_decode_workers(std::size_t decoded_bytes);
+class ScopedPsdDecodeWorkers {
+public:
+  explicit ScopedPsdDecodeWorkers(std::optional<int> workers) noexcept;
+  ~ScopedPsdDecodeWorkers();
+  ScopedPsdDecodeWorkers(const ScopedPsdDecodeWorkers&) = delete;
+  ScopedPsdDecodeWorkers& operator=(const ScopedPsdDecodeWorkers&) = delete;
+
+private:
+  int previous_;
+};
+// Calls work(begin, end) for strips that cover `rows` once, on psd_decode_workers(bytes)
+// threads. Strips may only write memory of their own; the first exception is rethrown once
+// every strip has ended.
+void for_each_decode_strip(std::size_t rows, std::size_t decoded_bytes,
+                           const std::function<void(std::size_t begin, std::size_t end)>& work);
+// Big-endian samples at the file's depth to 8 bits, one byte each (`out` may be the input).
+void channel_samples_to_8bit(std::span<const std::uint8_t> samples, std::uint16_t depth, bool color_channel,
+                             std::uint8_t* out) noexcept;
+// Big-endian samples to host order, `stride` bytes apart. Depth stays (1, 2 or 4 bytes).
+void store_native_samples(const std::uint8_t* samples, std::size_t count, std::size_t sample_bytes,
+                          std::uint8_t* out, std::size_t stride) noexcept;
 // Converts big-endian 16/32-bit planar samples to 8 bits in place of the input
 // vector; depth 8 passes through untouched.
 [[nodiscard]] std::vector<std::uint8_t> convert_channel_to_8bit(std::vector<std::uint8_t>&& data,
@@ -686,8 +714,14 @@ void convert_lab_pixels_to_rgb(PixelBuffer& pixels);
 void convert_16_bit_color_planes_to_rgb(PixelBuffer& pixels,
                                        std::span<const std::vector<std::uint8_t>> planes,
                                        std::uint16_t color_mode, const CmykColorConverter& colors);
+// `count` interleaved 16-bit samples of a CMYK, Lab or profiled gray mode to RGB16.
+void color_samples_to_rgb16(const std::uint16_t* samples, std::size_t count, std::uint16_t color_mode,
+                            const CmykColorConverter& colors, const LabToRgbTransform* lab_transform,
+                            std::uint16_t* rgb);
 // One CIE Lab color (D50; lightness 0..100, a and b about -128..127) as sRGB.
 std::array<std::uint8_t, 3> srgb8_from_lab(double lightness, double a, double b);
+// The same from 8-bit samples as a PSD stores them.
+std::array<std::uint8_t, 3> srgb8_from_lab8(std::uint8_t lightness, std::uint8_t a, std::uint8_t b);
 // Multichannel: the planes are inks, stored like CMYK's (255 = none). The first three
 // are read as cyan, magenta and yellow; a missing plane counts as no ink.
 void convert_multichannel_planes_to_rgb(PixelBuffer& pixels, std::span<const std::vector<std::uint8_t>> planes,
@@ -696,6 +730,15 @@ void convert_multichannel_planes_to_rgb(PixelBuffer& pixels, std::span<const std
 // bit is black). Rows are packed to whole bytes.
 std::vector<std::uint8_t> read_bitmap_composite_plane(BigEndianReader& reader, const Header& header,
                                                       std::uint16_t compression, std::size_t* damaged_rows);
+// A run of planar inverted-CMYK samples into the color components of interleaved pixels:
+// through the ICC transform when there is one, the naive ink mix otherwise.
+struct CmykRowScratch {
+  std::vector<std::uint8_t> cmyk;
+  std::vector<std::uint8_t> rgb;
+};
+void cmyk_row_to_rgb(const std::uint8_t* cyan, const std::uint8_t* magenta, const std::uint8_t* yellow,
+                     const std::uint8_t* black, std::size_t count, const CmykToRgbTransform* icc,
+                     std::uint8_t* out, std::size_t channels, CmykRowScratch& scratch);
 void convert_cmyk_planes_to_rgb(PixelBuffer& pixels, const std::uint8_t* cyan,
                                 const std::uint8_t* magenta, const std::uint8_t* yellow,
                                 const std::uint8_t* black, std::size_t pixel_count,
@@ -703,6 +746,8 @@ void convert_cmyk_planes_to_rgb(PixelBuffer& pixels, const std::uint8_t* cyan,
 // Expands one decoded gray plane (0 = black) into the RGB(A) pixel buffer's color
 // components: through the document's embedded gray ICC profile when usable (Photoshop's
 // Dot Gain / Gray Gamma handling), a neutral copy otherwise. Alpha is left untouched.
+// gray_display_table is the sRGB triple of each of the 256 gray values.
+[[nodiscard]] std::array<std::uint8_t, 256U * 3U> gray_display_table(const GrayToRgbTransform* icc);
 void convert_gray_plane_to_rgb(PixelBuffer& pixels, const std::uint8_t* gray, std::size_t pixel_count,
                                const GrayToRgbTransform* icc);
 
@@ -1035,6 +1080,20 @@ std::optional<Rect> extract_type_tool_text_box(std::span<const std::uint8_t> pay
 // registry, then the suffix heuristic on Windows; the app's font-database resolver, then the
 // heuristic elsewhere). Definition in psd_text_read.cpp.
 ResolvedPhotoshopFont resolve_photoshop_font_name(std::string_view font_name);
+// While one lives, this thread resolves each font name once: a DirectWrite lookup walks the
+// installed families, and a file names the same few fonts in every text layer. A read holds
+// one, so a font installed between two reads is still found.
+class ScopedPhotoshopFontNames {
+public:
+  ScopedPhotoshopFontNames() noexcept;
+  ~ScopedPhotoshopFontNames();
+  ScopedPhotoshopFontNames(const ScopedPhotoshopFontNames&) = delete;
+  ScopedPhotoshopFontNames& operator=(const ScopedPhotoshopFontNames&) = delete;
+
+private:
+  std::map<std::string, ResolvedPhotoshopFont, std::less<>> names_;
+  std::map<std::string, ResolvedPhotoshopFont, std::less<>>* previous_;
+};
 
 // Photoshop 5.0/5.5 'tySh' type record ("Type tool info"), decoded into the same model the
 // modern TySh path feeds (docs/psd-legacy-text.md). Definitions in psd_text_legacy.cpp.

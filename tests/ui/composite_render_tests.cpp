@@ -545,6 +545,85 @@ void styled_group_parallel_strips_match_single_threaded() {
   CHECK(parallel == sequential);
 }
 
+// A strip that computes a whole layer's effect mask splits its passes across threads while
+// the other strips wait for it (WholePlaneScope, GitHub #876). The picture is the one a
+// single pass draws, and no mask is computed twice.
+void ui_effect_masks_split_across_threads_match_one_pass() {
+  const auto build = [](patchy::BitDepth depth) {
+    patchy::Document document(2400, 1800, patchy::PixelFormat::rgba8());
+    document.add_pixel_layer("Backdrop", solid_rgba(2400, 1800, 90, 120, 60, 255));
+    patchy::Layer folder(document.allocate_layer_id(), "Folder", patchy::LayerKind::Group);
+    folder.set_blend_mode(patchy::BlendMode::PassThrough);
+    for (int i = 0; i < 6; ++i) {
+      const int width = 760 + i * 40;
+      const int height = 700 + i * 30;
+      patchy::PixelBuffer pixels(width, height, patchy::PixelFormat::rgba8());
+      for (int y = 0; y < height; ++y) {
+        auto row = pixels.row(y);
+        for (int x = 0; x < width; ++x) {
+          const auto ring = std::abs(std::hypot(x - width / 2.0, y - height / 2.0) - height * 0.33);
+          auto* pixel = row.data() + static_cast<std::size_t>(x) * 4U;
+          pixel[0] = static_cast<std::uint8_t>(40 * i);
+          pixel[1] = static_cast<std::uint8_t>(x * 255 / width);
+          pixel[2] = static_cast<std::uint8_t>(y * 255 / height);
+          pixel[3] = static_cast<std::uint8_t>(std::clamp((90.0 - ring) / 6.0, 0.0, 1.0) * 255.0);
+        }
+      }
+      patchy::Layer layer(document.allocate_layer_id(), "Styled " + std::to_string(i), std::move(pixels));
+      layer.set_bounds({150 + i * 230, 120 + i * 120, width, height});
+      auto& style = layer.layer_style();
+      patchy::LayerStroke stroke;
+      stroke.enabled = true;
+      stroke.size = 6.0F + static_cast<float>(i);
+      stroke.color = {static_cast<std::uint8_t>(200 - i * 20), 30, 90};
+      stroke.position = i % 2 == 0 ? patchy::LayerStrokePosition::Outside : patchy::LayerStrokePosition::Center;
+      style.strokes.push_back(stroke);
+      patchy::LayerBevelEmboss bevel;
+      bevel.enabled = true;
+      bevel.size = 9.0F;
+      bevel.technique = i % 3 == 0 ? patchy::BevelTechnique::ChiselHard : patchy::BevelTechnique::Smooth;
+      style.bevels.push_back(bevel);
+      patchy::LayerDropShadow shadow;
+      shadow.enabled = true;
+      shadow.size = 18.0F;
+      shadow.spread = 20.0F;
+      shadow.distance = 14.0F;
+      style.drop_shadows.push_back(shadow);
+      // Nothing draws a hidden layer, so nothing may compute its masks.
+      layer.set_visible(i != 4);
+      if (i % 2 == 0) {
+        document.add_layer(std::move(layer));
+      } else {
+        folder.add_child(std::move(layer));
+      }
+    }
+    document.add_layer(std::move(folder));
+    patchy::convert_document_depth(document, depth);
+    return document;
+  };
+  // Each render gets a document of its own, whose masks no earlier render has cached.
+  const auto render = [](const patchy::Document& document) {
+    const auto misses = patchy::ui::style_mask_cache_misses();
+    auto image = patchy::ui::qimage_from_document(document, true);
+    return std::pair(std::move(image), patchy::ui::style_mask_cache_misses() - misses);
+  };
+  for (const auto depth : {patchy::BitDepth::UInt8, patchy::BitDepth::UInt16}) {
+    const auto [parallel, parallel_masks] = render(build(depth));
+    const auto [sequential, sequential_masks] = [&] {
+      ScopedSingleThreadedRender single;
+      return render(build(depth));
+    }();
+    CHECK(!sequential.isNull());
+    CHECK(parallel == sequential);
+    CHECK(sequential_masks == 15U);
+    CHECK(parallel_masks == sequential_masks);
+    // With room for hardly any mask the strips compute them again, and the picture stays.
+    const patchy::test::ui::EnvironmentVariableRestorer restore("PATCHY_STYLE_MASK_BUDGET_TEST_MB");
+    qputenv("PATCHY_STYLE_MASK_BUDGET_TEST_MB", "3");
+    CHECK(render(build(depth)).first == sequential);
+  }
+}
+
 void knockout_preview_preserves_alpha_depth_and_partial_bounds() {
   for (const auto depth : {patchy::BitDepth::UInt8, patchy::BitDepth::UInt16, patchy::BitDepth::Float32}) {
     patchy::Document document(48, 32, patchy::PixelFormat::rgba8());
@@ -1375,6 +1454,7 @@ std::vector<patchy::test::TestCase> composite_render_tests() {
        ui_child_visibility_in_cached_folders_matches_cold_render},
       {"styled_group_partial_render_and_child_edit_match_full_render", styled_group_partial_render_and_child_edit_match_full_render},
       {"styled_group_parallel_strips_match_single_threaded", styled_group_parallel_strips_match_single_threaded},
+      {"ui_effect_masks_split_across_threads_match_one_pass", ui_effect_masks_split_across_threads_match_one_pass},
       {"region_patch_strips_match_one_pass", region_patch_strips_match_one_pass},
       {"effect_windows_match_the_whole_layer", effect_windows_match_the_whole_layer},
       {"knockout_preview_preserves_alpha_depth_and_partial_bounds", knockout_preview_preserves_alpha_depth_and_partial_bounds},

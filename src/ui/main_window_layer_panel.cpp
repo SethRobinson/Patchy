@@ -5219,6 +5219,10 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
   // A return to a document (GitHub issue 853): the rows' widgets are built once the view is
   // placed, those in view first (build_deferred_layer_rows below).
   const bool defer_rows = defer_offscreen_layer_rows_ && !progress && !pending_rows.empty();
+  auto* attaching_list = defer_rows ? nullptr : dynamic_cast<LayerListWidget*>(layer_list_);
+  if (attaching_list != nullptr) {
+    attaching_list->set_attaching_rows(true);
+  }
   for (const auto& pending : pending_rows) {
     if (defer_rows) {
       break;
@@ -5232,6 +5236,9 @@ void MainWindow::refresh_layer_list(bool retire_automation_rows, const std::func
     if (progress) {
       progress();
     }
+  }
+  if (attaching_list != nullptr) {
+    attaching_list->set_attaching_rows(false);
   }
   const auto build_ms = phase_ms(build_started);
 

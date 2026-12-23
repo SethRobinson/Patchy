@@ -115,6 +115,7 @@
 namespace patchy::perf {
 int run_startup_scenario();  // tests/perf_startup.cpp
 int run_assets_scenario();   // tests/perf_assets.cpp
+void run_psd_open_scenario(int argc, char* argv[]);  // tests/perf_psd_open.cpp
 }
 
 namespace patchy::ui {
@@ -216,6 +217,14 @@ bool assets_add_files_as_layers(ui::MainWindow& window, const QStringList& paths
 }
 void assets_activate_session(ui::MainWindow& window, std::int64_t session) {
   ui::MainWindowTestAccess::activate_session(window, session);
+}
+
+// And what tests/perf_psd_open.cpp needs.
+void psd_open_document_path(ui::MainWindow& window, const QString& path) {
+  ui::MainWindowTestAccess::open_document_path(window, path);
+}
+ui::CanvasWidget* psd_open_active_canvas(ui::MainWindow& window) {
+  return ui::MainWindowTestAccess::canvas(window);
 }
 
 }  // namespace patchy::perf
@@ -9660,6 +9669,11 @@ int main(int argc, char* argv[]) {
     // Explicit only: launches the app a dozen times (docs/startup-performance.md).
     if (argc > 1 && std::string_view(argv[1]) == "startup") {
       return patchy::perf::run_startup_scenario();
+    }
+    // Explicit only: opens posters of 100 MB and more several times (docs/performance-psd-open.md).
+    if (argc > 1 && std::string_view(argv[1]) == "psdopen") {
+      run_scenario("psdopen", [&] { patchy::perf::run_psd_open_scenario(argc, argv); });
+      return 0;
     }
     // Explicit only (never part of the default run): minutes on the 85-page fixture.
     if (argc > 1 && std::string_view(argv[1]) == "pdfopen") {

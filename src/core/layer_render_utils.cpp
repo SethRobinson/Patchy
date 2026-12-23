@@ -2,6 +2,7 @@
 
 #include "core/blend_math.hpp"
 #include "core/layer_metadata.hpp"
+#include "core/line_chunks.hpp"
 #include "core/pixel_buffer.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/vector_shape.hpp"
@@ -1121,52 +1122,73 @@ std::vector<float> layer_alpha_mask(const PixelBuffer& source, const Layer& laye
   if (draw_left >= draw_right || draw_top >= draw_bottom) {
     return mask;
   }
+  const int rows = draw_bottom - draw_top;
+  const auto plane_pixels = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
 
   if (format.channels < 4) {
-    for (std::int32_t y = draw_top; y < draw_bottom; ++y) {
-      auto* output = mask.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
-      for (std::int32_t x = draw_left; x < draw_right; ++x) {
-        *output++ = layer_mask_bounds.has_value()
-                        ? layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, *layer_mask_bounds,
-                                              parts)
-                        : layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, parts);
+    for_each_mask_line_chunk(rows, plane_pixels, [&](int begin, int end) {
+      for (std::int32_t y = draw_top + begin; y < draw_top + end; ++y) {
+        auto* output = mask.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
+        for (std::int32_t x = draw_left; x < draw_right; ++x) {
+          *output++ = layer_mask_bounds.has_value()
+                          ? layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, *layer_mask_bounds,
+                                                parts)
+                          : layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, parts);
+        }
       }
-    }
+    });
     return mask;
   }
 
   if (format.bit_depth != BitDepth::UInt8) {
     // 16/32-bit sources (docs/high-bit-depth.md).
-    for (std::int32_t y = draw_top; y < draw_bottom; ++y) {
-      const auto sy = y + sample_offset_y - bounds.y;
-      auto* output = mask.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
-      for (std::int32_t x = draw_left; x < draw_right; ++x) {
-        const auto sx = x + sample_offset_x - bounds.x;
-        const auto mask_alpha =
-            layer_mask_bounds.has_value()
-                ? layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, *layer_mask_bounds, parts)
-                : layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, parts);
-        *output++ = pixel_alpha_at(source, sx, sy) * mask_alpha;
+    for_each_mask_line_chunk(rows, plane_pixels, [&](int begin, int end) {
+      for (std::int32_t y = draw_top + begin; y < draw_top + end; ++y) {
+        const auto sy = y + sample_offset_y - bounds.y;
+        auto* output = mask.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
+        for (std::int32_t x = draw_left; x < draw_right; ++x) {
+          const auto sx = x + sample_offset_x - bounds.x;
+          const auto mask_alpha =
+              layer_mask_bounds.has_value()
+                  ? layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, *layer_mask_bounds, parts)
+                  : layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, parts);
+          *output++ = pixel_alpha_at(source, sx, sy) * mask_alpha;
+        }
       }
-    }
+    });
     return mask;
   }
   const auto* bytes = source.data().data();
   const auto stride = source.stride_bytes();
-  for (std::int32_t y = draw_top; y < draw_bottom; ++y) {
-    const auto sy = y + sample_offset_y - bounds.y;
-    const auto* source_row = bytes + static_cast<std::size_t>(sy) * stride;
-    auto* output = mask.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
-    for (std::int32_t x = draw_left; x < draw_right; ++x) {
-      const auto sx = x + sample_offset_x - bounds.x;
-      const auto* pixel = source_row + static_cast<std::size_t>(sx) * format.channels;
-      const auto mask_alpha =
-          layer_mask_bounds.has_value()
-              ? layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, *layer_mask_bounds, parts)
-              : layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, parts);
-      *output++ = (static_cast<float>(pixel[3]) / 255.0F) * mask_alpha;
+  // Without a live mask layer_mask_alpha_at is exactly 1 for every pixel.
+  const auto* raster_mask = parts.raster && layer.mask().has_value() ? &*layer.mask() : nullptr;
+  const auto* vector_mask = parts.vector ? layer.vector_mask() : nullptr;
+  const bool masked =
+      (raster_mask != nullptr && !raster_mask->disabled) || (vector_mask != nullptr && !vector_mask->disabled);
+  for_each_mask_line_chunk(rows, plane_pixels, [&](int begin, int end) {
+    for (std::int32_t y = draw_top + begin; y < draw_top + end; ++y) {
+      const auto sy = y + sample_offset_y - bounds.y;
+      const auto* source_row = bytes + static_cast<std::size_t>(sy) * stride;
+      auto* output = mask.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
+      if (!masked) {
+        const auto first = static_cast<std::size_t>(draw_left + sample_offset_x - bounds.x);
+        const auto* alpha = source_row + first * format.channels + 3;
+        for (std::int32_t x = draw_left; x < draw_right; ++x, alpha += format.channels) {
+          *output++ = static_cast<float>(*alpha) / 255.0F;
+        }
+        continue;
+      }
+      for (std::int32_t x = draw_left; x < draw_right; ++x) {
+        const auto sx = x + sample_offset_x - bounds.x;
+        const auto* pixel = source_row + static_cast<std::size_t>(sx) * format.channels;
+        const auto mask_alpha =
+            layer_mask_bounds.has_value()
+                ? layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, *layer_mask_bounds, parts)
+                : layer_mask_alpha_at(layer, x + sample_offset_x, y + sample_offset_y, parts);
+        *output++ = (static_cast<float>(pixel[3]) / 255.0F) * mask_alpha;
+      }
     }
-  }
+  });
   return mask;
 }
 

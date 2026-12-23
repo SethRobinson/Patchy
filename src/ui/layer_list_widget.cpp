@@ -758,6 +758,22 @@ QPoint LayerListWidget::drop_viewport_position(const QDropEvent& event) const {
   return position;
 }
 
+void LayerListWidget::set_attaching_rows(bool attaching) {
+  if (attaching_rows_ == attaching) {
+    return;
+  }
+  attaching_rows_ = attaching;
+  if (!attaching) {
+    updateEditorGeometries();
+  }
+}
+
+void LayerListWidget::updateEditorGeometries() {
+  if (!attaching_rows_) {
+    QListWidget::updateEditorGeometries();
+  }
+}
+
 void LayerListWidget::refresh_row_widths() {
   if (updating_row_widths_) {
     return;

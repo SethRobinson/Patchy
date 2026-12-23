@@ -142,6 +142,10 @@ void write_descriptor(BigEndianWriter& writer, const DescriptorObject& object);
 [[nodiscard]] std::vector<std::uint8_t> decode_packbits_scanline(std::span<const std::uint8_t> encoded,
                                                                  std::size_t expected_size,
                                                                  bool* damaged = nullptr);
+// The same into a row the caller owns, every byte of it written; returns whether the row
+// was damaged.
+[[nodiscard]] bool decode_packbits_scanline_into(std::span<const std::uint8_t> encoded,
+                                                 std::span<std::uint8_t> decoded) noexcept;
 // One row of PackBits/ByteRun1 encoding (shared by the PSD RLE writer and the ILBM BODY
 // writer; the algorithms are identical).
 [[nodiscard]] std::vector<std::uint8_t> encode_packbits_row(std::span<const std::uint8_t> row);

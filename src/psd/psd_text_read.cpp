@@ -1387,7 +1387,11 @@ bool photoshop_font_names_match(std::string_view lhs, std::string_view rhs) {
   return font_names_match(lhs, rhs);
 }
 
-ResolvedPhotoshopFont resolve_photoshop_font_name(std::string_view font_name) {
+namespace {
+
+thread_local std::map<std::string, ResolvedPhotoshopFont, std::less<>>* resolved_font_names = nullptr;
+
+ResolvedPhotoshopFont look_up_photoshop_font_name(std::string_view font_name) {
 #ifdef _WIN32
   if (const auto resolved = directwrite_resolved_photoshop_font(font_name); resolved.has_value()) {
     return *resolved;
@@ -1410,6 +1414,28 @@ ResolvedPhotoshopFont resolve_photoshop_font_name(std::string_view font_name) {
   }
 #endif
   return heuristic_resolved_photoshop_font(font_name);
+}
+
+}  // namespace
+
+ScopedPhotoshopFontNames::ScopedPhotoshopFontNames() noexcept : previous_(resolved_font_names) {
+  resolved_font_names = &names_;
+}
+
+ScopedPhotoshopFontNames::~ScopedPhotoshopFontNames() {
+  resolved_font_names = previous_;
+}
+
+ResolvedPhotoshopFont resolve_photoshop_font_name(std::string_view font_name) {
+  if (resolved_font_names == nullptr) {
+    return look_up_photoshop_font_name(font_name);
+  }
+  if (const auto known = resolved_font_names->find(font_name); known != resolved_font_names->end()) {
+    return known->second;
+  }
+  auto resolved = look_up_photoshop_font_name(font_name);
+  resolved_font_names->emplace(std::string(font_name), resolved);
+  return resolved;
 }
 
 namespace {
@@ -2755,16 +2781,18 @@ bool has_visible_alpha(const PixelBuffer& pixels) {
   if (pixels.empty() || pixels.format().bit_depth != BitDepth::UInt8) {
     return false;
   }
-  if (pixels.format().channels < 4) {
-    for (const auto byte : pixels.data()) {
+  const auto data = pixels.data();
+  const auto channels = static_cast<std::size_t>(pixels.format().channels);
+  if (channels < 4U) {
+    for (const auto byte : data) {
       if (byte != 0U) {
         return true;
       }
     }
     return false;
   }
-  for (std::size_t offset = 3; offset < pixels.data().size(); offset += pixels.format().channels) {
-    if (pixels.data()[offset] != 0U) {
+  for (std::size_t offset = 3; offset < data.size(); offset += channels) {
+    if (data[offset] != 0U) {
       return true;
     }
   }

@@ -10,6 +10,10 @@ attach row widgets. The order is load-bearing: `setData`/`setToolTip` on an inse
 item emits `dataChanged` and layout work, and each `setItemWidget` editor index makes
 every LATER insert pay an update walk (interleaving goes quadratic). Never mutate an
 inserted item mid-rebuild or attach a row widget before the last item is in.
+While the widgets are attached, `LayerListWidget::set_attaching_rows` holds the base class's
+`updateEditorGeometries`: every progress pump runs a layout pass, and placing all rows attached so
+far in each one took most of the time a 2056-layer file spends in the panel (#876). Turning it off
+places them once.
 Duplicate Layer adds only its copies' rows (`insert_duplicated_layer_rows`, #402).
 Profiling: [performance.md](performance.md) (`layerpanel`, `manylayers`, `duplicate`).
 A return to a document shown before (`defer_offscreen_layer_rows_`, #853) attaches only the row

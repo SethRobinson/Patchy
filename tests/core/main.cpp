@@ -232,6 +232,7 @@ int main(int argc, char** argv) {
            pixel_depth_tests,
            hdr_color_tests,
            psd_deep_io_tests,
+           psd_parallel_read_tests,
            psd_cmyk_proof_tests,
            rgb_profile_tests,
            deep_compositor_tests,
