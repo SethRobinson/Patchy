@@ -71,10 +71,10 @@ public:
   void set_parts(const ColorPanelParts& parts);
   // The view last shown: the one the parts still match, or the one they started from.
   [[nodiscard]] View view() const noexcept { return view_; }
-  // Shows `view`: its parts, with horizontal sliders.
+  // Shows `view`: its parts, with the sliders as they lie now, horizontal or vertical.
   void set_view(View view);
   [[nodiscard]] static ColorPanelParts parts_of_view(View view);
-  // The view that looks as `parts` do.
+  // The view that shows what `parts` do, whichever way their sliders lie.
   [[nodiscard]] static std::optional<View> view_of_parts(const ColorPanelParts& parts);
   // The settings value for a view ("hueCube", "rgbSliders", "hsbSliders", "cmykSliders",
   // "wheel"; persisted, never renamed) and back (nullopt for anything else).
@@ -107,10 +107,12 @@ public:
   // without the RGB sliders and, beside the cube or the wheel, once they fit.
   [[nodiscard]] QLineEdit* hex_edit() const noexcept { return hex_edit_; }
   [[nodiscard]] QSpinBox* cube_rgb_spin(Channel channel) const;
-  // The plain rows, without arrows on the boxes: beside the cube or the wheel, and as vertical
-  // sliders, in place of the channel's other row.
+  // The plain rows, without arrows on the boxes, in place of the channel's other row: beside the
+  // cube or the wheel, and as vertical sliders, whose boxes are the compact ones.
   [[nodiscard]] QWidget* wheel_channel_track(Channel channel) const;
   [[nodiscard]] QSpinBox* wheel_channel_spin(Channel channel) const;
+  // The bare number under a vertical slider.
+  [[nodiscard]] QSpinBox* vertical_channel_spin(Channel channel) const;
 
   // The foreground in a channel's own range, as its slider and number show it.
   [[nodiscard]] int channel_value(Channel channel) const;
@@ -182,6 +184,10 @@ private:
   void build_channel_rows();
   // A channel's number box in its range and unit; each new value is a pick of the foreground.
   QSpinBox* make_channel_spin(Channel channel, QWidget* parent);
+  // The same without its unit, centered and as narrow as its number.
+  QSpinBox* make_compact_spin(Channel channel, QWidget* parent);
+  // One of the five views as the panel had them, with their own height limit.
+  [[nodiscard]] bool shows_fixed_view() const;
   void retranslate();
   void adopt_foreground(QColor color);
   void produce_foreground(QColor color);
@@ -245,6 +251,7 @@ private:
   BackgroundPickCursor* wheel_cursor_{nullptr};
   std::array<ChannelRow, kChannelCount> full_rows_{};
   std::array<ChannelRow, kChannelCount> plain_rows_{};
+  std::array<QSpinBox*, kChannelCount> compact_spins_{};
   QWidget* hex_row_{nullptr};
   QLabel* hex_label_{nullptr};
   QLineEdit* hex_edit_{nullptr};

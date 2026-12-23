@@ -22931,6 +22931,11 @@ Each item&apos;s own View setting still applies.</source>
         <source>Color Swatches</source>
         <translation>عينات الألوان</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

@@ -16,10 +16,12 @@
 #include "ui/theme_file.hpp"
 #include "ui/theme_manager.hpp"
 #include "ui/tool_palette_footer.hpp"
+#include "ui/ui_text_size.hpp"
 
 #include <QAction>
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -199,6 +201,18 @@ std::vector<ColorPanelParts> every_combination(ColorPanelOrientation orientation
   return all;
 }
 
+bool is_vertical(const ColorPanelParts& parts) {
+  return parts.slider_sets() > 0 && parts.orientation == ColorPanelOrientation::Vertical;
+}
+
+// A vertical slider's box: `text` is whole in it beside the caret's pixel. Its line edit gives the
+// text its whole width.
+bool compact_number_fits(const QSpinBox& spin, const QString& text) {
+  const auto* edit = spin.findChild<QLineEdit*>();
+  return edit != nullptr && edit->width() >= edit->fontMetrics().horizontalAdvance(text) + 1 &&
+         edit->height() >= edit->fontMetrics().height();
+}
+
 struct ShownPart {
   std::string name;
   QRect rect;
@@ -210,7 +224,7 @@ QStringList layout_problems(const ColorDockPanel& panel, bool sizes_checked = tr
   QStringList problems;
   const auto& parts = panel.parts();
   const auto* area = panel.findChild<QWidget*>(QStringLiteral("colorPanelParts"));
-  const bool vertical = parts.slider_sets() > 0 && parts.orientation == ColorPanelOrientation::Vertical;
+  const bool vertical = is_vertical(parts);
   std::vector<ShownPart> shown;
   const auto in_area = [area](const QWidget& widget) { return QRect(widget.mapTo(area, QPoint(0, 0)), widget.size()); };
   const auto expect = [&](const QWidget* widget, bool wanted) {
@@ -269,33 +283,42 @@ QStringList layout_problems(const ColorDockPanel& panel, bool sizes_checked = tr
       check_box(spin);
     }
   }
-  const bool plain = panel.wheel_channel_spin(Channel::Red)->isVisibleTo(&panel) ||
-                     panel.wheel_channel_spin(Channel::Hue)->isVisibleTo(&panel) ||
-                     panel.wheel_channel_spin(Channel::Cyan)->isVisibleTo(&panel);
+  const bool plain = panel.wheel_channel_track(Channel::Red)->isVisibleTo(&panel) ||
+                     panel.wheel_channel_track(Channel::Hue)->isVisibleTo(&panel) ||
+                     panel.wheel_channel_track(Channel::Cyan)->isVisibleTo(&panel);
+  if (vertical && !plain) {
+    problems << QStringLiteral("the vertical sliders are not the plain ones");
+  }
   for (std::size_t index = 0; index < kChannelNames.size(); ++index) {
     const auto channel = static_cast<Channel>(index);
     const bool on = parts.sliders[index < 3 ? 0 : (index < 6 ? 1 : 2)];
     for (const bool plain_row : {false, true}) {
       const bool wanted = on && plain_row == plain;
       const auto* track = plain_row ? panel.wheel_channel_track(channel) : panel.channel_track(channel);
-      const auto* spin = plain_row ? panel.wheel_channel_spin(channel) : panel.channel_spin(channel);
+      const auto* spin = !plain_row ? panel.channel_spin(channel)
+                         : vertical ? panel.vertical_channel_spin(channel)
+                                    : panel.wheel_channel_spin(channel);
       const auto* label = panel.findChild<QLabel*>(QString::fromLatin1(plain_row ? "colorPanelWheel%1Label" : "colorPanel%1Label")
                                                        .arg(QLatin1String(kChannelNames[index])));
       expect(track, wanted);
       expect(spin, wanted);
       expect(label, wanted);
+      if (plain_row) {
+        expect(vertical ? panel.wheel_channel_spin(channel) : panel.vertical_channel_spin(channel), false);
+      }
       if (!wanted) {
         continue;
       }
-      check_box(spin);
-      const int length = vertical ? track->height() : track->width();
-      const int thickness = vertical ? track->width() : track->height();
-      check(length >= 48 && thickness >= 10, track, "is too small to drag");
       check(label->width() >= label->sizeHint().width(), label, "is cut");
       if (vertical) {
+        check(track->height() >= 28 && track->width() >= 20, track, "is too small to drag");
+        check(compact_number_fits(*spin, QString::number(spin->maximum())), spin, "is too small for its number");
         check(label->geometry().bottom() < track->y() && track->geometry().bottom() < spin->y() &&
-                  std::abs(track->geometry().center().x() - spin->geometry().center().x()) <= 1,
-              track, "is not between its letter and its box");
+                  track->x() == spin->x() && track->width() == spin->width() && label->width() == spin->width(),
+              track, "does not fill its column between its letter and its number");
+      } else {
+        check_box(spin);
+        check(track->width() >= 48 && track->height() >= 10, track, "is too small to drag");
       }
     }
   }
@@ -523,20 +546,37 @@ void ui_color_panel_settings_menu_states() {
   CHECK(!enabled("colorPanelSwatchesAction") && checked("colorPanelSwatchesAction"));
   opened.pick("colorPanelFieldsAction");
 
-  // Every quick layout brings its look back from vertical sliders and moved controls.
-  for (const auto view : kEveryView) {
-    opened.show(make_parts({true, true, true}, ColorPanelControl::Wheel, ColorPanelPosition::Above, false, false,
-                           ColorPanelOrientation::Vertical));
-    CHECK(quick_checked() == 0);
-    panel.view_action(view)->trigger();
-    opened.settle();
-    CHECK(panel.view() == view && panel.view_action(view)->isChecked() && quick_checked() == 1);
-    CHECK(panel.parts().orientation == ColorPanelOrientation::Horizontal);
-    CHECK(panel.parts().normalized() == ColorDockPanel::parts_of_view(view).normalized());
-    // Picking the checked one again changes nothing.
-    panel.view_action(view)->trigger();
-    CHECK(panel.view_action(view)->isChecked() && quick_checked() == 1);
+  // Every quick layout brings its parts back from any mix and moved controls, and leaves the
+  // sliders horizontal or vertical as they were.
+  for (const auto lies : {ColorPanelOrientation::Horizontal, ColorPanelOrientation::Vertical}) {
+    for (const auto view : kEveryView) {
+      opened.show(make_parts({true, true, true}, ColorPanelControl::Wheel, ColorPanelPosition::Above, false, false, lies));
+      CHECK(quick_checked() == 0);
+      panel.view_action(view)->trigger();
+      opened.settle();
+      CHECK(panel.view() == view && panel.view_action(view)->isChecked() && quick_checked() == 1);
+      CHECK(panel.parts().orientation == lies);
+      auto expected = ColorDockPanel::parts_of_view(view);
+      expected.orientation = lies;
+      CHECK(panel.parts().normalized() == expected.normalized());
+      CHECK(print_problems(layout_problems(panel), panel, "quick layout") == 0);
+      // Picking the checked one again changes nothing.
+      panel.view_action(view)->trigger();
+      CHECK(panel.view_action(view)->isChecked() && quick_checked() == 1 && panel.parts().orientation == lies);
+    }
   }
+  // Vertical holds through a layout without sliders until the user picks horizontal again, and the
+  // same quick layout stays checked through that.
+  panel.view_action(View::HueCube)->trigger();
+  CHECK(checked("colorPanelVerticalSlidersAction") && !orientation->menuAction()->isEnabled());
+  panel.view_action(View::RgbSliders)->trigger();
+  opened.settle();
+  CHECK(panel.vertical_channel_spin(Channel::Red)->isVisible() && !panel.channel_spin(Channel::Red)->isVisible());
+  // Its section may grow for longer tracks; the horizontal view keeps the cap it had.
+  CHECK(opened.section->maximumHeight() > 280);
+  opened.pick("colorPanelHorizontalSlidersAction");
+  CHECK(panel.channel_spin(Channel::Red)->isVisible() && !panel.vertical_channel_spin(Channel::Red)->isVisible());
+  CHECK(quick_checked() == 1 && checked("colorPanelViewRgbSlidersAction") && opened.section->maximumHeight() == 280);
 }
 
 // The choices and the section's height are there again after a restart; values Patchy does not
@@ -577,6 +617,9 @@ void ui_color_panel_parts_survive_a_restart() {
     return window.findChild<ColorDockPanel*>(QStringLiteral("colorPanel"))->parts();
   };
   const auto wheel = ColorDockPanel::parts_of_view(View::Wheel);
+  auto vertical_wheel = wheel;
+  vertical_wheel.orientation = ColorPanelOrientation::Vertical;
+  CHECK(open_with({{"view", "wheel"}, {"sliderOrientation", "vertical"}}) == vertical_wheel);
   CHECK(open_with({{"view", "wheel"},
                    {"sliders", "rgb,lab"},
                    {"sliderOrientation", "diagonal"},
@@ -612,6 +655,8 @@ void ui_color_panel_layout_holds_at_every_width() {
   usual.plain_row_height = 25;
   usual.row_minimum = 22;
   usual.letter_height = 15;
+  usual.compact_box_widths.fill(26);
+  usual.compact_box_height = 20;
   auto wide = usual;
   wide.label_widths = {14, 16, 14, 18, 22, 20, 14, 18, 14, 16};
   wide.rgb_label_widths = {14, 16, 14};
@@ -623,6 +668,8 @@ void ui_color_panel_layout_holds_at_every_width() {
   wide.plain_row_height = 30;
   wide.row_minimum = 27;
   wide.letter_height = 20;
+  wide.compact_box_widths.fill(34);
+  wide.compact_box_height = 25;
   int bad = 0;
   int layouts = 0;
   auto combinations = every_combination(ColorPanelOrientation::Horizontal);
@@ -667,7 +714,9 @@ void ui_color_panel_layout_holds_at_every_width() {
               const auto& row = geometry.rows[static_cast<std::size_t>(patchy::ui::kColorPanelSetFirst[static_cast<std::size_t>(set)] + index)];
               const bool on = parts.sliders[static_cast<std::size_t>(set)];
               good = good && row.track.isNull() != on && row.box.isNull() != on && row.label.isNull() != on;
-              good = good && (!on || std::max(row.track.width(), row.track.height()) >= 48);
+              good = good && (!on || (geometry.vertical ? row.track.height() >= 28 && row.track.width() == row.box.width() &&
+                                                              row.box.width() >= metrics.compact_box_widths[0]
+                                                        : row.track.width() >= 48));
             }
           }
           if (!good && ++bad <= 20) {
@@ -763,6 +812,12 @@ void ui_color_panel_numbers_fit_in_every_language_and_theme() {
   SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   ColorSchemeRestorer restore_scheme;
   PanelWindow opened;
+  const auto base_font = QApplication::font();
+  const int base_percent = patchy::ui::ui_text_size_percent();
+  const auto restore_text = qScopeGuard([&] {
+    patchy::ui::set_ui_text_size_percent(base_percent);
+    QApplication::setFont(base_font);
+  });
   auto& languages = patchy::ui::LocalizationManager::instance();
   const auto restore_language = qScopeGuard([&languages] { languages.set_language(QStringLiteral("en"), false); });
   int bad = 0;
@@ -771,10 +826,23 @@ void ui_color_panel_numbers_fit_in_every_language_and_theme() {
       opened.show(make_parts({true, true, true}, ColorPanelControl::None, ColorPanelPosition::Above, false, true, orientation));
       for (int index = 0; index < static_cast<int>(kChannelNames.size()); ++index) {
         const auto channel = static_cast<Channel>(index);
-        const auto* spin = orientation == ColorPanelOrientation::Vertical ? opened.panel->wheel_channel_spin(channel)
-                                                                          : opened.panel->channel_spin(channel);
+        const bool vertical = orientation == ColorPanelOrientation::Vertical;
+        const auto* spin = vertical ? opened.panel->vertical_channel_spin(channel) : opened.panel->channel_spin(channel);
         const auto* edit = spin->findChild<QLineEdit*>();
         CHECK(spin->isVisible() && edit != nullptr);
+        if (vertical) {
+          // The bare number; the unit is in the tooltip and the accessible name.
+          CHECK(spin->suffix().isEmpty() && spin->toolTip() == spin->accessibleName());
+          CHECK(spin->toolTip().contains(QLatin1Char('(')) == (index >= 3));
+          for (const auto* number : {"100", "255", "359", "88"}) {
+            if (!compact_number_fits(*spin, QLatin1String(number))) {
+              ++bad;
+              std::printf("[INFO] %s %s: \"%s\" does not fit %dx%d\n", where.toUtf8().constData(),
+                          spin->objectName().toUtf8().constData(), number, edit->width(), edit->height());
+            }
+          }
+          continue;
+        }
         const auto text = spin->prefix() + QString::number(spin->maximum()) + spin->suffix();
         const int needs = edit->fontMetrics().horizontalAdvance(text);
         if (edit->contentsRect().width() < needs) {
@@ -806,7 +874,104 @@ void ui_color_panel_numbers_fit_in_every_language_and_theme() {
     QApplication::processEvents();
     check(name);
   }
+  // The interface text size, on the default theme, at both ends of its range.
+  ColorSchemeRestorer::apply(patchy::ui::ColorSchemePreference::Dark);
+  for (const int percent : {patchy::ui::kMinUiTextSizePercent, patchy::ui::kMaxUiTextSizePercent}) {
+    patchy::ui::set_ui_text_size_percent(percent);
+    QApplication::setFont(patchy::ui::ui_text_scaled_font(base_font));
+    PanelWindow sized;
+    sized.show(make_parts({true, true, true}, ColorPanelControl::None, ColorPanelPosition::Above, true, true,
+                          ColorPanelOrientation::Vertical));
+    const auto* spin = sized.panel->vertical_channel_spin(Channel::Hue);
+    std::printf("[INFO] Text size %d%%: columns %d px, section %d px\n", percent, spin->width(), sized.section->height());
+    bad += print_problems(layout_problems(*sized.panel), *sized.panel, "text size " + std::to_string(percent));
+  }
   CHECK(bad == 0);
+}
+
+// Vertical sliders never open the panel taller than the same choices with horizontal ones, and the
+// cube or the wheel never smaller, at the default width in every combination; two sets or more are
+// clearly shorter where they do not stand beside a control. Seth, December 22, 2026: they are to
+// take less height (GitHub issue 872).
+void ui_color_panel_vertical_never_opens_taller() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
+  PanelWindow opened;
+  auto& panel = *opened.panel;
+  const int width = panel.width();
+  const auto open = [&](const ColorPanelParts& parts) {
+    panel.set_parts(parts);
+    panel.resize(width, 600);
+    const int fitted = panel.fitted_height();
+    panel.resize(width, fitted);
+    return std::pair(fitted, parts.control == ColorPanelControl::Wheel  ? panel.wheel()->size()
+                             : parts.control == ColorPanelControl::Cube ? panel.field()->size()
+                                                                        : QSize());
+  };
+  int bad = 0;
+  int compared = 0;
+  const int around = opened.section->height() - panel.height();
+  for (auto parts : every_combination(ColorPanelOrientation::Vertical)) {
+    parts.orientation = ColorPanelOrientation::Horizontal;
+    const auto [horizontal, horizontal_control] = open(parts);
+    parts.orientation = ColorPanelOrientation::Vertical;
+    const auto [vertical, vertical_control] = open(parts);
+    ++compared;
+    const bool beside = parts.control != ColorPanelControl::None && parts.position() == ColorPanelPosition::Beside;
+    const bool good = vertical <= horizontal && vertical_control.width() >= horizontal_control.width() &&
+                      (beside || parts.slider_sets() < 2 || vertical <= horizontal - 60);
+    bad += good ? 0 : 1;
+    if (!good || (parts.fields && parts.swatches) || (parts.control == ColorPanelControl::None && parts.swatches)) {
+      const auto* track = panel.wheel_channel_track(parts.sliders[0]   ? Channel::Red
+                                                    : parts.sliders[1] ? Channel::Hue
+                                                                       : Channel::Cyan);
+      std::printf("[INFO]%s %s: section %d px, horizontal %d px; control %d, horizontal %d; tracks %dx%d\n",
+                  good ? "" : " BAD", describe(parts).c_str(), vertical + around, horizontal + around,
+                  vertical_control.width(), horizontal_control.width(), track->width(), track->height());
+    }
+  }
+  std::printf("[INFO] %d combinations, %d bad\n", compared, bad);
+  CHECK(compared == 196 && bad == 0);
+}
+
+// A real switch of the orientation in the menu, back and forth: the section shrinks to the vertical
+// sliders' height and returns, also in a restarted window, whose heights come from the settings.
+void ui_color_panel_orientation_switch_keeps_the_panel_low() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
+  SettingsGroupRestorer window_settings(QStringLiteral("window"));
+  const auto parts = make_parts({true, true, false}, ColorPanelControl::None, ColorPanelPosition::Above, false);
+  int horizontal = 0;
+  int vertical = 0;
+  {
+    PanelWindow opened;
+    opened.show(parts);
+    horizontal = opened.section->height();
+    opened.pick("colorPanelVerticalSlidersAction");
+    vertical = opened.section->height();
+    CHECK(vertical < horizontal - 60);
+    opened.pick("colorPanelHorizontalSlidersAction");
+    CHECK(opened.section->height() == horizontal);
+    opened.pick("colorPanelVerticalSlidersAction");
+    CHECK(opened.section->height() == vertical);
+    MainWindowTestAccess::write_panel_layout(opened.window);
+  }
+  PanelWindow opened;
+  MainWindowTestAccess::read_panel_layout(opened.window);
+  opened.settle();
+  CHECK(opened.section->height() == vertical);
+  // One set as rows is lower than two sets' tracks: they are not kept, as nobody dragged them.
+  opened.pick("colorPanelRgbSlidersAction");
+  const int one_set = opened.section->height();
+  opened.pick("colorPanelHorizontalSlidersAction");
+  std::printf("[INFO] Two sets %d px, vertical %d px; one set %d px, vertical %d px\n", horizontal, vertical,
+              opened.section->height(), one_set);
+  CHECK(one_set <= opened.section->height());
+  // Tracks dragged longer stay so with another set beside them.
+  opened.pick("colorPanelVerticalSlidersAction");
+  opened.drag_to(opened.section->height() + 70);
+  const int length = opened.panel->wheel_channel_track(Channel::Hue)->height();
+  CHECK(length > 100);
+  opened.pick("colorPanelRgbSlidersAction");
+  CHECK(opened.panel->wheel_channel_track(Channel::Hue)->height() == length);
 }
 
 // A vertical slider: its highest value at the top, a drag live and one pick until its release, the
@@ -819,9 +984,9 @@ void ui_color_panel_vertical_sliders_set_foreground() {
   auto* canvas = require_canvas(opened.window);
   opened.show(make_parts({true, true, true}, ColorPanelControl::None, ColorPanelPosition::Above, false, true,
                          ColorPanelOrientation::Vertical));
-  panel.wheel_channel_spin(Channel::Red)->setValue(120);
-  panel.wheel_channel_spin(Channel::Green)->setValue(60);
-  panel.wheel_channel_spin(Channel::Blue)->setValue(200);
+  panel.vertical_channel_spin(Channel::Red)->setValue(120);
+  panel.vertical_channel_spin(Channel::Green)->setValue(60);
+  panel.vertical_channel_spin(Channel::Blue)->setValue(200);
   CHECK(canvas->primary_color().rgb() == QColor(120, 60, 200).rgb());
   const auto background = canvas->secondary_color();
   int picks = 0;
@@ -836,11 +1001,11 @@ void ui_color_panel_vertical_sliders_set_foreground() {
   for (std::size_t index = 0; index < kChannelNames.size(); ++index) {
     const auto channel = static_cast<Channel>(index);
     auto& track = *panel.wheel_channel_track(channel);
-    auto* spin = panel.wheel_channel_spin(channel);
+    auto* spin = panel.vertical_channel_spin(channel);
     const int maximum = ColorDockPanel::channel_maximum(channel);
     const int height = track.height();
     const int x = track.width() / 2;
-    CHECK(height > 4 * track.width());
+    CHECK(height == 62 && track.width() == spin->width());
     const int finished_before = finished;
     const auto value_at = [&](int y) {
       return patchy::ui::rounded_scaled_channel(height - 1 - y, height - 1, maximum);
@@ -876,15 +1041,35 @@ void ui_color_panel_vertical_sliders_set_foreground() {
     CHECK(canvas->secondary_color().rgb() == background.rgb());
   }
   // The color runs up the track, as it runs right on a horizontal one: red at the top of R.
-  panel.wheel_channel_spin(Channel::Red)->setValue(128);
+  panel.vertical_channel_spin(Channel::Red)->setValue(128);
   const auto image = panel.wheel_channel_track(Channel::Red)->grab().toImage();
   CHECK(image.pixelColor(image.width() / 2, 3).red() > image.pixelColor(image.width() / 2, image.height() - 4).red() + 150);
-  auto* hue = panel.wheel_channel_spin(Channel::Hue);
+  // The number under it: arrow keys, the mouse wheel and typing, with or without the unit it does
+  // not show.
+  auto* hue = panel.vertical_channel_spin(Channel::Hue);
   hue->setFocus(Qt::OtherFocusReason);
   hue->setValue(100);
-  hue->stepUp();
+  send_key(*hue, Qt::Key_Up);
   CHECK(hue->value() == 101 && panel.hue() == 101);
-  CHECK(panel.channel_spin(Channel::Hue)->value() == 101);
+  CHECK(panel.channel_spin(Channel::Hue)->value() == 101 && panel.wheel_channel_spin(Channel::Hue)->value() == 101);
+  send_wheel(*hue, hue->rect().center(), -120);
+  CHECK(hue->value() == 100 && panel.hue() == 100);
+  const auto type = [](QSpinBox& spin, const QString& text) {
+    spin.selectAll();
+    for (const auto character : text) {
+      QKeyEvent press(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier, QString(character));
+      QApplication::sendEvent(&spin, &press);
+    }
+    send_key(spin, Qt::Key_Return);
+  };
+  type(*hue, QStringLiteral("359"));
+  CHECK(hue->value() == 359 && panel.hue() == 359 && hue->text() == QStringLiteral("359"));
+  type(*hue, QStringLiteral("240") + QChar(0x00B0));
+  CHECK(hue->value() == 240 && hue->text() == QStringLiteral("240"));
+  auto* saturation = panel.vertical_channel_spin(Channel::Saturation);
+  saturation->setFocus(Qt::OtherFocusReason);
+  type(*saturation, QStringLiteral("35%"));
+  CHECK(saturation->value() == 35 && saturation->text() == QStringLiteral("35"));
 }
 
 // A drag with every part on stays cheap (GitHub issue 464): no move writes the settings, in the
@@ -930,8 +1115,9 @@ void ui_color_panel_everything_on_drag_keeps_per_move_work_small() {
   }
 }
 
-// Sets that do not fit beside each other go to a second line whole, at the same width whichever way
-// the column is dragged, and come back to one.
+// Ten sliders share one line at the default width. Sets that do not fit beside each other in a
+// narrower column go to a second line whole, at the same width whichever way the column is dragged,
+// and come back to one.
 void ui_color_panel_vertical_sliders_wrap_whole_sets() {
   SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   PanelWindow opened;
@@ -952,7 +1138,7 @@ void ui_color_panel_vertical_sliders_wrap_whole_sets() {
   };
   std::vector<std::array<int, 2>> wider;
   std::vector<int> widths;
-  for (int width = default_width - 60; width <= default_width + 240; width += 6) {
+  for (int width = default_width - 88; width <= default_width + 80; width += 4) {
     widths.push_back(width);
   }
   for (const int width : widths) {
@@ -981,7 +1167,16 @@ void ui_color_panel_vertical_sliders_wrap_whole_sets() {
   const auto at_default = lines();
   std::printf("[INFO] Ten vertical sliders at %d px: %d lines, section %d px, limit %d px\n", default_width,
               count(at_default) + 1, opened.section->height(), opened.section->maximumHeight());
-  CHECK((at_default == std::array<int, 2>{0, 1}));
+  CHECK((at_default == std::array<int, 2>{0, 0}));
+  // Wide, short tracks close together, with a wider gap between two sets.
+  const auto x_of = [&panel](Channel channel) { return panel.wheel_channel_track(channel)->x(); };
+  const auto* track = panel.wheel_channel_track(Channel::Red);
+  const int gap = x_of(Channel::Green) - x_of(Channel::Red) - track->width();
+  const int set_gap = x_of(Channel::Hue) - x_of(Channel::Blue) - track->width();
+  std::printf("[INFO] Tracks %dx%d, %d px apart, %d px between sets\n", track->width(), track->height(), gap, set_gap);
+  CHECK(track->height() == 62 && track->width() >= 24 && track->width() <= 28 && gap >= 2 && gap <= 6 && set_gap > gap);
+  save_widget_artifact("ui_color_panel_vertical_ten", *opened.section);
+  opened.set_width(widths.front());
   save_widget_artifact("ui_color_panel_vertical_wrapped", *opened.section);
 }
 
@@ -1021,9 +1216,10 @@ void ui_color_panel_heights_follow_the_parts() {
       {"cube_beside", make_parts({false, true, false}, C::Cube, P::Beside), 0, 0, 0},
       {"two_sets", make_parts({true, false, true}, C::None, P::Above, false), 277, 0, 280},
       {"everything", make_parts({true, true, true}, C::Wheel, P::Above), 615, 446, 760},
-      {"vertical_two_sets", make_parts({true, true, false}, C::None, P::Above, false, true, kVertical), 230, 0, 340},
-      {"vertical_beside_wheel", make_parts({false, true, false}, C::Wheel, P::Beside, true, true, kVertical), 230, 0, 280},
-      {"vertical_above_wheel", make_parts({false, true, false}, C::Wheel, P::Below, true, true, kVertical), 467, 0, 0},
+      {"vertical_one_set", make_parts({false, true, false}, C::None, P::Above, false, true, kVertical), 0, 0, 0},
+      {"vertical_two_sets", make_parts({true, true, false}, C::None, P::Above, false, true, kVertical), 0, 0, 0},
+      {"vertical_beside_wheel", make_parts({false, true, false}, C::Wheel, P::Beside, true, true, kVertical), 0, 0, 0},
+      {"vertical_above_wheel", make_parts({false, true, false}, C::Wheel, P::Below, true, true, kVertical), 0, 0, 0},
       {"vertical_everything", make_parts({true, true, true}, C::Wheel, P::Above, true, true, kVertical), 0, 0, 0},
   };
   for (const auto& test : cases) {
@@ -1058,6 +1254,10 @@ void ui_color_panel_heights_follow_the_parts() {
     const int largest = section->height();
     CHECK(largest == section->maximumHeight());
     CHECK(print_problems(layout_problems(panel), panel, std::string(test.name) + " largest") == 0);
+    if (test.parts.control == C::None && is_vertical(test.parts)) {
+      // Without a cube or wheel the tracks take the height.
+      CHECK(panel.wheel_channel_track(Channel::Hue)->height() == 220);
+    }
     if (test.parts.control == C::Wheel && test.parts.position() != P::Beside) {
       CHECK(panel.wheel()->width() == area_width);
       save_widget_artifact(std::string("ui_color_panel_parts_") + test.name + "_largest", *section);
@@ -1173,6 +1373,8 @@ std::vector<patchy::test::TestCase> color_panel_layout_tests() {
       {"ui_color_panel_every_vertical_combination_fits", ui_color_panel_every_vertical_combination_fits},
       {"ui_color_panel_numbers_fit_in_every_language_and_theme",
        ui_color_panel_numbers_fit_in_every_language_and_theme},
+      {"ui_color_panel_vertical_never_opens_taller", ui_color_panel_vertical_never_opens_taller},
+      {"ui_color_panel_orientation_switch_keeps_the_panel_low", ui_color_panel_orientation_switch_keeps_the_panel_low},
       {"ui_color_panel_vertical_sliders_set_foreground", ui_color_panel_vertical_sliders_set_foreground},
       {"ui_color_panel_everything_on_drag_keeps_per_move_work_small",
        ui_color_panel_everything_on_drag_keeps_per_move_work_small},

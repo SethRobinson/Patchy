@@ -183,6 +183,8 @@ class UnitIntSpinBox : public QSpinBox {
   void set_context_provider(ContextProvider provider);
   [[nodiscard]] UnitConversionContext conversion_context() const;
   void refresh_suffix();
+  // Without it the field shows bare numbers; typed units still convert.
+  void set_suffix_shown(bool shown);
 
  protected:
   void changeEvent(QEvent* event) override;
@@ -192,6 +194,7 @@ class UnitIntSpinBox : public QSpinBox {
 
  private:
   SpinUnit native_;
+  bool suffix_shown_{true};
   ContextProvider context_provider_;
 };
 

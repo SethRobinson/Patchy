@@ -22664,6 +22664,11 @@ Czy chcesz go zastąpić?</translation>
         <source>Color Swatches</source>
         <translation>Próbki kolorów</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>
