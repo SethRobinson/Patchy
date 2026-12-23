@@ -441,6 +441,16 @@ void ui_rotated_text_reedit_nudge_and_export_stay_anchored() {
 
   // Export to PSD and read back: the written TySh transform must describe the raster that was
   // written next to it (the corrupted poster stored a transform ~900px away from its raster).
+  // Its translation is Photoshop's anchor, the first baseline, turned with the text.
+  const auto first_baseline = settled_layer->metadata().find(patchy::kLayerMetadataTextFirstBaseline);
+  CHECK(first_baseline != settled_layer->metadata().end());
+  if (first_baseline == settled_layer->metadata().end()) {
+    return;
+  }
+  const double baseline = std::strtod(first_baseline->second.c_str(), nullptr);
+  CHECK(baseline > 1.0);
+  const double anchor_x = (*settled_transform)[4] + (*settled_transform)[2] * baseline;
+  const double anchor_y = (*settled_transform)[5] + (*settled_transform)[3] * baseline;
   const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
   CHECK(!bytes.empty());
   const auto reopened = patchy::psd::DocumentIo::read(bytes);
@@ -474,8 +484,8 @@ void ui_rotated_text_reedit_nudge_and_export_stay_anchored() {
   for (std::size_t index = 0; index < 4U; ++index) {
     CHECK(std::abs((*reimported_transform)[index] - (*settled_transform)[index]) <= 0.02);
   }
-  CHECK(std::abs((*reimported_transform)[4] - (*settled_transform)[4]) <= 2.0);
-  CHECK(std::abs((*reimported_transform)[5] - (*settled_transform)[5]) <= 2.0);
+  CHECK(std::abs((*reimported_transform)[4] - anchor_x) <= 0.01);
+  CHECK(std::abs((*reimported_transform)[5] - anchor_y) <= 0.01);
   CHECK(std::abs(reimported_ink->center().x() - settled_ink->center().x()) <= 2.0);
   CHECK(std::abs(reimported_ink->center().y() - settled_ink->center().y()) <= 2.0);
 }

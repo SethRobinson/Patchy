@@ -840,7 +840,8 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
     }
     auto pixels = std::move(decoded.pixels);
     auto decoded_mask = std::move(decoded.mask);
-    auto decoded_real_user_mask = std::move(decoded.real_user_mask);
+    // decoded.real_user_mask is read in place below: GCC 15 reports -Wmaybe-uninitialized when a
+    // possibly empty optional<LayerMask> goes through a second local.
 
     bool text_placeholder_rendered = false;
     bool text_regenerated_rendered = false;
@@ -1261,11 +1262,11 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
       layer.set_vector_mask(std::move(vector_mask));
     }
     bool mask_linked = !record.mask.has_value() || record.mask->linked;
-    if (decoded_real_user_mask.has_value()) {
+    if (decoded.real_user_mask.has_value()) {
       // Raster mask + parameterized vector mask: channel -3 is the mask the
       // user painted and -2 only Photoshop's combined render of both, so the
       // real plane (with its own link/disable flags) is the layer's mask.
-      decoded_mask = std::move(decoded_real_user_mask);
+      decoded_mask = std::move(decoded.real_user_mask);
       mask_linked = record.mask->real_user_mask->linked;
     } else if (decoded_mask.has_value() && record.mask->from_rendering && decoded_mask->bounds.empty() &&
                decoded_mask->default_color == 255U && !record.mask->user_density.has_value() &&
