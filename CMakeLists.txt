@@ -3107,6 +3107,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_editor_font_picker_tests.cpp
       tests/ui/font_picker_filter_tests.cpp
       tests/ui/psd_text_import_tests.cpp
+      tests/ui/psd_text_anchor_tests.cpp
       tests/ui/text_transform_commit_tests.cpp
       tests/ui/text_transform_commit_tests_transform.cpp
       tests/ui/text_transform_commit_tests_psd_commit.cpp

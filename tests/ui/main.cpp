@@ -498,6 +498,7 @@ int main(int argc, char* argv[]) {
            open_font_tests,  // after the test that needs the process's font store untouched
            font_picker_filter_tests,
            psd_text_import_tests,
+           psd_text_anchor_tests,
            text_transform_commit_tests,
            text_vertical_rtl_tests,
            text_rtl_psd_tests,

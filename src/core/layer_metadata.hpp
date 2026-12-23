@@ -80,19 +80,22 @@ inline constexpr const char* kLayerMetadataPsdTextIndex = "patchy.psd.text.index
 // can place Photoshop's re-layout on the same pixels
 // (docs/text-render-calibration-patchy-authored.md, "Patchy text re-renders where Patchy drew it").
 // All values are text-local units of the render plan.
-// - first_baseline: the first line's baseline below the raster's top row; the writer anchors a
-//   point-text transform there (Photoshop treats ty as the first baseline).
+// - first_baseline: the first line's baseline, below the text-local origin for point text and
+//   below the raster's top row for box text; the writer anchors a point-text transform there
+//   (Photoshop treats ty as the first baseline).
 // - box_baseline_inset: Qt's first baseline minus Photoshop's box rule for a Patchy block (cap
 //   height x size) for box text; the writer moves the transform origin down by it. Absent
 //   (zero) on Photoshop-layout layers.
 // - auto_leading: Qt's baseline advance as a fraction of the dominant size; written as the
 //   paragraph /AutoLeading so Photoshop's auto leading matches Qt's natural line pitch.
-// - raster_top: the raster's top row relative to the text-local origin for point text (0, or
-//   negative when glyph ink overshoots the first line top and the buffer grew upward). The
-//   writer compares it with the layer's real raster offset to tell a transform still at the
-//   origin (anchor it on the baseline) from one already at the baseline (leave it); the ink
-//   test it used before mistook a grown buffer for an anchored one (CoreText's smaller ascent
-//   grows the issue 20 "M", and its saved baseline landed an ascent high).
+// - raster_top: the top of the LAYER'S raster from the text-local origin for point text: 0 for a
+//   plain render, negative when glyph ink overshoots the first line top and the buffer grew
+//   upward, positive when a transform re-render trimmed the raster to its ink. Under a scale or a
+//   turn it is the top of the layer's bounds mapped back through the transform. The writer takes
+//   the same measure of the layer it saves to tell a transform still at the origin (anchor it on
+//   the baseline) from one already at the baseline (leave it), so a raster that is trimmed or
+//   grown after the layout was measured needs its own value; the untrimmed one saved scaled text
+//   an ascent high.
 // - anchor_x: horizontal point text whose first line is centered or right-aligned: that line's
 //   justification point (its middle or its end) from the text-local origin. Photoshop's anchor
 //   (its click point, the TySh tx) is that point on the first baseline, while the origin Patchy

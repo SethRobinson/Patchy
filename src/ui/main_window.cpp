@@ -3074,6 +3074,20 @@ struct TransformedTextPixels {
   TextLayoutMetrics metrics;
 };
 
+// The top of a raster at `bounds` in the text-local space `transform` maps to the page: its bounds
+// mapped back, the measure the PSD writer takes of the layer it saves (kLayerMetadataTextRasterTop).
+// A render through a transform needs it taken from the raster that stays: that one is trimmed to
+// its ink, or is the page box around turned glyphs, and the plan's own rect describes neither.
+std::optional<double> text_raster_top(const Rect& bounds, const QTransform& transform) {
+  bool invertible = false;
+  const auto inverse = transform.inverted(&invertible);
+  if (!invertible) {
+    return std::nullopt;
+  }
+  const auto top = inverse.mapRect(QRectF(bounds.x, bounds.y, bounds.width, bounds.height)).top();
+  return std::isfinite(top) ? std::optional<double>(top) : std::nullopt;
+}
+
 std::optional<LayerAffineTransform> canonical_text_affine_transform_for_layer(const Layer& layer) {
   if (const auto found = layer.metadata().find(kLayerMetadataTextTransform); found != layer.metadata().end()) {
     return parse_layer_affine_transform(found->second);
@@ -4410,6 +4424,14 @@ std::optional<TransformedTextPixels> render_text_layer_pixels_through_transform(
   }
   const auto origin_x = static_cast<std::int32_t>(std::floor(rendered.local_rect.left()));
   const auto origin_y = static_cast<std::int32_t>(std::floor(rendered.local_rect.top()));
+  // Point text only: a box records no raster top.
+  const auto metrics_for = [&](const Rect& bounds) {
+    auto metrics = rendered.metrics;
+    if (metrics.raster_top.has_value()) {
+      metrics.raster_top = text_raster_top(bounds, transform);
+    }
+    return metrics;
+  };
   // Trim transparent margins (e.g. the bounding box of rotated glyphs, or any residual padding) so the
   // layer bounds -- and therefore the free-transform handles -- hug the inked glyphs.
   if (const auto visible = visible_alpha_local_bounds(rendered.pixels);
@@ -4419,13 +4441,11 @@ std::optional<TransformedTextPixels> render_text_layer_pixels_through_transform(
     const auto cropped = qimage_from_pixel_buffer(rendered.pixels)
                              .convertToFormat(QImage::Format_RGBA8888)
                              .copy(visible->x, visible->y, visible->width, visible->height);
-    return TransformedTextPixels{pixels_from_image_rgba(cropped),
-                                 Rect{origin_x + visible->x, origin_y + visible->y, visible->width, visible->height},
-                                 rendered.metrics};
+    const Rect bounds{origin_x + visible->x, origin_y + visible->y, visible->width, visible->height};
+    return TransformedTextPixels{pixels_from_image_rgba(cropped), bounds, metrics_for(bounds)};
   }
-  return TransformedTextPixels{rendered.pixels,
-                               Rect{origin_x, origin_y, rendered.pixels.width(), rendered.pixels.height()},
-                               rendered.metrics};
+  const Rect bounds{origin_x, origin_y, rendered.pixels.width(), rendered.pixels.height()};
+  return TransformedTextPixels{rendered.pixels, bounds, metrics_for(bounds)};
 }
 
 // An imported type layer whose transform is still the PSD's own: Photoshop's raster kept as
@@ -9544,6 +9564,11 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
       pixels = std::move(transformed.pixels);
       committed_bounds = transformed.bounds;
     }
+    // Both draw the layout through *text_transform; the metrics are the untransformed render's,
+    // whose raster top still holds after a plain move.
+    if (rendered.metrics.raster_top.has_value() && qtransform_has_non_translation_linear_part(*text_transform)) {
+      rendered.metrics.raster_top = text_raster_top(committed_bounds, *text_transform);
+    }
   }
 
   if (layer_id.has_value() && layer_id_locks_image_pixels(*layer_id)) {
@@ -12457,12 +12482,6 @@ void MainWindow::render_pending_pdf_text_layers(Document& target) {
       const QTransform glyph_to_document(t[0], t[1], t[2], t[3], t[4], t[5]);
       const QTransform combined = local_to_glyph * glyph_to_document;
       if (auto rendered = render_text_layer_pixels_through_transform(layer, combined)) {
-        // The raster is trimmed to its ink, so its top row is not where the layout starts. The
-        // PSD writer finds the first baseline from that row (kLayerMetadataTextRasterTop);
-        // without it Photoshop moved the text up by an ascent as soon as it was edited there.
-        if (rendered->metrics.raster_top.has_value() && std::abs(combined.m22()) > 1e-9) {
-          rendered->metrics.raster_top = (rendered->bounds.y - combined.dy()) / combined.m22();
-        }
         layer.set_pixels(std::move(rendered->pixels));
         layer.set_bounds(rendered->bounds);
         store_text_layout_metrics(layer, rendered->metrics);
@@ -12794,6 +12813,16 @@ void MainWindow::record_text_layout_metrics_for_reopened_text(Document& target) 
               metadata[key] = parts.join(QLatin1Char(' ')).toStdString();
             }
           }
+        }
+      }
+      // The kept raster may be trimmed to its ink or turned, which the fresh layout above is not,
+      // and the file's anchor is the first baseline: the raster's top from the layout's origin is
+      // its top from that anchor plus the baseline.
+      if (const auto transform = canonical_text_affine_transform_for_layer(layer);
+          !boxed && transform.has_value() && metrics.raster_top.has_value()) {
+        metrics.raster_top = text_raster_top(std::as_const(layer).bounds(), qtransform_from_affine(*transform));
+        if (metrics.raster_top.has_value()) {
+          *metrics.raster_top += *metrics.first_baseline;
         }
       }
       store_text_layout_metrics(layer, metrics);
