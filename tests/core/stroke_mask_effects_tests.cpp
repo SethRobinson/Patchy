@@ -1,6 +1,7 @@
 #include <string_view>
 #include "core/document.hpp"
 #include "core/layer_metadata.hpp"
+#include "core/line_chunks.hpp"
 #include "formats/acv_curves_io.hpp"
 #include "formats/bmp_document_io.hpp"
 #include "formats/aseprite_document_io.hpp"
@@ -11,6 +12,7 @@
 #include "psd/psd_document_io.hpp"
 #include "render/compositor.hpp"
 #include "render/layer_compositor.hpp"
+#include "render/layer_style_mask_ops.hpp"
 #include "test_harness.hpp"
 #include "local_psd_fixtures.hpp"
 #include <algorithm>
@@ -1440,6 +1442,155 @@ void psd_bad_stroke_text_has_no_stroke_nubs_if_available() {
   }
 }
 
+// A cached style mask covers its whole layer, so its passes run on several threads
+// (WholePlaneScope, core/line_chunks.hpp) where a strip's own window runs on one. Both must
+// be the same floats, bit for bit, for every effect.
+void style_mask_passes_split_across_threads_match_one_thread() {
+  using namespace patchy::render_detail;
+  constexpr int kWidth = 811;
+  constexpr int kHeight = 733;  // past the size a pass starts to split at
+  patchy::PixelBuffer pixels(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  {
+    auto bytes = pixels.data();
+    std::uint32_t noise = 0x1234567U;
+    for (int y = 0; y < kHeight; ++y) {
+      for (int x = 0; x < kWidth; ++x) {
+        noise = noise * 1664525U + 1013904223U;
+        // A solid ring with a soft fringe, a flat translucent field and loose specks.
+        const auto ring = std::hypot(x - 380.0, y - 350.0) - 190.0;
+        auto alpha = std::clamp((60.0 - std::abs(ring)) / 9.0, 0.0, 1.0) * 255.0;
+        if (x > 640 && y > 520) alpha = 128.0;
+        if ((noise >> 20U) == 7U) alpha = static_cast<double>((noise >> 8U) & 0xFFU);
+        bytes[(static_cast<std::size_t>(y) * kWidth + x) * 4U + 3U] = static_cast<std::uint8_t>(alpha);
+      }
+    }
+  }
+  patchy::Layer layer(1, "Matte", pixels);
+  const patchy::Rect bounds = std::as_const(layer).bounds();
+  patchy::PixelBuffer mask_pixels(kWidth - 60, kHeight - 90, patchy::PixelFormat::gray8());
+  {
+    auto bytes = mask_pixels.data();
+    for (std::size_t index = 0; index < bytes.size(); ++index) {
+      const auto band = (index / 97U) % 6U;
+      bytes[index] = static_cast<std::uint8_t>(band == 0U ? 0U : band == 1U ? 120U + index % 136U : 255U);
+    }
+  }
+  patchy::LayerMask layer_mask;
+  layer_mask.bounds = patchy::Rect{bounds.x + 30, bounds.y + 45, mask_pixels.width(), mask_pixels.height()};
+  layer_mask.pixels = std::move(mask_pixels);
+  layer_mask.default_color = 255;
+  layer.set_mask(std::move(layer_mask));
+
+  const patchy::Rect domain{bounds.x - 24, bounds.y - 24, kWidth + 48, kHeight + 48};
+  const auto width = domain.width;
+  const auto height = domain.height;
+  const auto& source = std::as_const(layer).pixels();
+  const auto matte = patchy::layer_alpha_mask(source, layer, bounds, domain, 0, 0, std::nullopt);
+  patchy::StyleContour curve;
+  curve.name = "Test";
+  curve.points = {{0.0F, 0.0F, true}, {90.0F, 220.0F, false}, {170.0F, 40.0F, false}, {255.0F, 255.0F, true}};
+
+  using Planes = std::vector<std::vector<float>>;
+  std::vector<std::pair<std::string, std::function<Planes()>>> passes;
+  const auto on_matte = [&](std::string name, std::function<void(std::vector<float>&)> pass) {
+    passes.emplace_back(std::move(name), [&matte, pass = std::move(pass)] {
+      auto mask = matte;
+      pass(mask);
+      return Planes{std::move(mask)};
+    });
+  };
+  passes.emplace_back("alpha", [&] {
+    return Planes{patchy::layer_alpha_mask(source, layer, bounds, domain, 7, -5, std::nullopt)};
+  });
+  for (const auto spread : {0.0F, 40.0F, 90.0F}) {
+    const auto label = " spread " + std::to_string(static_cast<int>(spread));
+    on_matte("shadow" + label,
+             [=](std::vector<float>& mask) { prepare_layer_style_soft_mask(mask, width, height, 14.0F, spread); });
+    on_matte("outer glow" + label, [=](std::vector<float>& mask) {
+      prepare_outer_glow_softer_mask(mask, width, height, 14.0F, spread, 50.0F);
+    });
+    passes.emplace_back("precise outer glow" + label, [&matte, width, height, spread] {
+      return Planes{distance_falloff_mask(matte, width, height, 14.0F, spread)};
+    });
+    for (const bool center : {false, true}) {
+      on_matte("inner glow" + label, [=](std::vector<float>& mask) {
+        prepare_inner_glow_softer_mask(mask, width, height, 14.0F, spread, 50.0F, center);
+      });
+      on_matte("precise inner glow" + label, [=](std::vector<float>& mask) {
+        prepare_inner_glow_precise_mask(mask, width, height, 14.0F, spread, 80.0F, center);
+      });
+    }
+  }
+  on_matte("box blur", [=](std::vector<float>& mask) { blur_mask_in_place(mask, width, height, 5, 2); });
+  for (const bool anti_aliased : {false, true}) {
+    on_matte("contour", [=](std::vector<float>& mask) {
+      blur_satin_tent_mask_in_place(mask, width, height, 9.0F);
+      apply_effect_contour(mask, width, curve, anti_aliased, 1.5F, true);
+    });
+    passes.emplace_back("satin", [&, anti_aliased] {
+      patchy::LayerSatin satin;
+      satin.size = 11.0F;
+      satin.anti_aliased = anti_aliased;
+      if (anti_aliased) satin.contour = curve;
+      return Planes{satin_alpha_mask(source, layer, bounds, domain, 9, -4, satin, std::nullopt)};
+    });
+  }
+  for (const auto technique :
+       {patchy::BevelTechnique::Smooth, patchy::BevelTechnique::ChiselHard, patchy::BevelTechnique::ChiselSoft}) {
+    for (const auto style : {patchy::BevelEmbossStyleKind::InnerBevel, patchy::BevelEmbossStyleKind::OuterBevel,
+                             patchy::BevelEmbossStyleKind::Emboss}) {
+      passes.emplace_back("bevel", [&matte, &curve, technique, style, width, height] {
+        patchy::LayerBevelEmboss bevel;
+        bevel.size = 12.0F;
+        bevel.technique = technique;
+        bevel.style = style;
+        bevel.contour.enabled = true;
+        bevel.contour.contour = curve;
+        bevel.contour.range = 0.6F;
+        bevel.contour.anti_aliased = true;
+        auto heights = bevel_technique_height_mask(matte, width, height, bevel);
+        apply_bevel_contour_to_height_mask(heights, width, height, bevel);
+        return Planes{std::move(heights)};
+      });
+    }
+  }
+  for (const auto position : {patchy::LayerStrokePosition::Outside, patchy::LayerStrokePosition::Inside,
+                              patchy::LayerStrokePosition::Center}) {
+    passes.emplace_back("stroke", [&, position] {
+      Planes result(4);
+      StrokeMaskPlanes planes;
+      planes.underlay = &result[1];
+      planes.inside = &result[2];
+      planes.knockout = &result[3];
+      result[0] = stroke_alpha_mask(source, layer, bounds, domain, 8.0F, position, std::nullopt, true, nullptr, &planes);
+      CHECK(planes.partial_content);
+      std::vector<float> positions;
+      result.push_back(
+          stroke_alpha_mask(source, layer, bounds, domain, 8.0F, position, std::nullopt, true, &positions));
+      result.push_back(std::move(positions));
+      return result;
+    });
+  }
+
+  for (const auto& [name, pass] : passes) {
+    const auto alone = pass();
+    Planes split;
+    {
+      const patchy::WholePlaneScope whole_plane;
+      split = pass();
+    }
+    CHECK(alone.size() == split.size());
+    for (std::size_t plane = 0; plane < alone.size(); ++plane) {
+      const bool same = alone[plane].size() == split[plane].size() &&
+                        std::memcmp(alone[plane].data(), split[plane].data(), alone[plane].size() * sizeof(float)) == 0;
+      if (!same) {
+        std::cerr << name << " plane " << plane << " differs\n";
+      }
+      CHECK(same);
+    }
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> stroke_mask_effects_tests() {
@@ -1509,5 +1660,7 @@ std::vector<patchy::test::TestCase> stroke_mask_effects_tests() {
        psd_photoshop_stroke_partial_alpha_fixture_matches},
       {"psd_photoshop_stroke_positions_fixture_matches",
        psd_photoshop_stroke_positions_fixture_matches},
+      {"style_mask_passes_split_across_threads_match_one_thread",
+       style_mask_passes_split_across_threads_match_one_thread},
   };
 }

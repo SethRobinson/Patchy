@@ -1,16 +1,16 @@
 #include "render/layer_style_mask_ops.hpp"
 
+#include "core/line_chunks.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/style_contour.hpp"
 #include "core/vector_shape.hpp"
-#include "core/worker_budget.hpp"
 #include "render/layer_render_facade.hpp"
 #include "render/style_mask_cache.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
-#include <future>
 #include <utility>
 
 namespace patchy::render_detail {
@@ -107,37 +107,10 @@ void squared_distance_transform_1d(const float* f, float* d, int* v, double* z, 
   }
 }
 
-// Runs body(begin, end) over [0, count) in contiguous chunks of at least
-// kMinLines lines, across workers when the plane is large. Every 1D pass of the
-// distance transform reads and writes only its own line (plus, in the row pass,
-// the finished column pass), so the result is the sequential one whatever the
-// split (GitHub #601 follow-up: a 241 px Stroke's field on a 1200x1400 layer).
-template <typename Body>
-void for_each_line_chunk(int count, std::int64_t plane_pixels, Body&& body) {
-  constexpr int kMinLines = 64;
-  constexpr std::int64_t kMinParallelPixels = 256 * 1024;
-  const int chunks =
-      plane_pixels < kMinParallelPixels
-          ? 1
-          : std::clamp(std::min(max_blocking_fanout_workers(std::min(patchy::hardware_worker_threads(), 16)),
-                                count / kMinLines),
-                       1, 16);
-  if (chunks < 2) {
-    body(0, count);
-    return;
-  }
-  const int per_chunk = (count + chunks - 1) / chunks;
-  std::vector<std::future<void>> jobs;
-  jobs.reserve(static_cast<std::size_t>(chunks));
-  for (int begin = 0; begin < count; begin += per_chunk) {
-    const int end = std::min(count, begin + per_chunk);
-    jobs.push_back(std::async(std::launch::async, [&body, begin, end] { body(begin, end); }));
-  }
-  for (auto& job : jobs) {
-    job.get();
-  }
-}
-
+// Every 1D pass of the distance transform reads and writes only its own line
+// (plus, in the row pass, the finished column pass), so for_each_line_chunk
+// gives the sequential result whatever the split (GitHub #601 follow-up: a
+// 241 px Stroke's field on a 1200x1400 layer).
 void exact_squared_distance_transform(std::vector<float>& field, int width, int height,
                                       std::vector<int>* sources) {
   if (width <= 0 || height <= 0) {
@@ -217,21 +190,21 @@ void stroke_distance_field_with_edge_alpha(const std::vector<float>& base, int w
                                            bool sources_are_painted, std::vector<float>& distance,
                                            std::vector<float>& edge_alpha) {
   distance.assign(base.size(), kEdtUnreached);
-  for (std::size_t index = 0; index < base.size(); ++index) {
+  for_each_mask_value(base.size(), [&](std::size_t index) {
     const bool source = sources_are_painted ? base[index] > 0.0F : base[index] < 1.0F;
     if (source) {
       distance[index] = 0.0F;
     }
-  }
+  });
   std::vector<int> sources;
   exact_squared_distance_transform(distance, width, height, &sources);
   edge_alpha.assign(base.size(), sources_are_painted ? 0.0F : 1.0F);
-  for (std::size_t index = 0; index < base.size(); ++index) {
+  for_each_mask_value(base.size(), [&](std::size_t index) {
     distance[index] = std::sqrt(distance[index]);
     if (sources[index] >= 0) {
       edge_alpha[index] = base[static_cast<std::size_t>(sources[index])];
     }
-  }
+  });
 }
 
 // Distance in pixels from every pixel to the nearest painted (`alpha > 0`) or
@@ -240,15 +213,13 @@ void stroke_distance_field_with_edge_alpha(const std::vector<float>& base, int w
 std::vector<float> stroke_distance_field(const std::vector<float>& base, int width, int height,
                                                 bool sources_are_painted) {
   std::vector<float> field(base.size(), kEdtUnreached);
-  for (std::size_t index = 0; index < base.size(); ++index) {
+  for_each_mask_value(base.size(), [&](std::size_t index) {
     if ((base[index] > 0.0F) == sources_are_painted) {
       field[index] = 0.0F;
     }
-  }
+  });
   exact_squared_distance_transform(field, width, height);
-  for (auto& value : field) {
-    value = std::sqrt(value);
-  }
+  for_each_mask_value(field.size(), [&field](std::size_t index) { field[index] = std::sqrt(field[index]); });
   return field;
 }
 
@@ -324,53 +295,59 @@ void stroke_subpixel_distance_fields(const std::vector<float>& matte, int width,
 
 void box_blur_mask_into(const std::vector<float>& input, std::vector<float>& horizontal,
                                std::vector<float>& output, int width, int height, int radius) {
-  for (int y = 0; y < height; ++y) {
-    float sum = 0.0F;
-    int count = 0;
-    for (int x = -radius; x <= radius; ++x) {
-      if (x >= 0 && x < width) {
-        sum += input[static_cast<std::size_t>(y * width + x)];
-        ++count;
+  // A running sum per row, then per column: each line is its own sum.
+  const auto plane_pixels = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
+  for_each_mask_line_chunk(height, plane_pixels, [&](int begin, int end) {
+    for (int y = begin; y < end; ++y) {
+      float sum = 0.0F;
+      int count = 0;
+      for (int x = -radius; x <= radius; ++x) {
+        if (x >= 0 && x < width) {
+          sum += input[static_cast<std::size_t>(y * width + x)];
+          ++count;
+        }
+      }
+      for (int x = 0; x < width; ++x) {
+        horizontal[static_cast<std::size_t>(y * width + x)] = sum / static_cast<float>(std::max(1, count));
+        const auto remove_x = x - radius;
+        const auto add_x = x + radius + 1;
+        if (remove_x >= 0 && remove_x < width) {
+          sum -= input[static_cast<std::size_t>(y * width + remove_x)];
+          --count;
+        }
+        if (add_x >= 0 && add_x < width) {
+          sum += input[static_cast<std::size_t>(y * width + add_x)];
+          ++count;
+        }
       }
     }
-    for (int x = 0; x < width; ++x) {
-      horizontal[static_cast<std::size_t>(y * width + x)] = sum / static_cast<float>(std::max(1, count));
-      const auto remove_x = x - radius;
-      const auto add_x = x + radius + 1;
-      if (remove_x >= 0 && remove_x < width) {
-        sum -= input[static_cast<std::size_t>(y * width + remove_x)];
-        --count;
-      }
-      if (add_x >= 0 && add_x < width) {
-        sum += input[static_cast<std::size_t>(y * width + add_x)];
-        ++count;
-      }
-    }
-  }
+  });
 
-  for (int x = 0; x < width; ++x) {
-    float sum = 0.0F;
-    int count = 0;
-    for (int y = -radius; y <= radius; ++y) {
-      if (y >= 0 && y < height) {
-        sum += horizontal[static_cast<std::size_t>(y * width + x)];
-        ++count;
+  for_each_mask_line_chunk(width, plane_pixels, [&](int begin, int end) {
+    for (int x = begin; x < end; ++x) {
+      float sum = 0.0F;
+      int count = 0;
+      for (int y = -radius; y <= radius; ++y) {
+        if (y >= 0 && y < height) {
+          sum += horizontal[static_cast<std::size_t>(y * width + x)];
+          ++count;
+        }
+      }
+      for (int y = 0; y < height; ++y) {
+        output[static_cast<std::size_t>(y * width + x)] = sum / static_cast<float>(std::max(1, count));
+        const auto remove_y = y - radius;
+        const auto add_y = y + radius + 1;
+        if (remove_y >= 0 && remove_y < height) {
+          sum -= horizontal[static_cast<std::size_t>(remove_y * width + x)];
+          --count;
+        }
+        if (add_y >= 0 && add_y < height) {
+          sum += horizontal[static_cast<std::size_t>(add_y * width + x)];
+          ++count;
+        }
       }
     }
-    for (int y = 0; y < height; ++y) {
-      output[static_cast<std::size_t>(y * width + x)] = sum / static_cast<float>(std::max(1, count));
-      const auto remove_y = y - radius;
-      const auto add_y = y + radius + 1;
-      if (remove_y >= 0 && remove_y < height) {
-        sum -= horizontal[static_cast<std::size_t>(remove_y * width + x)];
-        --count;
-      }
-      if (add_y >= 0 && add_y < height) {
-        sum += horizontal[static_cast<std::size_t>(add_y * width + x)];
-        ++count;
-      }
-    }
-  }
+  });
 }
 
 void blur_mask_in_place(std::vector<float>& mask, int width, int height, int radius, int passes) {
@@ -531,25 +508,28 @@ void dilate_layer_style_mask_by_radius(std::vector<float>& mask, int width, int 
       }
     }
     std::vector<float> dilated(mask);
-    for (int y = 0; y < height; ++y) {
-      for (int x = 0; x < width; ++x) {
-        const auto index =
-            static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
-        auto value = dilated[index];
-        for (std::size_t tap = 0; tap < weights.size(); ++tap) {
-          const auto sx = x + offsets_x[tap];
-          const auto sy = y + offsets_y[tap];
-          if (sx < 0 || sy < 0 || sx >= width || sy >= height) {
-            continue;
+    const auto plane_pixels = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
+    for_each_mask_line_chunk(height, plane_pixels, [&](int begin, int end) {
+      for (int y = begin; y < end; ++y) {
+        for (int x = 0; x < width; ++x) {
+          const auto index =
+              static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x);
+          auto value = dilated[index];
+          for (std::size_t tap = 0; tap < weights.size(); ++tap) {
+            const auto sx = x + offsets_x[tap];
+            const auto sy = y + offsets_y[tap];
+            if (sx < 0 || sy < 0 || sx >= width || sy >= height) {
+              continue;
+            }
+            const auto candidate =
+                mask[static_cast<std::size_t>(sy) * static_cast<std::size_t>(width) + static_cast<std::size_t>(sx)] *
+                weights[tap];
+            value = std::max(value, candidate);
           }
-          const auto candidate =
-              mask[static_cast<std::size_t>(sy) * static_cast<std::size_t>(width) + static_cast<std::size_t>(sx)] *
-              weights[tap];
-          value = std::max(value, candidate);
+          dilated[index] = value;
         }
-        dilated[index] = value;
       }
-    }
+    });
     mask.swap(dilated);
   } else {
     expand_layer_style_mask_in_place(mask, width, height, static_cast<float>(radius), 1.0F, source_strengths);
@@ -645,11 +625,11 @@ void for_each_soft_edge_distance(const std::vector<float>& cost, int width, int 
     return;
   }
   std::vector<float> nearest(cost.size(), kEdtUnreached);
-  for (std::size_t index = 0; index < cost.size(); ++index) {
+  for_each_mask_value(cost.size(), [&](std::size_t index) {
     if (cost[index] < solid) {
       nearest[index] = 0.0F;
     }
-  }
+  });
   exact_squared_distance_transform(nearest, width, height);
   // A solid pixel whose nearest edge pixel is D away (D < limit) is answered within D + 1.
   const auto rings = ring_offsets(static_cast<int>(std::ceil(limit)) + 1);
@@ -823,9 +803,8 @@ void prepare_outer_glow_softer_mask(std::vector<float>& mask, int width, int hei
   prepare_photoshop_soft_effect_mask(mask, width, height, size, spread, source_strengths);
   const auto gain = 100.0F / std::clamp(range, 1.0F, 100.0F);
   if (gain > 1.0F) {
-    for (auto& value : mask) {
-      value = std::min(1.0F, value * gain);
-    }
+    for_each_mask_value(mask.size(),
+                        [&mask, gain](std::size_t index) { mask[index] = std::min(1.0F, mask[index] * gain); });
   }
 }
 
@@ -852,9 +831,7 @@ void prepare_photoshop_interior_soft_mask(std::vector<float>& mask, int width, i
   const auto choke_radius =
       static_cast<int>(std::lround(std::max(0.0F, size) * clamp_unit(choke / 100.0F)));
   if (choke_radius > 0 && width > 0 && height > 0 && !mask.empty()) {
-    for (auto& value : mask) {
-      value = clamp_unit(value);
-    }
+    for_each_mask_value(mask.size(), [&mask](std::size_t index) { mask[index] = clamp_unit(mask[index]); });
     std::vector<float> expanded(mask.size(), 0.0F);
     const auto full = static_cast<double>(choke_radius) + 1.0;
     for_each_soft_edge_distance(mask, width, height, full, kInteriorSolidCoverage,
@@ -863,9 +840,7 @@ void prepare_photoshop_interior_soft_mask(std::vector<float>& mask, int width, i
                                 });
     mask.swap(expanded);
   } else {
-    for (auto& value : mask) {
-      value = 1.0F - clamp_unit(value);
-    }
+    for_each_mask_value(mask.size(), [&mask](std::size_t index) { mask[index] = 1.0F - clamp_unit(mask[index]); });
   }
   if (rounded_size > 0) {
     const auto tent_peak = std::max<long>(2, rounded_size) - choke_radius;
@@ -888,13 +863,12 @@ void prepare_inner_glow_softer_mask(std::vector<float>& mask, int width, int hei
   prepare_photoshop_interior_soft_mask(mask, width, height, size, choke);
   const auto gain = 100.0F / std::clamp(range, 1.0F, 100.0F);
   if (center_source) {
-    for (auto& value : mask) {
-      value = 1.0F - std::min(1.0F, value * gain);
-    }
+    for_each_mask_value(mask.size(), [&mask, gain](std::size_t index) {
+      mask[index] = 1.0F - std::min(1.0F, mask[index] * gain);
+    });
   } else if (gain > 1.0F) {
-    for (auto& value : mask) {
-      value = std::min(1.0F, value * gain);
-    }
+    for_each_mask_value(mask.size(),
+                        [&mask, gain](std::size_t index) { mask[index] = std::min(1.0F, mask[index] * gain); });
   }
 }
 
@@ -919,9 +893,7 @@ void prepare_inner_glow_precise_mask(std::vector<float>& mask, int width, int he
     // Size 0 has no ramp: a Center glow uses the shape matte and an Edge glow its inverse,
     // as the Softer technique does there.
     if (!center_source) {
-      for (auto& value : mask) {
-        value = 1.0F - clamp_unit(value);
-      }
+      for_each_mask_value(mask.size(), [&mask](std::size_t index) { mask[index] = 1.0F - clamp_unit(mask[index]); });
     }
     return;
   }
@@ -932,9 +904,7 @@ void prepare_inner_glow_precise_mask(std::vector<float>& mask, int width, int he
   // strength at Range 100 too (Size 10, Choke 100: 255 through distance 10, then nothing).
   const auto clamped_range = choke_radius >= radius ? 50.0F : std::clamp(range, 1.0F, 100.0F);
   const auto scale = 50.0F / (clamped_range * (reach - choke_radius));
-  for (auto& value : mask) {
-    value = clamp_unit(value);
-  }
+  for_each_mask_value(mask.size(), [&mask](std::size_t index) { mask[index] = clamp_unit(mask[index]); });
   std::vector<float> distance(mask.size(), 0.0F);
   for_each_soft_edge_distance(mask, width, height, static_cast<double>(reach), kInteriorSolidCoverage,
                               [&distance](std::size_t index, double value) {
@@ -943,9 +913,9 @@ void prepare_inner_glow_precise_mask(std::vector<float>& mask, int width, int he
   if (choke_radius > 0.0F && clamped_range > 50.0F) {
     // The choked shape's coverage is clamp(distance - radius); its complement is the cost
     // of the mirrored transform, which measures every pixel outside it back to it.
-    for (std::size_t index = 0; index < mask.size(); ++index) {
+    for_each_mask_value(mask.size(), [&](std::size_t index) {
       mask[index] = 1.0F - clamp_unit(distance[index] - choke_radius);
-    }
+    });
     // Past this distance from the choked shape the ramp is at full strength.
     const auto saturation = static_cast<double>(reach - choke_radius) * (clamped_range / 50.0 - 1.0) + 1.0;
     const auto full = static_cast<double>(choke_radius) + 1.0;
@@ -956,10 +926,10 @@ void prepare_inner_glow_precise_mask(std::vector<float>& mask, int width, int he
                                   }
                                 });
   }
-  for (std::size_t index = 0; index < mask.size(); ++index) {
+  for_each_mask_value(mask.size(), [&](std::size_t index) {
     const auto edge = clamp_unit((reach - distance[index]) * scale);
     mask[index] = center_source ? 1.0F - edge : edge;
-  }
+  });
 }
 
 float smoothstep_unit(float value) noexcept {
@@ -1061,12 +1031,12 @@ void chamfer_distance_and_strengths(const std::vector<float>& input, int width, 
   const auto& source_strengths = provided ? *provided_strengths : computed_strengths;
   distances.assign(input.size(), kInfinity);
   strengths.assign(input.size(), 0.0F);
-  for (std::size_t index = 0; index < input.size(); ++index) {
+  for_each_mask_value(input.size(), [&](std::size_t index) {
     if (input[index] > 0.0F) {
       distances[index] = 0.0F;
       strengths[index] = clamp_unit(source_strengths[index]);
     }
-  }
+  });
 
   for (int y = 0; y < height; ++y) {
     for (int x = 0; x < width; ++x) {
@@ -1123,9 +1093,9 @@ std::vector<float> distance_falloff_mask(const std::vector<float>& input, int wi
   std::vector<float> distances;
   std::vector<float> strengths;
   chamfer_distance_and_strengths(input, width, height, distances, strengths, source_strengths);
-  for (std::size_t index = 0; index < distances.size(); ++index) {
+  for_each_mask_value(distances.size(), [&](std::size_t index) {
     distances[index] = strengths[index] * layer_style_falloff_alpha(distances[index], size, spread);
-  }
+  });
   return distances;
 }
 
@@ -1141,10 +1111,10 @@ void expand_layer_style_mask_in_place(std::vector<float>& mask, int width, int h
   std::vector<float> distances;
   std::vector<float> strengths;
   chamfer_distance_and_strengths(mask, width, height, distances, strengths, source_strengths);
-  for (std::size_t index = 0; index < mask.size(); ++index) {
+  for_each_mask_value(mask.size(), [&](std::size_t index) {
     const auto coverage = clamp_unit(radius + 1.0F - distances[index] / pixels_per_unit);
     mask[index] = std::max(mask[index], strengths[index] * coverage);
-  }
+  });
 }
 
 // A bevel technique produces one continuous height field: 0 on the exterior,
@@ -1166,12 +1136,12 @@ std::vector<float> bevel_technique_height_mask(const std::vector<float>& alpha_m
   } else {
     const auto distance_to_painted = stroke_distance_field(alpha_mask, width, height, true);
     const auto distance_to_clear = stroke_distance_field(alpha_mask, width, height, false);
-    for (std::size_t index = 0; index < alpha_mask.size(); ++index) {
+    for_each_mask_value(alpha_mask.size(), [&](std::size_t index) {
       const auto alpha = clamp_unit(alpha_mask[index]);
       const auto inside = 0.5F + 0.5F * clamp_unit(distance_to_clear[index] / size);
       const auto outside = 0.5F - 0.5F * clamp_unit(distance_to_painted[index] / size);
       height_mask[index] = outside * (1.0F - alpha) + inside * alpha;
-    }
+    });
     if (bevel.technique == BevelTechnique::ChiselSoft) {
       // Chisel Soft retains the exact-distance roof but rounds its pixel-scale
       // facets. It is deliberately much narrower than Smooth's size-wide blur.
@@ -1182,9 +1152,8 @@ std::vector<float> bevel_technique_height_mask(const std::vector<float>& alpha_m
   // (bevel_soften_tent_peak). A blurred height also left rounding leftovers on
   // the flat ground around the layer, which a non-Linear Gloss Contour then
   // shaded as streaks (GitHub issue 731).
-  for (auto& value : height_mask) {
-    value = clamp_unit(value);
-  }
+  for_each_mask_value(height_mask.size(),
+                       [&height_mask](std::size_t index) { height_mask[index] = clamp_unit(height_mask[index]); });
   return height_mask;
 }
 
@@ -1236,10 +1205,10 @@ void apply_bevel_contour_to_height_mask(std::vector<float>& height_mask, int wid
   switch (bevel.style) {
     case BevelEmbossStyleKind::InnerBevel: {
       const auto start_slope = curve.start_slope();
-      for (auto& value : height_mask) {
-        const auto input = 1.0F - (1.0F - value) / range;
-        value = curve.sample(input) + std::min(input, 0.0F) * start_slope;
-      }
+      for_each_mask_value(height_mask.size(), [&](std::size_t index) {
+        const auto input = 1.0F - (1.0F - height_mask[index]) / range;
+        height_mask[index] = curve.sample(input) + std::min(input, 0.0F) * start_slope;
+      });
       break;
     }
     case BevelEmbossStyleKind::OuterBevel:
@@ -1247,15 +1216,14 @@ void apply_bevel_contour_to_height_mask(std::vector<float>& height_mask, int wid
       // Stroke Emboss is not calibrated (Photoshop lights the layer's own
       // surface across the band; Patchy builds a surface from the stroke): it
       // keeps the ground-anchored window it has always had.
-      for (auto& value : height_mask) {
-        value = curve.sample(value / range);
-      }
+      for_each_mask_value(height_mask.size(), [&](std::size_t index) {
+        height_mask[index] = curve.sample(height_mask[index] / range);
+      });
       break;
     case BevelEmbossStyleKind::Emboss:
     case BevelEmbossStyleKind::PillowEmboss:
-      for (auto& value : height_mask) {
-        value = curve.sample(value);
-      }
+      for_each_mask_value(height_mask.size(),
+                           [&](std::size_t index) { height_mask[index] = curve.sample(height_mask[index]); });
       break;
   }
   if (!bevel.contour.anti_aliased || width <= 1 || height <= 1 ||
@@ -1266,20 +1234,27 @@ void apply_bevel_contour_to_height_mask(std::vector<float>& height_mask, int wid
   // the next column and row, which also rounds a corner point's crease (fitted
   // kernel 0.67, 0.33 on both axes; a symmetric blur misses the probes). Written
   // as a step from the pixel's own value so flat ground stays exactly flat.
+  // Each step reads the next value along its own line before that one changes,
+  // so the first pass splits by rows and the second by columns.
   const auto row_stride = static_cast<std::size_t>(width);
-  for (int y = 0; y < height; ++y) {
-    auto* row = height_mask.data() + static_cast<std::size_t>(y) * row_stride;
-    for (int x = 0; x + 1 < width; ++x) {
-      row[x] += (row[x + 1] - row[x]) / 3.0F;
+  const auto plane_pixels = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
+  for_each_mask_line_chunk(height, plane_pixels, [&](int begin, int end) {
+    for (int y = begin; y < end; ++y) {
+      auto* row = height_mask.data() + static_cast<std::size_t>(y) * row_stride;
+      for (int x = 0; x + 1 < width; ++x) {
+        row[x] += (row[x + 1] - row[x]) / 3.0F;
+      }
     }
-  }
-  for (int y = 0; y + 1 < height; ++y) {
-    auto* row = height_mask.data() + static_cast<std::size_t>(y) * row_stride;
-    const auto* next = row + row_stride;
-    for (int x = 0; x < width; ++x) {
-      row[x] += (next[x] - row[x]) / 3.0F;
+  });
+  for_each_mask_line_chunk(width, plane_pixels, [&](int begin, int end) {
+    for (int y = 0; y + 1 < height; ++y) {
+      auto* row = height_mask.data() + static_cast<std::size_t>(y) * row_stride;
+      const auto* next = row + row_stride;
+      for (int x = begin; x < end; ++x) {
+        row[x] += (next[x] - row[x]) / 3.0F;
+      }
     }
-  }
+  });
 }
 
 int bevel_soften_tent_peak(float soften) noexcept {  // A view-scaled Soften below half a pixel is no blur. NaN lands here too.
@@ -1353,38 +1328,44 @@ void blur_satin_tent_mask_in_place(std::vector<float>& mask, int width, int heig
     return;
   }
 
-  const auto convolve_lines = [peak](const std::vector<float>& input, std::vector<float>& output, int line_count,
-                                     int line_length, std::size_t line_step, std::size_t sample_step) {
-    std::vector<double> prefix(static_cast<std::size_t>(line_length) + 1U, 0.0);
-    std::vector<double> weighted_prefix(static_cast<std::size_t>(line_length) + 1U, 0.0);
-    const auto divisor = static_cast<double>(peak) * static_cast<double>(peak);
-    for (int line = 0; line < line_count; ++line) {
-      const auto base = static_cast<std::size_t>(line) * line_step;
-      prefix[0] = 0.0;
-      weighted_prefix[0] = 0.0;
-      for (int position = 0; position < line_length; ++position) {
-        const auto value = static_cast<double>(input[base + static_cast<std::size_t>(position) * sample_step]);
-        prefix[static_cast<std::size_t>(position) + 1U] = prefix[static_cast<std::size_t>(position)] + value;
-        weighted_prefix[static_cast<std::size_t>(position) + 1U] =
-            weighted_prefix[static_cast<std::size_t>(position)] + static_cast<double>(position) * value;
-      }
+  const auto plane_pixels = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
+  const auto convolve_lines = [peak, plane_pixels](const std::vector<float>& input, std::vector<float>& output,
+                                                   int line_count, int line_length, std::size_t line_step,
+                                                   std::size_t sample_step) {
+    // Every line is convolved on its own, with prefix sums that start at its first sample.
+    for_each_mask_line_chunk(line_count, plane_pixels, [&](int begin, int end) {
+      std::vector<double> prefix(static_cast<std::size_t>(line_length) + 1U, 0.0);
+      std::vector<double> weighted_prefix(static_cast<std::size_t>(line_length) + 1U, 0.0);
+      const auto divisor = static_cast<double>(peak) * static_cast<double>(peak);
+      for (int line = begin; line < end; ++line) {
+        const auto base = static_cast<std::size_t>(line) * line_step;
+        prefix[0] = 0.0;
+        weighted_prefix[0] = 0.0;
+        for (int position = 0; position < line_length; ++position) {
+          const auto value = static_cast<double>(input[base + static_cast<std::size_t>(position) * sample_step]);
+          prefix[static_cast<std::size_t>(position) + 1U] = prefix[static_cast<std::size_t>(position)] + value;
+          weighted_prefix[static_cast<std::size_t>(position) + 1U] =
+              weighted_prefix[static_cast<std::size_t>(position)] + static_cast<double>(position) * value;
+        }
 
-      for (int position = 0; position < line_length; ++position) {
-        const auto left = std::max(0, position - peak + 1);
-        const auto right = std::min(line_length, position + peak);
-        const auto left_sum = prefix[static_cast<std::size_t>(position) + 1U] - prefix[static_cast<std::size_t>(left)];
-        const auto left_weighted = weighted_prefix[static_cast<std::size_t>(position) + 1U] -
-                                   weighted_prefix[static_cast<std::size_t>(left)];
-        const auto right_sum = prefix[static_cast<std::size_t>(right)] -
-                               prefix[static_cast<std::size_t>(position) + 1U];
-        const auto right_weighted = weighted_prefix[static_cast<std::size_t>(right)] -
-                                    weighted_prefix[static_cast<std::size_t>(position) + 1U];
-        const auto numerator = (static_cast<double>(peak - position) * left_sum + left_weighted) +
-                               (static_cast<double>(peak + position) * right_sum - right_weighted);
-        output[base + static_cast<std::size_t>(position) * sample_step] =
-            static_cast<float>(numerator / divisor);
+        for (int position = 0; position < line_length; ++position) {
+          const auto left = std::max(0, position - peak + 1);
+          const auto right = std::min(line_length, position + peak);
+          const auto left_sum =
+              prefix[static_cast<std::size_t>(position) + 1U] - prefix[static_cast<std::size_t>(left)];
+          const auto left_weighted = weighted_prefix[static_cast<std::size_t>(position) + 1U] -
+                                     weighted_prefix[static_cast<std::size_t>(left)];
+          const auto right_sum = prefix[static_cast<std::size_t>(right)] -
+                                 prefix[static_cast<std::size_t>(position) + 1U];
+          const auto right_weighted = weighted_prefix[static_cast<std::size_t>(right)] -
+                                      weighted_prefix[static_cast<std::size_t>(position) + 1U];
+          const auto numerator = (static_cast<double>(peak - position) * left_sum + left_weighted) +
+                                 (static_cast<double>(peak + position) * right_sum - right_weighted);
+          output[base + static_cast<std::size_t>(position) * sample_step] =
+              static_cast<float>(numerator / divisor);
+        }
       }
-    }
+    });
   };
 
   std::vector<float> horizontal(mask.size(), 0.0F);
@@ -1407,19 +1388,21 @@ void apply_effect_contour(std::vector<float>& mask, int width, const StyleContou
     return exterior_glow ? exterior_glow_opacity(mapped_value, coverage) : mapped_value;
   };
   if (!anti_aliased) {
-    for (auto& value : mask) value = limited(mapped(value), value);
+    for_each_mask_value(mask.size(),
+                         [&](std::size_t index) { mask[index] = limited(mapped(mask[index]), mask[index]); });
     return;
   }
   // Photoshop averages subpixel coverage after the transfer. Sampling towards
   // the right and bottom at thirds matches both edges of a rectangular matte.
-  // Forward iteration leaves all three neighbour samples intact.
-  for (std::size_t i = 0; i < mask.size(); ++i) {
-    const auto stride = static_cast<std::size_t>(width);
+  // The result goes to its own plane: every pixel reads its unmapped neighbours.
+  std::vector<float> output(mask.size(), 0.0F);
+  const auto stride = static_cast<std::size_t>(width);
+  for_each_mask_value(mask.size(), [&](std::size_t i) {
     const auto right = (i + 1) % stride == 0 ? i : i + 1;
     const auto down = i + stride < mask.size() ? stride : 0;
     if (mask[i] == mask[right] && mask[i] == mask[i + down] && mask[i] == mask[right + down]) {
-      mask[i] = limited(mapped(mask[i]), mask[i]);
-      continue;
+      output[i] = limited(mapped(mask[i]), mask[i]);
+      return;
     }
     float sum = 0.0F;
     for (int sy = 0; sy < 3; ++sy) {
@@ -1430,8 +1413,9 @@ void apply_effect_contour(std::vector<float>& mask, int width, const StyleContou
         sum += mapped(std::lerp(left_edge, right_edge, static_cast<float>(sx) / 3.0F));
       }
     }
-    mask[i] = limited(sum / 9.0F, mask[i]);
-  }
+    output[i] = limited(sum / 9.0F, mask[i]);
+  });
+  mask.swap(output);
 }
 
 std::vector<float> satin_alpha_mask(const PixelBuffer& source, const Layer& layer, Rect bounds,
@@ -1448,12 +1432,12 @@ std::vector<float> satin_alpha_mask(const PixelBuffer& source, const Layer& laye
     apply_effect_contour(mask, mask_bounds.width, satin.contour, satin.anti_aliased);
     apply_effect_contour(opposite, mask_bounds.width, satin.contour, satin.anti_aliased);
   }
-  for (std::size_t index = 0; index < mask.size(); ++index) mask[index] -= opposite[index];
+  for_each_mask_value(mask.size(), [&](std::size_t index) { mask[index] -= opposite[index]; });
   if (!shaped) blur_satin_tent_mask_in_place(mask, mask_bounds.width, mask_bounds.height, satin.size);
-  for (auto& value : mask) {
-    value = clamp_unit(std::abs(value));
-    if (satin.invert) value = 1.0F - value;
-  }
+  for_each_mask_value(mask.size(), [&](std::size_t index) {
+    const auto value = clamp_unit(std::abs(mask[index]));
+    mask[index] = satin.invert ? 1.0F - value : value;
+  });
   return mask;
 }
 
@@ -1635,6 +1619,7 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
   // band seamless across anti-aliased contour pixels where alpha is fractional.
   const auto width = mask_bounds.width;
   const auto height = mask_bounds.height;
+  const auto plane_pixels = static_cast<std::int64_t>(width) * static_cast<std::int64_t>(height);
   std::vector<float> base(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), 0.0F);
   if (!source.empty() && source.format().channels >= 4) {
     const auto format = source.format();
@@ -1645,38 +1630,43 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
     const auto draw_right = std::min(mask_bounds.x + mask_bounds.width, bounds.x + source.width());
     const auto draw_bottom = std::min(mask_bounds.y + mask_bounds.height, bounds.y + source.height());
     const bool deep_source = format.bit_depth != BitDepth::UInt8;
-    for (std::int32_t y = draw_top; y < draw_bottom; ++y) {
-      const auto* source_row = deep_source ? nullptr : bytes + static_cast<std::size_t>(y - bounds.y) * stride;
-      auto* output = base.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
-      for (std::int32_t x = draw_left; x < draw_right; ++x) {
-        auto alpha = deep_source
-                         ? pixel_alpha_at(source, x - bounds.x, y - bounds.y)
-                         : static_cast<float>(source_row[static_cast<std::size_t>(x - bounds.x) * format.channels + 3U]) /
-                               255.0F;
-        // The mask's value is part of the content's alpha (a feathered mask makes
-        // the content semi-transparent, and the semi-transparent rules apply:
-        // psd-tools' feathered-stroke.psd, whose pixels are opaque under a soft
-        // mask). Binary masks keep the pinned {alpha > 0 AND mask > 0} contour.
-        if (mask_shapes_source && alpha > 0.0F) {
-          alpha *= clamp_unit(effect_source_mask_alpha_for_render(layer, x, y, layer_mask_bounds));
+    for_each_mask_line_chunk(std::max(0, draw_bottom - draw_top), plane_pixels, [&](int begin, int end) {
+      for (std::int32_t y = draw_top + begin; y < draw_top + end; ++y) {
+        const auto* source_row = deep_source ? nullptr : bytes + static_cast<std::size_t>(y - bounds.y) * stride;
+        auto* output = base.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
+        for (std::int32_t x = draw_left; x < draw_right; ++x) {
+          auto alpha =
+              deep_source
+                  ? pixel_alpha_at(source, x - bounds.x, y - bounds.y)
+                  : static_cast<float>(source_row[static_cast<std::size_t>(x - bounds.x) * format.channels + 3U]) /
+                        255.0F;
+          // The mask's value is part of the content's alpha (a feathered mask makes
+          // the content semi-transparent, and the semi-transparent rules apply:
+          // psd-tools' feathered-stroke.psd, whose pixels are opaque under a soft
+          // mask). Binary masks keep the pinned {alpha > 0 AND mask > 0} contour.
+          if (mask_shapes_source && alpha > 0.0F) {
+            alpha *= clamp_unit(effect_source_mask_alpha_for_render(layer, x, y, layer_mask_bounds));
+          }
+          *output++ = alpha;
         }
-        *output++ = alpha;
       }
-    }
+    });
   } else if (!source.empty()) {
     // Opaque formats: the shape is the layer bounds.
     const auto draw_left = std::max(mask_bounds.x, bounds.x);
     const auto draw_top = std::max(mask_bounds.y, bounds.y);
     const auto draw_right = std::min(mask_bounds.x + mask_bounds.width, bounds.x + source.width());
     const auto draw_bottom = std::min(mask_bounds.y + mask_bounds.height, bounds.y + source.height());
-    for (std::int32_t y = draw_top; y < draw_bottom; ++y) {
-      auto* output = base.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
-      for (std::int32_t x = draw_left; x < draw_right; ++x) {
-        *output++ = mask_shapes_source
-                        ? clamp_unit(effect_source_mask_alpha_for_render(layer, x, y, layer_mask_bounds))
-                        : 1.0F;
+    for_each_mask_line_chunk(std::max(0, draw_bottom - draw_top), plane_pixels, [&](int begin, int end) {
+      for (std::int32_t y = draw_top + begin; y < draw_top + end; ++y) {
+        auto* output = base.data() + static_cast<std::size_t>(y - mask_bounds.y) * width + (draw_left - mask_bounds.x);
+        for (std::int32_t x = draw_left; x < draw_right; ++x) {
+          *output++ = mask_shapes_source
+                          ? clamp_unit(effect_source_mask_alpha_for_render(layer, x, y, layer_mask_bounds))
+                          : 1.0F;
+        }
       }
-    }
+    });
   }
 
   const auto band_out = position == LayerStrokePosition::Inside   ? 0.0F
@@ -1730,7 +1720,8 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
     planes->knockout->assign(base.size(), 0.0F);
     planes->partial_content = false;
   }
-  for (std::size_t index = 0; index < base.size(); ++index) {
+  std::atomic<bool> partial_content{false};
+  for_each_mask_value(base.size(), [&](std::size_t index) {
     const auto center_alpha = base[index];
     const auto outside_coverage =
         outside_distance.empty()
@@ -1748,19 +1739,22 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
       // Both paints of such a pixel fold into the base pass as disjoint shares
       // (the Center probe: (1 - a) under the content plus a replacing it make the
       // whole square the stroke color); the over-draw mask leaves it alone.
-      planes->partial_content = true;
+      partial_content.store(true, std::memory_order_relaxed);
       (*planes->underlay)[index] = clamp_unit((1.0F - center_alpha) * outside_coverage);
       (*planes->inside)[index] = clamp_unit(center_alpha * inside_coverage);
       // With Overprint on, opaque content keeps its band (no knockout); the
       // semi-transparent part is replaced all the same.
       (*planes->knockout)[index] = inside_coverage;
       mask[index] = 0.0F;
-      continue;
+      return;
     }
     if (split_planes) {
       (*planes->knockout)[index] = planes->overprint ? 0.0F : inside_coverage;
     }
     mask[index] = clamp_unit(center_alpha * inside_coverage + (1.0F - center_alpha) * outside_coverage);
+  });
+  if (split_planes) {
+    planes->partial_content = partial_content.load(std::memory_order_relaxed);
   }
   if (split_planes && !planes->partial_content) {
     planes->underlay->clear();
@@ -1796,7 +1790,7 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
     const auto outer_reach = band_out > 0.0F ? band_out + kStrokeContourOffset : 0.0F;
     const auto inner_reach = band_in > 0.0F ? band_in + kStrokeContourOffset : 0.0F;
     const auto span = std::max(1.0F, outer_reach + inner_reach);
-    for (std::size_t index = 0; index < base.size(); ++index) {
+    for_each_mask_value(base.size(), [&](std::size_t index) {
       float along;
       if (base[index] >= 0.5F) {
         along = ramp_inside.empty() ? span : band_out + ramp_inside[index];
@@ -1804,7 +1798,7 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
         along = ramp_outside.empty() ? 0.0F : outer_reach - ramp_outside[index];
       }
       positions[index] = clamp_unit(along / span);
-    }
+    });
   }
   return mask;
 }

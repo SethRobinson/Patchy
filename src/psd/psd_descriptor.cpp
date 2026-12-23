@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cstring>
 #include <stdexcept>
 
 namespace patchy::psd {
@@ -556,14 +557,16 @@ std::vector<std::uint8_t> decode_packbits(std::span<const std::uint8_t> encoded,
   return decoded;
 }
 
-std::vector<std::uint8_t> decode_packbits_scanline(std::span<const std::uint8_t> encoded,
-                                                  std::size_t expected_size, bool* damaged) {
-  std::vector<std::uint8_t> decoded(expected_size, 0);
+bool decode_packbits_scanline_into(std::span<const std::uint8_t> encoded, std::span<std::uint8_t> decoded) noexcept {
+  const auto* in = encoded.data();
+  auto* out = decoded.data();
+  const auto encoded_size = encoded.size();
+  const auto expected_size = decoded.size();
   std::size_t written = 0;
   std::size_t cursor = 0;
   bool clipped = false;
-  while (cursor < encoded.size() && written < expected_size) {
-    const auto header = static_cast<std::int8_t>(encoded[cursor++]);
+  while (cursor < encoded_size && written < expected_size) {
+    const auto header = static_cast<std::int8_t>(in[cursor++]);
     if (header == -128) {
       continue;  // no-op run
     }
@@ -572,23 +575,33 @@ std::vector<std::uint8_t> decode_packbits_scanline(std::span<const std::uint8_t>
     const auto count = std::min(requested, expected_size - written);
     clipped = clipped || count != requested;
     if (header >= 0) {
-      const auto available = std::min(count, encoded.size() - cursor);
+      const auto available = std::min(count, encoded_size - cursor);
       clipped = clipped || available != count;
-      std::copy_n(encoded.begin() + static_cast<std::ptrdiff_t>(cursor), available,
-                  decoded.begin() + static_cast<std::ptrdiff_t>(written));
+      std::memcpy(out + written, in + cursor, available);
       written += available;
       cursor += requested;  // skip the whole literal even when the row clipped it
     } else {
-      if (cursor >= encoded.size()) {
+      if (cursor >= encoded_size) {
         clipped = true;
         break;
       }
-      std::fill_n(decoded.begin() + static_cast<std::ptrdiff_t>(written), count, encoded[cursor++]);
+      std::memset(out + written, in[cursor++], count);
       written += count;
     }
   }
+  if (written != expected_size) {
+    std::memset(out + written, 0, expected_size - written);
+    return true;
+  }
+  return clipped;
+}
+
+std::vector<std::uint8_t> decode_packbits_scanline(std::span<const std::uint8_t> encoded,
+                                                  std::size_t expected_size, bool* damaged) {
+  std::vector<std::uint8_t> decoded(expected_size);
+  const bool row_damaged = decode_packbits_scanline_into(encoded, decoded);
   if (damaged != nullptr) {
-    *damaged = clipped || written != expected_size;
+    *damaged = row_damaged;
   }
   return decoded;
 }

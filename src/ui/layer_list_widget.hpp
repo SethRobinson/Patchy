@@ -168,6 +168,11 @@ public:
   void set_file_drop_paths_callback(std::function<QStringList(const QMimeData*)> callback);
   [[nodiscard]] std::optional<LayerFileDropRequest> take_file_drop_request();
   void refresh_row_widths();
+  // While the rows' widgets are being attached with updates off, a layout pass leaves them
+  // where they are: each event pump between rows runs one, and placing every row attached so
+  // far each time made opening a file with thousands of layers quadratic (GitHub #876).
+  // Turning it off places them all once.
+  void set_attaching_rows(bool attaching);
   bool handle_drag_wheel_at_global_position(QPoint global_position, int primary_delta);
 
 protected:
@@ -187,6 +192,7 @@ protected:
   void resizeEvent(QResizeEvent* event) override;
   void scrollContentsBy(int dx, int dy) override;
   void timerEvent(QTimerEvent* event) override;
+  void updateEditorGeometries() override;
 
 private:
   struct DropTarget {
@@ -269,6 +275,7 @@ private:
   bool suppress_drag_select_until_release_{false};
   bool drop_event_uses_viewport_coordinates_{true};
   bool updating_row_widths_{false};
+  bool attaching_rows_{false};
   bool row_mask_update_pending_{false};
   QPointer<QScrollBar> active_redirect_scroll_bar_;
   QPoint scroll_bar_drag_start_global_;

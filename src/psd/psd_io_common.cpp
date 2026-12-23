@@ -20,6 +20,7 @@
 #include "psd/psd_smart_objects.hpp"
 #include "render/compositor.hpp"
 #include "support/atomic_file_write.hpp"
+#include "support/decode_budget.hpp"
 #include "support/string_utils.hpp"
 #include "support/translate_noop.hpp"
 
@@ -41,6 +42,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -146,7 +148,23 @@ std::vector<std::uint8_t> read_file_bytes(const std::filesystem::path& path) {
   if (!file) {
     throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Could not open PSD file for reading"));
   }
-  return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(file), {});
+  // The size is only a guess (a pipe or a growing file has none): what is read decides.
+  std::error_code size_error;
+  const auto size = std::filesystem::file_size(path, size_error);
+  std::vector<std::uint8_t> bytes;
+  std::size_t length = 0;
+  std::size_t wanted = !size_error && size < kMaxBufferBytes ? static_cast<std::size_t>(size) + 1U : std::size_t{1} << 16U;
+  for (;;) {
+    bytes.resize(wanted);
+    file.read(reinterpret_cast<char*>(bytes.data() + length), static_cast<std::streamsize>(wanted - length));
+    length += static_cast<std::size_t>(file.gcount());
+    if (!file) {
+      break;
+    }
+    wanted += std::max<std::size_t>(wanted / 2U, std::size_t{1} << 16U);
+  }
+  bytes.resize(length);
+  return bytes;
 }
 
 void write_file_bytes(const std::filesystem::path& path, std::span<const std::uint8_t> bytes) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/line_chunks.hpp"
 #include "render/layer_render_types.hpp"
 
 #include <utility>
@@ -31,6 +32,7 @@ std::pair<std::shared_ptr<const StyleMaskEntry>, Rect> style_mask_for_render(
     // null) MUST follow or concurrent renders of this effect block forever.
     std::shared_ptr<StyleMaskEntry> computed;
     try {
+      const WholePlaneScope whole_plane;  // the other strips wait for this mask
       computed = std::make_shared<StyleMaskEntry>(compute(full_domain));
     } catch (...) {
       provider->store(layer, kind, effect_index, full_domain, bounds, mask_bounds, nullptr);

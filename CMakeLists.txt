@@ -530,6 +530,8 @@ add_library(patchy_psd
   src/psd/psd_image_resources.cpp
   src/psd/psd_io_common.cpp
   src/psd/psd_io_internal.hpp
+  src/psd/psd_layer_planes.cpp
+  src/psd/psd_layer_planes.hpp
   src/psd/psd_layer_records.cpp
   src/psd/psd_layer_styles.cpp
   src/psd/psd_little_endian.cpp
@@ -2919,6 +2921,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/perspective_planes_tests.cpp
     tests/core/psd_core_io_tests.cpp
     tests/core/psd_deep_io_tests.cpp
+    tests/core/psd_parallel_read_tests.cpp
     tests/core/psd_cmyk_proof_tests.cpp
     tests/core/rgb_profile_tests.cpp
     tests/core/psd_structure_tests.cpp
@@ -3303,6 +3306,7 @@ if(PATCHY_BUILD_TESTS)
       tests/perf_tests.cpp
       tests/perf_startup.cpp
       tests/perf_assets.cpp
+      tests/perf_psd_open.cpp
       tests/test_harness.cpp
     )
     target_link_libraries(patchy_perf_tests PRIVATE patchy_ui)

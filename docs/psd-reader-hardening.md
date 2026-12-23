@@ -1,6 +1,6 @@
 # PSD reader hardening: damaged PackBits, limits and the decode budget
 
-Split from [file-formats.md](file-formats.md). Read before touching `decode_packbits_scanline`, the PSD/PSB header validation or the nesting and record caps, and before any reader sizes a buffer from dimensions the file declares.
+Split from [file-formats.md](file-formats.md). The threads the planes decode on, and what keeps their result and errors those of one thread, are in [performance-psd-open.md](performance-psd-open.md). Read before touching `decode_packbits_scanline`, the PSD/PSB header validation or the nesting and record caps, and before any reader sizes a buffer from dimensions the file declares.
 
 ## Damaged PackBits scanlines
 

@@ -2110,6 +2110,73 @@ std::shared_ptr<const PixelBuffer> deep_gradient_fill_raster(const Layer& layer,
   return result;
 }
 
+namespace {
+
+// Whether the shape's stroke draws at all.
+bool shape_stroke_draws(const VectorShapeContent& content) {
+  return content.stroke.enabled && content.stroke.width > 0.0 && content.stroke.opacity > 0.0 &&
+         content.stroke.content.kind != VectorFillKind::None && !content.path.empty() && !content.path_disabled;
+}
+
+// The silhouette rasterize_vector_shape's matte_pixels would hold for a shape that is only a
+// gradient fill, without drawing the gradient: a gradient never paints more than its coverage,
+// so the raised alpha IS the coverage, and there is a matte only when some pixel paints less.
+// An empty coverage means no matte. nullopt: the shape has to be drawn to know.
+std::optional<CoverageBuffer> gradient_fill_effect_coverage(const VectorShapeContent& shape, Rect domain,
+                                                            Rect canvas) {
+  const auto& gradient = shape.fill.gradient;
+  if (!shape.parts.empty() || shape.fill.kind != VectorFillKind::Gradient || shape_stroke_draws(shape) ||
+      shape.density != 255 || shape.feather > 0.05) {
+    return std::nullopt;
+  }
+  bool opaque = true;
+  if (gradient.form == GradientDefinitionForm::Noise) {
+    if (gradient.noise.add_transparency) {
+      return std::nullopt;
+    }
+  } else {
+    for (const auto& stop : gradient.alpha_stops) {
+      if (!std::isfinite(stop.location) || !(stop.opacity >= 0.0F && stop.opacity <= 1.0F)) {
+        return std::nullopt;
+      }
+      opaque = opaque && stop.opacity == 1.0F;
+    }
+  }
+  if (opaque || !shape.stroke.fill_enabled) {
+    return CoverageBuffer{};
+  }
+  CoverageBuffer coverage;
+  if (!shape.path_disabled && shape.path_inverted) {
+    LayerVectorMask inverter;
+    inverter.path = shape.path;
+    inverter.inverted = true;
+    coverage = rasterize_vector_mask_coverage(inverter, domain);
+  } else {
+    VectorRasterOptions options;
+    options.clip = domain;
+    coverage = rasterize_vector_path(shape.path_disabled ? VectorPath{} : shape.path, options);
+  }
+  const Rect gradient_bounds = gradient.align_with_layer ? coverage.bounds : canvas;
+  for (std::int32_t y = 0; y < coverage.bounds.height; ++y) {
+    const auto row = std::as_const(coverage.pixels).row(y);
+    for (std::int32_t x = 0; x < coverage.bounds.width; ++x) {
+      const auto covered = row[static_cast<std::size_t>(x)];
+      if (covered == 0) {
+        continue;
+      }
+      const auto position = gradient_position(gradient, gradient_bounds, coverage.bounds.x + x,
+                                              coverage.bounds.y + y, GradientSpanBasis::CenterChord);
+      const auto opacity = gradient_stop_opacity(gradient, position, true);
+      if (std::clamp<long>(std::lround(static_cast<double>(covered) * opacity), 0L, 255L) < covered) {
+        return coverage;
+      }
+    }
+  }
+  return CoverageBuffer{};
+}
+
+}  // namespace
+
 void refresh_vector_shape_effect_matte(Layer& layer, Rect canvas, const PatternStore* patterns) {
   const auto* shape = std::as_const(layer).vector_shape();
   if (shape == nullptr) {
@@ -2128,19 +2195,30 @@ void refresh_vector_shape_effect_matte(Layer& layer, Rect canvas, const PatternS
     const VectorPaintBounds paint_bounds{canvas, std::nullopt, std::nullopt};
     const bool extended = domain.x != canvas.x || domain.y != canvas.y || domain.width != canvas.width ||
                           domain.height != canvas.height;
-    const auto raster = rasterize_vector_shape(*shape, domain, patterns, &layer, extended ? &paint_bounds : nullptr);
-    const auto overlap = intersect_rects(raster.bounds, bounds);
-    if (!raster.matte_pixels.empty() && !overlap.empty()) {
+    // The silhouette's alpha: one byte per pixel from the coverage, or the bake's RGBA.
+    auto silhouette = gradient_fill_effect_coverage(*shape, domain, canvas);
+    std::size_t alpha_step = 1;
+    std::size_t alpha_offset = 0;
+    if (!silhouette.has_value()) {
+      auto raster = rasterize_vector_shape(*shape, domain, patterns, &layer, extended ? &paint_bounds : nullptr);
+      silhouette = CoverageBuffer{raster.bounds, std::move(raster.matte_pixels)};
+      alpha_step = 4;
+      alpha_offset = 3;
+    }
+    const auto overlap = intersect_rects(silhouette->bounds, bounds);
+    if (!silhouette->pixels.empty() && !overlap.empty()) {
       // The kept pixels supply the colors and their own alpha; the bake supplies the
       // coverage wherever the two rasters overlap.
       PixelBuffer candidate = pixels;
       bool differs = false;
       for (std::int32_t y = overlap.y; y < overlap.y + overlap.height; ++y) {
-        const auto* source = std::as_const(raster.matte_pixels).pixel(overlap.x - raster.bounds.x, y - raster.bounds.y);
+        const auto* source = std::as_const(silhouette->pixels)
+                                 .pixel(overlap.x - silhouette->bounds.x, y - silhouette->bounds.y) +
+                             alpha_offset;
         auto* target = candidate.pixel(overlap.x - bounds.x, y - bounds.y);
-        for (std::int32_t x = 0; x < overlap.width; ++x, source += 4, target += 4) {
-          if (source[3] > target[3]) {
-            target[3] = source[3];
+        for (std::int32_t x = 0; x < overlap.width; ++x, source += alpha_step, target += 4) {
+          if (*source > target[3]) {
+            target[3] = *source;
             differs = true;
           }
         }
@@ -2502,9 +2580,12 @@ PixelBuffer paint_coverage(const CoverageBuffer& coverage, const VectorFill& fil
     // and one thread took about 10 ms for a 280 px square (GitHub #314).
     constexpr std::int64_t kParallelGradientPixels = 32 * 1024;
     const auto height = coverage.bounds.height;
+    int allowed = std::clamp(hardware_worker_threads(), 1, 16);
+    if (const auto budget = current_blocking_fanout_budget(); budget >= 0) {
+      allowed = std::min(allowed, budget);  // the caller already draws several shapes at once
+    }
     const int workers = static_cast<std::int64_t>(coverage.bounds.width) * height >= kParallelGradientPixels
-                            ? std::min(max_blocking_fanout_workers(std::clamp(hardware_worker_threads(), 1, 16)),
-                                       std::max(1, height / 16))
+                            ? std::min(max_blocking_fanout_workers(allowed), std::max(1, height / 16))
                             : 1;
     if (workers < 2) {
       paint_rows(0, height);
@@ -2563,12 +2644,6 @@ Rect union_rects(Rect a, Rect b) noexcept {
   const auto x1 = std::max(a.x + a.width, b.x + b.width);
   const auto y1 = std::max(a.y + a.height, b.y + b.height);
   return Rect{x0, y0, x1 - x0, y1 - y0};
-}
-
-// Whether the shape's stroke draws at all.
-bool shape_stroke_draws(const VectorShapeContent& content) {
-  return content.stroke.enabled && content.stroke.width > 0.0 && content.stroke.opacity > 0.0 &&
-         content.stroke.content.kind != VectorFillKind::None && !content.path.empty() && !content.path_disabled;
 }
 
 // `a_share` of `a` plus `b_share` of `b` (straight-alpha RGBA), mixed premultiplied.

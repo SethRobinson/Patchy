@@ -23,6 +23,7 @@
 #include "psd/psd_descriptor.hpp"
 #include "psd/psd_filter_effects.hpp"
 #include "psd/psd_layer_effects.hpp"
+#include "psd/psd_layer_planes.hpp"
 #include "psd/psd_patterns.hpp"
 #include "psd/psd_smart_objects.hpp"
 #include "render/compositor.hpp"
@@ -341,21 +342,28 @@ Document read_flat_composite(BigEndianReader& reader, const Header& header,
   } else if (source_is_gray) {
     convert_gray_plane_to_rgb(pixels, channel_data[0].data(), channel_pixels, source_colors.gray_icc);
     if (source_colors.duotone_colors) {
-      auto data = pixels.data();
+      const auto channels = static_cast<std::size_t>(pixels.format().channels);
+      auto* data = pixels.data().data();
       for (std::size_t i = 0; i < channel_pixels; ++i) {
         const auto color = (*source_colors.duotone_colors)[channel_data[0][i]];
-        auto* px = data.data() + i * pixels.format().channels;
+        auto* px = data + i * channels;
         px[0] = color.red; px[1] = color.green; px[2] = color.blue;
       }
     }
   } else if (header.color_mode == kColorModeMultichannel) {
     convert_multichannel_planes_to_rgb(pixels, channel_data, channel_pixels);
   } else {
-    for (std::uint16_t channel = 0; channel < 3; ++channel) {
-      for (std::size_t i = 0; i < channel_pixels; ++i) {
-        pixels.data()[i * 3 + channel] = channel_data[channel][i];
+    auto* target = pixels.data().data();
+    for_each_decode_strip(channel_pixels, channel_pixels * 3U, [&](std::size_t begin, std::size_t end) {
+      const auto* red = channel_data[0].data();
+      const auto* green = channel_data[1].data();
+      const auto* blue = channel_data[2].data();
+      for (std::size_t i = begin; i < end; ++i) {
+        target[i * 3U] = red[i];
+        target[i * 3U + 1U] = green[i];
+        target[i * 3U + 2U] = blue[i];
       }
-    }
+    });
     if (is_lab_color_mode(header.color_mode)) {
       convert_lab_pixels_to_rgb(pixels);
     }
@@ -777,7 +785,6 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
   // A deep file kept at its depth: color, transparency and mask planes are stored at
   // the file's depth here. 16-bit CMYK, Lab and profiled gray convert at depth too.
   const bool native_depth = keep_depth && (depth == 16 || depth == 32);
-  const auto native_bit_depth = depth == 32 ? BitDepth::Float32 : BitDepth::UInt16;
   const auto layer_count_raw = static_cast<std::int16_t>(layer_reader.read_u16());
   has_merged_transparency = layer_count_raw < 0;
   const auto layer_count = static_cast<std::uint16_t>(
@@ -817,245 +824,23 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
 
   std::vector<DecodedLayer> decoded_layers;
   decoded_layers.reserve(layer_count);
-  // Layer planes are allocated from record rectangles before any channel data is read, so
-  // each one must be something its own channel data can describe (docs/psd-reader-hardening.md,
-  // "Decode budget"). Rectangles with no data behind them (old empty layers write zero-length
-  // channels) share one allowance across the whole layer section.
-  const auto sample_bytes = std::max<std::size_t>(1U, static_cast<std::size_t>(depth / 8U));
-  const auto channel_describes = [sample_bytes](std::int32_t plane_width, std::int32_t plane_height,
-                                                std::uint64_t payload_bytes) {
-    return checked_decode_bytes(plane_width, plane_height, sample_bytes, payload_bytes, kMaxDecodeExpansion,
-                                /*allowance*/ 0U)
-        .has_value();
-  };
-  DecodeAllowance unbacked_planes;
-  for (const auto& record : records) {
+  // Every plane decodes here, on several threads; this loop takes the records in file order
+  // and does the rest (text, adjustments, shapes, metadata) alone.
+  const LayerPlaneFormat plane_format{source_color_mode, depth, large_document, native_depth, &source_colors};
+  const bool native_color = layer_planes_native_color(plane_format);
+  const bool preserve_native_color = layer_planes_keep_source_color(plane_format);
+  LayerPlaneDecoder planes(layer_reader, records, plane_format);
+  for (std::size_t record_index = 0; record_index < records.size(); ++record_index) {
+    const auto& record = records[record_index];
     const auto width = std::max(0, record.bounds.width);
     const auto height = std::max(0, record.bounds.height);
-    const auto source_is_cmyk = is_cmyk_color_mode(source_color_mode);
-    const auto source_is_gray = is_grayscale_color_mode(source_color_mode);
-    const auto plane_bytes = checked_decode_bytes(width, height, sample_bytes, 0U, kMaxDecodeExpansion,
-                                                  std::numeric_limits<std::uint64_t>::max());
-    // Declared lengths are only evidence when the file holds them (the channel loop below
-    // rejects the same files later, but after the planes are allocated).
-    std::uint64_t declared_bytes = 0;
-    for (const auto channel : record.channels) {
-      declared_bytes += std::min<std::uint64_t>(channel.length, std::uint64_t{1} << 62U);
-      if (declared_bytes > layer_reader.remaining()) {
-        throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "PSD layer channel data is truncated"));
-      }
+    auto decoded = planes.take(record_index);
+    if (damaged_rows != nullptr) {
+      *damaged_rows += decoded.damaged_rows;
     }
-    const bool backed = std::any_of(record.channels.begin(), record.channels.end(), [&](LayerChannelInfo channel) {
-      return channel.id != kChannelUserMask && channel.id != kChannelRealUserMask && channel.length >= 2U &&
-             channel_describes(width, height, channel.length - 2U);
-    });
-    if (!plane_bytes.has_value() || (!backed && !unbacked_planes.charge(*plane_bytes))) {
-      // The data for this rectangle is not in the file: the same message as a short channel.
-      throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "PSD layer channel data is truncated"));
-    }
-    const auto pixel_count = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
-    const auto has_color = std::any_of(record.channels.begin(), record.channels.end(), [source_color_mode](LayerChannelInfo channel) {
-      return is_source_color_channel(channel.id, source_color_mode);
-    });
-    const auto has_alpha = std::any_of(record.channels.begin(), record.channels.end(), [](LayerChannelInfo channel) {
-      return channel.id == kChannelTransparency;
-    });
-    PixelBuffer pixels(width, height, (has_alpha || !has_color) ? PixelFormat::rgba8() : PixelFormat::rgb8());
-    const bool native_color = native_depth && (depth == 16 || source_color_mode == kColorModeRgb ||
-                                               (source_is_gray && source_colors.gray_icc == nullptr));
-    const bool convert_native_color = native_color && depth == 16 &&
-        (source_is_cmyk || is_lab_color_mode(source_color_mode) || (source_is_gray && source_colors.gray_icc != nullptr));
-    const bool preserve_native_color = (depth == 8 || (native_color && depth == 16)) &&
-        (source_is_cmyk || is_lab_color_mode(source_color_mode) || source_color_mode == kColorModeGrayscale || source_color_mode == kColorModeDuotone);
-    std::array<std::vector<std::uint8_t>, 4> native_color_planes;
-    PixelBuffer native_pixels;
-    if (native_color) {
-      native_pixels = PixelBuffer(width, height, with_bit_depth(pixels.format(), native_bit_depth));
-      if (has_alpha) {
-        const std::vector<float> opaque(static_cast<std::size_t>(width) * 4U, 255.0F);
-        for (std::int32_t y = 0; y < height; ++y) {
-          store_rgba_row(native_pixels, y, 0, width, deep_domain_for(native_bit_depth), opaque);
-        }
-      }
-    }
-    if (has_alpha) {
-      for (std::int32_t y = 0; y < height; ++y) {
-        for (std::int32_t x = 0; x < width; ++x) {
-          pixels.pixel(x, y)[3] = 255;
-        }
-      }
-    }
-    std::array<std::vector<std::uint8_t>, 4> cmyk_channels;
-    if (source_is_cmyk) {
-      for (auto& component : cmyk_channels) {
-        component.resize(pixel_count, 0);
-      }
-    }
-    std::vector<std::uint8_t> gray_plane;
-
-    std::optional<LayerMask> decoded_mask;
-    std::optional<LayerMask> decoded_real_user_mask;
-    for (const auto channel : record.channels) {
-      if (channel.length == 0) {
-        // Old Photoshop writes zero-length channel data (no compression marker at
-        // all) for empty layers; treat it as an empty channel.
-        continue;
-      }
-      if (channel.length < 2) {
-        throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "Invalid PSD layer channel length"));
-      }
-      if (channel.length > layer_reader.remaining()) {
-        throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "PSD layer channel data is truncated"));
-      }
-      BigEndianReader channel_reader(layer_reader.read_span(static_cast<std::size_t>(channel.length)));
-      const auto compression = channel_reader.read_u16();
-      const auto payload_length = channel.length - 2;
-      const bool real_user_mask_channel = channel.id == kChannelRealUserMask;
-      if (real_user_mask_channel && !(record.mask.has_value() && record.mask->real_user_mask.has_value())) {
-        // A -3 plane without the real-mask rect that sizes it cannot be
-        // decoded; skip its declared bytes exactly.
-        continue;
-      }
-      if (compression != kCompressionRaw && compression != kCompressionRle &&
-          compression != kCompressionZip && compression != kCompressionZipPrediction) {
-        continue;
-      }
-      const auto channel_width = real_user_mask_channel
-                                     ? std::max(0, record.mask->real_user_mask->bounds.width)
-                                 : channel.id == kChannelUserMask && record.mask.has_value()
-                                     ? std::max(0, record.mask->bounds.width)
-                                     : width;
-      const auto channel_height = real_user_mask_channel
-                                      ? std::max(0, record.mask->real_user_mask->bounds.height)
-                                  : channel.id == kChannelUserMask && record.mask.has_value()
-                                      ? std::max(0, record.mask->bounds.height)
-                                      : height;
-      if (!channel_describes(channel_width, channel_height, payload_length)) {
-        // No encoder writes this little data for this plane; decoding it would only size
-        // a buffer from the rectangle. Skip it like any other undecodable channel.
-        if (damaged_rows != nullptr) {
-          *damaged_rows += static_cast<std::size_t>(channel_height);
-        }
-        continue;
-      }
-      const auto channel_pixel_count =
-          static_cast<std::size_t>(channel_width) * static_cast<std::size_t>(channel_height);
-      if (compression == kCompressionRaw && payload_length < channel_pixel_count * sample_bytes) {
-        throw std::runtime_error(PATCHY_TRANSLATE_NOOP("QObject", "PSD layer channel data is truncated"));
-      }
-      std::vector<std::uint8_t> channel_data;
-      std::vector<std::uint8_t> native_samples;
-      try {
-        const ChannelDecodeInfo decode_info{depth, is_source_color_channel(channel.id, source_color_mode),
-                                            payload_length};
-        if (native_depth) {
-          native_samples = read_channel_samples(channel_reader, compression, channel_width, channel_height,
-                                                large_document, decode_info, damaged_rows);
-          channel_data = convert_channel_to_8bit(std::vector<std::uint8_t>(native_samples), depth,
-                                                 decode_info.color_channel);
-        } else {
-          channel_data = read_channel_data(channel_reader, compression, channel_width, channel_height,
-                                           large_document, decode_info, damaged_rows);
-        }
-      } catch (const std::runtime_error&) {
-        if (damaged_rows != nullptr) {
-          *damaged_rows += static_cast<std::size_t>(channel_height);
-        }
-        continue;  // the next channel starts at its declared boundary
-      }
-      if (channel.id == kChannelUserMask && record.mask.has_value()) {
-        PixelBuffer mask_pixels(channel_width, channel_height, PixelFormat::gray8());
-        std::copy(channel_data.begin(), channel_data.end(), mask_pixels.data().begin());
-        if (native_depth) {
-          mask_pixels = PixelBuffer(channel_width, channel_height, with_bit_depth(PixelFormat::gray8(), native_bit_depth));
-          store_native_plane(mask_pixels, 0, native_samples, depth);
-        }
-        decoded_mask = LayerMask{record.mask->bounds, std::move(mask_pixels), record.mask->default_color,
-                                 record.mask->disabled};
-      }
-      if (real_user_mask_channel) {
-        // The raster mask the user painted, stored beside the combined
-        // rendered -2 plane when the layer also has a parameterized vector
-        // mask. It never feeds the color planes below.
-        // A zero-area real mask still exists: its default color supplies all
-        // coverage (for example a Photoshop Reveal All mask with no paint).
-        if (channel_data.size() >= channel_pixel_count) {
-          const auto& real = *record.mask->real_user_mask;
-          PixelBuffer mask_pixels(channel_width, channel_height, PixelFormat::gray8());
-          std::copy_n(channel_data.begin(), channel_pixel_count, mask_pixels.data().begin());
-          if (native_depth) {
-            mask_pixels =
-                PixelBuffer(channel_width, channel_height, with_bit_depth(PixelFormat::gray8(), native_bit_depth));
-            store_native_plane(mask_pixels, 0, native_samples, depth);
-          }
-          decoded_real_user_mask = LayerMask{real.bounds, std::move(mask_pixels), real.default_color, real.disabled};
-        }
-        continue;
-      }
-      const auto target_channel = channel.id == kChannelRed      ? 0
-                                  : channel.id == kChannelGreen  ? 1
-                                  : channel.id == kChannelBlue   ? 2
-                                  : channel.id == kChannelTransparency ? 3
-                                                                       : -1;
-      if (native_color && native_samples.size() >= channel_pixel_count * sample_bytes) {
-        if (source_is_gray && channel.id == kChannelGray) {
-          for (std::size_t c = 0; c < 3U; ++c) {
-            store_native_plane(native_pixels, c, native_samples, depth);
-          }
-        } else if (target_channel >= 0 && target_channel < native_pixels.format().channels &&
-                   (!source_is_gray || target_channel == 3)) {
-          store_native_plane(native_pixels, static_cast<std::size_t>(target_channel), native_samples, depth);
-        }
-        if ((convert_native_color || preserve_native_color) && is_source_color_channel(channel.id, source_color_mode) &&
-            channel.id < native_color_planes.size()) {
-          native_color_planes[channel.id] = std::move(native_samples);
-        }
-      }
-      if (preserve_native_color && depth == 8 && is_source_color_channel(channel.id, source_color_mode) &&
-          channel.id < native_color_planes.size()) {
-        native_color_planes[channel.id] = channel_data;
-      }
-      if (source_is_cmyk) {
-        if (channel.id <= kChannelBlack && channel_data.size() == pixel_count) {
-          cmyk_channels[channel.id] = channel_data;
-        } else if (target_channel == 3) {
-          for (std::size_t i = 0; i < channel_data.size(); ++i) {
-            pixels.data()[i * pixels.format().channels + 3U] = channel_data[i];
-          }
-        }
-      } else if (source_is_gray) {
-        if (channel.id == kChannelGray && channel_data.size() == pixel_count) {
-          gray_plane = std::move(channel_data);
-        } else if (target_channel == 3) {
-          for (std::size_t i = 0; i < channel_data.size(); ++i) {
-            pixels.data()[i * pixels.format().channels + 3U] = channel_data[i];
-          }
-        }
-      } else {
-        for (std::size_t i = 0; i < channel_data.size(); ++i) {
-          if (target_channel >= 0 && target_channel < pixels.format().channels) {
-            pixels.data()[i * pixels.format().channels + static_cast<std::size_t>(target_channel)] = channel_data[i];
-          }
-        }
-      }
-    }
-    if (source_is_cmyk) {
-      convert_cmyk_planes_to_rgb(pixels, cmyk_channels[0].data(), cmyk_channels[1].data(),
-                                 cmyk_channels[2].data(), cmyk_channels[3].data(), pixel_count,
-                                 source_colors.icc);
-    } else if (source_is_gray && gray_plane.size() == pixel_count) {
-      convert_gray_plane_to_rgb(pixels, gray_plane.data(), pixel_count, source_colors.gray_icc);
-      if (source_colors.duotone_colors) {
-        auto data = pixels.data();
-        for (std::size_t i = 0; i < pixel_count; ++i) {
-          const auto color = (*source_colors.duotone_colors)[gray_plane[i]];
-          auto* px = data.data() + i * pixels.format().channels;
-          px[0] = color.red; px[1] = color.green; px[2] = color.blue;
-        }
-      }
-    } else if (is_lab_color_mode(source_color_mode) && has_color) {
-      convert_lab_pixels_to_rgb(pixels);
-    }
+    auto pixels = std::move(decoded.pixels);
+    auto decoded_mask = std::move(decoded.mask);
+    auto decoded_real_user_mask = std::move(decoded.real_user_mask);
 
     bool text_placeholder_rendered = false;
     bool text_regenerated_rendered = false;
@@ -1071,12 +856,9 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
       }
     }
     if (native_color && !text_placeholder_rendered && !text_regenerated_rendered) {
-      if (convert_native_color) {
-        convert_16_bit_color_planes_to_rgb(native_pixels, native_color_planes, source_color_mode, source_colors);
-      }
-      // The 8-bit planes above still drove every decision (empty-text detection,
-      // adjustment parsing); the layer itself keeps the file's samples.
-      pixels = std::move(native_pixels);
+      // The 8-bit planes above still drove the decisions about text; the layer itself keeps
+      // the file's samples.
+      pixels = std::move(decoded.native_pixels);
     }
 
     std::optional<AdjustmentSettings> native_adjustment_settings;
@@ -1168,7 +950,7 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
           native_adjustment_settings = parsed;
         }
       } else if (block.key == "mixr") {
-        if (auto parsed = parse_photoshop_channel_mixer_adjustment(block.payload, source_is_cmyk); parsed.has_value()) {
+        if (auto parsed = parse_photoshop_channel_mixer_adjustment(block.payload, is_cmyk_color_mode(source_color_mode)); parsed.has_value()) {
           native_adjustment_settings = parsed;
         }
       } else if (block.key == "phfl") {
@@ -1611,7 +1393,7 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
       auto colors = std::make_shared<PsdNativeLayerColors>();
       colors->width = width;
       colors->height = height;
-      colors->planes = std::move(native_color_planes);
+      colors->planes = std::move(decoded.source_color_planes);
       if (adjustment_settings) colors->gradient_map = adjustment_settings->native_gradient_map;
       colors->brightness_contrast_lightness_only = cged_adjustment ? cged_adjustment->lab_lightness_only :
                                                                      brit_lightness_only;
@@ -1737,6 +1519,8 @@ bool DocumentIo::can_read(std::span<const std::uint8_t> bytes) noexcept {
 namespace {
 
 Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options) {
+  const ScopedPsdDecodeWorkers decode_workers(options.decode_workers);
+  const ScopedPhotoshopFontNames font_names;
   BigEndianReader reader(bytes);
   const auto header = read_header(reader);
   {
@@ -2000,7 +1784,7 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
   }
 
   if (layer_mask_length > 0) {
-    auto layer_mask_payload = reader.read_bytes(static_cast<std::size_t>(layer_mask_length));
+    const auto layer_mask_payload = reader.read_span(static_cast<std::size_t>(layer_mask_length));
     const auto text_frames = inspect_text_frames(layer_mask_payload, header.large_document);
     BigEndianReader layer_reader(layer_mask_payload);
     auto layers = read_layers(layer_reader, document.width(), document.height(), header.color_mode,
@@ -2056,17 +1840,20 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
       if (block_length > layer_reader.remaining()) {
         break;
       }
-      auto payload = layer_reader.read_bytes(static_cast<std::size_t>(block_length));
+      const auto stored = layer_reader.read_span(static_cast<std::size_t>(block_length));
       const auto* layer_info_key = header.depth == 16   ? "Lr16"
                                    : header.depth == 32 ? "Lr32"
                                                         : "Layr";
-      if (key == layer_info_key && document.layers().empty() && payload.size() >= 2U) {
+      const bool holds_layers = key == layer_info_key && document.layers().empty() && stored.size() >= 2U;
+      // The layer block is most of the file and is only read through.
+      auto payload = holds_layers ? std::vector<std::uint8_t>{} : std::vector<std::uint8_t>(stored.begin(), stored.end());
+      if (holds_layers) {
         // 16/32-bit files store their layers here instead of the (empty) standard
         // layer info section ('Layr' is the same structure for 8-bit files). The
         // layers convert to 8-bit, so the block is consumed and deliberately NOT
         // preserved: re-emitting a stale deep layer block from an 8-bit re-save
         // would mislead Photoshop.
-        BigEndianReader block_reader(payload);
+        BigEndianReader block_reader(stored);
         auto deep_layers = read_layer_info_records(
             block_reader, document.width(), document.height(), header.color_mode, header.depth,
             header.large_document, source_colors,

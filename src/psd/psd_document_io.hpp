@@ -28,6 +28,9 @@ struct ReadOptions {
   // A 16 or 32-bit file keeps its bit depth (docs/high-bit-depth-formats.md) instead of
   // converting to 8 bits. Unset follows the deep-editing gate (deep_editing_enabled()).
   std::optional<bool> keep_bit_depth{};
+  // Threads that decode image data, the calling one included. Unset sizes itself from the
+  // machine and the file. The document read is the same whatever the count.
+  std::optional<int> decode_workers{};
 };
 
 struct WriteOptions {

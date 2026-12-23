@@ -30,13 +30,16 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cmath>
 #include <cstring>
 #include <cctype>
 #include <climits>
 #include <cstdlib>
+#include <exception>
 #include <fstream>
+#include <functional>
 #include <future>
 #include <iomanip>
 #include <iterator>
@@ -47,6 +50,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -195,16 +199,28 @@ std::vector<std::uint8_t> read_rle_channel_from_counts(BigEndianReader& reader,
                                                        std::span<const std::uint32_t> row_lengths,
                                                        std::size_t row_bytes,
                                                        std::size_t* damaged_rows) {
-  std::vector<std::uint8_t> channel;
-  channel.reserve(row_bytes * row_lengths.size());
-  for (const auto row_length : row_lengths) {
-    const auto row = reader.read_bytes(row_length);
-    bool damaged = false;
-    auto decoded = decode_packbits_scanline(row, row_bytes, &damaged);
-    if (damaged && damaged_rows != nullptr) {
-      ++*damaged_rows;
+  // The rows before one that runs past the data still decode, for the damage count, and
+  // reading that row then throws.
+  std::vector<std::span<const std::uint8_t>> rows;
+  rows.reserve(row_lengths.size());
+  while (rows.size() < row_lengths.size() && row_lengths[rows.size()] <= reader.remaining()) {
+    rows.push_back(reader.read_span(row_lengths[rows.size()]));
+  }
+  std::vector<std::uint8_t> channel(row_bytes * row_lengths.size());
+  std::atomic<std::size_t> damaged{0};
+  for_each_decode_strip(rows.size(), row_bytes * rows.size(), [&](std::size_t begin, std::size_t end) {
+    std::size_t strip_damaged = 0;
+    for (std::size_t row = begin; row < end; ++row) {
+      strip_damaged +=
+          decode_packbits_scanline_into(rows[row], {channel.data() + row * row_bytes, row_bytes}) ? 1U : 0U;
     }
-    channel.insert(channel.end(), decoded.begin(), decoded.end());
+    damaged += strip_damaged;
+  });
+  if (damaged_rows != nullptr) {
+    *damaged_rows += damaged;
+  }
+  if (rows.size() < row_lengths.size()) {
+    reader.skip(row_lengths[rows.size()]);
   }
   return channel;
 }
@@ -285,15 +301,6 @@ void unpredict_channel_rows(std::vector<std::uint8_t>& data, std::int32_t width,
 std::uint8_t photoshop_cmyk_to_rgb_component(std::uint8_t colorant, std::uint8_t black) noexcept {
   // Photoshop stores CMYK channels as inverted ink values: 255 is 0% ink and 0 is 100% ink.
   return static_cast<std::uint8_t>((static_cast<int>(colorant) * static_cast<int>(black)) / 255);
-}
-
-void write_rgb_from_cmyk(PixelBuffer& pixels, std::size_t pixel_index, std::uint8_t cyan, std::uint8_t magenta,
-                         std::uint8_t yellow, std::uint8_t black) {
-  const auto channels = static_cast<std::size_t>(pixels.format().channels);
-  auto* target = pixels.data().data() + pixel_index * channels;
-  target[0] = photoshop_cmyk_to_rgb_component(cyan, black);
-  target[1] = photoshop_cmyk_to_rgb_component(magenta, black);
-  target[2] = photoshop_cmyk_to_rgb_component(yellow, black);
 }
 
 }  // namespace
@@ -687,33 +694,111 @@ void write_rgb8_image_data_with_extra_channels(
   }
 }
 
-std::vector<std::uint8_t> convert_channel_to_8bit(std::vector<std::uint8_t>&& data, std::uint16_t depth,
-                                                  bool color_channel) {
+namespace {
+
+// Zero, or the exact count ScopedPsdDecodeWorkers asks for on this thread.
+thread_local int g_decode_workers = 0;
+
+// Below this, starting threads costs more than they save.
+constexpr std::size_t kParallelDecodeBytes = std::size_t{2} << 20U;
+
+}  // namespace
+
+ScopedPsdDecodeWorkers::ScopedPsdDecodeWorkers(std::optional<int> workers) noexcept : previous_(g_decode_workers) {
+  if (workers.has_value()) {
+    g_decode_workers = std::max(1, *workers);
+  }
+}
+
+ScopedPsdDecodeWorkers::~ScopedPsdDecodeWorkers() {
+  g_decode_workers = previous_;
+}
+
+int psd_decode_workers(std::size_t decoded_bytes) {
+  if (g_decode_workers > 0) {
+    return g_decode_workers;
+  }
+  if (decoded_bytes < kParallelDecodeBytes) {
+    return 1;
+  }
+  // Capped at 16 like the strip renderers, then clamped to the idle pthread pool on the wasm
+  // main thread, where a blocked caller cannot start more (core/worker_budget.hpp).
+  return std::max(1, max_blocking_fanout_workers(std::min(hardware_worker_threads(), 16)));
+}
+
+void for_each_decode_strip(std::size_t rows, std::size_t decoded_bytes,
+                           const std::function<void(std::size_t begin, std::size_t end)>& work) {
+  const auto workers = std::min(rows, static_cast<std::size_t>(psd_decode_workers(decoded_bytes)));
+  if (workers <= 1U) {
+    work(0, rows);
+    return;
+  }
+  const auto strip = (rows + workers - 1U) / workers;
+  std::vector<std::future<void>> others;
+  others.reserve(workers - 1U);
+  std::size_t next = strip;
+  try {
+    for (; next < rows; next += strip) {
+      others.push_back(std::async(std::launch::async, std::cref(work), next, std::min(rows, next + strip)));
+    }
+  } catch (const std::system_error&) {
+    // No thread to be had: the caller does the strips that did not start.
+  }
+  std::exception_ptr failure;
+  const auto keep_first_failure = [&failure](const auto& run) {
+    try {
+      run();
+    } catch (...) {
+      if (!failure) {
+        failure = std::current_exception();
+      }
+    }
+  };
+  keep_first_failure([&] { work(0, strip); });
+  if (next < rows) {
+    keep_first_failure([&] { work(next, rows); });
+  }
+  for (auto& other : others) {
+    keep_first_failure([&] { other.get(); });
+  }
+  if (failure) {
+    std::rethrow_exception(failure);
+  }
+}
+
+void channel_samples_to_8bit(std::span<const std::uint8_t> samples, std::uint16_t depth, bool color_channel,
+                             std::uint8_t* out) noexcept {
+  const auto* in = samples.data();
   if (depth == 16) {
     // Full-range big-endian u16; value/257 with rounding, like the Affinity importer.
-    const auto samples = data.size() / 2U;
-    for (std::size_t i = 0; i < samples; ++i) {
-      const auto value =
-          static_cast<std::uint32_t>((data[i * 2U] << 8U) | data[i * 2U + 1U]);
-      data[i] = static_cast<std::uint8_t>((value + 128U) / 257U);
+    const auto count = samples.size() / 2U;
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto value = static_cast<std::uint32_t>((in[i * 2U] << 8U) | in[i * 2U + 1U]);
+      out[i] = static_cast<std::uint8_t>((value + 128U) / 257U);
     }
-    data.resize(samples);
   } else if (depth == 32) {
-    const auto samples = data.size() / 4U;
-    for (std::size_t i = 0; i < samples; ++i) {
-      const auto bits = (static_cast<std::uint32_t>(data[i * 4U]) << 24U) |
-                        (static_cast<std::uint32_t>(data[i * 4U + 1U]) << 16U) |
-                        (static_cast<std::uint32_t>(data[i * 4U + 2U]) << 8U) |
-                        static_cast<std::uint32_t>(data[i * 4U + 3U]);
+    const auto count = samples.size() / 4U;
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto bits = (static_cast<std::uint32_t>(in[i * 4U]) << 24U) |
+                        (static_cast<std::uint32_t>(in[i * 4U + 1U]) << 16U) |
+                        (static_cast<std::uint32_t>(in[i * 4U + 2U]) << 8U) |
+                        static_cast<std::uint32_t>(in[i * 4U + 3U]);
       const auto value = std::bit_cast<float>(bits);
       // PSD 32-bit channels are linear-light floats; color planes bake through the shared
       // sRGB transfer, transparency/masks/saved channels scale linearly instead.
-      data[i] = color_channel
-                    ? linear_to_srgb8(value)
-                    : static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255.0F));
+      out[i] = color_channel
+                   ? linear_to_srgb8(value)
+                   : static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0F, 1.0F) * 255.0F));
     }
-    data.resize(samples);
+  } else if (out != in && !samples.empty()) {
+    std::memcpy(out, in, samples.size());
   }
+}
+
+std::vector<std::uint8_t> convert_channel_to_8bit(std::vector<std::uint8_t>&& data, std::uint16_t depth,
+                                                  bool color_channel) {
+  channel_samples_to_8bit(data, depth, color_channel, data.data());
+  data.resize(data.size() / (depth == 32 ? 4U : depth == 16 ? 2U : 1U));
   return std::move(data);
 }
 
@@ -730,7 +815,7 @@ std::vector<std::uint8_t> read_channel_samples(BigEndianReader& reader, std::uin
   }
 
   if (compression == kCompressionZip || compression == kCompressionZipPrediction) {
-    const auto payload = reader.read_bytes(static_cast<std::size_t>(decode_info.zip_payload_length));
+    const auto payload = reader.read_span(static_cast<std::size_t>(decode_info.zip_payload_length));
     auto data = inflate_zip_channel(payload, byte_count);
     if (compression == kCompressionZipPrediction) {
       unpredict_channel_rows(data, width, height, depth);
@@ -760,6 +845,27 @@ std::vector<std::uint8_t> read_channel_data(BigEndianReader& reader, std::uint16
       decode_info.depth, decode_info.color_channel);
 }
 
+void store_native_samples(const std::uint8_t* samples, std::size_t count, std::size_t sample_bytes,
+                          std::uint8_t* out, std::size_t stride) noexcept {
+  if (sample_bytes == 2U) {
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto value = static_cast<std::uint16_t>((samples[i * 2U] << 8U) | samples[i * 2U + 1U]);
+      std::memcpy(out + i * stride, &value, sizeof(value));
+    }
+  } else if (sample_bytes == 4U) {
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto* in = samples + i * 4U;
+      const auto bits = (static_cast<std::uint32_t>(in[0]) << 24U) | (static_cast<std::uint32_t>(in[1]) << 16U) |
+                        (static_cast<std::uint32_t>(in[2]) << 8U) | static_cast<std::uint32_t>(in[3]);
+      std::memcpy(out + i * stride, &bits, sizeof(bits));
+    }
+  } else {
+    for (std::size_t i = 0; i < count; ++i) {
+      out[i * stride] = samples[i];
+    }
+  }
+}
+
 void store_native_plane(PixelBuffer& target, std::size_t channel, std::span<const std::uint8_t> plane,
                         std::uint16_t depth) {
   const auto format = target.format();
@@ -769,23 +875,11 @@ void store_native_plane(PixelBuffer& target, std::size_t channel, std::span<cons
   }
   const auto pixel_count = static_cast<std::size_t>(target.width()) * static_cast<std::size_t>(target.height());
   const auto samples = std::min(pixel_count, plane.size() / sample_bytes);
-  auto* out = target.data().data();
+  auto* out = target.data().data() + channel * sample_bytes;
   const auto stride = static_cast<std::size_t>(format.channels) * sample_bytes;
-  for (std::size_t i = 0; i < samples; ++i) {
-    const auto* in = plane.data() + i * sample_bytes;
-    auto* sample = out + i * stride + channel * sample_bytes;
-    if (sample_bytes == 2U) {
-      const auto value = static_cast<std::uint16_t>((in[0] << 8U) | in[1]);
-      std::memcpy(sample, &value, sizeof(value));
-    } else if (sample_bytes == 4U) {
-      const auto bits = (static_cast<std::uint32_t>(in[0]) << 24U) | (static_cast<std::uint32_t>(in[1]) << 16U) |
-                        (static_cast<std::uint32_t>(in[2]) << 8U) | static_cast<std::uint32_t>(in[3]);
-      const auto value = std::bit_cast<float>(bits);
-      std::memcpy(sample, &value, sizeof(value));
-    } else {
-      *sample = in[0];
-    }
-  }
+  for_each_decode_strip(samples, samples * sample_bytes, [&](std::size_t begin, std::size_t end) {
+    store_native_samples(plane.data() + begin * sample_bytes, end - begin, sample_bytes, out + begin * stride, stride);
+  });
 }
 
 void append_damaged_row_notice(std::size_t damaged_rows, std::vector<std::string>* notices) {
@@ -846,6 +940,11 @@ std::array<std::uint8_t, 3> srgb8_from_lab(double lightness, double a, double b)
           linear_to_srgb8(static_cast<float>(blue))};
 }
 
+std::array<std::uint8_t, 3> srgb8_from_lab8(std::uint8_t lightness, std::uint8_t a, std::uint8_t b) {
+  return srgb8_from_lab(static_cast<double>(lightness) * 100.0 / 255.0, static_cast<double>(a) - 128.0,
+                        static_cast<double>(b) - 128.0);
+}
+
 void convert_lab_pixels_to_rgb(PixelBuffer& pixels) {
   const auto channels = static_cast<std::size_t>(pixels.format().channels);
   if (channels < 3U) {
@@ -853,13 +952,33 @@ void convert_lab_pixels_to_rgb(PixelBuffer& pixels) {
   }
   auto* target = pixels.data().data();
   const auto pixel_count = static_cast<std::size_t>(pixels.width()) * static_cast<std::size_t>(pixels.height());
-  for (std::size_t i = 0; i < pixel_count; ++i) {
-    auto* pixel = target + i * channels;
-    const auto rgb = srgb8_from_lab(static_cast<double>(pixel[0]) * 100.0 / 255.0,
-                                    static_cast<double>(pixel[1]) - 128.0, static_cast<double>(pixel[2]) - 128.0);
-    pixel[0] = rgb[0];
-    pixel[1] = rgb[1];
-    pixel[2] = rgb[2];
+  for_each_decode_strip(pixel_count, pixel_count * channels, [&](std::size_t begin, std::size_t end) {
+    for (std::size_t i = begin; i < end; ++i) {
+      auto* pixel = target + i * channels;
+      const auto rgb = srgb8_from_lab8(pixel[0], pixel[1], pixel[2]);
+      pixel[0] = rgb[0];
+      pixel[1] = rgb[1];
+      pixel[2] = rgb[2];
+    }
+  });
+}
+
+void color_samples_to_rgb16(const std::uint16_t* samples, std::size_t count, std::uint16_t color_mode,
+                            const CmykColorConverter& colors, const LabToRgbTransform* lab_transform,
+                            std::uint16_t* rgb) {
+  if (is_grayscale_color_mode(color_mode)) {
+    colors.gray_icc->convert16(samples, rgb, count);
+  } else if (is_lab_color_mode(color_mode)) {
+    lab_transform->convert16(samples, rgb, count);
+  } else if (colors.icc != nullptr) {
+    colors.icc->convert16(samples, rgb, count);
+  } else {
+    for (std::size_t i = 0; i < count; ++i) {
+      for (std::size_t c = 0; c < 3U; ++c) {
+        rgb[i * 3U + c] = static_cast<std::uint16_t>(
+            (static_cast<std::uint32_t>(samples[i * 4U + c]) * samples[i * 4U + 3U] + 32767U) / 65535U);
+      }
+    }
   }
 }
 
@@ -886,38 +1005,29 @@ void convert_16_bit_color_planes_to_rgb(PixelBuffer& pixels,
   const auto pixel_count = static_cast<std::size_t>(pixels.width()) * static_cast<std::size_t>(pixels.height());
   const auto channels = static_cast<std::size_t>(pixels.format().channels);
   auto* target = pixels.data().data();
-  constexpr std::size_t kChunkPixels = 65536;
-  std::vector<std::uint16_t> source(std::min(pixel_count, kChunkPixels) * components);
-  std::vector<std::uint16_t> rgb(std::min(pixel_count, kChunkPixels) * 3U);
-  for (std::size_t begin = 0; begin < pixel_count; begin += kChunkPixels) {
-    const auto count = std::min(kChunkPixels, pixel_count - begin);
-    for (std::size_t i = 0; i < count; ++i) {
-      for (std::size_t c = 0; c < components; ++c) {
-        const auto offset = (begin + i) * 2U;
-        source[i * components + c] = c < planes.size() && offset + 1U < planes[c].size()
-            ? static_cast<std::uint16_t>((static_cast<unsigned>(planes[c][offset]) << 8U) | planes[c][offset + 1U])
-            : std::uint16_t{0};
-      }
-    }
-    if (gray) {
-      colors.gray_icc->convert16(source.data(), rgb.data(), count);
-    } else if (lab) {
-      lab_transform->convert16(source.data(), rgb.data(), count);
-    } else if (colors.icc != nullptr) {
-      colors.icc->convert16(source.data(), rgb.data(), count);
-    } else {
+  for_each_decode_strip(pixel_count, pixel_count * channels * sizeof(std::uint16_t), [&](std::size_t strip_begin,
+                                                                                         std::size_t strip_end) {
+    constexpr std::size_t kChunkPixels = 65536;
+    std::vector<std::uint16_t> source(std::min(strip_end - strip_begin, kChunkPixels) * components);
+    std::vector<std::uint16_t> rgb(std::min(strip_end - strip_begin, kChunkPixels) * 3U);
+    for (std::size_t begin = strip_begin; begin < strip_end; begin += kChunkPixels) {
+      const auto count = std::min(kChunkPixels, strip_end - begin);
       for (std::size_t i = 0; i < count; ++i) {
-        for (std::size_t c = 0; c < 3U; ++c) {
-          rgb[i * 3U + c] = static_cast<std::uint16_t>(
-              (static_cast<std::uint32_t>(source[i * 4U + c]) * source[i * 4U + 3U] + 32767U) / 65535U);
+        for (std::size_t c = 0; c < components; ++c) {
+          const auto offset = (begin + i) * 2U;
+          source[i * components + c] = c < planes.size() && offset + 1U < planes[c].size()
+              ? static_cast<std::uint16_t>((static_cast<unsigned>(planes[c][offset]) << 8U) | planes[c][offset + 1U])
+              : std::uint16_t{0};
         }
       }
+      color_samples_to_rgb16(source.data(), count, color_mode, colors,
+                             lab_transform.has_value() ? &*lab_transform : nullptr, rgb.data());
+      for (std::size_t i = 0; i < count; ++i) {
+        std::memcpy(target + (begin + i) * channels * sizeof(std::uint16_t),
+                    rgb.data() + i * 3U, 3U * sizeof(std::uint16_t));
+      }
     }
-    for (std::size_t i = 0; i < count; ++i) {
-      std::memcpy(target + (begin + i) * channels * sizeof(std::uint16_t),
-                  rgb.data() + i * 3U, 3U * sizeof(std::uint16_t));
-    }
-  }
+  });
 }
 
 void convert_multichannel_planes_to_rgb(PixelBuffer& pixels, std::span<const std::vector<std::uint8_t>> planes,
@@ -968,34 +1078,34 @@ std::vector<std::uint8_t> read_bitmap_composite_plane(BigEndianReader& reader, c
 }
 
 // A gray profile maps each of the 256 input values to one sRGB triple, so the transform
-// runs once over a ramp and the plane expands through that table: byte-identical to a
-// per-pixel conversion and cheap enough that no parallel strips are needed.
-void convert_gray_plane_to_rgb(PixelBuffer& pixels, const std::uint8_t* gray, std::size_t pixel_count,
-                               const GrayToRgbTransform* icc) {
-  const auto channels = static_cast<std::size_t>(pixels.format().channels);
-  auto* target = pixels.data().data();
-  if (icc == nullptr) {
-    for (std::size_t i = 0; i < pixel_count; ++i) {
-      auto* pixel = target + i * channels;
-      pixel[0] = gray[i];
-      pixel[1] = gray[i];
-      pixel[2] = gray[i];
-    }
-    return;
-  }
+// runs once over a ramp and planes expand through that table: byte-identical to a
+// per-pixel conversion.
+std::array<std::uint8_t, 256U * 3U> gray_display_table(const GrayToRgbTransform* icc) {
   std::array<std::uint8_t, 256> ramp{};
   for (std::size_t value = 0; value < ramp.size(); ++value) {
     ramp[value] = static_cast<std::uint8_t>(value);
   }
-  std::array<std::uint8_t, 256 * 3> table{};
-  icc->convert(ramp.data(), table.data(), ramp.size());
-  for (std::size_t i = 0; i < pixel_count; ++i) {
-    auto* pixel = target + i * channels;
-    const auto* rgb = table.data() + static_cast<std::size_t>(gray[i]) * 3U;
-    pixel[0] = rgb[0];
-    pixel[1] = rgb[1];
-    pixel[2] = rgb[2];
+  std::array<std::uint8_t, 256U * 3U> table{};
+  if (icc != nullptr) {
+    icc->convert(ramp.data(), table.data(), ramp.size());
+    return table;
   }
+  for (std::size_t value = 0; value < ramp.size(); ++value) {
+    std::fill_n(table.begin() + static_cast<std::ptrdiff_t>(value * 3U), 3U, ramp[value]);
+  }
+  return table;
+}
+
+void convert_gray_plane_to_rgb(PixelBuffer& pixels, const std::uint8_t* gray, std::size_t pixel_count,
+                               const GrayToRgbTransform* icc) {
+  const auto channels = static_cast<std::size_t>(pixels.format().channels);
+  auto* target = pixels.data().data();
+  const auto table = gray_display_table(icc);
+  for_each_decode_strip(pixel_count, pixel_count * channels, [&](std::size_t begin, std::size_t end) {
+    for (std::size_t i = begin; i < end; ++i) {
+      std::memcpy(target + i * channels, table.data() + static_cast<std::size_t>(gray[i]) * 3U, 3U);
+    }
+  });
 }
 
 // CMYK-mode documents also carry CMYK colors in descriptors (lfx2 effect colors) and text
@@ -1010,6 +1120,33 @@ RgbColor rgb_from_cmyk_ink_fractions(double cyan, double magenta, double yellow,
   return RgbColor{component(cyan), component(magenta), component(yellow)};
 }
 
+void cmyk_row_to_rgb(const std::uint8_t* cyan, const std::uint8_t* magenta, const std::uint8_t* yellow,
+                     const std::uint8_t* black, std::size_t count, const CmykToRgbTransform* icc,
+                     std::uint8_t* out, std::size_t channels, CmykRowScratch& scratch) {
+  if (icc == nullptr) {
+    for (std::size_t i = 0; i < count; ++i) {
+      auto* pixel = out + i * channels;
+      pixel[0] = photoshop_cmyk_to_rgb_component(cyan[i], black[i]);
+      pixel[1] = photoshop_cmyk_to_rgb_component(magenta[i], black[i]);
+      pixel[2] = photoshop_cmyk_to_rgb_component(yellow[i], black[i]);
+    }
+    return;
+  }
+  scratch.cmyk.resize(count * 4U);
+  scratch.rgb.resize(count * 3U);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto* ink = scratch.cmyk.data() + i * 4U;
+    ink[0] = cyan[i];
+    ink[1] = magenta[i];
+    ink[2] = yellow[i];
+    ink[3] = black[i];
+  }
+  icc->convert(scratch.cmyk.data(), scratch.rgb.data(), count);
+  for (std::size_t i = 0; i < count; ++i) {
+    std::memcpy(out + i * channels, scratch.rgb.data() + i * 3U, 3U);
+  }
+}
+
 // Converts decoded planar inverted-CMYK channels into the RGB(A) pixel buffer: through the
 // document's embedded ICC profile when one is usable (matching Photoshop), the naive ink
 // mix otherwise. Large buffers convert in parallel strips; the ICC transform is cache-free
@@ -1018,64 +1155,16 @@ void convert_cmyk_planes_to_rgb(PixelBuffer& pixels, const std::uint8_t* cyan,
                                 const std::uint8_t* magenta, const std::uint8_t* yellow,
                                 const std::uint8_t* black, std::size_t pixel_count,
                                 const CmykToRgbTransform* icc) {
-  if (icc == nullptr) {
-    for (std::size_t i = 0; i < pixel_count; ++i) {
-      write_rgb_from_cmyk(pixels, i, cyan[i], magenta[i], yellow[i], black[i]);
-    }
-    return;
-  }
   const auto channels = static_cast<std::size_t>(pixels.format().channels);
   auto* target = pixels.data().data();
-  const auto convert_range = [&](std::size_t begin, std::size_t end) {
+  for_each_decode_strip(pixel_count, pixel_count * channels, [&](std::size_t begin, std::size_t end) {
     constexpr std::size_t kChunkPixels = 65536;
-    std::vector<std::uint8_t> cmyk(std::min(kChunkPixels, end - begin) * 4U);
-    std::vector<std::uint8_t> rgb(std::min(kChunkPixels, end - begin) * 3U);
+    CmykRowScratch scratch;
     for (std::size_t start = begin; start < end; start += kChunkPixels) {
-      const auto count = std::min(kChunkPixels, end - start);
-      for (std::size_t i = 0; i < count; ++i) {
-        cmyk[i * 4U + 0U] = cyan[start + i];
-        cmyk[i * 4U + 1U] = magenta[start + i];
-        cmyk[i * 4U + 2U] = yellow[start + i];
-        cmyk[i * 4U + 3U] = black[start + i];
-      }
-      icc->convert(cmyk.data(), rgb.data(), count);
-      for (std::size_t i = 0; i < count; ++i) {
-        auto* pixel = target + (start + i) * channels;
-        pixel[0] = rgb[i * 3U + 0U];
-        pixel[1] = rgb[i * 3U + 1U];
-        pixel[2] = rgb[i * 3U + 2U];
-      }
+      cmyk_row_to_rgb(cyan + start, magenta + start, yellow + start, black + start,
+                      std::min(kChunkPixels, end - start), icc, target + start * channels, channels, scratch);
     }
-  };
-  constexpr std::size_t kParallelThresholdPixels = 4U << 20U;
-  if (pixel_count < kParallelThresholdPixels) {
-    convert_range(0, pixel_count);
-    return;
-  }
-  // Capped at 16 like the strip renderers, then clamped to the idle pthread
-  // pool when running on the wasm main thread: the caller blocks on the
-  // joins, and a fan-out that needs a lazily spawned worker while blocked
-  // deadlocks the tab (see core/worker_budget.hpp). Output is byte-identical
-  // for any worker count.
-  const auto worker_count = static_cast<std::size_t>(std::max(
-      1, max_blocking_fanout_workers(static_cast<int>(
-             std::min<std::size_t>(static_cast<std::size_t>(hardware_worker_threads()), 16)))));
-  // One worker means the split buys nothing; run inline instead of spawning a
-  // single thread (which single-threaded wasm builds cannot create at all).
-  if (worker_count <= 1) {
-    convert_range(0, pixel_count);
-    return;
-  }
-  const auto strip = (pixel_count + worker_count - 1) / worker_count;
-  std::vector<std::future<void>> workers;
-  workers.reserve(worker_count);
-  for (std::size_t begin = 0; begin < pixel_count; begin += strip) {
-    const auto end = std::min(pixel_count, begin + strip);
-    workers.push_back(std::async(std::launch::async, convert_range, begin, end));
-  }
-  for (auto& worker : workers) {
-    worker.get();
-  }
+  });
 }
 
 std::vector<std::vector<std::uint8_t>> read_flat_image_channels(BigEndianReader& reader, const Header& header,
