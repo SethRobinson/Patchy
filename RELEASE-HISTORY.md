@@ -3,6 +3,17 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.60 - December 23, 2026
+
+- **Gemini Image Tools.** Plugins > Companions > Gemini Image Tools via API Key works with Google's Nano Banana 3 and your own Gemini API key, billed to your Google account. Create, Edit, Remove, Expand, Animate and Describe work as in OpenAI Image Tools. Extract cuts an object you name out onto its own layer, or splits the picture into a background and up to 5 elements, and Upscale enlarges a picture to 2K, 4K or 8K as a new document.
+- **OpenAI Image Tools.** Quality has two more steps, Extra high and Maximum, and Describe follows OpenAI's newest ChatGPT model.
+- **Remove Object.** The fill copies from anywhere around the selection and works the area out in several passes, so walls, grass and other textures come out much cleaner, and large selections finish sooner. Fill's Content-Aware, Content-Aware Move and Enter with the Patch tool use it too. ([Issue 868](https://github.com/SethRobinson/Patchy/issues/868))
+- **Color panel.** The Wheel view has a larger wheel with H, S and B sliders beside it. A taller panel makes the wheel larger, and a wider one adds the R, G and B boxes. ([Issue 870](https://github.com/SethRobinson/Patchy/issues/870))
+- **Brush windows.** A shortcut you assign to Brush Tips or Brush Dynamics and Effects closes the window as well as opening it, and the Window menu checks each one while it is open. ([Issue 869](https://github.com/SethRobinson/Patchy/issues/869))
+- **Right-click with a selection tool.** The menu opens anywhere on the picture, with or without a selection, and also lists Duplicate Layer, Convert to Smart Object and a smart object's commands. The Move tool's menu has the same layer commands.
+- **PSD files.** Groups and adjustment layers are saved the way Photoshop saves them. Groups from earlier Patchy versions opened locked in Photoshop CS2; open such a file and save it again to rewrite them. An adjustment layer without a mask in a Photoshop file no longer shows a white mask in the Layers panel. ([Issue 871](https://github.com/SethRobinson/Patchy/issues/871))
+- **Linux.** On X11, holding Space and then pressing Alt to zoom no longer opens the desktop's launcher. ([Issue 865](https://github.com/SethRobinson/Patchy/issues/865))
+
 ## 1.59 - December 22, 2026
 
 - **Liquify.** The Liquify window zooms and pans like the canvas: the mouse wheel, Space and a drag, Ctrl++, Ctrl+-, Ctrl+0 and Ctrl+1, and a Zoom row with Fit and 100%. Zoomed in, the preview shows the layer's own pixels, and a small brush now changes a large layer. ([Issue 867](https://github.com/SethRobinson/Patchy/issues/867))

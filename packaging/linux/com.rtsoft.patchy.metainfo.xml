@@ -335,27 +335,27 @@
          the release drivers fail when it is behind docs/images/screenshots (packaging/linux/README.md). -->
     <screenshot type="default">
       <caption>Adjustment layers, Smart Filters and editable text in a layered document</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.58/docs/images/screenshots/smart_filters.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.61/docs/images/screenshots/smart_filters.png</image>
     </screenshot>
     <screenshot>
       <caption>Layer styles with several effects and blending controls</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.58/docs/images/screenshots/layer_styles.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.61/docs/images/screenshots/layer_styles.png</image>
     </screenshot>
     <screenshot>
       <caption>Editable vector paths with gradient and pattern paint</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.58/docs/images/screenshots/vector_tools.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.61/docs/images/screenshots/vector_tools.png</image>
     </screenshot>
     <screenshot>
       <caption>Warped text, mixed fonts in one paragraph and vertical Japanese</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.58/docs/images/screenshots/warp_text.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.61/docs/images/screenshots/warp_text.png</image>
     </screenshot>
     <screenshot>
       <caption>Palette mode for indexed-color pixel art</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.58/docs/images/screenshots/palette_mode.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.61/docs/images/screenshots/palette_mode.png</image>
     </screenshot>
     <screenshot>
       <caption>Brush tips and dynamics</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.58/docs/images/screenshots/brush_tips.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.61/docs/images/screenshots/brush_tips.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
@@ -365,6 +365,17 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.61" date="2026-12-24">
+      <description>
+        <ul>
+          <li>Patchy, its Windows installer and the G'MIC filters are translated into Ukrainian.</li>
+          <li>The Color panel shows any mix of sliders, a hue cube or a wheel, picked from its gear menu.</li>
+          <li>Large PSD and PSB files open much faster.</li>
+          <li>Hold Space, then Shift, and drag to rotate the view with any tool.</li>
+          <li>Scaled, rotated and flipped text keeps its place when you edit the PSD in Photoshop.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.60" date="2026-12-23">
       <description>
         <ul>
