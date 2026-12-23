@@ -22414,10 +22414,6 @@ Sostituirlo?</translation>
         <translation>Cursori RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Cursori HSB</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22443,11 +22439,6 @@ Sostituirlo?</translation>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Rosso</translation>
     </message>
@@ -22466,10 +22457,6 @@ Sostituirlo?</translation>
     <message>
         <source>Saturation</source>
         <translation>Saturazione</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Luminosità</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22579,6 +22566,20 @@ Sostituirlo?</translation>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Cursori HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Valore</translation>
     </message>
 </context>
 <context>

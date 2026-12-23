@@ -22503,10 +22503,6 @@ Do you want to replace it?</source>
         <translation>Повзунки RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Повзунки HSB</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22532,11 +22528,6 @@ Do you want to replace it?</source>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Червоний</translation>
     </message>
@@ -22555,10 +22546,6 @@ Do you want to replace it?</source>
     <message>
         <source>Saturation</source>
         <translation>Насиченість</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Яскравість</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22668,6 +22655,20 @@ Do you want to replace it?</source>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Повзунки HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Значення</translation>
     </message>
 </context>
 <context>

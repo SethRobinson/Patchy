@@ -1219,7 +1219,7 @@ void ColorDockPanel::retranslate() {
   wheel_->setToolTip(hint);
   settings_button_->setToolTip(tr("Color panel settings"));
   settings_button_->setAccessibleName(tr("Color panel settings"));
-  const std::array<QString, kViewCount> view_names = {tr("Hue Cube"), tr("RGB Sliders"), tr("HSB Sliders"),
+  const std::array<QString, kViewCount> view_names = {tr("Hue Cube"), tr("RGB Sliders"), tr("HSV Sliders"),
                                                        tr("CMYK Sliders"), tr("Wheel")};
   for (std::size_t index = 0; index < view_names.size(); ++index) {
     view_actions_[index]->setText(view_names[index]);
@@ -1245,14 +1245,15 @@ void ColorDockPanel::retranslate() {
   name_action(position_actions_[2], tr("Beside Sliders"));
   name_action(fields_action_, tr("Hex and RGB Fields"));
   name_action(swatches_action_, tr("Color Swatches"));
-  // One-letter row labels, the channel's name in the tooltip.
+  // One-letter row labels, the channel's name in the tooltip. Channel::Brightness is V and Value, as in
+  // the color windows: a second B would read as blue (GitHub issue 872).
   const std::array<QString, kChannelCount> letters = {
       tr("R", "Red channel"), tr("G", "Green channel"), tr("B", "Blue channel"), tr("H", "Hue"),
-      tr("S", "Saturation"),  tr("B", "Brightness"),    tr("C", "Cyan ink"),     tr("M", "Magenta ink"),
+      tr("S", "Saturation"),  tr("V", "Value"),         tr("C", "Cyan ink"),     tr("M", "Magenta ink"),
       tr("Y", "Yellow ink"),  tr("K", "Black ink")};
   const std::array<QString, kChannelCount> names = {
-      tr("Red"),        tr("Green"), tr("Blue"),    tr("Hue"),    tr("Saturation"),
-      tr("Brightness"), tr("Cyan"),  tr("Magenta"), tr("Yellow"), tr("Black")};
+      tr("Red"),  tr("Green"),   tr("Blue"),   tr("Hue"),  tr("Saturation"), tr("Value", "HSV color channel"),
+      tr("Cyan"), tr("Magenta"), tr("Yellow"), tr("Black")};
   const auto name_row = [&](std::size_t channel, QLabel* label, QWidget* track, QSpinBox* spin) {
     label->setText(letters[channel]);
     label->setToolTip(names[channel]);

@@ -22778,10 +22778,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>أشرطة تمرير RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>أشرطة تمرير HSB</translation>
-    </message>
-    <message>
         <source>CMYK Sliders</source>
         <translation>أشرطة تمرير CMYK</translation>
     </message>
@@ -22809,11 +22805,6 @@ Each item&apos;s own View setting still applies.</source>
         <source>S</source>
         <comment>Saturation</comment>
         <translation>S</translation>
-    </message>
-    <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
     </message>
     <message>
         <source>C</source>
@@ -22854,10 +22845,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Saturation</source>
         <translation>التشبع</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>السطوع</translation>
     </message>
     <message>
         <source>Cyan</source>
@@ -22935,6 +22922,20 @@ Each item&apos;s own View setting still applies.</source>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>أشرطة تمرير HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>القيمة</translation>
     </message>
 </context>
 <context>

@@ -1454,7 +1454,7 @@ void ui_color_panel_view_menu_switches_views() {
     if (entries.size() == 5) {
       CHECK(entries[0]->text() == QStringLiteral("Hue Cube"));
       CHECK(entries[1]->text() == QStringLiteral("RGB Sliders"));
-      CHECK(entries[2]->text() == QStringLiteral("HSB Sliders"));
+      CHECK(entries[2]->text() == QStringLiteral("HSV Sliders"));
       CHECK(entries[3]->text() == QStringLiteral("CMYK Sliders"));
       CHECK(entries[4]->text() == QStringLiteral("Wheel"));
     }
@@ -1524,7 +1524,7 @@ void ui_color_panel_view_menu_switches_views() {
   CHECK(blue->mapTo(panel, QPoint(0, blue->height())).y() <= panel->height());
   save_widget_artifact("ui_color_panel_rgb_sliders", *section);
 
-  // HSB Sliders: degrees and percent.
+  // HSV Sliders: degrees and percent.
   panel->view_action(View::HsbSliders)->trigger();
   QApplication::processEvents();
   CHECK(panel->view() == View::HsbSliders);
@@ -2542,7 +2542,7 @@ void ui_color_panel_wheel_view_height() {
   save_widget_artifact("ui_color_panel_wheel_32bit", *section);
 }
 
-// GitHub issue 870: H, S and B beside the wheel set the foreground as the HSB Sliders view's do
+// GitHub issue 870: H, S and V beside the wheel set the foreground as the HSV Sliders view's do
 // (degrees and percent, a gray keeps its hue, black keeps hue and saturation, a track drag
 // leaves the settings write to its release) at every size with tracks, the default one first,
 // and so do R, G and B on the hex line of a wide panel. All of them follow the foreground, and
@@ -2580,7 +2580,7 @@ void ui_color_panel_wheel_view_rows_set_foreground() {
       same = same && panel->cube_rgb_spin(channel)->value() == panel->channel_value(channel);
     }
     for (const auto channel : {Channel::Hue, Channel::Saturation, Channel::Brightness}) {
-      // The HSB Sliders view's own widgets show the same numbers.
+      // The HSV Sliders view's own widgets show the same numbers.
       same = same && panel->wheel_channel_spin(channel)->value() == panel->channel_value(channel) &&
              panel->channel_spin(channel)->value() == panel->channel_value(channel);
     }
@@ -2713,7 +2713,7 @@ void ui_color_panel_wheel_view_rows_set_foreground() {
   CHECK(canvas->primary_color().rgb() == from_rgb.rgb());
   CHECK(shows_foreground());
   CHECK(picks == picks_before);
-  // A pick on the wheel moves the sliders, and one in the HSB Sliders view the wheel's rows.
+  // A pick on the wheel moves the sliders, and one in the HSV Sliders view the wheel's rows.
   click(parts.wheel, wheel_ring_point(parts.wheel, 120.0));
   CHECK(hue->value() == panel->hue() && shows_foreground());
   panel->set_view(View::HsbSliders);

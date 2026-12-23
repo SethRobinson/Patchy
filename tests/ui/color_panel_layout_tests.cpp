@@ -156,7 +156,7 @@ ColorPanelParts make_parts(std::array<bool, 3> sliders, ColorPanelControl contro
 std::string describe(const ColorPanelParts& parts) {
   std::string text;
   const auto add = [&text](const char* word) { text += (text.empty() ? "" : " ") + std::string(word); };
-  constexpr std::array<const char*, 3> sets = {"RGB", "HSB", "CMYK"};
+  constexpr std::array<const char*, 3> sets = {"RGB", "HSV", "CMYK"};
   for (std::size_t set = 0; set < sets.size(); ++set) {
     if (parts.sliders[set]) {
       add(sets[set]);
@@ -258,6 +258,10 @@ QStringList layout_problems(const ColorDockPanel& panel, bool sizes_checked = tr
   const auto* well = panel.findChild<QWidget*>(QStringLiteral("colorPanelWell"));
   if (well->isVisibleTo(&panel) != parts.swatches) {
     problems << QStringLiteral("the swatches do not follow their switch");
+  }
+  // In every layout (GitHub issue 872).
+  if (parts.swatches && in_area(*well).topLeft() != QPoint(0, 0)) {
+    problems << QStringLiteral("the swatches are not in the top left corner");
   }
   expect(panel.field(), cube);
   expect(panel.hue_strip(), cube);
@@ -393,9 +397,9 @@ ColorPanelGeometry shown_geometry(const ColorDockPanel& panel) {
 
 // Vertical sliders (Seth, December 23, 2026: columns stretched to fill the panel looked bad, and
 // before that the sliders were not centered under the ring): no column over `widest_column`, and the
-// block of sliders and fields centered on the cube or wheel over or under it, or on the panel; only
-// where that has no room, against the panel's edge or the swatches. Beside a wheel the two stand
-// centered as one group. `block` is every part of the rows together.
+// block of sliders and fields centered on the cube or wheel over or under it, or without one in the room
+// right of the swatches (GitHub issue 872); only where that has no room, against the panel's edge or the
+// swatches. Beside a wheel the two stand centered as one group. `block` is every part of the rows together.
 void check_vertical_block(QStringList& problems, const ColorPanelGeometry& g, const std::vector<ColorPanelRow>& sliders,
                           const QRect& block, const QRect& control, QSize area, int widest_column) {
   const auto check = [&problems](bool good, const char* what) {
@@ -417,15 +421,16 @@ void check_vertical_block(QStringList& problems, const ColorPanelGeometry& g, co
             "the wheel and the sliders are not centered together");
     }
   } else {
-    const int axis = control.isNull() ? area.width() : middle(control);
-    const int from = control.isNull() ? swatches : 0;
+    // At the panel's top the block has the swatches at its left.
+    const int from = control.isNull() || block.top() < control.top() ? swatches : 0;
+    const int axis = control.isNull() ? from + area.width() : middle(control);
     if (std::min(axis - 2 * from, 2 * area.width() - axis) >= block.width()) {
-      check(std::abs(middle(block) - axis) <= 1, "the sliders and fields are not centered on the cube, the wheel or the panel");
+      check(std::abs(middle(block) - axis) <= 1, "the sliders and fields are not centered on the cube, the wheel or their room");
     } else {
       check(middle(block) > axis ? block.left() == from : block.right() == area.width() - 1,
             "the sliders and fields are further off center than they need");
     }
-    const int room = area.width() - (g.wheel.isNull() ? swatches : 0);
+    const int room = area.width() - (g.wheel.isNull() ? swatches : from);
     check(sliders.front().track.width() >= widest_column || block.width() >= room, "the sliders are narrower than they need");
   }
   // Every line of sliders shares the block's middle; the fields' line is exactly as wide as the
@@ -515,8 +520,11 @@ QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& pa
   }
   const QRect control = g.wheel | g.field | g.hue_strip;
   const int swatches = parts.swatches ? 50 : 0;
+  check(g.well.isNull() || g.well.topLeft() == QPoint(0, 0), "the swatches are not in the top left corner");
   if (!g.field.isNull()) {
-    check(g.field.left() == swatches, "the cube does not start at the left edge or the swatches' column");
+    // Under sliders the cube has nothing at its left; under the lower fields alone it still has the swatches.
+    const bool under_sliders = !sliders.empty() && sliders.back().box.bottom() < g.field.top();
+    check(g.field.left() == (under_sliders ? 0 : swatches), "the cube does not start at the left edge or the swatches' column");
     check(g.hue_strip.left() == g.field.right() + 9 && g.hue_strip.height() == g.field.height(), "the hue strip left the cube");
   }
   if (rows.empty()) {
@@ -531,7 +539,6 @@ QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& pa
   if (!control.isNull() && !beside) {
     const int gap = std::max(block.top() - control.bottom(), control.top() - block.bottom()) - 1;
     check(gap == (g.wheel.isNull() ? 6 : 8), "the rows are not right under or over the cube or wheel");
-    check(g.well.isNull() || g.well.topLeft() == QPoint(0, control.top()), "the swatches left the cube or wheel");
     check(g.field.isNull() || control.right() == right, "the cube does not reach the right edge");
   }
   if (g.vertical) {
@@ -539,7 +546,8 @@ QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& pa
   } else {
     check(block.right() == right, "the rows do not reach the right edge");
   }
-  int left = control.isNull() ? swatches : 0;
+  const bool over = !control.isNull() && !beside && block.bottom() < control.top();
+  int left = control.isNull() || over ? swatches : 0;
   if (beside) {
     left = control.right() + 9;
     if (g.wheel.isNull()) {
@@ -547,10 +555,9 @@ QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& pa
     } else if (!g.vertical) {
       check(std::abs(block.top() + block.bottom() - g.wheel.top() - g.wheel.bottom()) <= 1, "the rows are not level with the wheel's middle");
     }
-  } else if (!control.isNull()) {
+  } else if (!g.wheel.isNull()) {
     // A panel under 200 px or so has no room for the swatches left of the smallest wheel in its middle.
-    check(g.vertical || g.wheel.width() <= 96 || std::abs(g.wheel.left() + g.wheel.right() - block.left() - block.right()) <= 1,
-          "the wheel is not over the middle of the rows");
+    check(g.wheel.width() <= 96 || std::abs(g.wheel.left() + g.wheel.right() - right) <= 1, "the wheel is not in the panel's middle");
   }
   check(g.vertical || block.left() == left, "the rows do not start at the left edge");
 
@@ -717,14 +724,14 @@ void ui_color_panel_settings_menu_states() {
     }
     return list;
   };
-  CHECK(texts(*menu) == QStringList({"Quick Layouts", "-", "RGB Sliders", "HSB Sliders", "CMYK Sliders",
+  CHECK(texts(*menu) == QStringList({"Quick Layouts", "-", "RGB Sliders", "HSV Sliders", "CMYK Sliders",
                                      "Slider Orientation", "-", "No Cube or Wheel", "Hue Cube", "Wheel",
                                      "Cube or Wheel Position", "-", "Hex and RGB Fields", "Color Swatches"}));
   auto* quick = menu->findChild<QMenu*>(QStringLiteral("colorPanelQuickLayoutsMenu"));
   auto* orientation = menu->findChild<QMenu*>(QStringLiteral("colorPanelSliderOrientationMenu"));
   auto* position = menu->findChild<QMenu*>(QStringLiteral("colorPanelControlPositionMenu"));
   CHECK(quick != nullptr && orientation != nullptr && position != nullptr);
-  CHECK(texts(*quick) == QStringList({"Hue Cube", "RGB Sliders", "HSB Sliders", "CMYK Sliders", "Wheel"}));
+  CHECK(texts(*quick) == QStringList({"Hue Cube", "RGB Sliders", "HSV Sliders", "CMYK Sliders", "Wheel"}));
   CHECK(texts(*orientation) == QStringList({"Horizontal", "Vertical"}));
   CHECK(texts(*position) == QStringList({"Above Sliders", "Below Sliders", "Beside Sliders"}));
   for (const auto* submenu : {menu, quick, orientation, position}) {
@@ -874,6 +881,16 @@ void ui_color_panel_parts_survive_a_restart() {
                    {"wheelPosition", "left"},
                    {"fields", "maybe"},
                    {"swatches", ""}}) == wheel);
+  // The HSV sliders keep the name they were saved under (GitHub issue 872).
+  CHECK(open_with({{"view", "hsbSliders"}}) == ColorDockPanel::parts_of_view(View::HsbSliders));
+  CHECK(open_with({{"view", "cmykSliders"},
+                   {"sliders", "rgb,hsb"},
+                   {"sliderOrientation", "vertical"},
+                   {"control", "cube"},
+                   {"cubePosition", "below"},
+                   {"fields", "false"},
+                   {"swatches", "true"}}) == make_parts({true, true, false}, ColorPanelControl::Cube, ColorPanelPosition::Below,
+                                                        false, true, ColorPanelOrientation::Vertical));
   auto below = wheel;
   below.wheel_position = ColorPanelPosition::Below;
   CHECK(open_with({{"view", "wheel"}, {"wheelPosition", "below"}}) == below);
@@ -963,6 +980,7 @@ void ui_color_panel_layout_holds_at_every_width() {
           }
           std::erase_if(rects, [](const QRect& rect) { return rect.isNull(); });
           bool good = geometry.well.isNull() != parts.swatches && geometry.wheel.width() == geometry.wheel.height();
+          good = good && (!parts.swatches || geometry.well.topLeft() == QPoint(0, 0));
           good = good && (geometry.wheel.isNull() || geometry.wheel.width() >= 96) &&
                  geometry.wheel.isNull() == (parts.control != ColorPanelControl::Wheel);
           for (std::size_t i = 0; i < rects.size(); ++i) {
@@ -1159,6 +1177,132 @@ void ui_color_panel_vertical_block_is_as_wide_as_the_ring() {
     CHECK(measured[2] == 28 && measured[0] >= 200 && measured[0] <= 206);
     CHECK(panel.cube_rgb_spin(Channel::Red)->isVisibleTo(&panel));
     save_widget_artifact(std::string("ui_color_panel_vertical_wide_") + wide.name, panel);
+  }
+}
+
+// The swatches are in the panel's top left corner whatever is on and wherever the cube or the wheel is,
+// at the opening height, dragged taller, and with a 32-bit document's controls (GitHub issue 872).
+void ui_color_panel_swatches_stay_in_the_top_left_corner() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
+  patchy::set_deep_editing_override(true);
+  const auto restore = qScopeGuard([] { patchy::set_deep_editing_override(std::nullopt); });
+  PanelWindow opened(1600);
+  auto& panel = *opened.panel;
+  const auto* well = panel.findChild<QWidget*>(QStringLiteral("colorPanelWell"));
+  const int width = panel.width();
+  int checked = 0;
+  int bad = 0;
+  for (const bool deep : {false, true}) {
+    if (deep) {
+      CHECK(run_script(opened.window, QStringLiteral("app.newDocument(64, 48).convertBitDepth(32);")));
+      opened.settle();
+    }
+    CHECK(panel.hdr_controls() != nullptr && panel.hdr_controls()->isVisibleTo(&panel) == deep);
+    for (const auto orientation : {ColorPanelOrientation::Horizontal, ColorPanelOrientation::Vertical}) {
+      for (const auto& parts : every_combination(orientation)) {
+        if (!parts.swatches) {
+          continue;
+        }
+        panel.set_parts(parts);
+        panel.resize(width, 700);
+        const int fitted = panel.fitted_height() > 0 ? panel.fitted_height() : 200;
+        for (const int height : {fitted, fitted + 80}) {
+          panel.resize(width, height);
+          ++checked;
+          if (!well->isVisibleTo(&panel) || well->mapTo(&panel, QPoint(0, 0)) != QPoint(8, 8)) {
+            ++bad;
+            std::printf("[INFO] %s, %s, %d px: swatches at %d, %d\n", describe(parts).c_str(), deep ? "32-bit" : "8-bit", height,
+                        well->mapTo(&panel, QPoint(0, 0)).x(), well->mapTo(&panel, QPoint(0, 0)).y());
+          }
+        }
+      }
+    }
+  }
+  std::printf("[INFO] %d layouts with swatches, %d bad\n", checked, bad);
+  CHECK(checked > 700 && bad == 0);
+}
+
+// Vertical sliders without a cube or wheel leave the same room at both sides of the space right of the
+// swatches, or of the whole panel with the swatches off, with the fields, wrapped, narrow and wide
+// (GitHub issue 872: with two sets the panel looked empty at the right).
+void ui_color_panel_vertical_sliders_are_centered_beside_the_swatches() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
+  PanelWindow opened;
+  auto& panel = *opened.panel;
+  const auto* area = panel.findChild<QWidget*>(QStringLiteral("colorPanelParts"));
+  const int width = panel.width();
+  int checked = 0;
+  for (const auto& parts : every_combination(ColorPanelOrientation::Vertical)) {
+    if (parts.control != ColorPanelControl::None) {
+      continue;
+    }
+    panel.set_parts(parts);
+    for (const int asked : {width - 87, width, width + 273}) {
+      panel.resize(asked, 600);
+      panel.resize(std::max(asked, panel.minimumSizeHint().width()), panel.fitted_height());
+      const auto g = shown_geometry(panel);
+      QRect block = g.hex_label | g.hex_field;
+      for (const auto& box : g.rgb_boxes) {
+        block |= box;
+      }
+      for (const auto& row : g.rows) {
+        block |= row.track;
+      }
+      const int left = block.left() - (parts.swatches ? 50 : 0);
+      const int right = area->width() - 1 - block.right();
+      ++checked;
+      if (asked == width) {
+        std::printf("[INFO] %s: %d px free at the left, %d px at the right\n", describe(parts).c_str(), left, right);
+      }
+      CHECK(left >= 0 && right >= 0 && std::abs(left - right) <= 1);
+    }
+  }
+  CHECK(checked == 7 * 4 * 3);
+}
+
+// Brightness is V, in full and plain rows, upright too, and named Value: a second B beside the blue one
+// was confusing (GitHub issue 872). No language gives two channels one letter.
+void ui_color_panel_brightness_is_labeled_v() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
+  PanelWindow opened;
+  auto& panel = *opened.panel;
+  const auto label = [&panel](const char* kind, const char* channel) {
+    const auto* found = panel.findChild<QLabel*>(QStringLiteral("colorPanel%1%2Label").arg(QLatin1String(kind), QLatin1String(channel)));
+    CHECK(found != nullptr);
+    return found;
+  };
+  for (const auto* kind : {"", "Wheel"}) {
+    CHECK(label(kind, "Brightness")->text() == QStringLiteral("V"));
+    CHECK(label(kind, "Brightness")->toolTip() == QStringLiteral("Value"));
+    CHECK(label(kind, "Blue")->text() == QStringLiteral("B") && label(kind, "Blue")->toolTip() == QStringLiteral("Blue"));
+  }
+  CHECK(label("Cube", "Blue")->text() == QStringLiteral("B"));
+  for (const auto* spin : {panel.channel_spin(Channel::Brightness), panel.wheel_channel_spin(Channel::Brightness)}) {
+    CHECK(spin->toolTip() == QStringLiteral("Value") && spin->accessibleName() == QStringLiteral("Value"));
+  }
+  CHECK(panel.vertical_channel_spin(Channel::Brightness)->accessibleName() == QStringLiteral("Value (%)"));
+  // Both sets and the fields at once, in every place of the wheel.
+  for (const auto orientation : {ColorPanelOrientation::Horizontal, ColorPanelOrientation::Vertical}) {
+    for (const auto position : {ColorPanelPosition::Above, ColorPanelPosition::Below, ColorPanelPosition::Beside}) {
+      opened.show(make_parts({true, true, false}, ColorPanelControl::Wheel, position, true, true, orientation));
+      int blue = 0;
+      int value = 0;
+      for (const auto* shown : panel.findChildren<QLabel*>()) {
+        blue += shown->isVisible() && shown->text() == QStringLiteral("B") ? 1 : 0;
+        value += shown->isVisible() && shown->text() == QStringLiteral("V") ? 1 : 0;
+      }
+      CHECK(blue == 1 && value == 1);
+    }
+  }
+  auto& languages = patchy::ui::LocalizationManager::instance();
+  const auto restore_language = qScopeGuard([&languages] { languages.set_language(QStringLiteral("en"), false); });
+  for (const auto& language : languages.available_languages()) {
+    CHECK(languages.set_language(language.code, false));
+    QStringList letters;
+    for (const auto* channel : kChannelNames) {
+      letters << label("", channel)->text();
+    }
+    CHECK(letters.removeDuplicates() == 0);
   }
 }
 
@@ -1733,6 +1877,10 @@ std::vector<patchy::test::TestCase> color_panel_layout_tests() {
       {"ui_color_panel_layout_holds_at_every_width", ui_color_panel_layout_holds_at_every_width},
       {"ui_color_panel_parts_share_one_grid", ui_color_panel_parts_share_one_grid},
       {"ui_color_panel_vertical_block_is_as_wide_as_the_ring", ui_color_panel_vertical_block_is_as_wide_as_the_ring},
+      {"ui_color_panel_swatches_stay_in_the_top_left_corner", ui_color_panel_swatches_stay_in_the_top_left_corner},
+      {"ui_color_panel_vertical_sliders_are_centered_beside_the_swatches",
+       ui_color_panel_vertical_sliders_are_centered_beside_the_swatches},
+      {"ui_color_panel_brightness_is_labeled_v", ui_color_panel_brightness_is_labeled_v},
       {"ui_color_panel_every_horizontal_combination_fits", ui_color_panel_every_horizontal_combination_fits},
       {"ui_color_panel_every_vertical_combination_fits", ui_color_panel_every_vertical_combination_fits},
       {"ui_color_panel_numbers_fit_in_every_language_and_theme",

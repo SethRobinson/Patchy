@@ -22396,10 +22396,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation type="unfinished"></translation>
@@ -22425,11 +22421,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22447,10 +22438,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Saturation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Brightness</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -22560,6 +22547,20 @@ Do you want to replace it?</source>
     <message>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
         <translation type="unfinished"></translation>
     </message>
 </context>

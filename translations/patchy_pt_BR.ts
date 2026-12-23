@@ -22414,10 +22414,6 @@ Deseja substituí-lo?</translation>
         <translation>Controles deslizantes RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Controles deslizantes HSB</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22443,11 +22439,6 @@ Deseja substituí-lo?</translation>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Vermelho</translation>
     </message>
@@ -22466,10 +22457,6 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Saturation</source>
         <translation>Saturação</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Brilho</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22579,6 +22566,20 @@ Deseja substituí-lo?</translation>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Controles deslizantes HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Valor</translation>
     </message>
 </context>
 <context>

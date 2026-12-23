@@ -22325,10 +22325,6 @@ Do you want to replace it?</source>
         <translation>RGB 滑块</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>HSB 滑块</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22354,11 +22350,6 @@ Do you want to replace it?</source>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>红</translation>
     </message>
@@ -22377,10 +22368,6 @@ Do you want to replace it?</source>
     <message>
         <source>Saturation</source>
         <translation>饱和度</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>亮度</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22490,6 +22477,20 @@ Do you want to replace it?</source>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>HSV 滑块</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>明度</translation>
     </message>
 </context>
 <context>

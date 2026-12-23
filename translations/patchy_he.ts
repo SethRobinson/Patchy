@@ -22422,10 +22422,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מחווני RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>מחווני HSB</translation>
-    </message>
-    <message>
         <source>CMYK Sliders</source>
         <translation>מחווני CMYK</translation>
     </message>
@@ -22453,11 +22449,6 @@ Each item&apos;s own View setting still applies.</source>
         <source>S</source>
         <comment>Saturation</comment>
         <translation>S</translation>
-    </message>
-    <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
     </message>
     <message>
         <source>C</source>
@@ -22498,10 +22489,6 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Saturation</source>
         <translation>רוויה</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>בהירות</translation>
     </message>
     <message>
         <source>Cyan</source>
@@ -22579,6 +22566,20 @@ Each item&apos;s own View setting still applies.</source>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>מחווני HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>ערך</translation>
     </message>
 </context>
 <context>

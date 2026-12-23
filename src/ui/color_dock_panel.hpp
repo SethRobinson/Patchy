@@ -3,7 +3,7 @@
 // The right column's Color panel (docs/right-docks-color-panel.md, "Color panel"; GitHub issue 365):
 // parts picked from the settings gear (GitHub issues 404, 870 and 872): the
 // foreground/background pair with its swap and default glyphs, the hex field with R, G, B
-// boxes (GitHub issue 577), any mix of RGB, HSB and CMYK sliders, horizontal or vertical, and
+// boxes (GitHub issue 577), any mix of RGB, HSV and CMYK sliders, horizontal or vertical, and
 // the Hue Cube (a saturation/value field and a hue strip) or the Wheel (a hue ring around a
 // saturation/value square, GitHub issue 865) above, below or beside them. Five views, the
 // panel's fixed layouts before that, stay one click each. color_panel_layout.hpp decides where

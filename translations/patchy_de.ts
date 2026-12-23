@@ -22414,10 +22414,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>RGB-Regler</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>HSB-Regler</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22443,11 +22439,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Rot</translation>
     </message>
@@ -22466,10 +22457,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Saturation</source>
         <translation>Sättigung</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Helligkeit</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22579,6 +22566,20 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>HSV-Regler</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Wert</translation>
     </message>
 </context>
 <context>

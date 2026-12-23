@@ -22503,10 +22503,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Suwaki RGB</translation>
     </message>
     <message>
-        <source>HSB Sliders</source>
-        <translation>Suwaki HSB</translation>
-    </message>
-    <message>
         <source>R</source>
         <comment>Red channel</comment>
         <translation>R</translation>
@@ -22532,11 +22528,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>S</translation>
     </message>
     <message>
-        <source>B</source>
-        <comment>Brightness</comment>
-        <translation>B</translation>
-    </message>
-    <message>
         <source>Red</source>
         <translation>Czerwony</translation>
     </message>
@@ -22555,10 +22546,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Saturation</source>
         <translation>Nasycenie</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Jasność</translation>
     </message>
     <message>
         <source>Color panel settings</source>
@@ -22668,6 +22655,20 @@ Czy chcesz go zastąpić?</translation>
         <source>%1 (%2)</source>
         <comment>color channel and its unit</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>HSV Sliders</source>
+        <translation>Suwaki HSV</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <comment>Value</comment>
+        <translation>V</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <comment>HSV color channel</comment>
+        <translation>Wartość</translation>
     </message>
 </context>
 <context>

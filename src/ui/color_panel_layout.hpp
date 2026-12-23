@@ -1,7 +1,7 @@
 #pragma once
 
 // Where the Color panel's parts go (docs/right-docks-color-panel.md, "Layout"; GitHub issues 870
-// and 872): the swatch pair, the hex and RGB fields, any mix of RGB, HSB and CMYK sliders,
+// and 872): the swatch pair, the hex and RGB fields, any mix of RGB, HSV and CMYK sliders,
 // horizontal or vertical, and the Hue Cube or the Wheel above, below or beside them. Pure
 // arithmetic on the panel's choices, its size and its widgets' size hints, never on the form
 // shown before, so no size can switch back and forth. ColorDockPanel applies the result.
@@ -25,13 +25,13 @@ inline constexpr int kColorPanelTrackHeight = 14;
 
 inline constexpr int kColorPanelSetCount = 3;
 inline constexpr int kColorPanelChannelCount = 10;
-// The channels of the RGB, HSB and CMYK sets, in ColorDockPanel::Channel order.
+// The channels of the RGB, HSV and CMYK sets, in ColorDockPanel::Channel order.
 inline constexpr std::array<int, kColorPanelSetCount> kColorPanelSetFirst = {0, 3, 6};
 inline constexpr std::array<int, kColorPanelSetCount> kColorPanelSetSize = {3, 3, 4};
 
 // What the panel shows, as its settings menu picks it.
 struct ColorPanelParts {
-  // RGB, HSB and CMYK.
+  // RGB, HSV and CMYK.
   std::array<bool, kColorPanelSetCount> sliders{};
   ColorPanelOrientation orientation{ColorPanelOrientation::Horizontal};
   ColorPanelControl control{ColorPanelControl::Cube};
@@ -89,7 +89,7 @@ struct ColorPanelRow {
 // Rectangles in the panel's parts area; a null one is not shown.
 struct ColorPanelGeometry {
   QRect well;
-  // The area without the swatches' column, when they have one of their own.
+  // The area without the swatches' column, where no other part is under them.
   QRect content;
   QRect field;
   QRect hue_strip;
@@ -130,7 +130,7 @@ struct ColorPanelHeights {
 [[nodiscard]] ColorPanelGeometry color_panel_geometry(const ColorPanelParts& parts, const ColorPanelMetrics& metrics,
                                                       QSize size);
 
-// The Wheel view of GitHub issue 870 (HSB sliders beside the wheel, fields and swatches): it keeps
+// The Wheel view of GitHub issue 870 (HSV sliders beside the wheel, fields and swatches): it keeps
 // its own rules for a narrow panel, where the sliders and then the letters give way.
 [[nodiscard]] bool is_color_panel_wheel_view(const ColorPanelParts& parts) noexcept;
 

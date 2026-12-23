@@ -63,7 +63,7 @@ constexpr int kTrackBelowBoxSpacing = 2;
 // Vertical sliders (GitHub issue 872): wide, short tracks close together, so they take less height
 // than the same sliders as rows. A track is as wide as its column and its number: kVerticalColumn,
 // however wide the panel is (Seth, December 23, 2026: columns stretched to fill it looked bad). A
-// block of them stands centered on the cube, the wheel or the panel.
+// block of them stands centered on the cube or the wheel, or in the room right of the swatches.
 constexpr int kVerticalColumn = 28;
 constexpr int kVerticalColumnGap = 6;
 // On a panel without room for that the gaps close to kVerticalClosedGap, then the columns narrow
@@ -176,10 +176,10 @@ int side_fields_minimum(const ColorPanelMetrics& m) {
 }
 
 // The least width of a line of vertical sliders with the fields' column beside it. Two sets keep
-// their ordinary width there; one set also takes a narrow panel, where the fields' own line would
-// need more.
-int side_minimum_width(const ColorPanelMetrics& m, const SetGroup& sets) {
-  return line_width(sets.size() == 1 ? closest_pitch(m, sets) : ordinary_pitch(m, sets), sets) + kSideGap +
+// their ordinary width there unless they stand `close`; one set also takes a narrow panel, where the
+// fields' own line would need more.
+int side_minimum_width(const ColorPanelMetrics& m, const SetGroup& sets, bool close) {
+  return line_width(sets.size() == 1 || close ? closest_pitch(m, sets) : ordinary_pitch(m, sets), sets) + kSideGap +
          side_fields_minimum(m);
 }
 
@@ -404,18 +404,31 @@ struct Stack {
   int gap{0};
 };
 
-// The swatches stay with the wheel, in its empty corner, or with the cube, at its left, so the rows
-// have the panel's whole width and the same middle as the wheel. Only without a control, and in the
-// Hue Cube quick layout, do the rows stand beside the swatches.
+bool is_below(const ColorPanelParts& parts) {
+  return parts.control != ColorPanelControl::None && parts.has_rows() && parts.position() == ColorPanelPosition::Below;
+}
+
+// The swatches are in the panel's top left corner in every layout (GitHub issue 872), so whatever is
+// at the top stands beside them: the rows without a control, over one, and in the Hue Cube quick
+// layout. A control over the rows has them in its empty corner (the wheel) or at its left (the cube),
+// and the rows have the panel's whole width.
 int rows_left(const ColorPanelParts& parts) {
-  return parts.swatches && (parts.control == ColorPanelControl::None || is_hue_cube_view(parts)) ? kWellColumn : 0;
+  return parts.swatches && (parts.control == ColorPanelControl::None || is_below(parts) || is_hue_cube_view(parts))
+             ? kWellColumn
+             : 0;
+}
+
+// Where a cube over or under the rows starts. Under sliders, which are always higher than the swatches,
+// it has the panel's whole width; the fields alone are lower, and it stands right under them, beside
+// the swatches too.
+int cube_left(const ColorPanelParts& parts) {
+  return parts.swatches && !(is_below(parts) && parts.slider_sets() > 0) ? kWellColumn : 0;
 }
 
 Stack make_stack(const ColorPanelParts& parts, const ColorPanelMetrics& m, int width) {
   Stack stack;
   const bool wheel = parts.control == ColorPanelControl::Wheel;
-  stack.below = parts.control != ColorPanelControl::None && parts.has_rows() &&
-                parts.position() == ColorPanelPosition::Below;
+  stack.below = is_below(parts);
   stack.rows_x = rows_left(parts);
   stack.block.fields = parts.fields;
   stack.block.vertical = is_vertical(parts);
@@ -423,12 +436,13 @@ Stack make_stack(const ColorPanelParts& parts, const ColorPanelMetrics& m, int w
   stack.rows_width = width - stack.rows_x;
   if (stack.block.vertical) {
     const auto fit_lines = [&](int room) {
-      stack.block.side = has_rgb_boxes(parts) && side_minimum_width(m, sets) <= room;
+      // Two sets over a control stand closer beside the swatches rather than take another line.
+      stack.block.side = has_rgb_boxes(parts) && side_minimum_width(m, sets, stack.below && parts.swatches) <= room;
       stack.block.groups = stack.block.side ? std::vector<SetGroup>{sets} : wrapped_lines(m, sets, room);
     };
-    // No wider than the cube, whose middle they share; only where that takes another line, or the
-    // fields do not fit, over the swatches' column too.
-    const int cube_x = parts.control == ColorPanelControl::Cube && parts.swatches ? kWellColumn : 0;
+    // No wider than a cube over them, whose middle they share; only where that takes another line, or
+    // the fields do not fit, under the swatches' column too.
+    const int cube_x = parts.control == ColorPanelControl::Cube && !stack.below ? cube_left(parts) : 0;
     fit_lines(stack.rows_width);
     const auto lines = stack.block.groups.size();
     if (cube_x > 0) {
@@ -467,26 +481,26 @@ int left_of_swatches(int side, int top) {
   return std::max(0, static_cast<int>(std::ceil(kColorPanelWellWidth + std::sqrt(reach * reach - down * down) - radius)));
 }
 
-// The left edge of a wheel `side` px wide over or under the rows: centered, but on a panel too narrow
-// for that as far right as the swatches in the corner of its square need.
-int wheel_left(int width, int side, bool swatches) {
+// The left edge of a wheel `side` px wide over or under the rows, its square's top at `top`: centered,
+// but on a panel too narrow for that as far right as the swatches need.
+int wheel_left(int width, int side, int top, bool swatches) {
   const int centered = (width - side) / 2;
-  return swatches ? std::max(centered, left_of_swatches(side, 0)) : centered;
+  return swatches ? std::max(centered, left_of_swatches(side, top)) : centered;
 }
 
 // The largest wheel that still stands in the middle; kUsableWheel may stand right of it.
-int largest_wheel(int width, bool swatches) {
+int largest_wheel(int width, int top, bool swatches) {
   int side = std::max(0, width);
-  while (side > kUsableWheel && wheel_left(width, side, swatches) != (width - side) / 2) {
+  while (side > kUsableWheel && wheel_left(width, side, top, swatches) != (width - side) / 2) {
     --side;
   }
-  while (side > 0 && wheel_left(width, side, swatches) + side > width) {
+  while (side > 0 && wheel_left(width, side, top, swatches) + side > width) {
     --side;
   }
   return side;
 }
 
-// The lowest field: no lower than the swatches at its left, unless rows share their column's height.
+// The lowest field: no lower than the swatches at its left, unless rows are beside them.
 int field_minimum(const ColorPanelParts& parts) {
   return parts.swatches && rows_left(parts) == 0 ? kColorPanelWellHeight : kFieldMinimumHeight;
 }
@@ -509,7 +523,7 @@ ColorPanelHeights stack_heights(const ColorPanelParts& parts, const ColorPanelMe
   }
   const int full = stack.block.empty() ? 0 : block_height(stack.block, m, Squeeze{}, opening_track(stack.block, m));
   if (parts.control == ColorPanelControl::Wheel) {
-    const int tallest = largest_wheel(width, parts.swatches);
+    const int tallest = largest_wheel(width, stack.below ? full + stack.gap : 0, parts.swatches);
     const int smallest = std::min(kUsableWheel, tallest);
     heights.minimum = smallest + stack.gap + least;
     heights.opening = std::clamp(extent > 0 ? extent : kWheelOpening, smallest, tallest) + stack.gap + full;
@@ -668,7 +682,12 @@ ColorPanelGeometry stack_geometry(const ColorPanelParts& parts, const ColorPanel
   ColorPanelGeometry g;
   const auto stack = make_stack(parts, m, size.width());
   g.vertical = g.plain_rows = stack.block.vertical;
-  g.content = QRect(rows_left(parts), 0, size.width() - rows_left(parts), size.height());
+  // A control under the rows may start left of them, under the swatches.
+  const int content_x = stack.below ? 0 : rows_left(parts);
+  g.content = QRect(content_x, 0, size.width() - content_x, size.height());
+  if (parts.swatches) {
+    g.well = QRect(0, 0, kColorPanelWellWidth, kColorPanelWellHeight);
+  }
   const auto place = [&](const BlockFit& fit, int y, int middle) {
     if (stack.block.vertical) {
       place_vertical_block(g, stack.block, parts, m, fit, has_rgb_boxes(parts),
@@ -678,19 +697,17 @@ ColorPanelGeometry stack_geometry(const ColorPanelParts& parts, const ColorPanel
     }
   };
   if (parts.control == ColorPanelControl::None) {
-    if (parts.swatches) {
-      g.well = QRect(0, 0, kColorPanelWellWidth, kColorPanelWellHeight);
-    }
     const auto fit = fit_block(stack.block, m, size.height(), kVerticalTrackMaximum);
-    // Upright in the middle of the panel, or right after the swatches where they are in the way.
-    place(fit, 0, size.width());
+    // Upright in the middle of the room right of the swatches.
+    place(fit, 0, 2 * stack.rows_x + stack.rows_width);
     g.extent = fit.track;
     return g;
   }
   const bool wheel = parts.control == ColorPanelControl::Wheel;
   const int track = opening_track(stack.block, m);
   const int full = stack.block.empty() ? 0 : block_height(stack.block, m, Squeeze{}, track);
-  const int largest = wheel ? largest_wheel(size.width(), parts.swatches) : size.height();
+  const int largest =
+      wheel ? largest_wheel(size.width(), stack.below ? full + stack.gap : 0, parts.swatches) : size.height();
   // The control gives way first, down to its smallest, then the rows close up.
   int extent = std::max(wheel ? kUsableWheel : field_minimum(parts), size.height() - stack.gap - full);
   BlockFit fit;
@@ -703,14 +720,11 @@ ColorPanelGeometry stack_geometry(const ColorPanelParts& parts, const ColorPanel
     rows_height = block_height(stack.block, m, fit.squeeze, fit.track);
   }
   const int control_y = stack.below ? rows_height + stack.gap : 0;
-  if (parts.swatches) {
-    g.well = QRect(0, control_y, kColorPanelWellWidth, kColorPanelWellHeight);
-  }
   if (wheel) {
     extent = std::clamp(extent, 0, largest);
-    g.wheel = QRect(wheel_left(size.width(), extent, parts.swatches), control_y, extent, extent);
+    g.wheel = QRect(wheel_left(size.width(), extent, control_y, parts.swatches), control_y, extent, extent);
   } else {
-    const int field_x = parts.swatches ? kWellColumn : 0;
+    const int field_x = cube_left(parts);
     g.field = QRect(field_x, control_y, size.width() - field_x - kStripGap - kStripWidth, extent);
     g.hue_strip = QRect(size.width() - kStripWidth, control_y, kStripWidth, extent);
   }
@@ -1238,7 +1252,7 @@ int color_panel_minimum_width(const ColorPanelParts& parts, const ColorPanelMetr
            kFullTrackMinimum + widest(m.full_box_widths, sets);
   }
   if (is_vertical(parts) && sets.size() == 1 && has_rgb_boxes(parts)) {
-    rows = side_minimum_width(m, sets);
+    rows = side_minimum_width(m, sets, false);
   } else if (parts.fields) {
     const int hash = sets.empty() || is_vertical(parts)
                          ? m.hex_label_width
@@ -1247,7 +1261,7 @@ int color_panel_minimum_width(const ColorPanelParts& parts, const ColorPanelMetr
                               (has_rgb_boxes(parts) ? kLabelSpacing + rgb_group_width(m) : 0));
   }
   int width = std::max(rows_x + rows, parts.swatches ? kColorPanelWellWidth : 0);
-  const int control_x = parts.swatches ? kWellColumn : 0;
+  const int control_x = cube_left(parts);
   if (parts.control == ColorPanelControl::Cube) {
     width = std::max(width, control_x + kFieldMinimumWidth + kStripGap + kStripWidth);
   } else if (parts.control == ColorPanelControl::Wheel) {
