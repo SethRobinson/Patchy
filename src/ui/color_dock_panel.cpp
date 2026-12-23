@@ -716,6 +716,7 @@ void ColorDockPanel::lay_out_parts() {
   for (std::size_t index = 0; index < cube_rgb_spins_.size(); ++index) {
     place(cube_rgb_labels_[index], geometry.rgb_labels[index], rgb.topLeft());
     place(cube_rgb_spins_[index], geometry.rgb_boxes[index], rgb.topLeft());
+    cube_rgb_spins_[index]->setAlignment((geometry.rgb_left_aligned ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter);
   }
   place(rgb_group_, rgb, geometry.hex_row.topLeft());
   place(hex_label_, geometry.hex_label, geometry.hex_row.topLeft());

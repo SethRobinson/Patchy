@@ -100,6 +100,8 @@ struct ColorPanelGeometry {
   QRect hex_field;
   std::array<QRect, 3> rgb_labels{};
   std::array<QRect, 3> rgb_boxes{};
+  // R, G and B stand under the hex field, and their numbers under its text.
+  bool rgb_left_aligned{false};
   std::array<ColorPanelRow, kColorPanelChannelCount> rows{};
   bool plain_rows{false};
   bool vertical{false};
