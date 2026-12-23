@@ -26,14 +26,23 @@ The renderer records what it drew (`text_layout_metrics_for_plan`, stored by
 transform re-renders included) and the Qt-free writer turns it into geometry:
 
 - `patchy.text.first_baseline`: the first line's baseline in plan units, below the text-local
-  origin for point text (the transform origin, which is the raster's top row unless glyph ink
+  origin for point text (the transform origin, a plain render's top row unless glyph ink
   overshoots the first line top, "Glyph ink outside the advance box" in
   [text-render-calibration-pixel-grid.md](text-render-calibration-pixel-grid.md)) and below the
   raster's top row for box text. `point_text_baseline_offset` anchors ty there; the ink-bottom
   scan stays the fallback for rasters no Patchy render measured. `patchy.text.raster_top`
-  (point text: `local_rect.top()`) tells the writer whether ty is still that origin (the raster
-  sits raster_top from it: anchor) or already the baseline (a reopened layer: leave it), never
-  "ink starts above ty" (`psd_writer_point_text_grown_raster_still_anchors_baseline`).
+  (point text) tells the writer whether ty is still that origin (the raster sits raster_top from
+  it: anchor) or already the baseline (a reopened layer: leave it), never "ink starts above ty"
+  (`psd_writer_point_text_grown_raster_still_anchors_baseline`). It describes the raster the layer
+  keeps: `local_rect.top()` for a plain render, and after a scale or a turn (Free Transform, Image
+  Size, an edit of such a layer, a PDF or Affinity import) the top of the layer's bounds mapped
+  back through the transform (`text_raster_top`), because that raster is trimmed to its ink or is
+  the page box around turned glyphs. The writer takes the same measure of the layer, so scaled,
+  turned and flipped text anchor alike. With the untrimmed value a scaled layer was saved anchored
+  at the layout's top, and Photoshop moved it up by an ascent as soon as its text was edited there
+  (`ui_scaled_point_text_saves_its_anchor_on_the_baseline`,
+  `ui_turned_or_flipped_point_text_saves_its_anchor_on_the_baseline`). A reopened layer records its
+  own raster's top plus the first baseline, so another save leaves the anchor alone.
 - `patchy.text.anchor_x` (horizontal point text whose first line is centered or right-aligned):
   that line's justification point from the text-local origin (its middle or its end; logical
   alignment, so a right-to-left "left" is the end). Photoshop's anchor (the TySh translation, its

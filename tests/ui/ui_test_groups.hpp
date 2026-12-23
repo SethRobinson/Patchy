@@ -73,6 +73,7 @@ std::vector<patchy::test::TestCase> brush_engine_stroke_tests();
 std::vector<patchy::test::TestCase> text_editor_font_picker_tests();
 std::vector<patchy::test::TestCase> font_picker_filter_tests();
 std::vector<patchy::test::TestCase> psd_text_import_tests();
+std::vector<patchy::test::TestCase> psd_text_anchor_tests();
 std::vector<patchy::test::TestCase> text_transform_commit_tests();
 std::vector<patchy::test::TestCase> text_vertical_rtl_tests();
 std::vector<patchy::test::TestCase> text_rtl_psd_tests();

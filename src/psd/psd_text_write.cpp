@@ -1242,22 +1242,24 @@ bool point_text_geometry_needs_baseline_anchor(const Layer& layer, const PsdText
   if (point_text_baseline_offset(layer, geometry) <= 1.0) {
     return false;
   }
-  // A Patchy render records where its raster's top row sits relative to the text-local origin
-  // (kLayerMetadataTextRasterTop, 0 or negative when glyph ink overshoots the line top). When
-  // the layer's raster really sits there relative to ty, ty is still that origin and needs the
-  // baseline anchor; a raster an extra first_baseline higher means ty was already moved onto
-  // the baseline (a reopened layer, record_text_layout_metrics_for_reopened_text). The ink test
-  // below cannot tell a grown buffer from an anchored one: CoreText's smaller ascent grows the
-  // issue 20 "M" 146 px above its origin, and the ink then "starts above ty" although ty is
-  // the line top, which left the saved baseline an ascent high. Axis-aligned transforms only.
+  // A Patchy render records where its raster's top sits from the text-local origin
+  // (kLayerMetadataTextRasterTop: the raster's bounds mapped back through the transform). When
+  // the layer's raster really sits there from the transform's translation, that is still the
+  // origin and needs the baseline anchor; a raster an extra first_baseline higher means it was
+  // already moved onto the baseline (a reopened layer,
+  // record_text_layout_metrics_for_reopened_text). The ink test below cannot tell a grown buffer
+  // from an anchored one: CoreText's smaller ascent grows the issue 20 "M" 146 px above its
+  // origin, and the ink then "starts above ty" although ty is the line top, which left the saved
+  // baseline an ascent high. Nor can it judge turned text: the box around it reaches above the
+  // line top too.
   const auto raster_top = layer_metadata_value(layer, kLayerMetadataTextRasterTop);
-  const auto& transform = geometry.transform;
-  if (raster_top.has_value() && std::abs(transform[1]) <= 1e-9 && std::abs(transform[2]) <= 1e-9 &&
-      std::abs(transform[3]) > 1e-9) {
-    if (const auto stored = parse_double(*raster_top); stored.has_value() && std::isfinite(*stored)) {
-      const auto expected_offset = *stored * transform[3];
-      const auto actual_offset = static_cast<double>(layer.bounds().y) - transform[5];
-      return std::abs(actual_offset - expected_offset) <= 1.5;
+  if (raster_top.has_value()) {
+    const Rect raster{0, 0, layer.bounds().width, layer.bounds().height};
+    const auto actual = visible_text_local_bounds_from_layer_pixels(layer, raster, geometry.transform);
+    if (const auto stored = parse_double(*raster_top);
+        stored.has_value() && std::isfinite(*stored) && actual.has_value()) {
+      const auto row_scale = std::hypot(geometry.transform[2], geometry.transform[3]);
+      return std::abs(actual->top - *stored) * row_scale <= 1.5;
     }
   }
   return geometry.bounding_box.top >= -0.5;
@@ -2139,7 +2141,8 @@ PsdTextGeometry text_geometry_for_layer(const Layer& layer, const Rect& text_bou
     // text left by half or all of its width (Testy's text-save leg, November 2026).
     if (warp == nullptr && file_anchor.has_value()) {
       translate_text_geometry_local(geometry, (*file_anchor)[0], file_anchor_row(layer_first_baseline(layer)));
-    } else if (point_text_geometry_needs_baseline_anchor(layer, geometry)) {
+    } else if ((warp == nullptr || warp->baseline <= 0.5) &&
+               point_text_geometry_needs_baseline_anchor(layer, geometry)) {
       // A warped layer was anchored with its warp box above.
       translate_text_geometry_local(geometry, warp == nullptr ? point_text_anchor_x(layer) : 0.0,
                                     point_text_baseline_offset(layer, geometry));
