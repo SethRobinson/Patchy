@@ -7,6 +7,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/hdr_color_controls.hpp"
 #include "ui/modifier_names.hpp"
+#include "ui/spin_box_edit_field_fix.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/tool_palette_footer.hpp"
 #include "ui/unit_spin_box.hpp"
@@ -28,8 +29,6 @@
 #include <QSignalBlocker>
 #include <QSizePolicy>
 #include <QSpinBox>
-#include <QStyle>
-#include <QStyleOptionSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -84,13 +83,7 @@ QSize compact_box_size(QSpinBox& spin, int digits) {
     digit = std::max(digit, text.horizontalAdvance(QString(digits, QLatin1Char(value))));
   }
   // What the theme's frame takes of a box.
-  QStyleOptionSpinBox option;
-  option.initFrom(&spin);
-  option.frame = spin.hasFrame();
-  option.buttonSymbols = spin.buttonSymbols();
-  option.subControls = QStyle::SC_SpinBoxFrame | QStyle::SC_SpinBoxEditField;
-  option.rect = QRect(0, 0, 100, 100);
-  const auto field = spin.style()->subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxEditField, &spin);
+  const auto field = spin_box_edit_field(spin, QSize(100, 100));
   return {digit + 3 + 100 - field.width(), text.height() + 2 + 100 - field.height()};
 }
 

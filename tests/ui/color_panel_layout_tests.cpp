@@ -13,6 +13,7 @@
 #include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/panel_column.hpp"
+#include "ui/spin_box_edit_field_fix.hpp"
 #include "ui/theme_file.hpp"
 #include "ui/theme_manager.hpp"
 #include "ui/tool_palette_footer.hpp"
@@ -834,6 +835,8 @@ void ui_color_panel_numbers_fit_in_every_language_and_theme() {
           // The bare number; the unit is in the tooltip and the accessible name.
           CHECK(spin->suffix().isEmpty() && spin->toolTip() == spin->accessibleName());
           CHECK(spin->toolTip().contains(QLatin1Char('(')) == (index >= 3));
+          // The panel sizes a box from the field it will have (docs/linux-testing.md, Qt 6.11.3).
+          CHECK(patchy::ui::spin_box_edit_field(*spin, spin->size()) == edit->geometry());
           for (const auto* number : {"100", "255", "359", "88"}) {
             if (!compact_number_fits(*spin, QLatin1String(number))) {
               ++bad;

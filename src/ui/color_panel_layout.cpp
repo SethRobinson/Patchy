@@ -696,6 +696,13 @@ BesideFit fit_wheel_view(const ColorPanelParts& parts, const ColorPanelMetrics& 
   return fit;
 }
 
+// What a control needs beside vertical sliders over its side: a cube has its hue strip there. Without
+// it a line of sliders that leaves the cube as wide as it is high would win over two that leave its
+// field square.
+int upright_strip(const ColorPanelParts& parts) {
+  return is_vertical(parts) && parts.control == ColorPanelControl::Cube ? kStripGap + kStripWidth : 0;
+}
+
 BesideFit fit_beside(const ColorPanelParts& parts, const ColorPanelMetrics& m, int w, int h) {
   if (is_color_panel_wheel_view(parts)) {
     return fit_wheel_view(parts, m, w, h);
@@ -703,14 +710,16 @@ BesideFit fit_beside(const ColorPanelParts& parts, const ColorPanelMetrics& m, i
   const auto plans = fitting_plans(parts, m, w);
   // The form that leaves the largest control, among those the height has room for.
   const ColumnPlan* best = nullptr;
+  const int wanted = h + upright_strip(parts);
   int side = 0;
   for (const auto& plan : plans) {
-    const int candidate = std::min(h, control_room(w, plan));
+    const int candidate = std::min(wanted, control_room(w, plan));
     if (plan.least_height <= h && candidate > side) {
       best = &plan;
       side = candidate;
     }
   }
+  side = std::min(side, h);
   if (best == nullptr) {
     // Shorter than the minimum height: the lowest form.
     best = &*std::min_element(plans.begin(), plans.end(), [](const ColumnPlan& left, const ColumnPlan& right) {
@@ -781,8 +790,10 @@ ColorPanelHeights beside_heights(const ColorPanelParts& parts, const ColorPanelM
   }
   int opening = 0;
   for (const auto& plan : plans) {
-    const int height = std::max(side, plan.full_height);
-    if (control_room(room, plan) >= side && (opening == 0 || height < opening)) {
+    // Shorter tracks before a taller panel.
+    const int height = std::max(side, rows_heights.opening > 0 ? std::clamp(rows_heights.opening, plan.least_height, plan.full_height)
+                                                               : plan.full_height);
+    if (control_room(room, plan) >= side + upright_strip(parts) && (opening == 0 || height < opening)) {
       opening = height;
     }
   }

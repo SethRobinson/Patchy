@@ -5,16 +5,17 @@
 #include <QEvent>
 #include <QLineEdit>
 #include <QRect>
+#include <QSize>
 #include <QStyle>
 #include <QStyleOptionSpinBox>
 
 namespace patchy::ui {
 namespace {
 
-QStyleOptionSpinBox edit_field_option(const QAbstractSpinBox& spin) {
+QStyleOptionSpinBox edit_field_option(const QAbstractSpinBox& spin, QSize size) {
   QStyleOptionSpinBox option;
   option.initFrom(&spin);
-  option.rect = spin.rect();
+  option.rect = QRect(QPoint(0, 0), size);
   option.subControls = QStyle::SC_SpinBoxFrame | QStyle::SC_SpinBoxEditField;
   option.frame = spin.hasFrame();
   option.buttonSymbols = spin.buttonSymbols();
@@ -45,10 +46,7 @@ class SpinBoxEditFieldFilter : public QObject {
   }
 };
 
-}  // namespace
-
-QRect corrected_spin_box_edit_field(const QAbstractSpinBox& spin) {
-  const auto option = edit_field_option(spin);
+QRect corrected_field(const QAbstractSpinBox& spin, const QStyleOptionSpinBox& option) {
   const auto* style = spin.style();
   const auto field = style->subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxEditField, &spin);
   if (option.buttonSymbols != QAbstractSpinBox::NoButtons || option.direction != Qt::LeftToRight ||
@@ -73,6 +71,20 @@ QRect corrected_spin_box_edit_field(const QAbstractSpinBox& spin) {
   }
   const int width = option.rect.width() - left_inset - right_inset;
   return width > 1 ? QRect(left_inset, field.top(), width, field.height()) : QRect();
+}
+
+}  // namespace
+
+QRect corrected_spin_box_edit_field(const QAbstractSpinBox& spin) {
+  return corrected_field(spin, edit_field_option(spin, spin.size()));
+}
+
+QRect spin_box_edit_field(const QAbstractSpinBox& spin, QSize size) {
+  const auto option = edit_field_option(spin, size);
+  const auto corrected = corrected_field(spin, option);
+  return corrected.isEmpty()
+             ? spin.style()->subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxEditField, &spin)
+             : corrected;
 }
 
 void install_spin_box_edit_field_fix() {
