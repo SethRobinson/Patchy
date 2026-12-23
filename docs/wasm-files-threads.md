@@ -161,6 +161,12 @@ loop while a worker it waits on may itself create threads, and never assume
 a blocking fan-out can reuse workers freed by an earlier fan-out in the same
 blocked stretch.
 
+The core suite under Node never leaves that blocked stretch: the test program runs to its end before
+the event loop turns, so every worker a test starts stays (about 19 MB each) and the release's one-process
+run adds them all up. A test that forces a worker count (`ScopedPsdDecodeWorkers`, `decode_workers`)
+bypasses the pool clamp, so give it fewer rounds and workers under `__EMSCRIPTEN__`
+(`kWorkerCounts` in psd_parallel_read_tests.cpp).
+
 **Input delivery, the canvas wait guards, stolen keyboard focus, and the
 Qt 6.10 pending-event queue crash (plus its `wasm_event_guard.cpp` shim)
 live in [wasm-input.md](wasm-input.md).** Read it before touching input,

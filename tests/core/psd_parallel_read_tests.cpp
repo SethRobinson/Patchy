@@ -307,11 +307,23 @@ Outcome read_with(std::span<const std::uint8_t> bytes, int workers, bool keep_de
   return outcome;
 }
 
+// Under node every thread the web suite starts keeps its worker, about 19 MB, until the process
+// ends: a finished one is only reused once the main thread is idle, which a test never is. The
+// whole random damage test left 2000 of them and ran out of memory, so the web suite reads with
+// two workers only and takes fewer damaged files. The app stays within its pool (worker_budget.hpp).
+#if defined(__EMSCRIPTEN__)
+constexpr std::array kWorkerCounts{2};
+constexpr int kDamageRounds = 6;
+#else
+constexpr std::array kWorkerCounts{2, 7};
+constexpr int kDamageRounds = 24;
+#endif
+
 bool same_for_every_worker_count(std::span<const std::uint8_t> bytes, bool keep_depth, const std::string& label,
                                  Outcome* serial = nullptr) {
   auto expected = read_with(bytes, 1, keep_depth);
   bool same = true;
-  for (const int workers : {2, 7}) {
+  for (const int workers : kWorkerCounts) {
     const auto actual = read_with(bytes, workers, keep_depth);
     if (actual.text != expected.text) {
       std::cout << "  " << label << ", " << workers << " workers: " << actual.text << ", expected "
@@ -476,7 +488,7 @@ void psd_parallel_read_survives_random_damage() {
                            TestLayer{"Two", {10, 10, 33, 47}, std::nullopt},
                            TestLayer{"Three", {-5, 60, 80, 20}, std::nullopt}}};
       const auto built = build(file, 96, 96);
-      for (int round = 0; round < 24; ++round) {
+      for (int round = 0; round < kDamageRounds; ++round) {
         auto bytes = built.bytes;
         const auto from = round % 2 == 0 ? built.channel_data_begin : std::size_t{34};
         const auto changes = 1U + splitmix64(state) % 4U;
@@ -490,7 +502,7 @@ void psd_parallel_read_survives_random_damage() {
       }
     }
   }
-  CHECK(opened > 40);
+  CHECK(opened * 24 > 40 * kDamageRounds);
 }
 
 patchy::VectorPath test_path(double left, double top, double right, double bottom) {
