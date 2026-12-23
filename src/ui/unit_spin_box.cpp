@@ -537,7 +537,12 @@ UnitConversionContext UnitIntSpinBox::conversion_context() const {
 }
 
 void UnitIntSpinBox::refresh_suffix() {
-  setSuffix(spin_unit_suffix(native_));
+  setSuffix(suffix_shown_ ? spin_unit_suffix(native_) : QString());
+}
+
+void UnitIntSpinBox::set_suffix_shown(bool shown) {
+  suffix_shown_ = shown;
+  refresh_suffix();
 }
 
 void UnitIntSpinBox::changeEvent(QEvent* event) {

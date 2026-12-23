@@ -22557,6 +22557,11 @@ Do you want to replace it?</source>
         <source>Color Swatches</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

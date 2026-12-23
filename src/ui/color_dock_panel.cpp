@@ -7,6 +7,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/hdr_color_controls.hpp"
 #include "ui/modifier_names.hpp"
+#include "ui/spin_box_edit_field_fix.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/tool_palette_footer.hpp"
 #include "ui/unit_spin_box.hpp"
@@ -51,6 +52,9 @@ constexpr std::array<ColorDockPanel::View, 5> kViews = {
     ColorDockPanel::View::HueCube, ColorDockPanel::View::RgbSliders, ColorDockPanel::View::HsbSliders,
     ColorDockPanel::View::CmykSliders, ColorDockPanel::View::Wheel};
 
+// The space Qt keeps free at each end of a line edit.
+constexpr int kLineEditMargin = 2;
+
 int view_index(ColorDockPanel::View view) { return static_cast<int>(view); }
 int channel_index(ColorDockPanel::Channel channel) { return static_cast<int>(channel); }
 // Cyan..Black as 0..3.
@@ -61,9 +65,27 @@ bool is_ink(ColorDockPanel::Channel channel) {
   return channel_index(channel) >= channel_index(ColorDockPanel::Channel::Cyan);
 }
 
+bool is_vertical_look(const ColorPanelParts& parts) {
+  return parts.slider_sets() > 0 && parts.orientation == ColorPanelOrientation::Vertical;
+}
+
 // 0..100 percent from 0..255 and back; every percent survives the round trip.
 int percent_from_byte(int value) { return static_cast<int>(std::lround(value * 100.0 / 255.0)); }
 int byte_from_percent(int percent) { return static_cast<int>(std::lround(std::clamp(percent, 0, 100) * 2.55)); }
+
+// The least size a compact number box shows any number of `digits` digits in, with room for the
+// caret and a pixel free on each side.
+QSize compact_box_size(QSpinBox& spin, int digits) {
+  spin.ensurePolished();
+  const QFontMetrics text(spin.font());
+  int digit = 0;
+  for (char value = '0'; value <= '9'; ++value) {
+    digit = std::max(digit, text.horizontalAdvance(QString(digits, QLatin1Char(value))));
+  }
+  // What the theme's frame takes of a box.
+  const auto field = spin_box_edit_field(spin, QSize(100, 100));
+  return {digit + 3 + 100 - field.width(), text.height() + 2 + 100 - field.height()};
+}
 
 // "RRGGBB" or "#RRGGBB": a value complete enough to apply while it is typed or pasted.
 bool is_whole_hex(const QString& text) {
@@ -337,6 +359,23 @@ QSpinBox* ColorDockPanel::make_channel_spin(Channel channel, QWidget* parent) {
   return spin;
 }
 
+QSpinBox* ColorDockPanel::make_compact_spin(Channel channel, QWidget* parent) {
+  auto* spin = make_channel_spin(channel, parent);
+  if (auto* with_unit = qobject_cast<UnitIntSpinBox*>(spin)) {
+    with_unit->set_suffix_shown(false);
+  }
+  spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+  spin->setAlignment(Qt::AlignCenter);
+  // The theme lets such a box be lower than a field (main_window_theme.cpp).
+  spin->setProperty("compactNumber", true);
+  // The number may reach the frame.
+  if (auto* edit = spin->findChild<QLineEdit*>()) {
+    edit->setTextMargins(-kLineEditMargin, 0, -kLineEditMargin, 0);
+  }
+  select_all_on_focus(*spin);
+  return spin;
+}
+
 void ColorDockPanel::build_channel_rows() {
   // Object names (colorPanelRedTrack, colorPanelWheelHueSpin...), never translated.
   static constexpr std::array<const char*, kChannelCount> names = {
@@ -360,6 +399,8 @@ void ColorDockPanel::build_channel_rows() {
     // As plain as the hex field and the R, G, B boxes beside them.
     plain_rows_[index].spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
     select_all_on_focus(*plain_rows_[index].spin);
+    compact_spins_[index] = make_compact_spin(static_cast<Channel>(index), page_);
+    compact_spins_[index]->setObjectName(QStringLiteral("colorPanelVertical%1Spin").arg(QLatin1String(names[index])));
   }
 }
 
@@ -493,7 +534,8 @@ ColorPanelParts ColorDockPanel::parts_of_view(View view) {
 }
 
 std::optional<ColorDockPanel::View> ColorDockPanel::view_of_parts(const ColorPanelParts& parts) {
-  const auto shown = parts.normalized();
+  auto shown = parts.normalized();
+  shown.orientation = ColorPanelOrientation::Horizontal;
   for (const auto view : kViews) {
     if (shown == parts_of_view(view).normalized()) {
       return view;
@@ -502,13 +544,19 @@ std::optional<ColorDockPanel::View> ColorDockPanel::view_of_parts(const ColorPan
   return std::nullopt;
 }
 
+bool ColorDockPanel::shows_fixed_view() const {
+  return !is_vertical_look(parts_) && view_of_parts(parts_).has_value();
+}
+
 void ColorDockPanel::set_view(View view) {
   if (view_of_parts(parts_) == view) {
     sync_settings_menu();
     return;
   }
-  // A control the view does not show keeps the place it was given.
+  // The sliders stay horizontal or vertical (Seth, December 22, 2026), and a control the view does
+  // not show keeps the place it was given.
   auto parts = parts_of_view(view);
+  parts.orientation = parts_.orientation;
   if (view != View::HueCube) {
     parts.cube_position = parts_.cube_position;
   }
@@ -534,7 +582,14 @@ void ColorDockPanel::change_parts(const ColorPanelParts& parts, bool fresh) {
   const bool was_beside = beside();
   const bool same_control = parts.control == parts_.control && parts.position() == parts_.position() &&
                             (parts.control != ColorPanelControl::None || parts.orientation == parts_.orientation);
-  const int extent = kept_extent();
+  int extent = kept_extent();
+  if (is_vertical_look(parts_) && (parts_.control == ColorPanelControl::None || was_beside)) {
+    // Here the size is the tracks' or the area's. One that was not dragged is not kept: other
+    // sliders may open at less.
+    const int width = area_->width();
+    const auto opened = color_panel_geometry(parts_, metrics(), QSize(width, color_panel_heights(parts_, metrics(), width).opening));
+    extent = extent == opened.extent ? 0 : extent;
+  }
   parts_ = parts;
   if (const auto view = view_of_parts(parts_)) {
     view_ = *view;
@@ -614,6 +669,10 @@ const ColorPanelMetrics& ColorDockPanel::metrics() const {
       m.plain_box_minimums[index] =
           std::max(plain_rows_[index].spin->minimumSizeHint().width(), plain_rows_[index].spin->minimumWidth());
       m.plain_row_height = std::max(m.plain_row_height, plain.height());
+      const auto digits = static_cast<int>(QString::number(compact_spins_[index]->maximum()).size());
+      const auto compact = compact_box_size(*compact_spins_[index], digits);
+      m.compact_box_widths[index] = compact.width();
+      m.compact_box_height = std::max(m.compact_box_height, compact.height());
       measure_minimum(full_rows_[index].spin);
       measure_minimum(plain_rows_[index].spin);
     }
@@ -663,19 +722,21 @@ void ColorDockPanel::lay_out_parts() {
   place(hex_edit_, geometry.hex_field, geometry.hex_row.topLeft());
   place(hex_row_, geometry.hex_row, page);
 
-  const auto hide_row = [](const ChannelRow& row) {
-    for (QWidget* widget : std::array<QWidget*, 3>{row.label, row.track, row.spin}) {
-      widget->hide();
-    }
-  };
   for (std::size_t index = 0; index < full_rows_.size(); ++index) {
     const auto& row = geometry.plain_rows ? plain_rows_[index] : full_rows_[index];
-    hide_row(geometry.plain_rows ? full_rows_[index] : plain_rows_[index]);
+    const auto& other = geometry.plain_rows ? full_rows_[index] : plain_rows_[index];
+    auto* spin = geometry.vertical ? compact_spins_[index] : row.spin;
+    for (QWidget* widget : std::array<QWidget*, 5>{other.label, other.track, full_rows_[index].spin,
+                                                   plain_rows_[index].spin, compact_spins_[index]}) {
+      if (widget != spin) {
+        widget->hide();
+      }
+    }
     row.label->setAlignment(geometry.vertical ? Qt::AlignCenter : Qt::AlignLeft | Qt::AlignVCenter);
     row.track->set_vertical(geometry.vertical);
     place(row.label, geometry.rows[index].label, page);
     place(row.track, geometry.rows[index].track, page);
-    place(row.spin, geometry.rows[index].box, page);
+    place(spin, geometry.rows[index].box, page);
   }
 
   if (const auto minimum = parts_minimum(); minimum != reported_minimum_) {
@@ -688,7 +749,7 @@ void ColorDockPanel::lay_out_parts() {
   const bool first = shown_extent_ < 0;
   shown_extent_ = geometry.extent;
   auto heights = color_panel_heights(parts_, metrics(), area_->width());
-  if (view_of_parts(parts_).has_value()) {
+  if (shows_fixed_view()) {
     heights.maximum = kOrdinarySectionHeight;  // the section's, whatever the width
   }
   const bool minimum_changed = first || heights.minimum != shown_heights_.minimum;
@@ -741,7 +802,7 @@ int ColorDockPanel::fitted_height() const {
 }
 
 int ColorDockPanel::maximum_section_height(int header_height) const {
-  if (view_of_parts(parts_).has_value()) {
+  if (shows_fixed_view()) {
     return kOrdinarySectionHeight;
   }
   if (shown_extent_ < 0) {
@@ -756,7 +817,7 @@ void ColorDockPanel::set_hdr_controls_visible(bool visible) {
   if (hdr_controls_->isVisibleTo(this) == visible) {
     return;
   }
-  const int extent = view_of_parts(parts_).has_value() ? 0 : kept_extent();
+  const int extent = shows_fixed_view() ? 0 : kept_extent();
   hdr_controls_->setVisible(visible);
   request_refit(extent);
 }
@@ -784,6 +845,10 @@ QWidget* ColorDockPanel::wheel_channel_track(Channel channel) const {
 
 QSpinBox* ColorDockPanel::wheel_channel_spin(Channel channel) const {
   return plain_rows_[static_cast<std::size_t>(channel_index(channel))].spin;
+}
+
+QSpinBox* ColorDockPanel::vertical_channel_spin(Channel channel) const {
+  return compact_spins_[static_cast<std::size_t>(channel_index(channel))];
 }
 
 int ColorDockPanel::channel_value(Channel channel) const {
@@ -1002,6 +1067,9 @@ void ColorDockPanel::refresh_channel_views() {
       }
     }
   }
+  for (std::size_t index = 0; index < compact_spins_.size(); ++index) {
+    show(static_cast<Channel>(index), compact_spins_[index]);
+  }
   for (std::size_t index = 0; index < cube_rgb_spins_.size(); ++index) {
     show(static_cast<Channel>(index), cube_rgb_spins_[index]);
   }
@@ -1197,6 +1265,13 @@ void ColorDockPanel::retranslate() {
     for (const auto* row : {&full_rows_[index], &plain_rows_[index]}) {
       name_row(index, row->label, row->track, row->spin);
     }
+    // A bare number names its unit here.
+    const auto* with_unit = qobject_cast<const UnitIntSpinBox*>(compact_spins_[index]);
+    const auto name = with_unit != nullptr
+                          ? tr("%1 (%2)", "color channel and its unit").arg(names[index], spin_unit_suffix(with_unit->native_unit()).trimmed())
+                          : names[index];
+    compact_spins_[index]->setToolTip(name);
+    compact_spins_[index]->setAccessibleName(name);
   }
   for (std::size_t index = 0; index < cube_rgb_spins_.size(); ++index) {
     name_row(index, cube_rgb_labels_[index], nullptr, cube_rgb_spins_[index]);

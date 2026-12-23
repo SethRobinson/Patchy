@@ -57,7 +57,8 @@ struct ColorPanelParts {
 };
 
 // Size hints of the widgets the choices show. Rows come in two kinds: full ones with arrows on
-// their boxes, and plain ones, narrower, beside a control and as vertical sliders.
+// their boxes, and plain ones, narrower, beside a control. A vertical slider has a compact box, a
+// bare number as wide as its track.
 struct ColorPanelMetrics {
   int hex_label_width{0};
   int hex_field_minimum{0};
@@ -68,6 +69,9 @@ struct ColorPanelMetrics {
   std::array<int, kColorPanelChannelCount> full_box_widths{};
   std::array<int, kColorPanelChannelCount> plain_box_widths{};
   std::array<int, kColorPanelChannelCount> plain_box_minimums{};
+  // The least width a compact box shows every number of its channel in, and its height.
+  std::array<int, kColorPanelChannelCount> compact_box_widths{};
+  int compact_box_height{0};
   int fields_row_height{0};
   int full_row_height{0};
   int plain_row_height{0};

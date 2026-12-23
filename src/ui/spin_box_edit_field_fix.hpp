@@ -2,6 +2,7 @@
 
 class QAbstractSpinBox;
 class QRect;
+class QSize;
 
 namespace patchy::ui {
 
@@ -15,6 +16,10 @@ namespace patchy::ui {
 // The field `spin`'s style should have given its line edit, or an empty rectangle when the style's
 // own field is not the broken one (any Qt without the bug, buttons, right-to-left).
 QRect corrected_spin_box_edit_field(const QAbstractSpinBox& spin);
+
+// The edit field `spin` has at `size`, whatever size it is now, on every Qt: for code that measures a
+// box before it is laid out.
+QRect spin_box_edit_field(const QAbstractSpinBox& spin, QSize size);
 
 // Installs the filter on the application. Call after the QApplication and its style exist.
 void install_spin_box_edit_field_fix();

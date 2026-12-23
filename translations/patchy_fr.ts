@@ -22575,6 +22575,11 @@ Voulez-vous le remplacer ?</translation>
         <source>Color Swatches</source>
         <translation>Pastilles de couleur</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>color channel and its unit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CommandSearch</name>

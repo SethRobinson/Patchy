@@ -679,6 +679,11 @@ QString photoshop_style_template() {
     QWidget#layerRowColorTint {
       background: transparent;
     }
+    /* A bare number as wide as the vertical slider over it: the Color panel sizes it. */
+    QSpinBox[compactNumber="true"] {
+      min-height: 0;
+      padding: 0;
+    }
     /* Only places the Color panel's parts: the panel shows between them. */
     QWidget#colorPanelParts {
       background: transparent;

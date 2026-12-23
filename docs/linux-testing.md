@@ -121,7 +121,9 @@ buttons are shown; nothing fixes that (text starts on the border).
 the field Qt 6.8 gives: the right inset from a right-to-left query (which cuts nothing),
 both insets from `sizeFromContents` less the base style's own, and the broken field's top
 and bottom. It acts only on that exact broken field (left 0, width 1, left-to-right,
-`NoButtons`), so a Qt without the bug never changes. Test:
+`NoButtons`), so a Qt without the bug never changes. Code that measures a box asks
+`spin_box_edit_field`, never the style: the Color panel's compact numbers came out 119 px
+wide instead of 26 (GitHub issue 872). Test:
 `ui_spin_box_edit_field_fix_keeps_styled_fields_readable`. To compare Qt versions, a
 probe program built in the SDK (`g++ ... $(pkg-config --cflags --libs Qt6Widgets)`) and
 against `.deps/Qt/6.8.3/gcc_64` on the host takes seconds. After any runtime update, run
