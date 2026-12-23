@@ -391,12 +391,98 @@ ColorPanelGeometry shown_geometry(const ColorDockPanel& panel) {
   return g;
 }
 
+// Vertical sliders (Seth, December 23, 2026: columns stretched to fill the panel looked bad, and
+// before that the sliders were not centered under the ring): no column over `widest_column`, and the
+// block of sliders and fields centered on the cube or wheel over or under it, or on the panel; only
+// where that has no room, against the panel's edge or the swatches. Beside a wheel the two stand
+// centered as one group. `block` is every part of the rows together.
+void check_vertical_block(QStringList& problems, const ColorPanelGeometry& g, const std::vector<ColorPanelRow>& sliders,
+                          const QRect& block, const QRect& control, QSize area, int widest_column) {
+  const auto check = [&problems](bool good, const char* what) {
+    if (!good) {
+      problems << QLatin1String(what);
+    }
+  };
+  // Twice the middle of a rectangle, in whole pixels.
+  const auto middle = [](const QRect& rect) { return 2 * rect.x() + rect.width(); };
+  const int swatches = g.well.isNull() ? 0 : 50;
+  if (!control.isNull() && block.left() > control.right()) {
+    check(block.left() == control.right() + 9, "the sliders left the cube or wheel");
+    check(block.top() == 0 && block.bottom() == area.height() - 1, "the sliders are not as high as the area");
+    const int margin = area.width() - 1 - block.right();
+    if (g.wheel.isNull()) {
+      check(margin == 0, "the cube and the sliders do not reach the right edge");
+    } else {
+      check(std::abs(g.wheel.left() - margin) <= 1 || (swatches > 0 && g.wheel.left() > margin),
+            "the wheel and the sliders are not centered together");
+    }
+  } else {
+    const int axis = control.isNull() ? area.width() : middle(control);
+    const int from = control.isNull() ? swatches : 0;
+    if (std::min(axis - 2 * from, 2 * area.width() - axis) >= block.width()) {
+      check(std::abs(middle(block) - axis) <= 1, "the sliders and fields are not centered on the cube, the wheel or the panel");
+    } else {
+      check(middle(block) > axis ? block.left() == from : block.right() == area.width() - 1,
+            "the sliders and fields are further off center than they need");
+    }
+    const int room = area.width() - (g.wheel.isNull() ? swatches : 0);
+    check(sliders.front().track.width() >= widest_column || block.width() >= room, "the sliders are narrower than they need");
+  }
+  // Every line of sliders shares the block's middle; the fields' line is exactly as wide as the
+  // block, or their column stands right of the one line, level with its letters and its numbers.
+  const bool side = !g.hex_field.isNull() && g.hex_field.left() > sliders.back().track.right();
+  const int sliders_right = side ? g.hex_label.left() - 13 : block.right();
+  const QRect lines(QPoint(block.left(), 0), QPoint(sliders_right, 0));
+  QRect line;
+  bool full_line = false;
+  int line_gap = 0;
+  for (std::size_t index = 0; index < sliders.size(); ++index) {
+    const auto& row = sliders[index];
+    check(row.track.width() <= widest_column, "a slider is wider than its column may be");
+    const bool first = index == 0 || sliders[index - 1].track.right() > row.track.left();
+    if (first) {
+      line = row.track;
+      line_gap = 0;
+    } else {
+      const auto& before = sliders[index - 1];
+      const int gap = row.track.left() - before.track.right() - 1;
+      line_gap = line_gap == 0 ? gap : line_gap;
+      check(gap >= 2 && gap <= 10 && (line_gap != 6 || gap == 6 || gap == 10), "the sliders stand unevenly");
+      check(row.label.top() == before.label.top() && row.track.height() == before.track.height() &&
+                row.box.top() == before.box.top() && std::abs(row.track.width() - before.track.width()) <= 1,
+            "the sliders of a line are not level");
+      line |= row.track;
+    }
+    if (index + 1 == sliders.size() || sliders[index + 1].track.left() < row.track.right()) {
+      check(std::abs(middle(line) - middle(lines)) <= 1, "a line of sliders is off the block's middle");
+      full_line = full_line || line.width() == lines.width();
+    }
+  }
+  // R, G and B on the hex line may need more than the sliders do.
+  check(full_line || !g.rgb_boxes[0].isNull(), "the sliders are not as wide as their block");
+  if (side) {
+    check(full_line, "the sliders are not 12 px from the fields");
+    check(g.hex_field.top() == sliders[0].label.top(), "the hex field is not level with the sliders' tops");
+    check(g.rgb_boxes[2].bottom() == sliders[0].box.bottom(), "the B field is not level with the numbers");
+    int before = g.hex_field.bottom();
+    const int gap = g.rgb_boxes[0].top() - before;
+    for (const auto& box : g.rgb_boxes) {
+      check(std::abs(box.top() - before - gap) <= 1, "the fields' gaps differ");
+      before = box.bottom();
+    }
+  } else if (!g.hex_field.isNull()) {
+    check(g.hex_label.left() == block.left() && (g.rgb_boxes[2].isNull() ? g.hex_field : g.rgb_boxes[2]).right() == block.right(),
+          "the fields are not as wide as the sliders");
+  }
+}
+
 // How the parts are arranged (docs/right-docks-color-panel.md, "Layout"; Seth, December 23, 2026:
-// nothing off-center, no fields hanging over the sliders, no dead space): one left and one right
-// edge for every part, the wheel over or under the middle of its rows, neighbors level at the top
-// and the bottom, and, at the opening height, no empty width between the parts of a line. The Hue
-// Cube and the Wheel quick layouts keep their own older geometry.
-QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& parts, QSize area, bool opening) {
+// nothing off-center, no fields hanging over the sliders). Rows: one left and one right edge for
+// every part, the wheel over or under their middle, neighbors level at the top and the bottom, and,
+// at the opening height, no empty width between the parts of a line. Vertical sliders:
+// check_vertical_block. The Hue Cube and the Wheel quick layouts keep their own older geometry.
+QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& parts, QSize area, bool opening,
+                          int widest_column = 28) {
   QStringList problems;
   const auto check = [&problems](bool good, const char* what) {
     if (!good) {
@@ -442,30 +528,31 @@ QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& pa
     block |= rect;
   }
   const bool beside = !control.isNull() && block.left() > control.right();
-  // Without a cube or wheel vertical sliders on a wide panel stop at 120 px each.
-  const bool capped = control.isNull() && g.vertical && sliders.front().track.width() >= 120;
-  check(block.right() == right || capped, "the rows do not reach the right edge");
+  if (!control.isNull() && !beside) {
+    const int gap = std::max(block.top() - control.bottom(), control.top() - block.bottom()) - 1;
+    check(gap == (g.wheel.isNull() ? 6 : 8), "the rows are not right under or over the cube or wheel");
+    check(g.well.isNull() || g.well.topLeft() == QPoint(0, control.top()), "the swatches left the cube or wheel");
+    check(g.field.isNull() || control.right() == right, "the cube does not reach the right edge");
+  }
+  if (g.vertical) {
+    check_vertical_block(problems, g, sliders, block, control, area, widest_column);
+  } else {
+    check(block.right() == right, "the rows do not reach the right edge");
+  }
   int left = control.isNull() ? swatches : 0;
   if (beside) {
     left = control.right() + 9;
     if (g.wheel.isNull()) {
       check(block.top() == 0 && block.bottom() == area.height() - 1, "the column is not level with the cube");
-    } else if (g.vertical) {
-      check(block.top() == 0 && block.bottom() == area.height() - 1, "the column is not as high as the wheel's area");
-      check(g.wheel.left() <= swatches, "the wheel leaves a margin");
-    } else {
+    } else if (!g.vertical) {
       check(std::abs(block.top() + block.bottom() - g.wheel.top() - g.wheel.bottom()) <= 1, "the rows are not level with the wheel's middle");
     }
   } else if (!control.isNull()) {
-    const int gap = std::max(block.top() - control.bottom(), control.top() - block.bottom()) - 1;
-    check(gap == (g.wheel.isNull() ? 6 : 8), "the rows are not right under or over the cube or wheel");
-    check(g.well.isNull() || g.well.topLeft() == QPoint(0, control.top()), "the swatches left the cube or wheel");
     // A panel under 200 px or so has no room for the swatches left of the smallest wheel in its middle.
-    check(g.wheel.width() <= 96 || std::abs(g.wheel.left() + g.wheel.right() - block.left() - block.right()) <= 1,
+    check(g.vertical || g.wheel.width() <= 96 || std::abs(g.wheel.left() + g.wheel.right() - block.left() - block.right()) <= 1,
           "the wheel is not over the middle of the rows");
-    check(g.field.isNull() || control.right() == right, "the cube does not reach the right edge");
   }
-  check(block.left() == left, "the rows do not start at the left edge");
+  check(g.vertical || block.left() == left, "the rows do not start at the left edge");
 
   // The hex field and R, G and B: on one line, or one under the other.
   const bool rgb = !g.rgb_boxes[0].isNull();
@@ -486,36 +573,8 @@ QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& pa
             "the sliders do not line up");
       check(g.hex_field.isNull() || g.hex_field.left() == row.track.left(), "the hex field does not start where the tracks do");
     }
-  } else {
-    // Every line of vertical sliders, from edge to edge; the fields share those edges, or stand right
-    // of the one line, level with its letters and its numbers.
-    const bool side = !g.hex_field.isNull() && g.hex_field.left() > sliders.back().track.right();
-    const int line_right = side ? g.hex_label.left() - 13 : block.right();
-    for (std::size_t index = 0; index < sliders.size(); ++index) {
-      const auto& row = sliders[index];
-      const bool first = index == 0 || sliders[index - 1].track.right() > row.track.left();
-      const bool last = index + 1 == sliders.size() || sliders[index + 1].track.left() < row.track.right();
-      check(!first || row.track.left() == block.left(), "a line of sliders does not start at the left edge");
-      check(!last || row.track.right() == line_right, "a line of sliders does not end at the right edge");
-      if (!first) {
-        const auto& before = sliders[index - 1];
-        const int gap = row.track.left() - before.track.right() - 1;
-        check(gap >= 2 && gap <= 10, "the sliders stand unevenly");
-        check(row.label.top() == before.label.top() && row.track.height() == before.track.height() &&
-                  row.box.top() == before.box.top() && std::abs(row.track.width() - before.track.width()) <= 1,
-              "the sliders of a line are not level");
-      }
-    }
-    if (side) {
-      check(g.hex_field.top() == sliders[0].label.top(), "the hex field is not level with the sliders' tops");
-      check(g.rgb_boxes[2].bottom() == sliders[0].box.bottom(), "the B field is not level with the numbers");
-      check(g.hex_field.right() == block.right(), "the fields do not reach the right edge");
-      const int gap = g.rgb_boxes[1].top() - g.rgb_boxes[0].bottom();
-      check(std::abs(g.rgb_boxes[2].top() - g.rgb_boxes[1].bottom() - gap) == 0, "the fields' gaps differ");
-      check(!opening || std::abs(g.rgb_boxes[0].top() - g.hex_field.bottom() - gap) <= 1, "the fields' gaps differ");
-    }
   }
-  if (opening) {
+  if (opening && !g.vertical) {
     // Along every line through a letter or a box, the widest gap is the one beside the fields' column.
     int widest = 0;
     for (const auto& through : rows) {
@@ -535,7 +594,7 @@ QStringList grid_problems(const ColorPanelGeometry& g, const ColorPanelParts& pa
       widest = std::max(widest, block.right() - covered);
     }
     // A track under its box has the letters' column beside it.
-    const int letters = g.vertical || sliders.empty() ? 0 : sliders[0].track.left() - block.left();
+    const int letters = sliders.empty() ? 0 : sliders[0].track.left() - block.left();
     check(widest <= std::max(12, letters), "there is an empty strip beside the sliders or the fields");
   }
   return problems;
@@ -864,7 +923,7 @@ ColorPanelMetrics wide_metrics() {
 }
 
 // The layout alone, without widgets: every combination from its narrowest to a wide area in steps of
-// 7 px, at every kind of height, with the offscreen size hints and with wide ones (a language with
+// 7 px and at two very wide ones, at every kind of height, with the offscreen size hints and with wide ones (a language with
 // long letters, a theme with tall fields). Nothing overlaps or ends outside, the parts keep to one
 // grid, the control never grows past the area, and a height in between never needs more than the
 // largest.
@@ -881,7 +940,12 @@ void ui_color_panel_layout_holds_at_every_width() {
       }
       const int narrowest = color_panel_minimum_width(parts, metrics);
       CHECK(narrowest > 0 && narrowest <= 330);
+      std::vector<int> widths = {800, 1100};
       for (int width = narrowest; width <= 640; width += 7) {
+        widths.push_back(width);
+      }
+      const int widest_column = std::max(28, metrics.compact_box_widths[0]);
+      for (const int width : widths) {
         const auto heights = color_panel_heights(parts, metrics, width);
         CHECK(heights.minimum > 0 && heights.minimum <= heights.opening && heights.opening <= heights.maximum);
         for (const int height : {heights.minimum, (heights.minimum + heights.opening) / 2, heights.opening,
@@ -918,7 +982,7 @@ void ui_color_panel_layout_holds_at_every_width() {
                                                         : row.track.width() >= 48));
             }
           }
-          const auto grid = grid_problems(geometry, parts, QSize(width, height), height == heights.opening);
+          const auto grid = grid_problems(geometry, parts, QSize(width, height), height == heights.opening, widest_column);
           if ((!good || !grid.isEmpty()) && ++bad <= 20) {
             std::printf("[INFO] %s at %dx%d (heights %d, %d, %d) %s\n", describe(parts).c_str(), width, height,
                         heights.minimum, heights.opening, heights.maximum, grid.join(QStringLiteral("; ")).toUtf8().constData());
@@ -1034,6 +1098,68 @@ void ui_color_panel_parts_share_one_grid() {
   }
   std::printf("[INFO] %d layouts, %d bad\n", layouts, bad);
   CHECK(layouts == 2 * (196 + 215) && bad == 0);
+}
+
+// Vertical sliders over or under the wheel at its opening size: with the hex, R, G and B fields one
+// set is as wide as the ring, as two sets are, and centered on it. A wider panel, a taller one and a
+// larger wheel leave that block as it is, only in the middle (GitHub issue 870; Seth, December 23, 2026).
+void ui_color_panel_vertical_block_is_as_wide_as_the_ring() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
+  PanelWindow opened;
+  auto& panel = *opened.panel;
+  const auto* area = panel.findChild<QWidget*>(QStringLiteral("colorPanelParts"));
+  const int width = panel.width();
+  const auto measure = [&panel] {
+    const auto g = shown_geometry(panel);
+    QRect block = g.hex_label | g.hex_field;
+    for (const auto& row : g.rows) {
+      block |= row.track;
+    }
+    const QRect control = g.wheel | g.field | g.hue_strip;
+    const int axis = control.isNull() ? 0 : 2 * control.x() + control.width();
+    return std::array<int, 3>{block.width(), 2 * block.x() + block.width() - axis, g.rows[3].track.width()};
+  };
+  for (const auto position : {ColorPanelPosition::Above, ColorPanelPosition::Below}) {
+    for (const bool rgb : {false, true}) {
+      for (const bool fields : {true, false}) {
+        panel.set_parts(make_parts({rgb, true, false}, ColorPanelControl::Wheel, position, fields, true,
+                                   ColorPanelOrientation::Vertical));
+        panel.resize(width, 600);
+        const int fitted = panel.fitted_height();
+        panel.resize(width, fitted);
+        CHECK(panel.wheel()->width() == 206);
+        const auto opening = measure();
+        std::printf("[INFO] %s: block %d px, %.1f px off the ring's middle, columns %d px\n", describe(panel.parts()).c_str(),
+                    opening[0], opening[1] / 2.0, opening[2]);
+        CHECK(opening[2] == 28 && std::abs(opening[1]) <= 1);
+        CHECK(fields || rgb ? opening[0] >= 200 && opening[0] <= 206 : opening[0] == 96);
+        for (const auto size : {QSize(width, fitted + 120), QSize(width + 40, fitted), QSize(width + 300, fitted + 300)}) {
+          panel.resize(size);
+          const auto resized = measure();
+          CHECK(area->width() == size.width() - 16);
+          CHECK(resized[0] == opening[0] && std::abs(resized[1]) <= 1 && resized[2] == 28);
+        }
+      }
+    }
+  }
+  // A wide panel beside a control and without one: columns no wider, R, G and B in their own column.
+  struct Wide {
+    const char* name;
+    ColorPanelControl control;
+    ColorPanelPosition position;
+  };
+  for (const auto& wide : {Wide{"wheel_above", ColorPanelControl::Wheel, ColorPanelPosition::Above},
+                           Wide{"wheel_beside", ColorPanelControl::Wheel, ColorPanelPosition::Beside},
+                           Wide{"cube_beside", ColorPanelControl::Cube, ColorPanelPosition::Beside},
+                           Wide{"alone", ColorPanelControl::None, ColorPanelPosition::Above}}) {
+    panel.set_parts(make_parts({false, true, false}, wide.control, wide.position, true, true, ColorPanelOrientation::Vertical));
+    panel.resize(640, 600);
+    panel.resize(640, panel.fitted_height());
+    const auto measured = measure();
+    CHECK(measured[2] == 28 && measured[0] >= 200 && measured[0] <= 206);
+    CHECK(panel.cube_rgb_spin(Channel::Red)->isVisibleTo(&panel));
+    save_widget_artifact(std::string("ui_color_panel_vertical_wide_") + wide.name, panel);
+  }
 }
 
 void ui_color_panel_every_horizontal_combination_fits() { check_every_combination(ColorPanelOrientation::Horizontal); }
@@ -1606,6 +1732,7 @@ std::vector<patchy::test::TestCase> color_panel_layout_tests() {
       {"ui_color_panel_tall_height_survives_a_restart", ui_color_panel_tall_height_survives_a_restart},
       {"ui_color_panel_layout_holds_at_every_width", ui_color_panel_layout_holds_at_every_width},
       {"ui_color_panel_parts_share_one_grid", ui_color_panel_parts_share_one_grid},
+      {"ui_color_panel_vertical_block_is_as_wide_as_the_ring", ui_color_panel_vertical_block_is_as_wide_as_the_ring},
       {"ui_color_panel_every_horizontal_combination_fits", ui_color_panel_every_horizontal_combination_fits},
       {"ui_color_panel_every_vertical_combination_fits", ui_color_panel_every_vertical_combination_fits},
       {"ui_color_panel_numbers_fit_in_every_language_and_theme",
