@@ -61,8 +61,11 @@ constexpr int kLowTrackHeight = 10;
 constexpr int kTrackBelowBoxSpacing = 2;
 
 // Vertical sliders (GitHub issue 872): wide, short tracks close together, so they take less height
-// than the same sliders as rows. A track is as wide as its column and its number.
+// than the same sliders as rows. A track is as wide as its column and its number, and a line of them
+// fills the width it is given: kVerticalColumn is the least at the ordinary gaps, and without a cube
+// or wheel over them they stop at kVerticalColumnMaximum, still a slider's shape.
 constexpr int kVerticalColumn = 28;
+constexpr int kVerticalColumnMaximum = 120;
 constexpr int kVerticalColumnGap = 6;
 // On a panel without room for that the gaps close to kVerticalClosedGap, then the columns narrow
 // to their numbers, then the gaps close to kVerticalLeastGap.
@@ -72,9 +75,13 @@ constexpr int kVerticalLetterGap = 1;
 constexpr int kVerticalBoxGap = 3;
 constexpr int kVerticalTrackMinimum = 28;
 // Beside a control the panel opens with room for tracks this long.
-constexpr int kVerticalTrackBeside = 36;
+constexpr int kVerticalTrackBeside = 35;
 constexpr int kVerticalTrackOpening = 62;
 constexpr int kVerticalTrackMaximum = 220;
+// The fields in a column of their own right of one line of vertical sliders: hex, R, G and B.
+constexpr int kSideRows = 4;
+constexpr int kSideGap = 12;
+constexpr int kSideRowGapMaximum = 10;
 
 // The R, G and B boxes on the hex line: 8 px from the hex field, 6 px from a box to the next letter.
 constexpr int kRgbLead = 4;
@@ -119,6 +126,13 @@ bool is_vertical(const ColorPanelParts& parts) {
 // R, G and B have boxes of their own with the RGB sliders on.
 bool has_rgb_boxes(const ColorPanelParts& parts) { return parts.fields && !parts.sliders[0]; }
 
+// The Hue Cube quick layout, the cube over its fields. It and the Wheel view keep the geometry they
+// had before the panel could be put together freely; the slider views follow the rules below.
+bool is_hue_cube_view(const ColorPanelParts& parts) {
+  return parts.control == ColorPanelControl::Cube && parts.position() == ColorPanelPosition::Above && parts.fields &&
+         parts.swatches && parts.slider_sets() == 0;
+}
+
 int rgb_group_width(const ColorPanelMetrics& m) {
   int width = kRgbLead + 2 * kRgbPairGap;
   for (std::size_t index = 0; index < m.rgb_box_widths.size(); ++index) {
@@ -147,6 +161,23 @@ int line_width(const Pitch& pitch, const SetGroup& sets) {
   const int count = slider_count(sets);
   const int breaks = std::max(0, static_cast<int>(sets.size()) - 1);
   return count * pitch.column + (count - 1 - breaks) * pitch.gap + breaks * pitch.set_gap();
+}
+
+// The letters of the fields' column beside vertical sliders, and the least width of that column.
+int side_label_width(const ColorPanelMetrics& m) {
+  return std::max(m.hex_label_width, *std::max_element(m.rgb_label_widths.begin(), m.rgb_label_widths.end()));
+}
+int side_fields_minimum(const ColorPanelMetrics& m) {
+  return side_label_width(m) + kLabelSpacing +
+         std::max(m.hex_field_minimum, *std::max_element(m.rgb_box_widths.begin(), m.rgb_box_widths.end()));
+}
+
+// The least width of a line of vertical sliders with the fields' column beside it. Two sets keep
+// their ordinary width there; one set also takes a narrow panel, where the fields' own line would
+// need more.
+int side_minimum_width(const ColorPanelMetrics& m, const SetGroup& sets) {
+  const Pitch ordinary{std::max(kVerticalColumn, least_column(m, sets)), kVerticalColumnGap};
+  return line_width(sets.size() == 1 ? closest_pitch(m, sets) : ordinary, sets) + kSideGap + side_fields_minimum(m);
 }
 
 int widest_line(const Pitch& pitch, const std::vector<SetGroup>& lines) {
@@ -209,6 +240,8 @@ struct Block {
   bool vertical{false};
   // One horizontal set each, or one line of vertical sliders each.
   std::vector<SetGroup> groups;
+  // The fields are a column right of the one line of vertical sliders, as high as it is.
+  bool side{false};
   // The gap under the fields; the other groups' gap where it is less.
   int fields_gap{kGroupGap};
   // The gaps may close: beside or against a wheel, or with more than one group.
@@ -227,21 +260,34 @@ struct Squeeze {
 struct BlockFit {
   Squeeze squeeze;
   int track{0};
+  // Lines of vertical sliders, from the first, whose tracks are a pixel longer.
+  int longer{0};
 };
 
 int fields_gap(const Block& block, const Squeeze& squeeze) {
   return block.groups.empty() ? 0 : std::min(block.fields_gap, squeeze.group_gap);
 }
 
+int vertical_line_height(const ColorPanelMetrics& m, int track) {
+  return m.letter_height + kVerticalLetterGap + track + kVerticalBoxGap + m.compact_box_height;
+}
+
+int side_fields_height(const ColorPanelMetrics& m, const Squeeze& squeeze) {
+  return kSideRows * m.row_minimum + (kSideRows - 1) * squeeze.row_gap;
+}
+
 int group_height(const Block& block, const SetGroup& group, const ColorPanelMetrics& m, const Squeeze& squeeze, int track) {
   if (block.vertical) {
-    return m.letter_height + kVerticalLetterGap + track + kVerticalBoxGap + m.compact_box_height;
+    return vertical_line_height(m, track);
   }
   const int rows = slider_count(group);
   return rows * row_height(m.full_row_height, squeeze.cut, m) + (rows - 1) * squeeze.row_gap;
 }
 
 int block_height(const Block& block, const ColorPanelMetrics& m, const Squeeze& squeeze, int track) {
+  if (block.side) {
+    return std::max(vertical_line_height(m, track), side_fields_height(m, squeeze));
+  }
   int height = block.fields ? row_height(m.fields_row_height, squeeze.cut, m) + fields_gap(block, squeeze) : 0;
   for (const auto& group : block.groups) {
     height += group_height(block, group, m, squeeze, track);
@@ -271,6 +317,10 @@ int opening_track(const Block& block, const ColorPanelMetrics& m) {
   if (!block.vertical || block.groups.empty()) {
     return 0;
   }
+  if (block.side) {
+    // As high as the fields beside them, which are fewer rows than the same sliders lie in.
+    return std::max(kVerticalTrackMinimum, side_fields_height(m, Squeeze{}) - vertical_line_height(m, 0));
+  }
   auto rows = block;
   rows.vertical = false;
   rows.groups.clear();
@@ -289,15 +339,25 @@ int block_minimum(const Block& block, const ColorPanelMetrics& m) {
 
 BlockFit fit_block(const Block& block, const ColorPanelMetrics& m, int room, int longest_track) {
   BlockFit fit;
-  if (block.vertical && !block.groups.empty()) {
-    const int lines = static_cast<int>(block.groups.size());
-    fit.track = std::clamp((room - block_height(block, m, fit.squeeze, 0)) / lines, kVerticalTrackMinimum, longest_track);
-  }
+  const auto size_tracks = [&] {
+    if (block.vertical && !block.groups.empty()) {
+      const int lines = static_cast<int>(block.groups.size());
+      const int around = block.side ? vertical_line_height(m, 0) : block_height(block, m, fit.squeeze, 0);
+      fit.track = std::clamp((room - around) / lines, kVerticalTrackMinimum, std::max(kVerticalTrackMinimum, longest_track));
+    }
+  };
+  size_tracks();
   for (const auto& squeeze : squeezes(block, m)) {
     fit.squeeze = squeeze;
     if (block_height(block, m, squeeze, fit.track) <= room) {
       break;
     }
+  }
+  // What a whole step of the gaps gave beyond the room goes to the tracks.
+  size_tracks();
+  if (block.side) {
+    // The numbers under the tracks end where the last field does.
+    fit.track = std::max(fit.track, block_height(block, m, fit.squeeze, fit.track) - vertical_line_height(m, 0));
   }
   return fit;
 }
@@ -306,25 +366,31 @@ BlockFit fit_block(const Block& block, const ColorPanelMetrics& m, int room, int
 struct Stack {
   Block block;
   bool below{false};
-  // The swatches share the wheel's area instead of having a column.
-  bool shared_well{false};
+  // The swatches' column left of the rows; 0 where the rows have the panel's whole width.
   int rows_x{0};
   int gap{0};
 };
+
+// The swatches stay with the wheel, in its empty corner, or with the cube, at its left, so the rows
+// have the panel's whole width and the same middle as the wheel. Only without a control, and in the
+// Hue Cube quick layout, do the rows stand beside the swatches.
+int rows_left(const ColorPanelParts& parts) {
+  return parts.swatches && (parts.control == ColorPanelControl::None || is_hue_cube_view(parts)) ? kWellColumn : 0;
+}
 
 Stack make_stack(const ColorPanelParts& parts, const ColorPanelMetrics& m, int width) {
   Stack stack;
   const bool wheel = parts.control == ColorPanelControl::Wheel;
   stack.below = parts.control != ColorPanelControl::None && parts.has_rows() &&
                 parts.position() == ColorPanelPosition::Below;
-  stack.shared_well = parts.swatches && wheel;
-  // On top the wheel leaves the swatches its empty corner; under the rows they sit beside those.
-  stack.rows_x = parts.swatches && !(wheel && !stack.below) ? kWellColumn : 0;
+  stack.rows_x = rows_left(parts);
   stack.block.fields = parts.fields;
   stack.block.vertical = is_vertical(parts);
   const auto sets = shown_sets(parts);
   if (stack.block.vertical) {
-    stack.block.groups = wrapped_lines(m, sets, width - stack.rows_x);
+    const int rows_width = width - stack.rows_x;
+    stack.block.side = has_rgb_boxes(parts) && side_minimum_width(m, sets) <= rows_width;
+    stack.block.groups = stack.block.side ? std::vector<SetGroup>{sets} : wrapped_lines(m, sets, rows_width);
   } else {
     for (const int set : sets) {
       stack.block.groups.push_back({set});
@@ -337,29 +403,40 @@ Stack make_stack(const ColorPanelParts& parts, const ColorPanelMetrics& m, int w
   return stack;
 }
 
-// The left edge of a wheel `side` px wide whose top is at `top`: centered, or as far right as the
-// swatches in the corner need.
-int wheel_left(int width, int side, int top, bool swatches) {
-  const int centered = (width - side) / 2;
-  if (!swatches) {
-    return centered;
-  }
+// How far right a wheel `side` px wide with its square's top at `top` has to stand for the swatches in
+// the area's corner to stay clear of its ring.
+int left_of_swatches(int side, int top) {
   const double radius = side / 2.0;
   const double reach = radius + kWellClearance;
   const double down = std::max(0.0, top + radius - kColorPanelWellHeight);
   if (down >= reach) {
-    return centered;
+    return 0;
   }
-  const double across = std::sqrt(reach * reach - down * down);
-  return std::max(centered, static_cast<int>(std::ceil(kColorPanelWellWidth + across - radius)));
+  return std::max(0, static_cast<int>(std::ceil(kColorPanelWellWidth + std::sqrt(reach * reach - down * down) - radius)));
 }
 
-int largest_wheel(int width, int top, bool swatches) {
+// The left edge of a wheel `side` px wide over or under the rows: centered, but on a panel too narrow
+// for that as far right as the swatches in the corner of its square need.
+int wheel_left(int width, int side, bool swatches) {
+  const int centered = (width - side) / 2;
+  return swatches ? std::max(centered, left_of_swatches(side, 0)) : centered;
+}
+
+// The largest wheel that still stands in the middle; kUsableWheel may stand right of it.
+int largest_wheel(int width, bool swatches) {
   int side = std::max(0, width);
-  while (side > 0 && wheel_left(width, side, top, swatches) + side > width) {
+  while (side > kUsableWheel && wheel_left(width, side, swatches) != (width - side) / 2) {
+    --side;
+  }
+  while (side > 0 && wheel_left(width, side, swatches) + side > width) {
     --side;
   }
   return side;
+}
+
+// The lowest field: no lower than the swatches at its left, unless rows share their column's height.
+int field_minimum(const ColorPanelParts& parts) {
+  return parts.swatches && rows_left(parts) == 0 ? kColorPanelWellHeight : kFieldMinimumHeight;
 }
 
 ColorPanelHeights stack_heights(const ColorPanelParts& parts, const ColorPanelMetrics& m, int width, int extent) {
@@ -380,30 +457,26 @@ ColorPanelHeights stack_heights(const ColorPanelParts& parts, const ColorPanelMe
   }
   const int full = stack.block.empty() ? 0 : block_height(stack.block, m, Squeeze{}, opening_track(stack.block, m));
   if (parts.control == ColorPanelControl::Wheel) {
-    const auto largest = [&](int rows) {
-      return largest_wheel(width, stack.below ? rows + stack.gap : 0, stack.shared_well);
-    };
-    const int smallest = std::min(kUsableWheel, largest(least));
-    const int tallest = std::max(smallest, largest(full));
+    const int tallest = largest_wheel(width, parts.swatches);
+    const int smallest = std::min(kUsableWheel, tallest);
     heights.minimum = smallest + stack.gap + least;
     heights.opening = std::clamp(extent > 0 ? extent : kWheelOpening, smallest, tallest) + stack.gap + full;
     heights.maximum = tallest + stack.gap + full;
     return heights;
   }
   const int alone = stack.block.empty() ? kCubeAloneExtra : 0;
-  heights.minimum = kFieldMinimumHeight + stack.gap + least;
-  heights.opening = std::clamp(extent > 0 ? extent : kFieldOpeningHeight + alone, kFieldMinimumHeight,
+  heights.minimum = field_minimum(parts) + stack.gap + least;
+  heights.opening = std::clamp(extent > 0 ? extent : kFieldOpeningHeight + alone, field_minimum(parts),
                                kFieldMaximumHeight + alone) + stack.gap + full;
   heights.maximum = kFieldMaximumHeight + alone + stack.gap + full;
-  if (parts.swatches) {
-    heights.minimum = std::max(heights.minimum, kColorPanelWellHeight);
-  }
   return heights;
 }
 
 // The fields' line in `line`: "#" `label_width` wide (0: hidden), the hex field, and R, G and B at
-// the right end when `rgb`.
-void place_fields(ColorPanelGeometry& g, const ColorPanelMetrics& m, const QRect& line, int label_width, bool rgb) {
+// the right end when `rgb`. The hex field is `hex_height` high in the middle of the line, or as
+// high as the line and its boxes when 0.
+void place_fields(ColorPanelGeometry& g, const ColorPanelMetrics& m, const QRect& line, int label_width, bool rgb,
+                  int hex_height) {
   g.hex_row = line;
   int left = line.x();
   if (label_width > 0) {
@@ -425,24 +498,71 @@ void place_fields(ColorPanelGeometry& g, const ColorPanelMetrics& m, const QRect
       x += m.rgb_box_widths[index] + kRgbPairGap;
     }
   }
-  g.hex_field = centered(left, std::max(0, right - left), m.hex_field_height);
+  g.hex_field = centered(left, std::max(0, right - left), hex_height > 0 ? hex_height : line.height());
 }
 
-// A line of vertical sliders across the middle of `width` at `at`.
+int hex_line_height(const ColorPanelParts& parts, const ColorPanelMetrics& m) {
+  return is_hue_cube_view(parts) || is_color_panel_wheel_view(parts) ? m.hex_field_height : 0;
+}
+
+// The fields in a column: hex level with the top, R, G and B under it down to the bottom.
+void place_side_fields(ColorPanelGeometry& g, const ColorPanelMetrics& m, const QRect& column) {
+  const int height = m.row_minimum;
+  const int gap = std::clamp((column.height() - kSideRows * height) / (kSideRows - 1), 0, kSideRowGapMaximum);
+  const int label_width = side_label_width(m);
+  const int field_x = column.x() + label_width + kLabelSpacing;
+  const int field_width = std::max(0, column.x() + column.width() - field_x);
+  g.hex_row = column;
+  g.rgb_left_aligned = true;
+  g.hex_label = QRect(column.x(), column.y(), label_width, height);
+  g.hex_field = QRect(field_x, column.y(), field_width, height);
+  int y = column.y() + column.height();
+  for (std::size_t index = g.rgb_boxes.size(); index-- > 0;) {
+    y -= height;
+    g.rgb_labels[index] = QRect(column.x(), y, label_width, height);
+    g.rgb_boxes[index] = QRect(field_x, y, field_width, height);
+    y -= gap;
+  }
+}
+
+// A line of vertical sliders from edge to edge of `width` at `at`: the columns share what the gaps
+// leave, so some may be a pixel wider than others.
 void place_vertical_line(ColorPanelGeometry& g, const ColorPanelMetrics& m, const Pitch& pitch, const SetGroup& sets,
                          QPoint at, int width, int track) {
-  int x = at.x() + (width - line_width(pitch, sets)) / 2;
+  const int count = slider_count(sets);
+  const int columns = width - (line_width(pitch, sets) - count * pitch.column);
   const int track_y = at.y() + m.letter_height + kVerticalLetterGap;
+  int gaps = 0;
+  int placed = 0;
   for (const int set : sets) {
     for (int index = 0; index < kColorPanelSetSize[static_cast<std::size_t>(set)]; ++index) {
+      const int x = at.x() + gaps + columns * placed / count;
+      ++placed;
+      const int column = at.x() + gaps + columns * placed / count - x;
       g.rows[static_cast<std::size_t>(kColorPanelSetFirst[static_cast<std::size_t>(set)] + index)] = {
-          .label = QRect(x, at.y(), pitch.column, m.letter_height),
-          .track = QRect(x, track_y, pitch.column, track),
-          .box = QRect(x, track_y + track + kVerticalBoxGap, pitch.column, m.compact_box_height)};
-      x += pitch.column + pitch.gap;
+          .label = QRect(x, at.y(), column, m.letter_height),
+          .track = QRect(x, track_y, column, track),
+          .box = QRect(x, track_y + track + kVerticalBoxGap, column, m.compact_box_height)};
+      gaps += pitch.gap;
     }
-    x += pitch.set_gap() - pitch.gap;
+    gaps += pitch.set_gap() - pitch.gap;
   }
+}
+
+// How wide vertical sliders are with the fields' column beside them: about half of `width` each,
+// but whole columns of one width, never less than their ordinary width where there is room.
+int side_sliders_width(const ColorPanelMetrics& m, const SetGroup& sets, int width) {
+  const int most = width - kSideGap - side_fields_minimum(m);
+  const Pitch ordinary{std::max(kVerticalColumn, least_column(m, sets)), kVerticalColumnGap};
+  if (line_width(ordinary, sets) >= most) {
+    return std::max(0, most);
+  }
+  Pitch pitch = ordinary;
+  const int half = std::min(most, (width - kSideGap) / 2);
+  while (pitch.column < kVerticalColumnMaximum && line_width({pitch.column + 1, pitch.gap}, sets) <= half) {
+    ++pitch.column;
+  }
+  return line_width(pitch, sets);
 }
 
 void place_block(ColorPanelGeometry& g, const Block& block, const ColorPanelParts& parts, const ColorPanelMetrics& m,
@@ -451,17 +571,26 @@ void place_block(ColorPanelGeometry& g, const Block& block, const ColorPanelPart
   const int label_width = std::max(widest(m.label_widths, sets), block.fields ? m.hex_label_width : 0);
   const int box_width = widest(m.full_box_widths, sets);
   int y = at.y();
+  if (block.side) {
+    const int sliders = side_sliders_width(m, sets, width);
+    place_vertical_line(g, m, fit_pitch(m, sets, block.groups, sliders), sets, at, sliders, fit.track);
+    place_side_fields(g, m, QRect(at.x() + sliders + kSideGap, y, std::max(0, width - sliders - kSideGap),
+                                  block_height(block, m, fit.squeeze, fit.track)));
+    return;
+  }
   if (block.fields) {
     const int height = row_height(m.fields_row_height, fit.squeeze.cut, m);
     // The hex field starts where the tracks do.
     const int hash = block.vertical || sets.empty() ? m.hex_label_width : label_width + kFullRowSpacing - kLabelSpacing;
-    place_fields(g, m, QRect(at.x(), y, width, height), hash, has_rgb_boxes(parts));
+    place_fields(g, m, QRect(at.x(), y, width, height), hash, has_rgb_boxes(parts), hex_line_height(parts, m));
     y += height + fields_gap(block, fit.squeeze);
   }
   const auto pitch = block.vertical ? fit_pitch(m, sets, block.groups, width) : Pitch{};
+  int longer = fit.longer;
   for (const auto& group : block.groups) {
+    const int track = fit.track + (longer-- > 0 ? 1 : 0);
     if (block.vertical) {
-      place_vertical_line(g, m, pitch, group, QPoint(at.x(), y), width, fit.track);
+      place_vertical_line(g, m, pitch, group, QPoint(at.x(), y), width, track);
     } else {
       const int height = row_height(m.full_row_height, fit.squeeze.cut, m);
       const int first = kColorPanelSetFirst[static_cast<std::size_t>(group.front())];
@@ -476,7 +605,7 @@ void place_block(ColorPanelGeometry& g, const Block& block, const ColorPanelPart
             .box = QRect(box_x, top, box_width, height)};
       }
     }
-    y += group_height(block, group, m, fit.squeeze, fit.track) + fit.squeeze.group_gap;
+    y += group_height(block, group, m, fit.squeeze, track) + fit.squeeze.group_gap;
   }
 }
 
@@ -484,39 +613,47 @@ ColorPanelGeometry stack_geometry(const ColorPanelParts& parts, const ColorPanel
   ColorPanelGeometry g;
   const auto stack = make_stack(parts, m, size.width());
   g.vertical = g.plain_rows = stack.block.vertical;
-  if (parts.swatches) {
-    g.well = QRect(0, 0, kColorPanelWellWidth, kColorPanelWellHeight);
-  }
-  const int content_x = parts.swatches && !stack.shared_well ? kWellColumn : 0;
-  g.content = QRect(content_x, 0, size.width() - content_x, size.height());
+  g.content = QRect(stack.rows_x, 0, size.width() - stack.rows_x, size.height());
   const int rows_width = size.width() - stack.rows_x;
   if (parts.control == ColorPanelControl::None) {
+    if (parts.swatches) {
+      g.well = QRect(0, 0, kColorPanelWellWidth, kColorPanelWellHeight);
+    }
     const auto fit = fit_block(stack.block, m, size.height(), kVerticalTrackMaximum);
-    place_block(g, stack.block, parts, m, fit, QPoint(stack.rows_x, 0), rows_width);
+    int width = rows_width;
+    if (stack.block.vertical && !stack.block.side) {
+      // On a wide panel they stay sliders, at the left with the swatches.
+      width = std::min(width, widest_line({kVerticalColumnMaximum, kVerticalColumnGap}, stack.block.groups));
+    }
+    place_block(g, stack.block, parts, m, fit, QPoint(stack.rows_x, 0), width);
     g.extent = fit.track;
     return g;
   }
   const bool wheel = parts.control == ColorPanelControl::Wheel;
   const int track = opening_track(stack.block, m);
   const int full = stack.block.empty() ? 0 : block_height(stack.block, m, Squeeze{}, track);
+  const int largest = wheel ? largest_wheel(size.width(), parts.swatches) : size.height();
   // The control gives way first, down to its smallest, then the rows close up.
-  const int smallest = wheel ? kUsableWheel : kFieldMinimumHeight;
-  int extent = std::max(smallest, size.height() - stack.gap - full);
+  int extent = std::max(wheel ? kUsableWheel : field_minimum(parts), size.height() - stack.gap - full);
   BlockFit fit;
   int rows_height = 0;
   if (!stack.block.empty()) {
     if (wheel) {
-      extent = std::min(extent, std::max(1, largest_wheel(size.width(), stack.below ? full + stack.gap : 0, stack.shared_well)));
+      extent = std::min(extent, std::max(1, largest));
     }
     fit = fit_block(stack.block, m, size.height() - stack.gap - extent, track);
     rows_height = block_height(stack.block, m, fit.squeeze, fit.track);
   }
   const int control_y = stack.below ? rows_height + stack.gap : 0;
+  if (parts.swatches) {
+    g.well = QRect(0, control_y, kColorPanelWellWidth, kColorPanelWellHeight);
+  }
   if (wheel) {
-    extent = std::clamp(extent, 0, largest_wheel(size.width(), control_y, stack.shared_well));
-    g.wheel = QRect(wheel_left(size.width(), extent, control_y, stack.shared_well), control_y, extent, extent);
+    extent = std::clamp(extent, 0, largest);
+    g.wheel = QRect(wheel_left(size.width(), extent, parts.swatches), control_y, extent, extent);
   } else {
-    g.field = QRect(content_x, control_y, size.width() - content_x - kStripGap - kStripWidth, extent);
+    const int field_x = parts.swatches ? kWellColumn : 0;
+    g.field = QRect(field_x, control_y, size.width() - field_x - kStripGap - kStripWidth, extent);
     g.hue_strip = QRect(size.width() - kStripWidth, control_y, kStripWidth, extent);
   }
   g.extent = extent;
@@ -579,7 +716,6 @@ Block vertical_column_block(const ColorPanelParts& parts, std::vector<SetGroup> 
   block.fields = parts.fields;
   block.vertical = true;
   block.groups = std::move(lines);
-  block.fields_gap = kLabelSpacing;
   block.closes = true;
   return block;
 }
@@ -652,9 +788,9 @@ struct BesideFit {
   std::vector<SetGroup> lines;
   // The wheel's side; a cube fills what the column leaves.
   int side{0};
+  int column{0};
   bool letters{true};
   bool rgb{false};
-  int widest{0};
 };
 
 // The Wheel view (GitHub issue 870). The wheel is sized first; the room left beside it, never a
@@ -690,9 +826,9 @@ BesideFit fit_wheel_view(const ColorPanelParts& parts, const ColorPanelMetrics& 
   const bool under = fit.letters && !sliders && h >= under_height;
   fit.form = sliders ? ColumnForm::Inline : (under ? ColumnForm::Under : ColumnForm::Boxes);
   fit.rgb = sliders && room >= rgb_needs;
-  fit.widest = sliders ? std::max({kSliderColumnMaximumWidth, sliders_need, fit.rgb ? rgb_needs : 0})
-               : under ? sliders_need
-                       : kBoxColumnMaximumWidth;
+  fit.column = std::min(room, sliders ? std::max({kSliderColumnMaximumWidth, sliders_need, fit.rgb ? rgb_needs : 0})
+                              : under ? sliders_need
+                                      : kBoxColumnMaximumWidth);
   return fit;
 }
 
@@ -703,7 +839,32 @@ int upright_strip(const ColorPanelParts& parts) {
   return is_vertical(parts) && parts.control == ColorPanelControl::Cube ? kStripGap + kStripWidth : 0;
 }
 
-BesideFit fit_beside(const ColorPanelParts& parts, const ColorPanelMetrics& m, int w, int h) {
+// Where a control `side` px wide starts beside the rows on an area `h` px high. The wheel stands in
+// the middle of the height, so the swatches fit further into its corner on a tall area.
+int control_left(const ColorPanelParts& parts, int side, int h) {
+  if (!parts.swatches) {
+    return 0;
+  }
+  return parts.control == ColorPanelControl::Wheel && !is_color_panel_wheel_view(parts)
+             ? std::min(kWellColumn, left_of_swatches(side, (h - side) / 2))
+             : kWellColumn;
+}
+
+// The widest control beside `plan`'s column at its narrowest: a wheel is no higher than `h`.
+int widest_control(const ColorPanelParts& parts, const ColumnPlan& plan, int width, int h) {
+  const int room = control_room(width, plan);
+  if (parts.control == ColorPanelControl::Cube) {
+    return room - control_left(parts, 0, h);
+  }
+  int side = std::max(0, std::min(room, h));
+  while (side > 0 && control_left(parts, side, h) + side > room) {
+    --side;
+  }
+  return side;
+}
+
+BesideFit fit_beside(const ColorPanelParts& parts, const ColorPanelMetrics& m, int width, int h) {
+  const int w = std::max(0, beside_width(parts, width));
   if (is_color_panel_wheel_view(parts)) {
     return fit_wheel_view(parts, m, w, h);
   }
@@ -713,7 +874,7 @@ BesideFit fit_beside(const ColorPanelParts& parts, const ColorPanelMetrics& m, i
   const int wanted = h + upright_strip(parts);
   int side = 0;
   for (const auto& plan : plans) {
-    const int candidate = std::min(wanted, control_room(w, plan));
+    const int candidate = std::min(wanted, widest_control(parts, plan, width, h));
     if (plan.least_height <= h && candidate > side) {
       best = &plan;
       side = candidate;
@@ -725,35 +886,45 @@ BesideFit fit_beside(const ColorPanelParts& parts, const ColorPanelMetrics& m, i
     best = &*std::min_element(plans.begin(), plans.end(), [](const ColumnPlan& left, const ColumnPlan& right) {
       return left.least_height < right.least_height;
     });
-    side = std::min(h, control_room(w, *best));
+    side = std::min(h, widest_control(parts, *best, width, h));
   }
   BesideFit fit;
   fit.form = best->form;
   fit.lines = best->lines;
   fit.side = side;
+  // The wheel's column has all the width the wheel leaves. A cube shares what neither needs with its
+  // column, up to the width that serves the column best, and takes the rest.
+  const int spare = control_room(width, *best) - control_left(parts, side, h) - side;
+  fit.column = best->width + spare;
   const auto column = make_column(parts, m);
   const int lead = column.label_width + kLabelSpacing;
   const int hash = fit.form == ColumnForm::Vertical ? m.hex_label_width + kLabelSpacing : lead;
   const int rgb_needs = hash + m.hex_field_minimum + kLabelSpacing + rgb_group_width(m);
-  // A cube shares the width it does not need with the column.
-  const int spare = control_room(w, *best) - side;
-  const int room = parts.control == ColorPanelControl::Cube ? best->width + spare / 2 : best->width + spare;
-  fit.rgb = has_rgb_boxes(parts) && (fit.form == ColumnForm::Inline || fit.form == ColumnForm::Vertical) && room >= rgb_needs;
+  if (parts.control == ColorPanelControl::Cube) {
+    fit.column = best->width + spare / 2;
+  }
+  fit.rgb = has_rgb_boxes(parts) && (fit.form == ColumnForm::Inline || fit.form == ColumnForm::Vertical) &&
+            fit.column >= rgb_needs;
+  if (parts.control != ColorPanelControl::Cube) {
+    return fit;
+  }
+  int widest = best->width;
   switch (fit.form) {
     case ColumnForm::Inline:
-      fit.widest = std::max({kSliderColumnMaximumWidth, best->width, fit.rgb ? rgb_needs : 0});
+      widest = std::max({kSliderColumnMaximumWidth, best->width, fit.rgb ? rgb_needs : 0});
       break;
     case ColumnForm::Under:
-      fit.widest = std::max(best->width, lead + kTrackMinimumWidth + kTrackSpacing + column.box_width);
+      widest = std::max(best->width, lead + kTrackMinimumWidth + kTrackSpacing + column.box_width);
       break;
     case ColumnForm::Vertical:
-      fit.widest = std::max({best->width, widest_line(Pitch{std::max(kVerticalColumn, least_column(m, shown_sets(parts)))}, fit.lines),
-                             fit.rgb ? rgb_needs : 0});
+      widest = std::max({best->width, widest_line(Pitch{std::max(kVerticalColumn, least_column(m, shown_sets(parts)))}, fit.lines),
+                         fit.rgb ? rgb_needs : 0});
       break;
     case ColumnForm::Boxes:
-      fit.widest = std::max(best->width, kBoxColumnMaximumWidth);
+      widest = std::max(best->width, kBoxColumnMaximumWidth);
       break;
   }
+  fit.column = std::min(fit.column, widest);
   return fit;
 }
 
@@ -786,7 +957,7 @@ ColorPanelHeights beside_heights(const ColorPanelParts& parts, const ColorPanelM
   int side = kUsableWheel;
   if (is_color_panel_wheel_view(rows) || !fitting_plans(rows, m, room).empty()) {
     rows_heights = beside_heights(rows, m, width, 0);
-    side = fit_beside(rows, m, room, rows_heights.opening).side;
+    side = fit_beside(rows, m, width, rows_heights.opening).side;
   }
   int most = 0;
   for (const auto& plan : plans) {
@@ -794,16 +965,28 @@ ColorPanelHeights beside_heights(const ColorPanelParts& parts, const ColorPanelM
   }
   const int needed = std::max(side, std::min(side + upright_strip(parts), most));
   int opening = 0;
+  // On a panel too narrow for that: the height of the lines that leave the control the most.
+  int fallback = 0;
+  int fallback_control = 0;
   for (const auto& plan : plans) {
-    // Shorter tracks before a taller panel.
-    const int height = std::max(side, rows_heights.opening > 0 ? std::clamp(rows_heights.opening, plan.least_height, plan.full_height)
-                                                               : plan.full_height);
-    if (control_room(room, plan) >= needed && (opening == 0 || height < opening)) {
+    // Shorter tracks before a taller panel, and only as much taller as the control needs: a wheel
+    // clears the swatches better with more room over it.
+    const int own = rows_heights.opening > 0 ? std::clamp(rows_heights.opening, plan.least_height, plan.full_height)
+                                             : plan.full_height;
+    if (const int control = widest_control(parts, plan, width, std::max(own, kBesideOpening)); control > fallback_control) {
+      fallback = own;
+      fallback_control = control;
+    }
+    int height = std::max(side, own);
+    while (height < rows_heights.opening && widest_control(parts, plan, width, height) < needed) {
+      ++height;
+    }
+    if (widest_control(parts, plan, width, height) >= needed && (opening == 0 || height < opening)) {
       opening = height;
     }
   }
   if (opening == 0) {
-    opening = rows_heights.opening;
+    opening = fallback;
   }
   heights.maximum = std::max({heights.minimum, heights.maximum, opening, rows_heights.maximum});
   heights.opening = std::clamp(std::max(wanted, opening), heights.minimum, heights.maximum);
@@ -814,13 +997,14 @@ void place_column(ColorPanelGeometry& g, const ColorPanelParts& parts, const Col
                   int column_x, int column_width, int h) {
   if (fit.form == ColumnForm::Vertical) {
     const auto block = vertical_column_block(parts, fit.lines);
-    const auto rows = fit_block(block, m, h, kVerticalTrackMaximum);
-    const int y = std::max(0, h - block_height(block, m, rows.squeeze, rows.track)) / 2;
-    place_block(g, block, parts, m, rows, QPoint(column_x, y), column_width);
+    // From the control's top to its bottom.
+    auto rows = fit_block(block, m, h, h);
+    rows.longer = std::max(0, h - block_height(block, m, rows.squeeze, rows.track));
+    place_block(g, block, parts, m, rows, QPoint(column_x, 0), column_width);
     if (!fit.rgb && parts.fields) {
       g.rgb_labels = {};
       g.rgb_boxes = {};
-      place_fields(g, m, g.hex_row, m.hex_label_width, false);
+      place_fields(g, m, g.hex_row, m.hex_label_width, false, hex_line_height(parts, m));
     }
     return;
   }
@@ -841,19 +1025,28 @@ void place_column(ColorPanelGeometry& g, const ColorPanelParts& parts, const Col
             : kColorPanelTrackHeight;
   const int track_step = under ? kTrackBelowBoxSpacing + track_height : 0;
   const int lines_height = column.rows * height + column.tracks * track_step + column.set_gaps;
-  const int gap = std::clamp((h - lines_height) / std::max(1, column.rows - 1), kClosedRowGap,
-                             sliders || under ? kSliderRowGap : kBoxRowGap);
-  int y = std::max(0, h - (lines_height + (column.rows - 1) * gap)) / 2;
+  // Beside the round wheel the rows stand together level with its middle, beside a cube they reach
+  // from its top to its bottom.
+  const bool spread = parts.control == ColorPanelControl::Cube && column.rows > 1;
+  const int gaps = std::max(1, column.rows - 1);
+  const int gap = spread ? std::max(kClosedRowGap, (h - lines_height) / gaps)
+                         : std::clamp((h - lines_height) / gaps, kClosedRowGap, sliders || under ? kSliderRowGap : kBoxRowGap);
+  // What the even gaps leave over, a pixel to each of the first ones.
+  int left_over = spread ? std::max(0, h - lines_height - gaps * gap) : 0;
+  const auto next_gap = [&left_over, gap] { return left_over > 0 ? (--left_over, gap + 1) : gap; };
+  int y = spread ? 0 : std::max(0, h - (lines_height + (column.rows - 1) * gap)) / 2;
   if (parts.fields) {
     // "#" takes the letters' width, so the hex field starts where the other rows' fields do.
-    place_fields(g, m, QRect(column_x, y, column_width, height), fit.letters ? column.label_width : 0, fit.rgb);
-    y += height + gap;
+    place_fields(g, m, QRect(column_x, y, column_width, height), fit.letters ? column.label_width : 0, fit.rgb,
+                 hex_line_height(parts, m));
+    y += height + next_gap();
     if (column.tracks == 0) {
+      g.rgb_left_aligned = true;
       for (std::size_t index = 0; index < g.rgb_boxes.size(); ++index) {
         g.rgb_labels[index] = QRect(column_x, y, column.label_width, height);
         g.rgb_boxes[index] = QRect(field_x, y, field_width, height);
         g.hex_row.setBottom(y + height - 1);
-        y += height + gap;
+        y += height + next_gap();
       }
     }
   }
@@ -872,7 +1065,7 @@ void place_column(ColorPanelGeometry& g, const ColorPanelParts& parts, const Col
           row.track = QRect(field_x, y + height + kTrackBelowBoxSpacing, field_width, track_height);
         }
       }
-      y += height + track_step + gap;
+      y += height + track_step + next_gap();
     }
     y += kSetExtraGap;
   }
@@ -885,32 +1078,24 @@ ColorPanelGeometry beside_geometry(const ColorPanelParts& parts, const ColorPane
   if (parts.swatches) {
     g.well = QRect(0, 0, kColorPanelWellWidth, kColorPanelWellHeight);
   }
-  const int w = std::max(0, beside_width(parts, size.width()));
   const int h = size.height();
-  const int x = size.width() - w;
-  g.content = QRect(x, 0, w, h);
   g.extent = h;
-  const auto fit = fit_beside(parts, m, w, h);
+  const auto fit = fit_beside(parts, m, size.width(), h);
+  int x = control_left(parts, fit.side, h);
+  const int content_x = parts.control == ColorPanelControl::Cube || is_color_panel_wheel_view(parts) ? x : 0;
+  g.content = QRect(content_x, 0, std::max(0, size.width() - content_x), h);
   if (parts.control == ColorPanelControl::Cube) {
-    int least = 0;
-    for (const auto& plan : fitting_plans(parts, m, w)) {
-      if (plan.form == fit.form && plan.lines == fit.lines) {
-        least = plan.width;
-      }
-    }
-    const int spare = std::max(0, w - kPartGap - least - fit.side);
-    const int column_width = std::min(fit.widest, least + spare / 2);
-    const int cube_width = w - kPartGap - column_width;
+    const int cube_width = size.width() - x - kPartGap - fit.column;
     g.field = QRect(x, 0, cube_width - kStripGap - kStripWidth, h);
     g.hue_strip = QRect(x + cube_width - kStripWidth, 0, kStripWidth, h);
-    place_column(g, parts, m, fit, x + cube_width + kPartGap, column_width, h);
+    place_column(g, parts, m, fit, x + cube_width + kPartGap, fit.column, h);
     return g;
   }
-  const int column_width = std::min(std::max(0, w - fit.side - kPartGap), fit.widest);
-  // Width the block does not need is split evenly on both sides (the #865 follow-up).
-  const int left = x + std::max(0, w - (fit.side + kPartGap + column_width)) / 2;
-  g.wheel = QRect(left, (h - fit.side) / 2, fit.side, fit.side);
-  place_column(g, parts, m, fit, left + fit.side + kPartGap, column_width, h);
+  // Only the Wheel view's column has a widest: the width left is split evenly on both sides there
+  // (the #865 follow-up).
+  x += std::max(0, size.width() - x - (fit.side + kPartGap + fit.column)) / 2;
+  g.wheel = QRect(x, (h - fit.side) / 2, fit.side, fit.side);
+  place_column(g, parts, m, fit, x + fit.side + kPartGap, fit.column, h);
   return g;
 }
 
@@ -969,9 +1154,7 @@ int color_panel_minimum_width(const ColorPanelParts& parts, const ColorPanelMetr
     return kWellColumn + kWheelViewMinimum;
   }
   // Beside gives way to Above, whose rows are the narrowest.
-  const bool wheel = parts.control == ColorPanelControl::Wheel;
-  const bool below = parts.has_rows() && parts.position() == ColorPanelPosition::Below;
-  const int rows_x = parts.swatches && !(wheel && !below) ? kWellColumn : 0;
+  const int rows_x = rows_left(parts);
   const auto sets = shown_sets(parts);
   int rows = 0;
   if (is_vertical(parts)) {
@@ -982,7 +1165,9 @@ int color_panel_minimum_width(const ColorPanelParts& parts, const ColorPanelMetr
     rows = std::max(widest(m.label_widths, sets), parts.fields ? m.hex_label_width : 0) + 2 * kFullRowSpacing +
            kFullTrackMinimum + widest(m.full_box_widths, sets);
   }
-  if (parts.fields) {
+  if (is_vertical(parts) && sets.size() == 1 && has_rgb_boxes(parts)) {
+    rows = side_minimum_width(m, sets);
+  } else if (parts.fields) {
     const int hash = sets.empty() || is_vertical(parts)
                          ? m.hex_label_width
                          : std::max(widest(m.label_widths, sets), m.hex_label_width) + kFullRowSpacing - kLabelSpacing;
@@ -990,10 +1175,11 @@ int color_panel_minimum_width(const ColorPanelParts& parts, const ColorPanelMetr
                               (has_rgb_boxes(parts) ? kLabelSpacing + rgb_group_width(m) : 0));
   }
   int width = std::max(rows_x + rows, parts.swatches ? kColorPanelWellWidth : 0);
+  const int control_x = parts.swatches ? kWellColumn : 0;
   if (parts.control == ColorPanelControl::Cube) {
-    width = std::max(width, rows_x + kFieldMinimumWidth + kStripGap + kStripWidth);
-  } else if (wheel) {
-    width = std::max(width, (parts.swatches ? kWellColumn : 0) + kUsableWheel);
+    width = std::max(width, control_x + kFieldMinimumWidth + kStripGap + kStripWidth);
+  } else if (parts.control == ColorPanelControl::Wheel) {
+    width = std::max(width, control_x + kUsableWheel);
   }
   return width;
 }
