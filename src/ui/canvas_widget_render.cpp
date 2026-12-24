@@ -1783,7 +1783,6 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
   draw_guides_overlay(painter);
   upright_overlays.emplace(*this, &painter);
   draw_artboard_overlay(painter);
-  draw_move_snap_guides(painter);
   upright_overlays.reset();
   // With artboards the canvas has no fixed size of its own, so only the artboards are
   // outlined (GitHub issue 278).
@@ -1805,6 +1804,10 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
     painter.drawRect(border_rect);
     painter.restore();
   }
+  // Above the border, which would hide the guide of the canvas's own left and top edge.
+  upright_overlays.emplace(*this, &painter);
+  draw_move_snap_guides(painter);
+  upright_overlays.reset();
   // Above the layer boxes, transform handles, grid and guides: a stray pixel is often what
   // sets the corner of the layer's box, where a handle would hide its mark. Sampled through
   // the view transform itself, so it needs no upright frame.

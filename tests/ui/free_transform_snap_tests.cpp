@@ -168,8 +168,11 @@ void ui_free_transform_snap_move_lands_box_left_on_canvas_left() {
   CHECK(scene.box_is(0.0, 203.0, 100.0, 263.0));
   CHECK(match_is(scene.match_x(), Kind::Document, 0.0));
   CHECK(!scene.match_y().has_value());
+  // Drawn over the canvas border, which runs along the same pixels.
+  CHECK(scene.guide_drawn_at(QPoint(0, 150)));
   scene.release(kInside + QPoint(-36, 3));
   CHECK(scene.no_matches());
+  CHECK(!scene.guide_drawn_at(QPoint(0, 150)));
   CHECK(scene.box_is(0.0, 203.0, 100.0, 263.0));
   send_key(*scene.canvas, Qt::Key_Return);
   QApplication::processEvents();
