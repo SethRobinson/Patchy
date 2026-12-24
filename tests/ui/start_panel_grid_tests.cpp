@@ -1437,12 +1437,20 @@ void ui_start_panel_recent_grid_stores_the_opened_documents_picture() {
     CHECK(wait_until_idle(probe));
   }
 
+  const auto time_before_open = QFileInfo(cache_file).lastModified();
   MainWindowTestAccess::open_document_path(window, path);
   CHECK(parts.tabs->count() == 1);
-  // The first render lands a moment after the open; the window stores the picture then.
-  QImage stored;
+  // The first render lands a moment after the open; the window stores the picture then. The
+  // wait looks at the file's time and never opens it: Windows refuses to replace a file that
+  // is open, the worker tries once, and a wait that kept reading the file could meet it.
   CHECK(process_events_until(
-      [&] { return stored.load(cache_file, "PNG") && near_color(center_color(stored), layer_color); }, 10000));
+      [&] {
+        return QFileInfo(cache_file).lastModified() != time_before_open && !parts.panel->recent_thumbnails().busy();
+      },
+      10000));
+  QImage stored;
+  CHECK(stored.load(cache_file, "PNG"));
+  CHECK(near_color(center_color(stored), layer_color));
   CHECK(stored.width() <= patchy::ui::kRecentThumbnailStoredSide);
   CHECK(stored.height() <= patchy::ui::kRecentThumbnailStoredSide);
   CHECK(std::max(stored.width(), stored.height()) > 16);

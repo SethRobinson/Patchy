@@ -14,6 +14,7 @@
 #include <QComboBox>
 #include <QCursor>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QImage>
 #include <QKeyEvent>
 #include <QListWidget>
@@ -27,6 +28,7 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <optional>
@@ -1083,18 +1085,35 @@ void ui_space_hold_keeps_the_x11_keyboard_grab_until_the_hold_ends() {
     QApplication::processEvents();
   }
 
-  // A key that falls silent (a missed release) lets go by itself.
-  calls.grabs = calls.ungrabs = 0;
-  use_backend(60);
-  send_key_press(canvas, Qt::Key_Space);
-  CHECK(counts(1, 0));
-  process_events_for(30);
-  repeat(canvas, QEvent::KeyRelease);
-  repeat(canvas, QEvent::KeyPress);
-  process_events_for(40);
-  CHECK(counts(1, 0));  // a repeat inside the limit keeps it
-  process_events_for(200);
-  CHECK(counts(1, 1));
+  // A key that falls silent (a missed release) lets go by itself, and a repeat inside the limit
+  // keeps it. A machine that stalls past the limit between two repeats ends the hold rightly,
+  // so a round with such a gap says nothing and is played again.
+  constexpr int kSilenceMs = 200;
+  constexpr int kGapMs = 120;  // two of them pass the limit, one does not
+  use_backend(kSilenceMs);
+  bool kept = false;
+  for (int round = 0; round < 5 && !kept; ++round) {
+    calls.grabs = calls.ungrabs = 0;
+    QElapsedTimer heard;
+    heard.start();
+    send_key_press(canvas, Qt::Key_Space);
+    process_events_for(kGapMs);
+    const auto first_gap = heard.restart();
+    repeat(canvas, QEvent::KeyRelease);
+    repeat(canvas, QEvent::KeyPress);
+    process_events_for(kGapMs);
+    const auto second_gap = heard.elapsed();
+    if (std::max(first_gap, second_gap) > kSilenceMs * 9 / 10) {
+      std::printf("[INFO] round %d stalled (%lld and %lld ms between repeats): played again\n", round,
+                  static_cast<long long>(first_gap), static_cast<long long>(second_gap));
+      send_key_release(canvas, Qt::Key_Space);
+      continue;
+    }
+    CHECK(counts(1, 0));
+    kept = true;
+  }
+  CHECK(kept);
+  CHECK(process_events_until([&] { return counts(1, 1); }));
   CHECK(!patchy::ui::space_key_grab_active());
   send_key_release(canvas, Qt::Key_Space);
   CHECK(counts(1, 1));
