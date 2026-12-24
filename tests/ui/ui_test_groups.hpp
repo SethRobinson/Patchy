@@ -46,6 +46,7 @@ std::vector<patchy::test::TestCase> free_transform_selection_tests();
 std::vector<patchy::test::TestCase> move_selected_pixels_tests();
 std::vector<patchy::test::TestCase> move_box_after_open_tests();
 std::vector<patchy::test::TestCase> alignment_tests();
+std::vector<patchy::test::TestCase> free_transform_snap_tests();
 std::vector<patchy::test::TestCase> selection_marquee_lasso_tests();
 std::vector<patchy::test::TestCase> crop_tool_tests();
 std::vector<patchy::test::TestCase> ruler_tool_tests();

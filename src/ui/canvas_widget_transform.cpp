@@ -2026,6 +2026,9 @@ void CanvasWidget::reset_free_transform_session_state() {
   transform_corner_offsets_ = {};
   transform_distort_mode_ = TransformDistortMode::None;
   transform_drag_kind_ = TransformDragKind::Scale;
+  if (dragging_transform_) {
+    clear_move_snap_guides();  // Esc, a commit or a tool switch in the middle of a drag
+  }
   dragging_transform_ = false;
   transform_layer_id_.reset();
   transform_drag_handle_ = TransformHandle::None;
@@ -2227,6 +2230,10 @@ std::vector<LayerId> CanvasWidget::free_transform_snap_exclude_ids() const {
     ids.reserve(transform_targets_.size());
     for (const auto& target : transform_targets_) {
       ids.push_back(target.id);
+    }
+    if (free_transform_drag_shows_guides()) {
+      // Adjustment layers whose mask rides along: a guide on their old edges would point at nothing.
+      ids.insert(ids.end(), transform_mask_only_ids_.begin(), transform_mask_only_ids_.end());
     }
     return ids;
   }
@@ -4484,6 +4491,7 @@ bool CanvasWidget::begin_transform_distort_drag(TransformHandle handle, Qt::Keyb
                                                 QPointF document_press) {
   // Recorded for every drag: a mid-drag gesture switch restarts from it.
   transform_drag_start_corner_offsets_ = transform_corner_offsets_;
+  transform_move_snap_armed_ = false;
   transform_drag_kind_ = transform_drag_kind_for(handle, modifiers);
   if (transform_drag_kind_ == TransformDragKind::Scale) {
     return true;
@@ -5541,53 +5549,114 @@ QPointF CanvasWidget::transform_handle_grab_offset(TransformHandle handle, QRect
   return rotate_offset(offset, angle_degrees);
 }
 
+namespace {
+
+QPoint whole_pixel_point(QPointF point) {
+  return QPoint(static_cast<int>(std::lround(point.x())), static_cast<int>(std::lround(point.y())));
+}
+
+// Every edge of the rect sits on a whole pixel (a box carried through a rotation by a
+// quarter turn is off by rounding noise only).
+bool rect_on_whole_pixels(const QRectF& rect) {
+  const auto whole = [](double value) { return std::abs(value - std::round(value)) < 1e-6; };
+  return whole(rect.left()) && whole(rect.right()) && whole(rect.top()) && whole(rect.bottom());
+}
+
+}  // namespace
+
+QRectF CanvasWidget::free_transform_box_bounds() const {
+  if (transform_is_distorted()) {
+    const auto quad = transform_quad_for_offsets(transform_corner_offsets_);
+    return QPolygonF({quad[0], quad[1], quad[2], quad[3]}).boundingRect();
+  }
+  if (transform_angle_ == 0.0) {
+    return transform_current_rect_;
+  }
+  const auto center = transform_current_rect_.center();
+  QTransform rotation;
+  rotation.translate(center.x(), center.y());
+  rotation.rotate(transform_angle_);
+  rotation.translate(-center.x(), -center.y());
+  return rotation.mapRect(transform_current_rect_);
+}
+
+// GitHub issue 878: the box snaps by its own bounding rect, both edges and the center of each
+// axis, through the scan of every whole-object drag, whatever point it was grabbed by
+// (docs/legal-constraints-interface.md, "Alignment guides and Align/Distribute").
+void CanvasWidget::update_free_transform_move(QPointF document_point, Qt::KeyboardModifiers modifiers) {
+  const auto previous_preview_rect = transform_preview_document_rect();
+  // Both ends of the travel round to whole pixels: a pointer resting on a half pixel (a
+  // fractional pan at 100%) otherwise turned a motionless press and release inside the box,
+  // the first half of the double-click that commits, into a 1 px nudge, and every drag
+  // overshot by one.
+  auto travel = QPointF(whole_pixel_point(document_point) - whole_pixel_point(transform_drag_start_point_));
+  bool pinned_x = false;
+  bool pinned_y = false;
+  if (transform_move_float_drag_ && modifiers.testFlag(Qt::ShiftModifier)) {
+    // Shift locks a Move drag to the horizontal or vertical axis, as for layers.
+    pinned_y = std::abs(travel.x()) >= std::abs(travel.y());
+    pinned_x = !pinned_y;
+    if (pinned_x) {
+      travel.setX(0.0);
+    } else {
+      travel.setY(0.0);
+    }
+  }
+  // A click that wobbles must not pull the box onto a line 8 px away.
+  const auto from_press = document_point - transform_drag_start_point_;
+  if (std::hypot(from_press.x(), from_press.y()) * zoom_ >= QApplication::startDragDistance()) {
+    transform_move_snap_armed_ = true;
+  }
+  if (transform_move_snap_armed_) {
+    const auto source =
+        free_transform_box_bounds().translated(transform_drag_start_rect_.topLeft() - transform_current_rect_.topLeft());
+    // A box on whole pixels stays on them, so its pixels are not resampled; any other box
+    // (turned, or resized to a fraction) lands exactly on the line. Ctrl held while the Move
+    // tool drags the selected pixels skips the pull, as for a layer drag (GitHub issue 843).
+    travel = snap_whole_shape_drag({source}, free_transform_snap_exclude_ids(), travel, pinned_x, pinned_y,
+                                   transform_move_float_drag_ && move_tool_drag_skips_snap(modifiers),
+                                   rect_on_whole_pixels(source));
+  }
+  transform_current_rect_ = transform_drag_start_rect_.translated(travel);
+  refresh_transform_preview_for_drag();
+  update_transform_preview_region(previous_preview_rect);
+  update_drag_readout_region();
+  notify_transform_controls_changed();
+}
+
 void CanvasWidget::update_free_transform_preview(QPointF document_point, Qt::KeyboardModifiers modifiers) {
   // Ctrl (or Shift with it) pressed or released mid-drag switches between resize
   // and skew/distort live (GitHub issue 351).
   retarget_transform_drag(modifiers);
   if (transform_drag_kind_ != TransformDragKind::Scale) {
+    clear_move_snap_guides();  // a resize that Ctrl turned into a distort
     update_free_transform_distort(document_point, modifiers);
     return;
   }
+  if (transform_drag_handle_ == TransformHandle::Move) {
+    update_free_transform_move(document_point, modifiers);
+    return;
+  }
+  const auto corner_handle = transform_handle_is_corner(transform_drag_handle_);
+  const bool keeps_aspect = corner_handle && transform_drag_keeps_aspect(modifiers) &&
+                            transform_drag_start_rect_.height() > 0.0;
+  // The corner of an unturned box resized with its proportions slides along a diagonal, so
+  // it is that corner, not the pointer, that snaps (land_corner below, GitHub issue 878).
+  const bool corner_lands = keeps_aspect && transform_start_angle_ == 0.0 && !transform_is_distorted();
+  PointSnapResult snap;
   if (transform_drag_handle_ != TransformHandle::Rotate) {
     // A scale handle grabbed beside its line follows the pointer from where it
-    // sits (the offset is zero for Move), so the press never jumps the edge.
-    document_point = document_point + transform_drag_grab_offset_;
-    // Ctrl held while the Move tool drags the selected pixels skips snapping, as for
-    // a layer drag (GitHub issue 843); the point still lands on a whole pixel.
-    document_point = transform_move_float_drag_ && move_tool_drag_skips_snap(modifiers)
-                         ? QPointF(static_cast<double>(std::lround(document_point.x())),
-                                   static_cast<double>(std::lround(document_point.y())))
-                         : snapped_document_point_f(document_point);
+    // sits, so the press never jumps the edge.
+    const auto held = whole_pixel_point(document_point + transform_drag_grab_offset_);
+    if (corner_lands) {
+      document_point = QPointF(held);
+    } else {
+      snap = snapped_document_point_with_matches(held);
+      document_point = QPointF(snap.point);
+    }
   }
   const auto previous_preview_rect = transform_preview_document_rect();
   auto rect = transform_drag_start_rect_;
-
-  if (transform_drag_handle_ == TransformHandle::Move) {
-    // The end point above is whole-pixel (snapped_document_point_f rounds
-    // before it snaps), so the start rounds the same way: a pointer resting on
-    // a half pixel (a fractional pan at 100%) otherwise turned a motionless
-    // press and release inside the box, the first half of the double-click
-    // that commits, into a 1 px nudge, and every drag overshot by one.
-    const QPointF rounded_start(static_cast<double>(std::lround(transform_drag_start_point_.x())),
-                                static_cast<double>(std::lround(transform_drag_start_point_.y())));
-    auto delta = document_point - rounded_start;
-    if (transform_move_float_drag_ && modifiers.testFlag(Qt::ShiftModifier)) {
-      // Shift locks a Move drag to the horizontal or vertical axis, as for layers.
-      if (std::abs(delta.x()) >= std::abs(delta.y())) {
-        delta.setY(0.0);
-      } else {
-        delta.setX(0.0);
-      }
-    }
-    rect.translate(delta);
-    transform_current_rect_ = rect;
-    refresh_transform_preview_for_drag();
-    update_transform_preview_region(previous_preview_rect);
-    update_drag_readout_region();
-    notify_transform_controls_changed();
-    return;
-  }
 
   if (transform_drag_handle_ == TransformHandle::Rotate) {
     // Pivot on the reference point (Photoshop): the point the options-bar combo
@@ -5659,11 +5728,35 @@ void CanvasWidget::update_free_transform_preview(QPointF document_point, Qt::Key
   }
 
   auto raw_rect = local;
-  const auto corner_handle = transform_drag_handle_ == TransformHandle::TopLeft ||
-                             transform_drag_handle_ == TransformHandle::TopRight ||
-                             transform_drag_handle_ == TransformHandle::BottomRight ||
-                             transform_drag_handle_ == TransformHandle::BottomLeft;
-  const bool keeps_aspect = corner_handle && transform_drag_keeps_aspect(modifiers) && start_size.height() > 0.0;
+  // The proportional corner sits at fixed + reach * factor. Its x is compared with the
+  // vertical lines and its y with the horizontal ones; the nearer match sets the factor that
+  // puts it on that line. The grabbed corner stays the one source
+  // (docs/legal-constraints-interface.md, "Shape drag points").
+  const auto land_corner = [&](QPointF fixed, QPointF reach, double factor) {
+    if (!corner_lands) {
+      return factor;
+    }
+    const auto origin = start_center + fixed;
+    const auto corner = origin + reach * factor;
+    snap = snapped_document_point_with_matches(whole_pixel_point(corner));
+    const auto smallest = 1.0 / std::max(1.0, std::min(std::abs(reach.x()), std::abs(reach.y())));
+    auto landed = factor;
+    auto nearest = std::numeric_limits<double>::infinity();
+    const auto consider = [&](const std::optional<SnapMatch>& match, double at, double from, double span) {
+      if (!match.has_value() || std::abs(span) < 1.0) {
+        return;
+      }
+      const auto candidate = (match->position - from) / span;
+      const auto distance = std::abs(match->position - at);
+      if (candidate >= smallest && distance < nearest) {
+        nearest = distance;
+        landed = candidate;
+      }
+    };
+    consider(snap.x, corner.x(), origin.x(), reach.x());
+    consider(snap.y, corner.y(), origin.y(), reach.y());
+    return landed;
+  };
   if (keeps_aspect) {
     QPointF anchor;
     QPointF corner;
@@ -5700,11 +5793,14 @@ void CanvasWidget::update_free_transform_preview(QPointF document_point, Qt::Key
     const auto span_x = std::abs(diagonal.x());
     const auto span_y = std::abs(diagonal.y());
     const auto offset = local_point - anchor;
-    const auto factor = std::max(1.0 / std::max(1.0, std::min(span_x, span_y)),
-                                 (std::abs(offset.x()) * span_x + std::abs(offset.y()) * span_y) /
-                                     (span_x * span_x + span_y * span_y));
     const auto sign_x = (offset.x() < 0.0) == (diagonal.x() < 0.0) ? 1.0 : -1.0;
     const auto sign_y = (offset.y() < 0.0) == (diagonal.y() < 0.0) ? 1.0 : -1.0;
+    auto factor = std::max(1.0 / std::max(1.0, std::min(span_x, span_y)),
+                           (std::abs(offset.x()) * span_x + std::abs(offset.y()) * span_y) /
+                               (span_x * span_x + span_y * span_y));
+    if (!transform_drag_scales_about_reference(modifiers)) {
+      factor = land_corner(anchor, QPointF(sign_x * diagonal.x(), sign_y * diagonal.y()), factor);
+    }
     // Write the aspect-locked corner back through the same setters as the
     // non-Shift path so the dragged-corner/anchor relationship is preserved.
     // Building a QRectF directly from the anchor would invert width/height for
@@ -5779,8 +5875,10 @@ void CanvasWidget::update_free_transform_preview(QPointF document_point, Qt::Key
       if (factor_x.has_value() && factor_y.has_value()) {
         const auto span_x = handle_start.x() - reference.x();
         const auto span_y = handle_start.y() - reference.y();
-        const auto magnitude = (std::abs(*factor_x) * span_x * span_x + std::abs(*factor_y) * span_y * span_y) /
+        const auto projected = (std::abs(*factor_x) * span_x * span_x + std::abs(*factor_y) * span_y * span_y) /
                                (span_x * span_x + span_y * span_y);
+        const auto magnitude = land_corner(
+            reference, QPointF(*factor_x < 0.0 ? -span_x : span_x, *factor_y < 0.0 ? -span_y : span_y), projected);
         factor_x = *factor_x < 0.0 ? -magnitude : magnitude;
         factor_y = *factor_y < 0.0 ? -magnitude : magnitude;
       } else {
@@ -5806,6 +5904,22 @@ void CanvasWidget::update_free_transform_preview(QPointF document_point, Qt::Key
     local = raw_rect;
   }
 
+  // The grabbed corner or side middle, in the box's frame, before a flip renames the sides.
+  const bool grabs_left = transform_drag_handle_ == TransformHandle::TopLeft ||
+                          transform_drag_handle_ == TransformHandle::Left ||
+                          transform_drag_handle_ == TransformHandle::BottomLeft;
+  const bool grabs_right = transform_drag_handle_ == TransformHandle::TopRight ||
+                           transform_drag_handle_ == TransformHandle::Right ||
+                           transform_drag_handle_ == TransformHandle::BottomRight;
+  const bool grabs_top = transform_drag_handle_ == TransformHandle::TopLeft ||
+                         transform_drag_handle_ == TransformHandle::Top ||
+                         transform_drag_handle_ == TransformHandle::TopRight;
+  const bool grabs_bottom = transform_drag_handle_ == TransformHandle::BottomLeft ||
+                            transform_drag_handle_ == TransformHandle::Bottom ||
+                            transform_drag_handle_ == TransformHandle::BottomRight;
+  const QPointF grabbed(grabs_left ? raw_rect.left() : (grabs_right ? raw_rect.right() : raw_rect.center().x()),
+                        grabs_top ? raw_rect.top() : (grabs_bottom ? raw_rect.bottom() : raw_rect.center().y()));
+
   transform_scale_x_sign_ = transform_drag_start_scale_x_sign_ * (raw_rect.width() < 0.0 ? -1.0 : 1.0);
   transform_scale_y_sign_ = transform_drag_start_scale_y_sign_ * (raw_rect.height() < 0.0 ? -1.0 : 1.0);
   local = local.normalized();
@@ -5819,6 +5933,28 @@ void CanvasWidget::update_free_transform_preview(QPointF document_point, Qt::Key
   const auto center = start_center + rotate_offset(local.center(), transform_start_angle_);
   rect = QRectF(center.x() - local.width() / 2.0, center.y() - local.height() / 2.0, local.width(), local.height());
   transform_current_rect_ = rect;
+  // The guide of the line the grabbed corner or side landed on (GitHub issue 878), on the axes
+  // it moves and only while it is on the line: the proportions of a turned box, the minimum
+  // size and a side's slant all move it off. A side snapped to a line between two pixels sits
+  // on the whole pixel beside it. A distorted box's corners are not where its handles compute.
+  constexpr double kOnLine = 1e-6;
+  const auto has_side = [](double value, double low, double high) {
+    return std::abs(value - low) <= kOnLine || std::abs(value - high) <= kOnLine;
+  };
+  const bool grab_kept = (!(grabs_left || grabs_right) || has_side(grabbed.x(), local.left(), local.right())) &&
+                         (!(grabs_top || grabs_bottom) || has_side(grabbed.y(), local.top(), local.bottom()));
+  const auto at = start_center + rotate_offset(grabbed, transform_start_angle_);
+  const auto travel_axis = corner_handle ? QPointF(1.0, 1.0)
+                                         : rotate_offset(grabs_left || grabs_right ? QPointF(1.0, 0.0)
+                                                                                   : QPointF(0.0, 1.0),
+                                                         transform_start_angle_);
+  const auto on_line = [&](const std::optional<SnapMatch>& match, double coordinate, double moves) {
+    return grab_kept && match.has_value() && std::abs(moves) > kOnLine && !transform_is_distorted() &&
+           (std::abs(coordinate - match->position) <= kOnLine ||
+            std::abs(coordinate - static_cast<double>(std::lround(match->position))) <= kOnLine);
+  };
+  show_point_snap_guides(snap, on_line(snap.x, at.x(), travel_axis.x()), on_line(snap.y, at.y(), travel_axis.y()),
+                         free_transform_box_bounds());
   refresh_transform_preview_for_drag();
   update_transform_preview_region(previous_preview_rect);
   update_drag_readout_region();

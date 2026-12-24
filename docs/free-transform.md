@@ -11,6 +11,10 @@ Related documents:
 
 View > Extras (Ctrl+H) covers the session's box, handles, rotate stem and reference point through the `transformControls` item ([view-navigation.md](view-navigation.md#extras-view--extras-ctrlh)); the preview still draws. While hidden, `transform_handle_at` reports Move inside the box and nothing elsewhere, so a drag inside moves the box, handles, the rotate reach and gesture cursors take nothing, and a press outside keeps the session as usual. Enter, Esc, double-click inside, undo steps and the options bar fields work unchanged; Ctrl+H again brings the handles back. Coverage: `ui_view_extras_hides_free_transform_controls`.
 
+## Snapping
+
+Dragging the box snaps its own edges and center, and a resize snaps the grabbed corner or side; both show the alignment guide of the line they landed on (GitHub issue 878). A turned or distorted box moves by its bounding rect. The rules, targets and teardown are in [alignment-free-transform.md](alignment-free-transform.md). Skew, Distort and Perspective drags snap the pointer and show no guide.
+
 ## Steps inside a pending session (GitHub issue 225)
 
 Undo and Redo step through a pending Free Transform or Warp session before it is committed, without touching the document history behind it.

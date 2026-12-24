@@ -683,8 +683,10 @@ void CanvasWidget::collect_snap_candidates(const std::vector<LayerId>& exclude_i
   }
   // The selection a marquee gesture is writing must not be its own target:
   // every move would otherwise snap back to where the rect was one event ago
-  // and the drag would stutter in tolerance-sized jumps.
-  if (snap_to_selection_ && !selection_.isEmpty() && !selection_is_live_gesture_output()) {
+  // and the drag would stutter in tolerance-sized jumps. A Free Transform drag that takes
+  // the selection along must not snap back to where it started either.
+  if (snap_to_selection_ && !selection_.isEmpty() && !selection_is_live_gesture_output() &&
+      !transform_drag_carries_selection()) {
     append_rect_snap_candidates(selection_.boundingRect(), SnapKind::Selection, x_candidates, y_candidates);
   }
   if (snap_to_layers_) {

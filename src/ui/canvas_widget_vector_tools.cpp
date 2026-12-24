@@ -2836,10 +2836,10 @@ QPointF CanvasWidget::snapped_shape_drag_total(const VectorPath& path, QPointF r
 
 QPointF CanvasWidget::snap_whole_shape_drag(const std::vector<QRectF>& sources,
                                             const std::vector<LayerId>& exclude_ids, QPointF total, bool pinned_x,
-                                            bool pinned_y, bool exact_only) {
+                                            bool pinned_y, bool exact_only, bool whole_pixel_total) {
   // Every edge and the center of every moved shape is a source, whatever point
   // was grabbed (docs/legal-constraints.md, alignment guides): the Move tool's scan.
-  const auto snap = snapped_rects_delta_with_matches(sources, exclude_ids, total, false, exact_only);
+  const auto snap = snapped_rects_delta_with_matches(sources, exclude_ids, total, whole_pixel_total, exact_only);
   // Constrain, snap, constrain again: the pinned axis takes no correction and
   // shows no guide (docs/alignment.md).
   const QPointF snapped(pinned_x ? total.x() : snap.delta.x(), pinned_y ? total.y() : snap.delta.y());

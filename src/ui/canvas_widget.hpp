@@ -3496,13 +3496,15 @@ private:
   // layers that own them.
   void collect_shape_drag_snap_sources(const VectorPath& path);
   // The snap step of every drag that moves whole shapes (Path Select, Ctrl in a shape
-  // tool, a live polygon's center point): the Move tool's scan of `sources` (the moved
-  // shapes' bounds at a zero delta) for the travel `total`, a pinned axis keeping its
-  // value, with the matches stored for the alignment-guide overlay. Returns the total
-  // to apply; `exact_only` returns `total` and stores only exact line-ups.
+  // tool, a live polygon's center point) and of a drag inside the Free Transform box: the
+  // Move tool's scan of `sources` (the moved shapes' bounds at a zero delta) for the travel
+  // `total`, a pinned axis keeping its value, with the matches stored for the
+  // alignment-guide overlay. Returns the total to apply; `exact_only` returns `total` and
+  // stores only exact line-ups; `whole_pixel_total` rounds the landing as for layers.
   [[nodiscard]] QPointF snap_whole_shape_drag(const std::vector<QRectF>& sources,
                                               const std::vector<LayerId>& exclude_ids, QPointF total, bool pinned_x,
-                                              bool pinned_y, bool exact_only = false);
+                                              bool pinned_y, bool exact_only = false,
+                                              bool whole_pixel_total = false);
   // The tight bounds of one shape group's curves, the source rect of that scan.
   [[nodiscard]] static std::optional<QRectF> shape_group_snap_bounds(const VectorPath& path, int shape_group);
   // Applies the drag at the latest pointer position if mouse moves arrived since the
@@ -4350,6 +4352,15 @@ private:
   [[nodiscard]] QPointF transform_handle_position(TransformHandle handle, QRectF document_rect,
                                                   double angle_degrees) const;
   void update_free_transform_preview(QPointF document_point, Qt::KeyboardModifiers modifiers);
+  // The drag inside the box: its bounding rect snaps, every edge and the center.
+  void update_free_transform_move(QPointF document_point, Qt::KeyboardModifiers modifiers);
+  // The bounding rect of the session box as it is drawn (turned or distorted included).
+  [[nodiscard]] QRectF free_transform_box_bounds() const;
+  // The selection moves with a session on the selected pixels or on the outline alone, so
+  // its position in the document is no snap target for that session's move and resize.
+  [[nodiscard]] bool transform_drag_carries_selection() const noexcept {
+    return free_transform_drag_shows_guides() && (transform_floating_.has_value() || transform_selection_only_);
+  }
   void commit_free_transform();
   void commit_free_transform_with_pending_warp();
   // Committed-transform hold frame: the commit paths compose the session's
@@ -5529,11 +5540,18 @@ private:
   [[nodiscard]] bool shape_box_drag_shows_guides() const noexcept {
     return shape_resize_drag_.has_value() && shape_resize_drag_->handle != TransformHandle::Rotate;
   }
+  // A Free Transform session's move or resize drag (GitHub issue 878); the rotate and the
+  // skew, distort and perspective drags show none.
+  [[nodiscard]] bool free_transform_drag_shows_guides() const noexcept {
+    return transforming_layer_ && dragging_transform_ && transform_drag_kind_ == TransformDragKind::Scale &&
+           transform_drag_handle_ != TransformHandle::None && transform_drag_handle_ != TransformHandle::Rotate;
+  }
   // A Move drag, a whole-shape path drag, a polygon's center drag, a line's end drag, a
-  // shape box drag or a shape drawing drag owns the alignment guides.
+  // shape box drag, a shape drawing drag or a Free Transform drag owns the alignment guides.
   [[nodiscard]] bool move_snap_guides_owned() const noexcept {
     return moving_layer_ || path_drag_mode_ == PathEditDrag::Anchors || shape_center_drag_active() ||
-           shape_line_end_drag_active() || shape_box_drag_shows_guides() || shape_draw_snap_guides_active();
+           shape_line_end_drag_active() || shape_box_drag_shows_guides() || shape_draw_snap_guides_active() ||
+           free_transform_drag_shows_guides();
   }
   ShapePoint shape_point_hover_{ShapePoint::None};
   // Where draw_shape_points last painted the two points, in widget coordinates.
@@ -6219,6 +6237,9 @@ private:
   QRectF transform_drag_start_rect_{};
   QPointF transform_drag_start_point_{};
   QPointF transform_drag_grab_offset_{};
+  // A drag inside the box snaps only once the pointer has left the press by the system
+  // drag distance (path_drag_snap_armed_'s rule), latched for the drag.
+  bool transform_move_snap_armed_{false};
   // Skew/Distort/Perspective state: per-corner offsets in the ORIGINAL box's frame
   // and units (layer top left, top right, bottom right, bottom left), mapped through
   // the box's affine (rect, angle, flips). All zero is exactly the plain affine

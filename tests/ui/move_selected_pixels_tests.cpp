@@ -289,9 +289,51 @@ void ui_move_selection_drag_ctrl_held_skips_snapping() {
   QApplication::processEvents();
   CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection));
 
-  // Plain, the pointer snaps to x 200: 49 from the press, which rounds to 151.
+  // Plain, the box snaps, not the pointer: its center, dragged to x 207, lands on the canvas center.
   run(Qt::NoModifier);
-  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(49, 0)));
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(40, 0)));
+}
+
+// The dragged pixels show the alignment guides of a layer drag (GitHub issue 878): Shift's
+// pinned axis has none, Ctrl keeps only exact line-ups, and the release ends them.
+void ui_move_selection_drag_shows_alignment_guides() {
+  patchy::ui::MainWindow window;
+  prepare_photo_scene(window, /*auto_select=*/false, /*transform_controls=*/false);
+  auto* canvas = require_canvas(window);
+  canvas->set_snap_enabled(true);
+  canvas->set_snap_to_document(true);
+  select_rect(*canvas, kSelection);
+  const QPoint press(150, 100);
+  const auto move = [&](QPoint travel, Qt::KeyboardModifiers modifiers) {
+    send_mouse(*canvas, QEvent::MouseMove, widget_center_of_document_pixel(*canvas, press + travel), Qt::NoButton,
+               Qt::LeftButton, modifiers);
+    QApplication::processEvents();
+  };
+  const auto on = [](const std::optional<patchy::ui::CanvasWidget::SnapMatch>& match, double line) {
+    return match.has_value() && std::abs(match->position - line) < 1e-9;
+  };
+  // The box is 120x90 at 100,80, its center at 160,125; the canvas center is 200,150.
+  send_mouse(*canvas, QEvent::MouseButtonPress, widget_center_of_document_pixel(*canvas, press), Qt::LeftButton,
+             Qt::LeftButton, Qt::NoModifier);
+  move(QPoint(20, 10), Qt::NoModifier);
+  CHECK(!canvas->move_snap_match_x().has_value() && !canvas->move_snap_match_y().has_value());
+  move(QPoint(44, 22), Qt::NoModifier);
+  CHECK(on(canvas->move_snap_match_x(), 200.0));
+  CHECK(on(canvas->move_snap_match_y(), 150.0));
+  move(QPoint(44, 22), Qt::ShiftModifier);
+  CHECK(on(canvas->move_snap_match_x(), 200.0));
+  CHECK(!canvas->move_snap_match_y().has_value());
+  move(QPoint(44, 22), Qt::ControlModifier);
+  CHECK(!canvas->move_snap_match_x().has_value() && !canvas->move_snap_match_y().has_value());
+  move(QPoint(40, 22), Qt::ControlModifier);
+  CHECK(on(canvas->move_snap_match_x(), 200.0));
+  CHECK(!canvas->move_snap_match_y().has_value());
+  move(QPoint(44, 22), Qt::NoModifier);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, widget_center_of_document_pixel(*canvas, press + QPoint(44, 22)),
+             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+  QApplication::processEvents();
+  CHECK(!canvas->move_snap_match_x().has_value() && !canvas->move_snap_match_y().has_value());
+  CHECK(canvas->selected_document_rect() == std::optional<QRect>(kSelection.translated(40, 25)));
 }
 
 // A flat image's Background: the hole fills with the background color, the layer stays
@@ -798,6 +840,7 @@ std::vector<patchy::test::TestCase> move_selected_pixels_tests() {
       {"ui_move_selection_drag_modifiers_and_outside_press", ui_move_selection_drag_modifiers_and_outside_press},
       {"ui_move_selection_drag_on_background", ui_move_selection_drag_on_background},
       {"ui_move_selection_drag_ctrl_held_skips_snapping", ui_move_selection_drag_ctrl_held_skips_snapping},
+      {"ui_move_selection_drag_shows_alignment_guides", ui_move_selection_drag_shows_alignment_guides},
       {"ui_selection_tools_ctrl_drag_inside_selection_moves_pixels",
        ui_selection_tools_ctrl_drag_inside_selection_moves_pixels},
       {"ui_selection_tool_ctrl_drag_escape_shift_outside_and_cursor",

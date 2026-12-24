@@ -177,3 +177,52 @@ pressed and nothing else" now also admits the drawn shape's center as described.
 Built 2026-12-21: [alignment.md](alignment.md#snapped-shape-points). Not verified: Inkscape
 0.47's behaviour while scaling with the selector (which of its listed points snap in that drag);
 the exact release dates of Inkscape 0.46 and 0.47 on Inkscape's own pages.
+
+## Free Transform: the box's move and its handles (GitHub #878)
+
+Compared 2026-12-24, before any code. All claims of US 9250786, US 10061496 and US 9442623 re-read
+that day from the USPTO text; they are as recorded above. Question: (a) may a drag inside the Free
+Transform box snap the box's edges and center and show the guides, (b) may the box's eight handles
+show the guide of the line they land on, (c) may a proportional corner land on the line it is near?
+
+**(a) The move.** The box handed to the Move tool's scan (`snapped_rects_delta_with_matches`) is one
+source rect: both edges and the center of its bounding rect on each axis, compared with every target
+line on every move, whatever was pressed. It replaces a snap of the pointer. This is the rule of
+["Alignment guides and Align/Distribute"](legal-constraints-interface.md#alignment-guides-and-aligndistribute)
+word for word; no equal spacing, no distance shown because of a snap (the readout of the drag's
+travel is the one that was there and does not depend on snapping).
+
+**(b) The guide on the handles.** The snap itself is older than the guide and is in
+[Handle drags that snap](patent-research-shape-handles.md#handle-drags-that-snap), which names these
+handles: a press takes the handle whose zone it is in, and that point snaps. The guide adds claim 10
+of US 9250786 and of US 10061496 (the target identified visually) and claim 14 of US 9442623 (the
+closest line displayed), as it did for a line's end and the shape tools' box handles. A resize also
+has a counterpart in US 9250786 claim 7 and US 10061496 claim 6 ("causing a non-uniform
+transformation of the source object"), dependent claims that add nothing to the choice of the source
+feature. The basis is the one recorded above, published before 2008-06-19 and 2013-07-16, with two
+sources that describe a transform by name:
+
+| Source | Date evidence | What it describes |
+|---|---|---|
+| Adobe Illustrator CS3 User Guide, page 49 (Adobe's archive, read 2026-12-24) | "2007 Copyright Adobe Systems Incorporated" | "When you transform an object, Smart Guides automatically appear to assist the transformation."; preference "Transform Tools Displays information when you scale, rotate, and shear objects" |
+| Microsoft US 7287241 B2, "Snaplines for control object positioning" (USPTO text, all 42 claims read) | Filed 2003-06-17, published 2004-12-23 as US 2004/0261012, granted 2007-10-23; 20 years plus the 825-day adjustment ends 2025-09-19 | Claim 1: a selected object's snapline that comes within a set distance of another object's snapline snaps to it. Claim 8: "by one of moving or resizing the selected control"; claim 12: position monitored "while the selected control is being resized"; claim 10: "drawing a temporary line along an alignment path between" the two snaplines on the snap. The description puts snaplines on a control's edges and center |
+
+What does not change: each target line's coordinate is compared with the handle's own, with no line
+through the cursor, no reference point and no sorted or indexed candidates (US 9442623 claims 4 to
+7, 13 and 20), and no segment from the cursor to the line (claim 19). No indication appears at the
+press (US 10061496 claim 2): the handles are drawn before it and nothing changes at it.
+
+**(c) The proportional corner.** With the proportions kept, the grabbed corner cannot follow the
+pointer: it slides along the box's diagonal. The point compared with the target lines is that corner
+where the box draws it, its x with the vertical lines and its y with the horizontal ones; the nearer
+match sets the scale, so that side lands on its line. The source is still the one point whose zone
+was pressed. It is not picked among the box's features, and no distance to the press is evaluated
+during the drag.
+
+Left out: the box's center as a second source of a resize (the shape tools' box handles have it; not
+asked for here), the skew, distort and perspective drags, which keep their pointer snap and show no
+guide, and a guide for a handle that is not on the line (a side of a turned box, a side the
+proportions or the minimum size moved away).
+
+Not verified: how Illustrator CS3 chose the point it aligned during a transform; the fee status of
+US 7287241.

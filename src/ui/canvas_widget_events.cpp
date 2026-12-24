@@ -3600,6 +3600,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   if (dragging_transform_) {
     last_mouse_position_ = event->pos();
     update_free_transform_preview(document_position_f(event->position()), event->modifiers());
+    clear_move_snap_guides();  // the drag's alignment guides end with it (GitHub issue 878)
     dragging_transform_ = false;
     transform_drag_handle_ = TransformHandle::None;
     transform_drag_kind_ = TransformDragKind::Scale;

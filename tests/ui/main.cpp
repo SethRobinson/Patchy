@@ -470,6 +470,7 @@ int main(int argc, char* argv[]) {
            move_selected_pixels_tests,
            move_box_after_open_tests,
            alignment_tests,
+           free_transform_snap_tests,
            selection_marquee_lasso_tests,
            crop_tool_tests,
            ruler_tool_tests,
