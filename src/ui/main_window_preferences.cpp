@@ -67,6 +67,7 @@
 #include "ui/ui_text_size.hpp"
 #include "ui/unit_spin_box.hpp"
 #include "ui/user_fonts.hpp"
+#include "ui/recent_history.hpp"
 #include "ui/scanner_import.hpp"
 #include "ui/tile_preview_window.hpp"
 #include "ui/warp_text_dialog.hpp"
@@ -859,6 +860,18 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
   recovery_layout->addWidget(recovery_combo);
   recovery_layout->addStretch(1);
   application_form->addRow(recovery_row);
+  // GitHub issue 877 (docs/ui-conventions-menus-recent-list.md, "Turning recent files off"): off
+  // keeps no recent files or folders anywhere. The browser build keeps none, so it has no row.
+  const bool entry_remember_recent_files = stored_remember_recent_files();
+  auto* remember_recent_files_check =
+      new WrappingCheckBox(tr("Remember recent files and folders"), application_group);
+  remember_recent_files_check->setObjectName(QStringLiteral("preferencesRememberRecentFilesCheck"));
+  remember_recent_files_check->setToolTip(
+      tr("When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File "
+         "menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. "
+         "The files themselves are not touched."));
+  remember_recent_files_check->setChecked(entry_remember_recent_files);
+  application_form->addRow(remember_recent_files_check);
   // The Home Screen's list deletes the grid's cached thumbnails at quit unless this is on
   // (GitHub issue 750; docs/ui-conventions-menus.md, "Recent file thumbnails"). Off by
   // default: the list is how a user keeps no pictures of their files on disk.
@@ -881,6 +894,11 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
          "When disabled, such a file gets its thumbnail only when you open or save it in Patchy."));
   network_recent_thumbnails_check->setChecked(stored_start_panel_network_thumbnails());
   application_form->addRow(network_recent_thumbnails_check);
+  // Without recent files there are no thumbnails for these two to be about.
+  for (auto* thumbnail_check : {keep_recent_thumbnails_check, network_recent_thumbnails_check}) {
+    thumbnail_check->setEnabled(entry_remember_recent_files);
+    connect(remember_recent_files_check, &QCheckBox::toggled, thumbnail_check, &QWidget::setEnabled);
+  }
 #endif
   auto* psd_import_warnings_check =
       new WrappingCheckBox(tr("Show import warnings and notes in a popup (status bar otherwise)"), application_group);
@@ -2666,12 +2684,20 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     set_stored_recovery_enabled(recovery_check->isChecked());
     set_stored_recovery_interval_minutes(recovery_combo->currentData().toInt());
     apply_recovery_preferences();
-    set_stored_start_panel_keep_thumbnails_in_list_view(keep_recent_thumbnails_check->isChecked());
-    if (const bool network_thumbnails = network_recent_thumbnails_check->isChecked();
-        network_thumbnails != stored_start_panel_network_thumbnails()) {
-      set_stored_start_panel_network_thumbnails(network_thumbnails);
-      if (start_panel_ != nullptr) {
-        start_panel_->set_network_thumbnails_enabled(network_thumbnails);
+    // Only when the row changed, so OK for another setting never undoes what another Patchy
+    // stored meanwhile.
+    if (const bool remember = remember_recent_files_check->isChecked(); remember != entry_remember_recent_files) {
+      set_stored_remember_recent_files(remember);
+      refresh_recent_history();
+    }
+    if (remember_recent_files_check->isChecked()) {  // else the two rows are disabled and keep their choices
+      set_stored_start_panel_keep_thumbnails_in_list_view(keep_recent_thumbnails_check->isChecked());
+      if (const bool network_thumbnails = network_recent_thumbnails_check->isChecked();
+          network_thumbnails != stored_start_panel_network_thumbnails()) {
+        set_stored_start_panel_network_thumbnails(network_thumbnails);
+        if (start_panel_ != nullptr) {
+          start_panel_->set_network_thumbnails_enabled(network_thumbnails);
+        }
       }
     }
 #endif

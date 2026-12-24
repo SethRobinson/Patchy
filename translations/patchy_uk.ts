@@ -40514,6 +40514,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Gemini Animation</source>
         <translation>Анімація Gemini</translation>
     </message>
+    <message>
+        <source>Remember recent files and folders</source>
+        <translation>Запам&apos;ятовувати нещодавні файли й теки</translation>
+    </message>
+    <message>
+        <source>When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. The files themselves are not touched.</source>
+        <translation>Якщо вимкнено, Patchy не зберігає список файлів і тек, які ви використовуєте: на початковому екрані та в меню «Файл» їх немає. Після вимкнення поточні списки й мініатюри початкового екрана видаляються. Самі файли залишаються без змін.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

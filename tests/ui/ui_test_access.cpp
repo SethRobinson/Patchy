@@ -134,6 +134,19 @@ void MainWindowTestAccess::set_open_progress_delay_ms(int delay_ms) {
 
 void MainWindowTestAccess::add_recent_file(MainWindow& window, const QString& path) { window.add_recent_file(path); }
 
+void MainWindowTestAccess::replace_recent_file(MainWindow& window, const QString& old_path, const QString& new_path) {
+  window.replace_recent_file(old_path, new_path);
+}
+
+bool MainWindowTestAccess::start_recent_history_check(MainWindow& window) {
+  window.schedule_recent_history_check(true);
+  return window.recent_check_in_flight_;
+}
+
+bool MainWindowTestAccess::recent_history_check_in_flight(const MainWindow& window) {
+  return window.recent_check_in_flight_;
+}
+
 void MainWindowTestAccess::open_recent_document(MainWindow& window, QString path) {
   window.open_recent_document(std::move(path));
 }

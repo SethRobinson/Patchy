@@ -110,6 +110,11 @@ public:
   static void open_recent_document(MainWindow& window, QString path);
   // Records `path` as just opened or saved (the recent list, the Home Screen, its picture).
   static void add_recent_file(MainWindow& window, const QString& path);
+  // What a renamed file does to the recent list.
+  static void replace_recent_file(MainWindow& window, const QString& old_path, const QString& new_path);
+  // Asks for a background check of the recent entries now; returns whether one is running.
+  static bool start_recent_history_check(MainWindow& window);
+  static bool recent_history_check_in_flight(const MainWindow& window);
 
   static int open_folder_path(MainWindow& window, const QString& directory);
 

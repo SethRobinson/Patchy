@@ -143,6 +143,7 @@ std::vector<patchy::test::TestCase> selection_brush_ui_tests();
 std::vector<patchy::test::TestCase> selection_mask_ops_ui_tests();
 std::vector<patchy::test::TestCase> no_layer_warning_tests();
 std::vector<patchy::test::TestCase> recent_open_marker_tests();
+std::vector<patchy::test::TestCase> recent_history_option_tests();
 std::vector<patchy::test::TestCase> scripting_tests();
 std::vector<patchy::test::TestCase> script_move_tests();
 std::vector<patchy::test::TestCase> document_recovery_tests();

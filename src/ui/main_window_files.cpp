@@ -40,6 +40,7 @@
 #include "ui/theme_qss.hpp"
 #include "ui/tiff_jpeg_reader.hpp"
 #include "ui/recent_file_list.hpp"
+#include "ui/recent_history.hpp"
 #include "ui/recent_thumbnails.hpp"
 #include "ui/network_mounts.hpp"
 #include "ui/model_download_dialog.hpp"
@@ -130,7 +131,6 @@
 #include <QList>
 #include <QListWidget>
 #include <QListWidgetItem>
-#include <QLockFile>
 #include <QMenu>
 #include <QMessageBox>
 #include <QTabBar>
@@ -276,33 +276,6 @@ void trim_recent_files(QStringList& recent_files) {
   while (recent_files.size() > kMaxRecentFiles) {
     recent_files.removeLast();
   }
-}
-
-// QSettings merges different keys, but a recent list is one value. Serialize the
-// complete read/modify/write so simultaneous GUI, headless and MCP saves cannot
-// replace each other's entries. Use a separate lock from QSettings' own .lock.
-QStringList update_recent_history(const QString& key, int limit,
-                                  const std::function<void(QStringList&)>& update) {
-  auto settings = recent_history_settings();
-  std::unique_ptr<QLockFile> lock;
-  if (settings.format() == QSettings::IniFormat) {
-    QDir().mkpath(QFileInfo(settings.fileName()).absolutePath());
-    lock = std::make_unique<QLockFile>(settings.fileName() + QStringLiteral(".recent-lock"));
-    if (!lock->tryLock(1000)) {
-      qWarning("Could not lock recent history for update");
-      settings.sync();
-      return settings.value(key).toStringList();
-    }
-  }
-  settings.sync();
-  auto paths = settings.value(key).toStringList();
-  while (paths.size() > limit) paths.removeLast();
-  update(paths);
-  paths.removeDuplicates();
-  while (paths.size() > limit) paths.removeLast();
-  settings.setValue(key, paths);
-  settings.sync();
-  return paths;
 }
 
 
@@ -8620,10 +8593,46 @@ void MainWindow::begin_startup_update_check() {
   });
 }
 
+// Whether recent files and folders are remembered, read from the store every time: another
+// Patchy may have changed it. The first read that finds it changed lets go of everything this
+// window holds of the old lists; off also deletes every cached Home Screen picture, whatever
+// view is shown and whatever Preferences says about keeping them. That deletion runs behind
+// the pictures being made now and drops the ones still waiting, so none is written after it.
+bool MainWindow::refresh_remember_recent_files() {
+  const bool remember = stored_remember_recent_files();
+  if (remember == remember_recent_files_) {
+    return remember;
+  }
+  remember_recent_files_ = remember;
+  recent_missing_files_.clear();
+  recent_missing_folders_.clear();
+  recent_confirmed_paths_.clear();
+  recent_file_sizes_.clear();
+  if (start_panel_ != nullptr) {
+    start_panel_->set_recent_file_sizes(recent_file_sizes_);
+  }
+  if (remember) {
+    return true;  // the lists start empty; the next reload reads what is recorded from now on
+  }
+  set_recent_files_from_stored({});
+  set_recent_folders_from_stored({});
+  if (start_panel_ != nullptr) {
+    start_panel_->set_recent_files(recent_files_);
+#ifndef Q_OS_WASM
+    start_panel_->recent_thumbnails().clear();
+#endif
+  }
+  if (QApplication::activePopupWidget() != nullptr) {
+    recent_menus_stale_ = true;  // rebuilding would delete an open Open Recent menu's live rows
+  } else {
+    rebuild_recent_files_menu();
+    rebuild_recent_folders_menu();
+  }
+  return false;
+}
+
 void MainWindow::load_recent_files() {
-  auto settings = recent_history_settings();
-  settings.sync();
-  set_recent_files_from_stored(settings.value(QStringLiteral("recentFiles")).toStringList());
+  set_recent_files_from_stored(stored_recent_history(QStringLiteral("recentFiles")));
 }
 
 void MainWindow::set_recent_files_from_stored(QStringList stored) {
@@ -8655,6 +8664,7 @@ void MainWindow::set_recent_files_from_stored(QStringList stored) {
 // rebuilds whichever menu's displayed list changed. Returns whether a stored
 // list changed, which is when a new existence check is worth running.
 bool MainWindow::reload_recent_history() {
+  refresh_remember_recent_files();
   const auto files = recent_files_;
   const auto folders = recent_folders_;
   const auto stored_files = recent_files_stored_;
@@ -8667,13 +8677,15 @@ bool MainWindow::reload_recent_history() {
 }
 
 void MainWindow::refresh_recent_history() {
+  const bool stored_changed = reload_recent_history();
   if (recent_menus_stale_) {
-    // An entry was removed from an open Open Recent list; the menus waited.
+    // An entry was removed from an open Open Recent list, or the lists were turned off under
+    // an open menu; the menus waited.
     recent_menus_stale_ = false;
     rebuild_recent_files_menu();
     rebuild_recent_folders_menu();
   }
-  schedule_recent_history_check(reload_recent_history());
+  schedule_recent_history_check(stored_changed);
 }
 
 // Existence checks run on a worker: a stat of a cold, spun-down or absent
@@ -8682,6 +8694,9 @@ void MainWindow::refresh_recent_history() {
 // missing; the stored lists keep them, so an unplugged drive's entries return
 // with the drive.
 void MainWindow::schedule_recent_history_check(bool force) {
+  if (!remember_recent_files_) {
+    return;  // no entries to check, so no worker
+  }
   if (recent_check_in_flight_) {
     recent_check_pending_ = recent_check_pending_ || force;
     return;
@@ -8729,6 +8744,12 @@ void MainWindow::schedule_recent_history_check(bool force) {
           if (window == nullptr) {
             return;
           }
+          if (!window->remember_recent_files_) {
+            // Turned off while the check ran: its answers are about entries that are gone.
+            window->recent_check_in_flight_ = false;
+            window->recent_check_pending_ = false;
+            return;
+          }
           // A path opened or saved while the check ran exists now, whatever
           // the worker saw; its size may have changed under the stat, so it has none until the
           // next check.
@@ -8759,7 +8780,7 @@ void MainWindow::schedule_recent_history_check(bool force) {
 
 void MainWindow::add_recent_file(QString path) {
   path = QFileInfo(path).absoluteFilePath();
-  if (path.isEmpty()) {
+  if (path.isEmpty() || !refresh_remember_recent_files()) {
     return;
   }
   recent_missing_files_.remove(path);
@@ -8789,6 +8810,11 @@ void MainWindow::capture_recent_thumbnail(const QString& path, int attempt) {
   // for unattended runs either (a script, an export, the connector's hidden window): nobody is
   // looking at a Home Screen there, and the grid makes the picture itself when it is next shown.
   if (start_panel_ == nullptr || !start_panel_->recent_grid_view() || unattended_automation()) {
+    return;
+  }
+  // Asked on every try, the retries and the one at closing included: the option may have been
+  // turned off since the file was opened, here or in another Patchy.
+  if (!refresh_remember_recent_files()) {
     return;
   }
   // No session (the PDF viewer, a flat copy saved beside the document) or edits the file does
@@ -8869,7 +8895,7 @@ void MainWindow::confirm_clear_recent_files() {
 
 void MainWindow::replace_recent_file(const QString& old_path, const QString& new_path) {
   const auto target = QFileInfo(new_path).absoluteFilePath();
-  if (target.isEmpty()) {
+  if (target.isEmpty() || !refresh_remember_recent_files()) {
     return;
   }
   recent_missing_files_.remove(old_path);
@@ -9181,9 +9207,7 @@ bool MainWindow::handle_recent_list_filter_key(RecentListMenu& ui, QKeyEvent& ev
 }
 
 void MainWindow::load_recent_folders() {
-  auto settings = recent_history_settings();
-  settings.sync();
-  set_recent_folders_from_stored(settings.value(QStringLiteral("recentFolders")).toStringList());
+  set_recent_folders_from_stored(stored_recent_history(QStringLiteral("recentFolders")));
 }
 
 void MainWindow::set_recent_folders_from_stored(QStringList stored) {
@@ -9201,7 +9225,7 @@ void MainWindow::set_recent_folders_from_stored(QStringList stored) {
 
 void MainWindow::add_recent_folder(QString dir) {
   dir = QFileInfo(dir).absoluteFilePath();
-  if (dir.isEmpty()) {
+  if (dir.isEmpty() || !refresh_remember_recent_files()) {
     return;
   }
   recent_missing_folders_.remove(dir);

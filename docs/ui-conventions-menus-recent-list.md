@@ -1,6 +1,6 @@
-# Recent files list: open files, keyboard, sort order
+# Recent files list: open files, keyboard, sort order, turning it off
 
-Split from [ui-conventions-menus.md](ui-conventions-menus.md): the "open" marker the recent lists put on files open now, the Home Screen list's keyboard use, the order its Recent Files are shown in (GitHub issue 793), and the length of the recent list. Binding limits: [legal-constraints-interface.md](legal-constraints-interface.md#home-screen-recent-files) (one flat list; fixed keys of the file; a plain one-key menu), recorded before the build in [patent-research-home-screen.md](patent-research-home-screen.md#sort-orders-and-attribute-filters-github-issue-793-2026-12-09).
+Split from [ui-conventions-menus.md](ui-conventions-menus.md): the "open" marker the recent lists put on files open now, the Home Screen list's keyboard use, the order its Recent Files are shown in (GitHub issue 793), the length of the recent list, and the option that turns recent files off (GitHub issue 877). Binding limits: [legal-constraints-interface.md](legal-constraints-interface.md#home-screen-recent-files) (one flat list; fixed keys of the file; a plain one-key menu), recorded before the build in [patent-research-home-screen.md](patent-research-home-screen.md#sort-orders-and-attribute-filters-github-issue-793-2026-12-09).
 
 ## Open files and keyboard
 
@@ -41,3 +41,15 @@ keyboard, and it stays on its file when the rows are refilled. Test:
 ## List length
 
 The stored recent files are capped at 500 (`kMaxRecentFiles`, `main_window_files.cpp`; 200 until GitHub issue 793) and the start panel's own guard against a hand-edited settings file matches (`kMaxRecentEntries`). Recent folders stay at 200 (`kMaxRecentFolders`). The Open Recent File menu lists every entry in its one scrolling list (`ui_open_recent_lists_every_file_in_one_scrolling_list`). Startup cost with 500 entries: [startup-performance-home-screen.md](startup-performance-home-screen.md#500-recent-files-and-the-sort-order).
+
+## Turning recent files off
+
+Preferences > Application > **Remember recent files and folders** (`preferencesRememberRecentFilesCheck`, GitHub issue 877), on by default. Off, Patchy keeps no recent files or folders anywhere:
+
+- **Stored with the history, not with the window's settings**: `rememberRecentFiles` beside `recentFiles` and `recentFolders` in `recent_history_settings()` (a compatibility contract; false only, on is no key). The MCP connector and other isolated runs share that file and not the window preferences, so a flag in `app_settings()` would leave them recording. Everything that touches the stored lists is `src/ui/recent_history.{hpp,cpp}`: `update_recent_history` checks the flag under its lock and records nothing, `stored_recent_history` reads an empty list and deletes one it finds (an older Patchy running beside this one does not know the flag), and `set_stored_remember_recent_files` writes the flag and deletes both lists in one locked step, in both directions, so on starts empty. A new writer or reader of the lists goes through these.
+- **Applied** by `MainWindow::refresh_remember_recent_files`, which rereads the flag and, when it changed, drops the window's lists, sizes and check results, empties both Open Recent menus and (off) deletes every cached picture, in Grid and List view and whatever "Keep Home Screen thumbnails" says. Preferences calls it on OK; every history refresh, every record and every picture taken from a canvas calls it too, and so does quitting, so a window that was open when another Patchy turned it off follows at its next refresh. The deletion is a job behind the pictures being made, and drops the queued ones, so nothing is written after it.
+- **Off means no work**: no list write, no existence check (`schedule_recent_history_check` returns), no picture read or stored. What stays is the reread of the settings file that notices a change. The sweep after a start deletes leftover pictures, never from an unattended run.
+- **What shows it**: the Home Screen's Recent Files section (the empty-list state), File > Open Recent File and Open Recent Folder (disabled), the recent rows of Search Commands, and the recent names in Patchy's own save window all follow the empty lists; none of them asks for the flag.
+- The two Home Screen thumbnail rows below the checkbox are disabled while it is off and keep their stored choices. The browser build keeps no recent files and has none of the three rows.
+- Not covered: the folder the last Open or Save used, recent fonts, colors and document sizes, recovery copies, and the operating system's own recent lists.
+- Tests (`tests/ui/recent_history_option_tests.cpp`): `ui_preferences_remember_recent_files_off_and_on`, `ui_recent_files_off_reaches_every_patchy_sharing_the_history`, `ui_recent_files_off_stops_work_in_flight`, `ui_recent_files_off_sweeps_leftovers_after_a_start`.

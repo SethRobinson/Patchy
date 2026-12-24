@@ -40362,6 +40362,14 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <source>Gemini Animation</source>
         <translation>Animation Gemini</translation>
     </message>
+    <message>
+        <source>Remember recent files and folders</source>
+        <translation>Mémoriser les fichiers et dossiers récents</translation>
+    </message>
+    <message>
+        <source>When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. The files themselves are not touched.</source>
+        <translation>Si cette option est désactivée, Patchy ne conserve aucune liste des fichiers et dossiers que vous utilisez : l&apos;écran d&apos;accueil et le menu Fichier n&apos;en affichent aucun. La désactiver supprime les listes actuelles et les vignettes de l&apos;écran d&apos;accueil. Les fichiers eux-mêmes ne sont pas modifiés.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

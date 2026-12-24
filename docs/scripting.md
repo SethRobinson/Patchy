@@ -275,8 +275,8 @@ newlines. The bundled `Utilities/batch-export.js` is the reference consumer.
   sets `cli_automation_mode_`, and exits 2 without a mode flag. Release packages ship the
   offscreen plugin and every packager smoke-tests it (docs/release-process.md).
 - Successful unattended opens and saves (flat copies included) update recent files and
-  folders; failed operations and preview captures do not. `PATCHY_SETTINGS_DIR` isolates
-  this history for tests.
+  folders, unless the user turned them off in Preferences; failed operations and preview
+  captures do not. `PATCHY_SETTINGS_DIR` isolates this history for tests.
 - Unattended runs (forwarded ones included): RAW imports read `.rawprefs` sidecars or
   defaults without writing settings, PDF imports use defaults, dialogs return Cancel,
   modified documents stay open unless the script calls `doc.close()`, forms normalize

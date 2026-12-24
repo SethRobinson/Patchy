@@ -40210,6 +40210,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Gemini Animation</source>
         <translation>Gemini 애니메이션</translation>
     </message>
+    <message>
+        <source>Remember recent files and folders</source>
+        <translation>최근 파일 및 폴더 기억</translation>
+    </message>
+    <message>
+        <source>When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. The files themselves are not touched.</source>
+        <translation>끄면 Patchy가 사용한 파일과 폴더의 목록을 보관하지 않으며, 홈 화면과 파일 메뉴에 아무것도 표시되지 않습니다. 끄는 순간 현재 목록과 홈 화면 축소판이 삭제됩니다. 파일 자체는 그대로 유지됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

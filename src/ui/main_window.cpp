@@ -193,6 +193,7 @@
 #include "ui/smart_object_render.hpp"
 #include "ui/scanner_import.hpp"
 #include "ui/script_folders.hpp"
+#include "ui/recent_history.hpp"
 #include "ui/recent_thumbnails.hpp"
 #include "ui/start_panel.hpp"
 #include "ui/text_layer_painter.hpp"
@@ -5765,6 +5766,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   startup_trace::Scope recent_phase("mw.view_recent");
   load_view_settings();
   configure_window_chrome();
+  // Read here, not through refresh_remember_recent_files: with recent files off there is
+  // nothing to let go of yet, and leftover pictures wait for the sweep below.
+  remember_recent_files_ = stored_remember_recent_files();
   load_recent_files();
   rebuild_recent_files_menu();
   load_recent_folders();
@@ -5777,9 +5781,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   // the list chosen it deletes the pictures a quit should have (a crash, a killed process),
   // unless the grid was shown since this start: those pictures stay until quit. When
   // Preferences keeps the pictures in list view, the list gets the grid's sweep instead, so
-  // a picture no stored entry owns still goes.
+  // a picture no stored entry owns still goes. With recent files turned off every picture
+  // goes, in either view.
   QTimer::singleShot(kRecentThumbnailSweepDelayMs, this, [this] {
     if (start_panel_ == nullptr) {
+      return;
+    }
+    if (!refresh_remember_recent_files()) {
+      if (!unattended_automation()) {
+        start_panel_->recent_thumbnails().clear();
+      }
       return;
     }
     if (start_panel_->recent_grid_view()) {
@@ -7302,7 +7313,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   // The quit is settled. Queued on the thumbnail worker, which still runs its deletions while
   // quit waits for the tracked workers; a quit that never gets here is made up for after the
   // next start (the sweep in the constructor). Nothing is deleted while Preferences keeps the
-  // pictures in list view.
+  // pictures in list view. Recent files turned off in another Patchy since this one last looked
+  // are let go here first, with any picture this one still wrote.
+  refresh_remember_recent_files();
   delete_recent_thumbnails_for_list_view();
   event->accept();
 }

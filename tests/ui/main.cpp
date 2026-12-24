@@ -565,6 +565,7 @@ int main(int argc, char* argv[]) {
            selection_mask_ops_ui_tests,
            no_layer_warning_tests,
            recent_open_marker_tests,
+           recent_history_option_tests,
            scripting_tests,
            script_move_tests,
            document_recovery_tests,

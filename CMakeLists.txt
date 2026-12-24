@@ -1968,6 +1968,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/recent_file_list.cpp
       src/ui/recent_file_sort.hpp
       src/ui/recent_file_sort.cpp
+      src/ui/recent_history.hpp
+      src/ui/recent_history.cpp
       src/ui/recent_thumbnails.hpp
       src/ui/recent_thumbnails.cpp
       src/ui/recent_thumbnail_sources.hpp
@@ -3204,6 +3206,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/type_mask_tests.cpp
       tests/ui/no_layer_warning_tests.cpp
       tests/ui/recent_open_marker_tests.cpp
+      tests/ui/recent_history_option_tests.cpp
       tests/ui/scripting_tests.cpp
       tests/ui/scripting_test_support.cpp
       tests/ui/scripting_tests_mutations_text.cpp

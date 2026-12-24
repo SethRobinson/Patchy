@@ -774,7 +774,30 @@ async def shared_recent_history(exe):
     data.read(ini, encoding="utf-8")
     assert data.getboolean("view", "vectorPreview")
     assert data.get("window", "recentHistorySentinel") == "keep"
-    print("[PASS] Shared recent history: headless save/copy, MCP open/save, concurrent writes, failure, isolation")
+
+    # Remember recent files and folders off (GitHub issue 877) is stored with the history, so a
+    # connector with its own window preferences and a headless run record nothing either, and
+    # the first of them deletes the lists an older Patchy left.
+    text = ini.read_text(encoding="utf-8")
+    assert "[General]\n" in text
+    ini.write_text(text.replace("[General]\n", "[General]\nrememberRecentFiles=false\n", 1), encoding="utf-8")
+    async with stdio_client(params) as (read, write), ClientSession(read, write) as client:
+        await client.initialize()
+        opened = await client.call_tool("execute_script", {"code":
+            f"app.open({json.dumps(source.as_posix())});"
+            f"if(!app.activeDocument.saveAs({json.dumps(saved.as_posix())})) throw new Error('save');"})
+        assert not opened.isError, opened.model_dump()
+        assert history("recentFiles") == [] and history("recentFolders") == []
+    run = subprocess.run([str(app_exe), "--headless", "--run-script", str(script)],
+                         env=env, cwd=root, capture_output=True, timeout=60)
+    assert run.returncode == 0, run.stderr.decode(errors="replace")
+    data = configparser.ConfigParser(interpolation=None)
+    data.read(ini, encoding="utf-8")
+    assert not data.getboolean("General", "rememberRecentFiles")
+    assert not data.has_option("General", "recentFiles") and not data.has_option("General", "recentFolders")
+    assert data.get("window", "recentHistorySentinel") == "keep"
+    print("[PASS] Shared recent history: headless save/copy, MCP open/save, concurrent writes, failure, isolation, "
+          "turned off")
 
 
 if __name__ == "__main__":

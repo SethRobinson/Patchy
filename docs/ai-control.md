@@ -123,6 +123,8 @@ its original settings filename before redirecting window preferences;
 `PATCHY_SETTINGS_DIR` still redirects both stores for owned tests. Recent-history
 transactions merge under a separate lock, so concurrent workspaces retain each
 other's entries. The interactive File menu and start panel refresh that history.
+With Preferences > Application > Remember recent files and folders off, the connector records
+none either: the choice is stored [with the history](ui-conventions-menus-recent-list.md#turning-recent-files-off).
 Visible connector windows allow normal user dialogs between requests, including
 Save/Discard/Cancel when closing a modified document or the window. Only the MCP
 script run suppresses those prompts. Hidden workspaces suppress prompts for their

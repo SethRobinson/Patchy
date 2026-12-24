@@ -5,7 +5,7 @@ Split from [ui-conventions.md](ui-conventions.md): menu-bar and context-menu str
 Related documents:
 
 - [ui-conventions-menus-start-panel.md](ui-conventions-menus-start-panel.md): the Home Screen's layout: the header block, the New, Clipboard and Open buttons beside or under it, the panel's minimum size, Tab, and how the Recent Files section uses the window's space.
-- [ui-conventions-menus-recent-list.md](ui-conventions-menus-recent-list.md): the recent list's "open" marker, the Home Screen list's keyboard use, its Sort menu and direction button (Recent, Name, Type, File size) with file sizes from the existence check, and the 500-entry list.
+- [ui-conventions-menus-recent-list.md](ui-conventions-menus-recent-list.md): the recent list's "open" marker, the Home Screen list's keyboard use, its Sort menu and direction button (Recent, Name, Type, File size) with file sizes from the existence check, the 500-entry list, and the option that turns it off.
 
 ## Menus
 
@@ -26,6 +26,7 @@ Related documents:
 
 Recent files and folders record every successful open and save (interactive, scripted,
 headless and MCP, flat copies included); saving records the containing folder too.
+A Preferences option [turns all of it off](ui-conventions-menus-recent-list.md#turning-recent-files-off).
 `recent_history_settings()` shares the persistent history with owned MCP workspaces while
 their other preferences stay temporary. Native updates lock the whole read/modify/write
 transaction and merge against the latest stored list, so another process's additions or

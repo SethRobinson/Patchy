@@ -4085,6 +4085,10 @@ private:
   void prepare_preview_selection_sampling();
   bool show_preview_dialog_edit_lock_message();
   void sync_brush_controls_from_canvas();
+  // Whether Patchy remembers recent files and folders (Preferences > Application, GitHub issue
+  // 877; recent_history.hpp). Reads the store; a change found there is applied to this window
+  // at once, wherever it was made. Every place that would record something asks it first.
+  bool refresh_remember_recent_files();
   void load_recent_files();
   void set_recent_files_from_stored(QStringList stored);
   bool reload_recent_history();
@@ -5417,6 +5421,7 @@ private:
   QStringList recent_folders_;
   QStringList recent_files_stored_;
   QStringList recent_folders_stored_;
+  bool remember_recent_files_{true};  // as this window last read it (refresh_remember_recent_files)
   QSet<QString> recent_missing_files_;
   QSet<QString> recent_missing_folders_;
   QSet<QString> recent_confirmed_paths_;  // opened or saved since the running check started
