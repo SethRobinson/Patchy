@@ -2111,8 +2111,15 @@ QRect CanvasWidget::draw_brush_dab(QPointF point, bool erase, EditOptions& optio
   }
   // Dabs queued before this one land first.
   QRect dirty;
+  const bool ended_batch = brush_dab_batch_.has_value();
   for (const auto& rect : flush_brush_dab_batch()) {
     dirty = united_dirty_rect(dirty, rect);
+  }
+  if (ended_batch && queue_batched_brush_dab(point, erase, options)) {
+    // Only its opacity or shape differed (the next of a pen's queued points, discussion #883):
+    // it starts the next batch, with the rest of its point's dabs.
+    count_dab();
+    return finalize_pending_wet_edges(dirty);
   }
   const auto banded = draw_banded_brush_dab(point, erase, options);
   dirty = united_dirty_rect(
