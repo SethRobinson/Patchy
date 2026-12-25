@@ -1165,11 +1165,6 @@ void ColorDockPanel::set_saturation_value_from_point(QPoint point, QSize size) {
   emit_pick(color);
 }
 
-void ColorDockPanel::set_hue_from_point(QPoint point, QSize size) {
-  const auto max_y = std::max(1, size.height() - 1);
-  set_hue_degrees(rounded_scaled_channel(std::clamp(point.y(), 0, max_y), max_y, 359));
-}
-
 void ColorDockPanel::set_hue_degrees(int hue) {
   hue = std::clamp(hue, 0, 359);
   if (picking_ && pick_background_) {

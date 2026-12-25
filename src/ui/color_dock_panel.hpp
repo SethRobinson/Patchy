@@ -142,7 +142,6 @@ public:
   bool begin_field_pick(Qt::KeyboardModifiers modifiers, Qt::MouseButton button = Qt::LeftButton) override;
   void end_field_pick() override;
   void set_saturation_value_from_point(QPoint point, QSize size) override;
-  void set_hue_from_point(QPoint point, QSize size) override;
   void set_hue_degrees(int hue) override;
 
 signals:

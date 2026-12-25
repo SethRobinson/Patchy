@@ -36,11 +36,8 @@ public:
   }
   virtual void end_field_pick() {}
   virtual void set_saturation_value_from_point(QPoint point, QSize size) = 0;
-  virtual void set_hue_from_point(QPoint point, QSize size) = 0;
-  // The wheel's ring: a hue in degrees, 0..359. By default the strip's mapping at that hue.
-  virtual void set_hue_degrees(int hue) {
-    set_hue_from_point(QPoint(0, hue < 0 ? 0 : (hue > 359 ? 359 : hue)), QSize(1, 360));
-  }
+  // A pick on the hue strip or the wheel's ring: a hue in degrees, 0..359.
+  virtual void set_hue_degrees(int hue) = 0;
 };
 
 // position / maximum_position scaled onto 0..maximum_value, rounded and clamped.
@@ -76,12 +73,19 @@ private:
   int plane_render_count_{0};
 };
 
-// Hue top (0) to bottom (359), with a line at the source's hue.
+// The hues from 359 at the top to 0 at the bottom, with a line at the source's hue: the highest value
+// is at the top, as in the Color panel's vertical Hue slider (GitHub issue 873).
 class HueSliderWidget final : public QWidget {
 public:
-  static constexpr int kDefaultWidth = 16;
+  // 19 px of color and a 1 px border on each side, in the color windows and the Color panel.
+  static constexpr int kDefaultWidth = 21;
 
   HueSliderWidget(HsvFieldSource& source, QWidget* parent);
+
+  // The hue of a row on a strip `height` px high, a row past an end giving that end's, and the row
+  // of a hue. The strip's colors, its line and its picks all go through these.
+  [[nodiscard]] static int hue_at(int row, int height);
+  [[nodiscard]] static int row_of(int hue, int height);
 
   [[nodiscard]] QSize sizeHint() const override { return {kDefaultWidth, ColorPlaneWidget::kDefaultSize}; }
 

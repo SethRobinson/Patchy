@@ -267,7 +267,7 @@ QStringList layout_problems(const ColorDockPanel& panel, bool sizes_checked = tr
   expect(panel.hue_strip(), cube);
   expect(panel.wheel(), wheel);
   if (cube) {
-    check(panel.field()->width() >= 72 && panel.field()->height() >= 40, panel.field(), "is too small");
+    check(panel.field()->width() >= 67 && panel.field()->height() >= 40, panel.field(), "is too small");
     check(panel.hue_strip()->height() == panel.field()->height(), panel.hue_strip(), "is not as tall as the field");
   }
   if (wheel) {
@@ -645,7 +645,7 @@ void ui_color_panel_saved_views_open_unchanged() {
     if (view == View::HueCube) {
       CHECK(opened.section->height() == 170);
       CHECK(at(panel.field()).topLeft() == QPoint(58, 8));
-      CHECK(at(panel.hue_strip()).left() == at(panel.field()).right() + 9 && at(panel.hue_strip()).width() == 16);
+      CHECK(at(panel.hue_strip()).left() == at(panel.field()).right() + 9 && at(panel.hue_strip()).width() == 21);
       const auto blue = at(panel.cube_rgb_spin(Channel::Blue));
       CHECK(blue.top() == at(panel.field()).bottom() + 7 && blue.right() == at(panel.hue_strip()).right());
       CHECK(at(panel.cube_rgb_spin(Channel::Red)).left() > at(panel.hex_edit()).right());

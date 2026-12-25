@@ -1,5 +1,7 @@
 #include "ui/color_panel_layout.hpp"
 
+#include "ui/color_field_widgets.hpp"
+
 #include <QPoint>
 
 #include <algorithm>
@@ -21,11 +23,10 @@ constexpr int kWellClearance = 4;
 
 // The cube's field and strip may get shorter than wide: with the hex and RGB row under them
 // (GitHub issue 577) the cube still needs no more height than a slider view.
-constexpr int kFieldMinimumWidth = 72;
 constexpr int kFieldMinimumHeight = 40;
 constexpr int kFieldOpeningHeight = 65;
 constexpr int kFieldMaximumHeight = 175;
-constexpr int kStripWidth = 16;
+constexpr int kStripWidth = HueSliderWidget::kDefaultWidth;
 constexpr int kStripGap = 8;
 constexpr int kCubeRowsGap = 6;
 // The cube alone takes the height it has over its fields.
@@ -34,6 +35,8 @@ constexpr int kCubeAloneExtra = 31;
 // The smallest wheel of the Wheel view, whose minimum height is usually its four rows'.
 constexpr int kWheelViewMinimum = 64;
 constexpr int kUsableWheel = 96;
+// The narrowest cube, its strip included, is as wide as that wheel: both fit beside the same rows.
+constexpr int kFieldMinimumWidth = kUsableWheel - kStripGap - kStripWidth;
 constexpr int kWheelOpening = 206;
 // The height a control beside the rows opens at (GitHub issue 870) and may reach.
 constexpr int kBesideOpening = 156;
