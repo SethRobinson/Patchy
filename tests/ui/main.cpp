@@ -507,6 +507,7 @@ int main(int argc, char* argv[]) {
            text_path_tests,
            text_canvas_session_tests,
            text_color_targets_tests,
+           color_window_tests,
            text_character_styles_tests,
            text_run_language_tests,
            text_options_bar_toggles_tests,

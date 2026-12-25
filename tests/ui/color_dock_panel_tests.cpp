@@ -38,6 +38,7 @@
 #include <QContextMenuEvent>
 #include <QDataStream>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEnterEvent>
@@ -1198,7 +1199,7 @@ void check_hue_cube_fills_page(QDialog& dialog) {
 // GitHub issue 873: the color windows' first tab is called Hue Cube, like the Color panel's
 // view, and its plane and hue bar fill the tab at the opening size, larger, and back at the
 // smallest size. Picks at the edges, a drag past them, a right-click and the markers follow
-// the size. The window opens at the size it always had.
+// the size.
 void ui_color_picker_hue_cube_tab_fills_its_page() {
   const QString tab_key = QStringLiteral("colorPanel/lastTab");
   SettingsValueRestorer tab_setting(tab_key);
@@ -1237,8 +1238,8 @@ void ui_color_picker_hue_cube_tab_fills_its_page() {
   CHECK(tabs->tabText(0) == QStringLiteral("Hue Cube"));
   CHECK(tabs->tabText(1) == QStringLiteral("Wheel"));
   CHECK(tabs->tabText(2) == QStringLiteral("Sliders"));
-  // 640 x 450, or as high as the window's rows need with the fonts in use.
-  CHECK(opening == QSize(640, 450).expandedTo(smallest));
+  // 640 x 418, or as high as the window's rows need with the fonts in use.
+  CHECK(opening == QSize(640, 418).expandedTo(smallest));
 
   for (const QSize size : {opening, QSize(960, 700), smallest}) {
     dialog->resize(size);
@@ -1297,7 +1298,8 @@ void ui_color_picker_hue_cube_tab_fills_its_page() {
   dialog->close();
   QApplication::processEvents();
 
-  // The window the other color buttons open (Fill, layer styles, adjustments) is the same.
+  // The window the other color buttons open (Fill, layer styles, adjustments) is the same,
+  // and taller by its row of OK and Cancel.
   bool request_checked = false;
   QTimer::singleShot(0, &window, guarded([&] {
     auto* request = patchy::ui::open_color_picker_dialog();
@@ -1305,7 +1307,10 @@ void ui_color_picker_hue_cube_tab_fills_its_page() {
     const auto close_request = qScopeGuard([request] { request->reject(); });
     QApplication::processEvents();
     save_widget_artifact("ui_color_picker_hue_cube_request", *request);
-    CHECK(request->size() == opening);
+    const auto* buttons = request->findChild<QDialogButtonBox*>();
+    CHECK(buttons != nullptr);
+    CHECK(request->size() ==
+          opening + QSize(0, buttons->height() + buttons->parentWidget()->layout()->spacing()));
     check_hue_cube_fills_page(*request);
     auto* request_plane = request->findChild<QWidget*>(QStringLiteral("patchyColorPlane"));
     auto* request_picker = request->findChild<patchy::ui::PatchyColorPicker*>(QStringLiteral("patchyAdvancedColorPicker"));
@@ -1463,8 +1468,10 @@ void ui_color_picker_number_rows_fit_in_every_language() {
         QApplication::processEvents();
       }
       const std::string size = smallest ? "smallest" : "opening";
-      // 640 x 450, or as large as the window's rows need in this language.
-      CHECK(!smallest || opening == QSize(640, 450).expandedTo(dialog.size()));
+      // 640 x 450, 32 less without a button row, or as large as the window's rows need in
+      // this language.
+      const bool has_buttons = dialog.findChild<QDialogButtonBox*>() != nullptr;
+      CHECK(!smallest || opening == QSize(640, has_buttons ? 450 : 418).expandedTo(dialog.size()));
       const auto width_of = [&](const char* name) {
         return dialog.findChild<QWidget*>(QLatin1String(name))->minimumSizeHint().width();
       };

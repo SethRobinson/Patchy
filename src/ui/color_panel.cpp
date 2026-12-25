@@ -75,6 +75,9 @@ namespace {
 // Wide enough for the footer's three field blocks (HSV, RGB, CMYK) beside the preview in most
 // languages; the picker's own minimum opens the window wider where the labels need it.
 constexpr QSize kColorDialogSize{640, 450};
+// What a button row takes of that height, a 24 px button and the 8 px over it: a window without
+// one opens shorter by this, so its picker has the same room.
+constexpr int kColorDialogButtonRowHeight = 32;
 constexpr int kChannelSliderHeight = 20;
 constexpr int kChannelSliderWidth = 184;
 constexpr int kSwatchSize = 24;
@@ -2182,15 +2185,49 @@ QString inline_text_editor_style(QColor color, int pixel_size) {
       .arg(color.blue());
 }
 
+namespace {
+
+// A color window with no button to answer it. Enter in a field commits the field, which has
+// handled the key before it gets here, and does nothing else: QDialog would press its default
+// button, for which it takes the first push button in the window (Pick Screen Color).
+class ButtonlessColorDialog final : public QDialog {
+public:
+  using QDialog::QDialog;
+
+  // Call once the picker is in: no button may become the default, or wear its outline.
+  void drop_default_buttons() {
+    for (auto* button : findChildren<QPushButton*>()) {
+      button->setAutoDefault(false);
+    }
+  }
+
+protected:
+  void keyPressEvent(QKeyEvent* event) override {
+    if (event->key() != Qt::Key_Return && event->key() != Qt::Key_Enter) {
+      QDialog::keyPressEvent(event);
+      return;
+    }
+    // A button reached with Tab still answers Enter, as an auto-default one does.
+    if (auto* button = qobject_cast<QPushButton*>(focusWidget()); button != nullptr && !event->isAutoRepeat()) {
+      button->click();
+    }
+    event->accept();
+  }
+};
+
+}  // namespace
+
 QDialog* create_patchy_color_panel(QWidget* parent, QColor initial, const QString& title,
                                       std::function<void(QColor)> color_changed,
                                       QDialogButtonBox::StandardButton button) {
-  auto* dialog = new QDialog(parent);
+  const bool has_button = button != QDialogButtonBox::NoButton;
+  auto* buttonless = has_button ? nullptr : new ButtonlessColorDialog(parent);
+  auto* dialog = has_button ? new QDialog(parent) : buttonless;
   dialog->setObjectName(QStringLiteral("patchyColorDialog"));
   dialog->setModal(false);
   dialog->setWindowModality(Qt::NonModal);
   dialog->setAttribute(Qt::WA_DeleteOnClose, true);
-  dialog->resize(kColorDialogSize);
+  dialog->resize(has_button ? kColorDialogSize : kColorDialogSize - QSize(0, kColorDialogButtonRowHeight));
 
   auto* layout = install_dark_dialog_chrome(*dialog, new QVBoxLayout(dialog), title);
   auto* picker = new PatchyColorPicker(normalized_rgb_color(initial), dialog);
@@ -2203,10 +2240,14 @@ QDialog* create_patchy_color_panel(QWidget* parent, QColor initial, const QStrin
     }
   });
 
-  auto* buttons = new QDialogButtonBox(button, dialog);
-  layout->addWidget(buttons);
-  QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
-  QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::close);
+  if (has_button) {
+    auto* buttons = new QDialogButtonBox(button, dialog);
+    layout->addWidget(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, &QDialog::close);
+  } else {
+    buttonless->drop_default_buttons();
+  }
   remember_dialog_position(*dialog);
   return dialog;
 }
