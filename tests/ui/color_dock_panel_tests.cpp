@@ -111,8 +111,10 @@ QColor field_color_at(int hue, QPoint point, QSize size) {
   return QColor::fromHsv(hue, saturation, value);
 }
 
+// The hue bar's highest hue is at its top (GitHub issue 873).
 int strip_hue_at(int y, int height) {
-  return patchy::ui::rounded_scaled_channel(y, std::max(1, height - 1), 359);
+  const int last = std::max(1, height - 1);
+  return patchy::ui::rounded_scaled_channel(last - y, last, 359);
 }
 
 void click(QWidget& widget, QPoint point, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
@@ -1039,6 +1041,138 @@ double hue_marker_row(QWidget& strip) {
   return first < 0 ? -100.0 : (first + last) / 2.0;
 }
 
+// The panel section's divider dragged to `height`; the panel below gives or takes the rest.
+void drag_section_to(patchy::ui::PanelColumn& column, QWidget& section, int height) {
+  auto* splitter = column.splitter();
+  const int index = splitter->indexOf(&section);
+  auto sizes = splitter->sizes();
+  CHECK(index >= 0 && index + 1 < sizes.size());
+  sizes[index + 1] += sizes[index] - height;
+  sizes[index] = height;
+  splitter->setSizes(sizes);
+  QApplication::processEvents();
+}
+
+// A hue bar, in the panel or in a color window: 19 px of color inside a 1 px border, red, purple,
+// blue, cyan, green, yellow and red from the top. A click sets the hue painted under it and the
+// marker lands there; with the right button or Alt it is the background's, at full strength.
+void check_hue_bar(QWidget& strip, const patchy::ui::CanvasWidget& canvas, const char* where) {
+  const int last = strip.height() - 1;
+  const QPoint center(strip.width() / 2, 0);
+  const auto at = [&](int y) { return QPoint(center.x(), y); };
+  const auto painted = [&strip](int x, int y) { return strip.grab().toImage().pixelColor(x, y); };
+  // The marker at the bottom, out of the way of the colors.
+  click(strip, at(last));
+  std::printf("[INFO] %s hue bar %dx%d: hue %d at the top, %d in the middle, %d near the bottom\n", where, strip.width(),
+              strip.height(), painted(center.x(), 1).hsvHue(), painted(center.x(), last / 2).hsvHue(),
+              painted(center.x(), last - 4).hsvHue());
+  CHECK(strip.width() == 21);
+  const int row = last / 3;
+  const QColor border(26, 26, 26);
+  CHECK(painted(0, row).rgb() == border.rgb() && painted(20, row).rgb() == border.rgb());
+  for (int x = 1; x <= 19; ++x) {
+    CHECK(painted(x, row).hsvSaturation() == 255 && painted(x, row).value() == 255);
+  }
+  // Purple, blue, cyan, green and yellow, a sixth of the bar apart, under the top's red.
+  const int step = static_cast<int>(std::ceil(360.0 / last)) + 1;
+  for (int sixth = 1; sixth <= 5; ++sixth) {
+    CHECK(std::abs(painted(center.x(), last * sixth / 6).hsvHue() - (360 - 60 * sixth)) <= step);
+  }
+  CHECK(painted(center.x(), 1).hsvHue() >= 359 - 2 * step);
+
+  for (const int y : {0, last / 6, last / 3, last / 2, last * 3 / 4, last}) {
+    click(strip, at(y));
+    CHECK(std::abs(canvas.primary_color().hsvHue() - strip_hue_at(y, strip.height())) <= 1);
+    if (y > 2 && y < last - 2) {
+      CHECK(std::abs(hue_marker_row(strip) - y) <= 1.5);
+    }
+  }
+  // The background takes the painted color, and the foreground's marker stays.
+  click(strip, at(last * 3 / 4));
+  const auto foreground = canvas.primary_color();
+  for (const int y : {last / 4, last / 2}) {
+    const auto under = painted(center.x(), y);
+    click(strip, at(y), Qt::AltModifier);
+    CHECK(canvas.secondary_color().rgb() == under.rgb());
+    const auto other = painted(center.x(), y + 9);
+    right_click(strip, at(y + 9));
+    CHECK(canvas.secondary_color().rgb() == other.rgb());
+    CHECK(canvas.primary_color().rgb() == foreground.rgb() && std::abs(hue_marker_row(strip) - last * 3 / 4) <= 1.5);
+  }
+  // A drag past an end stops at that end's hue.
+  send_mouse(strip, QEvent::MouseButtonPress, at(last / 2), Qt::LeftButton, Qt::LeftButton);
+  send_mouse(strip, QEvent::MouseMove, at(-30), Qt::NoButton, Qt::LeftButton);
+  CHECK(canvas.primary_color().hsvHue() == 359);
+  send_mouse(strip, QEvent::MouseMove, at(last + 30), Qt::NoButton, Qt::LeftButton);
+  CHECK(canvas.primary_color().hsvHue() == 0);
+  send_mouse(strip, QEvent::MouseButtonRelease, at(last + 30), Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+}
+
+// GitHub issue 873: the Color panel's hue bar and the color windows' one are the same, and run the
+// way the panel's upright Hue slider does. The wheel keeps its own direction.
+void ui_color_hue_bar_width_and_direction() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
+  const QString tab_key = QStringLiteral("colorPanel/lastTab");
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(tab_key, 0);
+    settings.sync();
+  }
+  patchy::ui::MainWindow window;
+  show_window(window);
+  window.resize(1400, 1000);
+  auto* canvas = require_canvas(window);
+  auto* panel = open_color_panel(window);
+  auto* column = MainWindowTestAccess::panel_column(window);
+  CHECK(panel != nullptr && column != nullptr);
+  auto* section = column->section_widget(kColorPanel);
+  const auto set_hex = [&](const char* hex) {
+    panel->hex_edit()->setText(QString::fromLatin1(hex));
+    CHECK(QMetaObject::invokeMethod(panel->hex_edit(), "editingFinished", Qt::DirectConnection));
+    QApplication::processEvents();
+  };
+  set_hex("2F7DD8");
+  drag_section_to(*column, *section, 280);
+  save_widget_artifact("ui_color_hue_bar_panel", *section);
+  auto* dialog = open_color_window(window, "foregroundColorButton");
+  CHECK(dialog != nullptr);
+  const auto close_dialog = qScopeGuard([dialog] { dialog->close(); });
+  auto* strip = dialog->findChild<QWidget*>(QStringLiteral("patchyHueSlider"));
+  auto* plane = dialog->findChild<QWidget*>(QStringLiteral("patchyColorPlane"));
+  CHECK(strip != nullptr && plane != nullptr);
+  save_widget_artifact("ui_color_hue_bar_window", *dialog);
+
+  // Strong colors, so a hue survives the canvas's 8-bit RGB.
+  click(*plane, QPoint(plane->width() - 1, 0));
+  check_hue_bar(*strip, *canvas, "Color window");
+  check_hue_bar(*panel->hue_strip(), *canvas, "Color panel");
+
+  // The upright Hue slider agrees with the bar, end for end.
+  click(*panel->hue_strip(), QPoint(4, 0));
+  const int bar_top = panel->hue();
+  auto parts = panel->parts();
+  parts.sliders = {false, true, false};
+  parts.orientation = patchy::ui::ColorPanelOrientation::Vertical;
+  panel->set_parts(parts);
+  QApplication::processEvents();
+  auto* track = panel->wheel_channel_track(ColorDockPanel::Channel::Hue);
+  CHECK(track->isVisible());
+  click(*track, QPoint(track->width() / 2, track->height() - 1));
+  CHECK(panel->hue() == 0);
+  click(*track, QPoint(track->width() / 2, 0));
+  CHECK(panel->hue() == bar_top && bar_top == 359);
+
+  // The wheel's ring still runs counter-clockwise from red at 3 o'clock.
+  parts.control = patchy::ui::ColorPanelControl::Wheel;
+  panel->set_parts(parts);
+  QApplication::processEvents();
+  for (const double degrees : {30.0, 90.0, 200.0}) {
+    click(*panel->wheel(), wheel_ring_point(*panel->wheel(), degrees));
+    CHECK(std::abs(panel->hue() - degrees) <= 2.0);
+  }
+}
+
 // The picker's color plane and hue bar cover their tab page: plane, gap, bar, no space left.
 void check_hue_cube_fills_page(QDialog& dialog) {
   auto* tabs = dialog.findChild<QTabWidget*>(QStringLiteral("patchyColorPickerTabs"));
@@ -1117,9 +1251,9 @@ void ui_color_picker_hue_cube_tab_fills_its_page() {
     // The hue bar's ends and middle.
     click(*plane, QPoint(right, 0));
     click(*strip, QPoint(4, 0));
-    CHECK(canvas->primary_color().hsvHue() == 0);
-    click(*strip, QPoint(4, strip->height() - 1));
     CHECK(canvas->primary_color().hsvHue() == 359);
+    click(*strip, QPoint(4, strip->height() - 1));
+    CHECK(canvas->primary_color().hsvHue() == 0);
     const int hue_row = strip->height() * 3 / 5;
     click(*strip, QPoint(4, hue_row));
     const int hue = strip_hue_at(hue_row, strip->height());
@@ -2230,18 +2364,6 @@ struct WheelViewParts {
   QWidget& hex_row;
 };
 
-// The panel section's divider dragged to `height`; the panel below gives or takes the rest.
-void drag_section_to(patchy::ui::PanelColumn& column, QWidget& section, int height) {
-  auto* splitter = column.splitter();
-  const int index = splitter->indexOf(&section);
-  auto sizes = splitter->sizes();
-  CHECK(index >= 0 && index + 1 < sizes.size());
-  sizes[index + 1] += sizes[index] - height;
-  sizes[index] = height;
-  splitter->setSizes(sizes);
-  QApplication::processEvents();
-}
-
 // GitHub issue 870: the room beside the wheel picks the column's form. H, S and B sliders at
 // the default width, from a 60 px track on; R, G and B on the hex line once they fit there; the
 // tracks under the boxes where a larger wheel or a narrower panel leaves less room; boxes only
@@ -2442,8 +2564,9 @@ void ui_color_panel_wheel_view_adapts_to_its_width() {
 }
 
 // GitHub issue 870: the Wheel view opens at its own height, for a wheel of 156 px, and gives it
-// back to the other panels on a view change. A height set by dragging stays until then, down to
-// the smallest, where the four rows still fit. The 32-bit row goes under the view.
+// back to the other panels on a view change. A height set by dragging stays, and is there again
+// when the wheel is, down to the smallest, where the four rows still fit. The 32-bit row goes under
+// the view.
 void ui_color_panel_wheel_view_height() {
   SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::set_deep_editing_override(true);
@@ -2510,10 +2633,12 @@ void ui_color_panel_wheel_view_height() {
   panel->hex_edit()->setText(QStringLiteral("C8CC66"));
   CHECK(QMetaObject::invokeMethod(panel->hex_edit(), "editingFinished", Qt::DirectConnection));
   save_widget_artifact("ui_color_panel_wheel_tallest", *section);
-  // The next view change takes the view's own height again.
+  // The cube, never dragged, opens at its own height, and the wheel comes back as it was left.
   show_view(View::HueCube);
   CHECK(section->height() == cube_height);
   show_view(View::Wheel);
+  CHECK(section->height() == 280);
+  drag_to(wheel_height);
   CHECK(section->height() == wheel_height);
 
   // With the title rows hidden the section gives up the row, and the wheel keeps its size.
@@ -3466,6 +3591,7 @@ std::vector<patchy::test::TestCase> color_dock_panel_tests() {
       {"ui_color_picker_without_background_pick_ignores_right_click",
        ui_color_picker_without_background_pick_ignores_right_click},
       {"ui_color_picker_hue_cube_tab_fills_its_page", ui_color_picker_hue_cube_tab_fills_its_page},
+      {"ui_color_hue_bar_width_and_direction", ui_color_hue_bar_width_and_direction},
       {"ui_color_picker_number_rows_fit_in_every_language", ui_color_picker_number_rows_fit_in_every_language},
       {"ui_color_panel_view_menu_switches_views", ui_color_panel_view_menu_switches_views},
       {"ui_color_panel_sliders_set_foreground", ui_color_panel_sliders_set_foreground},

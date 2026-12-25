@@ -310,7 +310,6 @@ public:
   void set_color(QColor color, ColorChangeNotification notification);
   void apply_hsv_color(ColorChangeNotification notification);
   void set_saturation_value_from_point(QPoint point, QSize size) override;
-  void set_hue_from_point(QPoint point, QSize size) override;
   void set_hue_degrees(int hue) override { set_hue(hue); }
   void set_hue(int hue);
   void set_channel(ColorChannel channel, int value);
@@ -1437,12 +1436,6 @@ void PatchyColorPickerPrivate::set_saturation_value_from_point(QPoint point, QSi
   saturation_ = saturation;
   value_ = value;
   apply_hsv_color(ColorChangeNotification::Yes);
-}
-
-void PatchyColorPickerPrivate::set_hue_from_point(QPoint point, QSize size) {
-  const auto max_y = std::max(1, size.height() - 1);
-  const int y = std::clamp(point.y(), 0, max_y);
-  set_hue(rounded_scaled_channel(y, max_y, 359));
 }
 
 void PatchyColorPickerPrivate::set_hue(int hue) {

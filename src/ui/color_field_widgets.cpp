@@ -127,20 +127,28 @@ HueSliderWidget::HueSliderWidget(HsvFieldSource& source, QWidget* parent) : QWid
   setFocusPolicy(Qt::ClickFocus);
 }
 
+int HueSliderWidget::hue_at(int row, int height) {
+  const int last = std::max(1, height - 1);
+  return rounded_scaled_channel(last - row, last, 359);
+}
+
+int HueSliderWidget::row_of(int hue, int height) {
+  const int last = std::max(1, height - 1);
+  return last - rounded_scaled_channel(hue, 359, last);
+}
+
 void HueSliderWidget::paintEvent(QPaintEvent* event) {
   Q_UNUSED(event);
   QPainter painter(this);
-  const auto max_y = std::max(1, height() - 1);
   for (int y = 0; y < height(); ++y) {
-    const int hue = rounded_scaled_channel(y, max_y, 359);
-    painter.setPen(QColor::fromHsv(hue, 255, 255));
+    painter.setPen(QColor::fromHsv(hue_at(y, height()), 255, 255));
     painter.drawLine(0, y, width() - 1, y);
   }
 
   painter.setPen(QPen(QColor(26, 26, 26), 1));
   painter.drawRect(rect().adjusted(0, 0, -1, -1));
 
-  const int marker_y = rounded_scaled_channel(source_.hue(), 359, max_y);
+  const int marker_y = row_of(source_.hue(), height());
   painter.setRenderHint(QPainter::Antialiasing);
   painter.setPen(QPen(QColor(0, 0, 0), 3.0));
   painter.drawLine(QPointF(0.0, marker_y), QPointF(width() - 1.0, marker_y));
@@ -151,7 +159,7 @@ void HueSliderWidget::paintEvent(QPaintEvent* event) {
 void HueSliderWidget::mousePressEvent(QMouseEvent* event) {
   if (source_.begin_field_pick(event->modifiers(), event->button())) {
     pick_button_ = event->button();
-    source_.set_hue_from_point(event->position().toPoint(), size());
+    source_.set_hue_degrees(hue_at(event->position().toPoint().y(), height()));
     event->accept();
     return;
   }
@@ -160,7 +168,7 @@ void HueSliderWidget::mousePressEvent(QMouseEvent* event) {
 
 void HueSliderWidget::mouseMoveEvent(QMouseEvent* event) {
   if (pick_button_ != Qt::NoButton && (event->buttons() & pick_button_) != 0) {
-    source_.set_hue_from_point(event->position().toPoint(), size());
+    source_.set_hue_degrees(hue_at(event->position().toPoint().y(), height()));
     event->accept();
     return;
   }

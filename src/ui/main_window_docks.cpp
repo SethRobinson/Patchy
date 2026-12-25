@@ -1777,6 +1777,9 @@ void MainWindow::reset_panels() {
   update_right_dock_minimum_width();
   fit_right_dock_floors_to_screen();
   panel_column_->settle_preferred_heights();
+  if (color_dock_panel_ != nullptr) {
+    color_dock_panel_->forget_dragged_heights();
+  }
   sort_window_panel_entries();
   if (home_chrome) {
     set_home_screen_chrome_hidden(true);
