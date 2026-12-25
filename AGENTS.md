@@ -86,7 +86,7 @@ Releases build the `release` preset into `build\release` (release gate, packagin
 - Every submenu action under the menubar gets `QAction::NoRole`: a submenu merged into the macOS app menu crashes (issue 29; [platform.md](docs/platform.md)).
 - Read modifier state folded from the current event, not `QApplication::keyboardModifiers()` ([ui-conventions.md](docs/ui-conventions.md)). New non-modal dialogs use `run_non_modal_dialog`; closing-sensitive dialogs funnel through `done()` ([ui-conventions-dialogs.md](docs/ui-conventions-dialogs.md)).
 - Never rely on a destructor for anything the user could lose: the bounded post-`app.exec()` worker wait can end the process without them. Startup, quit, host lookups, Qt's automatic quit: [code-organization.md](docs/code-organization.md#app-lifecycle-startup-and-quit).
-- A drag whose move does more than move an overlay must coalesce its moves (Wayland sends each motion): `coalescing_drag_active` (canvas) or `coalesce_widget_drag_moves` (widgets), every point kept if it needs its path, a queued-moves test ([rule](docs/interactive-previews-drag-coalescing.md#rule-for-new-drags)).
+- Every drag coalesces its queued moves (Wayland and pens send each motion): the canvas does it for all tools, a widget calls `coalesce_widget_drag_moves`; keep every point if the drag needs its path, add a queued-moves test ([rule](docs/interactive-previews-drag-coalescing.md#rule-for-new-drags)).
 - Bash heredocs rewrite backslash escapes (write a file and run it); Windows Python text mode writes CRLF (use `newline=''`).
 
 ## Routing index

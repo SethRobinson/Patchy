@@ -106,7 +106,7 @@ Artboards (docs/artboards.md, "Fast paths"): the proxy snapshot unclips the movi
 
 ## Drag move coalescing
 
-Wayland delivers every pointer motion uncompressed (X11, Windows and macOS merge them), so a drag that does real work per move queued seconds of moves on Linux. `defer_coalesced_drag_move` (canvas_widget_events.cpp) applies only the newest move of each event-loop pass for the drags `coalescing_drag_active` names; presses, releases and keys apply the recorded move first. Every new drag follows [the rule](interactive-previews-drag-coalescing.md#rule-for-new-drags); the drags covered, the audit, tests and Wayland timings: [interactive-previews-drag-coalescing.md](interactive-previews-drag-coalescing.md).
+Wayland delivers every pointer motion uncompressed (X11, Windows and macOS merge them), so a drag that does real work per move queued seconds of moves on Linux. `defer_coalesced_drag_move` (canvas_widget_events.cpp) applies only the newest move of each event-loop pass, for every canvas tool, from a mouse or a pen (a drag that builds a path keeps every point); presses, releases and keys apply the recorded move first. Every new drag follows [the rule](interactive-previews-drag-coalescing.md#rule-for-new-drags); the drags covered, the audit, tests and Wayland timings: [interactive-previews-drag-coalescing.md](interactive-previews-drag-coalescing.md).
 
 ## Deferred Move commit
 
