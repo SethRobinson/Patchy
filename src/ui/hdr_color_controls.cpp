@@ -1,10 +1,10 @@
 #include "ui/hdr_color_controls.hpp"
 
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QBoxLayout>
 #include <QDialog>
-#include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QEvent>
 #include <QFontMetrics>
@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace patchy::ui {
 
@@ -325,6 +326,35 @@ void HdrColorControls::follow_columns(QWidget* left, QWidget* right) {
   fit_columns();
 }
 
+void HdrColorControls::show_in_window(bool shown) {
+  auto* holder = window();
+  if (isVisibleTo(holder) == shown) {
+    return;
+  }
+  const QSize before = holder->size();
+  setVisible(shown);
+  // Hiding leaves the layouts above for the next event loop turn, and until then the window's
+  // old minimum would hold it at its height.
+  for (auto* above = parentWidget(); above != nullptr; above = above->parentWidget()) {
+    if (above->layout() != nullptr) {
+      above->layout()->activate();
+    }
+    if (above == holder) {
+      break;
+    }
+  }
+  int height = before.height();
+  if (shown) {
+    height = std::max(height, holder->sizeHint().height());
+    window_growth_ = height - before.height();
+  } else {
+    height -= std::exchange(window_growth_, 0);
+  }
+  // Held, from the size before the change: a 32-bit conversion often ends as its own dialog
+  // closes, when a Wayland compositor is about to send this window the size it had.
+  resize_window_and_hold(*holder, QSize(before.width(), height), before);
+}
+
 bool HdrColorControls::eventFilter(QObject* watched, QEvent* event) {
   if ((watched == left_like_.data() || watched == right_like_.data()) &&
       (event->type() == QEvent::Resize || event->type() == QEvent::Move)) {
@@ -456,11 +486,11 @@ HdrColorControls* add_hdr_color_controls(QDialog& dialog) {
   // The picker's two columns (color_panel.cpp, build_ui).
   controls->follow_columns(dialog.findChild<QWidget*>(QStringLiteral("patchyColorSwatchColumn")),
                            dialog.findChild<QWidget*>(QStringLiteral("patchyColorPickerColumn")));
-  auto* buttons = dialog.findChild<QDialogButtonBox*>();
+  auto* picker = dialog.findChild<QWidget*>(QStringLiteral("patchyAdvancedColorPicker"));
   int index = -1;
-  auto* layout = buttons != nullptr ? box_layout_holding(buttons->parentWidget()->layout(), buttons, index) : nullptr;
+  auto* layout = picker != nullptr ? box_layout_holding(picker->parentWidget()->layout(), picker, index) : nullptr;
   if (layout != nullptr) {
-    layout->insertWidget(index, controls);
+    layout->insertWidget(index + 1, controls);
   } else if (dialog.layout() != nullptr) {
     dialog.layout()->addWidget(controls);
   }

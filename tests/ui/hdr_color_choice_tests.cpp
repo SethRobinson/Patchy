@@ -21,6 +21,7 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QLabel>
+#include <QLayout>
 #include <QPushButton>
 #include <QSlider>
 #include <QTableWidget>
@@ -179,12 +180,12 @@ void ui_hdr_color_window_columns_follow_the_picker() {
     auto* caption = hdr->findChild<QLabel*>(QStringLiteral("hdrColorCaption"));
     auto* line = hdr->findChild<QWidget*>(QStringLiteral("hdrColorSeparator"));
     auto* slider = hdr->findChild<QSlider*>(QStringLiteral("hdrIntensitySlider"));
-    auto* buttons = dialog->findChild<QDialogButtonBox*>();
+    auto* content = dialog->findChild<QWidget*>(QStringLiteral("dialogChromeContent"));
     auto* strip = hdr->preview_strip();
     CHECK(swatches != nullptr && picker_column != nullptr && caption != nullptr && line != nullptr &&
-          slider != nullptr && buttons != nullptr);
+          slider != nullptr && content != nullptr);
     if (swatches == nullptr || picker_column == nullptr || caption == nullptr || line == nullptr ||
-        slider == nullptr || buttons == nullptr) {
+        slider == nullptr || content == nullptr) {
       return;
     }
     const auto in_dialog = [dialog](const QWidget* widget) {
@@ -212,7 +213,11 @@ void ui_hdr_color_window_columns_follow_the_picker() {
       // The line spans the section, above both columns and under the picker.
       CHECK(in_dialog(line).left() == area.left() && line->width() == area.width() && line->height() == 1);
       CHECK(in_dialog(line).top() == area.top() && in_dialog(caption).top() > in_dialog(line).bottom());
-      CHECK(area.top() > right.bottom() && area.bottom() < in_dialog(buttons).top());
+      CHECK(area.top() > right.bottom());
+      // The section ends the window: inside the chrome's margin, with no button row under it.
+      CHECK(dialog->findChild<QDialogButtonBox*>() == nullptr);
+      CHECK(area == in_dialog(content).intersected(area));
+      CHECK(area.bottom() == in_dialog(content).bottom() - content->layout()->contentsMargins().bottom());
       // Nothing is clipped or squeezed under its minimum, the wrapped caption included.
       for (auto* child : hdr->findChildren<QWidget*>(Qt::FindDirectChildrenOnly)) {
         if (!child->isVisibleTo(hdr)) {

@@ -1135,13 +1135,7 @@ void MainWindow::refresh_hdr_exposure_control() {
   if (auto* hdr = color_dialog_ != nullptr ? color_dialog_->findChild<HdrColorControls*>() : nullptr; hdr != nullptr) {
     const bool for_foreground = color_dialog_->property("patchy.colorTarget").toString() == QStringLiteral("foreground");
     hdr->set_color(for_foreground ? foreground : background, for_foreground ? intensity.foreground : intensity.background);
-    if (hdr->isVisibleTo(color_dialog_) != shown) {
-      hdr->setVisible(shown);
-      if (shown) {
-        color_dialog_->resize(color_dialog_->width(),
-                              std::max(color_dialog_->height(), color_dialog_->sizeHint().height()));
-      }
-    }
+    hdr->show_in_window(shown);
   }
   if (hdr_exposure_spin_ == nullptr) {
     return;

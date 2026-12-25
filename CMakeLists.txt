@@ -3126,6 +3126,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_path_tests.cpp
       tests/ui/text_canvas_session_tests.cpp
       tests/ui/text_color_targets_tests.cpp
+      tests/ui/color_window_tests.cpp
       tests/ui/text_character_styles_tests.cpp
       tests/ui/text_run_language_tests.cpp
       tests/ui/text_options_bar_toggles_tests.cpp

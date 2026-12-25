@@ -55,6 +55,10 @@ public:
   // swatches. No effect on the Compact form.
   void follow_columns(QWidget* left, QWidget* right);
 
+  // Shows or hides the controls in the color window that holds them. The window grows when it
+  // is too short for them, and gives that height back when they hide.
+  void show_in_window(bool shown);
+
   // The stop offsets the preview strip shows, darkest first; 0 is the color itself.
   static constexpr std::array<int, 7> kPreviewOffsets{-3, -2, -1, 0, 1, 2, 3};
 
@@ -92,6 +96,8 @@ private:
   QPointer<QWidget> left_like_;
   QPointer<QWidget> right_like_;
   bool followed_laid_out_{false};
+  // What show_in_window added to the window's height.
+  int window_growth_{0};
 };
 
 // The preview swatches: the color at each of HdrColorControls::kPreviewOffsets, the current
@@ -125,9 +131,9 @@ private:
   HdrColor color_{};
 };
 
-// Adds the Full form to a color window (create_patchy_color_panel) above its buttons,
-// its columns following the picker's, hidden until the caller shows it for a 32-bit
-// document.
+// Adds the Full form to a color window (create_patchy_color_panel) right under its picker,
+// above the window's button if it has one, its columns following the picker's, hidden until
+// the caller shows it for a 32-bit document (HdrColorControls::show_in_window).
 HdrColorControls* add_hdr_color_controls(QDialog& dialog);
 
 }  // namespace patchy::ui
