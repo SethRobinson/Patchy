@@ -473,13 +473,14 @@ void ColorDockPanel::build_settings_menu() {
   }
   position_menu_ = add_menu("colorPanelControlPositionMenu");
   auto* positions = new QActionGroup(this);
-  static constexpr std::array<const char*, 3> position_names = {
-      "colorPanelControlAboveAction", "colorPanelControlBelowAction", "colorPanelControlBesideAction"};
-  for (std::size_t index = 0; index < position_names.size(); ++index) {
-    position_actions_[index] =
-        add_part(position_menu_, position_names[index], positions, [index](ColorPanelParts& parts) {
-          parts.set_position(static_cast<ColorPanelPosition>(index));
-        });
+  // The menu's order, not the enum's.
+  static constexpr std::array<std::pair<ColorPanelPosition, const char*>, 3> position_names = {
+      {{ColorPanelPosition::Above, "colorPanelControlAboveAction"},
+       {ColorPanelPosition::Beside, "colorPanelControlBesideAction"},
+       {ColorPanelPosition::Below, "colorPanelControlBelowAction"}}};
+  for (const auto& [position, name] : position_names) {
+    position_actions_[static_cast<std::size_t>(position)] = add_part(
+        position_menu_, name, positions, [position = position](ColorPanelParts& parts) { parts.set_position(position); });
   }
   view_menu_->addSeparator();
 
@@ -563,32 +564,17 @@ void ColorDockPanel::set_view(View view) {
   if (view != View::Wheel) {
     parts.wheel_position = parts_.wheel_position;
   }
-  change_parts(parts, true);
+  set_parts(parts);
 }
 
-void ColorDockPanel::set_parts(const ColorPanelParts& parts) { change_parts(parts, false); }
-
-void ColorDockPanel::change_parts(const ColorPanelParts& parts, bool fresh) {
+void ColorDockPanel::set_parts(const ColorPanelParts& parts) {
   if (parts == parts_ || parts.count() == 0) {
     sync_settings_menu();
     return;
   }
-  // The control keeps its size through a change of the other parts; another control, or another
-  // place for it, opens at its own.
-  const auto beside = [this] {
-    return color_panel_position(parts_, metrics(), area_->width()) == ColorPanelPosition::Beside;
-  };
   const bool looks_same = parts.normalized() == parts_.normalized();
-  const bool was_beside = beside();
-  const bool same_control = parts.control == parts_.control && parts.position() == parts_.position() &&
-                            (parts.control != ColorPanelControl::None || parts.orientation == parts_.orientation);
-  int extent = kept_extent();
-  if (is_vertical_look(parts_) && (parts_.control == ColorPanelControl::None || was_beside)) {
-    // Here the size is the tracks' or the area's. One that was not dragged is not kept: other
-    // sliders may open at less.
-    const int width = area_->width();
-    const auto opened = color_panel_geometry(parts_, metrics(), QSize(width, color_panel_heights(parts_, metrics(), width).opening));
-    extent = extent == opened.extent ? 0 : extent;
+  if (auto* kept = kept_size(); kept != nullptr) {
+    *kept = {dragged_size(), parts_.normalized()};
   }
   parts_ = parts;
   if (const auto view = view_of_parts(parts_)) {
@@ -602,21 +588,56 @@ void ColorDockPanel::change_parts(const ColorPanelParts& parts, bool fresh) {
     lay_out_parts();
   }
   emit parts_changed();
-  if (!looks_same) {
-    request_refit(!fresh && same_control && beside() == was_beside ? extent : 0);
+  if (looks_same) {
+    return;
   }
+  // The control keeps its size through a change of the other parts, and comes back at the one it was
+  // left with after another control was shown.
+  DraggedSize size;
+  if (const auto* kept = kept_size(); kept != nullptr) {
+    size = kept->size;
+    if (kept->look != parts_.normalized()) {
+      size.height = 0;
+    }
+  }
+  request_refit(size);
 }
 
-int ColorDockPanel::kept_extent() const {
-  return shown_extent_ == settled_extent_ ? wanted_extent_ : std::max(0, shown_extent_);
+ColorDockPanel::KeptSize* ColorDockPanel::kept_size() {
+  if (parts_.control == ColorPanelControl::None && !is_vertical_look(parts_)) {
+    return nullptr;  // horizontal rows have one height
+  }
+  // Over and under the rows a size is the control's own, beside them it is the area's height.
+  const bool beside = color_panel_position(parts_, metrics(), area_->width()) == ColorPanelPosition::Beside;
+  return &kept_sizes_[static_cast<std::size_t>(parts_.control)][beside ? 1 : 0];
 }
 
-void ColorDockPanel::request_refit(int extent) {
-  refit_extent_ = extent;
-  wanted_extent_ = extent;
+ColorDockPanel::DraggedSize ColorDockPanel::dragged_size() const {
+  if (shown_extent_ < 0 || (shown_extent_ == settled_extent_ && area_->height() == settled_height_)) {
+    return wanted_size_;
+  }
+  // A panel at its opening height, after a restart or an expand, was not dragged: other parts may
+  // open at less.
+  if (area_->height() == color_panel_heights(parts_, metrics(), area_->width()).opening) {
+    return {};
+  }
+  return {shown_extent_, area_->height()};
+}
+
+void ColorDockPanel::request_refit(DraggedSize size) {
+  refit_size_ = size;
+  wanted_size_ = size;
   emit refit_requested();
-  refit_extent_ = 0;
+  refit_size_ = {};
   settled_extent_ = shown_extent_;
+  settled_height_ = area_->height();
+}
+
+void ColorDockPanel::forget_dragged_heights() {
+  kept_sizes_ = {};
+  wanted_size_ = {};
+  settled_extent_ = shown_extent_;
+  settled_height_ = area_->height();
 }
 
 const ColorPanelMetrics& ColorDockPanel::metrics() const {
@@ -795,11 +816,14 @@ int ColorDockPanel::fitted_height() const {
   // Asked for an expand or a refit only, which can come before the layout request that a new
   // style or language posts.
   metrics_stale_ = true;
-  if (refit_extent_ == 0 && view_of_parts(parts_) == View::HueCube) {
+  if (refit_size_.height > 0) {
+    return chrome_height() + refit_size_.height;
+  }
+  if (refit_size_.extent == 0 && view_of_parts(parts_) == View::HueCube) {
     return 0;
   }
   const int width = shown_extent_ >= 0 ? area_->width() : kDefaultPartsWidth;
-  return chrome_height() + color_panel_heights(parts_, metrics(), width, refit_extent_).opening;
+  return chrome_height() + color_panel_heights(parts_, metrics(), width, refit_size_.extent).opening;
 }
 
 int ColorDockPanel::maximum_section_height(int header_height) const {
@@ -818,9 +842,9 @@ void ColorDockPanel::set_hdr_controls_visible(bool visible) {
   if (hdr_controls_->isVisibleTo(this) == visible) {
     return;
   }
-  const int extent = shows_fixed_view() ? 0 : kept_extent();
+  const auto size = shows_fixed_view() ? DraggedSize{} : dragged_size();
   hdr_controls_->setVisible(visible);
-  request_refit(extent);
+  request_refit(size);
 }
 
 QAction* ColorDockPanel::view_action(View view) const {

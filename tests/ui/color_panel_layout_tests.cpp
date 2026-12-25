@@ -733,7 +733,7 @@ void ui_color_panel_settings_menu_states() {
   CHECK(quick != nullptr && orientation != nullptr && position != nullptr);
   CHECK(texts(*quick) == QStringList({"Hue Cube", "RGB Sliders", "HSV Sliders", "CMYK Sliders", "Wheel"}));
   CHECK(texts(*orientation) == QStringList({"Horizontal", "Vertical"}));
-  CHECK(texts(*position) == QStringList({"Above Sliders", "Below Sliders", "Beside Sliders"}));
+  CHECK(texts(*position) == QStringList({"Above Sliders", "Beside Sliders", "Below Sliders"}));
   for (const auto* submenu : {menu, quick, orientation, position}) {
     for (const auto* entry : submenu->actions()) {
       CHECK(entry->isSeparator() || entry->menuRole() == QAction::NoRole);
@@ -1687,7 +1687,7 @@ void ui_color_panel_vertical_sliders_wrap_whole_sets() {
 }
 
 // The section's height follows the parts: a part's rows are added or taken, the cube or the wheel
-// keeps its size, a control or place opens at its own, and the divider stops where the wheel is as
+// keeps its size, one nobody dragged opens at its own, and the divider stops where the wheel is as
 // wide as the panel and where nothing can close up any more. The mockups' sizes are printed beside.
 void ui_color_panel_heights_follow_the_parts() {
   SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
@@ -1729,8 +1729,9 @@ void ui_color_panel_heights_follow_the_parts() {
       {"vertical_everything", make_parts({true, true, true}, C::Wheel, P::Above, true, true, kVertical), 0, 0, 0},
   };
   for (const auto& test : cases) {
-    // From the default view, so each opens at its own height.
+    // From the default view, with the height the case before dragged forgotten, so each opens at its own.
     panel.set_view(View::HueCube);
+    panel.forget_dragged_heights();
     opened.settle();
     opened.show(test.parts);
     if (test.parts.control == C::Cube) {
@@ -1774,6 +1775,8 @@ void ui_color_panel_heights_follow_the_parts() {
   }
 
   // Turning parts on and off keeps a wheel dragged larger.
+  panel.set_view(View::HueCube);
+  panel.forget_dragged_heights();
   opened.show(make_parts({false, true, false}, C::Wheel, P::Above));
   opened.drag_to(section->height() + 40);
   const int dragged = section->height();
@@ -1792,9 +1795,9 @@ void ui_color_panel_heights_follow_the_parts() {
   opened.pick("colorPanelSwatchesAction");
   CHECK(extent() == wheel && section->height() == dragged);
   opened.pick("colorPanelSwatchesAction");
-  // Another place opens at its own size.
+  // Under the sliders it stays that large; beside them it opens at its own size.
   opened.pick("colorPanelControlBelowAction");
-  CHECK(extent() == 206);
+  CHECK(extent() == wheel && section->height() == dragged);
   opened.pick("colorPanelControlBesideAction");
   CHECK(extent() == 156);
   // So does a part turned on in the Hue Cube quick layout keep the cube. That layout's section has a
@@ -1824,6 +1827,7 @@ void ui_color_panel_heights_follow_the_parts() {
   // A 32-bit document's controls go under everything and add their own height.
   opened.show(make_parts({false, true, false}, C::Wheel, P::Below));
   panel.set_view(View::HueCube);
+  panel.forget_dragged_heights();
   opened.settle();
   opened.show(make_parts({false, true, false}, C::Wheel, P::Below));
   const int before_hdr = section->height();
@@ -1843,6 +1847,168 @@ void ui_color_panel_heights_follow_the_parts() {
     const auto* area = panel.findChild<QWidget*>(QStringLiteral("colorPanelParts"));
     CHECK(hdr->y() > area->geometry().bottom() && hdr->geometry().bottom() < panel.height());
   }
+
+  // The quick layouts stay at 280 px with them, so one shortens a wheel dragged larger beside its
+  // sliders, but only while it shows.
+  const auto wheel_beside = make_parts({false, true, false}, C::Wheel, P::Beside, true, false);
+  panel.forget_dragged_heights();
+  opened.show(wheel_beside);
+  const int beside_own = section->height();
+  opened.drag_to(1000);
+  const int beside_dragged = section->height();
+  opened.pick("colorPanelViewWheelAction");
+  const int quick_layout = section->height();
+  opened.show(wheel_beside);
+  std::printf("[INFO] 32-bit wheel beside sliders opens at %d px, dragged to %d; quick layout %d px; again %d px\n",
+              beside_own, beside_dragged, quick_layout, section->height());
+  CHECK(beside_own < beside_dragged && beside_dragged > 280 && quick_layout == 280);
+  CHECK(section->height() == beside_dragged);
+}
+
+// GitHub issue 872: a height dragged with the cube is there again after a look at the wheel, and the
+// other way round, whichever menu entries switched. A control nobody dragged opens at its own height.
+void ui_color_panel_dragged_height_returns_with_its_control() {
+  SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
+  PanelWindow opened;
+  auto& panel = *opened.panel;
+  auto* section = opened.section;
+  panel.hex_edit()->setText(QStringLiteral("2F7DD8"));
+  CHECK(QMetaObject::invokeMethod(panel.hex_edit(), "editingFinished", Qt::DirectConnection));
+  constexpr auto kGearCube = "colorPanelHueCubeAction";
+  constexpr auto kGearWheel = "colorPanelWheelAction";
+  constexpr auto kQuickCube = "colorPanelViewHueCubeAction";
+  constexpr auto kQuickWheel = "colorPanelViewWheelAction";
+  constexpr auto kQuickRgb = "colorPanelViewRgbSlidersAction";
+
+  // The reporter's steps, on the Hue Cube quick layout.
+  const int cube_own = section->height();
+  opened.drag_to(262);
+  save_widget_artifact("ui_color_panel_kept_height_1_cube", *section);
+  opened.pick(kQuickWheel);
+  const int wheel_own = section->height();
+  save_widget_artifact("ui_color_panel_kept_height_2_wheel", *section);
+  opened.pick(kQuickCube);
+  save_widget_artifact("ui_color_panel_kept_height_3_cube", *section);
+  std::printf("[INFO] Cube %d px, dragged to 262; wheel %d px; cube again %d px\n", cube_own, wheel_own, section->height());
+  CHECK(cube_own == 170 && wheel_own < 262);
+  CHECK(section->height() == 262);
+
+  // Every way there and back, the wheel dragged too, larger and as small as it gets, twice around.
+  // Quick Layouts > Wheel turns its sliders on, so the gear's cube comes back with them, at its size.
+  struct Path {
+    const char* wheel;
+    const char* cube;
+  };
+  for (const auto& path : {Path{kQuickWheel, kQuickCube}, Path{kGearWheel, kGearCube}, Path{kQuickWheel, kGearCube},
+                           Path{kGearWheel, kQuickCube}}) {
+    for (const auto& [cube, wheel] : {std::pair(250, 210), std::pair(20, 275), std::pair(230, 20)}) {
+      opened.pick(kQuickCube);
+      opened.drag_to(cube);
+      const int cube_height = section->height();
+      const int field_height = panel.field()->height();
+      opened.pick(path.wheel);
+      opened.drag_to(wheel);
+      const int wheel_height = section->height();
+      for (int round = 0; round < 2; ++round) {
+        opened.pick(path.cube);
+        std::printf("[INFO] %s, %s: cube %d px (%d px field), again %d px (%d px); wheel %d px\n", path.wheel, path.cube,
+                    cube_height, field_height, section->height(), panel.field()->height(), wheel_height);
+        // Over sliders a cube beside the swatches is as high as they are at least.
+        const bool sliders = panel.parts().slider_sets() > 0;
+        CHECK(panel.field()->height() == (sliders ? std::max(44, field_height) : field_height));
+        CHECK(sliders || section->height() == cube_height);
+        CHECK(print_problems(layout_problems(panel), panel, "kept cube") == 0);
+        opened.pick(path.wheel);
+        CHECK(section->height() == wheel_height && panel.wheel()->isVisible());
+      }
+    }
+  }
+  // Sliders alone between them change nothing.
+  opened.pick(kQuickCube);
+  opened.drag_to(250);
+  opened.pick(kQuickRgb);
+  CHECK(section->height() < 170);
+  opened.pick(kQuickWheel);
+  opened.drag_to(215);
+  opened.pick(kQuickRgb);
+  opened.pick(kQuickCube);
+  CHECK(section->height() == 250);
+  opened.pick(kQuickRgb);
+  opened.pick(kQuickWheel);
+  CHECK(section->height() == 215);
+
+  // Reset Panels forgets them all.
+  opened.pick(kQuickCube);
+  opened.drag_to(262);
+  opened.pick(kQuickWheel);
+  opened.drag_to(262);
+  require_action(opened.window, "windowResetPanelsAction")->trigger();
+  opened.settle();
+  CHECK(section->height() == wheel_own);
+  opened.pick(kQuickCube);
+  CHECK(section->height() == cube_own);
+  opened.pick(kQuickWheel);
+  CHECK(section->height() == wheel_own);
+
+  // Over or under sliders each keeps its size, past the quick layouts' limit too.
+  opened.show(make_parts({false, true, false}, ColorPanelControl::Cube, ColorPanelPosition::Above));
+  CHECK(panel.field()->height() == 65);
+  opened.drag_to(section->height() + 80);
+  const int over_sliders = section->height();
+  CHECK(panel.field()->height() == 145);
+  auto wheel_above = panel.parts();
+  wheel_above.wheel_position = ColorPanelPosition::Above;
+  wheel_above.control = ColorPanelControl::Wheel;
+  opened.show(wheel_above);
+  CHECK(panel.wheel()->width() == 206);
+  opened.drag_to(section->height() + 60);
+  const int wheel_over_sliders = section->height();
+  CHECK(panel.wheel()->width() == 266 && wheel_over_sliders > 280);
+  opened.pick(kGearCube);
+  CHECK(section->height() == over_sliders);
+  opened.pick(kGearWheel);
+  CHECK(section->height() == wheel_over_sliders);
+
+  // Below its sliders the wheel is as large as above them; beside them it has a height of its own.
+  opened.pick("colorPanelControlBelowAction");
+  CHECK(panel.wheel()->width() == 266 && section->height() == wheel_over_sliders);
+  opened.pick("colorPanelControlBesideAction");
+  CHECK(section->height() == wheel_own);
+  opened.drag_to(270);
+  opened.pick("colorPanelControlAboveAction");
+  CHECK(panel.wheel()->width() == 266 && section->height() == wheel_over_sliders);
+  opened.pick("colorPanelControlBesideAction");
+  CHECK(section->height() == 270);
+
+  // The cube comes back at its size also with other parts than it was left with.
+  opened.pick("colorPanelRgbSlidersAction");
+  opened.pick(kGearCube);
+  CHECK(panel.field()->height() == 145 && section->height() > over_sliders);
+  opened.pick("colorPanelRgbSlidersAction");
+  CHECK(section->height() == over_sliders);
+  opened.pick(kQuickCube);
+  CHECK(panel.field()->height() == 145);
+
+  // Upright sliders alone have a height to keep as well, and lying ones have none.
+  const auto upright = make_parts({false, true, false}, ColorPanelControl::None, ColorPanelPosition::Above, true, true,
+                                  ColorPanelOrientation::Vertical);
+  opened.show(upright);
+  const int upright_own = section->height();
+  opened.drag_to(upright_own + 60);
+  opened.pick(kGearWheel);
+  opened.pick("colorPanelNoControlAction");
+  CHECK(section->height() == upright_own + 60);
+  opened.pick("colorPanelHorizontalSlidersAction");
+  opened.pick("colorPanelVerticalSlidersAction");
+  CHECK(section->height() == upright_own + 60);
+  opened.pick("colorPanelHorizontalSlidersAction");
+  opened.pick(kQuickCube);
+
+  // Dragged back to where it opens, it is one nobody dragged. Taller number boxes take 2 px of it on
+  // macOS (ui_color_panel_heights_follow_the_parts).
+  opened.drag_to(cube_own);
+  opened.pick("colorPanelHsbSlidersAction");
+  CHECK(std::abs(panel.field()->height() - 65) <= 3);
 }
 
 // On a screen too short for everything on, the window still fits: the panel scrolls.
@@ -1895,6 +2061,8 @@ std::vector<patchy::test::TestCase> color_panel_layout_tests() {
        ui_color_panel_everything_on_drag_keeps_per_move_work_small},
       {"ui_color_panel_vertical_sliders_wrap_whole_sets", ui_color_panel_vertical_sliders_wrap_whole_sets},
       {"ui_color_panel_heights_follow_the_parts", ui_color_panel_heights_follow_the_parts},
+      {"ui_color_panel_dragged_height_returns_with_its_control",
+       ui_color_panel_dragged_height_returns_with_its_control},
       {"ui_color_panel_everything_on_fits_a_short_screen", ui_color_panel_everything_on_fits_a_short_screen},
   };
 }

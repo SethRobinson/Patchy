@@ -73,6 +73,8 @@ public:
   [[nodiscard]] View view() const noexcept { return view_; }
   // Shows `view`: its parts, with the sliders as they lie now, horizontal or vertical.
   void set_view(View view);
+  // The next cube or wheel shown opens at its own height again (Reset Panels).
+  void forget_dragged_heights();
   [[nodiscard]] static ColorPanelParts parts_of_view(View view);
   // The view that shows what `parts` do, whichever way their sliders lie.
   [[nodiscard]] static std::optional<View> view_of_parts(const ColorPanelParts& parts);
@@ -175,8 +177,17 @@ private:
     QSpinBox* spin{nullptr};
   };
 
-  // set_parts; with `fresh` the control takes its opening size even where it stays in place.
-  void change_parts(const ColorPanelParts& parts, bool fresh);
+  // A height the user dragged, as what it gave: the control's size (color_panel_heights' `extent`),
+  // which stays when other parts change, and the area's height, exact for the very same parts.
+  // Both 0 for a control nobody dragged, which opens at its own height.
+  struct DraggedSize {
+    int extent{0};
+    int height{0};
+  };
+  struct KeptSize {
+    DraggedSize size;
+    ColorPanelParts look;
+  };
   void build_settings_menu();
   void sync_settings_menu();
   // Both rows of every channel, named colorPanel<Channel>... and colorPanelWheel<Channel>...
@@ -200,11 +211,12 @@ private:
   [[nodiscard]] QSize parts_minimum() const;
   // Everything in the panel but the parts: its margins and the 32-bit controls.
   [[nodiscard]] int chrome_height() const;
-  // The size the cube or the wheel has now, or is to have again after a panel too short for it;
-  // 0 when it has none yet.
-  [[nodiscard]] int kept_extent() const;
-  // Emits refit_requested for a control `extent` large (0: its opening size).
-  void request_refit(int extent);
+  // The dragged size of what shows now, or the one it is to have again after a panel too short for it.
+  [[nodiscard]] DraggedSize dragged_size() const;
+  // Where the shown control's size is kept while another one shows; null where nothing can be dragged.
+  [[nodiscard]] KeptSize* kept_size();
+  // Emits refit_requested for that size.
+  void request_refit(DraggedSize size);
   // Repaints the views drawn from the HSV state: the field, the wheel and, when the hue
   // changed, the hue strip.
   void update_hsv_views(bool hue_changed);
@@ -270,11 +282,15 @@ private:
   // A layout that request_refit follows at once, which tells the column about the limits.
   bool refit_follows_{false};
   // During refit_requested, the size the control is to have.
-  int refit_extent_{0};
+  DraggedSize refit_size_;
   // The size it was last asked to have, and the one the panel had room for: while it still has
   // that one, the next change of parts asks for the first again.
-  int wanted_extent_{0};
+  DraggedSize wanted_size_;
   int settled_extent_{-1};
+  int settled_height_{-1};
+  // The cube's, the wheel's and lone vertical sliders' dragged sizes, by ColorPanelControl, over or
+  // under the rows and beside them (GitHub issue 872). They last until the window closes.
+  std::array<std::array<KeptSize, 2>, 3> kept_sizes_{};
   int hue_{0};
   int saturation_{0};
   int value_{0};

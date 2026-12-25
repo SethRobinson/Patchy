@@ -2564,8 +2564,9 @@ void ui_color_panel_wheel_view_adapts_to_its_width() {
 }
 
 // GitHub issue 870: the Wheel view opens at its own height, for a wheel of 156 px, and gives it
-// back to the other panels on a view change. A height set by dragging stays until then, down to
-// the smallest, where the four rows still fit. The 32-bit row goes under the view.
+// back to the other panels on a view change. A height set by dragging stays, and is there again
+// when the wheel is, down to the smallest, where the four rows still fit. The 32-bit row goes under
+// the view.
 void ui_color_panel_wheel_view_height() {
   SettingsGroupRestorer panel_settings(QStringLiteral("colorPanel"));
   patchy::set_deep_editing_override(true);
@@ -2632,10 +2633,12 @@ void ui_color_panel_wheel_view_height() {
   panel->hex_edit()->setText(QStringLiteral("C8CC66"));
   CHECK(QMetaObject::invokeMethod(panel->hex_edit(), "editingFinished", Qt::DirectConnection));
   save_widget_artifact("ui_color_panel_wheel_tallest", *section);
-  // The next view change takes the view's own height again.
+  // The cube, never dragged, opens at its own height, and the wheel comes back as it was left.
   show_view(View::HueCube);
   CHECK(section->height() == cube_height);
   show_view(View::Wheel);
+  CHECK(section->height() == 280);
+  drag_to(wheel_height);
   CHECK(section->height() == wheel_height);
 
   // With the title rows hidden the section gives up the row, and the wheel keeps its size.

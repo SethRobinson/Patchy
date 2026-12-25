@@ -93,7 +93,7 @@ Window > Reset Panels (`reset_panels`) does the following:
 - applies the collapse states captured right after `create_docks` (`default_collapsed_panels_`),
 - brings Layers to the front,
 - re-adds a moved toolbar to its first-launch area,
-- re-runs `apply_preferred_heights`,
+- re-runs `apply_preferred_heights` and forgets the Color panel's dragged heights ([right-docks-color-panel.md](right-docks-color-panel.md#layout)),
 - returns the column to the content-fit width.
 
 The window keeps its size and place. Floors a short screen lowered stay lowered: restoring them would ask for more height than the window has (`ui_reset_panels_restores_first_launch_layout`, `ui_reset_panels_keeps_the_window_geometry`).
