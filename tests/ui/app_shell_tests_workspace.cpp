@@ -14,6 +14,8 @@
 #include <QStatusBar>
 
 #include "ui/canvas_widget.hpp"
+#include "ui/command_search.hpp"
+#include "ui/hotkey_registry.hpp"
 #include "ui/recent_file_list.hpp"
 #include "ui/desktop_only_feature.hpp"
 #include "ui/dialog_utils.hpp"
@@ -1515,7 +1517,7 @@ void ui_window_menu_lists_panels_and_toolbars() {
   QApplication::processEvents();
   QStringList entry_texts;
   for (auto* action : window_menu->actions()) {
-    if (action->isCheckable() && !action->objectName().startsWith(QStringLiteral("windowDocument"))) {
+    if (action->isCheckable()) {
       entry_texts << action->text().remove(QLatin1Char('&'));
       // Every panel is open on a first launch but Assets, which Window > Assets opens
       // (GitHub issue 751). The two floating brush windows start closed (GitHub issue 869).
@@ -1611,6 +1613,170 @@ void ui_window_menu_lists_panels_and_toolbars() {
     save_widget_artifact("menu_" + menu->objectName().toStdString(), *menu);
     menu->hide();
   }
+}
+
+// GitHub issue 879: the open documents sit in Window > Documents, so the Window menu is as
+// tall with a dozen documents open as with one. They used to be rows of the menu itself, which
+// outgrew a small screen.
+void ui_window_menu_keeps_open_documents_in_a_submenu() {
+  using Access = patchy::ui::MainWindowTestAccess;
+  patchy::ui::MainWindow window;
+  show_window_empty(window);
+  auto* window_menu = window.findChild<QMenu*>(QStringLiteral("windowMenu"));
+  auto* documents_menu = window.findChild<QMenu*>(QStringLiteral("windowDocumentsMenu"));
+  CHECK(window_menu != nullptr && documents_menu != nullptr);
+  if (window_menu == nullptr || documents_menu == nullptr) {
+    return;
+  }
+  auto* documents_row = documents_menu->menuAction();
+  CHECK(documents_row->text() == QStringLiteral("&Documents"));
+  CHECK(documents_row->menuRole() == QAction::NoRole);
+
+  // The submenu ends the Window menu, after a separator of its own.
+  const auto rows = window_menu->actions();
+  CHECK(rows.size() > 2 && rows.back() == documents_row && rows[rows.size() - 2]->isSeparator());
+  if (rows.size() <= 2 || rows.back() != documents_row) {
+    return;
+  }
+  auto* separator = rows[rows.size() - 2];
+
+  const auto open_window_menu = [&] {
+    window_menu->popup(window.mapToGlobal(QPoint(40, 0)));
+    QApplication::processEvents();
+    CHECK(window_menu->isVisible());
+  };
+  const auto close_menus = [&] {
+    documents_menu->hide();
+    window_menu->hide();
+    QApplication::processEvents();
+  };
+  struct Measured {
+    int height{0};
+    qsizetype rows{0};
+  };
+  const auto measure = [&] {
+    open_window_menu();
+    const auto actions = window_menu->actions();
+    const Measured measured{window_menu->sizeHint().height(),
+                            std::count_if(actions.begin(), actions.end(), [](const QAction* action) {
+                              return action->isVisible() && !action->isSeparator();
+                            })};
+    for (const auto* action : actions) {
+      CHECK(!action->objectName().startsWith(QStringLiteral("windowDocument")));
+    }
+    close_menus();
+    return measured;
+  };
+  const auto check_hidden_without_documents = [&] {
+    CHECK(Access::session_count(window) == 0);
+    const auto measured = measure();
+    CHECK(!documents_row->isVisible());
+    CHECK(!separator->isVisible());
+    CHECK(documents_menu->actions().isEmpty());
+    return measured;
+  };
+  const auto empty = check_hidden_without_documents();
+
+  const auto add_document = [&](const QString& title) {
+    window.add_document_session(patchy::Document(64, 48, patchy::PixelFormat::rgba8()), title);
+    QApplication::processEvents();
+  };
+  add_document(QStringLiteral("Portrait"));
+  const auto one = measure();
+  CHECK(documents_row->isVisible() && separator->isVisible());
+  CHECK(one.rows == empty.rows + 1);
+  CHECK(one.height > empty.height);
+  CHECK(documents_menu->actions().size() == 1);
+
+  add_document(QStringLiteral("Landscape"));
+  add_document(QStringLiteral("Poster"));
+  const auto three = measure();
+  std::printf("  Window menu: %d px with no document, %d px with one, %d px with three\n", empty.height, one.height,
+              three.height);
+  CHECK(three.height == one.height && three.rows == one.rows);
+
+  // In order, numbered, the active document checked.
+  const auto entries = documents_menu->actions();
+  CHECK(entries.size() == 3);
+  if (entries.size() != 3) {
+    return;
+  }
+  const char* const titles[] = {"Portrait", "Landscape", "Poster"};
+  for (int index = 0; index < 3; ++index) {
+    CHECK(entries[index]->objectName() == QStringLiteral("windowDocument%1Action").arg(index + 1));
+    CHECK(entries[index]->text().startsWith(
+        QStringLiteral("&%1 %2").arg(index + 1).arg(QLatin1String(titles[index]))));
+    CHECK(entries[index]->isCheckable() && entries[index]->isChecked() == (index == 2));
+  }
+
+  // The issue shot: the Window menu with Documents open beside its row.
+  open_window_menu();
+  window_menu->setActiveAction(documents_row);
+  const QPoint beside(window_menu->width() - 4, window_menu->actionGeometry(documents_row).top());
+  documents_menu->popup(window_menu->mapToGlobal(beside));
+  QApplication::processEvents();
+  {
+    const QImage outer = window_menu->grab().toImage();
+    const QImage inner = documents_menu->grab().toImage();
+    const qreal ratio = outer.devicePixelRatio();
+    const QSize size(beside.x() + documents_menu->width(),
+                     std::max(window_menu->height(), beside.y() + documents_menu->height()));
+    QImage shot(size * ratio, QImage::Format_ARGB32_Premultiplied);
+    shot.setDevicePixelRatio(ratio);
+    shot.fill(Qt::transparent);
+    {
+      QPainter painter(&shot);
+      painter.drawImage(QPoint(0, 0), outer);
+      painter.drawImage(beside, inner);
+    }
+    save_image_artifact("ui_issue_879_window_documents_menu", shot);
+  }
+  close_menus();
+
+  // Picking an entry switches to that document, and the check mark follows. Every opening of
+  // the Window menu builds the entries anew, so the ones read above are gone by now.
+  CHECK(documents_menu->actions().size() == 3);
+  documents_menu->actions().front()->trigger();
+  QApplication::processEvents();
+  CHECK(Access::active_session_title(window) == QStringLiteral("Portrait"));
+  measure();
+  CHECK(documents_menu->actions().size() == 3);
+  CHECK(documents_menu->actions()[0]->isChecked() && !documents_menu->actions()[2]->isChecked());
+
+#ifndef Q_OS_MACOS
+  // From the keyboard, D opens the submenu and the document's number picks it (macOS menus
+  // have no mnemonics).
+  open_window_menu();
+  CHECK(window_menu->windowHandle() != nullptr);
+  QTest::keyClick(window_menu->windowHandle(), Qt::Key_D);
+  CHECK(process_events_until([&] { return documents_menu->isVisible(); }));
+  if (documents_menu->isVisible() && documents_menu->windowHandle() != nullptr) {
+    QTest::keyClick(documents_menu->windowHandle(), Qt::Key_2);
+    QApplication::processEvents();
+    CHECK(Access::active_session_title(window) == QStringLiteral("Landscape"));
+  }
+  CHECK(!window_menu->isVisible() && !documents_menu->isVisible());
+  close_menus();
+#endif
+
+  // Search Commands adds the open documents as rows of their own (show_command_search), so its
+  // walk through the menus leaves the submenu's entries out.
+  for (const auto& entry : patchy::ui::collect_search_commands(window.menuBar(), window.hotkey_registry(), true)) {
+    CHECK(entry.action == nullptr || !documents_menu->actions().contains(entry.action.data()));
+  }
+
+  for (int number = 4; number <= 12; ++number) {
+    add_document(QStringLiteral("Page %1").arg(number));
+  }
+  const auto twelve = measure();
+  CHECK(documents_menu->actions().size() == 12);
+  CHECK(twelve.height == one.height && twelve.rows == one.rows);
+
+  // Closing the last document takes the row and its separator away again.
+  require_action(window, "fileCloseAllAction")->trigger();
+  QApplication::processEvents();
+  const auto closed = check_hidden_without_documents();
+  CHECK(closed.height == empty.height && closed.rows == empty.rows);
 }
 
 // Image > Animation Preview toggles the same window as the Layers panel's film button
@@ -6288,6 +6454,7 @@ std::vector<patchy::test::TestCase> app_shell_tests_part1() {
       {"ui_main_window_renders_color_controls", ui_main_window_renders_color_controls},
       {"ui_layer_panel_new_layer_menu_lists_fills_and_adjustments", ui_layer_panel_new_layer_menu_lists_fills_and_adjustments},
       {"ui_window_menu_lists_panels_and_toolbars", ui_window_menu_lists_panels_and_toolbars},
+      {"ui_window_menu_keeps_open_documents_in_a_submenu", ui_window_menu_keeps_open_documents_in_a_submenu},
       {"ui_image_menu_opens_animation_preview", ui_image_menu_opens_animation_preview},
       {"ui_window_menu_hides_collapsed_panel", ui_window_menu_hides_collapsed_panel},
       {"ui_window_panel_hotkeys_show_and_hide_panels", ui_window_panel_hotkeys_show_and_hide_panels},

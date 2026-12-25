@@ -5574,10 +5574,13 @@ void ui_command_search_lists_recent_files_and_open_documents() {
     CHECK(list->item(recent_row)->data(kPathRole).toString() == QStringLiteral("Recent File"));
     CHECK(list->item(recent_row)->toolTip() == QDir::toNativeSeparators(opened));
   }
+  int document_rows = 0;
   for (int row = 0; row < list->count(); ++row) {
     const auto path = list->item(row)->data(kPathRole).toString();
     CHECK(!path.startsWith(QStringLiteral("Window")) && !path.startsWith(QStringLiteral("File › Open Recent")));
+    document_rows += list->item(row)->data(kKindRole).toInt() == static_cast<int>(Kind::open_document) ? 1 : 0;
   }
+  CHECK(document_rows == 1);
   // The label is searched too.
   search(QStringLiteral("open document sketch"));
   CHECK(list->count() == 1 && find_row(Kind::open_document, QStringLiteral("patchy-sketch.png")) == 0);

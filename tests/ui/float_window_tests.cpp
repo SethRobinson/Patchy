@@ -956,14 +956,15 @@ void ui_window_menu_lists_open_documents() {
   QApplication::processEvents();
   CHECK(find_document_float_window(window) != nullptr);
   auto* window_menu = window.findChild<QMenu*>(QStringLiteral("windowMenu"));
+  auto* documents_menu = window.findChild<QMenu*>(QStringLiteral("windowDocumentsMenu"));
   CHECK(window_menu != nullptr);
+  CHECK(documents_menu != nullptr);
 
+  // Opening the Window menu fills its Documents submenu.
   const auto document_entries = [&] {
-    QList<QAction*> entries;
-    for (auto* action : window_menu->actions()) {
-      if (action->objectName().startsWith(QStringLiteral("windowDocument"))) {
-        entries.push_back(action);
-      }
+    const auto entries = documents_menu->actions();
+    for (const auto* action : entries) {
+      CHECK(action->objectName().startsWith(QStringLiteral("windowDocument")));
     }
     return entries;
   };

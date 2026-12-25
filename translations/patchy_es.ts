@@ -40370,6 +40370,10 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <source>When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. The files themselves are not touched.</source>
         <translation>Si está desactivado, Patchy no guarda ninguna lista de los archivos y carpetas que usas: la pantalla de inicio y el menú Archivo no muestran ninguno. Al desactivarlo se eliminan las listas actuales y las miniaturas de la pantalla de inicio. Los archivos en sí no se tocan.</translation>
     </message>
+    <message>
+        <source>&amp;Documents</source>
+        <translation>&amp;Documentos</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

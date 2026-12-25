@@ -1132,9 +1132,10 @@ private:
   // document is not the active one (a float holds it), so the current tab
   // paints unselected; repolishes only on a change.
   void refresh_document_tab_active_state();
-  // Window menu: one checkable entry per open session (checked = active),
-  // rebuilt on aboutToShow; triggering one activates that session by id.
-  void rebuild_window_document_entries(QMenu* window_menu);
+  // Window > Documents: one checkable entry per open session (checked = active),
+  // rebuilt when the Window menu opens; triggering one activates that session by id.
+  // With no document open the submenu and the separator above it are hidden.
+  void rebuild_window_document_entries();
   void set_session_saved(DocumentSession& target_session);
   void mark_session_modified(DocumentSession& target_session);
   [[nodiscard]] bool session_is_modified(const DocumentSession& target_session) const noexcept;
@@ -5189,7 +5190,8 @@ private:
   QAction* assets_add_selected_action_{nullptr};
   QStringList default_panel_order_;
   QList<QStringList> default_tab_groups_;
-  std::vector<QAction*> window_document_actions_;
+  QMenu* window_documents_menu_{nullptr};
+  std::vector<QAction*> window_document_actions_;  // its entries, in session order
   QAction* duplicate_layer_to_document_action_{nullptr};
   QAction* layer_quick_export_png_action_{nullptr};
   QAction* layer_export_as_action_{nullptr};

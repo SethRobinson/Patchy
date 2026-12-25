@@ -24,14 +24,14 @@ Code: `src/ui/command_search.cpp`, `MainWindow::show_command_search` in
   menu commands.
 - `show_command_search` appends the rows built from data, after every command so a command
   keeps its place among matches of the same strength (a search that matches only a file name
-  shows them first anyway): each open document as "Open Document: patchy.jpg" (the Window
-  menu's entry, so Enter switches to it the same way; float windows included; the full path
+  shows them first anyway): each open document as "Open Document: patchy.jpg" (the Window >
+  Documents entry, so Enter switches to it the same way; float windows included; the full path
   is the tooltip), then each recent file as "Recent File: patchy.jpg" and each recent folder
   as "Recent Folder: Photos", taken from `recent_files_` and `recent_folders_` rather than the
   Open Recent menus (on Windows and Linux those are a filter row and a list widget, not
   actions), with the full path as the tooltip; Enter runs `open_recent_document` or
   `open_recent_folder` once the popup has closed. Entries without an action carry a `run`
-  callback. The menu walk skips the Window menu's documents and the plain Open Recent entries
+  callback. The menu walk skips the entries of Window > Documents and the plain Open Recent ones
   (their `kCommandSearchKindProperty` is a data kind), so nothing is listed twice; Clear
   Recent Files and the other management entries stay menu rows.
 - Each row has a kind (`CommandSearchKind`: menu, tool, panel, key, open document, recent
@@ -51,8 +51,8 @@ Code: `src/ui/command_search.cpp`, `MainWindow::show_command_search` in
   (issue 554), and it is still searched.
 - Some menus refresh their commands only when they open (`aboutToShow`).
   `show_command_search` runs the same refreshers first (Smart Object, merge, layer color and
-  visibility states, the Type menu's submenus, the AppImage entry), rebuilds File > Scripts and the Window menu's
-  document entries, so the list matches what the menus would show. A new menu that refreshes
+  visibility states, the Type menu's submenus, the AppImage entry), rebuilds File > Scripts and the
+  Window > Documents entries, so the list matches what the menus would show. A new menu that refreshes
   its commands in `aboutToShow` adds its refresher there too. Never emit `aboutToShow` instead:
   some handlers disable commands only while their menu is open.
 
@@ -68,7 +68,7 @@ name, so a search by synonym finds it ("resize" finds Image Size).
   tip, but only when the tip does not contain the name ("Apply Gaussian Blur to the active
   layer" adds nothing).
 - Exempt: rows built from data, which no fixed line can describe: recent files and folders,
-  the Window menu's open documents, scripts, legacy 8BF plug-ins and that menu's "No plug-ins
+  the open documents in Window > Documents, scripts, legacy 8BF plug-ins and that menu's "No plug-ins
   found" and "Scanning plug-in folders..." notes, GEGL filters with their menu's scan notes and
   About GEGL..., and companion apps with their Quit entries and Companions' "No companion apps
   installed" and "Manifests That Could Not Be Read..." entries. Their builders set

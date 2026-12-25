@@ -11,9 +11,13 @@ with the usual save prompt, and Cancel keeps both the window and the document. H
 `window.consolidate_all_to_tabs`, `window.float_all`, `window.tile_windows`,
 `window.cascade_windows`, all without default shortcuts.
 
-The bottom of the Window menu lists every open document, tabbed or floated (rebuilt on
-`aboutToShow` by `rebuild_window_document_entries`; checked = active; triggering one
-activates the session by id). `ui_window_menu_lists_open_documents` pins it.
+Window > Documents (`windowDocumentsMenu`, the last row of the Window menu) lists every open
+document, tabbed or floated: `windowDocument<N>Action`, numbered 1 to 9 as mnemonics, checked =
+active; triggering one activates the session by id. It is a submenu so that the Window menu's
+height does not depend on how many documents are open (GitHub issue 879).
+`rebuild_window_document_entries` runs on the Window menu's `aboutToShow`, not the submenu's,
+because it also hides the row and the separator above it when no document is open. Tests:
+`ui_window_menu_lists_open_documents`, `ui_window_menu_keeps_open_documents_in_a_submenu`.
 
 ## The document menu
 

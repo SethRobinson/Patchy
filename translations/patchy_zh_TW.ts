@@ -40218,6 +40218,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When disabled, Patchy keeps no list of the files and folders you use: the Home Screen and the File menu show none. Turning it off deletes the current lists and the Home Screen thumbnails. The files themselves are not touched.</source>
         <translation>關閉後，Patchy 不會保留您使用過的檔案和資料夾清單，主畫面和「檔案」選單中都不會顯示。關閉時會刪除目前的清單和主畫面縮圖。檔案本身不受影響。</translation>
     </message>
+    <message>
+        <source>&amp;Documents</source>
+        <translation>文件(&amp;D)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

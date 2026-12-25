@@ -1845,18 +1845,15 @@ void MainWindow::set_document_tab_label(int tab_index, const DocumentSession& ta
   }
 }
 
-void MainWindow::rebuild_window_document_entries(QMenu* window_menu) {
-  if (window_menu == nullptr) {
+void MainWindow::rebuild_window_document_entries() {
+  if (window_documents_menu_ == nullptr) {
     return;
   }
   for (auto* action : window_document_actions_) {
-    window_menu->removeAction(action);
+    window_documents_menu_->removeAction(action);
     delete action;
   }
   window_document_actions_.clear();
-  if (window_documents_separator_ != nullptr) {
-    window_documents_separator_->setVisible(!sessions_.empty());
-  }
   const auto* active = active_session();
   int number = 0;
   for (const auto& target_session : sessions_) {
@@ -1867,7 +1864,7 @@ void MainWindow::rebuild_window_document_entries(QMenu* window_menu) {
     // One digit each: a tenth document's "&10" would answer to 1 beside the first one's.
     const auto label = number < 10 ? QStringLiteral("&%1 %2") : QStringLiteral("%1 %2");
     auto* action = new QAction(label.arg(number).arg(escape_qaction_ampersands(session_display_title(*target_session))),
-                               window_menu);
+                               window_documents_menu_);
     action->setObjectName(QStringLiteral("windowDocument%1Action").arg(number));
     action->setProperty(kCommandSearchDataEntryProperty, true);
     action->setProperty(kCommandSearchKindProperty, static_cast<int>(CommandSearchKind::open_document));
@@ -1880,8 +1877,13 @@ void MainWindow::rebuild_window_document_entries(QMenu* window_menu) {
         activate_document_session(*chosen);
       }
     });
-    window_menu->addAction(action);
+    window_documents_menu_->addAction(action);
     window_document_actions_.push_back(action);
+  }
+  const bool any_document = !window_document_actions_.empty();
+  window_documents_menu_->menuAction()->setVisible(any_document);
+  if (window_documents_separator_ != nullptr) {
+    window_documents_separator_->setVisible(any_document);
   }
 }
 

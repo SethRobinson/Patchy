@@ -3691,13 +3691,17 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   // The panel and toolbar toggles go between these two separators once the docks exist.
   window_panels_separator_ = window_menu->addSeparator();
 
-  // Photoshop lists the open documents at the bottom of the Window menu. The
-  // entries are rebuilt each time the menu opens (dynamic actions, no hotkey
-  // ids), so a floated or hidden document is one click away.
+  // The open documents end the Window menu, in a submenu so that the menu's height does
+  // not depend on how many are open (GitHub issue 879). The entries are rebuilt each time
+  // the Window menu opens (dynamic actions, no hotkey ids), floated documents included;
+  // that also decides whether the submenu's row shows, so it cannot wait for the submenu.
   window_documents_separator_ = window_menu->addSeparator();
-  connect(window_menu, &QMenu::aboutToShow, this, [this, window_menu] {
-    rebuild_window_document_entries(window_menu);
-  });
+  window_documents_menu_ = window_menu->addMenu(QString());
+  window_documents_menu_->setObjectName(QStringLiteral("windowDocumentsMenu"));
+  window_documents_menu_->menuAction()->setMenuRole(QAction::NoRole);
+  bind_action_text(window_documents_menu_->menuAction(), QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "&Documents"));
+  rebuild_window_document_entries();
+  connect(window_menu, &QMenu::aboutToShow, this, [this] { rebuild_window_document_entries(); });
 
   // GitHub issue 584: F1 opens the feature list on GitHub in the default browser.
   auto* patchy_help_action = help_menu->addAction(QString());
@@ -3896,7 +3900,7 @@ void MainWindow::show_command_search() {
     return;
   }
   // The states these menus refresh when they open, so the list matches what the menus
-  // would show now; the Window menu's document entries and File > Scripts exist only
+  // would show now; the Window > Documents entries and File > Scripts exist only
   // once built.
   refresh_smart_object_action_states();
   refresh_merge_visible_action_state();
@@ -3911,12 +3915,10 @@ void MainWindow::show_command_search() {
   refresh_recent_history();
   auto entries = collect_search_commands(menuBar(), hotkey_registry_);
   // After the commands, so a command keeps its place among matches of the same strength: the
-  // open documents (the Window menu's entries, float windows included), then the recent files
+  // open documents (the Window > Documents entries, float windows included), then the recent files
   // and folders, straight from their lists, so a collapsed or filtered Open Recent list
   // changes nothing (GitHub issue 554 follow-up 3).
-  if (auto* window_menu = menuBar()->findChild<QMenu*>(QStringLiteral("windowMenu")); window_menu != nullptr) {
-    rebuild_window_document_entries(window_menu);
-  }
+  rebuild_window_document_entries();
   std::size_t document_index = 0;
   for (const auto& target_session : sessions_) {
     if (target_session == nullptr || document_index >= window_document_actions_.size()) {
