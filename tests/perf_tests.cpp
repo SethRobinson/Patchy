@@ -35,6 +35,7 @@
 #include "ui/photo_pattern_presets.hpp"
 #include "ui/style_library.hpp"
 
+#include <QAction>
 #include <QApplication>
 #include <QByteArray>
 #include <QCheckBox>
@@ -8675,6 +8676,360 @@ void layer_conditions_perf() {
   }
 }
 
+// Picks the top or the bottom layer in the Layers panel.
+void select_layer_row(patchy::ui::MainWindow& window, bool top) {
+  auto* list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(list != nullptr && list->count() > 0);
+  if (list != nullptr && list->count() > 0) {
+    list->clearSelection();
+    list->setCurrentItem(list->item(top ? 0 : list->count() - 1));
+    QApplication::processEvents();
+  }
+}
+
+// A queue of 60 moves, as Wayland and pens deliver a fast pointer, drained by each canvas tool
+// with the coalescing off (every move applied) and on, from a mouse and from a pen (dragaudit's
+// "queues", discussion #883). `every/coalesced` in milliseconds, with the repaint that ends it.
+void drag_queue_audit(patchy::ui::MainWindow& window, const char* document_name) {
+  using patchy::ui::CanvasTool;
+  using patchy::ui::CanvasWidget;
+  auto* canvas = active_canvas(window);
+  CHECK(canvas != nullptr);
+  if (canvas == nullptr) {
+    return;
+  }
+  const auto width = std::as_const(patchy::ui::MainWindowTestAccess::document(window)).width();
+  const auto height = std::as_const(patchy::ui::MainWindowTestAccess::document(window)).height();
+  const auto settle = [canvas] {
+    QApplication::processEvents();
+    const auto started = Clock::now();
+    while (!canvas->render_settled() && std::chrono::duration<double>(Clock::now() - started).count() < 30.0) {
+      canvas->repaint();
+      QApplication::processEvents();
+    }
+  };
+  const auto at = [canvas, width, height](QPointF part) {
+    return canvas->widget_position_for_document_point(QPointF(part.x() * width, part.y() * height).toPoint());
+  };
+  const auto drag = [canvas, &at](QPointF from, QPointF to) {
+    send_mouse(*canvas, QEvent::MouseButtonPress, at(from), Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, at((from + to) / 2.0), Qt::NoButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseMove, at(to), Qt::NoButton, Qt::LeftButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, at(to), Qt::LeftButton, Qt::NoButton);
+    QApplication::processEvents();
+  };
+  struct QueuedDrag {
+    std::string name;
+    CanvasTool tool{CanvasTool::Move};
+    QPointF from{0.2, 0.2};  // parts of the document's width and height
+    QPointF to{0.8, 0.8};
+    std::function<void()> prepare{};
+    bool hover{false};
+    Qt::KeyboardModifiers modifiers{Qt::NoModifier};
+    bool top_layer{false};  // the drag is on the top layer (a shape), not on the bottom one
+  };
+  const auto select = [&] {
+    const auto tool = canvas->tool();
+    canvas->set_tool(CanvasTool::Marquee);
+    drag(QPointF(0.3, 0.3), QPointF(0.6, 0.6));
+    canvas->set_tool(tool);
+  };
+  const auto crop_box = [&] {
+    canvas->set_crop_ratio(0.0, 0.0);
+    canvas->reset_crop_session_to_canvas();
+    drag(QPointF(0.25, 0.25), QPointF(0.6, 0.6));
+  };
+  const auto quad = [&] {
+    (void)canvas->set_perspective_crop_quad({QPointF(0.25 * width, 0.25 * height), QPointF(0.62 * width, 0.27 * height),
+                                             QPointF(0.6 * width, 0.6 * height), QPointF(0.22 * width, 0.58 * height)});
+  };
+  std::vector<QueuedDrag> drags{
+      {.name = "crop_box", .tool = CanvasTool::Crop, .prepare = [&] { canvas->reset_crop_session_to_canvas(); }},
+      {.name = "crop_corner", .tool = CanvasTool::Crop, .from = {0.6, 0.6}, .prepare = crop_box},
+      {.name = "crop_inside", .tool = CanvasTool::Crop, .from = {0.4, 0.4}, .to = {0.55, 0.55}, .prepare = crop_box},
+      {.name = "crop_turn", .tool = CanvasTool::Crop, .from = {0.8, 0.4}, .to = {0.6, 0.85}, .prepare = crop_box},
+      {.name = "crop_straighten", .tool = CanvasTool::Crop, .from = {0.3, 0.4}, .to = {0.55, 0.45},
+       .prepare = [&] { crop_box(); canvas->set_crop_straighten_armed(true); }},
+      {.name = "perspective_crop_box", .tool = CanvasTool::PerspectiveCrop},
+      {.name = "perspective_crop_corner", .tool = CanvasTool::PerspectiveCrop, .from = {0.6, 0.6}, .to = {0.75, 0.75},
+       .prepare = quad},
+      {.name = "zoom_box", .tool = CanvasTool::Zoom, .prepare = [&] { canvas->set_zoom_scrubby(false); }},
+      {.name = "zoom_scrub", .tool = CanvasTool::Zoom, .from = {0.5, 0.5}, .to = {0.7, 0.5},
+       .prepare = [&] { canvas->set_zoom_scrubby(true); }},
+      {.name = "hand_pan", .tool = CanvasTool::Pan, .from = {0.5, 0.5}, .to = {0.7, 0.65}},
+      {.name = "rotate_view", .tool = CanvasTool::RotateView, .from = {0.8, 0.5}, .to = {0.5, 0.8}},
+      {.name = "move_layer", .tool = CanvasTool::Move, .from = {0.5, 0.5}, .to = {0.6, 0.65}, .top_layer = true},
+      {.name = "guide", .tool = CanvasTool::Move, .from = {0.1, 0.5}, .to = {0.6, 0.5},
+       .prepare = [&] {
+         canvas->clear_guides();
+         canvas->add_guide(patchy::GuideOrientation::Vertical, static_cast<std::int32_t>(0.1 * width) * 32);
+         settle();
+       }},
+      {.name = "warp_handle", .tool = CanvasTool::Move, .from = {1.0 / 3.0, 1.0 / 3.0}, .to = {0.45, 0.4},
+       .prepare = [&] { (void)canvas->begin_warp_transform(); settle(); }, .top_layer = true},
+      {.name = "artboard", .tool = CanvasTool::Artboard},
+      {.name = "object_select", .tool = CanvasTool::ObjectSelect},
+      {.name = "marquee", .tool = CanvasTool::Marquee},
+      {.name = "marquee_edge", .tool = CanvasTool::Marquee, .from = {0.6, 0.6}, .prepare = select},
+      {.name = "selection_move", .tool = CanvasTool::Marquee, .from = {0.45, 0.45}, .to = {0.6, 0.6}, .prepare = select},
+      {.name = "lasso", .tool = CanvasTool::Lasso},
+      {.name = "polygon_lasso_hover", .tool = CanvasTool::PolygonLasso, .prepare = [&] {
+         send_mouse(*canvas, QEvent::MouseButtonPress, at({0.2, 0.2}), Qt::LeftButton, Qt::LeftButton);
+         send_mouse(*canvas, QEvent::MouseButtonRelease, at({0.2, 0.2}), Qt::LeftButton, Qt::NoButton);
+       }, .hover = true},
+      {.name = "quick_select", .tool = CanvasTool::QuickSelect, .prepare = [&] { canvas->set_quick_select_size(120); }},
+      {.name = "patch", .tool = CanvasTool::PatchTool, .from = {0.45, 0.45}, .to = {0.6, 0.6}, .prepare = select},
+      {.name = "content_aware_move", .tool = CanvasTool::ContentAwareMove, .from = {0.45, 0.45}, .to = {0.6, 0.6},
+       .prepare = select},
+      {.name = "red_eye", .tool = CanvasTool::RedEye, .to = {0.4, 0.4}},
+      {.name = "spot_heal", .tool = CanvasTool::SpotHealing, .prepare = [&] { canvas->set_brush_size(300); }},
+      {.name = "gradient", .tool = CanvasTool::Gradient},
+      {.name = "rectangle_shape", .tool = CanvasTool::Rectangle},
+      {.name = "pen_handle", .tool = CanvasTool::Pen, .from = {0.4, 0.4}, .to = {0.6, 0.5}},
+      {.name = "ruler", .tool = CanvasTool::Ruler},
+      {.name = "text_box", .tool = CanvasTool::Text},
+  };
+  for (const auto& [name, tool] :
+       {std::pair{"hover_move", CanvasTool::Move}, std::pair{"hover_path_select", CanvasTool::PathSelect},
+        std::pair{"hover_brush", CanvasTool::Brush}, std::pair{"hover_crop", CanvasTool::Crop},
+        std::pair{"hover_eyedropper", CanvasTool::Eyedropper}, std::pair{"hover_text", CanvasTool::Text},
+        std::pair{"hover_artboard", CanvasTool::Artboard}, std::pair{"hover_object_select", CanvasTool::ObjectSelect},
+        std::pair{"hover_rectangle", CanvasTool::Rectangle}, std::pair{"hover_zoom", CanvasTool::Zoom}}) {
+    drags.push_back({.name = name, .tool = tool, .hover = true});
+  }
+  const auto only = qEnvironmentVariable("PATCHY_PERF_DRAGAUDIT_QUEUES").split(QLatin1Char(','), Qt::SkipEmptyParts);
+  static QPointingDevice pen(QStringLiteral("Patchy perf pen"), 1006, QInputDevice::DeviceType::Stylus,
+                             QPointingDevice::PointerType::Pen,
+                             QInputDevice::Capability::Position | QInputDevice::Capability::Pressure, 1, 3);
+  constexpr int kMoves = 60;
+  for (const auto& entry : drags) {
+    if (!only.isEmpty() && !only.contains(QString::fromStdString(entry.name))) {
+      continue;
+    }
+    double drained[2][2] = {};
+    int coalesced = 0;
+    for (const auto with_pen : {false, true}) {
+      for (const auto on : {false, true}) {
+        canvas->set_view_rotation(0.0);
+        canvas->fit_to_view();
+        canvas->set_tool(entry.tool);
+        canvas->set_drag_move_coalescing_for_testing(CanvasWidget::DragMoveCoalescing::Off);
+        select_layer_row(window, entry.top_layer);
+        settle();
+        if (entry.prepare) {
+          entry.prepare();
+        }
+        settle();
+        canvas->set_drag_move_coalescing_for_testing(on ? CanvasWidget::DragMoveCoalescing::AllMoves
+                                                        : CanvasWidget::DragMoveCoalescing::Off);
+        const auto from = canvas->warp_handle_count() > 0
+                              ? canvas->widget_position_for_document_point(canvas->warp_handle_document_position(0).toPoint())
+                              : at(entry.from);
+        const auto to = canvas->warp_handle_count() > 0 ? from + QPoint(60, 40) : at(entry.to);
+        const auto send_pen = [&](QEvent::Type type, QPoint position, Qt::MouseButton button, Qt::MouseButtons buttons) {
+          QTabletEvent event(type, &pen, QPointF(position), QPointF(canvas->mapToGlobal(position)),
+                             buttons == Qt::NoButton ? 0.0 : 0.6, 0.0F, 0.0F, 0.0F, 0.0, 0.0F, entry.modifiers, button,
+                             buttons);
+          QApplication::sendEvent(canvas, &event);
+        };
+        if (!entry.hover) {
+          if (with_pen) {
+            send_pen(QEvent::TabletPress, from, Qt::LeftButton, Qt::LeftButton);
+          } else {
+            send_mouse(*canvas, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton, entry.modifiers);
+          }
+        }
+        QApplication::processEvents();
+        canvas->repaint();
+        const auto before = canvas->render_cache_diagnostics().drag_moves_coalesced;
+        const auto buttons = entry.hover ? Qt::MouseButtons(Qt::NoButton) : Qt::MouseButtons(Qt::LeftButton);
+        for (int move = 1; move <= kMoves; ++move) {
+          const auto position = from + (to - from) * move / kMoves;
+          const QPointF global(canvas->mapToGlobal(position));
+          QEvent* event = nullptr;
+          if (with_pen) {
+            event = new QTabletEvent(QEvent::TabletMove, &pen, QPointF(position), global, entry.hover ? 0.0 : 0.6, 0.0F,
+                                     0.0F, 0.0F, 0.0, 0.0F, entry.modifiers, Qt::NoButton, buttons);
+          } else {
+            event = new QMouseEvent(QEvent::MouseMove, QPointF(position), global, Qt::NoButton, buttons,
+                                    entry.modifiers);
+          }
+          QApplication::postEvent(canvas, event);
+        }
+        drained[with_pen ? 1 : 0][on ? 1 : 0] = elapsed_ms([&] {
+          for (int pass = 0; pass < 4; ++pass) {
+            QApplication::processEvents();
+          }
+          canvas->repaint();
+        });
+        if (on && !with_pen) {
+          coalesced = canvas->render_cache_diagnostics().drag_moves_coalesced - before;
+        }
+        send_key(*canvas, Qt::Key_Escape);
+        if (!entry.hover) {
+          if (with_pen) {
+            send_pen(QEvent::TabletRelease, to, Qt::LeftButton, Qt::NoButton);
+          } else {
+            send_mouse(*canvas, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton, entry.modifiers);
+          }
+        }
+        QApplication::processEvents();
+        send_key(*canvas, Qt::Key_Escape);
+        canvas->clear_selection();
+        QApplication::processEvents();
+      }
+    }
+    canvas->set_drag_move_coalescing_for_testing(CanvasWidget::DragMoveCoalescing::Default);
+    std::cout << std::fixed << std::setprecision(1) << "[PERF] dragaudit queue=" << entry.name
+              << " document=" << document_name << " moves=" << kMoves << " mouse_ms=" << drained[0][0] << "/"
+              << drained[0][1] << " pen_ms=" << drained[1][0] << "/" << drained[1][1] << " coalesced=" << coalesced
+              << std::endl;
+  }
+  // What the window does with a pen report before and after the canvas records it: its event
+  // filters, with the pen's cursor override and hover tooltip.
+  canvas->set_tool(CanvasTool::Brush);
+  canvas->set_brush_size(30);
+  settle();
+  canvas->set_drag_move_coalescing_for_testing(CanvasWidget::DragMoveCoalescing::AllMoves);
+  for (const auto with_pen : {false, true}) {
+    constexpr int kReports = 3000;
+    const auto position = at({0.5, 0.5});
+    const auto spent = elapsed_ms([&] {
+      for (int report = 0; report < kReports; ++report) {
+        const auto point = position + QPoint(report % 40, report % 30);
+        if (with_pen) {
+          QTabletEvent event(QEvent::TabletMove, &pen, QPointF(point), QPointF(canvas->mapToGlobal(point)), 0.0, 0.0F,
+                             0.0F, 0.0F, 0.0, 0.0F, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+          QApplication::sendEvent(canvas, &event);
+        } else {
+          send_mouse(*canvas, QEvent::MouseMove, point, Qt::NoButton, Qt::NoButton);
+        }
+      }
+    });
+    QApplication::processEvents();
+    std::cout << std::fixed << std::setprecision(2) << "[PERF] dragaudit report=" << (with_pen ? "pen" : "mouse")
+              << " document=" << document_name << " recorded_us=" << spent * 1000.0 / kReports << std::endl;
+  }
+  QTabletEvent leave(QEvent::TabletLeaveProximity, &pen, QPointF(), QPointF(), 0.0, 0.0F, 0.0F, 0.0F, 0.0, 0.0F,
+                     Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+  QApplication::sendEvent(qApp, &leave);
+  canvas->set_drag_move_coalescing_for_testing(CanvasWidget::DragMoveCoalescing::Default);
+}
+
+// The drags of two dialogs whose controls preview on the document: a queue of 60 moves on the
+// Curves graph and on the Levels histogram, every move applied and coalesced.
+void drag_queue_dialogs_audit(patchy::ui::MainWindow& window) {
+  struct Dialog {
+    const char* action;
+    const char* dialog;
+    const char* widget;
+    QPointF from;
+    QPointF to;
+  };
+  for (const auto& entry : {Dialog{"imageAdjustCurvesAction", "patchyCurvesDialog", "curvesGraph", {0.55, 0.5}, {0.6, 0.25}},
+                            Dialog{"imageAdjustLevelsAction", "patchyLevelsDialog", "levelsInputGraph", {0.5, 0.4},
+                                   {0.8, 0.4}}}) {
+    double drained[2] = {0.0, 0.0};
+    int coalesced = 0;
+    bool ran = false;
+    select_layer_row(window, false);
+    QTimer::singleShot(500, [&] {
+      QDialog* dialog = nullptr;
+      for (auto* widget : QApplication::topLevelWidgets()) {
+        if (widget->objectName() == QLatin1String(entry.dialog) && widget->isVisible()) {
+          dialog = qobject_cast<QDialog*>(widget);
+        }
+      }
+      auto* control = dialog == nullptr ? nullptr : dialog->findChild<QWidget*>(QLatin1String(entry.widget));
+      if (control != nullptr) {
+        ran = true;
+        const auto at = [control](QPointF part) {
+          return QPointF(part.x() * control->width(), part.y() * control->height()).toPoint();
+        };
+        for (const auto on : {false, true}) {
+          patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(on);
+          wait_event_loop_ms(600);
+          const auto from = at(entry.from);
+          const auto to = at(entry.to);
+          send_mouse(*control, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
+          QApplication::processEvents();
+          const auto before = patchy::ui::slider_drag_moves_coalesced_for_testing();
+          drained[on ? 1 : 0] = elapsed_ms([&] {
+            for (int move = 1; move <= 60; ++move) {
+              send_mouse(*control, QEvent::MouseMove, from + (to - from) * move / 60, Qt::NoButton, Qt::LeftButton);
+            }
+            for (int pass = 0; pass < 4; ++pass) {
+              QApplication::processEvents();
+            }
+          });
+          coalesced = patchy::ui::slider_drag_moves_coalesced_for_testing() - before;
+          send_mouse(*control, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton);
+        }
+        patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(false);
+      }
+      if (dialog != nullptr) {
+        dialog->reject();
+      }
+    });
+    auto* action = window.findChild<QAction*>(QLatin1String(entry.action));
+    CHECK(action != nullptr);
+    if (action != nullptr) {
+      action->trigger();
+    }
+    QApplication::processEvents();
+    std::cout << std::fixed << std::setprecision(1) << "[PERF] dragaudit control=" << entry.widget
+              << (ran ? "" : " skipped") << " moves=60 every_move_ms=" << drained[0] << " coalesced_ms=" << drained[1]
+              << " coalesced=" << coalesced << std::endl;
+  }
+}
+
+// A page of many layers: 320 half-clear pixel layers and 60 shapes, scattered over it.
+patchy::Document many_layer_drag_document() {
+  constexpr int kWidth = 2600;
+  constexpr int kHeight = 1800;
+  patchy::Document document(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  patchy::PixelBuffer paper(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  paper.clear(255);
+  document.add_layer(patchy::Layer(document.allocate_layer_id(), "Background", std::move(paper)));
+  for (int index = 0; index < 320; ++index) {
+    patchy::PixelBuffer pixels(220, 160, patchy::PixelFormat::rgba8());
+    for (int y = 0; y < pixels.height(); ++y) {
+      auto* row = pixels.pixel(0, y);
+      for (int x = 0; x < pixels.width(); ++x) {
+        row[x * 4 + 0] = static_cast<std::uint8_t>((index * 37 + x) % 256);
+        row[x * 4 + 1] = static_cast<std::uint8_t>((index * 91 + y) % 256);
+        row[x * 4 + 2] = static_cast<std::uint8_t>((index * 53) % 256);
+        row[x * 4 + 3] = static_cast<std::uint8_t>((x + y) % 3 == 0 ? 255 : 150);
+      }
+    }
+    patchy::Layer layer(document.allocate_layer_id(), "Item " + std::to_string(index), std::move(pixels));
+    layer.set_bounds(patchy::Rect{(index * 397) % (kWidth - 220), (index * 211) % (kHeight - 160), 220, 160});
+    document.add_layer(std::move(layer));
+  }
+  for (int index = 0; index < 60; ++index) {
+    patchy::LiveShapeParams params;
+    params.kind = patchy::LiveShapeKind::Polygon;
+    params.left = (index * 311) % (kWidth - 300);
+    params.top = (index * 173) % (kHeight - 240);
+    params.right = params.left + 300;
+    params.bottom = params.top + 240;
+    params.polygon_sides = 5 + index % 4;
+    patchy::populate_live_shape_box_corners(params);
+    patchy::VectorShapeContent shape;
+    shape.path.subpaths = patchy::generate_live_shape_subpaths(params);
+    shape.origination.push_back(params);
+    shape.fill.kind = patchy::VectorFillKind::Solid;
+    shape.fill.color = {static_cast<std::uint8_t>(index * 4), 128, 90};
+    patchy::Layer layer(document.allocate_layer_id(), "Shape " + std::to_string(index), patchy::LayerKind::Pixel);
+    layer.metadata()[patchy::kLayerMetadataVectorShape] = "1";
+    layer.set_vector_shape(std::move(shape));
+    patchy::update_vector_shape_raster(layer, patchy::Rect::from_size(kWidth, kHeight),
+                                       &std::as_const(document).metadata().patterns);
+    document.add_layer(std::move(layer));
+  }
+  return document;
+}
+
 void drag_audit_perf() {
   constexpr int kWidth = 3600;
   constexpr int kHeight = 5400;
@@ -9265,6 +9620,18 @@ void drag_audit_perf() {
     canvas->add_guide(patchy::GuideOrientation::Vertical, 1800 * 32);
     settle();
     measure("guide", widget_at(QPoint(1800, 2700)), widget_at(QPoint(2600, 2700)), true, Qt::NoModifier, false);
+  }
+  if (wanted("queues")) {
+    canvas->clear_guides();
+    drag_queue_audit(window, "photo");
+  }
+  if (wanted("dialogs")) {
+    drag_queue_dialogs_audit(window);
+  }
+  if (wanted("layer_queues")) {
+    window.add_document_session(many_layer_drag_document(), QStringLiteral("Many layers"));
+    QApplication::processEvents();
+    drag_queue_audit(window, "layers");
   }
 }
 
