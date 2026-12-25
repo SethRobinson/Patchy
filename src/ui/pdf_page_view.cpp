@@ -1,6 +1,7 @@
 #include "ui/pdf_page_view.hpp"
 
 #include "ui/background_workers.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/modifier_names.hpp"
 #include "ui/pdf_text_search.hpp"
 #include "ui/pdf_text_selection.hpp"
@@ -148,6 +149,7 @@ PdfPageView::PdfPageView(QWidget* parent) : QAbstractScrollArea(parent) {
   viewport()->setAttribute(Qt::WA_OpaquePaintEvent);
   // The pointer over a link shows a hand without a button held.
   viewport()->setMouseTracking(true);
+  coalesce_widget_drag_moves(*viewport());
   links_ = new PdfLinkIndex(this);
   connect(links_, &PdfLinkIndex::page_links_ready, this, [this] { update_hover(); });
   selection_ = new PdfTextSelection(this);

@@ -109,6 +109,7 @@ public:
       : QWidget(parent), panel_(panel), channel_(channel) {
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::NoFocus);
+    coalesce_widget_drag_moves(*this);
   }
 
   void set_vertical(bool vertical) {

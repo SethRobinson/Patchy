@@ -197,6 +197,7 @@ public:
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setMouseTracking(true);
     setFocusPolicy(Qt::StrongFocus);
+    coalesce_widget_drag_moves(*this);
     // Rendered once up front, like the photocopy preview: the source never
     // changes while the dialog is open.
     preview_ = preview_image_from_pixels(*source);

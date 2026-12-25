@@ -115,6 +115,7 @@ class PaletteSwatchGrid final : public QWidget {
 public:
   explicit PaletteSwatchGrid(PalettePanel* panel) : QWidget(panel), panel_(panel) {
     setObjectName(QStringLiteral("paletteSwatchGrid"));
+    coalesce_widget_drag_moves(*this);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     // Clicking a swatch takes keyboard focus so Edit > Copy/Paste route to the
     // palette while the panel is focused.

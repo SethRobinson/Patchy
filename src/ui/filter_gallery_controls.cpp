@@ -1,4 +1,5 @@
 #include "ui/filter_gallery_controls.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QCoreApplication>
@@ -73,6 +74,7 @@ FilterAngleDial::FilterAngleDial(QWidget* parent) : QWidget(parent) {
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
   setFocusPolicy(Qt::StrongFocus);
   setMouseTracking(true);
+  coalesce_widget_drag_moves(*this);
 
   const auto name =
       QCoreApplication::translate("FilterGalleryControls", "Angle");
@@ -368,6 +370,7 @@ FilterWaveformControl::FilterWaveformControl(QWidget* parent)
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   setFocusPolicy(Qt::StrongFocus);
   setCursor(Qt::CrossCursor);
+  coalesce_widget_drag_moves(*this);
 
   const auto name =
       QCoreApplication::translate("FilterGalleryControls", "Waveform");

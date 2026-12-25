@@ -1,6 +1,7 @@
 #include "ui/layer_list_widget.hpp"
 
 #include "ui/action_icons.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -932,6 +933,12 @@ bool LayerListWidget::redirect_mouse_event_to_scroll_bar(QObject* watched, QMous
   } else if (active_redirect_scroll_bar_ == nullptr) {
     return false;
   } else if (type == QEvent::MouseMove && (event->buttons() & Qt::LeftButton) != 0) {
+    // A scroll step lays out every row on show: the newest point of an event-loop pass is
+    // enough. The replay, sent to the list, comes back here.
+    if (defer_widget_drag_move(*this, *event)) {
+      event->accept();
+      return true;
+    }
     const auto pixel_delta = scroll_bar->orientation() == Qt::Vertical
                                  ? global_position.y() - scroll_bar_drag_start_global_.y()
                                  : global_position.x() - scroll_bar_drag_start_global_.x();
@@ -945,6 +952,7 @@ bool LayerListWidget::redirect_mouse_event_to_scroll_bar(QObject* watched, QMous
         std::clamp(scroll_bar_drag_start_value_ + value_delta, scroll_bar->minimum(), scroll_bar->maximum()));
   }
   if (type == QEvent::MouseButtonRelease && event->button() == Qt::LeftButton) {
+    flush_widget_drag_move();  // the rows stop where the pointer is
     active_redirect_scroll_bar_.clear();
     scroll_bar_drag_travel_ = 0;
   }

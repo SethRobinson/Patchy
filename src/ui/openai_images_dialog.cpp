@@ -324,6 +324,7 @@ void select_data(QComboBox& combo, const QString& value) {
 OpenAiExpandFrameView::OpenAiExpandFrameView(QWidget* parent) : QWidget(parent) {
   setObjectName(QStringLiteral("openAiImagesExpandView"));
   setMouseTracking(true);
+  coalesce_widget_drag_moves(*this);
   setMinimumHeight(180);
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }

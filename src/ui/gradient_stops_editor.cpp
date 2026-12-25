@@ -1,6 +1,7 @@
 #include "ui/gradient_stops_editor.hpp"
 
 #include "core/blend_math.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QApplication>
@@ -55,6 +56,7 @@ GradientStopsEditorWidget::GradientStopsEditorWidget(QWidget* parent) : QWidget(
   setMinimumSize(320, 66);
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   setMouseTracking(true);
+  coalesce_widget_drag_moves(*this);
 }
 
 void GradientStopsEditorWidget::set_opacity_track_enabled(bool enabled) {

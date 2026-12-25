@@ -2360,44 +2360,29 @@ protected:
   void mousePressEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
   void mouseReleaseEvent(QMouseEvent* event) override;
-  // Move-tool and Free Transform drag moves: the first move of an event-loop pass is
-  // applied at once; later ones in the same pass only record their position, and one
-  // queued apply at the end of the pass takes the latest (GitHub #207, #443, #444).
+  // Pointer moves over the canvas (docs/interactive-previews-drag-coalescing.md, "Rule for new
+  // drags"): the first move of an event-loop pass is applied at once; later ones in the same
+  // pass only record their position, and one queued apply at the end of the pass takes the
+  // latest. Wayland and pens deliver every motion, so a queue of them would otherwise be worked
+  // through one by one. EVERY move does this, whatever the tool: hovers and drags, a mouse's and
+  // a pen's (dispatch_tablet_as_mouse makes a pen's mouse moves under handling_tablet_event_;
+  // each recorded one keeps its own pen sample). There is no list to join (discussion #883).
   // Returns true when `event` was recorded instead of handled.
-  // A pen's moves coalesce like a mouse's (dispatch_tablet_as_mouse makes them mouse moves
-  // under handling_tablet_event_); each recorded one keeps its own pen sample.
   bool defer_coalesced_drag_move(const QMouseEvent& event);
   void begin_drag_move_pass();
   void end_drag_move_pass();
-  // Applies a recorded drag move now (presses, releases and keys call it first).
+  // Applies a recorded move now (presses, releases, keys, the wheel, focus loss and the pointer
+  // leaving call it first).
   void flush_pending_drag_move();
-  // The drags whose moves coalesce (the Wayland drag rule: a drag whose move does more
-  // than move an overlay joins this list; docs/interactive-previews-drag-coalescing.md,
-  // "Rule for new drags", and ui_canvas_drag_branches_follow_the_wayland_drag_rule, which
-  // fails on a mouseMoveEvent branch nobody classified): Move tool, Free Transform, a held
-  // pick (the Pick tool or a paint tool's Alt eyedropper, GitHub #478), shape box and point
-  // handles, a Path Select or Direct Select drag of points or whole shapes (a shape tool's
-  // Ctrl drag included, GitHub #678), a path transform box handle (it re-rasterizes the
-  // shape per move), a Gradient Fill handle (GitHub #705), a marquee drag (it rebuilds the
-  // selection), the Magnetic Lasso's hover trace (an edge search per move), panning,
-  // view rotation, the scrubby zoom, a pen button's zoom drag and the Hand's drag in every
-  // mode (GitHub #865: its pan, live zoom and turn re-lay out the view), and every paint
-  // stroke, which keeps every recorded position (pending_stroke_positions_; GitHub #597,
-  // #660, #677). Every move of the Type tool coalesces too (GitHub #778): its hover asks
-  // what a press would work on, a walk over every text layer and every shape's outline for
-  // the cursor, and the drag that follows the press that opened a line selects text, which
-  // lays the caret and highlight out again and syncs the options bar. On a page of 375 layers
-  // each took milliseconds, and the moves of a fast mouse held the repaint back for seconds.
-  // Every move of Path Select and Direct Select coalesces as well (GitHub #818): their hover
-  // asks which shape of the document a press would pick, a walk over every shape layer.
-  [[nodiscard]] bool coalescing_drag_active() const noexcept {
-    return moving_layer_ || dragging_transform_ || color_picking_ || shape_handle_drag_active() ||
-           path_edit_drag_moves_points() || path_transform_drag_handle_ != TransformHandle::None ||
-           gradient_handle_drag_.has_value() || selecting_ || magnetic_lassoing_ || panning_ || rotating_view_ ||
-           (zooming_ && zoom_scrubbing_) || pen_zoom_dragging_ || hand_drag_mode_ != HandDragMode::None ||
-           coalescing_retouch_stroke() ||
-           tool_ == CanvasTool::Text ||
-           tool_ == CanvasTool::PathSelect || tool_ == CanvasTool::DirectSelect;
+  // The drags that build a path from their points: they must lose none, so every recorded
+  // position reaches the replayed move (pending_stroke_positions_). Such a drag joins this list
+  // and its mouseMoveEvent branch walks replayed_drag_positions (a paint stroke:
+  // coalesced_stroke_positions, which adds the samples the platform folded into the event).
+  // Every other drag is positional: its newest point is all it needs.
+  // ui_every_canvas_tool_coalesces_queued_moves holds each tool to it.
+  [[nodiscard]] bool drag_keeps_every_point() const noexcept {
+    return coalescing_retouch_stroke() || lassoing_ || (polygon_lassoing_ && polygon_lasso_button_down_) ||
+           quick_selecting_ || spot_healing_stroke_active_;
   }
   // The canvas drags that scroll the view from its edges (GitHub issue 809): a Move drag (the
   // Type tool's and the painting tools' Ctrl drags included), a Free Transform move (a pasted
@@ -2419,11 +2404,11 @@ protected:
     return path_drag_mode_ == PathEditDrag::Anchors || path_drag_mode_ == PathEditDrag::HandleIn ||
            path_drag_mode_ == PathEditDrag::HandleOut;
   }
-  // Every paint stroke: Clone and Healing (GitHub #597), Smudge and the toning brushes (Dodge,
-  // Burn, Sponge, Blur, Sharpen; GitHub #660), Brush and Eraser, whose queued moves then paint their spaced dabs in one
-  // batch (GitHub #677 follow-up), and Mixer Brush and Pattern Stamp (the November 2026 drag
-  // audit). Each keeps every recorded position as a folded sample.
-  // A Selection Brush stroke keeps every position the same way (GitHub issue 801).
+  // Every paint stroke, each taking every recorded position as a folded sample: Clone and
+  // Healing (GitHub #597), Smudge and the toning brushes (Dodge, Burn, Sponge, Blur, Sharpen;
+  // GitHub #660), Brush and Eraser, whose queued moves then paint their spaced dabs in one batch
+  // (GitHub #677 follow-up), and Mixer Brush and Pattern Stamp (the November 2026 drag audit).
+  // A Selection Brush stroke takes them the same way (GitHub issue 801).
   [[nodiscard]] bool coalescing_retouch_stroke() const noexcept { return painting_ || selection_brushing_; }
   [[nodiscard]] bool toning_stroke_tool_active() const noexcept {
     return tool_ == CanvasTool::Smudge || tool_ == CanvasTool::Dodge || tool_ == CanvasTool::Burn ||
@@ -3084,6 +3069,9 @@ private:
     std::optional<PenInputSample> pen{};
   };
   [[nodiscard]] std::vector<StrokeInputPoint> coalesced_stroke_positions(const QMouseEvent& event);
+  // The positions recorded before the move being replayed (drag_keeps_every_point), taken once;
+  // none for a move applied as it came.
+  [[nodiscard]] std::vector<StrokeInputPoint> replayed_drag_positions();
   // Keeps queued X11 motion uncompressed exactly while painting_ is set.
   void sync_stroke_input_compression();
   void begin_brush_smoothing(QPointF document_point) noexcept;
@@ -5163,10 +5151,10 @@ private:
   std::optional<PendingDragMove> pending_drag_move_;
   // Applies a recorded move, as the mouse or tablet event it was made from.
   void replay_drag_move(const PendingDragMove& move);
-  // A coalesced Clone or Healing stroke drops no position: the positions recorded before
-  // pending_drag_move_'s own (earlier moves and the samples the platform folded into
-  // them), applied as that move's folded samples when it is replayed
-  // (replay_stroke_positions_, read by coalesced_stroke_positions).
+  // A drag that keeps every point (drag_keeps_every_point) drops no position: the positions
+  // recorded before pending_drag_move_'s own (earlier moves and, for a stroke, the samples the
+  // platform folded into them), applied before that move's own when it is replayed
+  // (replay_stroke_positions_, read by replayed_drag_positions and coalesced_stroke_positions).
   std::vector<StrokeInputPoint> pending_stroke_positions_;
   std::optional<std::vector<StrokeInputPoint>> replay_stroke_positions_;
   bool drag_move_pass_active_{false};

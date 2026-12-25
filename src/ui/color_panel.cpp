@@ -809,6 +809,7 @@ public:
     setMinimumSize(120, kChannelSliderHeight);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setFocusPolicy(Qt::ClickFocus);
+    coalesce_widget_drag_moves(*this);
   }
 
   [[nodiscard]] QSize sizeHint() const override { return QSize(kChannelSliderWidth, kChannelSliderHeight); }

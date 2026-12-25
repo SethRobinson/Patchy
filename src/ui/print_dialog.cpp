@@ -426,6 +426,7 @@ class PhotocopyPreviewPane final : public QWidget {
 public:
   explicit PhotocopyPreviewPane(const Document& document, QWidget* parent = nullptr) : QWidget(parent) {
     setObjectName(QStringLiteral("photocopyPreviewPane"));
+    coalesce_widget_drag_moves(*this);
     setMinimumSize(280, 320);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setCursor(Qt::OpenHandCursor);

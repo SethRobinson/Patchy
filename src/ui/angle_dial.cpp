@@ -1,5 +1,6 @@
 #include "ui/angle_dial.hpp"
 
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QCoreApplication>
@@ -39,6 +40,7 @@ AngleDial::AngleDial(Mode mode, QWidget* parent) : QWidget(parent), mode_(mode) 
   setFixedSize(side, side);
   setFocusPolicy(Qt::StrongFocus);
   setCursor(Qt::PointingHandCursor);
+  coalesce_widget_drag_moves(*this);
   if (mode_ == Mode::AngleAltitude) {
     setAccessibleName(QCoreApplication::translate("AngleDial", "Angle and altitude"));
     setToolTip(QCoreApplication::translate(

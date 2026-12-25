@@ -60,6 +60,7 @@ public:
   explicit TileViewWidget(QWidget* parent) : QWidget(parent) {
     setMinimumSize(180, 180);
     setCursor(Qt::OpenHandCursor);
+    coalesce_widget_drag_moves(*this);
     set_pan(QPoint());
     set_zoom(0);
   }

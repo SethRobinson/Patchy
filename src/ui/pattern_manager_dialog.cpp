@@ -41,6 +41,7 @@ class PatternPreview final : public QWidget {
 public:
   explicit PatternPreview(QWidget* parent = nullptr) : QWidget(parent) {
     setObjectName(QStringLiteral("patternManagerPreview"));
+    coalesce_widget_drag_moves(*this);
     setMinimumSize(300, 180);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setCursor(Qt::OpenHandCursor);

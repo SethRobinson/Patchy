@@ -3,6 +3,7 @@
 #include "filters/auto_levels_math.hpp"
 #include "formats/raw_document_io.hpp"
 #include "ui/curves_editor.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QEvent>
@@ -344,6 +345,7 @@ std::optional<double> raw_auto_shadows(const RawPreviewHistogram& histogram, dou
 
 RawHistogramWidget::RawHistogramWidget(QWidget* parent) : QWidget(parent) {
   setMouseTracking(true);
+  coalesce_widget_drag_moves(*this);
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   setCursor(Qt::SizeHorCursor);
   setToolTip(QObject::tr("Point at the histogram to see which setting that part adjusts, then drag left or right to change it."));

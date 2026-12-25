@@ -1,5 +1,6 @@
 #include "ui/panel_column.hpp"
 
+#include "ui/dialog_utils.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -1883,6 +1884,10 @@ bool PanelColumn::eventFilter(QObject* watched, QEvent* event) {
           (!dragging_ && section_for_drag_handle(watched) != drag_section_)) {
         break;
       }
+      // The replay comes back through this filter, which the drag installed application-wide.
+      if (dragging_ && defer_widget_drag_move(*this, *mouse)) {
+        return true;
+      }
       const auto global = mouse->globalPosition().toPoint();
       if (!dragging_) {
         const auto delta = global - drag_press_global_;
@@ -1907,6 +1912,9 @@ bool PanelColumn::eventFilter(QObject* watched, QEvent* event) {
       const auto* mouse = static_cast<QMouseEvent*>(event);
       if (mouse->button() != Qt::LeftButton) {
         break;
+      }
+      if (dragging_) {
+        flush_widget_drag_move();  // the drop is where the pointer is
       }
       if (dragging_) {
         click_page_ = nullptr;

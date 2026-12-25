@@ -719,6 +719,10 @@ protected:
   }
 
   void mouseMoveEvent(QMouseEvent* event) override {
+    // A Clone or Paint stroke needs every point; every other drag only its newest.
+    if (!canvas_.stroke_active() && defer_widget_drag_move(*this, *event)) {
+      return;
+    }
     const auto position = event->position();
     const auto delta = position - last_mouse_;
     last_mouse_ = position;

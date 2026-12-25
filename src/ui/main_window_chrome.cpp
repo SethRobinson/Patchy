@@ -468,6 +468,10 @@ bool MainWindow::handle_window_resize_event(QObject* watched, QEvent* event) {
 
   if (chrome_resizing_) {
     if (event->type() == QEvent::MouseMove && (mouse_event->buttons() & Qt::LeftButton) != 0) {
+      if (defer_widget_drag_move(*this, *mouse_event)) {  // each step lays the whole window out
+        mouse_event->accept();
+        return true;
+      }
       resize_window_from_global_point(mouse_event->globalPosition().toPoint());
       mouse_event->accept();
       return true;

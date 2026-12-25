@@ -1,4 +1,5 @@
 #include "ui/zoom_status_bar.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QAction>
@@ -50,6 +51,7 @@ ZoomPercentEdit::ZoomPercentEdit(QWidget* parent) : QLineEdit(parent) {
   setFixedSize(80, 18);  // refit_to_font() sets the width once the font and chevron are known
   setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
   setFocusPolicy(Qt::ClickFocus);
+  coalesce_widget_drag_moves(*this);
   static const QRegularExpression zoom_pattern(QStringLiteral("^\\s*\\d{1,6}([.,]\\d{0,2})?\\s*%?\\s*$"));
   setValidator(new QRegularExpressionValidator(zoom_pattern, this));
   connect(this, &QLineEdit::editingFinished, this, [this] { commit_editor_text(); });

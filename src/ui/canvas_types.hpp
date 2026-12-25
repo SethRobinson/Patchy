@@ -611,11 +611,11 @@ struct CanvasRenderCacheDiagnostics {
   // Direct Select drag step, or any other path edit of a shape layer). A Path Select
   // drag that only translates whole shapes re-rasterizes once, at release (GitHub #678).
   int path_drag_rerasters{0};
-  // Move-tool and Free Transform drag moves that arrived while the drag had already
-  // been applied in the current event-loop pass, so only their latest position is
-  // applied when the pass ends (GitHub #207, #443, #444).
+  // Pointer moves, a drag's or a hover's, that arrived after one had already been applied
+  // in the current event-loop pass, so only their latest position is applied when the pass
+  // ends (GitHub #207, #443, #444, discussion #883).
   int drag_moves_coalesced{0};
-  // Recorded drag moves a pass end, press, release or key applied (flush_pending_drag_move).
+  // Recorded moves a pass end, press, release or key applied (flush_pending_drag_move).
   int drag_moves_replayed{0};
   // View scroll steps an edge-scrolling drag took (GitHub issue 809): each is one scroll and
   // one replay of the drag at the pointer.

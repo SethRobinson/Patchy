@@ -133,6 +133,9 @@ protected:
     }
     if (event->type() == QEvent::MouseMove && dragging_) {
       const auto *mouse = static_cast<QMouseEvent *>(event);
+      if (defer_widget_drag_move(*canvas_, *mouse)) {
+        return true;
+      }
       const auto delta = mouse->position() - last_position_;
       last_position_ = mouse->position();
       if (!canvas_->view_axis_aligned()) {

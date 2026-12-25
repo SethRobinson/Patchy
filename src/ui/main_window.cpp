@@ -6223,6 +6223,10 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       if (target_is_canvas) {
         return false;
       }
+      if (defer_widget_drag_move(*widget, *mouse_event)) {
+        mouse_event->accept();
+        return true;
+      }
       if (!canvas_->pan_to_global_position(mouse_event->globalPosition().toPoint())) {
         return false;
       }
@@ -6234,6 +6238,7 @@ bool MainWindow::handle_spacebar_canvas_pan_event(QObject* watched, QEvent* even
       if (!spacebar_canvas_pan_dragging_ || mouse_event->button() != Qt::LeftButton) {
         return false;
       }
+      flush_widget_drag_move();  // a pan over a panel or a dialog ends where the pointer is
       spacebar_canvas_pan_dragging_ = false;
       spacebar_canvas_pan_drag_on_canvas_ = false;
       spacebar_canvas_pan_pointer_on_canvas_ = target_is_canvas;
@@ -6393,6 +6398,16 @@ void MainWindow::set_canvas_pen_cursor_override(bool active) {
     }
     const QCursor cursor = canvas_->cursor();
     if (canvas_pen_cursor_active_) {
+      // This runs for every report of the pen. On X11 and Wayland each call sets the cursor on
+      // every window again, on Wayland as a new image, so an unchanged cursor stays (discussion
+      // #883); Windows and macOS set it with one cheap call and keep getting it.
+      static const bool set_on_every_window =
+          QGuiApplication::platformName().startsWith(QLatin1String("wayland")) ||
+          QGuiApplication::platformName() == QLatin1String("xcb");
+      const auto* shown = QApplication::overrideCursor();
+      if (set_on_every_window && shown != nullptr && *shown == cursor) {
+        return;
+      }
       QApplication::changeOverrideCursor(cursor);
     } else {
       QApplication::setOverrideCursor(cursor);

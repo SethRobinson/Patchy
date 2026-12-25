@@ -595,6 +595,7 @@ class LevelsInputGraph final : public QWidget {
 public:
   explicit LevelsInputGraph(QWidget* parent = nullptr) : QWidget(parent), histogram_(default_levels_histogram()) {
     setObjectName(QStringLiteral("levelsInputGraph"));
+    coalesce_widget_drag_moves(*this);
     setMinimumSize(272, 116);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
@@ -856,6 +857,7 @@ class LevelsOutputRange final : public QWidget {
 public:
   explicit LevelsOutputRange(QWidget* parent = nullptr) : QWidget(parent) {
     setObjectName(QStringLiteral("levelsOutputRange"));
+    coalesce_widget_drag_moves(*this);
     setMinimumSize(272, 48);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setMouseTracking(true);
@@ -3329,6 +3331,7 @@ public:
   BlackWhiteRampSlider(Ramp ramp, int maximum, QWidget* parent)
       : QWidget(parent), ramp_(ramp), maximum_(maximum) {
     setFocusPolicy(Qt::StrongFocus);
+    coalesce_widget_drag_moves(*this);
     setMinimumWidth(120);
     setFixedHeight(20);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);

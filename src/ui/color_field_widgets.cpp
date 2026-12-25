@@ -1,5 +1,7 @@
 #include "ui/color_field_widgets.hpp"
 
+#include "ui/dialog_utils.hpp"
+
 #include <QBrush>
 #include <QColor>
 #include <QConicalGradient>
@@ -63,6 +65,7 @@ ColorPlaneWidget::ColorPlaneWidget(HsvFieldSource& source, QWidget* parent) : QW
   setMinimumSize(kDefaultSize, kDefaultSize);
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
   setFocusPolicy(Qt::ClickFocus);  // Edit > Copy/Paste route to the picker
+  coalesce_widget_drag_moves(*this);
 }
 
 void ColorPlaneWidget::paintEvent(QPaintEvent* event) {
@@ -125,6 +128,7 @@ HueSliderWidget::HueSliderWidget(HsvFieldSource& source, QWidget* parent) : QWid
   setMinimumSize(kDefaultWidth, ColorPlaneWidget::kDefaultSize);
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
   setFocusPolicy(Qt::ClickFocus);
+  coalesce_widget_drag_moves(*this);
 }
 
 int HueSliderWidget::hue_at(int row, int height) {
@@ -192,6 +196,7 @@ ColorWheelWidget::ColorWheelWidget(HsvFieldSource& source, QWidget* parent) : QW
   // Expands to fill its page; the wheel stays square and centered in what it gets.
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
   setFocusPolicy(Qt::ClickFocus);
+  coalesce_widget_drag_moves(*this);
 }
 
 ColorWheelWidget::Geometry ColorWheelWidget::wheel_geometry() const {

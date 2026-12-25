@@ -1,4 +1,5 @@
 #include "ui/blend_if_range_editor.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QCursor>
@@ -73,6 +74,7 @@ BlendIfRangeEditorWidget::BlendIfRangeEditorWidget(QWidget* parent) : QWidget(pa
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   setFocusPolicy(Qt::StrongFocus);
   setMouseTracking(true);
+  coalesce_widget_drag_moves(*this);
   last_requested_thresholds_ = thresholds_;
 }
 

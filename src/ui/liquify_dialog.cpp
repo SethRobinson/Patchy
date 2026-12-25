@@ -169,6 +169,8 @@ public:
                                              QRect(0, 0, source_.width(), source_.height()))),
         mesh_(liquify_workspace_mesh(layer_.width(), layer_.height())) {
     setObjectName(QStringLiteral("liquifyPreview"));
+    // A stroke collects every point itself (stroke_points_).
+    coalesce_widget_drag_moves(*this, false);
     setMinimumSize(500, 380);
     // The left drag is the brush's: the middle button pans, and Space makes the left drag
     // the Hand's, as on the canvas.
@@ -350,6 +352,10 @@ protected:
   }
 
   void mouseMoveEvent(QMouseEvent* event) override {
+    if (!dragging_ && navigating() && defer_widget_drag_move(*this, *event)) {
+      event->accept();
+      return;  // a pan, a scrub or the Hand: the newest point is enough
+    }
     const auto previous_cursor = cursor_rect();
     cursor_position_ = event->position();
     cursor_inside_ = true;

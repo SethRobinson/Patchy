@@ -1,4 +1,5 @@
 #include "ui/zoomable_image_preview.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/transparency_checkerboard.hpp"
 #include "ui/background_workers.hpp"
@@ -129,6 +130,8 @@ ZoomableImagePreview::ZoomableImagePreview(QWidget* parent) : QWidget(parent) {
   setMouseTracking(true);
   setFocusPolicy(Qt::StrongFocus);
   setCursor(Qt::OpenHandCursor);
+  // Pans, scrubs and overlay handles all take the newest point; Liquify's strokes opt out.
+  coalesce_widget_drag_moves(*this);
   refresh_interaction_tooltip();
   publish_state();
   publish_overlay_state();

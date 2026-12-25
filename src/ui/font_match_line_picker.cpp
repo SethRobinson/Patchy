@@ -45,6 +45,7 @@ public:
       : QWidget(parent), image_(image.convertToFormat(QImage::Format_ARGB32)), box_(box) {
     setMouseTracking(false);
     setCursor(Qt::CrossCursor);
+    coalesce_widget_drag_moves(*this);
     setFocusPolicy(Qt::StrongFocus);
     setMinimumSize(ui_text_length(320), ui_text_length(160));
   }
@@ -107,7 +108,6 @@ protected:
     update();
   }
 
-  // The move only moves the box that is drawn over the picture, so it needs no coalescing.
   void mouseMoveEvent(QMouseEvent* event) override {
     if (!dragging_) {
       QWidget::mouseMoveEvent(event);

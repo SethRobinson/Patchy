@@ -234,6 +234,7 @@ class CurvesGraphWidget final : public QWidget {
 public:
   explicit CurvesGraphWidget(QWidget* parent = nullptr) : QWidget(parent) {
     setObjectName(QStringLiteral("curvesGraph"));
+    coalesce_widget_drag_moves(*this);
     // Short enough that the Input/Output column beside it sets the dialog's minimum height
     // (#592 follow-up 3); the graph stays square inside whatever it is given.
     setMinimumSize(300, 160);

@@ -72,6 +72,7 @@
 #include <QSignalBlocker>
 #include <QSize>
 #include <QSlider>
+#include <QSplitterHandle>
 #include <QSpinBox>
 #include <QString>
 #include <QStringList>
@@ -3590,6 +3591,7 @@ QVBoxLayout* install_dark_dialog_chrome(QDialog& dialog, QVBoxLayout* root, cons
   title_bar->setObjectName(QStringLiteral("dialogChromeTitleBar"));
   title_bar->setFixedHeight(34);
   title_bar->installEventFilter(new DialogChromeDragFilter(dialog, title_bar));
+  coalesce_widget_drag_moves(*title_bar);
   auto* title_layout = new QHBoxLayout(title_bar);
   title_layout->setContentsMargins(9, 0, 0, 0);
   title_layout->setSpacing(8);
@@ -3890,10 +3892,14 @@ class SliderDragCoalescer final : public QObject {
       case QEvent::ShortcutOverride:
       case QEvent::KeyPress:
       case QEvent::KeyRelease:
-        // The release (or a key) acts where the pointer really is. A scrub's recorded
-        // move is flushed here too (ScrubGesture).
+      case QEvent::Wheel:
+        // The release (or a key, or the wheel) acts where the pointer really is. A scrub's
+        // recorded move is flushed here too (ScrubGesture).
         if (!replaying_) {
           flush();
+          if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonRelease) {
+            filter_widget_ = nullptr;  // that drag is over: the widget's next one may be its own
+          }
         }
         flush_pending_scrub_move();
         return false;
@@ -3905,9 +3911,9 @@ class SliderDragCoalescer final : public QObject {
  private:
   explicit SliderDragCoalescer(QObject* parent) : QObject(parent) { qApp->installEventFilter(this); }
 
-  // A pressed slider, or a widget that opted in (coalesce_widget_drag_moves, or the filter
-  // that calls defer_widget_drag_move for it) while a button is held: the drags whose moves
-  // this filter coalesces.
+  // A pressed slider, a splitter handle (it lays out both sides per move), or a widget that
+  // opted in (coalesce_widget_drag_moves, or the filter that calls defer_widget_drag_move for
+  // it) while a button is held: the drags whose moves this filter coalesces.
   [[nodiscard]] bool dragging(const QWidget* widget, Qt::MouseButtons buttons) const {
     if (widget == nullptr) {
       return false;
@@ -3916,23 +3922,33 @@ class SliderDragCoalescer final : public QObject {
       return slider->isSliderDown();
     }
     return buttons != Qt::NoButton &&
-           (widget == filter_widget_ || widget->property(kCoalesceDragMovesProperty).toBool());
+           (widget == filter_widget_ || widget->property(kCoalesceDragMovesProperty).toBool() ||
+            qobject_cast<const QSplitterHandle*>(widget) != nullptr);
   }
 
   bool defer_move(QObject* watched, const QMouseEvent& event, bool from_filter = false) {
     if (replaying_ || (!event.spontaneous() && !all_moves)) {
       return false;
     }
-    auto* widget = qobject_cast<QWidget*>(watched);
-    if (!dragging(widget, event.buttons()) || (!from_filter && widget == filter_widget_)) {
-      return false;  // not a drag, or one its own filter records (defer_widget_drag_move)
+    const QPointer<QWidget> widget = qobject_cast<QWidget*>(watched);
+    if (widget.isNull() || (!from_filter && widget == filter_widget_)) {
+      return false;  // the window's own delivery, or a drag its filter records (defer_widget_drag_move)
+    }
+    if (pending_ != nullptr && (pending_widget_ != widget || pending_->buttons() != event.buttons() ||
+                                pending_->modifiers() != event.modifiers())) {
+      // Another widget's move, or one with other buttons or keys held (their release or press
+      // went to another window): the recorded one lands first, as what it was.
+      flush();
+      if (widget.isNull()) {
+        return true;
+      }
+    }
+    if (!dragging(widget, event.buttons())) {
+      return false;
     }
     if (!pass_active_) {
       begin_pass();  // the first move of this pass reaches the widget now
       return false;
-    }
-    if (pending_widget_ != nullptr && pending_widget_ != widget) {
-      flush();
     }
     pending_widget_ = widget;
     pending_.reset(static_cast<QMouseEvent*>(event.clone()));
@@ -3987,8 +4003,8 @@ void ensure_slider_drag_coalescing() {
   }
 }
 
-void coalesce_widget_drag_moves(QWidget& widget) {
-  widget.setProperty(kCoalesceDragMovesProperty, true);
+void coalesce_widget_drag_moves(QWidget& widget, bool on) {
+  widget.setProperty(kCoalesceDragMovesProperty, on);
   ensure_slider_drag_coalescing();
 }
 

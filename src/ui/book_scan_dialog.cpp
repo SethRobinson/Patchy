@@ -370,9 +370,6 @@ public:
     setCursor(Qt::ArrowCursor);
     // The left button edits the boxes; the middle and the right one move the view.
     set_pan_buttons(Qt::MiddleButton | Qt::RightButton);
-    // Every motion of a pan repaints the scan: only the newest move of an event-loop pass
-    // is applied (docs/interactive-previews-drag-coalescing.md).
-    coalesce_widget_drag_moves(*this);
     const QString tip = QObject::tr("Drag a box, an edge or a line to move it. The mouse wheel zooms at the pointer, "
                                     "and a drag with the middle or right mouse button moves the view.");
     setToolTip(tip);

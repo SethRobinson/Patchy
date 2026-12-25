@@ -507,7 +507,7 @@ int run_non_modal_dialog(QDialog& dialog);
 inline constexpr int kWindowSettleQuietMs = 80;
 inline constexpr int kWindowSettleLimitMs = 1000;
 bool wait_for_window_to_settle(QWidget& widget, int limit_ms = kWindowSettleLimitMs);
-// Coalesces the mouse moves of a slider drag app-wide (GitHub #601): the first
+// Coalesces the mouse moves of a slider or splitter drag app-wide (GitHub #601): the first
 // move of an event-loop pass reaches the slider at once, later ones in the same
 // pass only replace a pending move that a queued call delivers once the queued
 // input has been read, and a press, release or key flushes it first. Wayland
@@ -517,13 +517,16 @@ bool wait_for_window_to_settle(QWidget& widget, int limit_ms = kWindowSettleLimi
 // the testing switch says otherwise. exec_dialog, run_non_modal_dialog and the
 // MainWindow constructor install it; idempotent.
 void ensure_slider_drag_coalescing();
-// A custom widget whose drag does real work per move (re-lays out text, renders a preview)
-// opts in with this: while a button is held, its moves coalesce through the same filter as
-// a slider's (the newest move of each event-loop pass; a press, release or key applies the
-// recorded one first). Sets kCoalesceDragMovesProperty and installs the filter
+// Every custom widget with a drag of its own opts in with this in its constructor: while a
+// button is held, its moves coalesce through the same filter as a slider's (the newest move of
+// each event-loop pass; a press, release, key or wheel step applies the recorded one first).
+// Not a widget whose drag builds a path from its points: that one needs them all (Liquify's
+// strokes, on a base class that opted in, opt out again with `on` false).
+// ui_widget_drags_follow_the_wayland_drag_rule fails on a mouseMoveEvent nobody classified.
+// Sets kCoalesceDragMovesProperty and installs the filter
 // (docs/interactive-previews-drag-coalescing.md, "Rule for new drags").
 inline constexpr char kCoalesceDragMovesProperty[] = "patchy.coalesceDragMoves";
-void coalesce_widget_drag_moves(QWidget& widget);
+void coalesce_widget_drag_moves(QWidget& widget, bool on = true);
 // A widget whose drag an event filter handles instead (the Type tool's box handles: MainWindow's
 // filter sees their moves, on the handle or on the canvas, before this one would) skips the
 // property: that filter calls defer_widget_drag_move(widget, event) at the top of its move

@@ -58,9 +58,10 @@ void CanvasWidget::tabletEvent(QTabletEvent* event) {
   last_tablet_event_ms_ = pen_proximity_clock_.elapsed();
   const bool move = event->type() == QEvent::TabletMove;
   if (pending_drag_move_.has_value() && !processing_render_wait_active_ &&
-      (!move || !pending_drag_move_->pen.has_value() || pending_drag_move_->pen->buttons != event->buttons())) {
-    // A press, a release or a barrel button change acts where the pen was before it, and a pen
-    // never joins a mouse's recorded moves (defer_coalesced_drag_move). Before the sample below
+      (!move || !pending_drag_move_->pen.has_value() || pending_drag_move_->pen->buttons != event->buttons() ||
+       pending_drag_move_->pen->modifiers != event->modifiers())) {
+    // A press, a release or a barrel button or key change acts where the pen was before it, and a
+    // pen never joins a mouse's recorded moves (defer_coalesced_drag_move). Before the sample below
     // is made: it maps the pen through the view a recorded pan or zoom is about to change.
     flush_pending_drag_move();
   }
@@ -275,7 +276,9 @@ bool CanvasWidget::dispatch_tablet_as_mouse(QTabletEvent* event, const PenInputS
     const bool right_button_held = (sample.buttons & Qt::RightButton) != 0;
     if (event->type() == QEvent::TabletMove) {
       if (right_button_held) {
-        update_brush_adjust_drag(sample.widget_position.toPoint());
+        if (!defer_pen_gesture_move(sample)) {
+          update_brush_adjust_drag(sample.widget_position.toPoint());
+        }
       } else {
         // The barrel release never reached us as a tablet event (drivers can
         // re-route it as a plain mouse event, or drop it when the pen leaves

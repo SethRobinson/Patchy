@@ -2,6 +2,7 @@
 #include "ui/main_window.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/zoom_status_bar.hpp"
 #include "ui/hotkey_registry.hpp"
 #include <QAction>
@@ -311,10 +312,14 @@ bool McpActivity::eventFilter(QObject* watched, QEvent* event) {
     auto* pointer = static_cast<QMouseEvent*>(event);
     if (panning_canvas_) {
       if (event->type() == QEvent::MouseMove) {
+        if (defer_widget_drag_move(*panning_canvas_, *pointer)) {
+          event->accept(); return true;
+        }
         (void)panning_canvas_->pan_to_global_position(pointer->globalPosition().toPoint());
         event->accept(); return true;
       }
       if (event->type() == QEvent::MouseButtonRelease && pointer->button() == pan_button_) {
+        flush_widget_drag_move();
         (void)panning_canvas_->end_pan(); panning_canvas_.clear(); pan_button_ = Qt::NoButton;
         event->accept(); return true;
       }
