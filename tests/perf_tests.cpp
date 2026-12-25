@@ -54,6 +54,7 @@
 #include <QImage>
 #include <QPainter>
 #include <QPointer>
+#include <QPointingDevice>
 #include <QProgressDialog>
 #if __has_include(<QPdfDocument>)
 #include <QPdfDocument>
@@ -67,6 +68,7 @@
 #include <QSettings>
 #include <QSpinBox>
 #include <QTabWidget>
+#include <QTabletEvent>
 #include <QTemporaryDir>
 #include <QTextCursor>
 #include <QTextEdit>
@@ -8192,7 +8194,8 @@ void tool_budgets_perf() {
 // moves one by one (sent moves never coalesce, so this is the uncoalesced cost) and prints the
 // handler time per move and the repaint after it, on a 3600x5400 noisy photo with a pentagon
 // shape layer. `burst` lines post 60 moves at once and time the drain with the coalescing off
-// and on. PATCHY_PERF_DRAGAUDIT_CASES=name,name runs only those cases ("bursts" is one).
+// and on, and `pen` lines do it for a pen's moves. PATCHY_PERF_DRAGAUDIT_CASES=name,name runs only
+// those cases ("bursts" and "pen_bursts" are two).
 // The same art under different layer conditions (plain, layer effects, inside a plain or a
 // styled group, under adjustment layers, its layer mask as the paint target, a shape layer
 // with effects), with one stroke of each paint tool, a run of arrow-key nudges, a held
@@ -9024,6 +9027,131 @@ void drag_audit_perf() {
     canvas->set_zoom_scrubby(false);
     canvas->fit_to_view();
     settle();
+  }
+  if (wanted("pen_bursts")) {
+    // The same bursts from a pen (discussion #883): `every_move_ms` and `coalesced_ms` as above,
+    // then a second of pen reports at 300 a second, posted when they are due, with
+    // `behind_ms`: how long after the last one was due the canvas had applied and painted them.
+    static QPointingDevice pen(QStringLiteral("Patchy perf pen"), 1005, QInputDevice::DeviceType::Stylus,
+                               QPointingDevice::PointerType::Pen,
+                               QInputDevice::Capability::Position | QInputDevice::Capability::Pressure |
+                                   QInputDevice::Capability::XTilt | QInputDevice::Capability::YTilt,
+                               1, 3);
+    const auto pen_event = [canvas](QEvent::Type type, QPointF position, double pressure, Qt::MouseButton button,
+                                    Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers) {
+      return new QTabletEvent(type, &pen, position, QPointF(canvas->mapToGlobal(position.toPoint())), pressure, 10.0F,
+                              20.0F, 0.0F, 0.0, 0.0F, modifiers, button, buttons);
+    };
+    const auto send_pen = [&](QEvent::Type type, QPointF position, double pressure, Qt::MouseButton button,
+                              Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers) {
+      const std::unique_ptr<QTabletEvent> event(pen_event(type, position, pressure, button, buttons, modifiers));
+      QApplication::sendEvent(canvas, event.get());
+    };
+    const auto measure_pen = [&](const char* name, QPointF from, QPointF to, Qt::MouseButton button,
+                                 Qt::KeyboardModifiers modifiers, const std::function<void()>& prepare) {
+      double drained[2] = {0.0, 0.0};
+      double behind[2] = {0.0, 0.0};
+      int paints[2] = {0, 0};
+      int coalesced = 0;
+      for (const auto on : {false, true}) {
+        canvas->set_drag_move_coalescing_for_testing(on ? patchy::ui::CanvasWidget::DragMoveCoalescing::AllMoves
+                                                        : patchy::ui::CanvasWidget::DragMoveCoalescing::Off);
+        for (const auto paced : {false, true}) {
+          prepare();
+          send_pen(QEvent::TabletPress, from, 0.5, button, button, modifiers);
+          QApplication::processEvents();
+          const int moves = paced ? 300 : kBurst;
+          const auto post = [&](int move) {
+            // Out along the line and back, pressing harder and lighter on the way.
+            const auto t = static_cast<double>(move) / moves;
+            const auto position = from + (to - from) * (paced ? 1.0 - std::abs(1.0 - 2.0 * t) : t);
+            QApplication::postEvent(canvas, pen_event(QEvent::TabletMove, position, 0.55 + 0.4 * std::sin(move * 0.21),
+                                                      Qt::NoButton, button, modifiers));
+          };
+          const auto before = canvas->render_cache_diagnostics().drag_moves_coalesced;
+          if (!paced) {
+            for (int move = 1; move <= moves; ++move) {
+              post(move);
+            }
+            drained[on ? 1 : 0] = elapsed_ms([&] {
+              for (int pass = 0; pass < 4; ++pass) {
+                QApplication::processEvents();
+              }
+              canvas->repaint();
+            });
+            if (on) {
+              coalesced = canvas->render_cache_diagnostics().drag_moves_coalesced - before;
+            }
+          } else {
+            constexpr double kIntervalMs = 1000.0 / 300.0;
+            const auto started = Clock::now();
+            const auto now_ms = [&started] {
+              return std::chrono::duration<double, std::milli>(Clock::now() - started).count();
+            };
+            for (int posted = 0; posted < moves;) {
+              while (posted < moves && now_ms() >= (posted + 1) * kIntervalMs) {
+                post(++posted);
+              }
+              QApplication::processEvents();
+              canvas->repaint();
+              ++paints[on ? 1 : 0];
+            }
+            for (int pass = 0; pass < 4; ++pass) {
+              QApplication::processEvents();
+            }
+            canvas->repaint();
+            behind[on ? 1 : 0] = now_ms() - moves * kIntervalMs;
+          }
+          send_pen(QEvent::TabletRelease, paced ? from : to, 0.0, button, Qt::NoButton, modifiers);
+          QApplication::processEvents();
+          settle();
+        }
+      }
+      canvas->set_drag_move_coalescing_for_testing(patchy::ui::CanvasWidget::DragMoveCoalescing::Default);
+      std::cout << std::fixed << std::setprecision(1) << "[PERF] dragaudit pen=" << name << " moves=" << kBurst
+                << " every_move_ms=" << drained[0] << " coalesced_ms=" << drained[1] << " coalesced=" << coalesced
+                << " paced300_behind_ms=" << behind[0] << "/" << behind[1] << " paced300_frames=" << paints[0] << "/"
+                << paints[1] << '\n';
+    };
+    const auto pen_settings = canvas->pen_input_settings();
+    const auto refit = [&] {
+      canvas->set_view_rotation(0.0);
+      canvas->fit_to_view();
+      settle();
+    };
+    const QPointF middle = widget_at(QPoint(1800, 2700));
+    auto settings = pen_settings;
+    settings.primary_button_action = patchy::ui::PenButtonAction::PanCanvas;
+    canvas->set_pen_input_settings(settings);
+    use_tool(CanvasTool::Brush);
+    measure_pen("button_pan", middle, middle + QPointF(200, 160), Qt::RightButton, Qt::NoModifier, refit);
+    settings.primary_button_action = patchy::ui::PenButtonAction::ZoomCanvas;
+    canvas->set_pen_input_settings(settings);
+    measure_pen("button_zoom", middle, middle + QPointF(0, -200), Qt::RightButton, Qt::NoModifier, refit);
+    canvas->set_pen_input_settings(pen_settings);
+    canvas->set_brush_size(30);
+    measure_pen("brush_adjust", middle, middle + QPointF(60, 30), Qt::RightButton, Qt::AltModifier, [&] {
+      refit();
+      canvas->set_brush_size(30);
+    });
+    use_tool(CanvasTool::Pan);
+    measure_pen("hand_pan", middle, middle + QPointF(200, 160), Qt::LeftButton, Qt::NoModifier, refit);
+    use_tool(CanvasTool::Brush);
+    struct PenBrush {
+      const char* name;
+      int size;
+      int softness;
+    };
+    for (const auto& brush : {PenBrush{"brush30_hard", 30, 0}, PenBrush{"brush30_soft50", 30, 50},
+                              PenBrush{"brush300_hard", 300, 0}, PenBrush{"brush300_soft50", 300, 50}}) {
+      measure_pen(brush.name, a, b, Qt::LeftButton, Qt::NoModifier, [&] {
+        refit();
+        canvas->set_brush_size(brush.size);
+        canvas->set_brush_softness(brush.softness);
+      });
+    }
+    canvas->set_brush_softness(0);
+    refit();
   }
   if (wanted("rotate_view")) {
     use_tool(CanvasTool::RotateView);
