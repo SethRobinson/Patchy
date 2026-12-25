@@ -1427,7 +1427,7 @@ void MainWindow::show_layer_footer_menu(const QPoint& global_position) {
     customization.hidden_layer_buttons.clear();
     apply_tool_palette_customization(customization);
   });
-  auto* customize = menu->addAction(tr("Customize Tool Palette..."));
+  auto* customize = menu->addAction(tr("Customize Layers Panel..."));
   customize->setObjectName(QStringLiteral("layerFooterCustomizeAction"));
   // After the menu closes: the dialog runs its own loop.
   connect(customize, &QAction::triggered, this, [this] {

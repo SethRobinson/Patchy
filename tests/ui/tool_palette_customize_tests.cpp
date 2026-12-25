@@ -1299,7 +1299,9 @@ void ui_layer_footer_buttons_hide_from_their_menu() {
   auto* toggle = menu->findChild<QAction*>(QStringLiteral("layerFooterToggle_animation"));
   CHECK(toggle != nullptr && toggle->isChecked());
   CHECK(menu->findChild<QAction*>(QStringLiteral("layerFooterShowAllAction")) != nullptr);
-  CHECK(menu->findChild<QAction*>(QStringLiteral("layerFooterCustomizeAction")) != nullptr);
+  // The same name as the panel's gear menu gives it (GitHub issue 882).
+  auto* customize = menu->findChild<QAction*>(QStringLiteral("layerFooterCustomizeAction"));
+  CHECK(customize != nullptr && customize->text() == QStringLiteral("Customize Layers Panel..."));
   CHECK(menu->actions().size() == static_cast<qsizetype>(std::size(patchy::ui::kLayerFooterButtonIds)) + 3);
   (void)capture_widget_artifact("ui_layer_footer_buttons_menu", *menu);
   if (toggle != nullptr) {
