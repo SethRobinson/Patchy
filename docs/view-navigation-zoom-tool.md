@@ -34,7 +34,7 @@ GitHub issue 865; src/ui/space_key_grab.cpp. A desktop shortcut is a passive key
 
 ## Pen ZoomCanvas drag
 
-The pen button action `PenButtonAction::ZoomCanvas` (`canvas_widget_pen.cpp` for tablet events, the pen-button-as-mouse path in `canvas_widget_events.cpp`) uses `begin_zoom_drag` / `update_zoom_drag` / `end_zoom_drag` (canvas_widget_view.cpp): vertical delta, up = in, anchored at the press, gated by `pen_zoom_dragging_`. It shares `zoom_drag_anchor_widget_`, `zoom_drag_last_pos_`, and `apply_zoom_drag_step` with Scrubby Zoom and the Hand's live zoom; the gestures cannot overlap because a left press ends a pen-button gesture first.
+The pen button action `PenButtonAction::ZoomCanvas` (`canvas_widget_pen.cpp` for tablet events, the pen-button-as-mouse path in `canvas_widget_events.cpp`) uses `begin_zoom_drag` / `update_zoom_drag` / `end_zoom_drag` (canvas_widget_view.cpp): vertical delta, up = in, anchored at the press, gated by `pen_zoom_dragging_`; its queued moves [coalesce](interactive-previews-drag-coalescing.md#rule-for-new-drags). It shares `zoom_drag_anchor_widget_`, `zoom_drag_last_pos_`, and `apply_zoom_drag_step` with Scrubby Zoom and the Hand's live zoom; the gestures cannot overlap because a left press ends a pen-button gesture first.
 
 `kZoomDragFactorPerPixel` (src/ui/view_zoom_gestures.hpp) is the one sensitivity constant for all three gestures, and for the dialog previews: `ZoomableImagePreview::set_scrubby_zoom` (the Develop Raw dialog's Scrubby Zoom, GitHub issue 395) and the previews' Hand drag below read it and `kZoomClickSlopPx` from the same header, which also holds the magnifier cursor (`zoom_magnifier_cursor`) and the marquee's look (`paint_zoom_marquee`) the canvas and the previews share.
 
