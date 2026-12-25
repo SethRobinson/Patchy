@@ -7,6 +7,7 @@
 #include <QApplication>
 #include <QFocusEvent>
 #include <QInputDevice>
+#include <QImage>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPointingDevice>
@@ -914,6 +915,74 @@ void ui_pen_strokes_coalesce_queued_moves_and_keep_bytes() {
   }
 }
 
+// A long queued stroke redraws along its path, never the box around its whole diagonal, so a pen
+// that catches up at once pays no more for it than move by move; and the screen shows the same.
+void ui_pen_long_queued_stroke_redraws_along_its_path() {
+  constexpr int kSize = 2000;
+  for (const auto brush_size : {30, 200}) {
+    struct Result {
+      std::uint64_t redrawn{0};
+      int full_refreshes{0};
+      QImage shown;
+    };
+    const auto paint = [brush_size](bool queued) {
+      patchy::Document document(kSize, kSize, patchy::PixelFormat::rgba8());
+      document.add_pixel_layer("Photo", pen_test_photo(kSize, kSize));
+      patchy::ui::CanvasWidget canvas;
+      canvas.resize(560, 560);
+      canvas.set_document(&document);
+      canvas.set_zoom(0.25);
+      set_queued(canvas, queued);
+      canvas.show();
+      QApplication::processEvents();
+      canvas.set_tool(patchy::ui::CanvasTool::Brush);
+      canvas.set_primary_color(QColor(220, 40, 30));
+      canvas.set_brush_size(brush_size);
+      canvas.set_brush_softness(50);
+      canvas.set_brush_opacity(100);
+      canvas.set_brush_flow(100);
+      canvas.set_brush_build_up(false);
+      canvas.set_pen_input_settings(patchy::ui::CanvasWidget::PenInputSettings{});
+      const auto at = [&canvas](int along) {
+        return canvas.widget_position_for_document_point(QPoint(200 + along * 1600 / 60, 200 + along * 1600 / 60));
+      };
+      for (int wait = 0; wait < 200 && !canvas.render_settled(); ++wait) {
+        canvas.repaint();
+        QApplication::processEvents();
+      }
+      send_tablet(canvas, QEvent::TabletPress, at(0), 0.55);
+      canvas.repaint();
+      const auto before = canvas.render_cache_diagnostics();
+      for (int move = 1; move <= 60; ++move) {
+        const PenReport report{at(move), 0.55 + 0.4 * std::sin(move * 0.21)};
+        if (queued) {
+          post_pen_move(canvas, report);
+        } else {
+          deliver_pen_move(canvas, report);
+        }
+      }
+      process_three_passes();
+      const auto after = canvas.render_cache_diagnostics();
+      send_tablet(canvas, QEvent::TabletRelease, at(60), 0.0, Qt::LeftButton, Qt::NoButton);
+      canvas.repaint();
+      Result result;
+      result.redrawn = after.dirty_region_pixels - before.dirty_region_pixels;
+      result.full_refreshes = after.full_refreshes - before.full_refreshes;
+      result.shown = canvas.grab().toImage();
+      return result;
+    };
+    const auto sent = paint(false);
+    const auto queued = paint(true);
+    std::printf("[INFO] %d px brush: %.2f million pixels redrawn move by move, %.2f queued\n", brush_size,
+                static_cast<double>(sent.redrawn) / 1.0e6, static_cast<double>(queued.redrawn) / 1.0e6);
+    CHECK(sent.full_refreshes == 0);
+    CHECK(queued.full_refreshes == 0);
+    CHECK(queued.redrawn > 0);
+    CHECK(queued.redrawn < std::max<std::uint64_t>(sent.redrawn, 600'000U));
+    CHECK(queued.shown == sent.shown);
+  }
+}
+
 // A pen move recorded right before the release lands, with its own pressure (the release reports
 // none), and the stroke is one undo step.
 void ui_pen_move_before_release_lands_with_its_pressure() {
@@ -1111,6 +1180,7 @@ std::vector<patchy::test::TestCase> pen_tablet_input_tests() {
        ui_pen_tilt_shape_can_elongate_brush_dabs},
       {"ui_pen_view_drags_coalesce_queued_moves", ui_pen_view_drags_coalesce_queued_moves},
       {"ui_pen_strokes_coalesce_queued_moves_and_keep_bytes", ui_pen_strokes_coalesce_queued_moves_and_keep_bytes},
+      {"ui_pen_long_queued_stroke_redraws_along_its_path", ui_pen_long_queued_stroke_redraws_along_its_path},
       {"ui_pen_move_before_release_lands_with_its_pressure", ui_pen_move_before_release_lands_with_its_pressure},
       {"ui_pen_recorded_move_lands_before_other_input", ui_pen_recorded_move_lands_before_other_input},
       {"ui_pen_recorded_samples_keep_their_place_in_the_stroke",

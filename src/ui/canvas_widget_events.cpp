@@ -196,11 +196,15 @@ constexpr int kAirbrushTimerIntervalMs = 50;
 // The rects one move event's stroke samples wrote, as a few bounding boxes: a
 // sample joins the running box while the box stays at most twice the area of
 // what it covers, so a fast arc composites along its path instead of its whole
-// bounding square (which can pass the full-refresh threshold).
+// bounding square (which can pass the full-refresh threshold). A sample covers
+// only what it adds to the one before: counted whole, the overlapping dabs of a
+// long coalesced stroke let the box grow to its whole diagonal (discussion #883).
 QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
   constexpr int kMaxGroups = 16;
+  constexpr int kMaxRegionRects = 48;  // below the count that means a full refresh (kMaxDirtyRegionRects)
   std::vector<QRect> groups;
   QRect group;
+  QRect previous;
   std::int64_t group_member_area = 0;
   const auto area = [](QRect rect) {
     return static_cast<std::int64_t>(rect.width()) * static_cast<std::int64_t>(rect.height());
@@ -211,13 +215,16 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
     }
     if (group.isEmpty()) {
       group = rect;
+      previous = rect;
       group_member_area = area(rect);
       continue;
     }
     const auto merged = group.united(rect);
-    if (area(merged) <= 2 * (group_member_area + area(rect))) {
+    const auto added = area(rect) - area(rect.intersected(previous));
+    previous = rect;
+    if (area(merged) <= 2 * (group_member_area + added)) {
       group = merged;
-      group_member_area += area(rect);
+      group_member_area += added;
     } else {
       groups.push_back(group);
       group = rect;
@@ -227,18 +234,24 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
   if (!group.isEmpty()) {
     groups.push_back(group);
   }
-  QRegion region;
-  if (static_cast<int>(groups.size()) > kMaxGroups) {
-    QRect bounds;
-    for (const auto& rect : groups) {
-      bounds = bounds.united(rect);
+  for (;;) {
+    if (static_cast<int>(groups.size()) <= kMaxGroups) {
+      QRegion region;
+      for (const auto& rect : groups) {
+        region += rect;
+      }
+      if (region.rectCount() <= kMaxRegionRects || groups.size() <= 1) {
+        return region;
+      }
     }
-    return QRegion(bounds);
+    // Too many boxes: neighbours along the path join, two by two, never all of them at once.
+    std::vector<QRect> joined;
+    joined.reserve((groups.size() + 1) / 2);
+    for (std::size_t index = 0; index < groups.size(); index += 2) {
+      joined.push_back(index + 1 < groups.size() ? groups[index].united(groups[index + 1]) : groups[index]);
+    }
+    groups = std::move(joined);
   }
-  for (const auto& rect : groups) {
-    region += rect;
-  }
-  return region;
 }
 
 // True when the screen point is over the visible widget or one of its children, with no other
