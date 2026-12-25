@@ -254,12 +254,21 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::TabletLeaveProximity && !processing_render_wait_active_ &&
+      pending_drag_move_.has_value() && pending_drag_move_->pen.has_value()) {
+    // The pen is gone (the application hears it, no widget does): its last recorded move lands
+    // now, not behind whatever comes next.
+    flush_pending_drag_move();
+  }
   if (event->type() == QEvent::ApplicationDeactivate) {
     // Another application took over mid-drag, and the release may never arrive here: stop
     // scrolling for the drag (GitHub issue 809). Its next move tracks it again.
     end_drag_edge_scroll();
     // Nor does a pan go on once the button is no longer this application's (GitHub issue 847),
-    // or the Hand's drag in any other mode.
+    // or the Hand's drag in any other mode. It ends where the pointer last was.
+    if ((panning_ || hand_drag_mode_ != HandDragMode::None) && !processing_render_wait_active_) {
+      flush_pending_drag_move();
+    }
     end_hand_drag();
     (void)end_pan();
   }
@@ -2363,10 +2372,10 @@ QRect CanvasWidget::advance_paint_stroke(QPoint document_point, QPointF document
   return dirty;
 }
 
-std::vector<QPointF> CanvasWidget::coalesced_stroke_positions(const QMouseEvent& event) {
+std::vector<CanvasWidget::StrokeInputPoint> CanvasWidget::coalesced_stroke_positions(const QMouseEvent& event) {
   if (replay_stroke_positions_.has_value()) {
     // A replayed coalesced stroke move (flush_pending_drag_move): the positions recorded
-    // before it, each still its own sample.
+    // before it, each still its own sample, a pen's with its own pressure, tilt and rotation.
     auto positions = std::move(*replay_stroke_positions_);
     replay_stroke_positions_.reset();
     return positions;
@@ -2376,10 +2385,15 @@ std::vector<QPointF> CanvasWidget::coalesced_stroke_positions(const QMouseEvent&
     // tablet motion is never compressed); the synthesized move carries one.
     return {};
   }
-  if (coalesced_mouse_positions_provider_) {
-    return coalesced_mouse_positions_provider_(event);
+  const auto positions = coalesced_mouse_positions_provider_
+                             ? coalesced_mouse_positions_provider_(event)
+                             : coalesced_mouse_positions(*this, event, coalesced_mouse_state_);
+  std::vector<StrokeInputPoint> points;
+  points.reserve(positions.size());
+  for (const auto& position : positions) {
+    points.push_back(StrokeInputPoint{position, std::nullopt});
   }
-  return coalesced_mouse_positions(*this, event, coalesced_mouse_state_);
+  return points;
 }
 
 void CanvasWidget::set_coalesced_mouse_positions_provider(CoalescedMousePositionsProvider provider) {
@@ -2863,10 +2877,17 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
       // issue 677 follow-up; flush_brush_dab_batch).
       ++brush_dab_batch_depth_;
       const auto close_batch = qScopeGuard([this] { --brush_dab_batch_depth_; });
-      for (const auto& position : coalesced_stroke_positions(*event)) {
-        dirty.push_back(advance_paint_stroke(document_position(position.toPoint()), stroke_position_f(position),
-                                             event->modifiers(), effective_tool));
+      // A pen's earlier points each paint with the sample they were made with (discussion
+      // #883); the move's own sample is back for its own point and for whatever paints next.
+      const auto own_pen_sample = active_pen_input_sample_;
+      for (const auto& point : coalesced_stroke_positions(*event)) {
+        if (point.pen.has_value()) {
+          active_pen_input_sample_ = point.pen;
+        }
+        dirty.push_back(advance_paint_stroke(document_position(point.position.toPoint()),
+                                             stroke_position_f(point.position), event->modifiers(), effective_tool));
       }
+      active_pen_input_sample_ = own_pen_sample;
       dirty.push_back(advance_paint_stroke(document_point, document_point_f, event->modifiers(), effective_tool));
       const auto batched = flush_brush_dab_batch();
       dirty.insert(dirty.end(), batched.begin(), batched.end());
@@ -3240,8 +3261,8 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     clear_move_hover_outline();
     // Every position the platform folded into this event, and every one a coalesced replay
     // recorded, is its own stroke point (the Wayland drag rule: a stroke keeps its path).
-    for (const auto& position : coalesced_stroke_positions(*event)) {
-      extend_selection_brush_stroke(document_position(position.toPoint()));
+    for (const auto& point : coalesced_stroke_positions(*event)) {
+      extend_selection_brush_stroke(document_position(point.position.toPoint()));
     }
     extend_selection_brush_stroke(document_point);
     emit_info_for_widget_position(event->pos());
@@ -5820,19 +5841,33 @@ bool CanvasWidget::step_tool_opacity(int delta) {
 }
 
 bool CanvasWidget::defer_coalesced_drag_move(const QMouseEvent& event) {
-  if (replaying_drag_move_ || handling_tablet_event_ || !coalescing_drag_active() ||
-      drag_move_coalescing_mode_ == DragMoveCoalescing::Off) {
+  if (replaying_drag_move_) {
+    return false;
+  }
+  if (!handling_tablet_event_ && pending_drag_move_.has_value() && pending_drag_move_->pen.has_value()) {
+    // A mouse move behind a pen's recorded ones: they land first, each with its own sample
+    // (tabletEvent does the same for a pen behind a mouse).
+    flush_pending_drag_move();
+  }
+  if (!coalescing_drag_active() || drag_move_coalescing_mode_ == DragMoveCoalescing::Off) {
     return false;
   }
   // Only window-system moves queue up behind a slow frame; moves a test sends one by
-  // one are applied one by one, as before.
-  if (!event.spontaneous() && drag_move_coalescing_mode_ != DragMoveCoalescing::AllMoves) {
+  // one are applied one by one, as before. A pen's comes as a mouse move made from the
+  // tablet event, which knows where it came from.
+  if (!event.spontaneous() && !tablet_move_spontaneous_ &&
+      drag_move_coalescing_mode_ != DragMoveCoalescing::AllMoves) {
     return false;
   }
+  const PendingDragMove move{event.position(), event.globalPosition(), event.buttons(), event.modifiers(),
+                             handling_tablet_event_ ? active_pen_input_sample_ : std::nullopt};
   if (panning_ && zoom_animation_driver() == ZoomAnimationDriver::WindowUpdates && request_navigation_frame()) {
     // A Qt event-loop pass can paint several times before the browser presents once.
     // Keep the newest point for that frame. Keep turns too: a move back from a pan
     // limit starts at the constrained position. Releases and modifiers flush the tail.
+    if (move.pen.has_value()) {
+      active_pen_input_sample_ = pen_sample_before_move_;
+    }
     if (pending_drag_move_.has_value()) {
       const QPoint pending = pending_drag_move_->position.toPoint();
       const QPoint previous_delta = pending - last_mouse_position_;
@@ -5843,7 +5878,7 @@ bool CanvasWidget::defer_coalesced_drag_move(const QMouseEvent& event) {
         ++render_cache_diagnostics_.drag_moves_coalesced;
       }
     }
-    pending_drag_move_ = PendingDragMove{event.position(), event.globalPosition(), event.buttons(), event.modifiers()};
+    pending_drag_move_ = move;
     return true;
   }
   if (!drag_move_pass_active_) {
@@ -5855,12 +5890,15 @@ bool CanvasWidget::defer_coalesced_drag_move(const QMouseEvent& event) {
     // A stroke keeps every position, in order: the move recorded before this one, then
     // the samples the platform folded into this event (Windows' pointer history).
     if (pending_drag_move_.has_value()) {
-      pending_stroke_positions_.push_back(pending_drag_move_->position);
+      pending_stroke_positions_.push_back(StrokeInputPoint{pending_drag_move_->position, pending_drag_move_->pen});
     }
     auto folded = coalesced_stroke_positions(event);
     pending_stroke_positions_.insert(pending_stroke_positions_.end(), folded.begin(), folded.end());
   }
-  pending_drag_move_ = PendingDragMove{event.position(), event.globalPosition(), event.buttons(), event.modifiers()};
+  if (move.pen.has_value()) {
+    active_pen_input_sample_ = pen_sample_before_move_;  // nothing of this move is applied yet
+  }
+  pending_drag_move_ = move;
   ++render_cache_diagnostics_.drag_moves_coalesced;
   return true;
 }
@@ -5893,15 +5931,29 @@ void CanvasWidget::flush_pending_drag_move() {
   if (!coalescing_drag_active()) {
     return;  // the drag ended or was cancelled before the apply ran
   }
-  QMouseEvent replay(QEvent::MouseMove, pending.position, pending.global_position, Qt::NoButton, pending.buttons,
-                     pending.modifiers);
-  const QScopedValueRollback replaying(replaying_drag_move_, true);
   if (coalescing_retouch_stroke()) {
     replay_stroke_positions_ = std::move(stroke_positions);
   }
   ++render_cache_diagnostics_.drag_moves_replayed;
-  mouseMoveEvent(&replay);
+  replay_drag_move(pending);
   replay_stroke_positions_.reset();
+}
+
+void CanvasWidget::replay_drag_move(const PendingDragMove& move) {
+  const QScopedValueRollback replaying(replaying_drag_move_, true);
+  // A pen's move is a tablet event again: it paints with its own sample, which stays the
+  // current one as after any pen move, and the checks for a lost mouse button leave it alone.
+  const QScopedValueRollback handling(handling_tablet_event_, move.pen.has_value());
+  if (move.pen.has_value()) {
+    active_pen_input_sample_ = move.pen;
+    if (pen_zoom_dragging_ && mouse_pen_action_button_ == Qt::NoButton) {
+      update_zoom_drag(move.position);  // the pen button's zoom drag takes no mouse move
+      return;
+    }
+  }
+  QMouseEvent replay(QEvent::MouseMove, move.position, move.global_position, Qt::NoButton, move.buttons,
+                     move.modifiers);
+  mouseMoveEvent(&replay);
 }
 
 void CanvasWidget::cancel_pointer_gestures() {
@@ -5983,8 +6035,10 @@ void CanvasWidget::focusOutEvent(QFocusEvent* event) {
     QWidget::focusOutEvent(event);
     return;
   }
-  if (coalescing_retouch_stroke()) {
-    // The stroke ends below: its recorded positions land first (GitHub #597).
+  if (coalescing_retouch_stroke() || panning_ || rotating_view_ || pen_zoom_dragging_) {
+    // The stroke ends below: its recorded positions land first (GitHub #597). A pan, a turn or
+    // a pen button's zoom goes on without the keyboard, but cancel_pointer_gestures drops the
+    // record.
     flush_pending_drag_move();
   }
   const auto was_painting = painting_;

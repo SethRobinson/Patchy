@@ -2364,6 +2364,8 @@ protected:
   // applied at once; later ones in the same pass only record their position, and one
   // queued apply at the end of the pass takes the latest (GitHub #207, #443, #444).
   // Returns true when `event` was recorded instead of handled.
+  // A pen's moves coalesce like a mouse's (dispatch_tablet_as_mouse makes them mouse moves
+  // under handling_tablet_event_); each recorded one keeps its own pen sample.
   bool defer_coalesced_drag_move(const QMouseEvent& event);
   void begin_drag_move_pass();
   void end_drag_move_pass();
@@ -2378,8 +2380,8 @@ protected:
   // Ctrl drag included, GitHub #678), a path transform box handle (it re-rasterizes the
   // shape per move), a Gradient Fill handle (GitHub #705), a marquee drag (it rebuilds the
   // selection), the Magnetic Lasso's hover trace (an edge search per move), panning,
-  // view rotation, the scrubby zoom and the Hand's drag in every mode (GitHub #865: its pan,
-  // live zoom and turn re-lay out the view), and every paint
+  // view rotation, the scrubby zoom, a pen button's zoom drag and the Hand's drag in every
+  // mode (GitHub #865: its pan, live zoom and turn re-lay out the view), and every paint
   // stroke, which keeps every recorded position (pending_stroke_positions_; GitHub #597,
   // #660, #677). Every move of the Type tool coalesces too (GitHub #778): its hover asks
   // what a press would work on, a walk over every text layer and every shape's outline for
@@ -2392,7 +2394,8 @@ protected:
     return moving_layer_ || dragging_transform_ || color_picking_ || shape_handle_drag_active() ||
            path_edit_drag_moves_points() || path_transform_drag_handle_ != TransformHandle::None ||
            gradient_handle_drag_.has_value() || selecting_ || magnetic_lassoing_ || panning_ || rotating_view_ ||
-           (zooming_ && zoom_scrubbing_) || hand_drag_mode_ != HandDragMode::None || coalescing_retouch_stroke() ||
+           (zooming_ && zoom_scrubbing_) || pen_zoom_dragging_ || hand_drag_mode_ != HandDragMode::None ||
+           coalescing_retouch_stroke() ||
            tool_ == CanvasTool::Text ||
            tool_ == CanvasTool::PathSelect || tool_ == CanvasTool::DirectSelect;
   }
@@ -3073,7 +3076,14 @@ private:
   // one and returns the document rect it wrote.
   QRect advance_paint_stroke(QPoint document_point, QPointF document_point_f, Qt::KeyboardModifiers modifiers,
                              CanvasTool effective_tool);
-  [[nodiscard]] std::vector<QPointF> coalesced_stroke_positions(const QMouseEvent& event);
+  // One position of a paint or Selection Brush stroke that reached the canvas folded into, or
+  // recorded before, the move being applied. A pen's brings the sample it was made with, so
+  // each dab keeps its own pressure, tilt and rotation; a mouse's has none.
+  struct StrokeInputPoint {
+    QPointF position;
+    std::optional<PenInputSample> pen{};
+  };
+  [[nodiscard]] std::vector<StrokeInputPoint> coalesced_stroke_positions(const QMouseEvent& event);
   // Keeps queued X11 motion uncompressed exactly while painting_ is set.
   void sync_stroke_input_compression();
   void begin_brush_smoothing(QPointF document_point) noexcept;
@@ -4578,6 +4588,9 @@ private:
   void draw_sample_loupe(QPainter& painter) const;
   bool perform_pen_button_action(PenButtonAction action, const PenInputSample& sample);
   bool dispatch_tablet_as_mouse(QTabletEvent* event, const PenInputSample& sample);
+  // defer_coalesced_drag_move for a pen gesture that takes no synthesized mouse move (the pen
+  // button's zoom drag).
+  bool defer_pen_gesture_move(const PenInputSample& sample);
 
   Document* document_{nullptr};
   double zoom_{1.0};
@@ -5143,14 +5156,19 @@ private:
     QPointF global_position;
     Qt::MouseButtons buttons;
     Qt::KeyboardModifiers modifiers;
+    // The pen sample of a move made from a tablet event, which is replayed as one; none for a
+    // mouse move. A pen's recorded moves and a mouse's are never mixed.
+    std::optional<PenInputSample> pen{};
   };
   std::optional<PendingDragMove> pending_drag_move_;
+  // Applies a recorded move, as the mouse or tablet event it was made from.
+  void replay_drag_move(const PendingDragMove& move);
   // A coalesced Clone or Healing stroke drops no position: the positions recorded before
   // pending_drag_move_'s own (earlier moves and the samples the platform folded into
   // them), applied as that move's folded samples when it is replayed
   // (replay_stroke_positions_, read by coalesced_stroke_positions).
-  std::vector<QPointF> pending_stroke_positions_;
-  std::optional<std::vector<QPointF>> replay_stroke_positions_;
+  std::vector<StrokeInputPoint> pending_stroke_positions_;
+  std::optional<std::vector<StrokeInputPoint>> replay_stroke_positions_;
   bool drag_move_pass_active_{false};
   bool replaying_drag_move_{false};
   // Edge scrolling during drags (canvas_widget_edge_scroll.cpp). Canvas: one of the canvas's
@@ -6093,6 +6111,12 @@ private:
   qint64 last_tablet_event_ms_{-1};
   Qt::MouseButton mouse_pen_action_button_{Qt::NoButton};
   bool handling_tablet_event_{false};
+  // While a tablet move is handled: whether the window system sent it (its synthesized mouse
+  // move never is spontaneous), and the pen sample of the last applied event. A move that is
+  // only recorded puts that sample back, so the Airbrush, Smoothing and toning timers go on
+  // painting with the pressure of the point they paint.
+  bool tablet_move_spontaneous_{false};
+  std::optional<PenInputSample> pen_sample_before_move_{};
   bool pen_button_suppressing_paint_{false};
   bool pen_zoom_dragging_{false};
   // Shared by the pen ZoomCanvas drag and Scrubby Zoom (canvas_widget_events.cpp).

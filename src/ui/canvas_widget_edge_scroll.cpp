@@ -8,7 +8,6 @@
 #include "ui/canvas_widget.hpp"
 
 #include <QMouseEvent>
-#include <QScopedValueRollback>
 
 #include <algorithm>
 #include <utility>
@@ -115,7 +114,8 @@ void CanvasWidget::sync_canvas_drag_edge_scroll(const QMouseEvent* applied_move)
     return;
   }
   drag_edge_scroll_move_ = PendingDragMove{applied_move->position(), applied_move->globalPosition(),
-                                           applied_move->buttons(), applied_move->modifiers()};
+                                           applied_move->buttons(), applied_move->modifiers(),
+                                           handling_tablet_event_ ? active_pen_input_sample_ : std::nullopt};
   // The scroller drops a drag by itself once its pointer is gone, so ask it too.
   if (drag_edge_scroll_owner_ == DragEdgeScrollOwner::Canvas &&
       drag_edge_scroller_.state() != DragEdgeScroller::State::Idle) {
@@ -150,10 +150,7 @@ void CanvasWidget::replay_drag_move_after_edge_scroll() {
     pending_stroke_positions_.clear();
   }
   const auto move = drag_edge_scroll_move_;
-  QMouseEvent replay(QEvent::MouseMove, move.position, move.global_position, Qt::NoButton, move.buttons,
-                     move.modifiers);
-  const QScopedValueRollback replaying(replaying_drag_move_, true);
-  mouseMoveEvent(&replay);
+  replay_drag_move(move);
 }
 
 void CanvasWidget::track_external_drag_edge_scroll(QPointF global_position, DragEdgeScrollReach reach,

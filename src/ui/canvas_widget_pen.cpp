@@ -16,6 +16,7 @@
 #include <QMouseEvent>
 #include <QPointF>
 #include <QPointingDevice>
+#include <QScopedValueRollback>
 #include <QTabletEvent>
 #include <QWidget>
 #include <Qt>
@@ -25,6 +26,7 @@
 #include <cmath>
 #include <functional>
 #include <optional>
+#include <utility>
 
 namespace patchy::ui {
 
@@ -54,9 +56,18 @@ void CanvasWidget::tabletEvent(QTabletEvent* event) {
   }
 
   last_tablet_event_ms_ = pen_proximity_clock_.elapsed();
+  const bool move = event->type() == QEvent::TabletMove;
+  if (pending_drag_move_.has_value() && !processing_render_wait_active_ &&
+      (!move || !pending_drag_move_->pen.has_value() || pending_drag_move_->pen->buttons != event->buttons())) {
+    // A press, a release or a barrel button change acts where the pen was before it, and a pen
+    // never joins a mouse's recorded moves (defer_coalesced_drag_move). Before the sample below
+    // is made: it maps the pen through the view a recorded pan or zoom is about to change.
+    flush_pending_drag_move();
+  }
   const auto sample = pen_input_sample_from_tablet_event(*event);
   last_pen_input_sample_ = sample;
-  active_pen_input_sample_ = sample;
+  pen_sample_before_move_ = std::exchange(active_pen_input_sample_, sample);
+  const QScopedValueRollback spontaneous(tablet_move_spontaneous_, move && event->spontaneous());
   if (dispatch_tablet_as_mouse(event, sample)) {
     event->accept();
     if (event->type() == QEvent::TabletRelease) {
@@ -227,6 +238,14 @@ bool CanvasWidget::perform_pen_button_action(PenButtonAction action, const PenIn
   return false;
 }
 
+bool CanvasWidget::defer_pen_gesture_move(const PenInputSample& sample) {
+  const QMouseEvent move(QEvent::MouseMove, sample.widget_position,
+                         QPointF(mapToGlobal(sample.widget_position.toPoint())), Qt::NoButton, sample.buttons,
+                         sample.modifiers);
+  const QScopedValueRollback handling(handling_tablet_event_, true);
+  return defer_coalesced_drag_move(move);
+}
+
 bool CanvasWidget::dispatch_tablet_as_mouse(QTabletEvent* event, const PenInputSample& sample) {
   if (event == nullptr) {
     return false;
@@ -306,7 +325,9 @@ bool CanvasWidget::dispatch_tablet_as_mouse(QTabletEvent* event, const PenInputS
         pen_button_suppressing_paint_ = true;
         break;
       case QEvent::TabletMove:
-        update_zoom_drag(sample.widget_position);
+        if (!defer_pen_gesture_move(sample)) {
+          update_zoom_drag(sample.widget_position);
+        }
         break;
       case QEvent::TabletRelease:
         end_zoom_drag();
