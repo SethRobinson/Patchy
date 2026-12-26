@@ -5,7 +5,7 @@ Native visual QA and app-driving commands are in [visual-qa.md](visual-qa.md); R
 Related documents:
 
 - [testing-skips.md](testing-skips.md): skip classes, the `skipped-<suite>.txt` record, the release verifiers' expected-skip lists, `PATCHY_REQUIRE_FIXTURES` and `PATCHY_LOCAL_FIXTURES_DIR`.
-- [testing-offscreen.md](testing-offscreen.md): the offscreen platform in UI runs: Fusion style, FreeType text, font registration rules, stuck keyboard modifiers.
+- [testing-offscreen.md](testing-offscreen.md): the offscreen platform in UI runs: Fusion style, FreeType text, font registration rules, stuck modifiers, COM held open.
 - [testing-shards.md](testing-shards.md): the parallel UI suite runner (`scripts\run-ui-suite-sharded.ps1`), its rules file and merged outputs; development only, never a release run.
 
 Read before adding tests, changing test infrastructure, diagnosing suite-only failures, or driving Patchy for visual QA.

@@ -1,6 +1,6 @@
 # Testing: offscreen fonts and input
 
-Part of [testing.md](testing.md). Read before a UI test registers or names a font, compares a capture with the app, or sends synthetic keys and modifiers.
+Part of [testing.md](testing.md). Read before a UI test registers or names a font, compares a capture with the app, or sends synthetic keys and modifiers, and when a run crashes inside a Windows or Qt language call.
 
 ## Offscreen fonts and input
 
@@ -19,3 +19,9 @@ A writing system that no registered face covers (Thai or Japanese text in the su
 Offscreen does not clear `QApplication::keyboardModifiers()` after synthetic key events, and the stuck bit persists in the shared QApplication. Assert behavior through code that reads the current event's folded modifiers. `ui_brush_alt_shows_eyedropper_cursor` is the order-independent reference. QTest input (spontaneous) leaves its modifiers there on every platform, and on macOS so does a plain sent Ctrl key; `cleanup_after_visual_test` resets the state between tests, so only a test's own earlier input can leak into its later checks.
 
 On macOS a menu popped up with `QMenu::popup` leaves the window's shortcuts unmatched for the rest of the test: send shortcut keys before any menu capture.
+
+## COM is held open on Windows
+
+`hold_com_open()` (tests/ui/main.cpp) keeps COM open from before the QApplication to the end of the process. The windows platform plugin does that for the app; on the offscreen platform COM is open only while some thread uses it, and when the last one leaves, Windows unloads every COM library. Qt keeps a cached pointer into one of them (`Windows.Globalization.dll`, through `QLocale::uiLanguages`, which Qt's own file dialog asks for each file it lists), so the next file dialog crashed in unloaded code. A long run got there through a printer: creating a `QPrinter` (the photocopy test) makes Windows' printing code open COM on a worker thread and close it about three minutes later. An access violation inside `QSystemLocale::query` means the hold is gone; `ui_test_harness_holds_com_open_for_qt` fails without it.
+
+The app needs no such call: a window's GUI thread has COM open for its whole life, and an unattended headless run opens no file dialog (`unattended_dialog`, dialog_utils.cpp). A headless path that ever shows one needs the same hold.
