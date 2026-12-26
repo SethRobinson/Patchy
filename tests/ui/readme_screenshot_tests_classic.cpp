@@ -2438,6 +2438,9 @@ void shot_readme_vector_tools() {
     combine_combo->setCurrentIndex(0);
     rename_active(name);
   };
+  // Snapping would pull a dragged corner so that the shape's edge or center lines up with
+  // another layer, which stretches the star and the round moon.
+  canvas->set_snap_enabled(false);
   stamp_cluster("shape.builtin.triangle", QColor(0x1b, 0x0e, 0x33), "Pine Trees",
                 {{QPoint(150, 545), QPoint(240, 700)},
                  {QPoint(255, 585), QPoint(330, 700)},
@@ -2448,6 +2451,7 @@ void shot_readme_vector_tools() {
                  {QPoint(1010, 205), QPoint(1045, 240)}});
   stamp_cluster("shape.builtin.ring", QColor(0xff, 0xe9, 0xa8), "Moon",
                 {{QPoint(880, 90), QPoint(985, 195)}});
+  canvas->set_snap_enabled(true);
 
   // Add the appearance examples to the same artwork. Editing options on a
   // selected shape would restyle it, so select the raster background first.
