@@ -3,6 +3,15 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.61 - December 24, 2026
+
+- **Ukrainian.** Patchy's interface, its Windows installer and the G'MIC filters are translated into Ukrainian ([@korshunov-olexiy](https://github.com/korshunov-olexiy)). ([Pull request 874](https://github.com/SethRobinson/Patchy/pull/874))
+- **Color panel.** The gear menu picks what the panel shows: RGB, HSV and CMYK sliders in any mix, horizontal or vertical, a hue cube or a wheel above, below or beside them, the hex and RGB boxes, and the color swatches. Quick Layouts holds the five earlier views. Brightness is labeled V, as in the Foreground Color window. ([Issue 870](https://github.com/SethRobinson/Patchy/issues/870), [Issue 872](https://github.com/SethRobinson/Patchy/issues/872))
+- **Opening PSD and PSB files.** Large files open much faster: a 103 MB poster opens in 1 second instead of 8, and a 355 MB file with 415 layers in 2 seconds instead of 25. Files with many large layer effects, or with thousands of layers, gain less. ([Issue 876](https://github.com/SethRobinson/Patchy/issues/876))
+- **Rotating the view.** Hold Space, then Shift, and drag to rotate the view with any tool. Shift-drag does the same with the Hand tool. Press or let go of Shift during the drag to switch between rotating and panning. ([Issue 875](https://github.com/SethRobinson/Patchy/issues/875))
+- **Color windows.** The first tab is called Hue Cube, and its square and hue bar fill the tab. The number labels are no longer cut off in any language. ([Issue 873](https://github.com/SethRobinson/Patchy/issues/873))
+- **Text in PSD files.** Scaled, rotated and flipped text keeps its place when you edit it in Photoshop.
+
 ## 1.60 - December 23, 2026
 
 - **Gemini Image Tools.** Plugins > Companions > Gemini Image Tools via API Key works with Google's Nano Banana 3 and your own Gemini API key, billed to your Google account. Create, Edit, Remove, Expand, Animate and Describe work as in OpenAI Image Tools. Extract cuts an object you name out onto its own layer, or splits the picture into a background and up to 5 elements, and Upscale enlarges a picture to 2K, 4K or 8K as a new document.
