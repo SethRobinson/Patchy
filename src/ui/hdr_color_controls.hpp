@@ -56,7 +56,7 @@ public:
   void follow_columns(QWidget* left, QWidget* right);
 
   // Shows or hides the controls in the color window that holds them. The window grows when it
-  // is too short for them, and gives that height back when they hide.
+  // is too small for them, and gives that size back when they hide.
   void show_in_window(bool shown);
 
   // The stop offsets the preview strip shows, darkest first; 0 is the color itself.
@@ -96,8 +96,8 @@ private:
   QPointer<QWidget> left_like_;
   QPointer<QWidget> right_like_;
   bool followed_laid_out_{false};
-  // What show_in_window added to the window's height.
-  int window_growth_{0};
+  // What show_in_window added to the window's size.
+  QSize window_growth_{0, 0};
 };
 
 // The preview swatches: the color at each of HdrColorControls::kPreviewOffsets, the current

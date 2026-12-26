@@ -343,16 +343,17 @@ void HdrColorControls::show_in_window(bool shown) {
       break;
     }
   }
-  int height = before.height();
+  QSize size = before;
   if (shown) {
-    height = std::max(height, holder->sizeHint().height());
-    window_growth_ = height - before.height();
+    // Wider only where the interface font makes the controls need it (Linux).
+    size = before.expandedTo(QSize(holder->minimumSizeHint().width(), holder->sizeHint().height()));
+    window_growth_ = size - before;
   } else {
-    height -= std::exchange(window_growth_, 0);
+    size -= std::exchange(window_growth_, QSize(0, 0));
   }
   // Held, from the size before the change: a 32-bit conversion often ends as its own dialog
   // closes, when a Wayland compositor is about to send this window the size it had.
-  resize_window_and_hold(*holder, QSize(before.width(), height), before);
+  resize_window_and_hold(*holder, size, before);
 }
 
 bool HdrColorControls::eventFilter(QObject* watched, QEvent* event) {

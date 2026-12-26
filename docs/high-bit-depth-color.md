@@ -29,8 +29,8 @@ Pencil, pixel shapes, fills, Edit > Fill and Fill With Background Color paint va
   and the linear fields from the picker column's left edge, each title above its
   controls (#255). The caption's fixed width sets its wrapped height, so the window's
   minimum size never clips it. The section ends the window (no button row under it):
-  `show_in_window` grows a window too short for it and gives that height back when an 8 or
-  16-bit document hides it. The Color panel shows the compact form (strip, Intensity, linear readout) below
+  `show_in_window` grows a window too short for it (or too narrow, with a wide interface
+  font) and gives that size back when an 8 or 16-bit document hides it. The Color panel shows the compact form (strip, Intensity, linear readout) below
   its view, for the foreground. A base color picked in the window or the panel keeps the
   Intensity they show. 16 bits keep the 0-255 fields: they are display-encoded and narrow
   exactly, so a 0-1 or 0-32768 mode would add no precision a user can act on.

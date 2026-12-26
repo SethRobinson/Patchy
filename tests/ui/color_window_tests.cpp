@@ -347,7 +347,7 @@ void ui_color_window_enter_commits_the_field_and_presses_nothing() {
   }
 }
 
-// The window grows for the 32-bit controls and comes back to the height it had, whichever
+// The window grows for the 32-bit controls and comes back to the size it had, whichever
 // document it was opened in, and the picker stays in place at the size it has at that depth.
 void ui_hdr_color_window_height_follows_the_document_depth() {
   patchy::set_deep_editing_override(true);
@@ -369,6 +369,7 @@ void ui_hdr_color_window_height_follows_the_document_depth() {
   QSize deep_size;
   QRect plain_picker;
   QRect deep_picker;
+  int deep_least_width = 0;
   for (const bool opened_deep : {false, true}) {
     set_depth(opened_deep ? 32 : 8);
     QPointer<QDialog> dialog = open_window(window, "foregroundColorButton");
@@ -401,6 +402,7 @@ void ui_hdr_color_window_height_follows_the_document_depth() {
       CHECK(dialog->size() == expected);
       CHECK(picker_area == expected_picker);
       if (deep) {
+        deep_least_width = dialog->minimumSizeHint().width();
         // Under the picker, inside the chrome's margins, with nothing below.
         const auto area = in_window(*dialog, *hdr);
         CHECK(area.left() == picker_area.left() && area.right() == picker_area.right());
@@ -417,9 +419,11 @@ void ui_hdr_color_window_height_follows_the_document_depth() {
     dialog->close();
     drop_closed_windows();
   }
-  CHECK(deep_size.width() == plain_size.width() && deep_size.height() > plain_size.height());
+  // Wider only where the interface font makes the controls need it.
+  CHECK(deep_size.width() == std::max(plain_size.width(), deep_least_width) && deep_size.height() > plain_size.height());
   // The controls take none of the picker's room.
-  CHECK(deep_picker.topLeft() == plain_picker.topLeft() && deep_picker.width() == plain_picker.width());
+  CHECK(deep_picker.topLeft() == plain_picker.topLeft() &&
+        deep_picker.width() - plain_picker.width() == deep_size.width() - plain_size.width());
   CHECK(deep_picker.height() >= plain_picker.height());
 
   // A window the user made taller gives the controls room out of what it has, and gets it back.
@@ -444,11 +448,23 @@ void ui_hdr_color_window_height_follows_the_document_depth() {
   set_depth(8);
   print_window("30 px taller, after a 32-bit document", *dialog);
   CHECK(dialog->size() == between);
+  // Controls that need more width than the window has, as with a wide interface font: it widens
+  // for them and goes back.
+  auto* hdr = dialog->findChild<HdrColorControls*>();
+  CHECK(hdr != nullptr);
+  if (hdr != nullptr) {
+    const int own_minimum = hdr->minimumWidth();
+    hdr->setMinimumWidth(plain_size.width() + 40);
+    set_depth(32);
+    CHECK(dialog->width() > between.width());
+    set_depth(8);
+    print_window("after wide 32-bit controls", *dialog);
+    CHECK(dialog->size() == between);
+    hdr->setMinimumWidth(own_minimum);
+  }
 
   // Enter in the Intensity commits it and presses nothing.
   set_depth(32);
-  auto* hdr = dialog->findChild<HdrColorControls*>();
-  CHECK(hdr != nullptr);
   if (hdr != nullptr) {
     auto* intensity = hdr->intensity_spin();
     intensity->setFocus(Qt::MouseFocusReason);
