@@ -785,6 +785,8 @@ void ui_stress_test_smoke_preset_writes_report() {
   // The retro scene stacks layers well past this even at smoke scale.
   CHECK(report.final_layer_count > 15);
   CHECK(report.composite_checksum != 0);
+  // Its text layers are not the user's: they never become the font of the next launch (issue 884).
+  CHECK(!patchy::ui::app_settings().contains(QStringLiteral("tools/textFontFamily")));
 
   QFile json_file(QDir(report_dir.path()).filePath(QStringLiteral("stress-latest.json")));
   CHECK(json_file.open(QIODevice::ReadOnly));

@@ -9312,6 +9312,8 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
     editor->setProperty(kTextEditorPreeditTextProperty, QVariant());
     editor->setProperty(kTextEditorPreeditCursorProperty, QVariant());
   }
+  // Asked while the session still has its provisional layer.
+  const bool untouched_placeholder = text_editor_shows_untouched_placeholder(*editor, tr("Type"));
   // The provisional layer inserted at click time comes out before anything else: the undo
   // snapshot below must capture the pre-click document, and every dropped-commit path must
   // leave the document as if the click never happened.
@@ -9781,6 +9783,15 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
       // session turned keeps its turn (text_affine_transform is set only then).
       text_layer.metadata()[kLayerMetadataTextTransform] =
           serialize_layer_affine_transform(committed_text_transform(document_point, text_affine_transform));
+    }
+    if (!untouched_placeholder) {
+      // The next launch starts with the font this text was typed in, as the options bar shows it
+      // for the new layer: the face of the first run, not of a word turned bold later.
+      auto face = first_text_run_style_name(rich_text_runs);
+      if (const auto flags = first_text_run_flags(rich_text_runs); face.isEmpty() && flags.has_value()) {
+        face = real_face_style_name(text_family, flags->bold, flags->italic);
+      }
+      remember_type_font(text_family, face);
     }
     if (type_mask) {
       // The text layer is only the outline source: the letters become the selection and the
@@ -11311,6 +11322,13 @@ void MainWindow::fill_text_style_combo(const QString& family, const QString& pre
     }
   }
   text_style_combo_->setCurrentIndex(0);
+}
+
+void MainWindow::set_cli_automation_mode(bool enabled) {
+  cli_automation_mode_ = enabled;
+  if (enabled && sessions_.empty()) {
+    show_startup_type_font(/*use_stored=*/false);
+  }
 }
 
 void MainWindow::apply_text_style_to_active_editor() {
@@ -13648,20 +13666,12 @@ void MainWindow::sync_text_options_from_active_layer() {
       size_display_scale = vertical_scale;
     }
   }
-  bool text_bold = read(kLayerMetadataTextBold) == QStringLiteral("true");
-  bool text_italic = read(kLayerMetadataTextItalic) == QStringLiteral("true");
   const auto runs = read(kLayerMetadataTextRuns);
-  // A face pick lives in the runs (columns 3 and 4 of the first line), not the layer-level
-  // keys, so the picker must read them or a Bold pick shows Regular straight after applying.
-  for (const auto& raw_line : runs.split(QLatin1Char('\n'))) {
-    const auto fields = raw_line.trimmed().split(QLatin1Char('\t'));
-    if (fields.size() < 7) {
-      continue;  // version header / malformed line
-    }
-    text_bold = fields[3].toInt() != 0;
-    text_italic = fields[4].toInt() != 0;
-    break;
-  }
+  // A face pick lives in the runs, not the layer-level keys, so the picker must read them or a
+  // Bold pick shows Regular straight after applying.
+  const auto [text_bold, text_italic] =
+      first_text_run_flags(runs).value_or(TextStyleFlags{read(kLayerMetadataTextBold) == QStringLiteral("true"),
+                                                         read(kLayerMetadataTextItalic) == QStringLiteral("true")});
   const auto style = first_text_run_style_name(runs);
   const auto anti_alias_text = read(kLayerMetadataTextAntiAlias);
   const int text_anti_alias = anti_alias_text.isEmpty() ? text_anti_alias_
@@ -15872,6 +15882,9 @@ void MainWindow::toggle_text_bold_face() {
   relayout_text_editor(editor, true);
   schedule_text_editor_preview(editor);
   refresh_text_style_combo(family, QString(), real_face, reference.font().italic());
+  if (real_face != reference.font().bold()) {
+    remember_type_font(family, current_text_style_name());  // the style list's Bold, by shortcut
+  }
   sync_text_character_dialog_from_editor();
   refresh_text_color_button();
 }
@@ -15908,6 +15921,9 @@ void MainWindow::toggle_text_italic_face() {
   relayout_text_editor(editor, true);
   schedule_text_editor_preview(editor);
   refresh_text_style_combo(family, QString(), reference.font().bold(), real_face);
+  if (real_face != reference.font().italic()) {
+    remember_type_font(family, current_text_style_name());
+  }
   sync_text_character_dialog_from_editor();
   refresh_text_color_button();
 }

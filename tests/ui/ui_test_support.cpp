@@ -1669,6 +1669,9 @@ void cleanup_after_visual_test() {
         // The Zoom bar's direction and Scrubby Zoom, and the Move bar's Transform Controls
         // (GitHub issue 351): a test that left Zoom Out checked moved the Zoom bar's separator.
         "tools/zoomToolZoomsOut", "tools/zoomScrubby", "tools/showTransformControls",
+        // The Type tool's font (GitHub issue 884): a pick, or text a test typed, must not start the
+        // next test's window in another font.
+        "tools/textFontFamily", "tools/textFontStyle",
         // Preferences reopens on the page it was closed on (GitHub issue 451); every test
         // starts it on Application.
         "preferences/lastPage"}) {

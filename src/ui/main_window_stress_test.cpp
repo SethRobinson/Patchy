@@ -92,6 +92,7 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QRect>
+#include <QScopedValueRollback>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QStandardPaths>
@@ -3106,6 +3107,8 @@ StressReport MainWindow::run_stress_test_scenario(const StressTestOptions& optio
   QApplication::processEvents();
 
   statusBar()->showMessage(tr("Running stress test..."));
+  // Its text is not the user's: the next launch keeps the font they picked.
+  const QScopedValueRollback type_font_memory(type_font_memory_paused_, true);
   try {
     runner.run();
   } catch (const std::exception& error) {

@@ -380,11 +380,13 @@ QString MainWindow::text_options_bar_family() const {
   return shown.isEmpty() ? family : shown;
 }
 
-bool MainWindow::missing_font_questions_allowed() const {
+bool MainWindow::automation_is_editing() const {
   const bool script_running = script_engine_host_ != nullptr && script_engine_host_->run_active() &&
                               !script_engine_host_->manual_edit_pause();
-  return !shutting_down_ && !unattended_automation() && !script_running;
+  return unattended_automation() || script_running;
 }
+
+bool MainWindow::missing_font_questions_allowed() const { return !shutting_down_ && !automation_is_editing(); }
 
 bool MainWindow::confirm_missing_font_transform(const Document& document, const std::vector<LayerId>& ids) {
   // Automation's transforms go ahead exactly as if Continue were pressed.

@@ -1872,6 +1872,17 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
   return result;
 }
 
+std::optional<TextStyleFlags> first_text_run_flags(const QString& rich_text_runs) {
+  for (const auto& raw_line : rich_text_runs.split(QLatin1Char('\n'))) {
+    const auto fields = raw_line.trimmed().split(QLatin1Char('\t'));
+    if (fields.size() < 7) {
+      continue;  // version header / malformed line
+    }
+    return TextStyleFlags{fields[3].toInt() != 0, fields[4].toInt() != 0};
+  }
+  return std::nullopt;
+}
+
 // The face name of the first serialized run (runs v5 column 12), for the options-bar style
 // picker at session start. Empty when the runs predate v5 or the run uses Regular.
 QString first_text_run_style_name(const QString& rich_text_runs) {

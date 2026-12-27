@@ -219,7 +219,8 @@ not render nothing).
   Regular sits at weight 400, not on top; the picker adds a Regular row (the empty style) at that
   spot when the family lists none. A family that is not installed still
   offers the four standard faces so the toggles never synthesize on top of a substituted face.
-- New text seeds from the picker (`add_text_at`).
+- New text seeds from the picker (`add_text_at`), which starts a launch on the font and style last used
+  ([tool-options.md](tool-options.md#the-type-tools-font)).
 - On export, `photoshop_font_name_for_run` resolves the recorded style (or the face split off a
   compound display family) to that face's PostScript name: "Arial" + "Black" writes `Arial-Black`
   instead of flattening onto `Arial-BoldMT`. Style-empty runs keep the weight-based lookup

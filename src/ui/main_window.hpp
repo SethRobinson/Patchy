@@ -442,8 +442,9 @@ public:
   // Automation runs (run_cli_export) must never block on a dialog: this suppresses
   // the interactive prompts on the open/edit/save paths (open-failure and import-note
   // boxes, indexed-palette adoption offer, missing-font substitution confirm, format
-  // data-loss confirms). Set before opening files.
-  void set_cli_automation_mode(bool enabled) { cli_automation_mode_ = enabled; }
+  // data-loss confirms). Set before opening files: with no document open yet the Type tool goes
+  // back to the default font, so a script's text never depends on the font the user picked last.
+  void set_cli_automation_mode(bool enabled);
   [[nodiscard]] bool unattended_automation() const;
   // Object Selection's High Quality model (EfficientViT-SAM XL0, docs/ai-selection-models.md):
   // a one-time download into the app-data folder (main_window_ai_selection.cpp). The offer
@@ -3742,6 +3743,14 @@ private:
   // Writes only tools/activeTool: a tool picked with no document open (no canvas for
   // save_tool_settings to read, or the startup load still pending).
   void save_active_tool_setting() const;
+  // The Type tool's font and style on the next launch (GitHub issue 884, docs/tool-options.md).
+  // remember_ stores the pair and is called only where the user chose it: a pick in the options
+  // bar, Find Matching Font, Ctrl+B / Ctrl+I taking a real face, and new text committed in it.
+  // Never from the bar alone, which also mirrors the layers of opened files. A family this
+  // computer lacks, a script's edits and the stress test store nothing.
+  void remember_type_font(const QString& family, const QString& style) const;
+  // Shows the stored pair in the options bar, the default font when it is not usable.
+  void show_startup_type_font(bool use_stored);
   [[nodiscard]] BrushToolSettings& active_stored_brush_settings();
   void stash_active_brush_settings();
   // The foreground/background pair is application-wide (GitHub issue 339): canvases hold
@@ -3854,6 +3863,9 @@ private:
   // Never a question for automation: the CLI, --headless, the MCP connector and any running script
   // but an artist's manual-edit pause substitute without asking.
   [[nodiscard]] bool missing_font_questions_allowed() const;
+  // A script or an unattended run is making the edits. A paused script's manual edits are the
+  // user's own.
+  [[nodiscard]] bool automation_is_editing() const;
   // The same question once for an edit of several layers, before its first session. The answer holds
   // until drop_text_pass_fonts. False when the user cancelled.
   [[nodiscard]] bool choose_fonts_for_text_pass(const std::vector<LayerId>& targets);
@@ -4908,6 +4920,7 @@ private:
   bool text_font_replacements_cover_all_{false};
   bool text_edit_declined_{false};  // the last question was cancelled (a search stops on it)
   bool text_family_changed_{false};  // the font list applied a new family; its `activated` follows
+  bool type_font_memory_paused_{false};  // the stress test types in a font of its own
   // Those hidden sessions rewrite the options-bar widgets from each layer they open (and
   // the commits refresh the bar); the widget slots must not start a nested layer edit from
   // those writes.

@@ -362,6 +362,7 @@ void MainWindow::find_matching_font() {
   refresh_text_style_combo(picked->family, picked->style,
                            picked->open_font && picked->style.contains(QLatin1String("Bold")),
                            picked->open_font && picked->style.contains(QLatin1String("Italic")));
+  remember_type_font(picked->family, current_text_style_name());
   if (text_size_spin_ != nullptr && session_with_id(session_id) != nullptr) {
     // Unheard: the size field's own slot would start editing a selected text layer.
     const QSignalBlocker blocker(text_size_spin_);

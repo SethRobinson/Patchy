@@ -13,6 +13,17 @@ Read this before adding an options-bar control or a tool. The next launch select
 - **Malformed keys.** `stored_int` reads a number only when it parses, clamped to the control's range; `stored_bool` accepts true/false/1/0. Anything else, and a tip or preset id the library no longer holds, is the default. A stored tip falls back to Round inside `set_active_brush_tip` without re-applying the tip's imported ABR flow and Airbrush over the stored values.
 - **Tests:** `ui_active_tool_and_options_restore_on_next_launch` (three windows from one store: tool, flyout member, Brush, Eraser and Marquee values), `ui_tool_settings_fall_back_on_missing_or_malformed_keys`, `ui_startup_restores_stored_brush_and_gradient_settings`, `ui_colors_survive_closing_last_document_and_carry_to_new_documents`, `ui_colors_restore_on_next_launch`. The suite shares one settings store, so `cleanup_after_visual_test` (tests/ui/ui_test_support.cpp) clears `tools/activeTool`, the brush keys and the color pair around every test; a test that builds a second window inside itself sees the first window's saves, which is the behavior under test.
 
+## The Type tool's font
+
+The next launch starts the Type and Type Mask tools with the font family and style the user last used (GitHub issue 884). The options bar mirrors the selected text layer, so what it shows is not what gets stored:
+
+- **Stored** (`MainWindow::remember_type_font`): a pick in the Font or Style list, with or without a text layer or an edit (from `QComboBox::activated`, which only a user's pick fires, never `currentFontChanged`); Ctrl+B or Ctrl+I taking a real face; Find Matching Font's Use Font; and new text when it is committed, with its first run's face. The untouched "Type" placeholder and cancelled text are not uses.
+- **Never stored:** what the bar mirrors (a selected layer, an opened file, the caret), new words in an existing layer, a family that is not installed, scripts and unattended runs (`automation_is_editing`; a paused script's manual edits are the user's), the stress test (`type_font_memory_paused_`).
+- **Restored when the options bar is built** (`show_startup_type_font`), not in `load_tool_settings`: that runs with the first document, whose text layer the bar may already mirror. No layer is touched. A family that is not installed gives the default font and style without a missing-font mark; a style the family lacks gives its Regular. The stored pair stays, so it is back when the font is.
+- An unattended launch starts on the default font, so a script's or export's result does not depend on the user's last pick (`set_cli_automation_mode`).
+- Within a session nothing changes: a new document takes the font the bar last showed (GitHub issue 816).
+- Tests: `ui_type_font_*` (tests/ui/type_font_memory_tests.cpp). `cleanup_after_visual_test` clears both keys.
+
 ## Deliberately not restored
 
 Anything a user would read as "the tool is broken" on a fresh launch starts from its default:
@@ -22,7 +33,7 @@ Anything a user would read as "the tool is broken" on a fresh launch starts from
 - The selection combine mode (New/Add/Subtract/Intersect), the vector Combine operation (New Layer/Add/Subtract/...), the Patch tool's Mode and Transparent (retired keys `tools/patchMode` and `tools/patchTransparent`, [healing.md](healing.md)), Content-Aware Move's Mode (never stored, [content-aware-move.md](content-aware-move.md)), the Align To choice (retired `tools/alignTo`, [alignment.md](alignment.md)).
 - The Marquee and shape Style rows (Normal/Fixed Ratio/Fixed Size with their W/H): a persisted Fixed Size silently resizes the first drag.
 - Round and Square brush dynamics (session values, [brush-dynamics.md](brush-dynamics.md)), the Mixer "useful combinations" row (derived from Wet/Load/Mix).
-- The Type tool's font, style, size, color, alignment and orientation: they mirror the selected text layer; a new layer takes the application font, as the installed face it resolves to (never a generic name such as Linux's "Sans Serif"). Remembering the last-used type style is a separate feature.
+- The Type tool's size, color, alignment and orientation: they mirror the selected text layer. Its font and style are [restored](#the-type-tools-font).
 
 ## Inventory
 
@@ -107,7 +118,8 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Polygon | Sides, Star inset, Radius (`polygonCornerRadiusSpin`, GitHub #798) | `polygonSides`, `polygonStarInset`, `polygonCornerRadius` | yes |
 | Polygon | a star's Inner radius, Left curve and Right curve (GitHub #820): no bar field, set from the Properties rows of a selected star while the tool is active ([vector-tools-polygons.md](vector-tools-polygons.md#a-stars-inner-radius-and-curved-sides)) | `polygonInnerRadius`, `polygonLeftCurve`, `polygonRightCurve` | yes |
 | Custom Shape | Shape (by shape id) | `customShapeId` | yes |
-| Type | Font, Style, Size, Color, alignment, orientation | none | no (layer state) |
+| Type, Type Mask | Font, Style (`textFontCombo`, `textStyleCombo`) | `textFontFamily`, `textFontStyle` (empty: Regular) | yes (issue 884; [rules](#the-type-tools-font)) |
+| Type | Size, Color, alignment, orientation | none | no (layer state) |
 | Type | Smoothing (`textSmoothingCombo`) | `textSmoothing` | yes |
 | Pick | Size, Layer, Sets, Show Sample Ring | `eyedropperSampleSize`, `eyedropperSampleLayers` (five-way token; the older bool `eyedropperSampleAllLayers` is still written and maps on first read), `eyedropperPicksBackground`, `eyedropperShowSampleRing` | yes |
 | Zoom | Zoom In/Out, Scrubby | `zoomToolZoomsOut`, `zoomScrubby` | yes |

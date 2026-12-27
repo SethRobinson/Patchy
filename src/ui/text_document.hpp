@@ -215,6 +215,9 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
                                               std::int32_t max_width, const QString& paragraph_runs,
                                               const QString& rich_text_runs, double metric_scale,
                                               double layout_scale = 1.0, double box_scale = 1.0);
+// The face stored runs open with: the first run's bold and italic (nullopt without a run), and the
+// first recorded style name.
+std::optional<TextStyleFlags> first_text_run_flags(const QString& rich_text_runs);
 QString first_text_run_style_name(const QString& rich_text_runs);
 
 }  // namespace patchy::ui

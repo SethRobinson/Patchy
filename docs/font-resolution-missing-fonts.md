@@ -64,7 +64,7 @@ Downloads, and the limits on new kinds of suggestion: [open-fonts.md](open-fonts
   `default_text_family`, issue 442). Linux under a plain Qt theme (the Flatpak) reports the
   application font as "Sans Serif": Qt's fontconfig database lists that name as a family, yet it
   draws in DejaVu Sans or Noto Sans (Windows does not list it). New type seeds from the face
-  `QFontInfo` resolves the name to (the options bar's starting font and every "no family named"
+  `QFontInfo` resolves the name to (the options bar's default font and every "no family named"
   fallback), and `text_family_draws_any_of` probes a listed name against that face, so a layer
   storing a listed alias is not missing. An unlisted name is never resolved to its substitute.
 - **Type > Resolve Missing Fonts** (issue 169; hotkey id `type.resolve_missing_fonts`;

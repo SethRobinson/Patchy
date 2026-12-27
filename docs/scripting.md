@@ -261,7 +261,7 @@ newlines. The bundled `Utilities/batch-export.js` is the reference consumer.
   the output file when the run fully completes; the caller polls for it. Warnings are
   prefixed `[warn] `, errors `[error] `; plain log lines are unprefixed so scripts can emit
   clean data (JSON included). Forwarded runs are unattended (above).
-- Without one: a new instance runs unattended (`cli_automation_mode_`: prompts are
+- Without one: a new instance runs unattended (`cli_automation_mode_`: the Type tool starts on the default font, prompts are
   suppressed, `app.alert` logs, `app.prompt` returns its default), opens positional files
   first, writes the output file, and exits 0 on success or 4 on script error (2 and 3
   belong to `--export`) through `exit_cli_application` (ui/cli_exit.hpp; on wasm it shuts

@@ -6035,8 +6035,6 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   add_option_label(QT_TR_NOOP("Font:"), {CanvasTool::Text, CanvasTool::TypeMask});
   text_font_combo_ = new FontPickerCombo(toolbar);
   text_font_combo_->setObjectName(QStringLiteral("textFontCombo"));
-  // The installed family, never a generic name like Linux's "Sans Serif" (GitHub issue 442).
-  text_font_combo_->setCurrentFont(QFont(default_text_family()));
   // GitHub issue 91: narrower closed controls keep the Text row on one line at
   // 1366 px; the family popup sizes itself, and the style list opens wider.
   text_font_combo_->setFixedWidth(ui_text_length(160));
@@ -6050,7 +6048,9 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   bind_tooltip(text_style_combo_, QT_TR_NOOP("Font style"));
   text_style_combo_->setFixedWidth(ui_text_length(104));
   text_style_combo_->view()->setMinimumWidth(ui_text_length(170));
-  refresh_text_style_combo(text_font_combo_->currentFont().family(), QString());
+  // The font and style last used (GitHub issue 884). Here, not in load_tool_settings: that runs
+  // with the first document, which may already show the font of a text layer it opened.
+  show_startup_type_font(/*use_stored=*/true);
   add_option_widget(text_style_combo_, {CanvasTool::Text, CanvasTool::TypeMask});
   // Font and style | Size | Bold, Italic, Underline (GitHub issues 343, 673).
   add_option_separator({CanvasTool::Text, CanvasTool::TypeMask});
@@ -6254,6 +6254,17 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   });
   connect(text_style_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this](int) { apply_text_style_to_active_editor(); });
+  // The next launch starts with the pair the user picked (GitHub issue 884). `activated` is only
+  // ever the user, the row the list is already on included, and it comes after the pick was
+  // applied. A style whose edit was cancelled is not on show any more, so it is not a pick.
+  connect(text_font_combo_, &QComboBox::activated, this, [this](int index) {
+    remember_type_font(text_font_combo_->itemText(index), current_text_style_name());
+  });
+  connect(text_style_combo_, &QComboBox::activated, this, [this](int index) {
+    if (text_style_combo_->currentIndex() == index) {
+      remember_type_font(text_font_combo_->currentFont().family(), current_text_style_name());
+    }
+  });
   connect(text_size_spin_, &QDoubleSpinBox::valueChanged, this,
           [this](double) {
     apply_text_size_to_active_editor();

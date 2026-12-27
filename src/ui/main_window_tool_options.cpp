@@ -58,6 +58,7 @@
 #include "ui/contour_library.hpp"
 #include "ui/contour_manager_dialog.hpp"
 #include "ui/gradient_library.hpp"
+#include "ui/text_font_service.hpp"
 #include "ui/gradient_manager_dialog.hpp"
 #include "ui/pattern_manager_dialog.hpp"
 #include "ui/gradient_preset_popup.hpp"
@@ -99,6 +100,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
+#include <QFontComboBox>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QIcon>
@@ -2900,6 +2902,10 @@ bool stored_bool(const QSettings& settings, const char* key, bool fallback) {
 
 // Permanent identifier: the active tool on the next launch (docs/tool-options.md).
 constexpr auto kActiveToolSettingsKey = "tools/activeTool";
+// Permanent identifiers: the Type tool's font on the next launch (GitHub issue 884). The family
+// as the font list names it, and the style list's name for the face ("" is Regular).
+constexpr auto kTypeFontFamilySettingsKey = "tools/textFontFamily";
+constexpr auto kTypeFontStyleSettingsKey = "tools/textFontStyle";
 
 }  // namespace
 
@@ -3769,6 +3775,59 @@ void MainWindow::schedule_save_tool_settings() {
 
 void MainWindow::save_active_tool_setting() const {
   app_settings().setValue(QLatin1String(kActiveToolSettingsKey), tool_hotkey_id(current_tool_));
+}
+
+void MainWindow::remember_type_font(const QString& family, const QString& style) const {
+  if (type_font_memory_paused_ || automation_is_editing()) {
+    return;
+  }
+  auto listed = available_text_family_match(family);
+  auto face = style.trimmed();
+  if (!listed.has_value()) {
+    // A layer can name a family and face in one ("Futura Extra Black BT"); stored as the listed
+    // pair, the next launch finds it without a search of the system's fonts.
+    if (const auto split = available_text_family_style_match(family); split.has_value()) {
+      listed = split->family;
+      if (face.isEmpty()) {
+        face = split->style;
+      }
+    }
+  }
+  if (!listed.has_value()) {
+    return;
+  }
+  auto settings = app_settings();
+  settings.setValue(QLatin1String(kTypeFontFamilySettingsKey), *listed);
+  settings.setValue(QLatin1String(kTypeFontStyleSettingsKey), face);
+}
+
+void MainWindow::show_startup_type_font(bool use_stored) {
+  if (text_font_combo_ == nullptr) {
+    return;
+  }
+  QString family;
+  QString style;
+  if (use_stored) {
+    const auto settings = app_settings();
+    family = available_text_family_match(settings.value(QLatin1String(kTypeFontFamilySettingsKey)).toString())
+                 .value_or(QString());
+    const auto stored_style = settings.value(QLatin1String(kTypeFontStyleSettingsKey)).toString().trimmed();
+    // A face the family no longer has starts on Regular, not on the nearest bold or italic.
+    if (!family.isEmpty() && available_text_family_styles(family).contains(stored_style, Qt::CaseInsensitive)) {
+      style = stored_style;
+    }
+  }
+  if (family.isEmpty()) {
+    // The installed family, never a generic name like Linux's "Sans Serif" (GitHub issue 442).
+    family = default_text_family();
+  }
+  {
+    QFont font;
+    font.setFamilies({family});  // QFont(family) splits a name with a comma in it
+    const QSignalBlocker blocker(text_font_combo_);
+    text_font_combo_->setCurrentFont(font);
+  }
+  refresh_text_style_combo(family, style);
 }
 
 void MainWindow::sync_retouch_sample_controls_from_canvas() {

@@ -672,6 +672,8 @@ int main(int argc, char* argv[]) {
            painted_chrome_scheme_tests,
            readme_screenshot_tests,
            brush_adjust_pointer_lock_tests,
+           // Late: registers a font with a made-up name, which earlier font list tests must not see.
+           type_font_memory_tests,
            // Last: registers serif and monospaced faces earlier text tests must not see.
            missing_font_type_tests,
        }) {
