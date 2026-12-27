@@ -473,10 +473,7 @@ void MainWindow::retranslate_ui() {
   retranslate_blend_combo();
   retranslate_brush_preset_combo();
   retranslate_mixer_combination_combo();
-  if (text_style_combo_ != nullptr && text_style_combo_->count() > 0) {
-    const QSignalBlocker blocker(text_style_combo_);
-    text_style_combo_->setItemText(0, tr("Regular"));
-  }
+  retranslate_text_style_combo();
   if (text_size_spin_ != nullptr) {
     text_size_spin_->refresh_suffix();
   }

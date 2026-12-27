@@ -11203,7 +11203,15 @@ std::pair<QString, QString> missing_text_family_parts(const QString& family) {
   return {QString::fromStdString(parts.family), QString::fromStdString(parts.style)};
 }
 
-constexpr const char* kTextStyleComboShowsMissingProperty = "patchy.showsMissingFontStyle";
+// The missing font the style list is marked for, as its tooltip names it; unset while the list
+// belongs to an installed family.
+constexpr const char* kTextStyleComboMissingFontProperty = "patchy.missingFontOfStyleList";
+
+void show_missing_font_tooltip(QComboBox& style_combo) {
+  style_combo.setToolTip(
+      QCoreApplication::translate("patchy::ui::FontPickerCombo", "Font is missing on this computer: %1")
+          .arg(style_combo.property(kTextStyleComboMissingFontProperty).toString()));
+}
 
 }  // namespace
 
@@ -11214,8 +11222,8 @@ void MainWindow::refresh_text_style_combo(const QString& family, const QString& 
   }
   QSignalBlocker blocker(text_style_combo_);
   text_style_combo_->clear();
-  if (text_style_combo_->property(kTextStyleComboShowsMissingProperty).toBool()) {
-    text_style_combo_->setProperty(kTextStyleComboShowsMissingProperty, false);
+  if (text_style_combo_->property(kTextStyleComboMissingFontProperty).isValid()) {
+    text_style_combo_->setProperty(kTextStyleComboMissingFontProperty, QVariant());
     text_style_combo_->setPlaceholderText(QString());
     text_style_combo_->setFont(QFont());  // nothing set explicitly: inherit the bar's font again
     apply_bound_translation(text_style_combo_);  // back to "Font style"
@@ -11234,7 +11242,7 @@ void MainWindow::refresh_text_style_combo(const QString& family, const QString& 
       text_style_combo_->findData(recorded, Qt::UserRole, Qt::MatchFixedString) < 0) {
     shown_style = recorded;
   }
-  text_style_combo_->setProperty(kTextStyleComboShowsMissingProperty, true);
+  text_style_combo_->setProperty(kTextStyleComboMissingFontProperty, family.trimmed());
   QFont italic;
   italic.setItalic(true);  // only the italic attribute is explicit; the rest still inherits
   text_style_combo_->setFont(italic);
@@ -11242,9 +11250,25 @@ void MainWindow::refresh_text_style_combo(const QString& family, const QString& 
     text_style_combo_->setPlaceholderText(shown_style);
     text_style_combo_->setCurrentIndex(-1);
   }
-  text_style_combo_->setToolTip(QCoreApplication::translate("patchy::ui::FontPickerCombo",
-                                                            "Font is missing on this computer: %1")
-                                    .arg(family.trimmed()));
+  show_missing_font_tooltip(*text_style_combo_);
+}
+
+void MainWindow::retranslate_text_style_combo() {
+  if (text_style_combo_ == nullptr) {
+    return;
+  }
+  const QSignalBlocker blocker(text_style_combo_);
+  // Regular is the one translated row, and the one with no style name. It sits at its weight in
+  // the list, so it can be any row (fill_text_style_combo).
+  for (int index = 0; index < text_style_combo_->count(); ++index) {
+    if (text_style_combo_->itemData(index).toString().isEmpty()) {
+      text_style_combo_->setItemText(index, tr("Regular"));
+    }
+  }
+  // The bound tooltip ("Font style") was just applied over the missing font's.
+  if (text_style_combo_->property(kTextStyleComboMissingFontProperty).isValid()) {
+    show_missing_font_tooltip(*text_style_combo_);
+  }
 }
 
 void MainWindow::fill_text_style_combo(const QString& family, const QString& preferred, bool fallback_bold,
