@@ -309,7 +309,10 @@ QModelIndex font_row(const OpenFontList& fonts, const QString& family) {
   return {};
 }
 
+QPoint last_mouse_position;  // on the screen, of the latest move_mouse
+
 void move_mouse(QWidget& viewport, QPoint position) {
+  last_mouse_position = viewport.mapToGlobal(position);
   send_mouse(viewport, QEvent::MouseMove, position, Qt::NoButton, Qt::NoButton);
 }
 
@@ -318,11 +321,20 @@ QPoint row_point(QAbstractItemView& view, const QModelIndex& index) {
   return {rect.left() + 12, rect.center().y()};
 }
 
-void point_at_font(const OpenFontList& fonts, const QString& family) {
+// Returns the place in the list's viewport the pointer went to. Two centred rows of a long list
+// are at the same place, and a pointer that did not move points at nothing: it goes one pixel
+// further then, as a real one has to move to reach another row.
+QPoint point_at_font(const OpenFontList& fonts, const QString& family) {
   const auto index = font_row(fonts, family);
   fonts.list->scrollTo(index, QAbstractItemView::PositionAtCenter);
   QApplication::processEvents();
-  move_mouse(*fonts.list->viewport(), row_point(*fonts.list, index));
+  auto* viewport = fonts.list->viewport();
+  auto position = row_point(*fonts.list, index);
+  if (viewport->mapToGlobal(position) == last_mouse_position) {
+    position.rx() += 1;
+  }
+  move_mouse(*viewport, position);
+  return position;
 }
 
 void click_font(const OpenFontList& fonts, const QString& family) {
@@ -506,10 +518,9 @@ void ui_font_list_preview_ignores_what_the_user_did_not_point_at() {
   auto fonts = scene.open_fonts();
   auto* viewport = fonts.list->viewport();
   // The list opening under a still pointer sends a move at the place the pointer already is.
-  point_at_font(fonts, kDisplay);
+  const auto position = point_at_font(fonts, kDisplay);
   const auto shown = scene.frame();
   CHECK(difference(shown, original).pixels > 100);
-  const auto position = row_point(*fonts.list, font_row(fonts, kDisplay));
 
   // The wheel moves another row under the still pointer.
   auto* bar = fonts.list->verticalScrollBar();
