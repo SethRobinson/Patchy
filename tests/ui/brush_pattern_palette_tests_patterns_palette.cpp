@@ -30,6 +30,7 @@
 #include "psd/pat_reader.hpp"
 #include "psd/psd_document_io.hpp"
 #include "psd/psd_patterns.hpp"
+#include "color_picker_test_support.hpp"
 #include "test_harness.hpp"
 #include "local_psd_fixtures.hpp"
 #include <QApplication>
@@ -831,10 +832,8 @@ void ui_color_picker_palette_dropdown_tracks_mode_and_choice() {
   CHECK(grid->property("paletteColorCount").toInt() == 246);
   // The grid keeps a gutter free of the scroll bar beside it (GitHub issue 137).
   {
-    const auto gap = grid->property("paletteCellGap").toInt();
-    const auto cell = grid->property("paletteCellSize").toInt() + gap;
-    const auto columns = grid->property("paletteColumns").toInt();
-    CHECK(columns * cell - gap <= grid->width() - 4);
+    const auto last_column = picker_palette_cell(*grid, grid->property("paletteColumns").toInt() - 1);
+    CHECK(last_column.x() + last_column.width() <= grid->width() - 4);
   }
   const auto dink_row = combo->findData(QStringLiteral("dink"));
   CHECK(dink_row >= 0);
@@ -851,13 +850,8 @@ void ui_color_picker_palette_dropdown_tracks_mode_and_choice() {
   const auto* preset = patchy::find_builtin_palette_preset("pico8");
   CHECK(preset != nullptr);
   CHECK(grid->property("paletteColorCount").toInt() == static_cast<int>(preset->colors.size()));
-  const auto cell = grid->property("paletteCellSize").toInt() + grid->property("paletteCellGap").toInt();
-  const auto columns = grid->property("paletteColumns").toInt();
-  CHECK(cell > 0);
-  CHECK(columns >= 2);
-  const auto cell_center = [cell, columns](int index) {
-    return QPoint((index % columns) * cell + 5, (index / columns) * cell + 5);
-  };
+  CHECK(grid->property("paletteColumns").toInt() >= 2);
+  const auto cell_center = [grid](int index) { return picker_palette_cell(*grid, index).center(); };
   send_mouse(*grid, QEvent::MouseButtonPress, cell_center(1), Qt::LeftButton, Qt::LeftButton);
   send_mouse(*grid, QEvent::MouseButtonRelease, cell_center(1), Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
@@ -1313,9 +1307,9 @@ void ui_color_picker_file_palette_clipboard_and_drop() {
   CHECK(grid != nullptr);
   CHECK(grid->property("paletteColorCount").toInt() == 3);
 
-  const auto cell = grid->property("paletteCellSize").toInt() + grid->property("paletteCellGap").toInt();
-  send_mouse(*grid, QEvent::MouseButtonPress, QPoint(cell + 5, 5), Qt::LeftButton, Qt::LeftButton);
-  send_mouse(*grid, QEvent::MouseButtonRelease, QPoint(cell + 5, 5), Qt::LeftButton, Qt::NoButton);
+  const auto cell_center = [grid](int index) { return picker_palette_cell(*grid, index).center(); };
+  send_mouse(*grid, QEvent::MouseButtonPress, cell_center(1), Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*grid, QEvent::MouseButtonRelease, cell_center(1), Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
   CHECK(canvas->primary_color() == QColor(68, 85, 102));
 
@@ -1415,19 +1409,18 @@ void ui_color_picker_file_palette_clipboard_and_drop() {
 
   // The loaded file palette is editable: dropping a color onto a cell rewrites
   // that entry, and paste with a cell selected does the same.
-  const auto grid_cell = grid->property("paletteCellSize").toInt() + grid->property("paletteCellGap").toInt();
   {
     QMimeData mime;
     mime.setColorData(QColor(0x0A, 0x0B, 0x0C));
-    send_color_drop(grid, mime, QPoint(2 * grid_cell + 5, 5));
+    send_color_drop(grid, mime, cell_center(2));
   }
-  send_mouse(*grid, QEvent::MouseButtonPress, QPoint(2 * grid_cell + 5, 5), Qt::LeftButton, Qt::LeftButton);
-  send_mouse(*grid, QEvent::MouseButtonRelease, QPoint(2 * grid_cell + 5, 5), Qt::LeftButton, Qt::NoButton);
+  send_mouse(*grid, QEvent::MouseButtonPress, cell_center(2), Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*grid, QEvent::MouseButtonRelease, cell_center(2), Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
   CHECK(picker->currentColor() == QColor(0x0A, 0x0B, 0x0C));
 
-  send_mouse(*grid, QEvent::MouseButtonPress, QPoint(grid_cell + 5, 5), Qt::LeftButton, Qt::LeftButton);
-  send_mouse(*grid, QEvent::MouseButtonRelease, QPoint(grid_cell + 5, 5), Qt::LeftButton, Qt::NoButton);
+  send_mouse(*grid, QEvent::MouseButtonPress, cell_center(1), Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*grid, QEvent::MouseButtonRelease, cell_center(1), Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
   CHECK(grid->property("paletteSelectedIndex").toInt() == 1);
   grid->setFocus();
@@ -1438,8 +1431,8 @@ void ui_color_picker_file_palette_clipboard_and_drop() {
   CHECK(picker->currentColor() == QColor(0x31, 0x41, 0x5F));
   send_mouse(*grid, QEvent::MouseButtonPress, QPoint(5, 5), Qt::LeftButton, Qt::LeftButton);
   send_mouse(*grid, QEvent::MouseButtonRelease, QPoint(5, 5), Qt::LeftButton, Qt::NoButton);
-  send_mouse(*grid, QEvent::MouseButtonPress, QPoint(grid_cell + 5, 5), Qt::LeftButton, Qt::LeftButton);
-  send_mouse(*grid, QEvent::MouseButtonRelease, QPoint(grid_cell + 5, 5), Qt::LeftButton, Qt::NoButton);
+  send_mouse(*grid, QEvent::MouseButtonPress, cell_center(1), Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*grid, QEvent::MouseButtonRelease, cell_center(1), Qt::LeftButton, Qt::NoButton);
   QApplication::processEvents();
   CHECK(picker->currentColor() == QColor(0x31, 0x41, 0x5F));
 

@@ -52,6 +52,8 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTabBar>
@@ -72,6 +74,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include "color_picker_test_support.hpp"
 #include "scripting_test_support.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
@@ -607,9 +610,8 @@ QDialog* open_color_window(patchy::ui::MainWindow& window, const char* chip_name
   return dialog;
 }
 
-// The picker window's palette swatch `index` (24 px cells with a 5 px gap while the palette
-// has at most 64 colors).
-QPoint picker_cell(int index) { return QPoint(index * 29 + 12, 12); }
+// The middle of the picker window's palette swatch `index`.
+QPoint picker_cell(const QWidget& grid, int index) { return picker_palette_cell(grid, index).center(); }
 
 void ui_color_picker_foreground_window_alt_pick_sets_background() {
   patchy::ui::MainWindow window;
@@ -629,9 +631,9 @@ void ui_color_picker_foreground_window_alt_pick_sets_background() {
   }
 
   // Plain clicks on two swatches set the foreground, as before.
-  click(*grid, picker_cell(0));
+  click(*grid, picker_cell(*grid, 0));
   const auto first = canvas->primary_color();
-  click(*grid, picker_cell(1));
+  click(*grid, picker_cell(*grid, 1));
   const auto second = canvas->primary_color();
   CHECK(first.rgb() != second.rgb());
   // Earlier tests can leave the background on the first swatch's color; start it on one that
@@ -648,7 +650,7 @@ void ui_color_picker_foreground_window_alt_pick_sets_background() {
 
   // Alt-click the first swatch: the background takes it; the foreground and the window's
   // own color stay on the second.
-  click(*grid, picker_cell(0), Qt::AltModifier);
+  click(*grid, picker_cell(*grid, 0), Qt::AltModifier);
   CHECK(canvas->secondary_color().rgb() == first.rgb());
   CHECK(canvas->primary_color().rgb() == second.rgb());
   CHECK(picker->currentColor().rgb() == second.rgb());
@@ -676,7 +678,7 @@ void ui_color_picker_foreground_window_alt_pick_sets_background() {
   }
 
   // Alt over the swatches shows the background cursor here.
-  hover(*grid, picker_cell(2), Qt::AltModifier);
+  hover(*grid, picker_cell(*grid, 2), Qt::AltModifier);
   CHECK(shows_background_cursor(*grid));
   send_key(window, QEvent::KeyRelease, Qt::Key_Alt, Qt::NoModifier);
   CHECK(grid->cursor().shape() == Qt::PointingHandCursor);
@@ -699,17 +701,17 @@ void ui_color_picker_background_window_alt_click_is_a_plain_click() {
     return;
   }
   const auto foreground = canvas->primary_color();
-  click(*grid, picker_cell(1));
+  click(*grid, picker_cell(*grid, 1));
   const auto plain = canvas->secondary_color();
   // Alt-click edits the background exactly like a plain click; the foreground stays.
-  click(*grid, picker_cell(2), Qt::AltModifier);
+  click(*grid, picker_cell(*grid, 2), Qt::AltModifier);
   const auto alt = canvas->secondary_color();
-  click(*grid, picker_cell(2));
+  click(*grid, picker_cell(*grid, 2));
   CHECK(canvas->secondary_color().rgb() == alt.rgb());
   CHECK(alt.rgb() != plain.rgb());
   CHECK(canvas->primary_color().rgb() == foreground.rgb());
   // No background cursor in this window.
-  hover(*grid, picker_cell(3), Qt::AltModifier);
+  hover(*grid, picker_cell(*grid, 3), Qt::AltModifier);
   CHECK(!shows_background_cursor(*grid));
   CHECK(grid->cursor().shape() == Qt::PointingHandCursor);
   send_key(window, QEvent::KeyRelease, Qt::Key_Alt, Qt::NoModifier);
@@ -794,12 +796,12 @@ void ui_color_picker_foreground_window_right_pick_sets_background() {
   }
 
   // Read-only swatches (Basic colors): a right-click sets the background.
-  click(*grid, picker_cell(0));
+  click(*grid, picker_cell(*grid, 0));
   const auto first = canvas->primary_color();
-  click(*grid, picker_cell(1));
+  click(*grid, picker_cell(*grid, 1));
   const auto second = canvas->primary_color();
   CHECK(first.rgb() != second.rgb());
-  right_click(*grid, picker_cell(0));
+  right_click(*grid, picker_cell(*grid, 0));
   CHECK(canvas->secondary_color().rgb() == first.rgb());
   CHECK(canvas->primary_color().rgb() == second.rgb());
   CHECK(picker->currentColor().rgb() == second.rgb());
@@ -841,11 +843,11 @@ void ui_color_picker_foreground_window_right_pick_sets_background() {
   CHECK(picker->currentColor().rgb() == foreground.rgb());
 
   // A custom color: a right-click sets the background and leaves the slot unselected.
-  click(*grid, picker_cell(3));
+  click(*grid, picker_cell(*grid, 3));
   const auto third = canvas->primary_color();
   add_custom->click();
   QApplication::processEvents();
-  click(*grid, picker_cell(1));
+  click(*grid, picker_cell(*grid, 1));
   CHECK(canvas->primary_color().rgb() == second.rgb());
   right_click(*customs.front(), QPoint(customs.front()->width() / 2, customs.front()->height() / 2));
   CHECK(canvas->secondary_color().rgb() == third.rgb());
@@ -938,11 +940,11 @@ void ui_color_picker_foreground_window_palette_menu_sets_background() {
 
     const auto foreground = canvas->primary_color();
     const auto background = canvas->secondary_color();
-    right_click(*grid, picker_cell(0));
+    right_click(*grid, picker_cell(*grid, 0));
     CHECK(canvas->primary_color().rgb() == foreground.rgb());
     CHECK(canvas->secondary_color().rgb() == background.rgb());
 
-    const auto names = palette_menu_actions(*grid, picker_cell(2), QStringLiteral("paletteSetBackgroundAction"),
+    const auto names = palette_menu_actions(*grid, picker_cell(*grid, 2), QStringLiteral("paletteSetBackgroundAction"),
                                             foreground_window ? "issue639_foreground_window_palette_menu"
                                                               : "issue639_background_window_palette_menu");
     CHECK(names.contains(QStringLiteral("paletteRenameAction")));
@@ -980,14 +982,14 @@ void ui_color_picker_without_background_pick_ignores_right_click() {
   if (picker == nullptr || grid == nullptr || plane == nullptr || strip == nullptr || custom == nullptr) {
     return;
   }
-  click(*grid, picker_cell(2));
+  click(*grid, picker_cell(*grid, 2));
   const auto foreground = canvas->primary_color();
   const auto background = canvas->secondary_color();
   const auto unchanged = [&] {
     return canvas->primary_color().rgb() == foreground.rgb() && canvas->secondary_color().rgb() == background.rgb() &&
            picker->currentColor().rgb() == background.rgb();
   };
-  right_click(*grid, picker_cell(5));
+  right_click(*grid, picker_cell(*grid, 5));
   CHECK(unchanged());
   right_drag(*plane, QPoint(plane->width() / 3, plane->height() / 3), QPoint(plane->width() * 2 / 3, plane->height() / 2),
              [] {});
@@ -1005,7 +1007,7 @@ void ui_color_picker_without_background_pick_ignores_right_click() {
     CHECK(unchanged());
   }
   // The read-only grid has no menu here either.
-  CHECK(palette_menu_actions(*grid, picker_cell(1)).isEmpty());
+  CHECK(palette_menu_actions(*grid, picker_cell(*grid, 1)).isEmpty());
   dialog->close();
   QApplication::processEvents();
 }
@@ -3519,16 +3521,9 @@ void ui_color_picker_swatch_ring_fits_its_cell_at_every_scale() {
   }
   combo->setCurrentIndex(combo->findData(QStringLiteral("basic")));
   QApplication::processEvents();
-  const int size = grid->property("paletteCellSize").toInt();
-  const int pitch = size + grid->property("paletteCellGap").toInt();
   const int columns = grid->property("paletteColumns").toInt();
-  CHECK(size > 0 && columns >= 5 && grid->property("paletteColorCount").toInt() >= 2 * columns);
-  if (size <= 0 || columns < 5) {
-    return;
-  }
-  const auto cell = [&](int index) {
-    return QRect((index % columns) * pitch, (index / columns) * pitch, size, size);
-  };
+  CHECK(columns >= 5 && grid->property("paletteColorCount").toInt() >= 2 * columns);
+  const auto cell = [&](int index) { return picker_palette_cell(*grid, index); };
   // The second row of Basic colors holds the saturated ones: yellow is selected (the
   // swatch in the report), cyan is under the pointer and green is left plain.
   const int selected = columns + 2;
@@ -3542,6 +3537,254 @@ void ui_color_picker_swatch_ring_fits_its_cell_at_every_scale() {
                       {{"selected", cell(selected), palette.accent_pressed_bg, 2},
                        {"hovered", cell(hovered), palette.accent_ring, 2},
                        {"plain", cell(plain), palette.swatch_border, 1}});
+}
+
+// The first row of the picker window's palette as it is painted: each swatch's left edge and
+// the pixel after its right edge, in the grid's coordinates. Row 8 crosses the first row at
+// both swatch sizes, and only swatches are painted on the empty image.
+std::vector<std::pair<int, int>> painted_swatch_columns(QWidget& grid) {
+  QImage image(grid.size().expandedTo(QSize(1, 9)), QImage::Format_ARGB32_Premultiplied);
+  image.fill(Qt::transparent);
+  grid.render(&image, QPoint(), QRegion(), QWidget::RenderFlags());
+  std::vector<std::pair<int, int>> columns;
+  bool inside = false;
+  for (int x = 0; x < image.width(); ++x) {
+    const bool painted = qAlpha(image.pixel(x, 8)) != 0;
+    if (painted && !inside) {
+      columns.emplace_back(x, x + 1);
+    } else if (painted) {
+      columns.back().second = x + 1;
+    }
+    inside = painted;
+  }
+  return columns;
+}
+
+struct SwatchColumnParts {
+  QWidget* column{nullptr};
+  QComboBox* list{nullptr};
+  QScrollArea* scroll{nullptr};
+  QWidget* grid{nullptr};
+  QPushButton* pick{nullptr};
+  QList<QPushButton*> customs;
+
+  explicit SwatchColumnParts(QDialog& dialog)
+      : column(dialog.findChild<QWidget*>(QStringLiteral("patchyColorSwatchColumn"))),
+        list(dialog.findChild<QComboBox*>(QStringLiteral("patchyColorPaletteCombo"))),
+        scroll(dialog.findChild<QScrollArea*>(QStringLiteral("patchyColorPaletteScroll"))),
+        grid(dialog.findChild<QWidget*>(QStringLiteral("patchyColorPaletteGrid"))),
+        pick(dialog.findChild<QPushButton*>(QStringLiteral("patchyPickScreenColorButton"))),
+        customs(dialog.findChildren<QPushButton*>(QStringLiteral("patchyCustomColorSwatch"))) {
+    CHECK(column != nullptr && list != nullptr && scroll != nullptr && grid != nullptr && pick != nullptr);
+    CHECK(customs.size() == 16);
+  }
+
+  void show_palette(const char* id) const {
+    const int row = list->findData(QLatin1String(id));
+    CHECK(row >= 0);
+    list->setCurrentIndex(row);
+    settle();
+  }
+
+  // The scroll area answers a new height with a posted layout request, which can post another.
+  static void settle() {
+    for (int pass = 0; pass < 3; ++pass) {
+      QApplication::processEvents();
+    }
+  }
+
+  [[nodiscard]] bool has_bar() const { return scroll->verticalScrollBar()->isVisible(); }
+  [[nodiscard]] int left_in_column(const QWidget& widget) const { return widget.mapTo(column, QPoint(0, 0)).x(); }
+  [[nodiscard]] int right_in_column(const QWidget& widget) const { return left_in_column(widget) + widget.width(); }
+};
+
+// Without a scroll bar the swatches go from edge to edge, over the custom colors below them.
+void check_swatches_fill_the_column(const SwatchColumnParts& parts) {
+  const auto columns = painted_swatch_columns(*parts.grid);
+  const int offset = parts.left_in_column(*parts.grid);
+  CHECK(!parts.has_bar());
+  CHECK(columns.size() >= 2);
+  std::printf("[INFO] %s: %zu columns from %d to %d; list %d to %d, button %d to %d\n",
+              parts.list->currentText().toUtf8().constData(), columns.size(), offset + columns.front().first,
+              offset + columns.back().second, parts.left_in_column(*parts.list), parts.right_in_column(*parts.list),
+              parts.left_in_column(*parts.pick), parts.right_in_column(*parts.pick));
+  std::fflush(stdout);
+  CHECK(offset + columns.front().first == parts.left_in_column(*parts.list));
+  CHECK(offset + columns.back().second == parts.right_in_column(*parts.list));
+  CHECK(offset + columns.back().second == parts.right_in_column(*parts.pick));
+  int narrowest = columns[1].first - columns[0].second;
+  int widest = narrowest;
+  for (std::size_t i = 0; i < columns.size(); ++i) {
+    CHECK(columns[i].second - columns[i].first == columns[0].second - columns[0].first);
+    if (i > 0) {
+      narrowest = std::min(narrowest, columns[i].first - columns[i - 1].second);
+      widest = std::max(widest, columns[i].first - columns[i - 1].second);
+    }
+  }
+  CHECK(widest - narrowest <= 1);
+}
+
+// Beside the scroll bar they keep their fixed spacing and the 4 px gutter (GitHub issue 137).
+void check_swatches_keep_the_gutter(const SwatchColumnParts& parts, int size, int gap) {
+  const auto columns = painted_swatch_columns(*parts.grid);
+  CHECK(parts.has_bar());
+  CHECK(parts.grid->width() + parts.scroll->verticalScrollBar()->width() == parts.scroll->width());
+  CHECK(columns.size() >= 2);
+  for (std::size_t i = 0; i < columns.size(); ++i) {
+    CHECK(columns[i].first == static_cast<int>(i) * (size + gap));
+    CHECK(columns[i].second == columns[i].first + size);
+  }
+  CHECK(columns.back().second <= parts.grid->width() - 4);
+}
+
+// The color window's swatches line up with the palette list above and the button below them
+// when the palette needs no scroll bar, and leave the bar its gutter when it does (GitHub
+// issue 873). Painting and picking use the same columns, and the number of columns never
+// depends on the bar, so a window height has one layout whichever way it was reached.
+void ui_color_picker_swatches_fill_their_column() {
+  SettingsValueRestorer choice_setting(QStringLiteral("palettes/lastPaletteChoice"));
+  SettingsValueRestorer tab_setting(QStringLiteral("colorPanel/lastTab"));
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(QStringLiteral("palettes/lastPaletteChoice"), QStringLiteral("basic"));
+    settings.setValue(QStringLiteral("colorPanel/lastTab"), 0);
+    settings.sync();
+  }
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto* dialog = open_color_window(window, "foregroundColorButton");
+  if (dialog == nullptr) {
+    return;
+  }
+  const auto close = qScopeGuard([dialog] {
+    dialog->close();
+    QApplication::processEvents();
+  });
+  const SwatchColumnParts parts(*dialog);
+  auto* picker = dialog->findChild<patchy::ui::PatchyColorPicker*>(QStringLiteral("patchyAdvancedColorPicker"));
+  CHECK(picker != nullptr);
+  picker->setCurrentColor(QColor(0x2f, 0x7d, 0xd8));
+  SwatchColumnParts::settle();
+  const QSize opening = dialog->size();
+  save_widget_artifact("ui_color_picker_swatches_basic", *dialog);
+  parts.show_palette("nes");
+  save_widget_artifact("ui_color_picker_swatches_nes", *dialog);
+  parts.show_palette("basic");
+
+  // Basic colors: eight columns, each right over the custom color below it.
+  check_swatches_fill_the_column(parts);
+  const auto basic = painted_swatch_columns(*parts.grid);
+  CHECK(basic.size() == 8);
+  for (int i = 0; i < 8; ++i) {
+    CHECK(parts.left_in_column(*parts.customs[i]) == parts.left_in_column(*parts.grid) + basic[static_cast<std::size_t>(i)].first);
+  }
+
+  // Every swatch of the second row (the saturated hues) picks its own color at both edges,
+  // and the space between two swatches picks nothing.
+  const std::array<QRgb, 8> hues{qRgb(255, 0, 0),    qRgb(255, 128, 0), qRgb(255, 255, 0), qRgb(0, 255, 0),
+                                 qRgb(96, 255, 255), qRgb(0, 0, 255),   qRgb(128, 0, 128), qRgb(255, 18, 254)};
+  const int second_row = 24 + 5 + 12;
+  for (std::size_t i = 0; i < hues.size(); ++i) {
+    click(*parts.grid, QPoint(basic[i].first, second_row));
+    CHECK(canvas->primary_color().rgb() == hues[i]);
+    picker->setCurrentColor(QColor(1, 2, 3));
+    click(*parts.grid, QPoint(basic[i].second - 1, second_row));
+    CHECK(canvas->primary_color().rgb() == hues[i]);
+    CHECK(parts.grid->property("paletteSelectedIndex").toInt() == 8 + static_cast<int>(i));
+    if (i + 1 < hues.size()) {
+      const auto before = canvas->primary_color().rgb();
+      click(*parts.grid, QPoint(basic[i].second, second_row));
+      click(*parts.grid, QPoint(basic[i + 1].first - 1, second_row));
+      CHECK(canvas->primary_color().rgb() == before);
+    }
+  }
+
+  // Long palettes: the bar and its gutter, at both swatch sizes. Basic colors spread again
+  // after each, and the window keeps its size.
+  parts.show_palette("nes");
+  check_swatches_keep_the_gutter(parts, 24, 5);
+  CHECK(painted_swatch_columns(*parts.grid).size() == 8);
+  parts.show_palette("basic");
+  CHECK(painted_swatch_columns(*parts.grid) == basic);
+  parts.show_palette("vga256");
+  check_swatches_keep_the_gutter(parts, 16, 3);
+  const auto small_columns = painted_swatch_columns(*parts.grid).size();
+  parts.show_palette("basic");
+  CHECK(painted_swatch_columns(*parts.grid) == basic);
+  CHECK(dialog->size() == opening);
+
+  // A palette shorter than one row keeps the full row's places.
+  CHECK(run_script(window, "app.activeDocument.setPalette(['#102030','#a0b0c0','#c04020']);"));
+  SwatchColumnParts::settle();
+  parts.show_palette("current");
+  CHECK(parts.grid->property("paletteColorCount").toInt() == 3);
+  const std::vector<std::pair<int, int>> first_three(basic.begin(), basic.begin() + 3);
+  CHECK(painted_swatch_columns(*parts.grid) == first_three);
+  click(*parts.grid, QPoint(basic[2].second - 1, 12));
+  CHECK(canvas->primary_color().rgb() == qRgb(0xc0, 0x40, 0x20));
+
+  // In a window tall enough they lose the bar and spread too, with as many columns; around
+  // the height where that happens, growing and shrinking show the same thing.
+  for (const char* id : {"nes", "vga256"}) {
+    const bool small_cells = QLatin1String(id) == QLatin1String("vga256");
+    dialog->resize(opening);
+    parts.show_palette(id);
+    const int fits = dialog->height() + parts.grid->minimumHeight() - parts.scroll->height();
+    CHECK(fits > opening.height());
+    std::vector<std::pair<bool, std::vector<std::pair<int, int>>>> growing;
+    for (int height = fits - 4; height <= fits + 4; ++height) {
+      dialog->resize(opening.width(), height);
+      SwatchColumnParts::settle();
+      CHECK(parts.has_bar() == (height < fits));
+      if (parts.has_bar()) {
+        check_swatches_keep_the_gutter(parts, small_cells ? 16 : 24, small_cells ? 3 : 5);
+      } else {
+        check_swatches_fill_the_column(parts);
+      }
+      growing.emplace_back(parts.has_bar(), painted_swatch_columns(*parts.grid));
+      CHECK(growing.back().second.size() == (small_cells ? small_columns : basic.size()));
+    }
+    save_widget_artifact(std::string("ui_color_picker_swatches_tall_") + id, *dialog);
+    for (int height = fits + 4; height >= fits - 4; --height) {
+      dialog->resize(opening.width(), height);
+      SwatchColumnParts::settle();
+      CHECK(growing.back() == std::make_pair(parts.has_bar(), painted_swatch_columns(*parts.grid)));
+      growing.pop_back();
+    }
+  }
+  dialog->resize(opening);
+  parts.show_palette("basic");
+  CHECK(painted_swatch_columns(*parts.grid) == basic);
+}
+
+// The same in every language, whatever the length of the button names around the swatches:
+// they reach the column's edges, and Basic colors keep their eight hues to a row.
+void ui_color_picker_swatches_fill_their_column_in_every_language() {
+  SettingsValueRestorer choice_setting(QStringLiteral("palettes/lastPaletteChoice"));
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(QStringLiteral("palettes/lastPaletteChoice"), QStringLiteral("basic"));
+    settings.sync();
+  }
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto& languages = patchy::ui::LocalizationManager::instance();
+  const auto restore_language = qScopeGuard([&languages] { languages.set_language(QStringLiteral("en"), false); });
+  const auto available = languages.available_languages();
+  CHECK(available.size() >= 14);
+  for (const auto& language : available) {
+    CHECK(languages.set_language(language.code, false));
+    auto* dialog = open_color_window(window, "foregroundColorButton");
+    CHECK(dialog != nullptr);
+    SwatchColumnParts::settle();
+    const SwatchColumnParts parts(*dialog);
+    std::printf("[INFO] %s: ", language.code.toUtf8().constData());
+    check_swatches_fill_the_column(parts);
+    CHECK(painted_swatch_columns(*parts.grid).size() == 8);
+    dialog->close();
+    QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+  }
 }
 
 void ui_palette_panel_swatch_ring_fits_its_cell_at_every_scale() {
@@ -3617,6 +3860,9 @@ std::vector<patchy::test::TestCase> color_dock_panel_tests() {
        ui_color_panel_hex_and_rgb_fields_follow_the_foreground},
       {"ui_color_picker_swatch_ring_fits_its_cell_at_every_scale",
        ui_color_picker_swatch_ring_fits_its_cell_at_every_scale},
+      {"ui_color_picker_swatches_fill_their_column", ui_color_picker_swatches_fill_their_column},
+      {"ui_color_picker_swatches_fill_their_column_in_every_language",
+       ui_color_picker_swatches_fill_their_column_in_every_language},
       {"ui_palette_panel_swatch_ring_fits_its_cell_at_every_scale",
        ui_palette_panel_swatch_ring_fits_its_cell_at_every_scale},
   };

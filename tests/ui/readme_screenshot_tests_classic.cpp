@@ -93,6 +93,7 @@
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
+#include "color_picker_test_support.hpp"
 #include "readme_screenshot_test_support.hpp"
 
 namespace {
@@ -890,13 +891,8 @@ void shot_readme_palette_mode() {
     auto* grid = picker_dialog->findChild<QWidget*>(QStringLiteral("patchyColorPaletteGrid"));
     CHECK(grid != nullptr);
     CHECK(grid->property("paletteColorCount").toInt() == 16);
-    const auto cell = grid->property("paletteCellSize").toInt() + grid->property("paletteCellGap").toInt();
-    const auto columns = grid->property("paletteColumns").toInt();
-    CHECK(cell > 0);
-    CHECK(columns > 0);
     const int light_blue_index = 14;  // C64 hardware palette order
-    const QPoint swatch((light_blue_index % columns) * cell + cell / 2,
-                        (light_blue_index / columns) * cell + cell / 2);
+    const QPoint swatch = picker_palette_cell(*grid, light_blue_index).center();
     send_mouse(*grid, QEvent::MouseButtonPress, swatch, Qt::LeftButton, Qt::LeftButton);
     send_mouse(*grid, QEvent::MouseButtonRelease, swatch, Qt::LeftButton, Qt::NoButton);
     QApplication::processEvents();
