@@ -217,7 +217,9 @@ not render nothing).
   weight Thin to Black, then the name. Weight and italic come from `QFontDatabase::weight`/`italic`
   when the database lists the face, else from the name's words; width always comes from the name.
   Regular sits at weight 400, not on top; the picker adds a Regular row (the empty style) at that
-  spot when the family lists none. A family that is not installed still
+  spot when the family lists none. So any row can be Regular, the only one with a translated name:
+  find it by its empty item data, never as row 0 (a language change once renamed Light;
+  `retranslate_text_style_combo`). A family that is not installed still
   offers the four standard faces so the toggles never synthesize on top of a substituted face.
 - New text seeds from the picker (`add_text_at`), which starts a launch on the font and style last used
   ([tool-options.md](tool-options.md#the-type-tools-font)).

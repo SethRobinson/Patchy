@@ -3,6 +3,8 @@
 // built from the same settings store. Stored: picks, and new text committed in a font. Never
 // stored: what the options bar only mirrors from a text layer, a script's text, the stress
 // test's text. The size starts at its default.
+//
+// Also here, for the same two controls: the Style list across a language change.
 #include "core/document.hpp"
 #include "core/layer.hpp"
 #include "core/layer_metadata.hpp"
@@ -16,24 +18,30 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/font_family_filters.hpp"
 #include "ui/font_picker.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QByteArray>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFontDatabase>
+#include <QImage>
 #include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
+#include <QPainter>
 #include <QPushButton>
+#include <QSignalSpy>
 #include <QTest>
 #include <QTextCursor>
 #include <QTextEdit>
@@ -52,6 +60,7 @@
 
 namespace {
 
+using patchy::test::ui::LanguageRestorer;
 using patchy::test::ui::require_action;
 using patchy::test::ui::require_canvas;
 using patchy::test::ui::send_key;
@@ -240,8 +249,9 @@ bool first_run_bold(const patchy::Document& document, patchy::LayerId id) {
   return false;
 }
 
-// A document as someone else's file: one text layer set in `family`, selected.
-patchy::LayerId open_document_with_text(MainWindow& window, const QString& family) {
+// A document as someone else's file: one text layer set in `family`, selected. `render` false
+// leaves the layer's one stand-in pixel, for a family this computer lacks.
+patchy::LayerId open_document_with_text(MainWindow& window, const QString& family, bool render = true) {
   patchy::Document built(520, 360, patchy::PixelFormat::rgba8());
   built.add_pixel_layer("Background", patchy::test::ui::solid_pixels(520, 360, patchy::PixelFormat::rgba8(),
                                                                      QColor(Qt::white)));
@@ -258,7 +268,9 @@ patchy::LayerId open_document_with_text(MainWindow& window, const QString& famil
   window.add_document_session(std::move(built), QStringLiteral("TheirFile"));
   auto& document = MainWindowTestAccess::document(window);
   // An identity warp is a plain render: real bounds and pixels for the text sessions.
-  CHECK(MainWindowTestAccess::apply_text_warp(window, *document.find_layer(id), patchy::TextWarp{}));
+  if (render) {
+    CHECK(MainWindowTestAccess::apply_text_warp(window, *document.find_layer(id), patchy::TextWarp{}));
+  }
   MainWindowTestAccess::refresh_layer_ui(window);
   return id;
 }
@@ -283,14 +295,18 @@ void save_options_bar(MainWindow& window, const std::string& name) {
   }
 }
 
-// `font_data` with a `name` table that calls it `family` (Regular) in every record.
-QByteArray font_named(QByteArray font_data, const QString& family) {
+// `font_data` with a `name` table that calls it `family` with the face `style` in every record.
+QByteArray font_named(QByteArray font_data, const QString& family, const QString& style = QStringLiteral("Regular")) {
   const auto put16 = [](QByteArray& out, quint32 value) {
     out.append(static_cast<char>((value >> 8U) & 0xFFU));
     out.append(static_cast<char>(value & 0xFFU));
   };
+  const bool regular = style == QStringLiteral("Regular");
   const std::vector<std::pair<quint32, QString>> names = {
-      {1U, family}, {2U, QStringLiteral("Regular")}, {4U, family}, {6U, QStringLiteral("PatchyTypeMemory")}};
+      {1U, family},
+      {2U, style},
+      {4U, regular ? family : family + QLatin1Char(' ') + style},
+      {6U, regular ? QStringLiteral("PatchyTypeMemory") : QStringLiteral("PatchyTypeMemory-") + style}};
   QByteArray table;
   QByteArray strings;
   put16(table, 0U);
@@ -611,6 +627,184 @@ void ui_type_font_memory_leaves_out_scripts_and_unattended_runs() {
   CHECK(stored_font() == mine);
 }
 
+// A family whose lightest face is not Regular, so its style list starts with another row
+// (docs/font-resolution.md, "Style order"): the bundled Montserrat under a name of its own, its
+// Bold file standing in for Light too. Unregistered again with the object.
+class LightFirstFamily {
+public:
+  LightFirstFamily() {
+    add("montserrat/Montserrat-Bold.ttf", QStringLiteral("Light"), 300);
+    add("montserrat/Montserrat-Regular.ttf", QStringLiteral("Regular"), 400);
+    add("montserrat/Montserrat-Bold.ttf", QStringLiteral("Bold"), 700);
+  }
+  ~LightFirstFamily() {
+    for (const int id : ids_) {
+      QFontDatabase::removeApplicationFont(id);
+    }
+  }
+  LightFirstFamily(const LightFirstFamily&) = delete;
+  LightFirstFamily& operator=(const LightFirstFamily&) = delete;
+
+  [[nodiscard]] static QString name() { return QStringLiteral("Patchy Light First"); }
+
+private:
+  void add(const char* file_name, const QString& style, quint32 weight) {
+    QFile file(QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/") + QLatin1String(file_name));
+    CHECK(file.open(QIODevice::ReadOnly));
+    auto bytes = file.readAll();
+    const auto byte_at = [&bytes](qsizetype at) {
+      return static_cast<quint32>(static_cast<unsigned char>(bytes.at(at)));
+    };
+    const auto tables = (byte_at(4) << 8U) | byte_at(5);
+    bool weighted = false;
+    for (quint32 index = 0; index < tables; ++index) {
+      const auto entry = static_cast<qsizetype>(12U + index * 16U);
+      const auto table = static_cast<qsizetype>((byte_at(entry + 8) << 24U) | (byte_at(entry + 9) << 16U) |
+                                                (byte_at(entry + 10) << 8U) | byte_at(entry + 11));
+      if (bytes.mid(entry, 4) == QByteArrayLiteral("OS/2")) {
+        bytes[table + 4] = static_cast<char>((weight >> 8U) & 0xFFU);  // usWeightClass
+        bytes[table + 5] = static_cast<char>(weight & 0xFFU);
+        if (weight < 700U) {
+          bytes[table + 63] = static_cast<char>(byte_at(table + 63) & ~0x20U);  // fsSelection: not bold
+        }
+        weighted = true;
+      } else if (weight < 700U && bytes.mid(entry, 4) == QByteArrayLiteral("head")) {
+        bytes[table + 45] = static_cast<char>(byte_at(table + 45) & ~0x01U);  // macStyle: not bold
+      }
+    }
+    CHECK(weighted);
+    const int id = QFontDatabase::addApplicationFontFromData(font_named(std::move(bytes), name(), style));
+    CHECK(id >= 0);
+    ids_.push_back(id);
+  }
+
+  std::vector<int> ids_;
+};
+
+void switch_language(const QString& code) {
+  CHECK(patchy::ui::LocalizationManager::instance().set_language(code, false));
+  QApplication::processEvents();  // Qt posts the LanguageChange
+}
+
+using StyleRows = std::vector<std::pair<QString, QString>>;  // text, style name
+
+StyleRows style_rows(const QComboBox& combo) {
+  StyleRows rows;
+  for (int index = 0; index < combo.count(); ++index) {
+    rows.emplace_back(combo.itemText(index), combo.itemData(index).toString());
+  }
+  return rows;
+}
+
+// The options bar from the font field on, with the style list open under it.
+QImage open_style_list_image(MainWindow& window, const TypeBar& bar) {
+  bar.style->showPopup();
+  QApplication::processEvents();
+  auto* options = window.findChild<QToolBar*>(QStringLiteral("Options"));
+  auto* popup = bar.style->view()->window();
+  CHECK(options != nullptr && popup != &window && popup->isVisible());
+  const auto left = std::max(0, bar.font->mapTo(options, QPoint(0, 0)).x() - 12);
+  const auto options_shot = options->grab(QRect(left, 0, 420, options->height())).toImage();
+  const auto popup_shot = popup->grab().toImage();
+  const QPoint popup_at(bar.style->mapTo(options, QPoint(0, 0)).x() - left, options->height());
+  bar.style->hidePopup();
+  QApplication::processEvents();
+  QImage shot(std::max(options_shot.width(), popup_at.x() + popup_shot.width()),
+              options_shot.height() + popup_shot.height() + 8, QImage::Format_ARGB32_Premultiplied);
+  shot.fill(options_shot.pixelColor(2, options_shot.height() / 2));
+  QPainter painter(&shot);
+  painter.drawImage(QPoint(0, 0), options_shot);
+  painter.drawImage(popup_at, popup_shot);
+  return shot;
+}
+
+// A language change renamed the style list's first row to the translated "Regular" whatever face
+// it was, so a family that starts with Light listed Regular twice and the first one gave Light.
+// Only the Regular row has a translated name. Found with GitHub issue 884.
+void ui_type_style_list_keeps_its_names_after_a_language_change() {
+  const auto restorers = clean_type_font_settings();
+  const LanguageRestorer language;
+  const LightFirstFamily light_first;
+  switch_language(QStringLiteral("en"));
+  auto&& [window, canvas] = ShownWindowFixture{};
+  (void)canvas;
+  use_type_tool(window);
+  TypeBar bar(window);
+  pick_font(bar, LightFirstFamily::name());
+  const auto light = QStringLiteral("Light");
+  const auto bold = QStringLiteral("Bold");
+  const StyleRows english{{light, light}, {QStringLiteral("Regular"), QString()}, {bold, bold}};
+  const StyleRows japanese{
+      {light, light}, {QStringLiteral("\u30ec\u30ae\u30e5\u30e9\u30fc"), QString()}, {bold, bold}};
+  CHECK(style_rows(*bar.style) == english);
+
+  for (const auto& face : {QString(), light, bold}) {
+    step_style_to(bar, face);
+    const int row = bar.style->currentIndex();
+    std::vector<QVariant> fonts;
+    for (int index = 0; index < bar.style->count(); ++index) {
+      fonts.push_back(bar.style->itemData(index, Qt::FontRole));
+    }
+    // Not what is on show, so a language change that stored the shown pair would be seen.
+    store_font(kPicked, bold);
+    const StoredFont mine{true, kPicked, bold};
+    const QSignalSpy picks(bar.style, &QComboBox::currentIndexChanged);
+    for (const auto& [code, expected] :
+         {std::pair{QStringLiteral("ja"), japanese}, std::pair{QStringLiteral("en"), english}}) {
+      switch_language(code);
+      if (face.isEmpty() && code == QStringLiteral("ja")) {
+        patchy::test::ui::save_image_artifact("ui_type_style_list_after_a_language_change",
+                                              open_style_list_image(window, bar));
+      }
+      CHECK(style_rows(*bar.style) == expected);
+      CHECK(bar.style->currentIndex() == row);
+      CHECK(bar.shows(LightFirstFamily::name(), face));
+      for (int index = 0; index < bar.style->count(); ++index) {
+        CHECK(bar.style->itemData(index, Qt::FontRole) == fonts[static_cast<std::size_t>(index)]);
+      }
+      CHECK(stored_font() == mine);
+    }
+    CHECK(picks.isEmpty());
+  }
+}
+
+// The marking of a font this computer lacks (GitHub issue 669) also stays: the face its name
+// carries shown in place of a row, italic, and the tooltip that names the font.
+void ui_type_style_list_stays_marked_missing_after_a_language_change() {
+  const auto restorers = clean_type_font_settings();
+  const LanguageRestorer language;
+  switch_language(QStringLiteral("en"));
+  auto&& [window, canvas] = ShownWindowFixture{};
+  (void)canvas;
+  use_type_tool(window);
+  TypeBar bar(window);
+  const auto plain_tip = [] { return QCoreApplication::translate("patchy::ui::MainWindow", "Font style"); };
+  for (const auto& [font, face] :
+       {std::pair{QStringLiteral("Brightwell Rounded 500"), QStringLiteral("500")},
+        std::pair{QStringLiteral("Brightwell Sans"), QString()}}) {
+    open_document_with_text(window, font, false);
+    const int row = bar.style->currentIndex();
+    CHECK((row < 0) == !face.isEmpty());
+    for (const auto* code : {"en", "ja", "en"}) {
+      switch_language(QString::fromLatin1(code));
+      CHECK(bar.font->missing_family() == font);
+      CHECK(bar.style->currentIndex() == row);
+      CHECK(bar.style->placeholderText() == face);
+      CHECK(bar.style->font().italic());
+      CHECK(bar.style->toolTip() ==
+            QCoreApplication::translate("patchy::ui::FontPickerCombo", "Font is missing on this computer: %1").arg(font));
+    }
+    // The mark goes with the font, and the next language change does not bring it back.
+    switch_language(QStringLiteral("ja"));
+    select_layer(window, QStringLiteral("Background"));
+    CHECK(bar.style->toolTip() == plain_tip());
+    switch_language(QStringLiteral("en"));
+    CHECK(bar.style->toolTip() == plain_tip());
+    CHECK(bar.style->currentIndex() >= 0 && !bar.style->font().italic());
+  }
+  CHECK(!stored_font().present);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> type_font_memory_tests() {
@@ -625,5 +819,9 @@ std::vector<patchy::test::TestCase> type_font_memory_tests() {
       {"ui_type_font_with_a_chinese_name_restores", ui_type_font_with_a_chinese_name_restores},
       {"ui_type_font_memory_leaves_out_scripts_and_unattended_runs",
        ui_type_font_memory_leaves_out_scripts_and_unattended_runs},
+      {"ui_type_style_list_keeps_its_names_after_a_language_change",
+       ui_type_style_list_keeps_its_names_after_a_language_change},
+      {"ui_type_style_list_stays_marked_missing_after_a_language_change",
+       ui_type_style_list_stays_marked_missing_after_a_language_change},
   };
 }

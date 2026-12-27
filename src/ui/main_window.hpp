@@ -4075,6 +4075,7 @@ private:
   void retranslate_blend_combo();
   void retranslate_brush_preset_combo();
   void retranslate_mixer_combination_combo();
+  void retranslate_text_style_combo();
   void sync_mixer_combination_combo();
   void refresh_options_bar();
   void register_document_action(QAction* action);
