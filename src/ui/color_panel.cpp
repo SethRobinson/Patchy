@@ -58,6 +58,7 @@
 #include <QTabletEvent>
 #include <QTimer>
 #include <QToolTip>
+#include <QVariant>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -83,7 +84,8 @@ constexpr int kChannelSliderWidth = 184;
 constexpr int kSwatchSize = 24;
 constexpr int kSwatchSpacing = 5;
 // Pixels the palette grid keeps free at its right edge so the last column never
-// touches the scroll bar beside long palettes (GitHub issue 137). The scroll
+// touches the scroll bar beside long palettes (GitHub issue 137); without a bar the
+// columns spread over the whole width instead (GitHub issue 873). The scroll
 // area's minimum width includes it: the picker used to be exactly eight columns
 // plus the scroll bar wide, so the gutter alone dropped the first layout to
 // seven columns and a scroll bar until the palette was switched.
@@ -463,10 +465,12 @@ namespace {
 // Palette swatch grid for the picker's left column: custom-paints up to 256
 // swatches (buttons would be needless churn at that scale), adapts its column
 // count to the available width, and picks the clicked color. Cells shrink past
-// 64 entries so big hardware palettes stay close to one screenful.
+// 64 entries so big hardware palettes stay close to one screenful. It is the widget
+// of `scroll`, whose bar decides how the columns lie (update_layout).
 class PickerPaletteGrid final : public QWidget {
 public:
-  explicit PickerPaletteGrid(PatchyColorPickerPrivate& picker, QWidget* parent) : QWidget(parent), picker_(picker) {
+  PickerPaletteGrid(PatchyColorPickerPrivate& picker, QScrollArea& scroll, QWidget* parent)
+      : QWidget(parent), picker_(picker), scroll_(scroll) {
     setObjectName(QStringLiteral("patchyColorPaletteGrid"));
     setMouseTracking(true);
     setCursor(Qt::PointingHandCursor);
@@ -483,7 +487,7 @@ public:
     if (selected_index_ >= color_count()) {
       set_selected(-1);
     }
-    update_grid_height();
+    update_layout();
     update();
   }
 
@@ -622,50 +626,63 @@ protected:
 
   void resizeEvent(QResizeEvent* event) override {
     QWidget::resizeEvent(event);
-    update_grid_height();
+    update_layout();
   }
 
 private:
   [[nodiscard]] int cell_size() const noexcept { return color_count() > 64 ? 16 : kSwatchSize; }
+  // Between rows, and between columns beside the scroll bar; spread columns have more.
   [[nodiscard]] int cell_gap() const noexcept { return color_count() > 64 ? 3 : kSwatchSpacing; }
-  [[nodiscard]] int columns() const noexcept {
-    return std::max(1, (width() - kPaletteScrollGutter + cell_gap()) / (cell_size() + cell_gap()));
+  [[nodiscard]] int columns() const noexcept { return static_cast<int>(column_lefts_.size()); }
+
+  [[nodiscard]] QRect cell_rect(int index) const {
+    return {column_lefts_[static_cast<std::size_t>(index % columns())],
+            (index / columns()) * (cell_size() + cell_gap()), cell_size(), cell_size()};
   }
 
-  [[nodiscard]] QRect cell_rect(int index) const noexcept {
-    const auto per_row = columns();
-    const auto cell = cell_size() + cell_gap();
-    return {(index % per_row) * cell, (index / per_row) * cell, cell_size(), cell_size()};
+  [[nodiscard]] int index_at(QPoint position) const {
+    // The last column that starts at or before the position.
+    const auto after = std::upper_bound(column_lefts_.begin(), column_lefts_.end(), position.x());
+    if (after == column_lefts_.begin() || position.y() < 0) {
+      return -1;
+    }
+    const auto column = static_cast<int>(after - column_lefts_.begin()) - 1;
+    const auto index = position.y() / (cell_size() + cell_gap()) * columns() + column;
+    return index < color_count() && cell_rect(index).contains(position) ? index : -1;
   }
 
-  [[nodiscard]] int index_at(QPoint position) const noexcept {
-    const auto cell = cell_size() + cell_gap();
-    const auto column = position.x() / cell;
-    const auto row = position.y() / cell;
-    if (column < 0 || column >= columns() || row < 0) {
-      return -1;
+  // Places the columns for the current palette and width, and asks for the rows' height.
+  void update_layout() {
+    // The column count is the one that fits beside a scroll bar, also while none shows: the
+    // height the palette needs then never depends on the bar, so the bar cannot switch
+    // itself on and off, and a palette keeps its rows when it goes.
+    const auto beside_bar = scroll_.width() - scroll_.verticalScrollBar()->sizeHint().width() - kPaletteScrollGutter;
+    const auto pitch = cell_size() + cell_gap();
+    const auto count = std::max(1, (beside_bar + cell_gap()) / pitch);
+    // The bar takes its width from the grid. Without it the columns go from edge to edge, in
+    // line with the palette list, the button under them and the custom colors, whose layout
+    // (justify_swatch_grid) rounds the leftover pixels the same way.
+    const auto spread = width() >= scroll_.width() && count > 1;
+    column_lefts_.resize(static_cast<std::size_t>(count));
+    for (int column = 0; column < count; ++column) {
+      const auto spaces = count - 1;
+      column_lefts_[static_cast<std::size_t>(column)] =
+          spread ? (2 * column * (width() - cell_size()) + spaces) / (2 * spaces) : column * pitch;
     }
-    const auto index = row * columns() + column;
-    if (index >= color_count()) {
-      return -1;
-    }
-    const QPoint local(position.x() - column * cell, position.y() - row * cell);
-    if (local.x() >= cell_size() || local.y() >= cell_size()) {
-      return -1;
-    }
-    return index;
-  }
-
-  void update_grid_height() {
-    const auto rows = colors_.empty() ? 0 : (color_count() + columns() - 1) / columns();
-    const auto cell = cell_size() + cell_gap();
-    setMinimumHeight(rows == 0 ? 0 : rows * cell - cell_gap());
     // Cell geometry as dynamic properties so tests can hit-test swatches without
     // this class being visible outside the translation unit.
+    QVariantList column_lefts;
+    for (const auto left : column_lefts_) {
+      column_lefts.push_back(left);
+    }
     setProperty("paletteCellSize", cell_size());
     setProperty("paletteCellGap", cell_gap());
-    setProperty("paletteColumns", columns());
+    setProperty("paletteColumns", count);
+    setProperty("paletteColumnLefts", column_lefts);
     setProperty("paletteColorCount", color_count());
+    // Last: a taller grid resizes at once and comes back here for the bar it then needs.
+    const auto rows = (color_count() + count - 1) / count;
+    setMinimumHeight(rows == 0 ? 0 : rows * pitch - cell_gap());
   }
 
   void set_selected(int index) {
@@ -678,7 +695,9 @@ private:
   }
 
   PatchyColorPickerPrivate& picker_;
+  QScrollArea& scroll_;
   std::vector<QColor> colors_;
+  std::vector<int> column_lefts_{0};  // the left edge of each column; never empty
   QPoint press_position_;
   int hover_index_{-1};
   int pressed_index_{-1};
@@ -1013,8 +1032,8 @@ void PatchyColorPickerPrivate::build_ui() {
   palette_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   swatch_layout->addWidget(palette_combo_);
 
-  palette_grid_ = new PickerPaletteGrid(*this, swatch_column);
   auto* palette_scroll = new QScrollArea(swatch_column);
+  palette_grid_ = new PickerPaletteGrid(*this, *palette_scroll, swatch_column);
   palette_scroll->setObjectName(QStringLiteral("patchyColorPaletteScroll"));
   palette_scroll->setWidgetResizable(true);
   palette_scroll->setFrameShape(QFrame::NoFrame);

@@ -1,3 +1,4 @@
+#include <QElapsedTimer>
 #include <QPoint>
 #include <QString>
 #include <cstdio>
@@ -93,6 +94,7 @@
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
+#include "color_picker_test_support.hpp"
 #include "readme_screenshot_test_support.hpp"
 
 namespace {
@@ -890,13 +892,8 @@ void shot_readme_palette_mode() {
     auto* grid = picker_dialog->findChild<QWidget*>(QStringLiteral("patchyColorPaletteGrid"));
     CHECK(grid != nullptr);
     CHECK(grid->property("paletteColorCount").toInt() == 16);
-    const auto cell = grid->property("paletteCellSize").toInt() + grid->property("paletteCellGap").toInt();
-    const auto columns = grid->property("paletteColumns").toInt();
-    CHECK(cell > 0);
-    CHECK(columns > 0);
     const int light_blue_index = 14;  // C64 hardware palette order
-    const QPoint swatch((light_blue_index % columns) * cell + cell / 2,
-                        (light_blue_index / columns) * cell + cell / 2);
+    const QPoint swatch = picker_palette_cell(*grid, light_blue_index).center();
     send_mouse(*grid, QEvent::MouseButtonPress, swatch, Qt::LeftButton, Qt::LeftButton);
     send_mouse(*grid, QEvent::MouseButtonRelease, swatch, Qt::LeftButton, Qt::NoButton);
     QApplication::processEvents();
@@ -2168,45 +2165,64 @@ void shot_readme_camera_raw() {
   }
   patchy::ui::MainWindow window;
   show_readme_shot_window(window);
-  auto finished = std::make_shared<bool>(false);
-  auto attempts = std::make_shared<int>(2400);
-  auto step = std::make_shared<std::function<void()>>();
-  *step = [=] {
+  bool adjusted = false;
+  bool finished = false;
+  QString last_status;
+  QElapsedTimer since_progress;
+  since_progress.start();
+  QTimer poll;
+  poll.setInterval(25);
+  QObject::connect(&poll, &QTimer::timeout, &poll, guarded([&] {
     auto* dialog = find_top_level_dialog(QStringLiteral("rawDevelopDialog"));
-    if (dialog != nullptr) {
-      auto* preview = static_cast<patchy::ui::ZoomableImagePreview*>(
-          dialog->findChild<QWidget*>(QStringLiteral("rawDevelopPreview")));
-      auto* status = dialog->findChild<QLabel*>(
-          QStringLiteral("rawDevelopStatus"));
-      auto* exposure = dialog->findChild<QSlider*>(
-          QStringLiteral("rawExposureSlider"));
-      auto* shadows = dialog->findChild<QSlider*>(
-          QStringLiteral("rawShadowsSlider"));
-      auto* vibrance = dialog->findChild<QSlider*>(
-          QStringLiteral("rawVibranceSlider"));
-      if (preview != nullptr && status != nullptr && exposure != nullptr &&
-          shadows != nullptr && vibrance != nullptr &&
-          !preview->image().isNull() && status->text().isEmpty()) {
-        exposure->setValue(30);
-        shadows->setValue(24);
-        vibrance->setValue(18);
-        process_events_for(900);
-        if (status->text().isEmpty() && !preview->image().isNull()) {
-          save_readme_shot("shot_readme_camera_raw", dialog->grab().toImage());
-          *finished = true;
-          dialog->reject();
-          return;
-        }
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* preview = static_cast<patchy::ui::ZoomableImagePreview*>(
+        dialog->findChild<QWidget*>(QStringLiteral("rawDevelopPreview")));
+    auto* status = dialog->findChild<QLabel*>(QStringLiteral("rawDevelopStatus"));
+    CHECK(preview != nullptr && status != nullptr);
+    // How long the full develop takes depends on the machine, so the limit is on time
+    // without progress. Giving up must end the test: nobody else closes the dialog.
+    if (status->text() != last_status) {
+      last_status = status->text();
+      since_progress.restart();
+    }
+    if (since_progress.elapsed() > patchy::test::kWallClockBackstopMs) {
+      std::printf("[INFO] Develop dialog stopped at: %s\n", last_status.toUtf8().constData());
+      CHECK(!"the develop dialog made no progress");
+    }
+    if (!adjusted) {
+      // With the first picture up, so the full develop runs once, for these settings.
+      if (!dialog->property("rawInfoReady").toBool() || preview->image().isNull()) {
+        return;
       }
+      for (const auto& [name, value] : {std::pair{"rawExposureSlider", 30}, std::pair{"rawShadowsSlider", 24},
+                                        std::pair{"rawVibranceSlider", 18}}) {
+        auto* slider = dialog->findChild<QSlider*>(QString::fromLatin1(name));
+        CHECK(slider != nullptr);
+        slider->setValue(value);
+      }
+      adjusted = true;
+      return;
     }
-    if ((*attempts)-- > 0) {
-      QTimer::singleShot(25, *step);
+    const auto developed = [&] {
+      return dialog->property("rawPreviewAccurate").toBool() && status->text().isEmpty();
+    };
+    if (!developed()) {
+      return;
     }
-  };
-  QTimer::singleShot(25, *step);
+    poll.stop();
+    process_events_for(900);
+    CHECK(developed());
+    save_readme_shot("shot_readme_camera_raw", dialog->grab().toImage());
+    finished = true;
+    dialog->reject();
+  }));
+  poll.start();
   patchy::ui::MainWindowTestAccess::open_document_path(
       window, QString::fromStdString(path.string()));
-  CHECK(*finished);
+  poll.stop();
+  CHECK(finished);
 }
 
 // Quick Mask on a real selection: Magic Wand clicks take the sky above the San Francisco
