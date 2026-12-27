@@ -48,6 +48,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <memory>
 #include <utility>
 
 namespace patchy::ui {
@@ -1480,8 +1482,10 @@ private:
 // never rests on a header; Tab moves the current row to the other pane.
 class SearchKeyForwarder : public QObject {
 public:
-  SearchKeyForwarder(FontListFilter& rows, QAbstractItemView& list, QObject* parent)
-      : QObject(parent), rows_(rows), list_(list) {}
+  // `stepped` runs after a key that moves the current row, with the row it is on then.
+  SearchKeyForwarder(FontListFilter& rows, QAbstractItemView& list, std::function<void(const QModelIndex&)> stepped,
+                     QObject* parent)
+      : QObject(parent), rows_(rows), list_(list), stepped_(std::move(stepped)) {}
 
 protected:
   bool eventFilter(QObject* watched, QEvent* event) override {
@@ -1491,13 +1495,16 @@ protected:
       switch (key->key()) {
         case Qt::Key_Up:
           rows_.step_to_family_row(current.isValid() ? current.row() : list_.model()->rowCount(), -1);
+          stepped_(list_.currentIndex());
           return true;
         case Qt::Key_Down:
           rows_.step_to_family_row(current.isValid() ? current.row() : -1, 1);
+          stepped_(list_.currentIndex());
           return true;
         case Qt::Key_Tab:
         case Qt::Key_Backtab:
           rows_.switch_pane();
+          stepped_(list_.currentIndex());
           return true;
         case Qt::Key_Return:
         case Qt::Key_Enter:
@@ -1510,9 +1517,11 @@ protected:
           break;
         case Qt::Key_PageUp:
           rows_.step_page(-1);
+          stepped_(list_.currentIndex());
           return true;
         case Qt::Key_PageDown:
           rows_.step_page(1);
+          stepped_(list_.currentIndex());
           return true;
         default:
           break;
@@ -1524,6 +1533,53 @@ protected:
 private:
   FontListFilter& rows_;
   QAbstractItemView& list_;
+  std::function<void(const QModelIndex&)> stepped_;
+};
+
+// Reports the font row under the mouse each time the mouse itself moves over a list. A row that
+// comes under a still pointer (the popup opening, the wheel, a filter) sends no move, or one at
+// the same place, and is not reported.
+class PointedRowReporter : public QObject {
+public:
+  PointedRowReporter(QListView& list, std::shared_ptr<QPoint> last_position,
+                     std::function<void(const QModelIndex&)> pointed, QObject* parent)
+      : QObject(parent), list_(list), last_position_(std::move(last_position)), pointed_(std::move(pointed)) {}
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::MouseMove) {
+      const auto* mouse = static_cast<const QMouseEvent*>(event);
+      const auto position = mouse->globalPosition().toPoint();
+      if (std::exchange(*last_position_, position) != position) {
+        if (const auto index = list_.indexAt(mouse->position().toPoint()); is_family_row(index)) {
+          pointed_(index);
+        }
+      }
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  QListView& list_;
+  std::shared_ptr<QPoint> last_position_;  // shared by the popup's two lists
+  std::function<void(const QModelIndex&)> pointed_;
+};
+
+// Runs `hidden` when the popup goes off screen, whatever closed it.
+class PopupHideWatcher : public QObject {
+public:
+  PopupHideWatcher(std::function<void()> hidden, QObject* parent) : QObject(parent), hidden_(std::move(hidden)) {}
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::Hide) {
+      hidden_();
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  std::function<void()> hidden_;
 };
 
 // The row buttons' mouse handling on the list's viewport: a press on a button belongs to the
@@ -2171,6 +2227,13 @@ const FontFamilyRenderInfo& FontPickerCombo::family_render_info(const QString& f
   return *render_info_.insert(family, info);
 }
 
+void FontPickerCombo::preview_entry(const QString& family) {
+  if (entry_previews_enabled_ && family != previewed_entry_) {
+    previewed_entry_ = family;
+    emit entry_previewed(family);
+  }
+}
+
 void FontPickerCombo::showPopup() {
   // Clicking the combo while its popup is open must DISMISS it, not reopen it. The press that
   // closes the Qt::Popup is replayed onto the combo, so by the time showPopup runs again the
@@ -2367,7 +2430,32 @@ void FontPickerCombo::showPopup() {
   bottom->addWidget(new VisibleSizeGrip(popup), 0, Qt::AlignBottom);
   layout->addLayout(bottom);
 
-  search->installEventFilter(new SearchKeyForwarder(*rows, *list, search));
+  const auto preview_row = [this](const QModelIndex& index) {
+    if (is_family_row(index)) {
+      preview_entry(index.data(Qt::DisplayRole).toString());
+    }
+  };
+  search->installEventFilter(new SearchKeyForwarder(*rows, *list, preview_row, search));
+  previewed_entry_.clear();
+  if (entry_previews_enabled_) {
+    const auto pointer = std::make_shared<QPoint>(QCursor::pos());
+    for (auto* view : {pinned, list}) {
+      view->viewport()->installEventFilter(new PointedRowReporter(*view, pointer, preview_row, view));
+    }
+    popup->installEventFilter(new PopupHideWatcher(
+        [combo = QPointer<FontPickerCombo>(this)] {
+          if (combo != nullptr) {
+            emit combo->entry_preview_ended();
+          }
+        },
+        popup));
+    // The rows moved under the pointer and the current row with them: nothing is pointed at.
+    const auto list_changed = [this] { preview_entry(QString()); };
+    connect(search, &QLineEdit::textChanged, popup, list_changed);
+    connect(style_combo, &QComboBox::currentIndexChanged, popup, list_changed);
+    connect(language_combo, &QComboBox::currentIndexChanged, popup, list_changed);
+    connect(favorites_button, &QToolButton::toggled, popup, list_changed);
+  }
 
   for (auto* view : {pinned, list}) {
     connect(view, &QListView::entered, popup, [preview](const QModelIndex& index) {
@@ -2410,11 +2498,7 @@ void FontPickerCombo::showPopup() {
     search->setFocus();
   });
 
-  const auto commit = [this, popup](const QModelIndex& index) {
-    if (!is_family_row(index)) {
-      return;
-    }
-    const auto chosen = index.data(Qt::DisplayRole).toString();
+  const auto commit_family = [this, popup](const QString& chosen) {
     const auto source_row = findText(chosen, Qt::MatchExactly | Qt::MatchCaseSensitive);
     if (source_row < 0) {
       return;
@@ -2443,9 +2527,21 @@ void FontPickerCombo::showPopup() {
       alive->close();
     }
   };
+  const auto commit = [commit_family](const QModelIndex& index) {
+    if (is_family_row(index)) {
+      commit_family(index.data(Qt::DisplayRole).toString());
+    }
+  };
   connect(pinned, &QListView::clicked, popup, commit);
   connect(list, &QListView::clicked, popup, commit);
-  connect(search, &QLineEdit::returnPressed, popup, [list, commit] { commit(list->currentIndex()); });
+  connect(search, &QLineEdit::returnPressed, popup, [this, list, commit, commit_family] {
+    // Enter keeps the font on show; the mouse may have chosen it, which leaves the current row.
+    if (const auto shown = previewed_entry_; !shown.isEmpty()) {
+      commit_family(shown);
+    } else {
+      commit(list->currentIndex());
+    }
+  });
 
   // Start on the current family, previewed: its row in an extra section or in Recent when it has
   // one there, else its row in the full list. The full list shows the family's own row, centered,

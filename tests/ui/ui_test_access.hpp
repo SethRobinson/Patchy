@@ -411,6 +411,10 @@ public:
 
   static void save_tool_settings(MainWindow& window);
 
+  // Whether a font or style pointed at in the options bar's open list is still on its way to the
+  // canvas (GitHub issue 887).
+  static bool text_list_preview_pending(const MainWindow& window);
+
   static void redo(MainWindow& window);
 
   static std::size_t active_session_redo_depth(MainWindow& window);

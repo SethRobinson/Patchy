@@ -352,6 +352,9 @@ void apply_text_caret_thickness(QRect& caret, int thickness, bool vertical) {
   }
 }
 
+// True on the copy of a session's editor a hovered font or style is laid out in (GitHub issue
+// 887): it changes no layer, no handle and no overlay of the session it was copied from.
+constexpr auto kTextEditorPreviewCopyProperty = "patchy.textPreviewCopy";
 constexpr auto kTextEditorPreviewEnabledProperty = "patchy.textPreviewEnabled";
 constexpr auto kTextEditorPreviewExpensiveProperty = "patchy.expensiveTextStylePreview";
 constexpr auto kTextEditorPreviewGenerationProperty = "patchy.textPreviewGeneration";
@@ -1023,6 +1026,9 @@ protected:
     }
     QPainter painter(viewport());
     painter.setClipRect(event->rect());
+    if (property(kTextEditorEntryPreviewShownProperty).toBool()) {
+      return;  // the canvas shows a hovered font: the highlight fits the session's own letters
+    }
     paint_selection_highlight(painter);
     if (hasFocus() && caret_visible()) {
       auto caret = property(kTextEditorPreviewCaretProperty).toRect();
@@ -1783,8 +1789,10 @@ protected:
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    paint_selection(painter);
-    paint_caret(painter);
+    if (!editor_->property(kTextEditorEntryPreviewShownProperty).toBool()) {
+      paint_selection(painter);
+      paint_caret(painter);
+    }
     paint_text_box_controls(painter);
   }
 
@@ -7359,6 +7367,7 @@ MainWindow::~MainWindow() {
   // down; the commit path must see this flag and bail before touching any member
   // container (observed as an uncaught "No active document" on macOS teardown).
   shutting_down_ = true;
+  disconnect_text_list_previews();
   // The frameless edges' resize cursor is an application override: it would outlive the window.
   clear_window_resize_cursor();
   // Delete the Edit in Default App temp copies (best effort: a bounded quit can skip this).
@@ -8502,8 +8511,10 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
         family = substituted_text_family(family, initial_text);
       }
       base_font_replaced = family.compare(stored_family, Qt::CaseInsensitive) != 0;
-      show_text_family_in_options_bar(family);
-      if (text_size_spin_ != nullptr) {
+      if (!copying_text_layer_session_) {
+        show_text_family_in_options_bar(family);
+      }
+      if (text_size_spin_ != nullptr && !copying_text_layer_session_) {
         // Blocked like the family combo: an unblocked write fires the size slot, which with no
         // live editor yet would start a layer edit from inside this session's setup.
         QSignalBlocker blocker(text_size_spin_);
@@ -8514,9 +8525,11 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       // The first run's face, so the picker opens on what the layer actually uses rather than
       // on whatever the last session left behind; the layer's flags describe the face when no
       // style is recorded.
-      refresh_text_style_combo(family, first_text_run_style_name(initial_rich_text_runs), text_bold,
-                               text_italic);
-      show_text_anti_alias(text_anti_alias);
+      if (!copying_text_layer_session_) {
+        refresh_text_style_combo(family, first_text_run_style_name(initial_rich_text_runs), text_bold,
+                                 text_italic);
+        show_text_anti_alias(text_anti_alias);
+      }
       boxed_text = text_flow_is_box(
           layer->metadata().contains(kLayerMetadataTextFlow)
               ? QString::fromStdString(layer->metadata().at(kLayerMetadataTextFlow))
@@ -9267,6 +9280,222 @@ void MainWindow::cancel_text_editor(QTextEdit* editor, std::optional<LayerId> la
   statusBar()->showMessage(tr("Canceled text edit"));
 }
 
+// What commit_text_editor puts on the layer, before it touches the document. The preview of the
+// font and style lists (GitHub issue 887) shows the same pixels, so a pick changes nothing on
+// screen.
+struct MainWindow::TextEditorCommitRender {
+  TextToolSettings settings;
+  QColor text_color;
+  int text_width{0};
+  int text_height{0};
+  bool boxed_text{false};
+  QString text_family;
+  QString rich_text_runs;
+  QString paragraph_runs;
+  double frame_layout_scale{1.0};
+  RenderedTextPixels rendered;  // its pixels moved to `pixels`
+  int local_text_height{0};
+  QPoint document_point;
+  PixelBuffer pixels;
+  Rect bounds;
+  std::optional<QTransform> text_transform;
+  std::optional<LayerAffineTransform> text_affine_transform;
+  std::optional<TextWarp> warp_used;
+  QTransform warp_transform;
+};
+
+std::optional<MainWindow::TextEditorCommitRender> MainWindow::render_text_editor_commit(
+    QTextEdit& editor, QPoint document_point, std::optional<LayerId> layer_id) {
+  const auto text_size = std::max(1, editor.property("patchy.documentTextSize").toInt());
+  const auto text_width =
+      std::max(kMinimumTextBoxDocumentSize, editor.property("patchy.documentTextWidth").toInt());
+  const auto text_height =
+      std::max(kMinimumTextBoxDocumentSize, editor.property("patchy.documentTextHeight").toInt());
+  const auto boxed_text =
+      text_flow_is_box(editor.property("patchy.documentTextFlow").toString());
+  const auto text_color = editor.property("patchy.documentTextColor").value<QColor>().isValid()
+                              ? editor.property("patchy.documentTextColor").value<QColor>()
+                              : canvas_->primary_color();
+  const auto text_anti_alias = std::clamp(editor.property("patchy.documentTextAntiAlias").toInt(), 0, 16);
+  auto text_family = editor.property("patchy.documentTextFamily").toString();
+  if (text_family.trimmed().isEmpty()) {
+    text_family = text_display_family_from_format(text_editor_reference_format(editor),
+                                                  display_text_family_from_font(editor.font()));
+  }
+  auto document_text = document_from_editor_in_document_units(editor, canvas_->zoom());
+  TextToolSettings settings{editor.toPlainText(),
+                            QString(),
+                            text_family,
+                            text_size,
+                            editor.font().bold(),
+                            editor.font().italic(),
+                            text_anti_alias,
+                            boxed_text,
+                            text_width,
+                            text_height};
+  settings.photoshop_layout = text_editor_uses_photoshop_layout(editor);
+  settings.vertical = text_editor_is_vertical(editor);
+  apply_text_editor_contour(settings, editor);
+  const auto rich_text_runs = rich_text_runs_from_document(*document_text, settings, text_color);
+  const auto paragraph_runs = paragraph_runs_from_document(*document_text);
+  settings.html = document_html_from_text_runs(document_text->toPlainText(), rich_text_runs, settings, text_color);
+  // A PSD-frame box session works in a document-space frame while its runs stay in raw engine
+  // units; fold the transform's vertical scale into the glyph sizes for the render.
+  const auto frame_layout_scale = settings.photoshop_layout && editor.property("patchy.usesPsdTextFrame").toBool()
+                                      ? text_editor_size_display_scale(editor)
+                                      : 1.0;
+  auto rendered = render_text_pixels_with_local_rect(settings, text_color, text_width, paragraph_runs,
+                                                     rich_text_runs, text_editor_render_local_rect(editor),
+                                                     text_editor_metric_scale(editor), QTransform(),
+                                                     frame_layout_scale);
+  if (rendered.pixels.empty()) {
+    return std::nullopt;
+  }
+  if (!boxed_text && !editor.property("patchy.usesPsdTextFrame").toBool()) {
+    bool updated_transform = false;
+    bool warped_text_layer = false;
+    if (layer_id.has_value()) {
+      if (const auto* layer = std::as_const(document()).find_layer(*layer_id); layer != nullptr) {
+        // Warped layers commit through the entry-set session transform; the raster-derived
+        // updates below would re-anchor the text at the warped ink and drift it every commit.
+        warped_text_layer = layer_has_active_text_warp(*layer);
+        if (!warped_text_layer) {
+          updated_transform = update_text_editor_transform_from_psd_local_bounds(editor, *layer, rendered,
+                                                                                boxed_text);
+        }
+      }
+    }
+    if (!updated_transform && !warped_text_layer) {
+      update_text_editor_transform_from_source_anchor(editor, rendered);
+    }
+    document_point = QPoint(editor.property("patchy.documentTextX").toInt(),
+                            editor.property("patchy.documentTextY").toInt());
+  }
+
+  auto committed_bounds = rendered_text_bounds_for_editor(editor, document_point, rendered);
+  auto pixels = std::move(rendered.pixels);
+  const auto local_text_height = pixels.height();
+  std::optional<QTransform> text_transform;
+  std::optional<LayerAffineTransform> text_affine_transform;
+  bool psd_anchored_text = false;
+  if (layer_id.has_value()) {
+    if (const auto* layer = std::as_const(document()).find_layer(*layer_id); layer != nullptr) {
+      psd_anchored_text = layer->metadata().contains(kLayerMetadataPsdTextTransform);
+      if (const auto override_transform = text_editor_transform_override(editor); override_transform.has_value()) {
+        text_affine_transform = *override_transform;
+        text_transform = qtransform_from_affine(*override_transform);
+      } else {
+        text_transform = patchy_text_transform_for_layer(*layer);
+        text_affine_transform = canonical_text_affine_transform_for_layer(*layer);
+      }
+    }
+  } else if (const auto override_transform = text_editor_transform_override(editor);
+             override_transform.has_value() && affine_transform_has_non_translation_linear_part(*override_transform)) {
+    // New box text the session turned with a corner rotate zone (#684 follow-up) commits
+    // through that transform, as a re-edit of a turned layer does.
+    text_affine_transform = *override_transform;
+    text_transform = qtransform_from_affine(*override_transform);
+  }
+  // Warp Text: a warped layer re-renders through the warp surface instead of the
+  // affine paths below. The warp box is re-derived from the fresh layout so the
+  // bend follows the edited text (Photoshop recomputes its box on every change).
+  std::optional<TextWarp> committed_warp_used;
+  QTransform committed_warp_transform;
+  if (layer_id.has_value()) {
+    if (const auto* warp_layer = std::as_const(document()).find_layer(*layer_id); warp_layer != nullptr) {
+      if (auto warp = text_warp_from_layer(*warp_layer); warp.has_value() && !text_warp_is_identity(*warp)) {
+        LayerTextRenderInputs warp_inputs{settings, text_color, text_width, paragraph_runs, rich_text_runs};
+        TextWarp refreshed = *warp;
+        refreshed.bounds_left = 0.0;
+        refreshed.bounds_top = 0.0;
+        refreshed.bounds_right = 0.0;
+        refreshed.bounds_bottom = 0.0;
+        if (text_transform.has_value() && (qtransform_has_non_translation_linear_part(*text_transform) ||
+                                           text_editor_transform_override(editor).has_value())) {
+          // The session override IS the unwarped text-local -> document map (set at entry,
+          // Move-corrected). Reconstructing it from the floored document_point drifted the
+          // layer by the warped-vs-unwarped ink offset on every commit.
+          committed_warp_transform = *text_transform;
+        } else {
+          committed_warp_transform =
+              QTransform::fromTranslate(static_cast<qreal>(committed_bounds.x) - rendered.local_rect.left(),
+                                        static_cast<qreal>(committed_bounds.y) - rendered.local_rect.top());
+        }
+        if (auto warped = render_warped_text_pixels_for_layer(warp_inputs, refreshed,
+                                                              committed_warp_transform, &refreshed);
+            warped.has_value()) {
+          pixels = std::move(warped->pixels);
+          committed_bounds = warped->bounds;
+          committed_warp_used = refreshed;
+        }
+      }
+    }
+  }
+  const auto anchor_places_rendered_pixels =
+      text_transform.has_value() && text_editor_render_local_rect(editor).has_value() &&
+      text_editor_source_visible_anchor(editor).has_value() &&
+      !qtransform_has_non_translation_linear_part(*text_transform);
+  if (!committed_warp_used.has_value() && text_transform.has_value() &&
+      !editor.property("patchy.usesPsdTextFrame").toBool() && !anchor_places_rendered_pixels) {
+    auto transform_for_pixels = *text_transform;
+    const bool rendered_off_origin =
+        std::abs(rendered.local_rect.left()) > 0.0001 || std::abs(rendered.local_rect.top()) > 0.0001;
+    const bool has_local_offset = text_editor_render_local_rect(editor).has_value() && rendered_off_origin;
+    // Point text whose glyph ink overhangs the origin renders into a buffer that starts left of
+    // or above it (grow_point_text_rect_to_glyph_ink), and so does Photoshop-layout box text,
+    // whose first line box starts above the frame top (first baseline at the typographic
+    // ascender, GitHub issue 373); the resample below maps that buffer, so it needs the offset
+    // folded in. The crisp path re-renders the plan through the transform and derives its
+    // bounds from the plan's own rect, so it must get the plain transform.
+    const bool point_local_offset = !text_editor_render_local_rect(editor).has_value() && rendered_off_origin;
+    if (has_local_offset || point_local_offset) {
+      transform_for_pixels = qtransform_from_affine(
+          affine_with_local_translation(affine_from_qtransform(*text_transform), rendered.local_rect.topLeft()));
+    }
+    // For a scaled/rotated point-text layer, re-rasterize the glyphs *through* the transform so the
+    // committed result stays crisp instead of resampling the base-size bitmap (which is what made an
+    // edit of a scaled PSD layer go blocky).  Eligibility rules live on the shared helper.
+    bool used_crisp = false;
+    if (auto crisp = render_crisp_transformed_text_for_editor(editor, psd_anchored_text, boxed_text,
+                                                              has_local_offset, settings, text_color, text_width,
+                                                              paragraph_runs, rich_text_runs, *text_transform,
+                                                              *text_transform);
+        crisp.has_value()) {
+      committed_bounds = crisp->bounds;
+      pixels = std::move(crisp->pixels);
+      used_crisp = true;
+    }
+    if (!used_crisp) {
+      auto transformed = apply_text_transform_to_pixels(pixels, transform_for_pixels);
+      pixels = std::move(transformed.pixels);
+      committed_bounds = transformed.bounds;
+    }
+    // Both draw the layout through *text_transform; the metrics are the untransformed render's,
+    // whose raster top still holds after a plain move.
+    if (rendered.metrics.raster_top.has_value() && qtransform_has_non_translation_linear_part(*text_transform)) {
+      rendered.metrics.raster_top = text_raster_top(committed_bounds, *text_transform);
+    }
+  }
+  return TextEditorCommitRender{std::move(settings),
+                                text_color,
+                                text_width,
+                                text_height,
+                                boxed_text,
+                                text_family,
+                                rich_text_runs,
+                                paragraph_runs,
+                                frame_layout_scale,
+                                std::move(rendered),
+                                local_text_height,
+                                document_point,
+                                std::move(pixels),
+                                committed_bounds,
+                                text_transform,
+                                text_affine_transform,
+                                committed_warp_used,
+                                committed_warp_transform};
+}
+
 void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, std::optional<LayerId> layer_id) {
   if (shutting_down_) {
     return;
@@ -9429,177 +9658,29 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
     return;
   }
 
-  const auto text_size = std::max(1, editor->property("patchy.documentTextSize").toInt());
-  const auto text_width =
-      std::max(kMinimumTextBoxDocumentSize, editor->property("patchy.documentTextWidth").toInt());
-  const auto text_height =
-      std::max(kMinimumTextBoxDocumentSize, editor->property("patchy.documentTextHeight").toInt());
-  const auto boxed_text =
-      text_flow_is_box(editor->property("patchy.documentTextFlow").toString());
-  const auto text_color = editor->property("patchy.documentTextColor").value<QColor>().isValid()
-                              ? editor->property("patchy.documentTextColor").value<QColor>()
-                              : canvas_->primary_color();
-  const auto text_anti_alias = std::clamp(editor->property("patchy.documentTextAntiAlias").toInt(), 0, 16);
-  auto text_family = editor->property("patchy.documentTextFamily").toString();
-  if (text_family.trimmed().isEmpty()) {
-    text_family = text_display_family_from_format(text_editor_reference_format(*editor),
-                                                  display_text_family_from_font(editor->font()));
-  }
-  auto document_text = document_from_editor_in_document_units(*editor, canvas_->zoom());
-  TextToolSettings settings{text,
-                            QString(),
-                            text_family,
-                            text_size,
-                            editor->font().bold(),
-                            editor->font().italic(),
-                            text_anti_alias,
-                            boxed_text,
-                            text_width,
-                            text_height};
-  settings.photoshop_layout = text_editor_uses_photoshop_layout(*editor);
-  settings.vertical = text_editor_is_vertical(*editor);
-  apply_text_editor_contour(settings, *editor);
-  const auto rich_text_runs = rich_text_runs_from_document(*document_text, settings, text_color);
-  const auto paragraph_runs = paragraph_runs_from_document(*document_text);
-  settings.html = document_html_from_text_runs(document_text->toPlainText(), rich_text_runs, settings, text_color);
-  // A PSD-frame box session works in a document-space frame while its runs stay in raw engine
-  // units; fold the transform's vertical scale into the glyph sizes for the render.
-  const auto frame_layout_scale = settings.photoshop_layout && editor->property("patchy.usesPsdTextFrame").toBool()
-                                      ? text_editor_size_display_scale(*editor)
-                                      : 1.0;
-  auto rendered = render_text_pixels_with_local_rect(settings, text_color, text_width, paragraph_runs,
-                                                     rich_text_runs, text_editor_render_local_rect(*editor),
-                                                     text_editor_metric_scale(*editor), QTransform(),
-                                                     frame_layout_scale);
-  if (rendered.pixels.empty()) {
+  auto committed_render = render_text_editor_commit(*editor, document_point, layer_id);
+  if (!committed_render.has_value()) {
     restore_hidden_text_layer();
     return;
   }
-  if (!boxed_text && !editor->property("patchy.usesPsdTextFrame").toBool()) {
-    bool updated_transform = false;
-    bool warped_text_layer = false;
-    if (layer_id.has_value()) {
-      if (auto* layer = document().find_layer(*layer_id); layer != nullptr) {
-        // Warped layers commit through the entry-set session transform; the raster-derived
-        // updates below would re-anchor the text at the warped ink and drift it every commit.
-        warped_text_layer = layer_has_active_text_warp(*layer);
-        if (!warped_text_layer) {
-          updated_transform = update_text_editor_transform_from_psd_local_bounds(*editor, *layer, rendered,
-                                                                                boxed_text);
-        }
-      }
-    }
-    if (!updated_transform && !warped_text_layer) {
-      update_text_editor_transform_from_source_anchor(*editor, rendered);
-    }
-    document_point = QPoint(editor->property("patchy.documentTextX").toInt(),
-                            editor->property("patchy.documentTextY").toInt());
-  }
-
-  auto committed_bounds = rendered_text_bounds_for_editor(*editor, document_point, rendered);
-  auto pixels = std::move(rendered.pixels);
-  const auto local_text_height = pixels.height();
-  std::optional<QTransform> text_transform;
-  std::optional<LayerAffineTransform> text_affine_transform;
-  bool psd_anchored_text = false;
-  if (layer_id.has_value()) {
-    if (auto* layer = document().find_layer(*layer_id); layer != nullptr) {
-      psd_anchored_text = layer->metadata().contains(kLayerMetadataPsdTextTransform);
-      if (const auto override_transform = text_editor_transform_override(*editor); override_transform.has_value()) {
-        text_affine_transform = *override_transform;
-        text_transform = qtransform_from_affine(*override_transform);
-      } else {
-        text_transform = patchy_text_transform_for_layer(*layer);
-        text_affine_transform = canonical_text_affine_transform_for_layer(*layer);
-      }
-    }
-  } else if (const auto override_transform = text_editor_transform_override(*editor);
-             override_transform.has_value() && affine_transform_has_non_translation_linear_part(*override_transform)) {
-    // New box text the session turned with a corner rotate zone (#684 follow-up) commits
-    // through that transform, as a re-edit of a turned layer does.
-    text_affine_transform = *override_transform;
-    text_transform = qtransform_from_affine(*override_transform);
-  }
-  // Warp Text: a warped layer re-renders through the warp surface instead of the
-  // affine paths below. The warp box is re-derived from the fresh layout so the
-  // bend follows the edited text (Photoshop recomputes its box on every change).
-  std::optional<TextWarp> committed_warp_used;
-  QTransform committed_warp_transform;
-  if (layer_id.has_value()) {
-    if (auto* warp_layer = document().find_layer(*layer_id); warp_layer != nullptr) {
-      if (auto warp = text_warp_from_layer(*warp_layer); warp.has_value() && !text_warp_is_identity(*warp)) {
-        LayerTextRenderInputs warp_inputs{settings, text_color, text_width, paragraph_runs, rich_text_runs};
-        TextWarp refreshed = *warp;
-        refreshed.bounds_left = 0.0;
-        refreshed.bounds_top = 0.0;
-        refreshed.bounds_right = 0.0;
-        refreshed.bounds_bottom = 0.0;
-        if (text_transform.has_value() && (qtransform_has_non_translation_linear_part(*text_transform) ||
-                                           text_editor_transform_override(*editor).has_value())) {
-          // The session override IS the unwarped text-local -> document map (set at entry,
-          // Move-corrected). Reconstructing it from the floored document_point drifted the
-          // layer by the warped-vs-unwarped ink offset on every commit.
-          committed_warp_transform = *text_transform;
-        } else {
-          committed_warp_transform =
-              QTransform::fromTranslate(static_cast<qreal>(committed_bounds.x) - rendered.local_rect.left(),
-                                        static_cast<qreal>(committed_bounds.y) - rendered.local_rect.top());
-        }
-        if (auto warped = render_warped_text_pixels_for_layer(warp_inputs, refreshed,
-                                                              committed_warp_transform, &refreshed);
-            warped.has_value()) {
-          pixels = std::move(warped->pixels);
-          committed_bounds = warped->bounds;
-          committed_warp_used = refreshed;
-        }
-      }
-    }
-  }
-  const auto anchor_places_rendered_pixels =
-      text_transform.has_value() && text_editor_render_local_rect(*editor).has_value() &&
-      text_editor_source_visible_anchor(*editor).has_value() &&
-      !qtransform_has_non_translation_linear_part(*text_transform);
-  if (!committed_warp_used.has_value() && text_transform.has_value() &&
-      !editor->property("patchy.usesPsdTextFrame").toBool() && !anchor_places_rendered_pixels) {
-    auto transform_for_pixels = *text_transform;
-    const bool rendered_off_origin =
-        std::abs(rendered.local_rect.left()) > 0.0001 || std::abs(rendered.local_rect.top()) > 0.0001;
-    const bool has_local_offset = text_editor_render_local_rect(*editor).has_value() && rendered_off_origin;
-    // Point text whose glyph ink overhangs the origin renders into a buffer that starts left of
-    // or above it (grow_point_text_rect_to_glyph_ink), and so does Photoshop-layout box text,
-    // whose first line box starts above the frame top (first baseline at the typographic
-    // ascender, GitHub issue 373); the resample below maps that buffer, so it needs the offset
-    // folded in. The crisp path re-renders the plan through the transform and derives its
-    // bounds from the plan's own rect, so it must get the plain transform.
-    const bool point_local_offset = !text_editor_render_local_rect(*editor).has_value() && rendered_off_origin;
-    if (has_local_offset || point_local_offset) {
-      transform_for_pixels = qtransform_from_affine(
-          affine_with_local_translation(affine_from_qtransform(*text_transform), rendered.local_rect.topLeft()));
-    }
-    // For a scaled/rotated point-text layer, re-rasterize the glyphs *through* the transform so the
-    // committed result stays crisp instead of resampling the base-size bitmap (which is what made an
-    // edit of a scaled PSD layer go blocky).  Eligibility rules live on the shared helper.
-    bool used_crisp = false;
-    if (auto crisp = render_crisp_transformed_text_for_editor(*editor, psd_anchored_text, boxed_text,
-                                                              has_local_offset, settings, text_color, text_width,
-                                                              paragraph_runs, rich_text_runs, *text_transform,
-                                                              *text_transform);
-        crisp.has_value()) {
-      committed_bounds = crisp->bounds;
-      pixels = std::move(crisp->pixels);
-      used_crisp = true;
-    }
-    if (!used_crisp) {
-      auto transformed = apply_text_transform_to_pixels(pixels, transform_for_pixels);
-      pixels = std::move(transformed.pixels);
-      committed_bounds = transformed.bounds;
-    }
-    // Both draw the layout through *text_transform; the metrics are the untransformed render's,
-    // whose raster top still holds after a plain move.
-    if (rendered.metrics.raster_top.has_value() && qtransform_has_non_translation_linear_part(*text_transform)) {
-      rendered.metrics.raster_top = text_raster_top(committed_bounds, *text_transform);
-    }
-  }
+  document_point = committed_render->document_point;
+  const auto& settings = committed_render->settings;
+  const auto text_color = committed_render->text_color;
+  const auto text_width = committed_render->text_width;
+  const auto text_height = committed_render->text_height;
+  const bool boxed_text = committed_render->boxed_text;
+  const auto& text_family = committed_render->text_family;
+  const auto& rich_text_runs = committed_render->rich_text_runs;
+  const auto& paragraph_runs = committed_render->paragraph_runs;
+  const auto frame_layout_scale = committed_render->frame_layout_scale;
+  const auto& rendered = committed_render->rendered;
+  const auto local_text_height = committed_render->local_text_height;
+  auto& pixels = committed_render->pixels;
+  const auto committed_bounds = committed_render->bounds;
+  const auto& text_transform = committed_render->text_transform;
+  const auto& text_affine_transform = committed_render->text_affine_transform;
+  const auto& committed_warp_used = committed_render->warp_used;
+  const auto& committed_warp_transform = committed_render->warp_transform;
 
   if (layer_id.has_value() && layer_id_locks_image_pixels(*layer_id)) {
     restore_hidden_text_layer();
@@ -13856,7 +13937,10 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
     apply_text_smoothing_to_document(*editor->document(),
                                      std::clamp(editor->property("patchy.documentTextAntiAlias").toInt(), 0, 16));
   }
-  set_themed_style(*editor, inline_text_editor_style(text_color, editor_font.pixelSize()));
+  const bool preview_copy = editor->property(kTextEditorPreviewCopyProperty).toBool();
+  if (!preview_copy) {
+    set_themed_style(*editor, inline_text_editor_style(text_color, editor_font.pixelSize()));
+  }
   preserve_text_editor_typing_format(*editor, editor_font, text_color);
   auto document_editor_width =
       std::max(kMinimumTextBoxDocumentSize, editor->property("patchy.documentTextWidth").toInt());
@@ -13966,6 +14050,9 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
     editor->setProperty("patchy.documentTextHeight", document_editor_height);
   }
 
+  if (preview_copy) {
+    return;
+  }
   const auto widget_point = canvas_->widget_position_for_document_point(document_point_for_geometry);
   editor->setGeometry(widget_point.x(), widget_point.y(), std::max(1, width), std::max(1, height));
   update_text_editor_transform_overlay(editor);
@@ -14924,7 +15011,8 @@ void MainWindow::mark_text_editor_changed(QTextEdit* editor) {
   editor->setProperty(kTextEditorChangedProperty, true);
   editor->setProperty(kTextEditorCaretLayoutGenerationProperty,
                       editor->property(kTextEditorCaretLayoutGenerationProperty).toInt() + 1);
-  if (!editor->property(kTextEditorSourceRasterPreviewProperty).toBool()) {
+  if (!editor->property(kTextEditorSourceRasterPreviewProperty).toBool() ||
+      editor->property(kTextEditorPreviewCopyProperty).toBool()) {
     return;
   }
 
@@ -15039,6 +15127,119 @@ void MainWindow::schedule_text_editor_preview(QTextEdit* editor) {
   });
 }
 
+// What an open session shows for its text (update_text_editor_preview): `document_text` is the
+// editor's text in document units and `source` the layer the preview stands in for. Empty pixels
+// when nothing of it draws.
+struct MainWindow::TextEditorPreviewRender {
+  PixelBuffer pixels;
+  Rect bounds;
+  bool hidden_lines{false};
+};
+
+MainWindow::TextEditorPreviewRender MainWindow::render_text_editor_preview(QTextEdit& editor,
+                                                                           const QTextDocument& document_text,
+                                                                           const Layer* source) {
+  const auto text_size = std::max(1, editor.property("patchy.documentTextSize").toInt());
+  const auto text_width =
+      std::max(kMinimumTextBoxDocumentSize, editor.property("patchy.documentTextWidth").toInt());
+  const auto text_height =
+      std::max(kMinimumTextBoxDocumentSize, editor.property("patchy.documentTextHeight").toInt());
+  const auto boxed_text =
+      text_flow_is_box(editor.property("patchy.documentTextFlow").toString());
+  const auto text_color = editor.property("patchy.documentTextColor").value<QColor>().isValid()
+                              ? editor.property("patchy.documentTextColor").value<QColor>()
+                              : canvas_->primary_color();
+  const auto text_anti_alias = std::clamp(editor.property("patchy.documentTextAntiAlias").toInt(), 0, 16);
+  auto text_family = editor.property("patchy.documentTextFamily").toString();
+  if (text_family.trimmed().isEmpty()) {
+    text_family = text_display_family_from_format(text_editor_reference_format(editor),
+                                                  display_text_family_from_font(editor.font()));
+  }
+  TextToolSettings settings{document_text.toPlainText(),
+                            QString(),
+                            text_family,
+                            text_size,
+                            editor.font().bold(),
+                            editor.font().italic(),
+                            text_anti_alias,
+                            boxed_text,
+                            text_width,
+                            text_height};
+  settings.photoshop_layout = text_editor_uses_photoshop_layout(editor);
+  settings.vertical = text_editor_is_vertical(editor);
+  apply_text_editor_contour(settings, editor);
+  const auto paragraph_runs = paragraph_runs_from_document(document_text);
+  const auto rich_text_runs = rich_text_runs_from_document(document_text, settings, text_color);
+  settings.html = document_html_from_text_runs(document_text.toPlainText(), rich_text_runs, settings, text_color);
+  const auto frame_layout_scale = settings.photoshop_layout && editor.property("patchy.usesPsdTextFrame").toBool()
+                                      ? text_editor_size_display_scale(editor)
+                                      : 1.0;
+  auto rendered = render_text_pixels_with_local_rect(settings, text_color, text_width, paragraph_runs,
+                                                     rich_text_runs, text_editor_render_local_rect(editor),
+                                                     text_editor_metric_scale(editor), QTransform(),
+                                                     frame_layout_scale);
+  const bool hidden_lines = rendered.hidden_lines;
+  if (rendered.pixels.empty()) {
+    return {PixelBuffer(), Rect{}, hidden_lines};
+  }
+  if (!boxed_text && !editor.property("patchy.usesPsdTextFrame").toBool() &&
+      !(source != nullptr && layer_has_active_text_warp(*source))) {
+    // Warped layers keep the entry-set session transform: both updates below re-derive
+    // geometry from the layer raster, which holds the WARPED ink.
+    bool updated_transform = false;
+    if (source != nullptr) {
+      updated_transform = update_text_editor_transform_from_psd_local_bounds(editor, *source, rendered,
+                                                                            boxed_text);
+    }
+    if (!updated_transform) {
+      update_text_editor_transform_from_source_anchor(editor, rendered);
+    }
+  }
+
+  const QPoint document_point(editor.property("patchy.documentTextX").toInt(),
+                              editor.property("patchy.documentTextY").toInt());
+  auto preview_bounds = rendered_text_bounds_for_editor(editor, document_point, rendered);
+  auto pixels = std::move(rendered.pixels);
+  if (source != nullptr) {
+    if (const auto transform = text_transform_for_editor_or_layer(editor, *source);
+        transform.has_value() && !editor.property("patchy.usesPsdTextFrame").toBool() &&
+        !(text_editor_render_local_rect(editor).has_value() &&
+          text_editor_source_visible_anchor(editor).has_value() &&
+          !qtransform_has_non_translation_linear_part(*transform))) {
+      const bool rendered_off_origin =
+          std::abs(rendered.local_rect.left()) > 0.0001 || std::abs(rendered.local_rect.top()) > 0.0001;
+      const bool has_local_offset = text_editor_render_local_rect(editor).has_value() && rendered_off_origin;
+      // Same split as commit_text_editor: an overhanging point-text buffer is resampled with its
+      // offset folded in, while the crisp re-render takes the plain transform.
+      const bool point_local_offset = !text_editor_render_local_rect(editor).has_value() && rendered_off_origin;
+      auto transform_for_pixels = *transform;
+      if (has_local_offset || point_local_offset) {
+        transform_for_pixels = qtransform_from_affine(
+            affine_with_local_translation(affine_from_qtransform(*transform), rendered.local_rect.topLeft()));
+      }
+      // Show the same crisp glyphs the commit will produce: previewing a scaled-up text layer by
+      // resampling its base-size bitmap left the text blurry for the whole edit session (then it
+      // snapped sharp on commit), which made small-point/large-scale PSD text unreadable while typing.
+      if (auto crisp = render_crisp_transformed_text_for_editor(
+              editor, source->metadata().contains(kLayerMetadataPsdTextTransform), boxed_text,
+              has_local_offset, settings, text_color, text_width, paragraph_runs, rich_text_runs, *transform,
+              *transform);
+          crisp.has_value()) {
+        pixels = std::move(crisp->pixels);
+        preview_bounds = crisp->bounds;
+      } else {
+        auto transformed = apply_text_transform_to_pixels(pixels, transform_for_pixels);
+        pixels = std::move(transformed.pixels);
+        preview_bounds = transformed.bounds;
+      }
+    }
+  }
+  if (settings.area || settings.path) {
+    pixels = convert_pixel_buffer_depth(pixels, document().color_state().bit_depth, SampleKind::Color);
+  }
+  return {std::move(pixels), preview_bounds, hidden_lines};
+}
+
 void MainWindow::update_text_editor_preview(QTextEdit* editor) {
   if (canvas_ == nullptr || editor == nullptr || editor->property(kTextEditorFinishedProperty).toBool()) {
     return;
@@ -15124,47 +15325,9 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
     return;
   }
 
-  const auto text_size = std::max(1, editor->property("patchy.documentTextSize").toInt());
-  const auto text_width =
-      std::max(kMinimumTextBoxDocumentSize, editor->property("patchy.documentTextWidth").toInt());
-  const auto text_height =
-      std::max(kMinimumTextBoxDocumentSize, editor->property("patchy.documentTextHeight").toInt());
-  const auto boxed_text =
-      text_flow_is_box(editor->property("patchy.documentTextFlow").toString());
-  const auto text_color = editor->property("patchy.documentTextColor").value<QColor>().isValid()
-                              ? editor->property("patchy.documentTextColor").value<QColor>()
-                              : canvas_->primary_color();
-  const auto text_anti_alias = std::clamp(editor->property("patchy.documentTextAntiAlias").toInt(), 0, 16);
-  auto text_family = editor->property("patchy.documentTextFamily").toString();
-  if (text_family.trimmed().isEmpty()) {
-    text_family = text_display_family_from_format(text_editor_reference_format(*editor),
-                                                  display_text_family_from_font(editor->font()));
-  }
-  TextToolSettings settings{text,
-                            QString(),
-                            text_family,
-                            text_size,
-                            editor->font().bold(),
-                            editor->font().italic(),
-                            text_anti_alias,
-                            boxed_text,
-                            text_width,
-                            text_height};
-  settings.photoshop_layout = text_editor_uses_photoshop_layout(*editor);
-  settings.vertical = text_editor_is_vertical(*editor);
-  apply_text_editor_contour(settings, *editor);
-  const auto paragraph_runs = paragraph_runs_from_document(*document_text);
-  const auto rich_text_runs = rich_text_runs_from_document(*document_text, settings, text_color);
-  settings.html = document_html_from_text_runs(document_text->toPlainText(), rich_text_runs, settings, text_color);
-  const auto frame_layout_scale = settings.photoshop_layout && editor->property("patchy.usesPsdTextFrame").toBool()
-                                      ? text_editor_size_display_scale(*editor)
-                                      : 1.0;
-  auto rendered = render_text_pixels_with_local_rect(settings, text_color, text_width, paragraph_runs,
-                                                     rich_text_runs, text_editor_render_local_rect(*editor),
-                                                     text_editor_metric_scale(*editor), QTransform(),
-                                                     frame_layout_scale);
-  set_text_editor_hidden_lines(editor, rendered.hidden_lines);
-  if (rendered.pixels.empty()) {
+  auto preview_render = render_text_editor_preview(*editor, *document_text, source);
+  set_text_editor_hidden_lines(editor, preview_render.hidden_lines);
+  if (preview_render.pixels.empty()) {
     editor->setProperty(kTextEditorPreviewPaintProperty, false);
     update_text_editor_transform_overlay(editor);
     clear_text_editor_preview_overlays(*editor);
@@ -15172,67 +15335,14 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
     remove_text_editor_preview(editor);
     return;
   }
-  if (!boxed_text && !editor->property("patchy.usesPsdTextFrame").toBool() &&
-      !(source != nullptr && layer_has_active_text_warp(*source))) {
-    // Warped layers keep the entry-set session transform: both updates below re-derive
-    // geometry from the layer raster, which holds the WARPED ink.
-    bool updated_transform = false;
-    if (source != nullptr) {
-      updated_transform = update_text_editor_transform_from_psd_local_bounds(*editor, *source, rendered,
-                                                                            boxed_text);
-    }
-    if (!updated_transform) {
-      update_text_editor_transform_from_source_anchor(*editor, rendered);
-    }
-  }
-
-  const QPoint document_point(editor->property("patchy.documentTextX").toInt(),
-                              editor->property("patchy.documentTextY").toInt());
-  auto preview_bounds = rendered_text_bounds_for_editor(*editor, document_point, rendered);
-  auto pixels = std::move(rendered.pixels);
-  if (source != nullptr) {
-    if (const auto transform = text_transform_for_editor_or_layer(*editor, *source);
-        transform.has_value() && !editor->property("patchy.usesPsdTextFrame").toBool() &&
-        !(text_editor_render_local_rect(*editor).has_value() &&
-          text_editor_source_visible_anchor(*editor).has_value() &&
-          !qtransform_has_non_translation_linear_part(*transform))) {
-      const bool rendered_off_origin =
-          std::abs(rendered.local_rect.left()) > 0.0001 || std::abs(rendered.local_rect.top()) > 0.0001;
-      const bool has_local_offset = text_editor_render_local_rect(*editor).has_value() && rendered_off_origin;
-      // Same split as commit_text_editor: an overhanging point-text buffer is resampled with its
-      // offset folded in, while the crisp re-render takes the plain transform.
-      const bool point_local_offset = !text_editor_render_local_rect(*editor).has_value() && rendered_off_origin;
-      auto transform_for_pixels = *transform;
-      if (has_local_offset || point_local_offset) {
-        transform_for_pixels = qtransform_from_affine(
-            affine_with_local_translation(affine_from_qtransform(*transform), rendered.local_rect.topLeft()));
-      }
-      // Show the same crisp glyphs the commit will produce: previewing a scaled-up text layer by
-      // resampling its base-size bitmap left the text blurry for the whole edit session (then it
-      // snapped sharp on commit), which made small-point/large-scale PSD text unreadable while typing.
-      if (auto crisp = render_crisp_transformed_text_for_editor(
-              *editor, source->metadata().contains(kLayerMetadataPsdTextTransform), boxed_text,
-              has_local_offset, settings, text_color, text_width, paragraph_runs, rich_text_runs, *transform,
-              *transform);
-          crisp.has_value()) {
-        pixels = std::move(crisp->pixels);
-        preview_bounds = crisp->bounds;
-      } else {
-        auto transformed = apply_text_transform_to_pixels(pixels, transform_for_pixels);
-        pixels = std::move(transformed.pixels);
-        preview_bounds = transformed.bounds;
-      }
-    }
-  }
+  const auto preview_bounds = preview_render.bounds;
+  auto pixels = std::move(preview_render.pixels);
   std::optional<LayerId> restore_active_layer;
   if (editor->property("patchy.restoreActiveLayerId").isValid()) {
     restore_active_layer = static_cast<LayerId>(editor->property("patchy.restoreActiveLayerId").toULongLong());
   }
 
   QRect dirty = to_qrect(preview_bounds);
-  if (settings.area || settings.path) {
-    pixels = convert_pixel_buffer_depth(pixels, doc.color_state().bit_depth, SampleKind::Color);
-  }
   if (editor->property("patchy.textPreviewLayerId").isValid()) {
     const auto preview_id = static_cast<LayerId>(editor->property("patchy.textPreviewLayerId").toULongLong());
     if (auto* layer = doc.find_layer(preview_id); layer != nullptr) {
@@ -15281,6 +15391,118 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
   update_text_editor_preview_caret(*editor, canvas_->zoom());
   update_text_editor_transform_overlay(editor);
   editor->viewport()->update();
+}
+
+// A copy of `source` to lay a hovered font or style out in (GitHub issue 887): the same text,
+// formats, selection and session settings, no parent, and none of the session's connections, so
+// nothing that happens to it reaches the session, its undo list or the canvas.
+std::unique_ptr<QTextEdit> MainWindow::copy_text_editor_for_preview(const QTextEdit& source) const {
+  auto copy = std::make_unique<QTextEdit>();
+  copy->setAcceptRichText(true);
+  copy->setFrameShape(QFrame::NoFrame);
+  copy->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  copy->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  copy->setLineWrapMode(source.lineWrapMode());
+  copy->setFont(source.font());
+  auto* text = copy_text_document_formats(*source.document()).release();
+  text->setParent(copy.get());
+  text->setUndoRedoEnabled(false);
+  copy->setDocument(text);
+  for (const auto& name : source.dynamicPropertyNames()) {
+    // The layer the session previews on is the session's; the caret layout is a child of its editor.
+    if (name.startsWith("patchy.") && name != "patchy.textPreviewLayerId" &&
+        name != kTextEditorCaretLayoutBuiltGenerationProperty) {
+      copy->setProperty(name.constData(), source.property(name.constData()));
+    }
+  }
+  copy->setProperty(kTextEditorPreviewCopyProperty, true);
+  const auto last = std::max(0, text->characterCount() - 1);
+  auto cursor = copy->textCursor();
+  cursor.setPosition(std::clamp(source.textCursor().anchor(), 0, last));
+  cursor.setPosition(std::clamp(source.textCursor().position(), 0, last), QTextCursor::KeepAnchor);
+  copy->setTextCursor(cursor);
+  copy->setCurrentCharFormat(source.currentCharFormat());
+  return copy;
+}
+
+// The hidden session a font or style pick opens on layer `id` (apply_text_character_edit), as a
+// copy of its editor for the hover preview. `fonts` stands in for the layer's missing fonts, so
+// nothing is asked. It is built on a copy of the document: opening a session writes to it (the
+// active layer, the layers' revisions).
+std::unique_ptr<QTextEdit> MainWindow::copy_text_layer_session(LayerId id, QHash<QString, QString> fonts) {
+  if (canvas_ == nullptr || !has_active_document() || text_font_replacements_.has_value() ||
+      canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr) {
+    return nullptr;
+  }
+  const auto* layer = std::as_const(document()).find_layer(id);
+  if (layer == nullptr || !layer_is_text(*layer) || text_geometry_is_protected(*layer) ||
+      layer_id_locks_image_pixels(id)) {
+    return nullptr;
+  }
+  const auto bounds = layer->bounds();
+  auto& live = document();
+  Document untouched = std::move(live);
+  live = Document(std::as_const(untouched));
+  copying_text_layer_session_ = true;
+  const bool vertical_next = text_vertical_next_;
+  const auto restore = qScopeGuard([this, &live, &untouched, vertical_next] {
+    live = std::move(untouched);
+    drop_text_pass_fonts();
+    text_vertical_next_ = vertical_next;
+    copying_text_layer_session_ = false;
+  });
+  set_text_pass_fonts(std::move(fonts));
+  live.set_active_layer(id);
+  add_text_at(QPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2), {}, false, std::nullopt, id);
+  auto* hidden = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  if (hidden == nullptr) {
+    return nullptr;
+  }
+  hidden->setObjectName(QString());
+  auto copy = copy_text_editor_for_preview(*hidden);
+  hidden->setProperty(kTextEditorFinishedProperty, true);
+  hidden->hide();
+  hidden->setParent(nullptr);
+  hidden->deleteLater();
+  return copy;
+}
+
+// The pixels the open session would show after `edit`, laid out in a copy of its editor.
+std::optional<MainWindow::TextEntryPixels> MainWindow::preview_text_session_edit(
+    const QTextEdit& session_editor, const Layer* source, const std::function<void(QTextEdit&)>& edit) {
+  const auto copy = copy_text_editor_for_preview(session_editor);
+  // The steps of a real pick: the edit, the letters the face cannot draw, the new layout.
+  edit(*copy);
+  substitute_uncovered_characters_in_editor(*copy);
+  mark_text_editor_changed(copy.get());
+  relayout_text_editor(copy.get(), true);
+  const auto document_text = document_from_editor_in_document_units(*copy, canvas_->zoom());
+  if (document_text->toPlainText().trimmed().isEmpty()) {
+    return std::nullopt;
+  }
+  auto render = render_text_editor_preview(*copy, *document_text, source);
+  if (render.pixels.empty()) {
+    return std::nullopt;
+  }
+  return TextEntryPixels{std::move(render.pixels), render.bounds};
+}
+
+// The pixels a pick would leave on layer `id`; `layer_session` comes from copy_text_layer_session.
+std::optional<MainWindow::TextEntryPixels> MainWindow::preview_text_layer_edit(
+    const QTextEdit& layer_session, LayerId id, const std::function<void(QTextEdit&)>& edit) {
+  const auto copy = copy_text_editor_for_preview(layer_session);
+  edit(*copy);
+  mark_text_editor_changed(copy.get());
+  if (copy->toPlainText().trimmed().isEmpty()) {
+    return std::nullopt;
+  }
+  const QPoint origin(copy->property("patchy.documentTextX").toInt(),
+                      copy->property("patchy.documentTextY").toInt());
+  auto render = render_text_editor_commit(*copy, origin, id);
+  if (!render.has_value() || render->pixels.empty()) {
+    return std::nullopt;
+  }
+  return TextEntryPixels{std::move(render->pixels), render->bounds};
 }
 
 // Takes the edited layer off screen, once, at the moment something else is ready to draw its

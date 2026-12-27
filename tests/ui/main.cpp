@@ -675,6 +675,7 @@ int main(int argc, char* argv[]) {
            brush_adjust_pointer_lock_tests,
            // Late: registers a font with a made-up name, which earlier font list tests must not see.
            type_font_memory_tests,
+           font_canvas_preview_tests,
            // Last: registers serif and monospaced faces earlier text tests must not see.
            missing_font_type_tests,
        }) {

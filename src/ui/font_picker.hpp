@@ -176,6 +176,19 @@ public:
   // section's `remove` action. The open popup updates its own list.
   void remove_extra_section_row(int section, const QString& family);
 
+  // Off by default; the options bar's picker turns it on to show the pointed-at font on the
+  // canvas (GitHub issue 887, docs/font-canvas-preview.md). While on, the open popup reports the
+  // family the user points at with a real move of the mouse or steps to with a key
+  // (entry_previewed), never a row that became current by itself, and Enter picks the reported
+  // family, which is the one on show.
+  void set_entry_previews_enabled(bool enabled) { entry_previews_enabled_ = enabled; }
+
+signals:
+  // Empty: nothing is pointed at any more (the search text or a filter changed the list).
+  void entry_previewed(const QString& family);
+  // The popup closed; a pick reports itself right after, through currentFontChanged and activated.
+  void entry_preview_ended();
+
 protected:
   void focusOutEvent(QFocusEvent* event) override;
   void changeEvent(QEvent* event) override;
@@ -195,10 +208,13 @@ private:
   // family the database lists. Replaces the row's own name; with `replace_shown_name` also a
   // name set by code earlier (the option or the name table changed).
   void show_row_display_name(bool replace_shown_name);
+  void preview_entry(const QString& family);
 
   QString missing_family_;
   QPointer<QAction> missing_badge_;
   std::vector<FontPickerSection> extra_sections_;
+  bool entry_previews_enabled_{false};
+  QString previewed_entry_;  // what entry_previewed last reported to the open popup's owner
 
   QPointer<QFrame> popup_;
   // Toggle guard: the click that dismisses the Qt::Popup is replayed onto the combo (or lands

@@ -195,6 +195,11 @@ void CanvasWidget::paint_rotated_document(QPainter& painter, QRect exposed_rect,
       draw_full(curves_clipping_mode_.has_value() && !curves_clipping_preview_image_.isNull()
                     ? curves_clipping_preview_image_
                     : render_cache_);
+      if (!curves_clipping_mode_.has_value() && document_preview_drawn()) {
+        for (const auto& patch : document_preview_->patches) {
+          draw_clipped(document_preview_drawn_rect(patch), [&] { draw_patch(patch, true); });
+        }
+      }
     }
   }
   if (!curves_clipping_mode_.has_value()) {

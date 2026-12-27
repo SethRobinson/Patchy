@@ -8,6 +8,7 @@ Related documents:
 
 - [text-tool-layout.md](text-tool-layout.md): the line plan that draws text and answers caret, selection and hit-testing (`TextLineGeometry`), the auto leading handed to Photoshop, and how document geometry operations follow the text transform.
 - [text-tool-panels.md](text-tool-panels.md): options-bar and Character panel edits that reach every selected text layer without a session, color picks during a session, and the Character and Paragraph panels.
+- [font-canvas-preview.md](font-canvas-preview.md) *(legal)*: the font or style pointed at in the open list, shown on the canvas before the pick.
 - [type-mask.md](type-mask.md): the Type Mask tool, a Type session whose commit makes a selection from the letters and no layer.
 - [text-tool-alignment.md](text-tool-alignment.md): the justify modes, and how the alignment controls show sides for right-to-left paragraphs and the plain alignment for point text and text on a path.
 - [text-find-replace.md](text-find-replace.md): Edit > Find and Replace Text, which steps through matches in Type sessions and replaces them without touching the formatting around a match.

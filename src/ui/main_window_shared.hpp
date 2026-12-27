@@ -281,6 +281,9 @@ void set_text_smoothing_combo_value(QComboBox* combo, int value);
 // or cancelled; shared by the text-tool plumbing in main_window.cpp and
 // refresh_options_bar in main_window_tool_options.cpp.
 constexpr auto kTextEditorFinishedProperty = "patchy.textEditorFinished";
+// True on a session's editor while the canvas shows its text in the font or style the pointer
+// is over in the options bar's lists (GitHub issue 887): its highlight and caret are not drawn.
+constexpr auto kTextEditorEntryPreviewShownProperty = "patchy.entryPreviewShown";
 // Undo (`backward`) or Redo one of the user's own edits in a text session's editor (GitHub
 // issue 806; InlineTextEdit::step_history in main_window.cpp). The editor's undo list also holds
 // Patchy's own steps (a rescale after a zoom, a font substitution), which a plain

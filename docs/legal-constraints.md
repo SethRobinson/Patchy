@@ -7,7 +7,7 @@ These docs and the records they link are engineering comparisons: each states wh
 Related documents:
 
 - [legal-constraints-scanning.md](legal-constraints-scanning.md): the Divide Scanned Photos, Scan a Book to PDF, text recognition (OCR) and Find Matching Font entries.
-- [legal-constraints-interface.md](legal-constraints-interface.md): the canvas context menu, Layers panel filter, Home Screen recent files, Assets panel, Painted Pixel Outline, Shape drag points and alignment snapping entries.
+- [legal-constraints-interface.md](legal-constraints-interface.md): the canvas context menu, Layers panel filter, Home Screen recent files, Assets panel, Painted Pixel Outline, Font and style preview, Shape drag points and alignment snapping entries.
 - [legal-constraints-filters.md](legal-constraints-filters.md): the filter, Smart Object, retouching and G'MIC entries.
 - [legal-constraints-adjustments.md](legal-constraints-adjustments.md): the adjustment layer entries.
 - [legal-constraints-selection.md](legal-constraints-selection.md): the selection tool and command entries (Quick Select, automatic selection, Magnetic Lasso, Selection Brush, Color Range), the Color Replacement tool and the Background Eraser.

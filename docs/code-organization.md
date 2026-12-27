@@ -68,6 +68,7 @@ Session data must outlive canvas event delivery. `~MainWindow` detaches every ca
 
 `canvas_widget_vector_preview.cpp` owns the optional vector view's worker/cache lifecycle;
 `vector_preview_renderer.{hpp,cpp}` owns its scene and tiled renderer. See [vector-preview.md](vector-preview.md).
+`canvas_widget_document_preview.cpp` draws an undecided copy of the document (a hovered font) over the frame. See [font-canvas-preview.md](font-canvas-preview.md).
 `render/raster_view_context.hpp` scopes full paint bounds and transient style-mask
 behavior to a viewport renderer's compositor call; normal renders have no context.
 

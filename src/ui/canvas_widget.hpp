@@ -2157,6 +2157,22 @@ public:
     std::optional<LayerId> preview_layer;
   };
   void set_type_mask_overlay(std::optional<TypeMaskOverlay> session);
+  // Shows `preview`, a copy of the document with something in it not decided yet (a font the
+  // pointer is over in the Type tool's list, GitHub issue 887), without touching the document:
+  // where the two differ, the copy is composited in the background and drawn over the frame.
+  // The document, its render cache and everything that reads them stay as they are, so
+  // clear_document_preview() shows the document again at once. The newest call wins; one still
+  // rendering is dropped. A change of the document ends the preview, unless
+  // hold_document_preview() keeps it over the change that makes it real;
+  // release_document_preview() then ends it once the frame shows the changed document.
+  // docs/font-canvas-preview.md.
+  void show_document_preview(std::shared_ptr<const Document> preview);
+  void clear_document_preview();
+  void hold_document_preview() noexcept;
+  void release_document_preview();
+  // On screen now, and still being composited.
+  [[nodiscard]] bool document_preview_shown() const noexcept { return document_preview_.has_value(); }
+  [[nodiscard]] bool document_preview_pending() const noexcept { return document_preview_requested_ != nullptr; }
   [[nodiscard]] bool type_mask_overlay_active() const noexcept { return type_mask_overlay_.has_value(); }
   // The Type-tool press that opens a session on an existing layer keeps the rest of its gesture
   // on the canvas (Qt delivers a gesture to the widget that took the press), so the canvas hands
@@ -3871,6 +3887,24 @@ private:
   [[nodiscard]] bool gradient_fill_view_preview_drawn();
   // A document change the preview did not make itself ends it.
   void note_document_changed_for_gradient_view_preview() noexcept;
+  // show_document_preview's worker, its result and the drawing (canvas_widget_document_preview.cpp).
+  struct DocumentPreview {
+    std::shared_ptr<const Document> document;
+    // Full-resolution document rects; from `level` 1 up the images are that display mip.
+    std::vector<RenderedDocumentPatch> patches;
+    int level{0};
+  };
+  void start_document_preview_render();
+  void install_document_preview(DocumentPreview preview);
+  void draw_document_preview(QPainter& painter, const QRectF& target_rect, QRect exposed_rect,
+                             const std::function<void(const RenderedDocumentPatch&)>& draw_patch);
+  // The part of a patch that is drawn: all of it but its edge pixels.
+  [[nodiscard]] QRect document_preview_drawn_rect(const RenderedDocumentPatch& patch) const;
+  void note_document_changed_for_document_preview();
+  // Whether paint draws the preview's patches; drops a released one once the render settled.
+  [[nodiscard]] bool document_preview_drawn();
+  // The document the letters of an open Type Mask session and the pasteboard are drawn from.
+  [[nodiscard]] const Document& previewed_document() const;
   // What the view preview's raster is: an edited fill (a handle drag: 1 Mpx and up), a fill
   // being redrawn by a Fill Layer mode drag (any size), the Pixels mode gradient painted
   // over the active pixel layer, or the gradient blended into the active layer's mask
@@ -5399,6 +5433,12 @@ private:
     MaskDisplayMode drag_mask_view{MaskDisplayMode::None};
   };
   std::optional<GradientFillViewPreview> gradient_view_preview_;
+  std::optional<DocumentPreview> document_preview_;
+  std::shared_ptr<const Document> document_preview_requested_;
+  std::uint64_t document_preview_generation_{0};
+  bool document_preview_in_flight_{false};
+  bool document_preview_held_{false};
+  bool document_preview_released_{false};
   // The commit the host is baking in the background: an existing fill's new gradient, or a
   // new layer on its way (layer_id 0).
   struct GradientFillPendingCommit {

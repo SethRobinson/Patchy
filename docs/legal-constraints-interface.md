@@ -1,6 +1,6 @@
 # Binding interface constraints
 
-Split from [legal-constraints.md](legal-constraints.md): the binding entries for canvas context menus, the Layers panel filter, the Home Screen's recent files, the Assets panel, the Painted Pixel Outline, shape drag points and alignment snapping; the parent indexes each entry and links every claim-level record. Design docs: [canvas-context-menu.md](canvas-context-menu.md), [layer-panel-filter.md](layer-panel-filter.md), [ui-conventions-menus.md](ui-conventions-menus.md), [assets-panel.md](assets-panel.md), [painted-pixel-outline.md](painted-pixel-outline.md)
+Split from [legal-constraints.md](legal-constraints.md): the binding entries for canvas context menus, the Layers panel filter, the Home Screen's recent files, the Assets panel, the Painted Pixel Outline, the font and style preview, shape drag points and alignment snapping; the parent indexes each entry and links every claim-level record. Design docs: [canvas-context-menu.md](canvas-context-menu.md), [layer-panel-filter.md](layer-panel-filter.md), [ui-conventions-menus.md](ui-conventions-menus.md), [assets-panel.md](assets-panel.md), [painted-pixel-outline.md](painted-pixel-outline.md), [font-canvas-preview.md](font-canvas-preview.md)
 
 ## Canvas context menus
 
@@ -31,6 +31,14 @@ Split from [legal-constraints.md](legal-constraints.md): the binding entries for
   - **Nothing animated.** The outline does not move, and no checkerboard or other background pattern is animated or altered for checking transparency (Microsoft US 9865230, to about 2034-01-02).
   - **No part in image tracing** (Adobe US 7636097, to 2028-02-28, the "Vector tracing" entry of [legal-constraints.md](legal-constraints.md#vector-tracing)). It is never drawn in the trace preview, on any canvas while the trace dialog is open, or for a hidden layer (a trace hides its source). It keeps no link between a trace and its source, offers no choice of ways to show a source image, and never starts a trace. `ui_painted_pixel_outline_is_off_during_moves_and_image_trace` checks the canvas while the dialog is open and the hidden source.
   - **Only shows.** It marks stored alpha by a fixed rule (above zero). It selects, deletes and classifies nothing.
+
+## Font and style preview on the canvas
+
+- **One installed font or style at a time, on the document's own text, in its place** (GitHub issue 887, searched and compared on 2026-12-27 before it was built, [record](patent-research-font-preview.md), [design](font-canvas-preview.md)). The closest patents found, Corel's US 7827483 family and Microsoft's gallery family, are past their terms and describe the same steps. Keep these limits without a new claim read:
+  - **Only fonts the computer or Patchy already has, whole and as they are.** No preview of a font that would first be downloaded, of a transmitted subset or a cut-down font file, or from an encrypted or obfuscated font cache (Adobe US 10592590, to about 2036-09; US 11062080, to about 2039-10; US 11403456, to about 2039-09).
+  - **No panes over the page.** The preview is the text itself: no removable, transparent or mergeable preview panes on the canvas and no row of several samples there (Celartem US 8413051, to about 2031-03).
+  - **No glyph alternates on the canvas.** No mark at a character that offers other glyphs for it (Adobe US 10210141, to about 2036-06).
+  - **Only the entry the user points at or steps to.** Nothing is suggested, ranked or picked by looking at the text or the document.
 
 ## Shape drag points
 

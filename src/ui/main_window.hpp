@@ -155,6 +155,7 @@ class QSpinBox;
 class QVBoxLayout;
 class QTabWidget;
 class QTextCharFormat;
+class QTextDocument;
 class QTextEdit;
 class QToolBar;
 class QIcon;
@@ -1955,6 +1956,39 @@ private:
   void edit_text_layer(LayerId id);
   void cancel_text_editor(QTextEdit* editor, std::optional<LayerId> layer_id);
   void commit_text_editor(QTextEdit* editor, QPoint document_point, std::optional<LayerId> layer_id);
+  struct TextEditorCommitRender;
+  [[nodiscard]] std::optional<TextEditorCommitRender> render_text_editor_commit(QTextEdit& editor,
+                                                                                QPoint document_point,
+                                                                                std::optional<LayerId> layer_id);
+  struct TextEditorPreviewRender;
+  [[nodiscard]] TextEditorPreviewRender render_text_editor_preview(QTextEdit& editor,
+                                                                   const QTextDocument& document_text,
+                                                                   const Layer* source);
+  // The font or style the pointer is over in the options bar's open list, shown on the canvas
+  // (GitHub issue 887; main_window_text_list_preview.cpp, docs/font-canvas-preview.md). Nothing
+  // here changes the document, the open session or the options bar.
+  struct TextEntryPixels {
+    PixelBuffer pixels;
+    Rect bounds;
+  };
+  struct TextListPreview;
+  [[nodiscard]] std::unique_ptr<QTextEdit> copy_text_editor_for_preview(const QTextEdit& source) const;
+  [[nodiscard]] std::unique_ptr<QTextEdit> copy_text_layer_session(LayerId id, QHash<QString, QString> fonts);
+  [[nodiscard]] std::optional<TextEntryPixels> preview_text_session_edit(
+      const QTextEdit& session_editor, const Layer* source, const std::function<void(QTextEdit&)>& edit);
+  [[nodiscard]] std::optional<TextEntryPixels> preview_text_layer_edit(
+      const QTextEdit& layer_session, LayerId id, const std::function<void(QTextEdit&)>& edit);
+  void connect_text_list_previews();
+  void disconnect_text_list_previews();  // the destructor's
+  // `entry` is a family of the font list or a face of the style list; nullopt shows the text as
+  // it is.
+  void preview_text_list_entry(bool style, std::optional<QString> entry);
+  void run_text_list_preview();
+  [[nodiscard]] bool prepare_text_list_preview();
+  [[nodiscard]] bool text_list_entry_is_current(bool style, const QString& entry) const;
+  void show_text_list_preview(std::shared_ptr<const Document> preview);
+  void end_text_list_preview();
+  void settle_text_list_pick();
   bool commit_active_text_editor();
   bool cancel_active_text_editor();
   void finish_active_text_editor();
@@ -5430,6 +5464,9 @@ private:
     std::optional<BlendMode> pending_mode;
   };
   std::optional<LayerBlendPreview> layer_blend_preview_;
+  std::shared_ptr<TextListPreview> text_list_preview_;  // shared only for the incomplete type
+  QTimer* text_list_preview_timer_{nullptr};
+  bool copying_text_layer_session_{false};
   // Displayed recent lists: the stored lists minus the entries the last
   // background existence check found missing. Loading never stats the disk
   // (a cold or unreachable volume would stall startup and the File menu).

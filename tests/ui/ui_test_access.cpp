@@ -1,8 +1,10 @@
 #include "ui_test_access.hpp"
 
+#include "ui/canvas_widget.hpp"
 #include "ui/shape_pixel_options.hpp"
 #include "core/smart_object.hpp"
 
+#include <QTimer>
 #include <QtGlobal>
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -674,6 +676,11 @@ bool MainWindowTestAccess::align_to_canvas(MainWindow& window) {
 
 void MainWindowTestAccess::save_tool_settings(MainWindow& window) {
   window.save_tool_settings();
+}
+
+bool MainWindowTestAccess::text_list_preview_pending(const MainWindow& window) {
+  return window.text_list_preview_timer_->isActive() ||
+         (window.canvas_ != nullptr && window.canvas_->document_preview_pending());
 }
 
 void MainWindowTestAccess::redo(MainWindow& window) {

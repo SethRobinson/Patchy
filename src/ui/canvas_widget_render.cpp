@@ -526,6 +526,7 @@ void CanvasWidget::notify_document_changed(DocumentChangeReason reason) {
   invalidate_outside_canvas();
   note_document_changed_for_gradient_view_preview();
   note_document_changed_for_gradient_drag_hold();
+  note_document_changed_for_document_preview();
   invalidate_vector_preview();
   mark_object_select_embedding_unverified();
   refresh_type_tool_cursor();  // text, a shape or a path may have come or gone under the pointer
@@ -1222,7 +1223,7 @@ void CanvasWidget::request_outside_canvas_refresh() {
       return;
     }
     const auto revision = outside_canvas_revision_;
-    auto snapshot = std::make_shared<const Document>(*document_);
+    auto snapshot = std::make_shared<const Document>(previewed_document());
     RenderedDocumentPatch floating;
     if (transform_floating_ && !outside_canvas_moving_.empty()) {
       floating = {transform_original_rect_.toAlignedRect(), transform_floating_->floating};
@@ -1717,6 +1718,10 @@ void CanvasWidget::paintEvent(QPaintEvent* event) {
                               ? curves_clipping_preview_image_
                               : render_cache_);
         transform_vector_preview_drawn_ = draw_vector_preview(painter, exposed_rect) && transforming_layer_;
+        if (!curves_clipping_mode_.has_value()) {
+          draw_document_preview(painter, target_rect, exposed_rect,
+                                [&](const RenderedDocumentPatch& patch) { draw_document_patch(patch, true); });
+        }
       }
     }
     if (!curves_clipping_mode_.has_value()) {
@@ -4263,7 +4268,7 @@ void CanvasWidget::draw_type_mask_overlay(QPainter& painter, const QRectF& targe
   const QRect document_rect(0, 0, document_->width(), document_->height());
   QRect hole_bounds;
   if (type_mask_overlay_->preview_layer.has_value()) {
-    const auto* layer = std::as_const(*document_).find_layer(*type_mask_overlay_->preview_layer);
+    const auto* layer = previewed_document().find_layer(*type_mask_overlay_->preview_layer);
     if (layer != nullptr && !layer->pixels().empty()) {
       const auto bounds = layer->bounds();
       const QRect layer_rect(bounds.x, bounds.y, layer->pixels().width(), layer->pixels().height());

@@ -1518,6 +1518,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/canvas_widget_preview_points.cpp
       src/ui/canvas_widget_pen.cpp
       src/ui/canvas_widget_render.cpp
+      src/ui/canvas_widget_document_preview.cpp
       src/ui/canvas_widget_vector_preview.cpp
       src/ui/vector_preview_renderer.cpp
       src/ui/layer_merge.cpp
@@ -1751,6 +1752,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/main_window_layer_thumbnails.cpp
       src/ui/main_window_palette.cpp
       src/ui/main_window_missing_fonts.cpp
+      src/ui/main_window_text_list_preview.cpp
       src/ui/main_window_find_replace_text.cpp
       src/ui/find_replace_text_dialog.hpp
       src/ui/find_replace_text_dialog.cpp
@@ -3190,6 +3192,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/assets_panel_tests.cpp
       tests/ui/document_rename_tests.cpp
       tests/ui/type_font_memory_tests.cpp
+      tests/ui/font_canvas_preview_tests.cpp
       tests/ui/changed_file_reload_tests.cpp
       tests/ui/vector_shape_tool_tests.cpp
       tests/ui/vector_mask_editing_tests.cpp
