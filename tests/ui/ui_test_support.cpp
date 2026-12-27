@@ -1637,6 +1637,9 @@ void cleanup_after_visual_test() {
   // The filter dialogs open with what they last applied (GitHub issue 846); a test that
   // applied other values must not hand the next test a dialog away from the defaults.
   settings.remove(QStringLiteral("filters/dialogLastSettings"));
+  // The style folders a test opened stay open in every later Style Manager and Style
+  // Presets page (GitHub issue 888); each test starts with them all closed.
+  settings.remove(QString::fromLatin1(patchy::ui::kStyleOpenFoldersKey));
   // Each selection tool's Feather and Anti-alias persist as soon as a test touches the
   // options bar; a soft edge left behind would reshape every later test's selections.
   for (const char* key :

@@ -222,6 +222,10 @@ void set_stored_layer_style_dialog_size(QSize size);
 // (GitHub issue 606), under layerStyle/stylesGridView.
 [[nodiscard]] bool stored_layer_style_styles_grid_view();
 void set_stored_layer_style_styles_grid_view(bool grid);
+// The style folders the user opened, by stored folder name (a string list; every other folder
+// starts closed), shared by the Style Manager and the Style Presets page (GitHub issue 888).
+// A PresetFolderState reads and writes it. The key is a compatibility contract.
+inline constexpr char kStyleOpenFoldersKey[] = "styles/openFolders";
 // The id of the Preferences page the dialog was last closed on (key `preferences/lastPage`,
 // a compatibility contract, as are the page ids); empty when never stored.
 [[nodiscard]] QString stored_preferences_last_page();

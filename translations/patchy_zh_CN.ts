@@ -17687,6 +17687,10 @@ Do you want to replace it?</source>
         <source>Preview:</source>
         <translation>预览：</translation>
     </message>
+    <message>
+        <source>Search styles</source>
+        <translation>搜索样式</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -44432,6 +44436,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Export to .asl…</source>
         <translation>导出为 .asl…</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>全部折叠</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>全部展开</translation>
     </message>
 </context>
 <context>

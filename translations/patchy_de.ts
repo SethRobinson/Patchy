@@ -17751,6 +17751,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Preview:</source>
         <translation>Vorschau:</translation>
     </message>
+    <message>
+        <source>Search styles</source>
+        <translation>Stile suchen</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -44591,6 +44595,14 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Export to .asl…</source>
         <translation>Als .asl exportieren…</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>Alle einklappen</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>Alle ausklappen</translation>
     </message>
 </context>
 <context>

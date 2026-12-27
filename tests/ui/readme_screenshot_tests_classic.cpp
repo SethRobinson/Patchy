@@ -1820,6 +1820,10 @@ void shot_readme_material_styles() {
       QStringLiteral("57a1e500-0024-4c6d-8f2a-9b3d4e55c024"));
   CHECK(preset != nullptr);
   const auto storage_id = preset->storage_id;
+  // Style folders start closed: open them all, so the grid shows styles and not headers.
+  SettingsValueRestorer open_folders_restorer(QString::fromLatin1(patchy::ui::kStyleOpenFoldersKey));
+  patchy::ui::app_settings().setValue(QString::fromLatin1(patchy::ui::kStyleOpenFoldersKey),
+                                      window.style_library().folders());
   require_action(window, "viewFitOnScreenAction")->trigger();
   QApplication::processEvents();
 

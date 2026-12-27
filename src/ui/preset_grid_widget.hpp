@@ -3,6 +3,7 @@
 #include "ui/preset_tree_widget.hpp"
 
 #include <QListWidget>
+#include <QPointer>
 #include <QSet>
 #include <QStackedWidget>
 #include <QString>
@@ -41,6 +42,8 @@ public:
   void set_entry_clicked_callback(std::function<void(const QString& id)> callback);
   void set_entry_double_clicked_callback(std::function<void(const QString& id)> callback);
   void set_folder_click_toggles(bool toggles);
+  // Folders start closed and open as `state` says (PresetTreeWidget::set_folder_state).
+  void set_folder_state(PresetFolderState* state);
   // After a header opened or closed from the user's side (not reload or the filter).
   void set_folder_toggled_callback(std::function<void()> callback);
 
@@ -49,6 +52,8 @@ public:
   [[nodiscard]] QStringList remembered_collapsed_folders() const;
   void set_collapsed_folders(const QStringList& folders);
   void reload(const QString& select_id = {});
+  // Rebuilds the cells and keeps the current one, leaving every folder as it is.
+  void refresh();
 
   void set_filter_text(const QString& text);
   [[nodiscard]] QString first_visible_entry_id() const;
@@ -83,6 +88,10 @@ protected:
   void dropEvent(QDropEvent* event) override;
 
 private:
+  void rebuild(const QString& select_id, bool open_selected_folder);
+  void apply_folder_state();
+  [[nodiscard]] bool folder_starts_open(const QString& folder) const;
+  [[nodiscard]] bool matches_filter(const QListWidgetItem* entry) const;
   void apply_visibility();
   void update_header_widths();
   [[nodiscard]] QListWidgetItem* drop_folder_row(const QListWidgetItem* target) const;
@@ -94,6 +103,7 @@ private:
   std::function<void(const QString&)> entry_double_clicked_;
   std::function<void()> folder_toggled_;
   std::function<void(const QStringList&, const QString&)> drop_moved_;
+  QPointer<PresetFolderState> folder_state_;
   QSet<QString> collapsed_folders_;
   QString filter_text_;
   int cell_extent_{48};

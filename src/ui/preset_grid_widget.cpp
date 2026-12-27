@@ -5,6 +5,7 @@
 #include <QButtonGroup>
 #include <QDrag>
 #include <QDropEvent>
+#include <QHash>
 #include <QIcon>
 #include <QKeyEvent>
 #include <QMimeData>
@@ -157,6 +158,13 @@ void PresetGridWidget::set_folder_click_toggles(bool toggles) {
   folder_click_toggles_ = toggles;
 }
 
+void PresetGridWidget::set_folder_state(PresetFolderState* state) {
+  folder_state_ = state;
+  if (state != nullptr) {
+    connect(state, &PresetFolderState::changed, this, [this] { apply_folder_state(); });
+  }
+}
+
 void PresetGridWidget::set_folder_toggled_callback(std::function<void()> callback) {
   folder_toggled_ = std::move(callback);
 }
@@ -194,6 +202,9 @@ QListWidgetItem* PresetGridWidget::entry_item(const QString& id) const {
 }
 
 void PresetGridWidget::remember_collapsed_folders() {
+  if (!filter_text_.isEmpty()) {
+    return;  // the filter opened the folders; the set recorded when it started stands
+  }
   collapsed_folders_.clear();
   for (const auto& folder : collapsed_folders()) {
     collapsed_folders_.insert(folder);
@@ -219,18 +230,50 @@ void PresetGridWidget::set_collapsed_folders(const QStringList& folders) {
   collapsed_folders_ = QSet<QString>(folders.begin(), folders.end());
 }
 
+bool PresetGridWidget::folder_starts_open(const QString& folder) const {
+  return folder_state_ != nullptr ? folder_state_->is_open(folder) : !collapsed_folders_.contains(folder);
+}
+
+bool PresetGridWidget::matches_filter(const QListWidgetItem* entry) const {
+  return filter_text_.isEmpty() || entry->data(kNameRole).toString().contains(filter_text_, Qt::CaseInsensitive);
+}
+
+void PresetGridWidget::apply_folder_state() {
+  if (!filter_text_.isEmpty()) {
+    return;
+  }
+  const QSignalBlocker blocker(this);
+  bool different = false;
+  for (int row = 0; row < count(); ++row) {
+    auto* header = item(row);
+    if (is_folder_item(header)) {
+      const bool open = folder_starts_open(header->data(Qt::UserRole).toString());
+      different = different || open != is_folder_expanded(header);
+      header->setData(kExpandedRole, open);
+    }
+  }
+  if (different) {
+    apply_visibility();
+  }
+}
+
 void PresetGridWidget::apply_visibility() {
   std::map<QString, int> matches_per_folder;
+  // Looked up once: a scan per cell is slow with a hundred folders of a few thousand cells.
+  QHash<QString, bool> folder_open;
+  for (int row = 0; row < count(); ++row) {
+    if (const auto* header = item(row); is_folder_item(header)) {
+      folder_open.insert(header->data(Qt::UserRole).toString(), is_folder_expanded(header));
+    }
+  }
   for (int row = 0; row < count(); ++row) {
     auto* entry = item(row);
     if (is_folder_item(entry)) {
       continue;
     }
     const auto folder = entry->data(kFolderRole).toString();
-    const bool match =
-        filter_text_.isEmpty() || entry->data(kNameRole).toString().contains(filter_text_, Qt::CaseInsensitive);
-    const auto* header = folder.isEmpty() ? nullptr : folder_item(folder);
-    const bool open = header == nullptr || is_folder_expanded(header);
+    const bool match = matches_filter(entry);
+    const bool open = folder.isEmpty() || folder_open.value(folder, true);
     entry->setHidden(!match || !open);
     if (entry->isHidden() && entry->isSelected()) {
       entry->setSelected(false);
@@ -276,6 +319,9 @@ void PresetGridWidget::set_folder_expanded(QListWidgetItem* header, bool expande
   }
   header->setData(kExpandedRole, expanded);
   apply_visibility();
+  if (folder_state_ != nullptr && filter_text_.isEmpty()) {
+    folder_state_->set_open(header->data(Qt::UserRole).toString(), expanded);
+  }
   if (folder_toggled_) {
     folder_toggled_();
   }
@@ -291,8 +337,7 @@ void PresetGridWidget::set_filter_text(const QString& text) {
   for (int row = 0; row < count(); ++row) {
     auto* header = item(row);
     if (is_folder_item(header)) {
-      header->setData(kExpandedRole,
-                      !needle.isEmpty() || !collapsed_folders_.contains(header->data(Qt::UserRole).toString()));
+      header->setData(kExpandedRole, !needle.isEmpty() || folder_starts_open(header->data(Qt::UserRole).toString()));
     }
   }
   apply_visibility();
@@ -309,6 +354,14 @@ QString PresetGridWidget::first_visible_entry_id() const {
 }
 
 void PresetGridWidget::reload(const QString& select_id) {
+  rebuild(select_id, true);
+}
+
+void PresetGridWidget::refresh() {
+  rebuild(current_id(), false);
+}
+
+void PresetGridWidget::rebuild(const QString& select_id, bool open_selected_folder) {
   const QSignalBlocker blocker(this);
   clear();
   if (!entries_) {
@@ -356,7 +409,7 @@ void PresetGridWidget::reload(const QString& select_id) {
     header->setData(kFolderMarkerRole, true);
     header->setData(Qt::UserRole, folder);
     header->setData(kNameRole, label);
-    header->setData(kExpandedRole, !filter_text_.isEmpty() || !collapsed_folders_.contains(folder));
+    header->setData(kExpandedRole, !filter_text_.isEmpty() || folder_starts_open(folder));
     auto font = header->font();
     font.setBold(true);
     header->setFont(font);
@@ -367,9 +420,16 @@ void PresetGridWidget::reload(const QString& select_id) {
   update_header_widths();
   apply_visibility();
   if (select_item != nullptr) {
-    if (auto* header = folder_item(select_item->data(kFolderRole).toString()); header != nullptr) {
+    if (auto* header = folder_item(select_item->data(kFolderRole).toString());
+        header != nullptr && open_selected_folder) {
+      if (folder_state_ != nullptr && filter_text_.isEmpty()) {
+        folder_state_->show_folder(header->data(Qt::UserRole).toString());
+      }
       header->setData(kExpandedRole, true);
       apply_visibility();
+    }
+    if (!open_selected_folder && select_item->isHidden()) {
+      return;  // its folder is closed and stays closed
     }
     setCurrentItem(select_item);
     scrollToItem(select_item);
@@ -413,7 +473,7 @@ QStringList PresetGridWidget::selected_ids() const {
       continue;
     }
     const auto id = item_entry_id(candidate);
-    if (!id.isEmpty() && !ids.contains(id) &&
+    if (!id.isEmpty() && !ids.contains(id) && matches_filter(candidate) &&
         (candidate->isSelected() || selected_folders.contains(candidate->data(kFolderRole).toString()))) {
       ids.append(id);
     }
@@ -623,6 +683,9 @@ void PresetBrowserView::set_grid_view(bool grid) {
     }
     grid_->set_filter_text(filter_text_);
   } else {
+    // The tree keeps its filter through a reload: hand it the one in the field now, which may
+    // have changed while the grid showed.
+    tree_->set_filter_text(filter_text_);
     tree_->set_collapsed_folders(collapsed);
     tree_->reload(current);
     if (current.isEmpty() && !folder.isEmpty()) {
@@ -633,9 +696,6 @@ void PresetBrowserView::set_grid_view(bool grid) {
           tree_->setCurrentItem(row);
         }
       }
-    }
-    if (!filter_text_.isEmpty()) {
-      tree_->set_filter_text(filter_text_);
     }
   }
   setCurrentWidget(grid ? static_cast<QWidget*>(grid_) : static_cast<QWidget*>(tree_));

@@ -26,6 +26,7 @@
 #include "ui/pattern_library.hpp"
 #include "ui/pattern_manager_dialog.hpp"
 #include "ui/photo_pattern_presets.hpp"
+#include "ui/preset_folder_state.hpp"
 #include "ui/preset_grid_widget.hpp"
 #include "psd/asl_io.hpp"
 #include "ui/style_browser.hpp"
@@ -1466,6 +1467,8 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
     stroke.gradient = default_layer_style_gradient();
   }
 
+  // The open folders of the Style Presets grid and list, and of the Style Manager opened over them.
+  PresetFolderState style_folders(QString::fromLatin1(kStyleOpenFoldersKey));
   QDialog dialog(parent);
   dialog.setObjectName(QStringLiteral("patchyLayerStyleDialog"));
   // Height below any plausible layout minimum: Qt clamps up to the minimum, so
@@ -1797,7 +1800,8 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
 
   // --- Styles page: the preset browser -------------------------------------
   // List (the folder tree with names) or Grid (thumbnails, the name in the
-  // tooltip), remembered under layerStyle/stylesGridView; Grid by default.
+  // tooltip), remembered under layerStyle/stylesGridView; Grid by default. The
+  // folders start closed and both views show the same ones open.
   const QScreen* list_screen = parent != nullptr ? parent->screen() : QGuiApplication::primaryScreen();
   const auto available_height = list_screen != nullptr ? list_screen->availableGeometry().height() : 800;
   auto* styles_views = new QStackedWidget(styles_pane);
@@ -1807,7 +1811,7 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
   // shrink with the dialog (the buttons below it stay put); see
   // OptionsPaneScreenCap.
   styles_views->setMinimumHeight(std::clamp(available_height / 2, 240, 500));
-  auto* styles_browser = new StyleBrowserWidget(style_library, styles_views);
+  auto* styles_browser = new StyleBrowserWidget(style_library, &style_folders, styles_views);
   styles_browser->setObjectName(QStringLiteral("layerStyleStylesBrowser"));
   styles_browser->set_icon_extent(48);
   styles_browser->set_show_no_style_entry(true);
@@ -1817,6 +1821,7 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
   styles_grid->setIconSize(QSize(48, 48));
   styles_grid->set_cell_extent(56);
   styles_grid->set_folder_click_toggles(true);
+  styles_grid->set_folder_state(&style_folders);
   styles_grid->setSelectionMode(QAbstractItemView::ExtendedSelection);
   styles_grid->setContextMenuPolicy(Qt::CustomContextMenu);
   styles_grid->set_folder_label_callback(
@@ -1837,23 +1842,24 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
   styles_grid->reload();
   if (style_library != nullptr) {
     QObject::connect(style_library, &StyleLibrary::changed, styles_grid,
-                     [styles_grid] { styles_grid->reload(styles_grid->current_id()); });
+                     [styles_grid] { styles_grid->refresh(); });
   }
   QObject::connect(styles_grid, &QWidget::customContextMenuRequested, styles_grid,
                    [styles_grid, styles_browser](const QPoint& position) {
                      auto* item = styles_grid->itemAt(position);
-                     if (item == nullptr || PresetGridWidget::item_entry_id(item) == QLatin1String(kNoStyleGridId)) {
-                       return;
+                     QStringList ids;
+                     QString folder;
+                     if (item != nullptr && PresetGridWidget::item_entry_id(item) != QLatin1String(kNoStyleGridId)) {
+                       if (!item->isSelected()) {
+                         styles_grid->setCurrentItem(item);
+                       }
+                       ids = styles_grid->selected_ids();
+                       ids.removeAll(QString::fromLatin1(kNoStyleGridId));
+                       if (PresetGridWidget::is_folder_item(item)) {
+                         folder = item->data(Qt::UserRole).toString();
+                       }
                      }
-                     if (!item->isSelected()) {
-                       styles_grid->setCurrentItem(item);
-                     }
-                     auto ids = styles_grid->selected_ids();
-                     ids.removeAll(QString::fromLatin1(kNoStyleGridId));
-                     const auto folder = PresetGridWidget::is_folder_item(item) ? item->data(Qt::UserRole).toString()
-                                                                                : QString();
-                     styles_browser->exec_export_menu(styles_grid->viewport()->mapToGlobal(position), ids,
-                                                      !folder.isEmpty(), folder);
+                     styles_browser->exec_context_menu(styles_grid->viewport()->mapToGlobal(position), ids, folder);
                    });
   styles_layout->addWidget(styles_views, 1);
   auto* styles_buttons = new QHBoxLayout();
@@ -4105,7 +4111,7 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
     if (style_library == nullptr) {
       return;
     }
-    const auto storage_id = request_style_manager(&dialog, *style_library);
+    const auto storage_id = request_style_manager(&dialog, *style_library, {}, true, &style_folders);
     if (!storage_id.isEmpty()) {
       styles_browser->reload(storage_id);
       styles_grid->reload(storage_id);
@@ -4184,6 +4190,7 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
       return;
     }
     styles_browser->reload(storage_id);
+    styles_grid->reload(storage_id);  // its folder may be closed
   });
   QObject::connect(bevel_texture_pattern, &QComboBox::currentIndexChanged, &dialog,
                    [&emit_preview](int) { emit_preview(true); });

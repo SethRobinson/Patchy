@@ -1,11 +1,13 @@
 #include "ui/preset_manager_scaffold.hpp"
 
 #include "ui/dialog_utils.hpp"
+#include "ui/preset_tree_widget.hpp"
 
 #include <QApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QShortcut>
@@ -17,6 +19,32 @@
 #include <utility>
 
 namespace patchy::ui {
+
+namespace {
+
+// Enter or Down in a manager's filter field goes to the first match. Left to the dialog, Enter
+// would press its default button, Import.
+class FilterFieldKeys final : public QObject {
+public:
+  FilterFieldKeys(PresetTreeWidget* tree, QObject* parent) : QObject(parent), tree_(tree) {}
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::KeyPress) {
+      const auto key = static_cast<QKeyEvent*>(event)->key();
+      if (key == Qt::Key_Down || key == Qt::Key_Return || key == Qt::Key_Enter) {
+        tree_->focus_from_filter();
+        return true;
+      }
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  PresetTreeWidget* tree_;
+};
+
+}  // namespace
 
 PresetManagerScaffold::PresetManagerScaffold(QDialog& dialog, const QString& object_name,
                                              const QString& title)
@@ -43,6 +71,9 @@ void PresetManagerScaffold::add_tree(QWidget* tree, int minimum_width, QWidget* 
   left->setSpacing(4);
   left->addWidget(above);
   left->addWidget(tree_, 1);
+  if (auto* presets = dynamic_cast<PresetTreeWidget*>(tree); presets != nullptr) {
+    above->installEventFilter(new FilterFieldKeys(presets, above));
+  }
   main_layout_->addLayout(left, 1);
   right_ = new QVBoxLayout();
   main_layout_->addLayout(right_, 2);

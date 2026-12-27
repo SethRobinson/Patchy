@@ -62,7 +62,8 @@ between frames. The driver publishes `.webp` artifacts beside the PNGs.
 - KPT: a capture taken before KPT's window has drawn is all black, so the driver refuses a
   mostly black plug-in capture. Look at plugin_kpt5.png after every regeneration.
 - Material Styles: the Layer Style dialog opens on its Style Presets grid (the default
-  view, `layerStyle/stylesGridView`, restored after); the scene clicks Riveted Steel in the
+  view, `layerStyle/stylesGridView`, restored after) with every style folder opened first
+  (`styles/openFolders`, restored after: folders start closed); the scene clicks Riveted Steel in the
   grid (`layerStyleStylesGrid`, found as a QListWidget: PresetGridWidget has no Q_OBJECT)
   and keeps the lettering in the left half, clear of the dialog.
 - Divide Scanned Photos: Image > Divide Scanned Photos on the composed scan, waiting for

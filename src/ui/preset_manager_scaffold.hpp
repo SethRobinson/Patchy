@@ -38,7 +38,8 @@ public:
   // Manager passes a container holding its List/Grid PresetBrowserView.
   void add_tree(QWidget* tree, int minimum_width);
   // The same, with `above` (a filter field) over the tree in the left column; the selection
-  // and Delete plumbing still bind to the tree alone, so Delete in the field edits text.
+  // and Delete plumbing still bind to the tree alone, so Delete in the field edits text. Enter
+  // or Down in the field goes to the first entry a PresetTreeWidget shows.
   void add_tree(QWidget* tree, int minimum_width, QWidget* above);
   [[nodiscard]] QVBoxLayout* right() const { return right_; }
 

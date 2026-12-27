@@ -17751,6 +17751,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Preview:</source>
         <translation>תצוגה מקדימה:</translation>
     </message>
+    <message>
+        <source>Search styles</source>
+        <translation>חיפוש סגנונות</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -44591,6 +44595,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Export to .asl…</source>
         <translation>ייצוא ל-.asl…</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>כיווץ הכול</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>הרחבת הכול</translation>
     </message>
 </context>
 <context>

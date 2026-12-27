@@ -54,8 +54,21 @@ void PresetTreeWidget::set_reload_fallback(ReloadFallback fallback) {
   reload_fallback_ = fallback;
 }
 
-void PresetTreeWidget::set_remember_collapse_on_reload(bool remember) {
-  remember_collapse_on_reload_ = remember;
+void PresetTreeWidget::set_folder_state(PresetFolderState* state) {
+  folder_state_ = state;
+  if (state == nullptr) {
+    return;
+  }
+  connect(state, &PresetFolderState::changed, this, [this] { apply_folder_state(); });
+  // Reloads, filters and apply_folder_state block these signals, so what arrives here is the
+  // user's: a click on the arrow, a double-click or a key.
+  const auto keep = [this](const QTreeWidgetItem* item, bool open) {
+    if (folder_state_ != nullptr && filter_text_.isEmpty() && item->data(0, kFolderMarkerRole).toBool()) {
+      folder_state_->set_open(item->data(0, Qt::UserRole).toString(), open);
+    }
+  };
+  connect(this, &QTreeWidget::itemExpanded, this, [keep](QTreeWidgetItem* item) { keep(item, true); });
+  connect(this, &QTreeWidget::itemCollapsed, this, [keep](QTreeWidgetItem* item) { keep(item, false); });
 }
 
 void PresetTreeWidget::set_entry_clicked_callback(std::function<void(const QString&)> callback) {
@@ -73,6 +86,9 @@ void PresetTreeWidget::set_special_row_clicked_callback(
 }
 
 void PresetTreeWidget::remember_collapsed_folders() {
+  if (!filter_text_.isEmpty()) {
+    return;
+  }
   collapsed_folders_.clear();
   for (int index = 0; index < topLevelItemCount(); ++index) {
     const auto* item = topLevelItem(index);
@@ -101,13 +117,86 @@ void PresetTreeWidget::set_collapsed_folders(const QStringList& folders) {
   collapsed_folders_ = QSet<QString>(folders.begin(), folders.end());
 }
 
+bool PresetTreeWidget::folder_starts_open(const QString& folder) const {
+  return folder_state_ != nullptr ? folder_state_->is_open(folder) : !collapsed_folders_.contains(folder);
+}
+
+void PresetTreeWidget::apply_folder_state() {
+  if (!filter_text_.isEmpty()) {
+    return;
+  }
+  const QSignalBlocker blocker(this);
+  for (int index = 0; index < topLevelItemCount(); ++index) {
+    auto* item = topLevelItem(index);
+    if (item->data(0, kFolderMarkerRole).toBool()) {
+      item->setExpanded(folder_starts_open(item->data(0, Qt::UserRole).toString()));
+    }
+  }
+}
+
+QStringList PresetTreeWidget::folders() const {
+  QStringList names;
+  for (int index = 0; index < topLevelItemCount(); ++index) {
+    const auto* item = topLevelItem(index);
+    if (item->data(0, kFolderMarkerRole).toBool()) {
+      names.append(item->data(0, Qt::UserRole).toString());
+    }
+  }
+  return names;
+}
+
+void PresetTreeWidget::set_all_folders_expanded(bool expanded) {
+  if (folder_state_ != nullptr && filter_text_.isEmpty()) {
+    if (expanded) {
+      folder_state_->open_all(folders());
+    } else {
+      folder_state_->close_all();
+    }
+    return;
+  }
+  const QSignalBlocker blocker(this);
+  for (int index = 0; index < topLevelItemCount(); ++index) {
+    auto* item = topLevelItem(index);
+    if (item->data(0, kFolderMarkerRole).toBool()) {
+      item->setExpanded(expanded);
+    }
+  }
+}
+
+QTreeWidgetItem* PresetTreeWidget::folder_row(const QString& folder) const {
+  for (int index = 0; index < topLevelItemCount(); ++index) {
+    auto* item = topLevelItem(index);
+    if (!folder.isEmpty() && item->data(0, kFolderMarkerRole).toBool() &&
+        item->data(0, Qt::UserRole).toString() == folder) {
+      return item;
+    }
+  }
+  return nullptr;
+}
+
+void PresetTreeWidget::select_folder(const QString& folder) {
+  if (auto* item = folder_row(folder); item != nullptr && !item->isHidden()) {
+    setCurrentItem(item);
+    scrollTo(indexFromItem(item));
+  }
+}
+
 void PresetTreeWidget::set_filter_text(const QString& text) {
   const auto needle = text.trimmed();
-  const QSignalBlocker blocker(this);
+  const auto selected_before = selected_ids();
   if (filter_text_.isEmpty() && !needle.isEmpty()) {
     remember_collapsed_folders();
   }
   filter_text_ = needle;
+  apply_filter();
+  if (selected_ids() != selected_before) {
+    emit itemSelectionChanged();
+  }
+}
+
+void PresetTreeWidget::apply_filter() {
+  const QSignalBlocker blocker(this);
+  const auto& needle = filter_text_;
   const auto matches = [&needle](const QTreeWidgetItem* item) {
     return needle.isEmpty() || item->text(0).contains(needle, Qt::CaseInsensitive);
   };
@@ -124,30 +213,45 @@ void PresetTreeWidget::set_filter_text(const QString& text) {
       visible += show ? 1 : 0;
     }
     item->setHidden(visible == 0);
-    item->setExpanded(needle.isEmpty() ? !collapsed_folders_.contains(item->data(0, Qt::UserRole).toString())
-                                       : true);
+    item->setExpanded(!needle.isEmpty() || folder_starts_open(item->data(0, Qt::UserRole).toString()));
   }
 }
 
-QString PresetTreeWidget::first_visible_entry_id() const {
+QTreeWidgetItem* PresetTreeWidget::first_visible_entry() const {
   for (int index = 0; index < topLevelItemCount(); ++index) {
-    const auto* item = topLevelItem(index);
+    auto* item = topLevelItem(index);
     if (item->isHidden()) {
       continue;
     }
     if (!item->data(0, kFolderMarkerRole).toBool()) {
-      if (const auto id = item_entry_id(item); !id.isEmpty()) {
-        return id;
+      if (!item_entry_id(item).isEmpty()) {
+        return item;
       }
       continue;
     }
     for (int child = 0; child < item->childCount(); ++child) {
       if (!item->child(child)->isHidden()) {
-        return item_entry_id(item->child(child));
+        return item->child(child);
       }
     }
   }
-  return {};
+  return nullptr;
+}
+
+QString PresetTreeWidget::first_visible_entry_id() const {
+  return item_entry_id(first_visible_entry());
+}
+
+void PresetTreeWidget::focus_from_filter() {
+  auto* first = first_visible_entry();
+  if (first == nullptr) {
+    return;
+  }
+  if (selected_ids().isEmpty()) {
+    // Without a filter the first entry may sit in a closed folder: its folder's row then.
+    setCurrentItem(first->parent() != nullptr && !first->parent()->isExpanded() ? first->parent() : first);
+  }
+  setFocus(Qt::TabFocusReason);
 }
 
 void PresetTreeWidget::set_drop_callback(std::function<void(const QStringList&, const QString&)> moved) {
@@ -208,9 +312,19 @@ void PresetTreeWidget::drop_selected_on(const QTreeWidgetItem* target) {
 }
 
 void PresetTreeWidget::reload(const QString& select_id) {
-  if (remember_collapse_on_reload_) {
-    remember_collapsed_folders();
+  rebuild(select_id, true);
+}
+
+void PresetTreeWidget::refresh() {
+  const auto folder = current_folder();
+  rebuild(current_id(), false);
+  if (!folder.isEmpty()) {
+    const QSignalBlocker blocker(this);
+    select_folder(folder);
   }
+}
+
+void PresetTreeWidget::rebuild(const QString& select_id, bool open_selected_folder) {
   const QSignalBlocker blocker(this);
   clear();
   if (!entries_) {
@@ -249,17 +363,32 @@ void PresetTreeWidget::reload(const QString& select_id) {
   }
   for (const auto& [folder, item] : folder_items) {
     item->setText(0, folder_label_ ? folder_label_(folder, item->childCount()) : folder);
-    item->setExpanded(!collapsed_folders_.contains(folder));
   }
+  const bool filtering = !filter_text_.isEmpty();
+  auto* select_folder_item = select_item != nullptr ? select_item->parent() : nullptr;
+  if (select_folder_item != nullptr && open_selected_folder && !filtering && folder_state_ != nullptr) {
+    folder_state_->show_folder(select_folder_item->data(0, Qt::UserRole).toString());
+  }
+  apply_filter();
   if (select_item != nullptr) {
-    if (select_item->parent() != nullptr) {
-      select_item->parent()->setExpanded(true);
+    if (select_folder_item != nullptr && open_selected_folder) {
+      select_folder_item->setExpanded(true);
     }
+    // One the filter hides is current all the same: it shows again when the filter ends, and
+    // selected_ids() leaves it out until then.
     setCurrentItem(select_item);
-    scrollToItem(select_item);
+    if (!select_item->isHidden()) {
+      scrollTo(indexFromItem(select_item));
+    }
     return;
   }
   if (reload_fallback_ == ReloadFallback::none || topLevelItemCount() == 0) {
+    return;
+  }
+  if (filtering) {
+    if (auto* first_match = first_visible_entry(); first_match != nullptr) {
+      setCurrentItem(first_match);
+    }
     return;
   }
   auto* first = topLevelItem(0);
@@ -274,6 +403,13 @@ void PresetTreeWidget::reload(const QString& select_id) {
   } else {
     setCurrentItem(first);
   }
+}
+
+void PresetTreeWidget::scrollTo(const QModelIndex& index, ScrollHint hint) {
+  if (folder_state_ != nullptr && index.parent().isValid() && !isExpanded(index.parent())) {
+    return;
+  }
+  QTreeWidget::scrollTo(index, hint);
 }
 
 QString PresetTreeWidget::current_id() const {
@@ -293,12 +429,15 @@ QStringList PresetTreeWidget::selected_ids() const {
       ids.append(id);
     }
   };
+  // Only the filter hides rows; an entry in a closed folder is not hidden.
   for (const auto* item : selectedItems()) {
     if (item->data(0, kFolderMarkerRole).toBool()) {
       for (int child = 0; child < item->childCount(); ++child) {
-        add_unique(item_entry_id(item->child(child)));
+        if (!item->child(child)->isHidden()) {
+          add_unique(item_entry_id(item->child(child)));
+        }
       }
-    } else {
+    } else if (!item->isHidden()) {
       add_unique(item_entry_id(item));
     }
   }

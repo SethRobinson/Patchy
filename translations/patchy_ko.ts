@@ -17687,6 +17687,10 @@ Do you want to replace it?</source>
         <source>Preview:</source>
         <translation>미리 보기:</translation>
     </message>
+    <message>
+        <source>Search styles</source>
+        <translation>스타일 검색</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -44432,6 +44436,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Export to .asl…</source>
         <translation>.asl로 내보내기…</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>모두 접기</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>모두 펼치기</translation>
     </message>
 </context>
 <context>

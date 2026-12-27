@@ -1915,8 +1915,15 @@ void ui_layer_style_styles_page_applies_preset_and_previews() {
     QApplication::processEvents();
     CHECK(!browser->visibleRegion().isEmpty());
 
+    // Folders start closed (GitHub issue 888): a click on the header opens this one.
+    auto* header = browser->folder_item(QStringLiteral("Test Folder"));
+    CHECK(header != nullptr);
+    const auto header_center = browser->visualItemRect(header).center();
+    send_mouse(*browser->viewport(), QEvent::MouseButtonPress, header_center, Qt::LeftButton, Qt::LeftButton);
+    send_mouse(*browser->viewport(), QEvent::MouseButtonRelease, header_center, Qt::LeftButton, Qt::NoButton);
+    CHECK(patchy::ui::PresetGridWidget::is_folder_expanded(header));
     auto* cell = browser->entry_item(storage_id);
-    CHECK(cell != nullptr);
+    CHECK(cell != nullptr && !cell->isHidden());
     if (cell != nullptr) {
       browser->scrollToItem(cell);
       QApplication::processEvents();
@@ -2075,7 +2082,8 @@ void ui_style_browser_folder_selection_exports_asl() {
                         QStringLiteral("Folder B"));
   CHECK(!in_folder_a.isEmpty() && !in_folder_a2.isEmpty() && !in_folder_b.isEmpty());
 
-  patchy::ui::StyleBrowserWidget browser(&library);
+  patchy::ui::PresetFolderState folders(QString::fromLatin1(patchy::ui::kStyleOpenFoldersKey));
+  patchy::ui::StyleBrowserWidget browser(&library, &folders);
   browser.reload();
   browser.show();
   QApplication::processEvents();

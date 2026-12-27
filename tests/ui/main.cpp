@@ -594,6 +594,7 @@ int main(int argc, char* argv[]) {
            builtin_luts_ui_tests,
            adjustment_presets_tests,
            contour_editor_tests,
+           preset_folder_tests,
            selection_engines_tests,
            ai_selection_ui_tests,
            misc_visuals_outline_stress_tests,

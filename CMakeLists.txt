@@ -1881,6 +1881,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/preset_library.cpp
       src/ui/preset_manager_scaffold.hpp
       src/ui/preset_manager_scaffold.cpp
+      src/ui/preset_folder_state.hpp
+      src/ui/preset_folder_state.cpp
       src/ui/preset_grid_widget.hpp
       src/ui/preset_grid_widget.cpp
       src/ui/preset_tree_widget.hpp
@@ -3179,6 +3181,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/builtin_luts_tests.cpp
       tests/ui/adjustment_presets_tests.cpp
       tests/ui/contour_editor_tests.cpp
+      tests/ui/preset_folder_tests.cpp
       tests/ui/selection_engines_tests.cpp
       tests/ui/ai_selection_tests.cpp
       tests/ui/misc_visuals_outline_stress_tests.cpp

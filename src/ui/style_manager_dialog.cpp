@@ -1,6 +1,8 @@
 #include "ui/style_manager_dialog.hpp"
 
+#include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/preset_folder_state.hpp"
 #include "ui/preset_manager_scaffold.hpp"
 #include "ui/style_browser.hpp"
 #include "ui/style_library.hpp"
@@ -20,15 +22,24 @@
 namespace patchy::ui {
 
 QString request_style_manager(QWidget* parent, StyleLibrary& library,
-                              const QString& initial_style_id, bool offer_use) {
+                              const QString& initial_style_id, bool offer_use,
+                              PresetFolderState* folders) {
+  PresetFolderState own_folders(QString::fromLatin1(kStyleOpenFoldersKey));
+  auto& folder_state = folders != nullptr ? *folders : own_folders;
   QDialog dialog(parent);
   PresetManagerScaffold scaffold(dialog, QStringLiteral("styleManagerDialog"),
                                  QObject::tr("Styles"));
 
-  auto* tree = new StyleBrowserWidget(&library, &dialog);
+  auto* tree = new StyleBrowserWidget(&library, &folder_state, &dialog);
   tree->setObjectName(QStringLiteral("styleManagerTree"));
   tree->set_icon_extent(40);
-  scaffold.add_tree(tree, 300);
+  auto* filter = new QLineEdit(&dialog);
+  filter->setObjectName(QStringLiteral("styleManagerFilterEdit"));
+  filter->setPlaceholderText(QObject::tr("Search styles"));
+  filter->setClearButtonEnabled(true);
+  QObject::connect(filter, &QLineEdit::textChanged, tree,
+                   [tree](const QString& text) { tree->set_filter_text(text); });
+  scaffold.add_tree(tree, 300, filter);
 
   auto* preview = new QLabel(&dialog);
   preview->setObjectName(QStringLiteral("styleManagerPreview"));
@@ -210,9 +221,25 @@ QString request_style_manager(QWidget* parent, StyleLibrary& library,
     if (ids.isEmpty()) {
       return;
     }
+    const auto folder_row = tree->current_folder();
+    const auto folder_of = [&library](const QString& id) {
+      const auto* entry = library.find_entry(id);
+      return entry != nullptr ? entry->folder : QString();
+    };
     auto failed = false;
+    auto moved = false;
     for (const auto& id : ids) {
+      const auto before = folder_of(id);
       failed = !library.set_style_folder(id, folder_edit->text()) || failed;
+      moved = moved || folder_of(id) != before;
+    }
+    if (const auto folder = folder_of(ids.front());
+        moved && !folder.isEmpty() && !folder_row.isEmpty() && !library.folders().contains(folder_row)) {
+      // The whole folder moved: a rename. Its row stays current and as open as it was.
+      folder_state.rename_folder(folder_row, folder);
+      tree->select_folder(folder);
+    } else if (moved) {
+      tree->reload(ids.front());
     }
     refresh_details();
     if (failed) {
@@ -244,6 +271,7 @@ QString request_style_manager(QWidget* parent, StyleLibrary& library,
       }
       return;
     }
+    filter->clear();  // a search would hide what was just imported
     tree->reload(first);
     refresh_details();
     if (!warnings.isEmpty()) {
@@ -263,6 +291,10 @@ QString request_style_manager(QWidget* parent, StyleLibrary& library,
     const auto duplicate = library.duplicate_style(ids.front());
     if (!duplicate.isEmpty()) {
       tree->reload(duplicate);
+      if (tree->selected_storage_ids().isEmpty()) {
+        filter->clear();  // the search hides the copy
+        tree->reload(duplicate);
+      }
       refresh_details();
     } else {
       show_update_failure();

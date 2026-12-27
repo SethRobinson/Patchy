@@ -17,12 +17,12 @@ constexpr int kNoStyleMarkerRole = Qt::UserRole + 2;
 
 }  // namespace
 
-StyleBrowserWidget::StyleBrowserWidget(StyleLibrary* library, QWidget* parent)
+StyleBrowserWidget::StyleBrowserWidget(StyleLibrary* library, PresetFolderState* folders, QWidget* parent)
     : PresetTreeWidget(parent), library_(library) {
   setObjectName(QStringLiteral("styleBrowserTree"));
   setIconSize(QSize(icon_extent_, icon_extent_));
   set_entry_row_height(icon_extent_ + 6);
-  set_remember_collapse_on_reload(true);
+  set_folder_state(folders);
   setContextMenuPolicy(Qt::CustomContextMenu);
   connect(this, &QWidget::customContextMenuRequested, this,
           &StyleBrowserWidget::show_context_menu);
@@ -57,7 +57,7 @@ StyleBrowserWidget::StyleBrowserWidget(StyleLibrary* library, QWidget* parent)
       }
       return rows;
     });
-    connect(library_, &StyleLibrary::changed, this, [this] { reload(current_storage_id()); });
+    connect(library_, &StyleLibrary::changed, this, [this] { refresh(); });
   }
 }
 
@@ -147,26 +147,19 @@ void StyleBrowserWidget::export_ids(const QStringList& ids, const QString& sugge
 
 void StyleBrowserWidget::show_context_menu(const QPoint& position) {
   auto* item = itemAt(position);
-  if (item == nullptr || item->data(0, kNoStyleMarkerRole).toBool()) {
-    return;
+  if (item != nullptr && item->data(0, kNoStyleMarkerRole).toBool()) {
+    item = nullptr;
   }
-  if (!item->isSelected()) {
+  if (item != nullptr && !item->isSelected()) {
     setCurrentItem(item);
   }
-  const auto ids = selected_storage_ids();
-  if (ids.isEmpty()) {
-    return;
-  }
-  const bool folder_row = item->data(0, kFolderMarkerRole).toBool();
-  exec_export_menu(viewport()->mapToGlobal(position), ids, folder_row,
-                   folder_row ? item->data(0, Qt::UserRole).toString() : QString());
+  const bool folder_row = item != nullptr && item->data(0, kFolderMarkerRole).toBool();
+  exec_context_menu(viewport()->mapToGlobal(position), item != nullptr ? selected_storage_ids() : QStringList(),
+                    folder_row ? item->data(0, Qt::UserRole).toString() : QString());
 }
 
-void StyleBrowserWidget::exec_export_menu(const QPoint& global_position, const QStringList& ids, bool folder_row,
-                                          const QString& folder) {
-  if (ids.isEmpty()) {
-    return;
-  }
+void StyleBrowserWidget::exec_context_menu(const QPoint& global_position, const QStringList& ids,
+                                           const QString& folder) {
   QString suggested = folder;
   if (suggested.isEmpty() && ids.size() == 1 && library_ != nullptr) {
     if (const auto* entry = library_->find_entry(ids.front()); entry != nullptr) {
@@ -177,9 +170,22 @@ void StyleBrowserWidget::exec_export_menu(const QPoint& global_position, const Q
     suggested = tr("Styles");
   }
   QMenu menu(this);
-  auto* export_action = menu.addAction(folder_row ? tr("Export Folder to .asl…") : tr("Export to .asl…"));
-  export_action->setObjectName(QStringLiteral("styleBrowserExportAction"));
-  connect(export_action, &QAction::triggered, this, [this, ids, suggested] { export_ids(ids, suggested); });
+  if (!ids.isEmpty()) {
+    auto* export_action =
+        menu.addAction(folder.isEmpty() ? tr("Export to .asl…") : tr("Export Folder to .asl…"));
+    export_action->setObjectName(QStringLiteral("styleBrowserExportAction"));
+    connect(export_action, &QAction::triggered, this, [this, ids, suggested] { export_ids(ids, suggested); });
+    menu.addSeparator();
+  }
+  const bool has_folders = !folders().isEmpty();
+  auto* collapse_action = menu.addAction(tr("Collapse All"));
+  collapse_action->setObjectName(QStringLiteral("styleBrowserCollapseAllAction"));
+  collapse_action->setEnabled(has_folders);
+  connect(collapse_action, &QAction::triggered, this, [this] { set_all_folders_expanded(false); });
+  auto* expand_action = menu.addAction(tr("Expand All"));
+  expand_action->setObjectName(QStringLiteral("styleBrowserExpandAllAction"));
+  expand_action->setEnabled(has_folders);
+  connect(expand_action, &QAction::triggered, this, [this] { set_all_folders_expanded(true); });
   menu.exec(global_position);
 }
 

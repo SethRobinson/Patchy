@@ -17815,6 +17815,10 @@ Do you want to replace it?</source>
         <source>Preview:</source>
         <translation>Просмотр:</translation>
     </message>
+    <message>
+        <source>Search styles</source>
+        <translation>Поиск стилей</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -44750,6 +44754,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Export to .asl…</source>
         <translation>Экспортировать в .asl…</translation>
+    </message>
+    <message>
+        <source>Collapse All</source>
+        <translation>Свернуть все</translation>
+    </message>
+    <message>
+        <source>Expand All</source>
+        <translation>Развернуть все</translation>
     </message>
 </context>
 <context>
