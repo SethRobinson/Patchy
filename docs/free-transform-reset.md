@@ -24,7 +24,7 @@ Code: `src/ui/main_window_reset_transform.cpp` (targets, Smart Objects, linked m
 
 ## Text cases in `stand_text_layer_upright`
 
-`patchy.text.transform` is written; the imported `patchy.psd.text.transform` stays, as after a Free Transform.
+`patchy.text.transform` is written from the upright size itself, so its off-diagonal terms are exactly zero; the imported `patchy.psd.text.transform` stays, as after a Free Transform.
 
 - Patchy point text: drawn as a commit draws it, with its whole buffer, whose center Free Transform turned it about; turned, slanted or upside down, it comes back to the pixel. Patchy box and contour text: `rerender_text_layer_through_stored_transform`.
 - Imported unwarped text: the plan of `imported_preview_text_plan_transform` moved by the same map. Point text first draws that plan and compares its ink center with the layer's own: over 2 px apart, the layer's letters decide. The TySh `boundingBox` that the plan pins to is loose in files Patchy saved with turned point text (the mapped-back raster rectangle, not the glyphs), which would move the text by tens of pixels. Box text calibrates its advances against the file's raster turned upright, so lines wrap where they did.

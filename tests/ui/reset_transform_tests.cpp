@@ -828,10 +828,12 @@ void ui_reset_transform_title_screen_if_available() {
 
   // In an open Free Transform of one of its lines, from the right-click menu.
   undo(window);
+  require_action(window, "toolMoveAction")->trigger();
   Access::select_layers(window, {slanted.back()}, slanted.back());
   QApplication::processEvents();
   auto& box_canvas = open_box(window);
-  const auto press_at = box_canvas.widget_position_for_document_point(box_rect(box_canvas).center().toPoint());
+  // Right-clicked on the pasteboard, so the menu does not cover the title.
+  const auto press_at = box_canvas.widget_position_for_document_point(QPoint(660, 30));
   send_mouse(box_canvas, QEvent::MouseButtonPress, press_at, Qt::RightButton, Qt::RightButton);
   send_mouse(box_canvas, QEvent::MouseButtonRelease, press_at, Qt::RightButton, Qt::NoButton);
   QApplication::processEvents();
@@ -842,8 +844,8 @@ void ui_reset_transform_title_screen_if_available() {
     session_menu->setActiveAction(reset_action(window));
     QApplication::processEvents();
     auto with_menu = window.grab();
-    QPainter(&with_menu).drawPixmap(window.mapFromGlobal(session_menu->mapToGlobal(QPoint(0, 0))),
-                                    session_menu->grab());
+    // Where a screen wide enough for the window opens it; the offscreen one is narrower.
+    QPainter(&with_menu).drawPixmap(window.mapFromGlobal(box_canvas.mapToGlobal(press_at)), session_menu->grab());
     save_image_artifact("ui_reset_transform_session_menu", with_menu.toImage());
     session_menu->close();
   }
@@ -956,13 +958,22 @@ void ui_reset_transform_in_session_keeps_move_and_size() {
     undo(window);
     CHECK(same_layer(require_layer(window, name), before));
 
-    const auto depth = Access::active_session_undo_depth(window);
+    // Type keeps the middle of its upright letters in place, which is not quite the middle of
+    // the turned box: the command alone moves the box's center by this much.
     auto& canvas = open_box(window);
+    const auto turned_center = box_rect(canvas).center();
+    reset_selected(window);
+    const auto own_shift = box_rect(canvas).center() - turned_center;
+    press(window, Qt::Key_Escape);
+
+    const auto depth = Access::active_session_undo_depth(window);
+    open_box(window);
     place_box(canvas);
-    const auto center = box_rect(canvas).center();
+    const auto center = box_rect(canvas).center() + own_shift;
     reset_selected(window);
     const auto box = box_rect(canvas);
-    CHECK(box_upright(canvas, 130.0, 130.0, 1.0));  // whole pixels
+    const auto pixel = 1.3 / std::min(box.width(), box.height());  // the box lands on whole pixels
+    CHECK(box_upright(canvas, 130.0, 130.0, 100.0 * pixel));
     CHECK(std::abs(box.center().x() - center.x()) <= 1.0 && std::abs(box.center().y() - center.y()) <= 1.0);
     CHECK(canvas.transform_session_undo_step_count() == 2);
     const auto preview = grab_document(window);
@@ -971,13 +982,16 @@ void ui_reset_transform_in_session_keeps_move_and_size() {
     CHECK(Access::active_session_undo_depth(window) == depth + 1);
     CHECK(!reset_action(window)->isEnabled());
     print_rects(name, ink_rect(after), ink_rect(reference));
-    CHECK(rects_close(ink_rect(after), ink_rect(reference), 3.0));
+    std::printf("  [%s] own shift %.2f,%.2f\n", name, own_shift.x(), own_shift.y());
+    // Applying the box first turns and sizes that shift too: 1.3 at 35 degrees, less the shift.
+    CHECK(rects_close(ink_rect(after), ink_rect(reference),
+                      2.5 + 0.75 * std::hypot(own_shift.x(), own_shift.y())));
     if (patchy::layer_is_text(after)) {
       const double flip = std::string(name) == "point mirrored" ? -1.0 : 1.0;
       const auto transform = text_transform(after);
       CHECK(transform.has_value() && (*transform)[1] == 0.0 && (*transform)[2] == 0.0);
-      CHECK(transform.has_value() && std::abs((*transform)[0] - 1.3 * flip) < 0.015 &&
-            std::abs((*transform)[3] - 1.3) < 0.03);
+      CHECK(transform.has_value() && std::abs((*transform)[0] - 1.3 * flip) <= pixel &&
+            std::abs((*transform)[3] - 1.3) <= pixel);
       CHECK(after.metadata().at(patchy::kLayerMetadataTextRasterStatus) == "patchy_raster");
     } else {
       CHECK(quads_close(placed_quad(after), placed_quad(reference), 1.51));
@@ -985,8 +999,18 @@ void ui_reset_transform_in_session_keeps_move_and_size() {
     // The preview scales the upright drawing; the letters land where it showed them.
     std::printf("  [%s] preview and result differ in %d pixels\n", name,
                 differing_pixels(preview, grab_document(window), 128));
+    const auto applied = after;
     undo(window);
     CHECK(same_layer(require_layer(window, name), before));
+    require_hotkey_action(window, QStringLiteral("edit.redo"))->trigger();
+    QApplication::processEvents();
+    CHECK(same_layer(require_layer(window, name), applied));
+  }
+  const auto reread = save_and_reopen(window, "reset_transform_session.psd");  // for Photoshop
+  for (const auto* name : {"point slanted", "box turned", "vertical turned", "warped turned"}) {
+    const auto* layer = layer_named(reread, name);
+    const auto transform = layer != nullptr ? text_transform(*layer) : std::nullopt;
+    CHECK(transform.has_value() && std::abs((*transform)[1]) < 1e-9 && std::abs((*transform)[2]) < 1e-9);
   }
 }
 
@@ -1165,6 +1189,7 @@ void ui_reset_transform_in_session_drag_stand_in() {
   stroke.position = patchy::LayerStrokePosition::Outside;
   layer.layer_style().strokes.push_back(stroke);
   auto& canvas = *require_canvas(window);
+  canvas.set_show_transform_drag_values(false);  // the readout is not part of the picture
   canvas.document_changed();
   Access::refresh_layer_ui(window);
   select(window, {"point turned"});

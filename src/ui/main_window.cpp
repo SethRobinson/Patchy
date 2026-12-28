@@ -10594,9 +10594,10 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer, con
 
   // The document map from the turned layer to the upright one, holding `pivot` in place.
   bool invertible = false;
+  const auto upright_size = QTransform::fromScale(tidy_scale(scale->x), tidy_scale(scale->y));
   const auto unturn =
       QTransform(turned.m11(), turned.m12(), turned.m21(), turned.m22(), 0.0, 0.0).inverted(&invertible) *
-      QTransform(tidy_scale(scale->x), 0.0, 0.0, tidy_scale(scale->y), 0.0, 0.0);
+      upright_size;
   if (!invertible) {
     return std::nullopt;
   }
@@ -10611,6 +10612,12 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer, con
     const auto placed = turned * map;
     return map * QTransform::fromTranslate(snap_to_pixel_grid(placed.dx() + 1e-6) - placed.dx(),
                                            snap_to_pixel_grid(placed.dy() + 1e-6) - placed.dy());
+  };
+  // `turned * map` for a map with that linear part, without the rounding that leaves a trace of
+  // the turn behind.
+  const auto placed_upright = [&turned, &upright_size](const QTransform& map) {
+    const auto placed = turned * map;
+    return upright_size * QTransform::fromTranslate(placed.dx(), placed.dy());
   };
   const auto store_transform = [](Layer& target, const QTransform& placed) {
     target.metadata()[kLayerMetadataTextTransform] = serialize_layer_affine_transform(
@@ -10641,7 +10648,7 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer, con
     }
     layer.set_pixels(std::move(pixels));
     layer.set_bounds(turned_pixels.bounds);
-    store_transform(layer, turned * delta);
+    store_transform(layer, placed_upright(delta));
     return delta;
   }
 
@@ -10703,7 +10710,7 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer, con
 
   // `whole_buffer` keeps the empty margins around mirrored type, which a commit trims.
   const auto draw = [&](Layer& target, const QTransform& map, bool whole_buffer) {
-    const auto placed = turned * map;
+    const auto placed = placed_upright(map);
     store_transform(target, placed);
     const auto take = [&target](std::optional<TransformedTextPixels> rendered) {
       if (!rendered.has_value() || !visible_alpha_local_bounds(rendered->pixels).has_value()) {
