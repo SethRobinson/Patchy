@@ -143,7 +143,7 @@ the session contract.
   (`ui_new_text_starts_horizontal_after_vertical_layer`). `textDirectionCombo` (per paragraph)
   and `textParagraphVerticalCheck`, the toggle's mirror, live in the Paragraph panel and exist
   only while it is open (issue 91).
-- **The plan is the authority, again.** `vertical_text_layout_plan` (ui/text_layout.hpp,
+- **The plan is the authority.** `vertical_text_layout_plan` (ui/text_layout.hpp,
   [text-tool-layout.md](text-tool-layout.md)) re-places every grapheme cluster of the horizontally shaped NoWrap document into a cell;
   `TextLineGeometry::from_vertical_plan` answers caret, selection and hit-testing from the plan
   `draw_vertical_text_plan` draws. `vertical_render_plan` and its `_for_editor` twin add the
@@ -151,7 +151,7 @@ the session contract.
 - **The anchor moves the widget, not the text.** Vertical text grows LEFT (and UP when centred
   or bottom-aligned), so `relayout_text_editor` re-derives the widget origin from
   `kTextEditorVerticalAnchorProperty` (`vertical_text_layer_anchor` recovers a re-edit's from
-  the raster). Imported PSD vertical layers keep the ink-anchor path.
+  the raster). Imported PSD vertical layers use ink anchoring until a letter shifts.
 - **Arrow keys follow the columns** (`InlineTextEdit::keyPressEvent`): Up/Down step along the
   column, Left/Right jump between columns.
 - **The IME is placed from the drawn caret.** `InlineTextEdit::inputMethodQuery` answers

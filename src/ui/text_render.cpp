@@ -454,6 +454,35 @@ double dominant_run_width_residual(const QTextDocument& document, double metric_
   return std::isfinite(residual) && residual > 0.5 && residual < 2.0 ? residual : 1.0;
 }
 
+namespace {
+
+// Makes room at the sides for letters a baseline shift moved out of the raster, whole pixels at a
+// time. A shift moves nothing up or down, and letters further off than the limit would leave the
+// rest of the text no raster (line_shifted_glyph_ink_rect).
+void grow_vertical_rect_to_shifted_letters(QRectF& local_rect, const VerticalTextLayoutPlan& plan, double bleed) {
+  constexpr double kFurthestShift = 8192.0;
+  auto left = local_rect.left();
+  auto right = local_rect.right();
+  for (const auto& column : plan.columns) {
+    for (const auto& cell : column.cells) {
+      if (cell.shift == 0.0 || std::abs(cell.shift) > kFurthestShift) {
+        continue;
+      }
+      const auto glyph_width = cell.rotated ? 0.0 : cell.glyph_end - cell.glyph_start;
+      const auto reach = std::max(cell.em, glyph_width) / 2.0 +
+                         std::max(bleed, psd::vertical_text_bleed_for_size(cell.em));
+      const auto axis = column.axis + cell.shift;
+      left = std::min(left, std::floor(axis - reach));
+      right = std::max(right, std::ceil(axis + reach));
+    }
+  }
+  if (left < local_rect.left() || right > local_rect.right()) {
+    local_rect = QRectF(QPointF(left, local_rect.top()), QPointF(right, local_rect.bottom()));
+  }
+}
+
+}  // namespace
+
 VerticalRenderPlan vertical_render_plan(const QTextDocument& document, const TextToolSettings& settings,
                                         double box_scale, double size_scale) {
   VerticalRenderPlan result;
@@ -490,6 +519,8 @@ VerticalRenderPlan vertical_render_plan(const QTextDocument& document, const Tex
     result.local_rect = QRectF(0.0, 0.0, std::max(1.0, result.plan.cell_rect.right() + bleed),
                                std::max(1.0, result.plan.cell_rect.bottom() + bleed));
   }
+  result.layout_rect = result.local_rect;
+  grow_vertical_rect_to_shifted_letters(result.local_rect, result.plan, bleed);
   return result;
 }
 
@@ -1037,6 +1068,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
 // the font engine's rasterization (hinting/antialias settings) but ignores char-format outlines,
 // so faux-bold cells fill and stroke glyph paths instead, the same stroke width
 // apply_faux_bold_to_document merged into the format (plus Strong's pen, glyph_outline_pen).
+// A baseline shift moves the letter across the column, to the right when raised.
 void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
   for (const auto& column : plan.vertical_plan.columns) {
     for (const auto& cell : column.cells) {
@@ -1047,15 +1079,16 @@ void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
       if (runs.isEmpty()) {
         continue;
       }
+      const auto axis = column.axis + cell.shift;
       const auto glyph_center = (cell.glyph_start + cell.glyph_end) / 2.0;
-      QPointF origin(column.axis - glyph_center, cell.baseline - (column.line.y() + column.line.ascent()));
+      QPointF origin(axis - glyph_center, cell.baseline - (column.line.y() + column.line.ascent()));
       painter.save();
       if (cell.rotated) {
         // Rotated Roman: the horizontal glyph run turns 90 degrees clockwise so its advance runs
         // down the column and its ascenders point right, with the ascent+descent box centred on
         // the column axis (Photoshop's Standard Vertical Roman Alignment).
         const QFontMetricsF metrics(cell.format.font());
-        painter.translate(column.axis + (metrics.descent() - metrics.ascent()) / 2.0, cell.top);
+        painter.translate(axis + (metrics.descent() - metrics.ascent()) / 2.0, cell.top);
         painter.rotate(90.0);
         origin = QPointF(-cell.glyph_start, -(column.line.y() + column.line.ascent()));
       } else if (plan.faux_italic_render && cell.format.property(kTextFauxItalicFormatProperty).toBool()) {
@@ -1549,10 +1582,17 @@ RenderedTextPixels render_text_pixels_with_local_rect(const TextToolSettings& se
       }
     }
   }
+  auto metrics = text_layout_metrics_for_plan(plan, settings, rich_text_runs);
+  if (plan.vertical && plan.vertical_plan.valid && !settings.boxed && !settings.area.has_value()) {
+    const auto anchor = has_document_transform ? document_transform.map(plan.vertical_plan.anchor)
+                                               : plan.vertical_plan.anchor;
+    metrics.vertical_anchor = anchor - QPointF(image_left, image_top);
+    metrics.vertical_letters_shifted = plan.vertical_plan.has_shifted_letters();
+  }
   return RenderedTextPixels{pixels_from_image_rgba(image),
                             QRectF(static_cast<qreal>(image_left), static_cast<qreal>(image_top),
                                    static_cast<qreal>(image_width), static_cast<qreal>(image_height)),
-                            text_layout_metrics_for_plan(plan, settings, rich_text_runs), plan.hidden_lines};
+                            std::move(metrics), plan.hidden_lines};
 }
 
 }  // namespace patchy::ui

@@ -82,10 +82,24 @@ that covers only those letters (`configure_shifted_letters`; `patchy.transformed
 stays false): highlight, caret, presses and drags there; everything else stays with the flat editor.
 It lies over the corner rotate zones and under the handles and bands. A transformed, area or path
 session adds the letters to its own mask (`shifted_letter_polygons`) and hits them after its handles
-and before its rotate zones. Vertical text ignores the shift. Tests:
+and before its rotate zones. Tests:
 `ui_text_box_baseline_shift_highlight_follows_letters`, `_caret_stands_at_the_letters`,
 `_clicks_hit_the_letters`, `_flat_session_follows_the_letters`, `_slanted_session_follows_the_letters`,
 `_highlight_fits_superscript`.
+
+**Vertical text** follows the same rules turned by 90 degrees: shifted letters stand right or left of
+their column ([calibration](text-render-calibration-vertical-rtl.md#letters-off-their-column)), a
+rect is as wide as its letters' em, and where columns overlap the shifted letters whose middle is
+nearest across the columns win, the earlier column on a tie (`column_under`). A column without
+shifted letters takes the plain code. A format that waits at the caret moves the caret to where the
+next letter will stand. Such letters move the ink's edges without the column, so the ink cannot
+place the text: a session on Patchy's own layer is placed by its document point alone, a scaled layer's
+too (`text_editor_placed_by_vertical_anchor`), one on an imported layer keeps the anchor from the first
+such letter on (`held_vertical_text_transform`), and a PSD Patchy saved with such letters is placed by
+the file's anchor (`patchy_saved_vertical_text_transform`). A picture from before Patchy drew the
+shift shows the letters in their column: it is matched to a render that has them there too
+(`source_ink_shows_level_letters`, for boxes `pin_vertical_box_to_level_letters`). Tests: `ui_vertical_baseline_shift_*`,
+`ui_vertical_text_without_baseline_shift_edits_as_before`.
 
 ## The typing format
 

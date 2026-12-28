@@ -198,7 +198,7 @@ QString serialize_text_character_styles(const TextCharacterStyles& styles);
 TextCharacterStyles parse_text_character_styles(const QString& field);
 // Render documents (build_text_render_document): turns the character styles into fonts, baseline
 // shifts and OpenType feature fragments. Underline and strikethrough stay flags; the render plan
-// draws them. Vertical text takes the caps only.
+// draws them. Vertical text takes the caps, superscript and subscript only.
 void apply_text_character_styles_to_document(QTextDocument& document, bool vertical);
 // A render-document fragment drawn from its own featured shaping, and the font that shaping uses.
 bool text_format_has_render_features(const QTextCharFormat& format);

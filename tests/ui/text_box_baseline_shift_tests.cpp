@@ -1213,7 +1213,9 @@ void editing_scene_follows_letters(bool slanted) {
     // method is told the same place.
     const auto flash = QApplication::cursorFlashTime();
     QApplication::setCursorFlashTime(0);
+    scene.window.activateWindow();  // offscreen it is not always active, and then no caret shows
     editor->setFocus();
+    CHECK(process_events_until([&] { return editor->hasFocus(); }, 3000));
     cursor = editor->textCursor();
     cursor.setPosition(10);
     editor->setTextCursor(cursor);

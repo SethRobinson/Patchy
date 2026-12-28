@@ -14,7 +14,8 @@ without MS Gothic) and `psd_vertical_*captures*` in tests/core.
 - **Every glyph is upright, Latin included, by default**: "Hello" stacks H, e, l, l, o. Photoshop's
   "Standard Vertical Roman Alignment" lies Roman glyphs on their side instead: per run,
   `/BaselineDirection` 1 = upright (what PS writes by default), 2 = rotated; a run WITHOUT the
-  key re-lays out rotated, so every vertical run Patchy writes carries it. Patchy: runs v7
+  key re-lays out rotated, so every vertical run Patchy writes carries it, and the Txt2 run's
+  `/35` with the same values, which Photoshop 2027 goes by. Patchy: runs v7
   column 14 (`2` = rotated, written only then), `kTextRotatedRomanFormatProperty`, the
   Character panel's "Rotate Latin (vertical text)"; a rotated cell advances by the glyph's
   horizontal width and is drawn turned 90 degrees clockwise with its ascent+descent box centred
@@ -51,6 +52,36 @@ without MS Gothic) and `psd_vertical_*captures*` in tests/core.
   layer back as `orientation:vertical` with bounds [-54.4, -32, 16, 32] (its own convention for
   centred two-column text), and a forced type re-render landed the two columns within 4 px of
   Patchy's ink.
+
+### Letters off their column
+
+Photoshop 2027 captures (COM, December 2026: point, box and area text, upright and rotated Roman,
+CJK, sizes 40 to 80 px, both scales, tracking, a scaled and a turned layer):
+
+- **A baseline shift moves a letter across its column**, raised to the right, lowered to the left,
+  one pixel for one pixel whatever the letter's size and scales, along the turned axis on a turned
+  layer. Columns, their pitch, the cells, the other letters, wrapping, the anchor and the frame stay
+  where they are. Later letters paint over earlier ones.
+- **A shifted letter is drawn whole** past the side of its box or area; a column hidden as overflow
+  stays hidden, also when a shift would bring its letters into the frame.
+- **A superscript or subscript** is drawn at 58.3% in a cell of that size (0.583 x FontSize x
+  VerticalScale, tracking scaled alike), while the column keeps the full em and leading. It moves
+  0.333 x FontSize x HorizontalScale to the right or left, and one that stands upright then 0.1665
+  of the same further left: +0.1665 and -0.4995 net. A rotated Roman one has no such offset. The
+  letter's own baseline shift adds to it.
+- **The scales above are the Character panel's.** For an upright letter the file stores the
+  horizontal one as `/VerticalScale` and the vertical one as `/HorizontalScale` (a rotated Roman's are
+  not exchanged). Patchy does not translate them: such a letter from a Photoshop file is stretched the
+  other way.
+- **`bounds` of point text** in the TySh is the union of the full em boxes, the shifted ones at
+  their shifted place; box text unites that with the frame.
+- **Patchy**: `VerticalTextCell::shift` and `em` (ui/text_layout.hpp). The raster grows at its sides
+  to hold such letters (`VerticalRenderPlan::local_rect`; `layout_rect` is the raster without them),
+  so its size no longer tells the anchor. The render measures it
+  (`TextLayoutMetrics::vertical_anchor`), the layer keeps it as `patchy.text.vertical_anchor` ("x y"
+  from the raster's corner) and `vertical_text_raster_anchor` (psd_text_write.cpp) reads it. Only
+  layers with a shifted letter have the key; the others write the same bytes as before.
+- Tests: `tests/ui/text_vertical_baseline_shift_tests.cpp`.
 
 ## Paragraph direction (right-to-left)
 

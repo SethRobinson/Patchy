@@ -56,7 +56,8 @@ before faux bold and layout; underline and strikethrough are drawn by the plan.
   scales with the drawn size ("script" at tracking 100 is 11 px narrower in the issue's sample than
   at full size). Leading still uses the nominal size. Lines holding such a run draw glyph run by
   glyph run with the exact engine-pixel shift: `QTextLine::draw` reads Qt's baseline offset, a
-  percentage of the font height, and landed a subscript a pixel high. Horizontal text only.
+  percentage of the font height, and landed a subscript a pixel high. In vertical text the letters
+  move across the column instead ([calibration](text-render-calibration-vertical-rtl.md#letters-off-their-column)).
 - **All Caps:** `QFont::AllUppercase`.
 - **Small Caps:** the face's own `smcp` glyphs when it has them (Arial, Times New Roman, Calibri:
   Arial's small capitals stand 0.56 em, not the 0.50 em a 70% capital would), else Qt's synthesized

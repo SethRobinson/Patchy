@@ -1,5 +1,7 @@
 #include "ui/text_layout.hpp"
 
+#include "psd/psd_text_runs.hpp"
+
 #include <QAbstractTextDocumentLayout>
 #include <QFontMetricsF>
 #include <QGlyphRun>
@@ -1054,6 +1056,13 @@ void VerticalTextLayoutPlan::translate(double dx, double dy) {
   anchor += QPointF(dx, dy);
 }
 
+bool VerticalTextLayoutPlan::has_shifted_letters() const {
+  return std::any_of(columns.begin(), columns.end(), [](const VerticalTextColumn& column) {
+    return std::any_of(column.cells.begin(), column.cells.end(),
+                       [](const VerticalTextCell& cell) { return cell.shift != 0.0; });
+  });
+}
+
 namespace {
 
 struct BlockFormatRange {
@@ -1241,10 +1250,15 @@ VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, 
                                                      0.01, 100.0)
                                         : 1.0;
         const auto em = std::max(1.0, exact_size * vertical_scale);
+        // apply_text_character_styles_to_document gave a script its smaller font and its shift.
+        const auto script = format.property(kTextFontBaselineFormatProperty).toInt();
+        const bool is_script = script == 1 || script == 2;
+        const auto drawn_size = is_script ? psd::kTextScriptSizeFraction : 1.0;
+        const auto letter_em = is_script ? std::max(1.0, em * drawn_size) : em;
         const auto tracking = format.hasProperty(kTextTrackingFormatProperty)
                                   ? format.property(kTextTrackingFormatProperty).toDouble()
                                   : 0.0;
-        const auto gap = std::isfinite(tracking) ? tracking / 1000.0 * exact_size : 0.0;
+        const auto gap = std::isfinite(tracking) ? tracking / 1000.0 * exact_size * drawn_size : 0.0;
         const auto font = format.font();
         const auto letter_spacing = font.letterSpacingType() == QFont::AbsoluteSpacing ? font.letterSpacing() : 0.0;
         const auto x0 = line.cursorToX(cluster_start);
@@ -1255,7 +1269,14 @@ VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, 
         const bool rotated = !whitespace && format.hasProperty(kTextRotatedRomanFormatProperty) &&
                              format.property(kTextRotatedRomanFormatProperty).toBool() &&
                              !cluster_stays_upright(text, cluster_start, cluster_end);
-        const auto advance = whitespace || rotated ? std::max(0.0, glyph_end - glyph_start) : em;
+        const auto advance = whitespace || rotated ? std::max(0.0, glyph_end - glyph_start) : letter_em;
+        auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
+        if (is_script && !rotated) {
+          const auto horizontal_scale = format.hasProperty(kTextHorizontalScaleFormatProperty)
+                                            ? format.property(kTextHorizontalScaleFormatProperty).toDouble()
+                                            : 1.0;
+          shift -= psd::kTextScriptPositionFraction / 2.0 * exact_size * horizontal_scale;
+        }
         if (boxed && !column.cells.empty() && y + advance > box_height + kWrapTolerance) {
           finish_column(std::move(column));
           column = start_column(cluster_start);
@@ -1268,10 +1289,12 @@ VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, 
         cell.top = y;
         cell.advance = advance;
         cell.gap = gap;
-        cell.baseline = y + (em - (metrics.ascent() + metrics.descent())) / 2.0 + metrics.ascent();
+        cell.baseline = y + (letter_em - (metrics.ascent() + metrics.descent())) / 2.0 + metrics.ascent();
         cell.glyph_start = glyph_start;
         cell.glyph_end = glyph_end;
         cell.rotated = rotated;
+        cell.shift = std::isfinite(shift) ? shift : 0.0;
+        cell.em = letter_em;
         cell.format = format;
         column.cells.push_back(std::move(cell));
         column.end = block.position() + cluster_end;
@@ -1354,7 +1377,62 @@ TextLineGeometry TextLineGeometry::from_vertical_plan(const QTextDocument& docum
   geometry.maximum_position_ = std::max(0, document.characterCount() - 1);
   geometry.columns_ = plan.columns;
   geometry.vertical_rect_ = plan.cell_rect;
+  geometry.column_letters_.resize(plan.columns.size());
+  for (std::size_t index = 0; index < plan.columns.size(); ++index) {
+    const auto& column = plan.columns[index];
+    auto& entry = geometry.column_letters_[index];
+    const auto collect = [&entry](int start, int end, double shift, double em) {
+      if (shift == 0.0 || !std::isfinite(shift)) {
+        return;
+      }
+      if (!entry.shifted.empty() && entry.shifted.back().end == start && entry.shifted.back().shift == shift) {
+        auto& last = entry.shifted.back();
+        last.end = end;
+        last.ascent = last.descent = std::max(last.ascent, em / 2.0);
+        return;
+      }
+      entry.shifted.push_back(ShiftedLetters{start, end, shift, em / 2.0, em / 2.0, 0.0});
+    };
+    const auto block = document.findBlock(column.block_position);
+    if (column.cells.empty()) {  // a blank paragraph: its caret
+      collect(column.start, column.start + 1,
+              block.charFormat().property(kTextBaselineShiftFormatProperty).toDouble(), column.em);
+    }
+    for (const auto& cell : column.cells) {
+      collect(cell.position, cell.position + cell.length, cell.shift, cell.em);
+    }
+    if (!entry.shifted.empty()) {
+      geometry.has_shifted_letters_ = true;
+      entry.highlight = highlight_runs(column.start, std::max(column.start + 1, column.end), entry.shifted,
+                                       column.block_position, block.text());
+    }
+  }
   return geometry;
+}
+
+std::size_t TextLineGeometry::column_index_at(int position) const {
+  for (std::size_t index = 0; index < columns_.size(); ++index) {
+    const auto& column = columns_[index];
+    if (position >= column.start && (position < column.end || (position == column.end && column.last_in_block))) {
+      return index;
+    }
+  }
+  return columns_.size() - 1U;
+}
+
+std::optional<double> TextLineGeometry::column_axis_at(int position) const {
+  if (columns_.empty()) {
+    return std::nullopt;
+  }
+  return columns_[column_index_at(std::clamp(position, 0, maximum_position_))].axis;
+}
+
+std::pair<double, double> TextLineGeometry::strip_of(const VerticalTextColumn& column, const ShiftedLetters* letters) {
+  if (letters == nullptr) {
+    return {column.axis - column.em / 2.0, std::max(1.0, column.em)};
+  }
+  const auto em = std::max(1.0, letters->ascent + letters->descent);
+  return {column.axis + letters->shift - em / 2.0, em};
 }
 
 QRectF TextLineGeometry::vertical_caret_rect(int position) const {
@@ -1362,44 +1440,56 @@ QRectF TextLineGeometry::vertical_caret_rect(int position) const {
     return {};
   }
   position = std::clamp(position, 0, maximum_position_);
-  const VerticalTextColumn* target = nullptr;
-  for (const auto& column : columns_) {
-    if (position >= column.start && (position < column.end || (position == column.end && column.last_in_block))) {
-      target = &column;
-      break;
-    }
-  }
-  if (target == nullptr) {
-    target = &columns_.back();
-  }
-  double y = target->top;
-  for (const auto& cell : target->cells) {
+  const auto index = column_index_at(position);
+  const auto& column = columns_[index];
+  double y = column.top;
+  for (const auto& cell : column.cells) {
     if (position < cell.position + cell.length) {
       y = cell.top;
-      return QRectF(target->axis - target->em / 2.0, y, std::max(1.0, target->em), 1.0);
+      break;
     }
     y = cell.top + cell.advance;
   }
-  return QRectF(target->axis - target->em / 2.0, y, std::max(1.0, target->em), 1.0);
+  const auto [left, width] = strip_of(
+      column, shifted_letters_at(column_letters_[index].shifted, position > column.start ? position - 1 : position));
+  return QRectF(left, y, width, 1.0);
+}
+
+void TextLineGeometry::append_strip_rect(const VerticalTextColumn& column, int start, int end, bool goes_on,
+                                         const ShiftedLetters* letters, std::vector<QRectF>& rects) {
+  std::optional<double> top;
+  double bottom = 0.0;
+  for (const auto& cell : column.cells) {
+    if (cell.position + cell.length <= start || cell.position >= end) {
+      continue;
+    }
+    if (!top.has_value()) {
+      top = cell.top;
+    }
+    bottom = cell.top + cell.advance + (goes_on ? std::max(0.0, cell.gap) : 0.0);
+  }
+  if (top.has_value()) {
+    const auto [left, width] = strip_of(column, letters);
+    rects.push_back(QRectF(left, *top, width, std::max(1.0, bottom - *top)));
+  }
 }
 
 std::vector<QRectF> TextLineGeometry::vertical_selection_rects(int start, int end) const {
   std::vector<QRectF> rects;
-  for (const auto& column : columns_) {
-    std::optional<double> top;
-    double bottom = 0.0;
-    for (const auto& cell : column.cells) {
-      if (cell.position + cell.length <= start || cell.position >= end) {
-        continue;
-      }
-      if (!top.has_value()) {
-        top = cell.top;
-      }
-      bottom = cell.top + cell.advance;
+  for (std::size_t index = 0; index < columns_.size(); ++index) {
+    const auto& column = columns_[index];
+    const auto& letters = column_letters_[index];
+    if (letters.highlight.empty()) {
+      append_strip_rect(column, start, end, false, nullptr, rects);
+      continue;
     }
-    if (top.has_value()) {
-      rects.push_back(QRectF(column.axis - column.em / 2.0, *top, std::max(1.0, column.em),
-                             std::max(1.0, bottom - *top)));
+    for (const auto& run : letters.highlight) {
+      const auto from = std::max(run.start, start);
+      const auto to = std::min(run.end, end);
+      if (from < to) {
+        append_strip_rect(column, from, to, run.end < end,
+                          run.letters < 0 ? nullptr : &letters.shifted[static_cast<std::size_t>(run.letters)], rects);
+      }
     }
   }
   return rects;
@@ -1409,9 +1499,20 @@ int TextLineGeometry::vertical_position_at(QPointF local_point) const {
   if (columns_.empty()) {
     return 0;
   }
-  const VerticalTextColumn* best = &columns_.front();
+  const auto& best = columns_[has_shifted_letters_ ? column_under(local_point) : unshifted_column_under(local_point)];
+  for (const auto& cell : best.cells) {
+    if (local_point.y() < cell.top + cell.advance / 2.0) {
+      return std::clamp(cell.position, 0, maximum_position_);
+    }
+  }
+  return std::clamp(best.end, 0, maximum_position_);
+}
+
+std::size_t TextLineGeometry::unshifted_column_under(QPointF local_point) const {
+  std::size_t best = 0;
   qreal best_distance = std::numeric_limits<qreal>::max();
-  for (const auto& column : columns_) {
+  for (std::size_t index = 0; index < columns_.size(); ++index) {
+    const auto& column = columns_[index];
     const auto half = std::max(column.em, column.leading) / 2.0;
     const auto left = column.axis - half;
     const auto right = column.axis + half;
@@ -1420,18 +1521,123 @@ int TextLineGeometry::vertical_position_at(QPointF local_point) const {
                                                      : 0.0;
     if (distance < best_distance) {
       best_distance = distance;
-      best = &column;
+      best = index;
       if (distance == 0.0) {
         break;
       }
     }
   }
-  for (const auto& cell : best->cells) {
-    if (local_point.y() < cell.top + cell.advance / 2.0) {
-      return std::clamp(cell.position, 0, maximum_position_);
+  return best;
+}
+
+// line_under's rules for letters beside their column's axis: on shifted letters the nearest middle
+// across the column wins and the earlier column on a tie, on other letters the column the strips
+// name keeps the point, and on no letters it is the nearest strip's.
+std::size_t TextLineGeometry::column_under(QPointF local_point) const {
+  const auto home = unshifted_column_under(local_point);
+  struct Reach {
+    qreal across{0.0};
+    bool past_the_end{false};  // further than half an em
+    qreal middle{0.0};
+    qreal along{0.0};
+    [[nodiscard]] bool nearer_than(const Reach& other) const {
+      return std::tie(across, past_the_end, middle, along) <
+             std::tie(other.across, other.past_the_end, other.middle, other.along);
+    }
+  };
+  const auto reach_of = [&](double left, double width, double em, qreal along) {
+    return Reach{std::max({left - local_point.x(), local_point.x() - left - width, 0.0}), along > em / 2.0,
+                 std::abs(local_point.x() - (left + width / 2.0)), along};
+  };
+  const auto along_of = [&](const VerticalTextColumn& column) {
+    const auto top = column.cells.empty() ? column.top : column.cells.front().top;
+    const auto bottom = column.cells.empty() ? column.top + column.em
+                                             : column.cells.back().top + column.cells.back().advance;
+    return std::max({top - local_point.y(), local_point.y() - bottom, 0.0});
+  };
+  // Past the end of one span of a column but nearer another on the same axis (area text).
+  const auto axis_goes_on = [&](std::size_t index, qreal along) {
+    for (const auto other : {index - 1, index + 1}) {  // index - 1 wraps past the end at 0
+      if (other < columns_.size() && std::abs(columns_[other].axis - columns_[index].axis) < 0.01 &&
+          along_of(columns_[other]) < along) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  std::optional<std::size_t> on_letters;
+  qreal on_letters_middle = 0.0;
+  bool on_shifted = false;
+  bool on_home_letters = false;
+  bool home_place_is_empty = false;
+  std::optional<Reach> nearest_reach;
+  std::vector<std::pair<std::size_t, Reach>> past_the_letters;
+  for (std::size_t index = 0; index < columns_.size(); ++index) {
+    const auto& column = columns_[index];
+    const auto& letters = column_letters_[index];
+    const auto along = along_of(column);
+    auto position = column.start;
+    for (const auto& cell : column.cells) {
+      if (cell.top > local_point.y()) {
+        break;
+      }
+      position = cell.position;
+    }
+    const auto* here = shifted_letters_at(letters.shifted, position);
+    if (index == home) {
+      home_place_is_empty = here != nullptr;
+      const auto width = std::max(column.em, column.leading);
+      nearest_reach = reach_of(column.axis - width / 2.0, width, column.em, along);
+    }
+    if (here != nullptr && !(along > 0.0 && axis_goes_on(index, along))) {
+      const auto [left, width] = strip_of(column, here);
+      past_the_letters.emplace_back(index, reach_of(left, width, width, along));
+    }
+    // A caret is a few pixels thick and stands where two letters meet: near a letter's edge the
+    // point is on both neighbours.
+    const auto slack = std::max(2.0, 0.06 * column.em);
+    if (along > slack) {
+      continue;
+    }
+    const auto consider = [&](const ShiftedLetters* candidate) {
+      const auto [left, width] = strip_of(column, candidate);
+      const auto reach = reach_of(left, width, width, 0.0);
+      if (reach.across > 0.0) {
+        return;
+      }
+      on_shifted = on_shifted || candidate != nullptr;
+      on_home_letters = on_home_letters || (candidate == nullptr && index == home);
+      if (!on_letters.has_value() || reach.middle < on_letters_middle) {
+        on_letters = index;
+        on_letters_middle = reach.middle;
+      }
+    };
+    consider(here);
+    if (const auto* shown = highlight_letters_at(letters.shifted, letters.highlight, position); shown != here) {
+      consider(shown);  // a space, on the highlight it gets with the letters beside it
+    }
+    if (letters.shifted.empty()) {
+      continue;
+    }
+    for (std::size_t cell = 1; cell < column.cells.size(); ++cell) {
+      if (std::abs(column.cells[cell].top - local_point.y()) <= slack) {
+        consider(shifted_letters_at(letters.shifted, column.cells[cell - 1U].position));
+        consider(shifted_letters_at(letters.shifted, column.cells[cell].position));
+      }
     }
   }
-  return std::clamp(best->end, 0, maximum_position_);
+  if (on_letters.has_value()) {
+    return !on_shifted && (on_home_letters || !home_place_is_empty) ? home : *on_letters;
+  }
+  auto nearest = home;
+  for (const auto& [index, reach] : past_the_letters) {
+    if (nearest_reach.has_value() && reach.nearer_than(*nearest_reach)) {
+      nearest = index;
+      nearest_reach = reach;
+    }
+  }
+  return nearest;
 }
 
 TextLineGeometry TextLineGeometry::build(const QTextDocument& document, bool boxed, bool photoshop_layout) {
@@ -1528,14 +1734,15 @@ TextLineGeometry TextLineGeometry::from_lines(const QTextDocument& document,
       }
     }
     if (!entry.shifted.empty()) {
-      entry.highlight = highlight_runs(entry, block.text());
+      entry.highlight = highlight_runs(line_start, line_end, entry.shifted, entry.block_position, block.text());
     }
   }
   return geometry;
 }
 
-const TextLineGeometry::ShiftedLetters* TextLineGeometry::shifted_letters_at(const Line& line, int position) {
-  for (const auto& letters : line.shifted) {
+const TextLineGeometry::ShiftedLetters* TextLineGeometry::shifted_letters_at(
+    const std::vector<ShiftedLetters>& shifted, int position) {
+  for (const auto& letters : shifted) {
     if (position >= letters.start && position < letters.end) {
       return &letters;
     }
@@ -1611,7 +1818,8 @@ QRectF TextLineGeometry::caret_rect(int position) const {
     const auto x = entry.line.cursorToX(relative);
     if (!entry.shifted.empty()) {
       const auto here = entry.block_position + relative;
-      if (const auto* letters = shifted_letters_at(entry, here > line_start ? here - 1 : here); letters != nullptr) {
+      if (const auto* letters = shifted_letters_at(entry.shifted, here > line_start ? here - 1 : here);
+          letters != nullptr) {
         const auto band = band_of(entry, letters);
         return QRectF(entry.block_origin.x() + x, band.top, 1.0, std::ceil(band.glyph_height));
       }
@@ -1633,14 +1841,8 @@ std::optional<std::pair<int, int>> TextLineGeometry::line_range_at(int position)
     if (columns_.empty()) {
       return std::nullopt;
     }
-    const VerticalTextColumn* target = &columns_.back();
-    for (const auto& column : columns_) {
-      if (position >= column.start && (position < column.end || (position == column.end && column.last_in_block))) {
-        target = &column;
-        break;
-      }
-    }
-    return std::make_pair(target->start, std::max(target->start, target->end));
+    const auto& column = columns_[column_index_at(position)];
+    return std::make_pair(column.start, std::max(column.start, column.end));
   }
   if (lines_.empty()) {
     return std::nullopt;
@@ -1706,13 +1908,13 @@ std::vector<QRectF> TextLineGeometry::selection_rects(int start, int end) const 
   return rects;
 }
 
-std::vector<TextLineGeometry::HighlightRun> TextLineGeometry::highlight_runs(const Line& line, const QString& text) {
-  const auto line_start = line.block_position + line.line.textStart();
-  const auto line_end = line_start + std::max(1, line.line.textLength());
+std::vector<TextLineGeometry::HighlightRun> TextLineGeometry::highlight_runs(
+    int line_start, int line_end, const std::vector<ShiftedLetters>& shifted, int block_position,
+    const QString& text) {
   std::vector<HighlightRun> runs;
   auto next = line_start;
-  for (std::size_t index = 0; index < line.shifted.size(); ++index) {
-    const auto& letters = line.shifted[index];
+  for (std::size_t index = 0; index < shifted.size(); ++index) {
+    const auto& letters = shifted[index];
     if (next < letters.start) {
       runs.push_back({next, letters.start, -1});
     }
@@ -1727,7 +1929,7 @@ std::vector<TextLineGeometry::HighlightRun> TextLineGeometry::highlight_runs(con
   // line without unshifted letters; on any other line they are in place, beside a superscript too.
   const auto is_blank = [&](const HighlightRun& run) {
     for (auto position = run.start; position < run.end; ++position) {
-      const auto offset = position - line.block_position;
+      const auto offset = position - block_position;
       if (offset < text.size() && !text.at(offset).isSpace()) {
         return false;
       }
@@ -1756,10 +1958,11 @@ std::vector<TextLineGeometry::HighlightRun> TextLineGeometry::highlight_runs(con
   return merged;
 }
 
-const TextLineGeometry::ShiftedLetters* TextLineGeometry::highlight_letters_at(const Line& line, int position) {
-  for (const auto& run : line.highlight) {
+const TextLineGeometry::ShiftedLetters* TextLineGeometry::highlight_letters_at(
+    const std::vector<ShiftedLetters>& shifted, const std::vector<HighlightRun>& highlight, int position) {
+  for (const auto& run : highlight) {
     if (position >= run.start && position < run.end) {
-      return run.letters < 0 ? nullptr : &line.shifted[static_cast<std::size_t>(run.letters)];
+      return run.letters < 0 ? nullptr : &shifted[static_cast<std::size_t>(run.letters)];
     }
   }
   return nullptr;
@@ -1782,20 +1985,38 @@ std::vector<QRectF> TextLineGeometry::shifted_letter_rects() const {
   if (!has_shifted_letters_) {
     return rects;
   }
-  for (const auto& entry : lines_) {
-    std::vector<bool> shown(entry.shifted.size(), false);
-    for (const auto& run : entry.highlight) {
+  const auto append_all = [](const std::vector<ShiftedLetters>& shifted, const std::vector<HighlightRun>& highlight,
+                             const auto& append) {
+    std::vector<bool> shown(shifted.size(), false);
+    for (const auto& run : highlight) {
       if (run.letters >= 0) {
         const auto index = static_cast<std::size_t>(run.letters);
         shown[index] = true;
-        append_band_rect(entry, run.start, run.end, &entry.shifted[index], rects);
+        append(run.start, run.end, shifted[index]);
       }
     }
     for (std::size_t index = 0; index < shown.size(); ++index) {
       if (!shown[index]) {  // spaces highlighted elsewhere: a caret still stands here
-        append_band_rect(entry, entry.shifted[index].start, entry.shifted[index].end, &entry.shifted[index], rects);
+        append(shifted[index].start, shifted[index].end, shifted[index]);
       }
     }
+  };
+  for (const auto& entry : lines_) {
+    append_all(entry.shifted, entry.highlight, [&](int start, int end, const ShiftedLetters& letters) {
+      append_band_rect(entry, start, end, &letters, rects);
+    });
+  }
+  for (std::size_t index = 0; index < columns_.size(); ++index) {
+    const auto& column = columns_[index];
+    append_all(column_letters_[index].shifted, column_letters_[index].highlight,
+               [&](int start, int end, const ShiftedLetters& letters) {
+                 if (column.cells.empty()) {
+                   const auto [left, width] = strip_of(column, &letters);
+                   rects.push_back(QRectF(left, column.top, width, 1.0));
+                 } else {
+                   append_strip_rect(column, start, end, false, &letters, rects);
+                 }
+               });
   }
   return rects;
 }
@@ -1912,7 +2133,7 @@ const TextLineGeometry::Line& TextLineGeometry::line_under(QPointF local_point) 
     const auto sideways = std::max({std::min({natural.left(), start_x, end_x}) - x,
                                     x - std::max({natural.right(), start_x, end_x}), 0.0});
     const auto character = character_at_x(entry, x);
-    const auto* here = shifted_letters_at(entry, character);
+    const auto* here = shifted_letters_at(entry.shifted, character);
     if (&entry == &home) {
       home_place_is_empty = here != nullptr;
       nearest_reach = reach_of(band_of(entry, nullptr), sideways);
@@ -1939,16 +2160,16 @@ const TextLineGeometry::Line& TextLineGeometry::line_under(QPointF local_point) 
       }
     };
     consider(here);
-    if (const auto* shown = highlight_letters_at(entry, character); shown != here) {
+    if (const auto* shown = highlight_letters_at(entry.shifted, entry.highlight, character); shown != here) {
       consider(shown);  // a space, on the highlight it gets with the letters beside it
     }
     const auto edge = entry.line.xToCursor(x);
     if (!entry.shifted.empty() && std::abs(entry.line.cursorToX(edge) - x) <= slack) {
       if (edge > first) {
-        consider(shifted_letters_at(entry, entry.block_position + edge - 1));
+        consider(shifted_letters_at(entry.shifted, entry.block_position + edge - 1));
       }
       if (edge < first + entry.line.textLength()) {
-        consider(shifted_letters_at(entry, entry.block_position + edge));
+        consider(shifted_letters_at(entry.shifted, entry.block_position + edge));
       }
     }
   }

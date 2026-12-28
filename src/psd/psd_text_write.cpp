@@ -1111,6 +1111,24 @@ void translate_text_geometry_local(PsdTextGeometry& geometry, double dx, double 
   translate_text_bounds_local(geometry.box_bounds, dx, dy);
 }
 
+std::optional<std::array<double, 2>> layer_metadata_point(const Layer& layer, const char* key) {
+  const auto stored = layer_metadata_value(layer, key);
+  if (!stored.has_value()) {
+    return std::nullopt;
+  }
+  const auto fields = split_space_fields(*stored);
+  if (fields.size() != 2U) {
+    return std::nullopt;
+  }
+  const auto x = parse_double(fields[0]);
+  const auto y = parse_double(fields[1]);
+  if (!x.has_value() || !y.has_value() || !std::isfinite(*x) || !std::isfinite(*y) || std::abs(*x) > 10000000.0 ||
+      std::abs(*y) > 10000000.0) {
+    return std::nullopt;
+  }
+  return std::array<double, 2>{*x, *y};
+}
+
 bool layer_text_is_vertical(const Layer& layer) {
   return layer_metadata_value(layer, kLayerMetadataTextOrientation).value_or(std::string_view{}) ==
          kTextOrientationVertical;
@@ -1138,6 +1156,32 @@ double vertical_text_anchor_fraction(const Layer& layer, std::string_view text) 
     default:
       return 0.0;
   }
+}
+
+// Where Photoshop's anchor sits in the raster of vertical point text whose size does not say so,
+// because a letter stands off its column: the renderer's own measure, or for a layer reopened from a
+// PSD Patchy wrote and not drawn again since, the file's anchor.
+std::optional<std::array<double, 2>> vertical_text_raster_anchor(const Layer& layer, const Rect& raster) {
+  if (const auto measured = layer_metadata_point(layer, kLayerMetadataTextVerticalAnchor); measured.has_value()) {
+    return measured;
+  }
+  if (!layer_metadata_value(layer, kLayerMetadataPsdTextTransform).has_value()) {
+    return std::nullopt;
+  }
+  const auto runs = text_style_runs_from_layer(layer);
+  if (std::none_of(runs.begin(), runs.end(), [](const PsdTextStyleRun& run) {
+        return run.baseline_shift != 0.0 || run.font_baseline != 0;
+      })) {
+    return std::nullopt;
+  }
+  const auto stored = layer_metadata_value(layer, kLayerMetadataTextTransform)
+                          .value_or(*layer_metadata_value(layer, kLayerMetadataPsdTextTransform));
+  const auto transform = parse_double_array6(stored);
+  if (!transform.has_value() || std::abs((*transform)[0] - 1.0) > 1e-6 || std::abs((*transform)[1]) > 1e-6 ||
+      std::abs((*transform)[2]) > 1e-6 || std::abs((*transform)[3] - 1.0) > 1e-6) {
+    return std::nullopt;
+  }
+  return std::array<double, 2>{(*transform)[4] - raster.x, (*transform)[5] - raster.y};
 }
 
 double point_text_baseline_offset(const Layer& layer, const PsdTextGeometry& geometry) {
@@ -1207,21 +1251,7 @@ std::optional<double> layer_first_baseline(const Layer& layer) {
 // The anchor the layer's file gave it, in the text-local space of the current transform
 // (kLayerMetadataTextFileAnchor), when a re-render carried it along.
 std::optional<std::array<double, 2>> point_text_file_anchor(const Layer& layer) {
-  const auto stored = layer_metadata_value(layer, kLayerMetadataTextFileAnchor);
-  if (!stored.has_value()) {
-    return std::nullopt;
-  }
-  const auto fields = split_space_fields(*stored);
-  if (fields.size() != 2U) {
-    return std::nullopt;
-  }
-  const auto x = parse_double(fields[0]);
-  const auto y = parse_double(fields[1]);
-  if (!x.has_value() || !y.has_value() || !std::isfinite(*x) || !std::isfinite(*y) || std::abs(*x) > 10000000.0 ||
-      std::abs(*y) > 10000000.0) {
-    return std::nullopt;
-  }
-  return std::array<double, 2>{*x, *y};
+  return layer_metadata_point(layer, kLayerMetadataTextFileAnchor);
 }
 
 // The box size the layer's file gave it (kLayerMetadataTextFileBox), while the layer's own
@@ -2029,8 +2059,12 @@ PsdTextGeometry text_geometry_for_layer(const Layer& layer, const Rect& text_bou
     const auto width = static_cast<double>(std::max(1, text_bounds.width));
     const auto height = static_cast<double>(std::max(1, text_bounds.height));
     const auto factor = vertical_text_anchor_fraction(layer, *layer_metadata_value(layer, kLayerMetadataText));
-    const auto anchor_x = std::max(0.0, width - bleed - size / 2.0);
-    const auto anchor_y = bleed + factor * std::max(0.0, height - 2.0 * bleed);
+    auto anchor_x = std::max(0.0, width - bleed - size / 2.0);
+    auto anchor_y = bleed + factor * std::max(0.0, height - 2.0 * bleed);
+    if (const auto anchor = vertical_text_raster_anchor(layer, text_bounds); anchor.has_value()) {
+      anchor_x = (*anchor)[0];
+      anchor_y = (*anchor)[1];
+    }
     geometry.transform = {1.0, 0.0, 0.0, 1.0, static_cast<double>(text_bounds.x) + anchor_x,
                           static_cast<double>(text_bounds.y) + anchor_y};
     geometry.bounds = PsdTextBoundsD{bleed - anchor_x, bleed - anchor_y, width - bleed - anchor_x,

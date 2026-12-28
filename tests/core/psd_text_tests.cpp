@@ -3288,6 +3288,47 @@ void psd_writer_exports_vertical_type_block_and_reads_it_back() {
   }
 }
 
+// A letter off its column widens the raster on either side, so the raster's size no longer tells
+// Photoshop's anchor: the renderer's own measure does (kLayerMetadataTextVerticalAnchor), and after
+// a reopen, before Patchy draws the layer again, the file's anchor.
+void psd_vertical_text_with_shifted_letters_keeps_its_anchor() {
+  const auto anchor_of = [](const std::vector<std::uint8_t>& bytes) {
+    const auto payload = psd_layer_block_payload(psd_layer_extra_data(bytes, 1), "TySh");
+    CHECK(payload.has_value());
+    return payload.has_value() ? std::array<double, 2>{read_f64_be_at(*payload, 34U), read_f64_be_at(*payload, 42U)}
+                               : std::array<double, 2>{};
+  };
+  const auto is_near = [](const std::array<double, 2>& anchor, double x, double y) {
+    return std::abs(anchor[0] - x) < 0.000001 && std::abs(anchor[1] - y) < 0.000001;
+  };
+  // 32 px "Hello" as in the test above, its axis at x 124, with the e raised by 30 px and the first l
+  // lowered by 20: 8 px bleed, 20 + 32 + 30 px of letters.
+  patchy::Document document(240, 240, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("Background", solid_rgb(240, 240, 255, 255, 255));
+  auto& layer = add_vertical_text_layer_for_writer(document, patchy::Rect{80, 40, 98, 176}, "v1\n0\t5\tleft");
+  layer.metadata()[patchy::kLayerMetadataTextOrientation] = patchy::kTextOrientationVertical;
+  layer.metadata()[patchy::kLayerMetadataTextRuns] =
+      "v8\n0\t1\t32\t0\t0\t#000000\tArial\tauto\t0\t1\t1\t0\t\t0\t0\t0"
+      "\n1\t1\t32\t0\t0\t#000000\tArial\tauto\t0\t1\t1\t0\t\t0\t0\t30"
+      "\n2\t1\t32\t0\t0\t#000000\tArial\tauto\t0\t1\t1\t0\t\t0\t0\t-20"
+      "\n3\t2\t32\t0\t0\t#000000\tArial\tauto\t0\t1\t1\t0\t\t0\t0\t0";
+  layer.metadata()[patchy::kLayerMetadataTextVerticalAnchor] = "44 8";
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  CHECK(is_near(anchor_of(bytes), 124.0, 48.0));
+
+  auto read = patchy::psd::DocumentIo::read(bytes);
+  CHECK(read.layers().size() == 2);
+  auto& reopened = read.layers().back();
+  CHECK(!reopened.metadata().contains(patchy::kLayerMetadataTextVerticalAnchor));
+  CHECK(is_near(anchor_of(patchy::psd::DocumentIo::write_layered_rgb8(read)), 124.0, 48.0));
+
+  // A value nothing can be read from is the same as none.
+  for (const auto* broken : {"", "44", "44 8 1", "x 8", "nan 8", "44 1e300"}) {
+    layer.metadata()[patchy::kLayerMetadataTextVerticalAnchor] = broken;
+    CHECK(is_near(anchor_of(patchy::psd::DocumentIo::write_layered_rgb8(document)), 154.0, 48.0));
+  }
+}
+
 // Paragraph direction rides the v4 paragraph-runs column and the Middle Eastern composer's
 // /ParagraphDirection key; auto paragraphs stay on the older formats and write no key.
 void psd_paragraph_direction_round_trips_as_v4_column() {
@@ -3707,7 +3748,8 @@ void psd_vertical_tracking_bug_file_resaves_with_integer_tracking_if_available()
 
 // Vertical type writes Photoshop's /BaselineDirection: 1 (upright Roman, PS's own default)
 // unless the run carries the rotated flag (runs v7 column 14 = 2); horizontal type writes no
-// key. A run without the key re-laid out ROTATED in Photoshop (September 2026).
+// key. A run without the key re-laid out ROTATED in Photoshop (September 2026). The 'Txt2' run's
+// /35 says the same, and Photoshop 2027 lays the letters out by that one.
 void psd_writer_writes_baseline_direction_for_vertical_type() {
   const auto payload_for = [](const std::string& runs, bool vertical) {
     patchy::Document document(240, 240, patchy::PixelFormat::rgb8());
@@ -3732,6 +3774,20 @@ void psd_writer_writes_baseline_direction_for_vertical_type() {
   CHECK(rotated.find("/BaselineDirection 1") == std::string::npos);
   const auto [horizontal, horizontal_bytes] = payload_for("v1\n0\t5\t32\t0\t0\t#000000\tArial", false);
   CHECK(horizontal.find("/BaselineDirection") == std::string::npos);
+  const auto sideways_runs = [](const std::vector<std::uint8_t>& bytes) {
+    const std::string file(bytes.begin(), bytes.end());
+    const auto start = file.find("8BIMTxt2");
+    CHECK(start != std::string::npos);
+    int count = 0;
+    for (auto at = file.find("/35 2", start); at != std::string::npos; at = file.find("/35 2", at + 1)) {
+      ++count;
+    }
+    return count;
+  };
+  const auto [rotated_flat, rotated_flat_bytes] =
+      payload_for("v7\n0\t5\t32\t0\t0\t#000000\tArial\tauto\t0\t1\t1\t0\t\t0\t2", false);
+  CHECK(sideways_runs(rotated_bytes) == sideways_runs(upright_bytes) + 1);
+  CHECK(sideways_runs(rotated_flat_bytes) == sideways_runs(horizontal_bytes));
   // Read back: the rotated run keeps its v7 column, the upright one stays on the older format.
   const auto reread = patchy::psd::DocumentIo::read(rotated_bytes);
   const auto& runs = reread.layers().back().metadata().at(patchy::kLayerMetadataTextRuns);
@@ -3803,6 +3859,7 @@ std::vector<patchy::test::TestCase> psd_text_tests() {
       {"psd_vertical_tracking_bug_file_resaves_with_integer_tracking_if_available",
        psd_vertical_tracking_bug_file_resaves_with_integer_tracking_if_available},
       {"psd_writer_exports_vertical_type_block_and_reads_it_back", psd_writer_exports_vertical_type_block_and_reads_it_back},
+      {"psd_vertical_text_with_shifted_letters_keeps_its_anchor", psd_vertical_text_with_shifted_letters_keeps_its_anchor},
       {"psd_paragraph_direction_round_trips_as_v4_column", psd_paragraph_direction_round_trips_as_v4_column},
       {"psd_issue_683_direction_reads_txt2_and_photoshop_default", psd_issue_683_direction_reads_txt2_and_photoshop_default},
       {"psd_issue_683_rtl_indents_are_photoshop_start_and_end_sides",

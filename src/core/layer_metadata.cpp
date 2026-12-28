@@ -505,7 +505,7 @@ void translate_moved_layer_metadata(Layer& layer, std::int32_t dx, std::int32_t 
 }
 
 void clear_layer_text_metadata(Layer& layer) {
-  static constexpr std::array<const char*, 33> kTextMetadataKeys = {
+  static constexpr std::array<const char*, 34> kTextMetadataKeys = {
       kLayerMetadataTextArea,
       kLayerMetadataTextPath,
       kLayerMetadataTextPathRange,
@@ -539,6 +539,7 @@ void clear_layer_text_metadata(Layer& layer) {
       kLayerMetadataTextBoxBaselineInset,
       kLayerMetadataTextAutoLeading,
       kLayerMetadataTextRasterTop,
+      kLayerMetadataTextVerticalAnchor,
   };
   for (const auto* key : kTextMetadataKeys) {
     layer.metadata().erase(key);

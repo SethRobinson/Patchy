@@ -101,6 +101,11 @@ inline constexpr const char* kLayerMetadataPsdTextIndex = "patchy.psd.text.index
 //   (its click point, the TySh tx) is that point on the first baseline, while the origin Patchy
 //   draws from is the line box's left edge; the writer moves the transform there together with
 //   the baseline. Absent for left-aligned text, where the two are the same column.
+// - vertical_anchor: "x y", vertical point text with a letter off its column (a baseline shift, a
+//   superscript or subscript): Photoshop's anchor, the first column's axis at the alignment point,
+//   from the top-left corner of the layer's raster in document pixels. Such a letter can widen the
+//   raster on either side, so the writer and the next session cannot tell the anchor from the
+//   raster's size as they do for every other vertical point layer, which has no such key.
 // The reader recovers box_baseline_inset from a Patchy-signed TySh; the others only exist on
 // layers Patchy rendered in this session (the writer falls back to its raster heuristics).
 inline constexpr const char* kLayerMetadataTextFirstBaseline = "patchy.text.first_baseline";
@@ -108,6 +113,7 @@ inline constexpr const char* kLayerMetadataTextBoxBaselineInset = "patchy.text.b
 inline constexpr const char* kLayerMetadataTextAutoLeading = "patchy.text.auto_leading";
 inline constexpr const char* kLayerMetadataTextRasterTop = "patchy.text.raster_top";
 inline constexpr const char* kLayerMetadataTextAnchorX = "patchy.text.anchor_x";
+inline constexpr const char* kLayerMetadataTextVerticalAnchor = "patchy.text.vertical_anchor";
 // "x y": the anchor a point-text layer's FILE gave it (Photoshop's click point), as a point of
 // the text-local space the layer's transform (kLayerMetadataTextTransform) now maps, carried
 // through a re-render that kept the text where it was. A session commit records it for a layer

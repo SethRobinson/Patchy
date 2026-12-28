@@ -309,6 +309,12 @@ struct PhotoshopLineMetrics {
 // - Point text anchors the first column's axis at the transform translation, the column run's
 //   top / middle / bottom for left / center / right justification. Box text puts the first
 //   column against the frame's RIGHT edge and wraps by cell count at the frame height.
+// - A baseline shift moves a letter across its column: raised ones to the right, lowered ones to
+//   the left, pixel for pixel, whatever the letter's size and scales. Columns, their pitch, the
+//   other letters, wrapping and the anchor stay as without it, and a box or an area shows the
+//   letter whole outside its edge.
+// - A superscript or subscript takes a cell of its drawn size (58.3%) and moves 0.333 x FontSize x
+//   horizontal scale across the column; one standing upright then sits half that further left.
 // The document is laid out horizontally with NoWrap (one QTextLine per paragraph) purely for
 // shaping and per-character formats; the plan below re-places each grapheme cluster into its
 // cell and the renderer draws the cluster's glyph runs there. Layout space: (0, 0) is the
@@ -325,6 +331,8 @@ struct VerticalTextCell {
   // Roman glyph lying rotated 90 degrees along the column (run flag, never a CJK cluster):
   // the cell advances by the glyph's HORIZONTAL width and the renderer rotates it.
   bool rotated{false};
+  double shift{0.0};    // how far right of the column's axis the letter is drawn (baseline shift, scripts)
+  double em{0.0};       // the letter's own em: a superscript's or subscript's drawn size
   QTextCharFormat format;
 };
 
@@ -349,6 +357,9 @@ struct VerticalTextLayoutPlan {
 
   // Shift every coordinate (the renderer pads the cell union by a bleed on each side).
   void translate(double dx, double dy);
+
+  // A letter stands off its column's axis (VerticalTextCell::shift).
+  [[nodiscard]] bool has_shifted_letters() const;
 };
 
 // `box_width`/`box_height` are the frame dims for box text (ignored for point text).
@@ -371,6 +382,7 @@ public:
 
   // Vertical text: caret bars run ACROSS the column (em wide, thin), selections are column
   // strips, and a click resolves to the nearest column by x and the nearest cell edge by y.
+  // Letters off their column's axis are treated as horizontal text treats letters off their line.
   [[nodiscard]] static TextLineGeometry from_vertical_plan(const QTextDocument& document,
                                                            const VerticalTextLayoutPlan& plan);
 
@@ -402,7 +414,7 @@ public:
   [[nodiscard]] std::vector<QRectF> selection_rects(int start, int end) const;
 
   // selection_rects of every shifted letter alone, a shifted blank line's caret place included.
-  // They may stand outside bounding_rect() and the text's box. Empty for vertical text.
+  // They may stand outside bounding_rect() and the text's box.
   [[nodiscard]] std::vector<QRectF> shifted_letter_rects() const;
 
   // Nearest character position to a point. Clamps to the first/last line vertically and to
@@ -415,9 +427,13 @@ public:
   // never included. Empty when the geometry has no lines.
   [[nodiscard]] std::optional<std::pair<int, int>> line_range_at(int position) const;
 
+  // Vertical text: the axis of the column holding `position`, in document space. Empty otherwise.
+  [[nodiscard]] std::optional<double> column_axis_at(int position) const;
+
 private:
   // Neighbouring letters drawn off their line by one shift (layout pixels, up positive), with the
-  // font metrics of the tallest. Document positions [start, end).
+  // font metrics of the tallest. Document positions [start, end). In a column of vertical text the
+  // shift is to the right and ascent and descent are half the widest em each.
   struct ShiftedLetters {
     int start{0};
     int end{0};
@@ -450,12 +466,23 @@ private:
     qreal glyph_height{0.0};
   };
 
-  [[nodiscard]] static const ShiftedLetters* shifted_letters_at(const Line& line, int position);
+  // What vertical text adds to columns_[i]; empty members while the column has no shifted letters.
+  struct ColumnLetters {
+    std::vector<ShiftedLetters> shifted;
+    std::vector<HighlightRun> highlight;
+  };
+
+  [[nodiscard]] static const ShiftedLetters* shifted_letters_at(const std::vector<ShiftedLetters>& shifted,
+                                                                int position);
   [[nodiscard]] static Band band_of(const Line& line, const ShiftedLetters* letters);
-  // How a line with shifted letters is highlighted; `text` is its block's.
-  [[nodiscard]] static std::vector<HighlightRun> highlight_runs(const Line& line, const QString& text);
+  // How a line [line_start, line_end) with shifted letters is highlighted; `text` is its block's.
+  [[nodiscard]] static std::vector<HighlightRun> highlight_runs(int line_start, int line_end,
+                                                                const std::vector<ShiftedLetters>& shifted,
+                                                                int block_position, const QString& text);
   // The letters whose band highlights a character; null for the line's own.
-  [[nodiscard]] static const ShiftedLetters* highlight_letters_at(const Line& line, int position);
+  [[nodiscard]] static const ShiftedLetters* highlight_letters_at(const std::vector<ShiftedLetters>& shifted,
+                                                                  const std::vector<HighlightRun>& highlight,
+                                                                  int position);
   static void append_band_rect(const Line& line, int start, int end, const ShiftedLetters* letters,
                                std::vector<QRectF>& rects);
   // The line a point belongs to by the lines' own bands, and with shifted letters considered.
@@ -465,6 +492,7 @@ private:
   std::vector<Line> lines_;
   bool has_shifted_letters_{false};
   std::vector<VerticalTextColumn> columns_;
+  std::vector<ColumnLetters> column_letters_;  // one per column
   QRectF vertical_rect_;
   bool vertical_{false};
   int maximum_position_{0};
@@ -472,6 +500,18 @@ private:
   [[nodiscard]] QRectF vertical_caret_rect(int position) const;
   [[nodiscard]] std::vector<QRectF> vertical_selection_rects(int start, int end) const;
   [[nodiscard]] int vertical_position_at(QPointF local_point) const;
+  // The column caret_rect resolves a position to, as an index into columns_ (which is not empty).
+  [[nodiscard]] std::size_t column_index_at(int position) const;
+  // The strip shifted letters of a column stand in, or the column's own for null: left and width.
+  [[nodiscard]] static std::pair<double, double> strip_of(const VerticalTextColumn& column,
+                                                          const ShiftedLetters* letters);
+  // Appends the strip of a column's cells whose characters lie in [start, end), down to the next cell
+  // when the selection goes on there in another strip.
+  static void append_strip_rect(const VerticalTextColumn& column, int start, int end, bool goes_on,
+                                const ShiftedLetters* letters, std::vector<QRectF>& rects);
+  // The column a point belongs to by the columns' own strips, and with shifted letters considered.
+  [[nodiscard]] std::size_t unshifted_column_under(QPointF local_point) const;
+  [[nodiscard]] std::size_t column_under(QPointF local_point) const;
 };
 
 }  // namespace patchy::ui

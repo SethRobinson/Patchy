@@ -76,7 +76,7 @@ EngineNode paragraph_sheet(const PsdTextParagraphRun& run) {
 }
 
 // The sparse style sheet Photoshop 2026 writes for a layer of ours (47 keys, docs/txt2.md).
-EngineNode style_sheet(const PsdTextStyleRun& run, int font_index, double auto_leading_fraction) {
+EngineNode style_sheet(const PsdTextStyleRun& run, int font_index, double auto_leading_fraction, bool vertical) {
   const auto size = std::max(1.0, std::isfinite(run.size) ? run.size : 1.0);
   const bool fixed_leading = !run.auto_leading && run.leading.has_value() && std::isfinite(*run.leading) &&
                              *run.leading > 0.0;
@@ -123,7 +123,9 @@ EngineNode style_sheet(const PsdTextStyleRun& run, int font_index, double auto_l
       {"31", engine_bool(false)},
       {"32", engine_bool(false)},
       {"33", engine_bool(false)},
-      {"35", engine_integer(1)},
+      // Letters of vertical type: 1 upright, 2 on their side. Photoshop lays them out from this key,
+      // not from the TySh's /BaselineDirection.
+      {"35", engine_integer(vertical && run.baseline_direction == 2 ? 2 : 1)},
       {"36", engine_number(0.0)},
       {"37", engine_integer(2)},
       // Hyphenation and spelling language (GitHub issue 682; docs/txt2.md, "Languages").
@@ -937,7 +939,7 @@ EngineNode TextEngineBlock::author_object(const TextEngineInputs& inputs, std::s
     // Patchy layer; September 27, 2026 readback).
     auto sheet = engine_dict_of({{"0", engine_string("")},
                                  {"5", engine_integer(0)},
-                                 {"6", style_sheet(*run, font_index(font_name), fraction_at(position))}});
+                                 {"6", style_sheet(*run, font_index(font_name), fraction_at(position), inputs.vertical)}});
     style_runs.list.push_back(
         engine_dict_of({{"0", engine_dict_of({{"0", std::move(sheet)}})}, {"1", engine_integer(length)}}));
     position += length;

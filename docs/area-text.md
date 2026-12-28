@@ -92,6 +92,7 @@ down to their own ink (`line_shifted_glyph_ink_rect`; shifts past 8192 px keep t
 line without them keeps its band, buffer and pixels exactly. A shift never hides or shows a line.
 Photoshop 2027 does the same: boxed letters equal point text pixel for pixel, over the frame top too,
 a raised line whose baseline is past the frame stays hidden, a lowered one that fits draws whole.
+Vertical type does it at the frame's sides ([calibration](text-render-calibration-vertical-rtl.md#letters-off-their-column)).
 Letters lifted over the frame top on the first line start the metadata buffer above the frame, so
 place every boxed raster at the frame corner plus `RenderedTextPixels::local_rect.topLeft()`
 (`draw_text_raster_from_metadata` for Rasterize and Merge). A layer whose saved raster still has

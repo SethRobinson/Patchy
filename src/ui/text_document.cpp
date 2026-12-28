@@ -1630,7 +1630,7 @@ void apply_text_character_styles_to_document(QTextDocument& document, bool verti
       if (styles.caps == 2) {
         font.setCapitalization(QFont::AllUppercase);
       }
-      if (styles.baseline != 0 && !vertical) {
+      if (styles.baseline != 0) {
         // Photoshop draws a superscript or subscript at 58.3% of the size with its baseline moved
         // 33.3% of the size (COM captures of five faces at 100 px: the H moves 33 px). The size
         // is the run's glyph em (FontSize x vertical scale), not the shrunken one.
@@ -1648,8 +1648,15 @@ void apply_text_character_styles_to_document(QTextDocument& document, bool verti
           font.setLetterSpacing(QFont::AbsoluteSpacing,
                                 font.letterSpacing() * font.pixelSize() / static_cast<double>(pixel_size));
         }
+        // In a column the letters move sideways, by a fraction of the size as the horizontal scale
+        // widens it (Photoshop 2027 captures, docs/text-render-calibration-vertical-rtl.md).
+        auto across = em;
+        if (vertical) {
+          const auto horizontal_scale = format.property(kTextHorizontalScaleFormatProperty).toDouble();
+          across = exact * (std::isfinite(horizontal_scale) && horizontal_scale > 0.01 ? horizontal_scale : 1.0);
+        }
         const auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble() +
-                           (styles.baseline == 1 ? 1.0 : -1.0) * psd::kTextScriptPositionFraction * em;
+                           (styles.baseline == 1 ? 1.0 : -1.0) * psd::kTextScriptPositionFraction * across;
         overlay.setProperty(kTextBaselineShiftFormatProperty, shift);
         // Qt reads the offset as a percentage of the font's HEIGHT (ascent + descent), not of its
         // pixel size; the glyph-run path reads the property above instead.

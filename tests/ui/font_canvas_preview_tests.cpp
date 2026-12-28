@@ -789,6 +789,13 @@ void ui_font_list_preview_matches_the_pick_for_every_kind_of_text() {
        QStringLiteral("d.addTextLayer('Down', {font: 'Carlito', size: 48, x: 300, y: 40,"
                       " orientation: 'vertical'}).name = 'Words';"),
        {}},
+      // "ug" stands right of the first column, "cg" left of the second.
+      {"vertical text with a baseline shift",
+       QStringLiteral("d.addTextLayer('Dug\\nScg end', {font: 'Carlito', size: 40, x: 300, y: 30,"
+                      " orientation: 'vertical'}).name = 'Words';"),
+       {},
+       0,
+       {{0, 1, 0}, {1, 3, 60}, {4, 1, 0}, {5, 2, -45}, {7, 4, 0}}},
       {"area text",
        QStringLiteral("d.addTextLayer('Letters inside a wide triangle go in many lines here', {font: 'Carlito',"
                       " size: 28, area: {subpaths: [{closed: true, anchors: [{x: 320, y: 20}, {x: 600, y: 330},"
@@ -1331,6 +1338,13 @@ void ui_font_list_preview_stages_agree_on_every_layout() {
                       .layers = QStringLiteral("d.addTextLayer('Downed', {font: 'Carlito', size: 48, x: 300, y: 30,"
                                                " orientation: 'vertical'}).name = 'Words';"),
                       .runs = two_sizes,
+                      .selection = selection,
+                      .session = session});
+    // Letters off their column on both sides, left of the text's origin too.
+    stages.push_back({.name = "vertical with a baseline shift" + how,
+                      .layers = QStringLiteral("d.addTextLayer('Downed', {font: 'Carlito', size: 48, x: 300, y: 30,"
+                                               " orientation: 'vertical'}).name = 'Words';"),
+                      .runs = {{0, 2, 52.0}, {2, 2, 34.0, 60.0}, {4, 2, 44.0, -90.0}},
                       .selection = selection,
                       .session = session});
     stages.push_back(
