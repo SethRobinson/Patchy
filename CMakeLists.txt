@@ -1722,6 +1722,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/spin_box_edit_field_fix.cpp
       src/ui/main_window_history.cpp
       src/ui/main_window_layer_ops.cpp
+      src/ui/main_window_reset_transform.cpp
       src/ui/selection_modify_dialogs.hpp
       src/ui/selection_modify_dialogs.cpp
       src/ui/main_window_ai_selection.cpp
@@ -3083,6 +3084,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/shape_resize_handles_tests.cpp
       tests/ui/shape_drag_escape_tests.cpp
       tests/ui/free_transform_distort_tests.cpp
+      tests/ui/reset_transform_tests.cpp
       tests/ui/free_transform_selection_tests.cpp
       tests/ui/move_selected_pixels_tests.cpp
       tests/ui/move_box_after_open_tests.cpp

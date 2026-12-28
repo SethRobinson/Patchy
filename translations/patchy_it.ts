@@ -24896,6 +24896,10 @@ Sostituirlo?</translation>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>Generare, modificare, scontornare, separare e ingrandire immagini con la propria chiave Google Gemini</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>Raddrizza testo e oggetti avanzati ruotati o inclinati</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40377,6 +40381,34 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>&amp;Documents</source>
         <translation>&amp;Documenti</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>Ripristina rotazione e inclinazione</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>Questo oggetto avanzato è distorto, non solo ruotato o inclinato, quindi è rimasto com'era</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>Nessun livello di testo o oggetto avanzato selezionato è ruotato o inclinato</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>Impossibile ridisegnare &quot;%1&quot;, quindi è rimasto com'era</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>Rotazione e inclinazione ripristinate. Gli oggetti avanzati distorti sono rimasti com'erano.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>Rotazione e inclinazione ripristinate</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>Rotazione e inclinazione ripristinate su %1 livelli</translation>
     </message>
 </context>
 <context>

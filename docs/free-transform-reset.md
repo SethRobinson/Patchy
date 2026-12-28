@@ -1,0 +1,36 @@
+# Reset Rotation and Skew
+
+Edit > Transform > Reset Rotation and Skew (`editResetRotationSkewAction`, hotkey id `edit.reset_rotation_skew`, no default key), below Warp behind a separator and in the canvas menu's Transform submenu, takes the turn and the slant out of the transform stored with a text layer or a Smart Object. The layer is drawn again from its text or its contents, never by turning the pixels it already has. Session behavior of Free Transform itself is in [free-transform.md](free-transform.md); the searches made before it was built are in [patent-research-reset-transform.md](patent-research-reset-transform.md).
+
+Code: `src/ui/main_window_reset_transform.cpp` (targets, Smart Objects, linked masks, action state, the command), `MainWindow::stand_text_layer_upright` in `main_window.cpp` (text, beside the renderer it needs), `upright_scale_of_linear_part` in `core/layer_metadata` (the split).
+
+## What is kept
+
+- **Size.** The linear part is read as size, then horizontal skew, then rotation: width scale = length of the baseline vector, height scale = determinant / that length. A skew followed by a rotation is undone exactly, and the size is the one before the skew. A plain skew along one axis (either axis still level) keeps the diagonal, so a vertical skew does not grow the width.
+- **Mirror.** A negative determinant keeps one flip: the reading with the smaller rotation, a left-right flip when both need a quarter turn. A 180 degree turn (both scales negative) is a rotation and goes.
+- **Center.** Each layer turns about its own center. Text is drawn twice: the first drawing gives the upright size, the second puts its center where that point of the text was. The result starts on a whole pixel: text always, a Smart Object with the pixel-grid setting on (its size is never rounded).
+- **Warp and Smart Filters.** A text warp, a Smart Object warp and the filter stack stay and are rendered again.
+- **Tolerance.** Under 0.0001 of the axis length (about 0.006 degrees) counts as level, so rounding stored in a file does not enable the command.
+
+## Targets and state
+
+- `layer_turn` classifies a layer: unsupported (pixels, shapes, adjustments, protected text, a Smart Object with a lock reason other than `external`), upright, turned, or distorted. The action is on when a selected layer is turned or distorted and its position is not locked; it is refreshed with the document actions, the Layers panel, the canvas change callbacks, both Transform menus' `aboutToShow` and Search Commands.
+- A folder stands for every layer in it. Linked partners of a selected layer are not pulled in. Layers that do not qualify are skipped.
+- A Smart Object whose placement is no parallelogram (over 0.5 px off) keeps the command enabled and gets a status message: taking out the turn alone would drop its perspective.
+- All layers change on a copy of the document and land in one undo step. A layer that cannot be drawn (a missing linked file) is left as it was and named in the status bar; the others still change.
+- An open text editor is finished first. Off during a Free Transform, Warp or path transform session, in Quick Mask, and with a channel or a Smart Filter mask as the edit target. The session's right-click menu does not list it.
+- Linked raster and vector masks go through the same map as the layer (`transformed_linked_raster_mask`, `transform_layer_vector_data`), as in a Free Transform commit.
+- Text whose font is missing asks through `confirm_missing_font_transform`; its saved pixels are turned instead, because nothing here can draw the letters, and the raster status stays what it was.
+
+## Text cases in `stand_text_layer_upright`
+
+`patchy.text.transform` is written; the imported `patchy.psd.text.transform` stays, as after a Free Transform.
+
+- Patchy point text: drawn as a commit draws it, with its whole buffer, whose center Free Transform turned it about; turned, slanted or upside down, it comes back to the pixel. Patchy box and contour text: `rerender_text_layer_through_stored_transform`.
+- Imported unwarped text: the plan of `imported_preview_text_plan_transform` moved by the same map. Point text first draws that plan and compares its ink center with the layer's own: over 2 px apart, the layer's letters decide. The TySh `boundingBox` that the plan pins to is loose in files Patchy saved with turned point text (the mapped-back raster rectangle, not the glyphs), which would move the text by tens of pixels. Box text calibrates its advances against the file's raster turned upright, so lines wrap where they did.
+- Imported warped text still on the file's warp box: `apply_text_warp_to_layer`, then the file's own baseline anchor and box are stored again, because Photoshop checks that box when it opens the file ([warp-text.md](warp-text.md)). Once a warp edit has re-anchored it, `render_warped_text_pixels_for_layer`.
+- Vertical point text always keeps its untrimmed buffer when upright: the PSD writer finds the anchor from it.
+
+## Coverage
+
+`upright_scale_splits_turn_slant_and_size` (core); `ui_reset_transform_` (tests/ui/reset_transform_tests.cpp); the place in the menu in `ui_free_transform_mode_menu_entries`. The fixture `test-fixtures/psd/photoshop-reset-transform.psd` holds each case turned and, hidden, as Photoshop drew it upright; `scripts/dev/capture-reset-transform.ps1` makes it.

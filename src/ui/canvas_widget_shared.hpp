@@ -43,6 +43,11 @@ constexpr double kPi = 3.14159265358979323846;
 // shared by the move-tool code in canvas_widget.cpp and the transform TU.
 bool layer_has_movable_pixels(const Layer& layer);
 
+// The layer's linked raster mask mapped through a document-space `delta`, cut back to its
+// non-default extent, as a transform commit stores it; nullopt when no mask rides along.
+std::optional<LayerMask> transformed_linked_raster_mask(const Layer& layer, const QTransform& delta,
+                                                        CanvasWidget::TransformInterpolation interpolation);
+
 // A supported Smart Filter stack re-renders from its source on move/transform
 // instead of translating the cached pixels.
 bool move_layer_requires_smart_filter_rerender(const Layer& layer);

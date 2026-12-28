@@ -780,8 +780,8 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   }
   // Edit > Transform (GitHub issues 225 and 299): each entry starts (or keeps) a
   // Free Transform session in which plain corner and edge drags scale, rotate,
-  // skew, distort, or apply perspective (docs/free-transform.md); Warp closes the
-  // list. The hotkey ids are permanent.
+  // skew, distort, or apply perspective (docs/free-transform.md); Warp and Reset
+  // Rotation and Skew close the list. The hotkey ids are permanent.
   {
     auto* transform_menu = new QMenu(tr("Transform"), edit_menu);
     bind_widget_text(transform_menu, QT_TR_NOOP("Transform"));
@@ -816,12 +816,24 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     transform_menu->addAction(warp_transform_action);
     warp_transform_action->setMenuRole(QAction::NoRole);
     warp_transform_action_ = warp_transform_action;
+    // One click, not a session, so it stands apart (docs/free-transform-reset.md).
+    transform_menu->addSeparator();
+    reset_rotation_skew_action_ = transform_menu->addAction(tr("Reset Rotation and Skew"));
+    bind_action_text(reset_rotation_skew_action_, QT_TR_NOOP("Reset Rotation and Skew"));
+    reset_rotation_skew_action_->setObjectName(QStringLiteral("editResetRotationSkewAction"));
+    reset_rotation_skew_action_->setMenuRole(QAction::NoRole);
+    reset_rotation_skew_action_->setProperty("patchy.channelViewBlocked", true);
+    register_hotkey(reset_rotation_skew_action_, "edit.reset_rotation_skew", QKeySequence());
+    connect(reset_rotation_skew_action_, &QAction::triggered, this, [this] { reset_layer_rotation_and_skew(); });
+    register_document_action(reset_rotation_skew_action_);
+    connect(transform_menu, &QMenu::aboutToShow, this, [this] { refresh_reset_rotation_skew_action_state(); });
     // The canvas right-click menu's copy (GitHub #842): the same actions, ids and hotkeys.
     canvas_transform_menu_ = new QMenu(tr("Transform"), this);
     bind_widget_text(canvas_transform_menu_, QT_TR_NOOP("Transform"));
     canvas_transform_menu_->setObjectName(QStringLiteral("canvasTransformMenu"));
     canvas_transform_menu_->menuAction()->setMenuRole(QAction::NoRole);
     canvas_transform_menu_->addActions(transform_menu->actions());
+    connect(canvas_transform_menu_, &QMenu::aboutToShow, this, [this] { refresh_reset_rotation_skew_action_state(); });
   }
   create_canvas_session_context_actions();
   edit_menu->addSeparator();
@@ -3903,6 +3915,7 @@ void MainWindow::show_command_search() {
   // would show now; the Window > Documents entries and File > Scripts exist only
   // once built.
   refresh_smart_object_action_states();
+  refresh_reset_rotation_skew_action_state();
   refresh_merge_visible_action_state();
   refresh_layer_color_action_states();
   refresh_layer_visibility_action_text();

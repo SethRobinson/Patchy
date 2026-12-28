@@ -24896,6 +24896,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>יצירה, עריכה, גזירה, הפרדה והגדלה של תמונות באמצעות מפתח ה-Google Gemini שלכם</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>יישור טקסט ואובייקטים חכמים שסובבו או הוטו</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40377,6 +40381,34 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>&amp;Documents</source>
         <translation>מסמכים (&amp;D)</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>איפוס סיבוב והטיה</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>אובייקט חכם זה מעוות ולא רק מסובב או מוטה, ולכן הוא נשאר כפי שהיה</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>אף שכבת טקסט או אובייקט חכם שנבחרו אינם מסובבים או מוטים</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>לא ניתן לצייר מחדש את &quot;%1&quot;, ולכן הוא נשאר כפי שהיה</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>הסיבוב וההטיה אופסו. אובייקטים חכמים מעוותים נשארו כפי שהיו.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>הסיבוב וההטיה אופסו</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>הסיבוב וההטיה אופסו ב-%1 שכבות</translation>
     </message>
 </context>
 <context>

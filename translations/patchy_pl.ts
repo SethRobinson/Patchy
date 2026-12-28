@@ -24985,6 +24985,10 @@ Czy chcesz go zastąpić?</translation>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>Twórz, edytuj, wycinaj, rozdzielaj i powiększaj obrazy za pomocą klucza Google Gemini</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>Wyprostuj obrócony lub pochylony tekst i obiekty inteligentne</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40529,6 +40533,34 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>&amp;Documents</source>
         <translation>&amp;Dokumenty</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>Resetuj obrót i pochylenie</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>Ten obiekt inteligentny jest zniekształcony, a nie tylko obrócony lub pochylony, więc pozostał bez zmian</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>Żadna zaznaczona warstwa tekstowa ani obiekt inteligentny nie są obrócone ani pochylone</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>Nie można ponownie narysować &quot;%1&quot;, więc pozostało to bez zmian</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>Zresetowano obrót i pochylenie. Zniekształcone obiekty inteligentne pozostały bez zmian.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>Zresetowano obrót i pochylenie</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>Zresetowano obrót i pochylenie, liczba warstw: %1</translation>
     </message>
 </context>
 <context>

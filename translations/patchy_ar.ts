@@ -25252,6 +25252,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>توليد الصور وتحريرها وقصّ أجزاء منها وفصلها وتكبيرها باستخدام مفتاح Google Gemini الخاص بك</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>إعادة النصوص والكائنات الذكية المدارة أو المائلة إلى وضع مستقيم</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40985,6 +40989,34 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>&amp;Documents</source>
         <translation>المستندات (&amp;D)</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>إعادة تعيين التدوير والإمالة</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>هذا الكائن الذكي مشوّه وليس مدارا أو مائلا فقط، لذلك تُرك كما هو</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>لا توجد طبقة نص أو كائن ذكي محدد مدار أو مائل</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>تعذر رسم &quot;%1&quot; من جديد، لذلك تُرك كما هو</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>تمت إعادة تعيين التدوير والإمالة. تُركت الكائنات الذكية المشوّهة كما هي.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>تمت إعادة تعيين التدوير والإمالة</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>تمت إعادة تعيين التدوير والإمالة في %1 من الطبقات</translation>
     </message>
 </context>
 <context>

@@ -858,7 +858,8 @@ void ui_free_transform_mode_menu_entries() {
                                                         {"editTransformSkewAction", "edit.transform_skew"},
                                                         {"editTransformDistortAction", "edit.transform_distort"},
                                                         {"editTransformPerspectiveAction", "edit.transform_perspective"},
-                                                        {"editWarpTransformAction", "edit.warp_transform"}}) {
+                                                        {"editWarpTransformAction", "edit.warp_transform"},
+                                                        {"editResetRotationSkewAction", "edit.reset_rotation_skew"}}) {
     auto* action = require_action(window, object_name);
     CHECK(action->menuRole() == QAction::NoRole);
     CHECK(action->shortcut().isEmpty());

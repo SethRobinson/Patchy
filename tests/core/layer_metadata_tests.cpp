@@ -444,6 +444,48 @@ void layer_affine_transform_serialization_round_trips_every_double() {
         "1 0 0 1 5 6");
 }
 
+// Reset Rotation and Skew's arithmetic: the size a map was built with comes back whatever turn
+// and horizontal slant were put on top of it.
+void upright_scale_splits_turn_slant_and_size() {
+  constexpr double kPi = 3.14159265358979323846;
+  const auto close = [](double left, double right) { return std::abs(left - right) < 1e-9; };
+  for (const double degrees : {0.0, 3.9, 30.0, 89.0, 90.0, 137.0, 180.0, -45.0, -171.0}) {
+    for (const double slant : {0.0, 0.25, -0.6}) {
+      for (const auto& [width, height] : std::vector<std::pair<double, double>>{{1.0, 1.0}, {2.0, 0.5}, {160.0, 90.0}}) {
+        const double c = std::cos(degrees * kPi / 180.0);
+        const double s = std::sin(degrees * kPi / 180.0);
+        // x = (width, 0) and y = (slant * height, height), both turned.
+        const auto scale = patchy::upright_scale_of_linear_part(
+            c * width, s * width, (slant * c - s) * height, (slant * s + c) * height);
+        CHECK(scale.has_value());
+        CHECK(scale.has_value() && close(scale->x, width) && close(scale->y, height));
+        CHECK(scale.has_value() && scale->turned == (degrees != 0.0 || slant != 0.0));
+      }
+    }
+  }
+  const auto check = [&](std::array<double, 4> map, double x, double y, bool turned) {
+    const auto scale = patchy::upright_scale_of_linear_part(map[0], map[1], map[2], map[3]);
+    CHECK(scale.has_value());
+    CHECK(scale.has_value() && close(scale->x, x) && close(scale->y, y) && scale->turned == turned);
+  };
+  // A plain vertical slant keeps both sizes too.
+  check({1.5, 0.4, 0.0, 2.0}, 1.5, 2.0, true);
+  // Mirrored: the flip stays, read with the smaller turn; a quarter turn reads left-right.
+  const double c = std::cos(20.0 * kPi / 180.0);
+  const double s = std::sin(20.0 * kPi / 180.0);
+  check({-1.0, 0.0, 0.0, 1.0}, -1.0, 1.0, false);
+  check({1.0, 0.0, 0.0, -1.0}, 1.0, -1.0, false);
+  check({-c, -s, -s, c}, -1.0, 1.0, true);
+  check({c, s, s, -c}, 1.0, -1.0, true);
+  check({0.0, 1.0, 1.0, 0.0}, -1.0, 1.0, true);
+  check({-1.0, 0.0, 0.3, 1.0}, -1.0, 1.0, true);
+  // Rounding in a file is no turn; a map that flattens the plane has no size.
+  check({1.0, 0.00001, -0.00001, 1.0}, 1.0, 1.0, false);
+  CHECK(!patchy::upright_scale_of_linear_part(1.0, 2.0, 2.0, 4.0).has_value());
+  CHECK(!patchy::upright_scale_of_linear_part(0.0, 0.0, 0.0, 1.0).has_value());
+  CHECK(!patchy::upright_scale_of_linear_part(std::numeric_limits<double>::quiet_NaN(), 0.0, 0.0, 1.0).has_value());
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> layer_metadata_tests() {
@@ -452,6 +494,7 @@ std::vector<patchy::test::TestCase> layer_metadata_tests() {
        layer_affine_transform_metadata_parses_serializes_and_composes},
       {"layer_affine_transform_serialization_round_trips_every_double",
        layer_affine_transform_serialization_round_trips_every_double},
+      {"upright_scale_splits_turn_slant_and_size", upright_scale_splits_turn_slant_and_size},
       {"layer_lock_flags_and_inheritance_work", layer_lock_flags_and_inheritance_work},
       {"layer_background_rule_matches_photoshop_background", layer_background_rule_matches_photoshop_background},
       {"layer_copy_of_background_clears_background_locks", layer_copy_of_background_clears_background_locks},

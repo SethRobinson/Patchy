@@ -24807,6 +24807,10 @@ Do you want to replace it?</source>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>使用您的 Google Gemini 金鑰產生、編輯、去背、分割和放大影像</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>將旋轉或傾斜的文字和智慧型物件恢復為正立</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40225,6 +40229,34 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>&amp;Documents</source>
         <translation>文件(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>重設旋轉和傾斜</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>這個智慧型物件帶有扭曲，不只是旋轉或傾斜，因此維持原樣</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>選取的文字圖層或智慧型物件沒有旋轉或傾斜</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>無法重新繪製「%1」，因此維持原樣</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>已重設旋轉和傾斜。帶有扭曲的智慧型物件維持原樣。</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>已重設旋轉和傾斜</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>已重設 %1 個圖層的旋轉和傾斜</translation>
     </message>
 </context>
 <context>

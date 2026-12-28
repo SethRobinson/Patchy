@@ -6417,6 +6417,7 @@ void MainWindow::refresh_layer_controls() {
   sync_text_alignment_buttons_from_editor();
   refresh_convert_for_smart_filters_action_state();
   refresh_smart_object_action_states();
+  refresh_reset_rotation_skew_action_state();
   refresh_add_layer_mask_button_state();
   refresh_mask_properties_action_states();
   refresh_layer_styles_button_state();

@@ -3309,6 +3309,11 @@ private:
   void refresh_merge_visible_action_state();
   // Enabled state of the shared Smart Objects actions (Layer menu and layer context menu).
   void refresh_smart_object_action_states();
+  // Edit > Transform > Reset Rotation and Skew (docs/free-transform-reset.md): takes the turn and
+  // the slant out of the selected text layers and Smart Objects, one undo step for all of them.
+  void reset_layer_rotation_and_skew();
+  // On while a selected layer has something to reset, off during a pending transform.
+  void refresh_reset_rotation_skew_action_state();
   void flatten_image();
   void merge_down();
   void fill_active_layer();
@@ -4051,6 +4056,11 @@ private:
   // the warp/transform/raster-status metadata. Returns false when the layer's text
   // cannot be rendered.
   bool apply_text_warp_to_layer(Layer& layer, const patchy::TextWarp& warp);
+  // Takes rotation and skew out of a text layer's stored transform and draws the text again,
+  // keeping its size and the place of its center (Edit > Transform > Reset Rotation and Skew).
+  // Returns the document-space map from the old layer to the new one, for its masks; nullopt
+  // leaves the layer as it was (nothing to take out, or the text cannot be drawn).
+  std::optional<QTransform> stand_text_layer_upright(Layer& layer);
   void relayout_text_editor(QTextEdit* editor, bool allow_point_auto_expand);
   void update_text_editor_handles(QTextEdit* editor);
   void remove_text_editor_handles(QTextEdit* editor);
@@ -4512,6 +4522,7 @@ private:
   // Edit > Transform's type entries (Scale to Perspective) and Warp, for the session menu.
   QList<QAction*> transform_mode_actions_;
   QAction* warp_transform_action_{nullptr};
+  QAction* reset_rotation_skew_action_{nullptr};
   // Copies of Edit > Transform and Layer > Rotate & Flip holding the same QActions, for the
   // canvas right-click menu's layer and shape sections (GitHub #842). Never in the menu bar,
   // so a popup never borrows a native menu bar submenu.

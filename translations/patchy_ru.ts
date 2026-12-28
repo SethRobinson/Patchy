@@ -24985,6 +24985,10 @@ Do you want to replace it?</source>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>Создавать, изменять, вырезать, разделять и увеличивать изображения с вашим ключом Google Gemini</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>Выпрямить повёрнутый или наклонённый текст и смарт-объекты</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40529,6 +40533,34 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>&amp;Documents</source>
         <translation>&amp;Документы</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>Сбросить поворот и наклон</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>Этот смарт-объект искажён, а не только повёрнут или наклонён, поэтому он оставлен без изменений</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>Среди выбранных текстовых слоёв и смарт-объектов нет повёрнутых или наклонённых</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>Не удалось заново нарисовать &quot;%1&quot;, поэтому слой оставлен без изменений</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>Поворот и наклон сброшены. Искажённые смарт-объекты оставлены без изменений.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>Поворот и наклон сброшены</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>Поворот и наклон сброшены, слоёв: %1</translation>
     </message>
 </context>
 <context>

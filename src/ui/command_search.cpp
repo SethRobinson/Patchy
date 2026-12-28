@@ -153,6 +153,8 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"edit.transform_scale", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Resize the layer or selection")},
     {"edit.transform_rotate", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Turn the layer or selection")},
     {"edit.warp_transform", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Bend the layer with a grid")},
+    {"edit.reset_rotation_skew",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Stand turned or slanted text and Smart Objects upright")},
     {"edit.remove_object", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Erase an object and fill the gap")},
     {"edit.find_replace_text",
      QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Search the wording of text layers and change it")},

@@ -456,6 +456,8 @@ std::optional<LayerMask> transformed_linked_raster_mask(const Layer& layer, cons
   return updated;
 }
 
+}  // namespace
+
 // Commit-path form: one fresh crop, trimmed result. Bytes are pinned by the
 // transform-commit suites; the preview paths share the resample above.
 std::optional<LayerMask> transformed_linked_raster_mask(const Layer& layer, const QTransform& delta,
@@ -466,6 +468,8 @@ std::optional<LayerMask> transformed_linked_raster_mask(const Layer& layer, cons
   }
   return transformed_linked_raster_mask(layer, *source, delta, interpolation, true);
 }
+
+namespace {
 
 // Proxy source for a masked layer. A linked raster mask rides the transform
 // rigidly, so multiplying the source alpha by the layer's mask coverage over

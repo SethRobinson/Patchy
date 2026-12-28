@@ -24807,6 +24807,10 @@ Do you want to replace it?</source>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>Google Gemini キーを使って画像を生成、編集、切り抜き、分割、高解像度化</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>回転や傾きのあるテキストとスマートオブジェクトをまっすぐに戻す</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40225,6 +40229,34 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>&amp;Documents</source>
         <translation>ドキュメント(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>回転と傾きをリセット</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>このスマートオブジェクトは回転や傾きだけでなくゆがみがあるため、そのまま残しました</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>選択したテキストレイヤーやスマートオブジェクトに回転や傾きはありません</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>「%1」を描き直せなかったため、そのまま残しました</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>回転と傾きをリセットしました。ゆがみのあるスマートオブジェクトはそのまま残しました。</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>回転と傾きをリセットしました</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>%1 個のレイヤーの回転と傾きをリセットしました</translation>
     </message>
 </context>
 <context>

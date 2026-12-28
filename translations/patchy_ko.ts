@@ -24807,6 +24807,10 @@ Do you want to replace it?</source>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>Google Gemini 키로 그림을 생성, 편집, 오려내기, 분리, 업스케일</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>회전하거나 기울어진 텍스트와 스마트 개체를 똑바로 세우기</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40225,6 +40229,34 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>&amp;Documents</source>
         <translation>문서(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>회전 및 기울이기 초기화</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>이 스마트 개체는 회전이나 기울이기뿐 아니라 왜곡되어 있어 그대로 두었습니다</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>선택한 텍스트 레이어나 스마트 개체 중 회전하거나 기울어진 것이 없습니다</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>&quot;%1&quot;을(를) 다시 그릴 수 없어 그대로 두었습니다</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>회전 및 기울이기를 초기화했습니다. 왜곡된 스마트 개체는 그대로 두었습니다.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>회전 및 기울이기를 초기화했습니다</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>레이어 %1개의 회전 및 기울이기를 초기화했습니다</translation>
     </message>
 </context>
 <context>

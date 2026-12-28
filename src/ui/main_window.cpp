@@ -4688,16 +4688,20 @@ std::optional<QPointF> vertical_text_layer_anchor(const Layer& layer) {
 // pixels-only callers (Affinity/SVG artistic text, PDF pending text) rely on the point-only refusal,
 // so they keep the default. A boxed render keeps its full frame buffer (no ink crop), the way a
 // box commit does, so the layer bounds stay the frame the next edit session opens on.
+// `metric_scale` squeezes the glyph advances (calibrated_box_text_metric_scale); `keep_buffer`
+// leaves point text's raster untrimmed too, which is what vertical point text is saved from.
 std::optional<TransformedTextPixels> render_text_layer_pixels_through_transform(const Layer& layer,
                                                                                const QTransform& transform,
-                                                                               bool allow_boxed = false) {
+                                                                               bool allow_boxed = false,
+                                                                               double metric_scale = 1.0,
+                                                                               bool keep_buffer = false) {
   auto inputs = text_render_inputs_from_layer(layer);
   if (!inputs.has_value() || (inputs->settings.boxed && !allow_boxed)) {
     return std::nullopt;
   }
   const auto rendered = render_text_pixels_with_local_rect(inputs->settings, inputs->color, inputs->max_width,
                                                            inputs->paragraph_runs, inputs->rich_text_runs,
-                                                           std::nullopt, 1.0, transform);
+                                                           std::nullopt, metric_scale, transform);
   if (rendered.pixels.empty()) {
     return std::nullopt;
   }
@@ -4714,7 +4718,7 @@ std::optional<TransformedTextPixels> render_text_layer_pixels_through_transform(
   // Trim transparent margins (e.g. the bounding box of rotated glyphs, or any residual padding) so the
   // layer bounds -- and therefore the free-transform handles -- hug the inked glyphs.
   if (const auto visible = visible_alpha_local_bounds(rendered.pixels);
-      !inputs->settings.boxed && visible.has_value() &&
+      !inputs->settings.boxed && !keep_buffer && visible.has_value() &&
       (visible->x > 0 || visible->y > 0 || visible->width < rendered.pixels.width() ||
        visible->height < rendered.pixels.height())) {
     const auto cropped = qimage_from_pixel_buffer(rendered.pixels)
@@ -8348,6 +8352,7 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
     schedule_derived_channel_thumbnails();
     // Visibility changes come from many places (eyes, Alt-click solo, undo, scripts).
     refresh_merge_visible_action_state();
+    refresh_reset_rotation_skew_action_state();
   });
   canvas->set_view_changed_callback([this, canvas] { handle_canvas_view_changed(canvas); });
   canvas->set_transform_controls_changed_callback([this, canvas] {
@@ -8355,6 +8360,7 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
       refresh_options_bar();
       // Session steps (GitHub issue 225) change what Undo and Redo do.
       update_undo_redo_actions();
+      refresh_reset_rotation_skew_action_state();  // off while a session is open
     }
   });
   canvas->set_smart_object_transform_render_callback([this, canvas](LayerId id) -> bool {
@@ -10529,6 +10535,223 @@ bool MainWindow::apply_text_warp_to_layer(Layer& layer, const patchy::TextWarp& 
   }
   layer.metadata()[kLayerMetadataTextRasterStatus] = "patchy_raster";
   return true;
+}
+
+std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer) {
+  const Layer source = layer;
+  const auto canonical = canonical_text_affine_transform_for_layer(source);
+  if (!layer_is_text(source) || text_geometry_is_protected(source) || !canonical.has_value()) {
+    return std::nullopt;
+  }
+  const auto scale =
+      upright_scale_of_linear_part((*canonical)[0], (*canonical)[1], (*canonical)[2], (*canonical)[3]);
+  if (!scale.has_value() || !scale->turned) {
+    return std::nullopt;
+  }
+  // A stored cosine that no longer squares to one must not leave a scale of 0.9999999 behind.
+  const auto tidy_scale = [](double value) {
+    return std::abs(std::abs(value) - 1.0) < 1e-5 ? std::copysign(1.0, value) : value;
+  };
+  const bool contour = text_layer_has_contour(source);
+  const bool boxed = [&] {
+    const auto flow = source.metadata().find(kLayerMetadataTextFlow);
+    return flow != source.metadata().end() && text_flow_is_box(QString::fromStdString(flow->second));
+  }();
+  const bool vertical = layer_text_is_vertical(source);
+  const bool imported = source.metadata().contains(kLayerMetadataPsdTextTransform);
+  const auto warp = contour ? std::optional<TextWarp>{} : text_warp_from_layer(source);
+  const bool warped = warp.has_value() && !text_warp_is_identity(*warp);
+  // Imported warped type keeps Photoshop's warp box, measured from the baseline anchor, until a
+  // warp edit re-anchors the layer at its layout top; a Free Transform changes neither.
+  const bool warp_at_file_anchor = [&] {
+    if (!warped || !imported) {
+      return false;
+    }
+    const auto status = source.metadata().find(kLayerMetadataTextRasterStatus);
+    if (status == source.metadata().end() || status->second != "patchy_raster") {
+      return true;
+    }
+    const auto box = psd_text_metadata_local_rect(source, kLayerMetadataPsdTextBounds);
+    return box.has_value() && std::abs(box->left() - warp->bounds_left) < 1e-6 &&
+           std::abs(box->top() - warp->bounds_top) < 1e-6;
+  }();
+  const QTransform turned =
+      warped && !warp_at_file_anchor ? warped_text_session_transform(source) : qtransform_from_affine(*canonical);
+
+  // The document map from the turned layer to the upright one, holding `pivot` in place.
+  bool invertible = false;
+  const auto unturn =
+      QTransform(turned.m11(), turned.m12(), turned.m21(), turned.m22(), 0.0, 0.0).inverted(&invertible) *
+      QTransform(tidy_scale(scale->x), 0.0, 0.0, tidy_scale(scale->y), 0.0, 0.0);
+  if (!invertible) {
+    return std::nullopt;
+  }
+  const auto center_of = [](const Rect& bounds) {
+    return QPointF(bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0);
+  };
+  const auto pivot = center_of(source.bounds());
+  const auto pivot_shift = pivot - unturn.map(pivot);
+  auto delta = unturn * QTransform::fromTranslate(pivot_shift.x(), pivot_shift.y());
+  // Upright type starts on a whole pixel, as a commit places it.
+  const auto settle_on_pixels = [&turned](const QTransform& map) {
+    const auto placed = turned * map;
+    return map * QTransform::fromTranslate(snap_to_pixel_grid(placed.dx() + 1e-6) - placed.dx(),
+                                           snap_to_pixel_grid(placed.dy() + 1e-6) - placed.dy());
+  };
+  const auto store_transform = [](Layer& target, const QTransform& placed) {
+    target.metadata()[kLayerMetadataTextTransform] = serialize_layer_affine_transform(
+        LayerAffineTransform{placed.m11(), placed.m12(), placed.m21(), placed.m22(), placed.dx(), placed.dy()});
+  };
+
+  const auto family = source.metadata().find(kLayerMetadataTextFont);
+  const bool unknown_font = imported && !contour &&
+                            (family == source.metadata().end() ||
+                             QString::fromStdString(family->second).trimmed().isEmpty() ||
+                             family->second == "PSD Text");
+  if (unknown_font || text_transform_keeps_missing_font_pixels(source)) {
+    // Nothing here can draw these letters: the saved pixels turn instead, as the missing-font
+    // question says (confirm_missing_font_transform).
+    delta = settle_on_pixels(delta);
+    auto turned_pixels = resample_transformed_rgba8(
+        qimage_from_pixel_buffer(source.pixels()),
+        QTransform::fromTranslate(source.bounds().x, source.bounds().y) * delta,
+        canvas_ != nullptr ? canvas_->transform_interpolation() : CanvasWidget::TransformInterpolation::Bicubic);
+    if (turned_pixels.image.isNull()) {
+      return std::nullopt;
+    }
+    auto pixels = pixels_from_image_native(turned_pixels.image);
+    if (const auto ink = visible_alpha_local_bounds(pixels); !boxed && ink.has_value()) {
+      pixels = pixels_from_image_native(turned_pixels.image.copy(ink->x, ink->y, ink->width, ink->height));
+      turned_pixels.bounds =
+          Rect{turned_pixels.bounds.x + ink->x, turned_pixels.bounds.y + ink->y, ink->width, ink->height};
+    }
+    layer.set_pixels(std::move(pixels));
+    layer.set_bounds(turned_pixels.bounds);
+    store_transform(layer, turned * delta);
+    return delta;
+  }
+
+  // Imported type that is not warped: where the re-laid text sits in the turned layer
+  // (rerender_text_layer_through_stored_transform cannot place a box, or type without a scale).
+  std::optional<QTransform> plan;
+  double metric_scale = 1.0;
+  if (imported && !contour && !warped) {
+    const auto inputs = text_render_inputs_from_layer(source);
+    if (!inputs.has_value()) {
+      return std::nullopt;
+    }
+    plan = imported_preview_text_plan_transform(source, *inputs);
+    if (!plan.has_value()) {
+      if (!boxed) {
+        return std::nullopt;
+      }
+      plan = turned;
+    }
+    if (!boxed) {
+      // The glyph box in the file places the letters, and it can be looser than they are (the one
+      // Patchy saves for turned type is): the letters the layer shows decide.
+      const auto placed = render_text_layer_pixels_through_transform(source, *plan);
+      const auto shown_ink = visible_alpha_local_bounds(source.pixels());
+      const auto placed_ink =
+          placed.has_value() ? visible_alpha_local_bounds(placed->pixels) : std::optional<Rect>{};
+      if (shown_ink.has_value() && placed_ink.has_value()) {
+        const auto off = center_of(*shown_ink) + QPointF(source.bounds().x, source.bounds().y) -
+                         center_of(*placed_ink) - QPointF(placed->bounds.x, placed->bounds.y);
+        if (std::hypot(off.x(), off.y()) > 2.0) {  // less is only how two rasterizers round
+          plan = *plan * QTransform::fromTranslate(off.x(), off.y());
+        }
+      }
+    }
+    if (boxed) {
+      // Wrap where Photoshop wrapped: the editor's advance calibration, which compares line
+      // bands, against Photoshop's own raster turned upright.
+      auto reference = source;
+      const auto upright = resample_transformed_rgba8(
+          qimage_from_pixel_buffer(source.pixels()),
+          QTransform::fromTranslate(source.bounds().x, source.bounds().y) * delta,
+          CanvasWidget::TransformInterpolation::Bicubic);
+      if (!upright.image.isNull()) {
+        reference.set_pixels(pixels_from_image_native(upright.image));
+        reference.set_bounds(upright.bounds);
+        auto settings = inputs->settings;
+        const double layout_scale = std::abs(scale->y);
+        settings.box_width = std::max(kMinimumTextBoxDocumentSize,
+                                      static_cast<int>(std::lround(settings.box_width * layout_scale)));
+        settings.box_height = std::max(kMinimumTextBoxDocumentSize,
+                                       static_cast<int>(std::lround(settings.box_height * layout_scale)));
+        metric_scale = calibrated_box_text_metric_scale(reference, settings, inputs->color, inputs->max_width,
+                                                        inputs->paragraph_runs, inputs->rich_text_runs,
+                                                        std::nullopt, layout_scale)
+                           .value_or(1.0);
+      }
+    }
+  }
+
+  // `whole_buffer` keeps the empty margins around mirrored type, which a commit trims.
+  const auto draw = [&](Layer& target, const QTransform& map, bool whole_buffer) {
+    const auto placed = turned * map;
+    store_transform(target, placed);
+    const auto take = [&target](std::optional<TransformedTextPixels> rendered) {
+      if (!rendered.has_value() || !visible_alpha_local_bounds(rendered->pixels).has_value()) {
+        return false;
+      }
+      target.set_pixels(std::move(rendered->pixels));
+      target.set_bounds(rendered->bounds);
+      store_text_layout_metrics(target, rendered->metrics);
+      return true;
+    };
+    if (warp_at_file_anchor) {
+      target.metadata()[kLayerMetadataTextRasterStatus] = "psd_raster_preview";
+      if (!apply_text_warp_to_layer(target, *warp)) {
+        return false;
+      }
+      // That re-anchors the layer at its layout top. Back to the file's own anchor and warp box:
+      // Photoshop checks the box against its layout on open (docs/warp-text.md).
+      store_transform(target, placed);
+      target.metadata()[kLayerMetadataTextWarp] = source.metadata().at(kLayerMetadataTextWarp);
+      return true;
+    }
+    if (warped && imported) {
+      const auto inputs = text_render_inputs_from_layer(target);
+      return inputs.has_value() && take(render_warped_text_pixels_for_layer(*inputs, *warp, placed));
+    }
+    if (plan.has_value()) {
+      const auto upright_plan = *plan * map;
+      return take(render_text_layer_pixels_through_transform(
+          target, upright_plan, true, metric_scale,
+          vertical && !boxed && !qtransform_has_non_translation_linear_part(upright_plan)));
+    }
+    if (!imported && !contour && !boxed && !warped) {
+      // The whole buffer a commit draws, not its ink: Free Transform turned the layer about its
+      // center, and the PSD writer finds a vertical column's anchor from it.
+      const auto residual = fold_text_transform_scale_into_font_size(target, placed);
+      return take(render_text_layer_pixels_through_transform(
+          target, residual, false, 1.0, whole_buffer || !qtransform_has_non_translation_linear_part(residual)));
+    }
+    return rerender_text_layer_through_stored_transform(target);
+  };
+
+  // The first drawing shows how large the upright text is; its center then goes where the same
+  // point of the text is now, so a turn made about the center is undone exactly.
+  delta = settle_on_pixels(delta);  // so that the bounds are not rounded
+  Layer probe = source;
+  if (!draw(probe, delta, true)) {
+    return std::nullopt;
+  }
+  const auto drawn_center = center_of(std::as_const(probe).bounds());
+  const auto center_shift = delta.inverted().map(drawn_center) - drawn_center;
+  delta = settle_on_pixels(delta * QTransform::fromTranslate(center_shift.x(), center_shift.y()));
+  probe = source;
+  if (!draw(probe, delta, false)) {
+    return std::nullopt;
+  }
+  const auto drawn_bounds = std::as_const(probe).bounds();
+  probe.set_pixels(convert_pixel_buffer_depth(std::as_const(probe).pixels(), source.pixels().format().bit_depth,
+                                              SampleKind::Color));
+  probe.set_bounds(drawn_bounds);  // set_pixels puts the layer at the canvas origin
+  probe.metadata()[kLayerMetadataTextRasterStatus] = "patchy_raster";
+  layer = std::move(probe);
+  return delta;
 }
 
 namespace {
@@ -17269,6 +17492,7 @@ void MainWindow::update_document_action_state() {
   // rebuilds its menu after startup and lands here with a one-layer document open.
   refresh_layer_alignment_action_states();
   refresh_merge_visible_action_state();  // two visible layers, or one with something to apply
+  refresh_reset_rotation_skew_action_state();  // a selected layer that is turned or slanted
   refresh_paste_without_document_state();  // a file path copied as text opens with no document
   refresh_brush_window_actions();
 }

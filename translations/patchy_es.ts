@@ -24896,6 +24896,10 @@ Do you want to replace it?</source>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>Generar, editar, recortar, separar y ampliar imágenes con su clave de Google Gemini</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>Endereza el texto y los objetos inteligentes rotados o sesgados</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40377,6 +40381,34 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>&amp;Documents</source>
         <translation>&amp;Documentos</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>Restaurar rotación y sesgo</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>Este objeto inteligente está distorsionado, no solo rotado o sesgado, así que se dejó como estaba</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>Ninguna capa de texto ni objeto inteligente seleccionado está rotado o sesgado</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>No se pudo volver a dibujar &quot;%1&quot;, así que se dejó como estaba</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>Rotación y sesgo restaurados. Los objetos inteligentes distorsionados se dejaron como estaban.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>Rotación y sesgo restaurados</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>Rotación y sesgo restaurados en %1 capas</translation>
     </message>
 </context>
 <context>

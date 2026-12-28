@@ -43,6 +43,7 @@ std::vector<patchy::test::TestCase> move_transform_zones_tests();
 std::vector<patchy::test::TestCase> shape_resize_handles_tests();
 std::vector<patchy::test::TestCase> shape_drag_escape_tests();
 std::vector<patchy::test::TestCase> free_transform_distort_tests();
+std::vector<patchy::test::TestCase> reset_transform_tests();
 std::vector<patchy::test::TestCase> free_transform_selection_tests();
 std::vector<patchy::test::TestCase> move_selected_pixels_tests();
 std::vector<patchy::test::TestCase> move_box_after_open_tests();

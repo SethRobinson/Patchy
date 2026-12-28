@@ -24896,6 +24896,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>Bilder mit Ihrem Google-Gemini-Schlüssel erzeugen, bearbeiten, freistellen, aufteilen und hochskalieren</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>Gedrehten oder geneigten Text und Smartobjekte aufrichten</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40377,6 +40381,34 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>&amp;Documents</source>
         <translation>&amp;Dokumente</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>Drehung und Neigung zurücksetzen</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>Dieses Smartobjekt ist verzerrt, nicht nur gedreht oder geneigt, und bleibt daher unverändert</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>Keine ausgewählte Textebene und kein Smartobjekt ist gedreht oder geneigt</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>&quot;%1&quot; konnte nicht neu gezeichnet werden und bleibt daher unverändert</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>Drehung und Neigung zurückgesetzt. Verzerrte Smartobjekte bleiben unverändert.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>Drehung und Neigung zurückgesetzt</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>Drehung und Neigung auf %1 Ebenen zurückgesetzt</translation>
     </message>
 </context>
 <context>

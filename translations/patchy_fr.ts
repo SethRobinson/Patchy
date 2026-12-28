@@ -24896,6 +24896,10 @@ Voulez-vous le remplacer ?</translation>
         <source>Generate, edit, cut out, split and upscale pictures with your Google Gemini key</source>
         <translation>Créer, modifier, détourer, séparer et agrandir des images avec votre clé Google Gemini</translation>
     </message>
+    <message>
+        <source>Stand turned or slanted text and Smart Objects upright</source>
+        <translation>Redresse le texte et les objets dynamiques tournés ou inclinés</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40377,6 +40381,34 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>&amp;Documents</source>
         <translation>D&amp;ocuments</translation>
+    </message>
+    <message>
+        <source>Reset Rotation and Skew</source>
+        <translation>Réinitialiser la rotation et l'inclinaison</translation>
+    </message>
+    <message>
+        <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
+        <translation>Cet objet dynamique est déformé, pas seulement tourné ou incliné ; il a été laissé tel quel</translation>
+    </message>
+    <message>
+        <source>No selected text layer or Smart Object is rotated or skewed</source>
+        <translation>Aucun calque de texte ni objet dynamique sélectionné n'est tourné ou incliné</translation>
+    </message>
+    <message>
+        <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>
+        <translation>Impossible de redessiner &quot;%1&quot; ; il a été laissé tel quel</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset. Distorted Smart Objects were left as they are.</source>
+        <translation>Rotation et inclinaison réinitialisées. Les objets dynamiques déformés ont été laissés tels quels.</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset</source>
+        <translation>Rotation et inclinaison réinitialisées</translation>
+    </message>
+    <message>
+        <source>Rotation and skew reset on %1 layers</source>
+        <translation>Rotation et inclinaison réinitialisées sur %1 calques</translation>
     </message>
 </context>
 <context>

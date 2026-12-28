@@ -362,6 +362,44 @@ LayerAffineTransform compose_layer_affine_transform(const LayerAffineTransform& 
   };
 }
 
+std::optional<UprightScale> upright_scale_of_linear_part(double m11, double m12, double m21, double m22) {
+  const double x_length = std::sqrt(m11 * m11 + m12 * m12);
+  const double y_length = std::sqrt(m21 * m21 + m22 * m22);
+  const double determinant = m11 * m22 - m12 * m21;
+  if (!std::isfinite(x_length) || !std::isfinite(y_length) || !std::isfinite(determinant) || !(x_length > 1e-9) ||
+      !(y_length > 1e-9) || std::abs(determinant) <= 1e-9 * x_length * y_length) {
+    return std::nullopt;
+  }
+  // About 0.006 degrees: a fifth of a pixel over 2000, and above what files store as rounding.
+  constexpr double kLevel = 1e-4;
+  const bool x_axis_level = std::abs(m12) <= kLevel * x_length;
+  const bool y_axis_plumb = std::abs(m21) <= kLevel * y_length;
+  UprightScale result;
+  if (x_axis_level || y_axis_plumb) {
+    // A plain skew along one axis: the other axis still shows both sizes as they were.
+    result.x = m11;
+    result.y = m22;
+    result.turned = !x_axis_level || !y_axis_plumb || (m11 < 0.0 && m22 < 0.0);
+    if (determinant > 0.0) {
+      result.x = std::abs(m11);
+      result.y = std::abs(m22);
+    }
+    return result;
+  }
+  // rotation * horizontal skew * size, which undoes a skew followed by a rotation exactly: the
+  // x vector was only rotated, so its length is the width, and the area gives the height.
+  result.turned = true;
+  result.x = x_length;
+  result.y = determinant / x_length;
+  // A mirrored map is a flip either way round plus a rotation; take the reading with the smaller
+  // rotation, and a left-right flip when both need a quarter turn.
+  if (determinant < 0.0 && m11 <= 0.0) {
+    result.x = -result.x;
+    result.y = -result.y;
+  }
+  return result;
+}
+
 void translate_moved_layer_metadata(Layer& layer, std::int32_t dx, std::int32_t dy, std::int32_t document_width,
                                     std::int32_t document_height) {
   if (dx == 0 && dy == 0) {

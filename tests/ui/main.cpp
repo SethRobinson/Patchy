@@ -525,6 +525,7 @@ int main(int argc, char* argv[]) {
            shape_resize_handles_tests,
            shape_drag_escape_tests,
            free_transform_distort_tests,
+           reset_transform_tests,
            free_transform_selection_tests,
            move_selected_pixels_tests,
            move_box_after_open_tests,

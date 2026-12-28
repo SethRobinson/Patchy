@@ -290,6 +290,17 @@ void clear_stored_xcf_text(Layer& layer);
 [[nodiscard]] std::string serialize_layer_affine_transform(const LayerAffineTransform& transform);
 [[nodiscard]] LayerAffineTransform compose_layer_affine_transform(const LayerAffineTransform& outer,
                                                                   const LayerAffineTransform& inner);
+// What is left of an affine map's linear part once its rotation and skew are taken out (Edit >
+// Transform > Reset Rotation and Skew, docs/free-transform-reset.md).
+struct UprightScale {
+  double x{1.0};  // signed: a mirrored map keeps its flip as one negative value
+  double y{1.0};
+  bool turned{false};  // the map rotates or skews, a 180 degree turn included
+};
+// (m11, m12) is where the unit x vector lands and (m21, m22) the unit y vector, the first four
+// values of a LayerAffineTransform; the two edges of a placed quad work too and give its signed
+// size. nullopt for a map that is not finite or collapses the plane.
+[[nodiscard]] std::optional<UprightScale> upright_scale_of_linear_part(double m11, double m12, double m21, double m22);
 void translate_moved_layer_metadata(Layer& layer, std::int32_t dx, std::int32_t dy, std::int32_t document_width,
                                     std::int32_t document_height);
 
