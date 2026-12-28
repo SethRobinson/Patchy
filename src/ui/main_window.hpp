@@ -4099,6 +4099,8 @@ private:
   std::optional<LayerId> take_provisional_text_layer(QTextEdit* editor);
   void update_text_editor_transform_overlay(QTextEdit* editor);
   void remove_text_editor_transform_overlay(QTextEdit* editor);
+  // A flat session's shifted letters outside its box get the overlay for themselves.
+  void update_text_editor_flat_letters(QTextEdit* editor);
   void handle_canvas_view_changed(CanvasWidget* canvas);
   [[nodiscard]] bool is_text_option_widget(QWidget* widget) const;
   void apply_transform_controls_from_ui();

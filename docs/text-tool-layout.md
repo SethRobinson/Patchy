@@ -51,6 +51,44 @@ selects the word; a third click inside the double-click interval selects the vis
 is SIZED from that layout too, never `QTextDocument::size()`: its rect is its hit area, and a
 line past a too-short bottom edge clicks through to the canvas (focus-loss auto-commit) (`ui_transformed_text_click_returns_to_the_caret_it_drew`).
 
+## Letters off their line
+
+A baseline shift, a superscript or a subscript draws letters off the line that holds them
+(`kTextBaselineShiftFormatProperty` in the render document, where
+`apply_text_character_styles_to_document` folds the two scripts in), and `TextLineGeometry` follows
+them. `from_lines` keeps each line's shifted runs (`ShiftedLetters`; neighbours with one shift are
+one run); a line without any takes the plain code, so text without a shift gets the same rects,
+caret and hits (`ui_text_box_without_baseline_shift_edits_as_before` compares them with a copy of the
+plain rules).
+
+- **Highlight**: a line's rect splits where the shift changes. A shifted run's rect is its own font's
+  height about the baseline it is drawn on, not the line's height moved, so a small superscript or a
+  small raised word gets no band of the largest letter's size. The rects can overlap, so both editors
+  fill them as one shape. A shifted space takes the band of the letters beside it, and so does an
+  unshifted one on a line without unshifted letters (`highlight_runs`), or it would mark an empty
+  place; its caret keeps its own shift, and both places can be clicked.
+- **Caret**: at the letter before it, whose format typing continues, or the paragraph's first letter;
+  a blank paragraph with a shift has a shifted caret.
+- **Hit test** (`line_under`): raised letters can stand in another line's band. On shifted letters, the
+  letters whose middle is nearest in height win, the earlier line on a tie; a caret's middle is its
+  letters' middle, so a click on it returns. On other letters the lines' own bands answer as they do
+  without a shift. The room a raised run left still belongs to its line. Past a line's end its last
+  letters' height counts.
+- `bounding_rect` and the box do not move: a shift never resizes the editor widget.
+
+So shifted letters can lie outside the box, where the flat editor widget can neither paint nor be
+clicked. `update_text_editor_flat_letters` then lends the session a `TransformedTextEditOverlay`
+that covers only those letters (`configure_shifted_letters`; `patchy.transformedPreviewOverlayActive`
+stays false): highlight, caret, presses and drags there; everything else stays with the flat editor.
+It lies over the corner rotate zones and under the handles and bands. A transformed, area or path
+session adds the letters to its own mask (`shifted_letter_polygons`) and hits them after its handles
+and before its rotate zones. Vertical text ignores the shift. Tests:
+`ui_text_box_baseline_shift_highlight_follows_letters`, `_caret_stands_at_the_letters`,
+`_clicks_hit_the_letters`, `_flat_session_follows_the_letters`, `_slanted_session_follows_the_letters`,
+`_highlight_fits_superscript`.
+
+## Entry drags and the render plan
+
 The Type-tool press that OPENS a session on an existing layer goes to the canvas, so Qt delivers
 that gesture's drag there, not to the new editor. The canvas forwards it
 (`dragging_text_entry_selection_` to `MainWindow::extend_text_entry_selection`), so one

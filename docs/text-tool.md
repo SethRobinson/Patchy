@@ -94,7 +94,8 @@ imported layer on (committing writes a patchy transform that moves the next sess
 PSD-frame path, where the QTextEdit takes focus itself). Focus landing on the overlay is exempt
 from the auto-commit (`is_text_option_widget` objectName match); `mousePressEvent` hands focus
 back to the editor. No focus proxy: clearing one while it holds focus makes Qt reassign the focus widget, committing
-the session mid-call (`configure()` runs on every cursor move). Real-click tests use `click_widget_like_a_user`
+the session mid-call (`configure()` runs on every cursor move). A flat session has the overlay too while
+letters with a baseline shift stand outside its box ([text-tool-layout.md](text-tool-layout.md#letters-off-their-line)). Real-click tests use `click_widget_like_a_user`
 (tests/ui/ui_test_support.cpp), which applies the focus walk first; `send_mouse` skips it.
 
 ## Selection drags scroll the view

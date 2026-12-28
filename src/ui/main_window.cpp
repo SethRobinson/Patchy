@@ -439,6 +439,7 @@ std::optional<QRect> text_editor_input_method_rect(const QTextEdit& editor);
 QString text_editor_preedit_text(const QTextEdit& editor);
 int text_editor_caret_position(const QTextEdit& editor);
 std::vector<QRect> text_editor_viewport_selection_rects(const QTextEdit& editor, int start, int end);
+std::vector<QRect> text_editor_viewport_shifted_letter_rects(const QTextEdit& editor);
 double text_editor_metric_scale(const QTextEdit& editor);
 bool text_editor_uses_photoshop_layout(const QTextEdit& editor);
 double text_editor_size_display_scale(const QTextEdit& editor);
@@ -791,6 +792,14 @@ public:
     caret_blink_timer_.start();
   }
 
+  bool caret_visible() const {
+    const auto flash_time = text_editor_caret_blink_phase_ms();
+    if (flash_time <= 0 || !caret_blink_clock_.isValid()) {
+      return true;
+    }
+    return ((caret_blink_clock_.elapsed() / flash_time) % 2) == 0;
+  }
+
 protected:
   void focusInEvent(QFocusEvent* event) override {
     caret_blink_clock_.restart();
@@ -1041,14 +1050,6 @@ protected:
   }
 
 private:
-  bool caret_visible() const {
-    const auto flash_time = text_editor_caret_blink_phase_ms();
-    if (flash_time <= 0 || !caret_blink_clock_.isValid()) {
-      return true;
-    }
-    return ((caret_blink_clock_.elapsed() / flash_time) % 2) == 0;
-  }
-
   void paint_selection_highlight(QPainter& painter) const {
     const auto selection = textCursor();
     if (!selection.hasSelection()) {
@@ -1059,6 +1060,17 @@ private:
     highlight.setAlpha(120);
     if (property(kTextEditorPreviewPaintProperty).toBool()) {
       const auto preview_rects = property(kTextEditorPreviewSelectionProperty).toList();
+      if (preview_rects.size() > 1 && !text_editor_viewport_shifted_letter_rects(*this).empty()) {
+        // Letters off their line overlap their neighbours' highlight: one even fill for them all.
+        QRegion region;
+        for (const auto& rect_value : preview_rects) {
+          region += rect_value.toRect().intersected(viewport()->rect());
+        }
+        for (const auto& rect : region) {
+          painter.fillRect(rect, highlight);
+        }
+        return;
+      }
       for (const auto& rect_value : preview_rects) {
         const auto rect = rect_value.toRect().intersected(viewport()->rect());
         if (!rect.isEmpty()) {
@@ -1420,20 +1432,40 @@ QRect text_editor_viewport_caret_rect(const QTextEdit& editor) {
   return caret;
 }
 
-std::vector<QRect> text_editor_viewport_selection_rects(const QTextEdit& editor, int start, int end) {
-  double zoom = 1.0;
-  const auto layout_document = text_editor_document_space_layout(editor, zoom);
-  const auto document_selection_rects = text_editor_line_geometry(editor, *layout_document).selection_rects(start, end);
+std::vector<QRect> document_rects_to_viewport(const QTextEdit& editor, const std::vector<QRectF>& document_rects,
+                                              double zoom) {
   const QPointF scroll_offset(editor.horizontalScrollBar()->value(), editor.verticalScrollBar()->value());
   std::vector<QRect> rects;
-  rects.reserve(document_selection_rects.size());
-  for (const auto& rect : document_selection_rects) {
+  rects.reserve(document_rects.size());
+  for (const auto& rect : document_rects) {
     const auto aligned = scale_document_rect_to_viewport(rect.toAlignedRect(), zoom, scroll_offset).toAlignedRect();
     if (!aligned.isEmpty()) {
       rects.push_back(aligned);
     }
   }
   return rects;
+}
+
+std::vector<QRect> text_editor_viewport_selection_rects(const QTextEdit& editor, int start, int end) {
+  double zoom = 1.0;
+  const auto layout_document = text_editor_document_space_layout(editor, zoom);
+  return document_rects_to_viewport(
+      editor, text_editor_line_geometry(editor, *layout_document).selection_rects(start, end), zoom);
+}
+
+// Where the letters a baseline shift moved are drawn; they may stand outside the viewport.
+std::vector<QRect> text_editor_viewport_shifted_letter_rects(const QTextEdit& editor) {
+  double zoom = 1.0;
+  const auto layout_document = text_editor_document_space_layout(editor, zoom);
+  // Asked at every caret step: most text has no shift anywhere, and its line plan is not needed.
+  const auto formats = layout_document->allFormats();
+  if (std::none_of(formats.begin(), formats.end(), [](const QTextFormat& format) {
+        return format.property(kTextBaselineShiftFormatProperty).toDouble() != 0.0;
+      })) {
+    return {};
+  }
+  return document_rects_to_viewport(editor, text_editor_line_geometry(editor, *layout_document).shifted_letter_rects(),
+                                    zoom);
 }
 
 void update_text_editor_preview_caret(QTextEdit& editor, double zoom) {
@@ -1478,6 +1510,11 @@ void update_text_editor_preview_caret(QTextEdit& editor, double zoom) {
   }
 }
 
+// Draws and edits what the inline editor widget cannot: text under a transform, on a contour, in a
+// rotated view. A flat session borrows it for one thing only (configure_shifted_letters): letters
+// a baseline shift moved out of the editor's rectangle, whose highlight, caret and clicks that
+// widget would lose. It then covers just those letters, and the box, its handles and everything
+// inside it stay the flat editor's.
 class TransformedTextEditOverlay final : public QWidget {
   // Corners first: where a side handle sits near a corner, the corner wins the hit test (side
   // handles also hide once their edge is too short to keep clear of the corners).
@@ -1576,8 +1613,51 @@ public:
     return map_editor_rect_to_canvas(rect).boundingRect().toAlignedRect();
   }
 
+  // True when a shifted letter of the session stands outside the box the editor covers.
+  [[nodiscard]] static bool shifted_letters_leave_box(const QTextEdit& editor) {
+    if (editor.viewport() == nullptr) {
+      return false;
+    }
+    const auto box = editor.viewport()->rect();
+    const auto letters = text_editor_viewport_shifted_letter_rects(editor);
+    return std::any_of(letters.begin(), letters.end(), [&box](const QRect& rect) { return !box.contains(rect); });
+  }
+
+  void configure_shifted_letters(QTextEdit* editor) {
+    editor_ = editor;
+    letters_only_ = true;
+    text_transform_ = QTransform();
+    resize_callback_ = nullptr;
+    resize_preview_transform_.reset();
+    resize_preview_document_size_.reset();
+    sync_geometry();
+  }
+
+  [[nodiscard]] bool letters_only() const noexcept { return letters_only_; }
+
+  // In a flat session the letters lie over the box's rotate zones and under its handles and bands.
+  void restack_shifted_letters() {
+    if (!letters_only_ || canvas_ == nullptr) {
+      return;
+    }
+    raise();
+    for (auto* child : canvas_->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
+      if (child->isVisible() && child->property("patchy.textResizeHandle").toBool()) {
+        child->raise();
+      }
+    }
+  }
+
+  // On a shifted letter as drawn, wherever the box is.
+  [[nodiscard]] bool shifted_letter_at_canvas_point(QPointF canvas_point) const {
+    return std::any_of(shifted_letters_.begin(), shifted_letters_.end(), [&](const QPolygonF& letters) {
+      return letters.containsPoint(canvas_point, Qt::OddEvenFill);
+    });
+  }
+
   void configure(QTextEdit* editor, QTransform transform, std::function<void(QTextEdit*)> resize_callback) {
     editor_ = editor;
+    letters_only_ = false;
     text_transform_ = std::move(transform);
     resize_callback_ = std::move(resize_callback);
     resize_preview_transform_.reset();
@@ -1591,6 +1671,11 @@ public:
       return;
     }
 
+    shifted_letters_ = shifted_letter_polygons();
+    if (letters_only_) {
+      sync_shifted_letters_geometry();
+      return;
+    }
     const QRectF editor_rect = editor_visual_rect().adjusted(-4.0, -4.0, 4.0, 4.0);
     const auto canvas_polygon = map_editor_rect_to_canvas(editor_rect);
     if (canvas_polygon.isEmpty()) {
@@ -1601,6 +1686,7 @@ public:
     const auto overlay_geometry =
         canvas_polygon.boundingRect()
             .adjusted(-kOverlayMargin, -kOverlayMargin, kOverlayMargin, kOverlayMargin)
+            .united(shifted_letters_bounds())
             .toAlignedRect();
     if (overlay_geometry.isEmpty()) {
       hide();
@@ -1616,6 +1702,10 @@ public:
       editor_polygon.push_back(point);
     }
     auto mask = QRegion(mask_polygon);
+    if (!shifted_letters_.empty()) {
+      text_paint_region_ = mask.united(shifted_text_paint_region(origin));
+      mask += shifted_letters_region(origin);
+    }
     QVariantList handle_centers;
     for (const auto handle : kCornerHandles) {
       if (!resize_handle_shown(handle)) {
@@ -1697,7 +1787,15 @@ public:
     if (!canvas_->view_content_rect().contains(canvas_point)) {
       return false;
     }
+    if (letters_only_) {
+      // The flat editor, its handles and its bands take what is theirs: they lie outside the mask
+      // or above.
+      return canvas_->childAt(canvas_point.toPoint()) == this;
+    }
     if (resize_handle_at(overlay_point) != ResizeHandle::None || path_handle_at(overlay_point) != PathHandle::None) {
+      return true;
+    }
+    if (shifted_letter_at_canvas_point(canvas_point)) {
       return true;
     }
     if (shown_path().has_value()) {
@@ -1790,8 +1888,12 @@ protected:
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
     if (!editor_->property(kTextEditorEntryPreviewShownProperty).toBool()) {
+      if (!shifted_letters_.empty()) {
+        painter.setClipRegion(text_paint_region_);
+      }
       paint_selection(painter);
       paint_caret(painter);
+      painter.setClipping(false);
     }
     paint_text_box_controls(painter);
   }
@@ -1965,7 +2067,8 @@ protected:
       return;
     }
     const auto editor_point = map_overlay_point_to_editor(event->position());
-    if (!editor_point.has_value() || !editor_local_rect().contains(editor_point->toPoint())) {
+    if (!editor_point.has_value() || (!editor_local_rect().contains(editor_point->toPoint()) &&
+                                      !shifted_letter_at_canvas_point(event->position() + QPointF(pos())))) {
       event->ignore();
       return;
     }
@@ -1991,7 +2094,100 @@ private:
     return canvas_ == nullptr ? QPointF() : QPointF(canvas_->widget_position_for_document_point(QPoint(0, 0)));
   }
 
+  // Where the flat editor's viewport starts, in canvas coordinates (letters_only_).
+  [[nodiscard]] QPointF flat_viewport_origin() const {
+    return editor_ == nullptr || editor_->viewport() == nullptr
+               ? QPointF()
+               : QPointF(editor_->viewport()->mapTo(canvas_, QPoint(0, 0)));
+  }
+
+  // The shifted letters and the caret, in overlay coordinates: their exact places, where
+  // shifted_letters_ (the mask) has room beside the letters for a click.
+  [[nodiscard]] QRegion shifted_text_paint_region(QPointF origin) const {
+    if (session_path_geometry().has_value()) {
+      return shifted_letters_region(origin);  // the strips have no such room
+    }
+    const auto edge = letters_only_ ? 0.0 : 1.0;  // the soft edges of a turned rect
+    const auto region_of = [&](const QRect& rect) {
+      return QRegion(map_editor_rect_to_canvas(QRectF(rect).adjusted(-edge, -edge, edge, edge))
+                         .translated(-origin)
+                         .toPolygon());
+    };
+    QRegion region;
+    auto caret = text_editor_viewport_caret_rect(*editor_);
+    bool caret_beside = false;
+    for (const auto& rect : text_editor_viewport_shifted_letter_rects(*editor_)) {
+      region += region_of(rect);
+      caret_beside = caret_beside || (rect.top() == caret.top() && caret.left() >= rect.left() - 1 &&
+                                      caret.left() <= rect.right() + 2);
+    }
+    // The overlay draws every caret of its own session, and one beside unshifted letters can stand
+    // over the box's top edge too (near a corner the mask lets it show).
+    if (caret_beside || !letters_only_) {
+      apply_text_caret_thickness(caret, text_editor_caret_width(*editor_), false);
+      region += region_of(caret);
+    }
+    return region;
+  }
+
+  // The shifted letters as drawn, in canvas coordinates, wide enough for a caret beside them.
+  [[nodiscard]] std::vector<QPolygonF> shifted_letter_polygons() const {
+    std::vector<QPolygonF> polygons;
+    if (const auto path = session_path_geometry()) {
+      for (const auto& rect : path->geometry.shifted_letter_rects()) {
+        polygons.push_back(map_local_polygon_to_overlay(path->plan.strip(rect)).translated(QPointF(pos())));
+      }
+      return polygons;
+    }
+    const auto room = static_cast<qreal>(text_editor_caret_width(*editor_) + 1);
+    for (const auto& rect : text_editor_viewport_shifted_letter_rects(*editor_)) {
+      polygons.push_back(map_editor_rect_to_canvas(QRectF(rect).adjusted(-room, -1.0, room, 1.0)));
+    }
+    return polygons;
+  }
+
+  // Their extent on the visible canvas: a shift can move letters any distance.
+  [[nodiscard]] QRectF shifted_letters_bounds() const {
+    QRectF bounds;
+    for (const auto& letters : shifted_letters_) {
+      bounds = bounds.united(letters.boundingRect().adjusted(-1.0, -1.0, 1.0, 1.0).intersected(QRectF(canvas_->rect())));
+    }
+    return bounds;
+  }
+
+  [[nodiscard]] QRegion shifted_letters_region(QPointF origin) const {
+    QRegion region;
+    for (const auto& letters : shifted_letters_) {
+      region += QRegion(letters.translated(-origin).toPolygon());
+    }
+    return region;
+  }
+
+  void sync_shifted_letters_geometry() {
+    const auto overlay_geometry = shifted_letters_bounds().toAlignedRect();
+    if (overlay_geometry.isEmpty()) {
+      hide();
+      return;
+    }
+    const QRect flat(flat_viewport_origin().toPoint(), editor_->viewport()->size());
+    const auto mask = shifted_letters_region(QPointF(overlay_geometry.topLeft()))
+                          .subtracted(QRegion(flat.translated(-overlay_geometry.topLeft())));
+    if (mask.isEmpty()) {
+      hide();
+      return;
+    }
+    setGeometry(overlay_geometry);
+    text_paint_region_ = shifted_text_paint_region(QPointF(overlay_geometry.topLeft()));
+    canvas_->clip_child_to_view(*this, mask);
+    show();
+    restack_shifted_letters();
+    update();
+  }
+
   [[nodiscard]] QPointF map_editor_point_to_canvas(QPointF editor_point) const {
+    if (letters_only_) {
+      return flat_viewport_origin() + editor_point;
+    }
     const auto current_zoom = zoom();
     const QPointF document_local(editor_point.x() / current_zoom, editor_point.y() / current_zoom);
     const auto document_point = active_text_transform().map(document_local);
@@ -2006,6 +2202,9 @@ private:
 
   [[nodiscard]] std::optional<QPointF> map_canvas_point_to_editor(QPointF canvas_point,
                                                                   const QTransform& transform) const {
+    if (letters_only_) {
+      return canvas_point - flat_viewport_origin();
+    }
     bool invertible = false;
     const auto inverse = transform.inverted(&invertible);
     if (!invertible) {
@@ -2121,11 +2320,17 @@ private:
       return std::nullopt;
     }
     const auto editor_point = map_overlay_point_to_editor(overlay_point);
-    if (!editor_point.has_value() || !editor_local_rect().adjusted(-4, -4, 4, 4).contains(editor_point->toPoint())) {
+    if (!editor_point.has_value()) {
       return std::nullopt;
     }
-    if (shown_path().has_value() && !selecting_ && !overlay_point_near_path(overlay_point)) {
-      return std::nullopt;
+    // A selection drag from a flat session's shifted letters tracks everywhere, like the editor's own.
+    if (!(letters_only_ && selecting_) && !shifted_letter_at_canvas_point(overlay_point + QPointF(pos()))) {
+      if (!editor_local_rect().adjusted(-4, -4, 4, 4).contains(editor_point->toPoint())) {
+        return std::nullopt;
+      }
+      if (shown_path().has_value() && !selecting_ && !overlay_point_near_path(overlay_point)) {
+        return std::nullopt;
+      }
     }
     // map_canvas_point_to_editor hands back text-local coordinates scaled by the canvas zoom;
     // the layout the glyphs came from is unscaled document space, so divide the zoom back out.
@@ -2208,6 +2413,9 @@ private:
   // one-line frame places the caret instead of grabbing the top or bottom handle. A short
   // or thin box keeps just its corners.
   [[nodiscard]] bool resize_handle_shown(ResizeHandle handle) const {
+    if (letters_only_) {
+      return false;  // the flat editor has its own
+    }
     if (editor_ != nullptr && text_editor_path(*editor_).has_value()) {
       return false;  // path text: the marks on the contour replace the box handles
     }
@@ -2308,7 +2516,8 @@ private:
   }
 
   [[nodiscard]] bool rotate_zones_offered() const {
-    return editor_ != nullptr && !resize_drag_.has_value() && editor_->property(kTextEditorRotateZonesProperty).toBool();
+    return editor_ != nullptr && !letters_only_ && !resize_drag_.has_value() &&
+           editor_->property(kTextEditorRotateZonesProperty).toBool();
   }
 
   // Beside a corner, outside the box and its resize zones, within the Move tool's reach: the
@@ -2316,7 +2525,7 @@ private:
   [[nodiscard]] std::optional<double> rotate_corner_direction_at(QPointF point) const {
     const VisualRectMemo memo(*this);
     if (!rotate_zones_offered() || !point_near_box(point, kTextBoxCornerRotateReach + 1.0) ||
-        resize_handle_at(point) != ResizeHandle::None ||
+        resize_handle_at(point) != ResizeHandle::None || shifted_letter_at_canvas_point(point + QPointF(pos())) ||
         map_editor_rect_to_overlay(editor_visual_rect()).containsPoint(point, Qt::OddEvenFill)) {
       return std::nullopt;
     }
@@ -2603,6 +2812,11 @@ private:
   }
 
   [[nodiscard]] bool caret_visible() const {
+    if (letters_only_) {
+      // The flat editor draws the part of the caret inside the box: both blink together.
+      const auto* flat = dynamic_cast<const InlineTextEdit*>(editor_.data());
+      return flat == nullptr || flat->caret_visible();
+    }
     const auto flash_time = text_editor_caret_blink_phase_ms();
     if (flash_time <= 0 || !caret_blink_clock_.isValid()) {
       return true;
@@ -2629,6 +2843,17 @@ private:
     }
     const auto selection_rects =
         text_editor_viewport_selection_rects(*editor_, cursor.selectionStart(), cursor.selectionEnd());
+    if (!shifted_letters_.empty()) {
+      // Letters off their line overlap their neighbours' highlight: one even fill for them all.
+      QPainterPath path;
+      path.setFillRule(Qt::WindingFill);
+      for (const auto& rect : selection_rects) {
+        path.addPolygon(map_editor_rect_to_overlay(QRectF(rect)));
+        path.closeSubpath();
+      }
+      painter.drawPath(path);
+      return;
+    }
     for (const auto& rect : selection_rects) {
       painter.drawPolygon(map_editor_rect_to_overlay(QRectF(rect)));
     }
@@ -2664,7 +2889,7 @@ private:
 
   void paint_text_box_controls(QPainter& painter) const {
     const auto rect = editor_visual_rect();
-    if (rect.isEmpty()) {
+    if (letters_only_ || rect.isEmpty()) {
       return;
     }
     if (const auto frame = shown_path()) {
@@ -2833,6 +3058,9 @@ private:
   QTransform text_transform_;
   std::function<void(QTextEdit*)> resize_callback_;
   bool selecting_{false};
+  bool letters_only_{false};
+  std::vector<QPolygonF> shifted_letters_;  // canvas coordinates, as of the last sync_geometry
+  QRegion text_paint_region_;               // where the highlight and caret may show beside them
   bool resize_callback_pending_{false};
   std::optional<QTransform> resize_preview_transform_;
   std::optional<QSizeF> resize_preview_document_size_;
@@ -13877,8 +14105,28 @@ void MainWindow::remove_text_editor_transform_overlay(QTextEdit* editor) {
   if (overlay == nullptr || (editor != nullptr && overlay->editor() != editor)) {
     return;
   }
+  // Unnamed first: a session that needs an overlay again before the deferred delete runs would
+  // otherwise find this one by name, show it, and lose it a moment later.
+  overlay->setObjectName(QString());
   overlay->hide();
   overlay->deleteLater();
+}
+
+void MainWindow::update_text_editor_flat_letters(QTextEdit* editor) {
+  const bool outside = !editor->property(kTextEditorPreviewCopyProperty).toBool() &&
+                       !text_editor_is_vertical(*editor) &&
+                       TransformedTextEditOverlay::shifted_letters_leave_box(*editor);
+  if (!outside || editor->property(kTextEditorTransformedOverlayProperty).toBool()) {
+    remove_text_editor_transform_overlay(editor);
+  }
+  if (!outside) {
+    return;
+  }
+  auto* overlay = transformed_text_edit_overlay_for_canvas(canvas_);
+  if (overlay == nullptr) {
+    overlay = new TransformedTextEditOverlay(canvas_);
+  }
+  overlay->configure_shifted_letters(editor);
 }
 
 void MainWindow::update_text_editor_transform_overlay(QTextEdit* editor) {
@@ -13898,10 +14146,12 @@ void MainWindow::update_text_editor_transform_overlay(QTextEdit* editor) {
     editor->setProperty(kTextEditorRotateZonesProperty, text_editor_box_rotatable(*editor));
   }
   if (canvas_ == nullptr || editor == nullptr || editor->property(kTextEditorFinishedProperty).toBool() ||
-      !editor->property(kTextEditorPreviewPaintProperty).toBool() ||
-      editor->property("patchy.usesPsdTextFrame").toBool() ||
-      !target_id.isValid()) {
+      !editor->property(kTextEditorPreviewPaintProperty).toBool()) {
     remove_text_editor_transform_overlay(editor);
+    return;
+  }
+  if (editor->property("patchy.usesPsdTextFrame").toBool() || !target_id.isValid()) {
+    update_text_editor_flat_letters(editor);
     return;
   }
 
@@ -13921,7 +14171,7 @@ void MainWindow::update_text_editor_transform_overlay(QTextEdit* editor) {
   // upright widget and cannot turn with the canvas (docs/view-navigation-rotation.md).
   if (!transform.has_value() ||
       (!area && !qtransform_has_non_translation_linear_part(*transform) && !rotated_view)) {
-    remove_text_editor_transform_overlay(editor);
+    update_text_editor_flat_letters(editor);
     return;
   }
 
@@ -14345,6 +14595,10 @@ void MainWindow::update_text_editor_handles(QTextEdit* editor) {
     handle->setToolTip(overflow_marker ? text_overflow_marker_tooltip() : QString());
     handle->show();
     handle->raise();
+  }
+  if (auto* overlay = transformed_text_edit_overlay_for_canvas(canvas_);
+      overlay != nullptr && overlay->editor() == editor) {
+    overlay->restack_shifted_letters();
   }
 }
 
@@ -14880,6 +15134,10 @@ std::optional<double> MainWindow::text_box_rotate_zone_at(QTextEdit& editor, QPo
   }
   if (text_editor_resize_handle_at(canvas_point.toPoint()) != nullptr) {
     return std::nullopt;
+  }
+  if (const auto* overlay = transformed_text_edit_overlay_for_canvas(canvas_);
+      overlay != nullptr && overlay->editor() == &editor && overlay->shifted_letter_at_canvas_point(canvas_point)) {
+    return std::nullopt;  // a letter raised beside the corner is clicked, not turned
   }
   const auto zones = canvas_->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
   for (auto* zone : zones) {
