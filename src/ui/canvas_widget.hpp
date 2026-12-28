@@ -2328,10 +2328,11 @@ public:
   // Offered last, anywhere on the canvas and the pasteboard, while the window is in a
   // full-screen screen mode (Exit Full Screen, GitHub issue 212); same contract.
   void set_screen_mode_context_actions_callback(std::function<QList<QAction*>()> callback);
-  // Asked first, while a footprint painting tool is active (tool_uses_brush_footprint_cursor),
-  // to put the brush settings rows (Size, Soft, Roundness, Angle, Smooth) at the top of the
-  // canvas menu (GitHub issue 734). The host adds widget actions it creates on `menu`, so they
-  // die with it, and adds nothing for a tool without such settings.
+  // Asked first, while a footprint painting tool is active (tool_uses_brush_footprint_cursor)
+  // and no transform session is open, to put the brush settings rows (Size, Soft, Roundness,
+  // Angle, Smooth) at the top of the canvas menu (GitHub issue 734). The host adds widget
+  // actions it creates on `menu`, so they die with it, and adds nothing for a tool without such
+  // settings.
   void set_brush_context_rows_callback(std::function<void(QMenu& menu, CanvasTool tool)> callback);
   // Asked when a plain Escape reaches the end of keyPressEvent with nothing of the
   // canvas's own to cancel, before Escape's layer deselection; true consumes it (the
@@ -3054,6 +3055,12 @@ private:
   bool add_move_layer_menu_entries(QMenu& menu, QPoint widget_point);
   // Backdrop-color section of the canvas context menu, for a click outside the document.
   void add_backdrop_color_menu_entries(QMenu& menu);
+  // A Free Transform, Transform Selection, Warp or path transform is open: its canvas context
+  // menu holds the session's own commands alone.
+  [[nodiscard]] bool transform_session_owns_context_menu() const noexcept;
+  // A right-click now opens the brush settings menu (GitHub issue 734): a footprint painting
+  // tool, outside a transform session.
+  [[nodiscard]] bool right_click_opens_brush_menu() const;
   void close_canvas_context_menu();
   // Canvas context menus are never deleted while the click that picked an entry is still
   // being dispatched (see show_canvas_context_menu). A hidden menu is retired here and

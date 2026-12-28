@@ -262,6 +262,15 @@ int current_event_loop_level() {
 
 }  // namespace
 
+bool CanvasWidget::transform_session_owns_context_menu() const noexcept {
+  return transforming_layer_ || warping_layer_ || path_transform_active_;
+}
+
+bool CanvasWidget::right_click_opens_brush_menu() const {
+  return brush_context_rows_callback_ && tool_uses_brush_footprint_cursor(tool_) &&
+         !transform_session_owns_context_menu();
+}
+
 void CanvasWidget::close_canvas_context_menu() {
   context_press_pos_.reset();
   if (canvas_context_menu_) {
@@ -335,7 +344,7 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
   if (document_ == nullptr || pointer_gesture_active()) {
     return false;
   }
-  const bool transform_session = transforming_layer_ || warping_layer_ || path_transform_active_;
+  const bool transform_session = transform_session_owns_context_menu();
   if (transform_session && !transform_session_context_actions_callback_) {
     return false;
   }
@@ -359,8 +368,9 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
     menu->deleteLater();
   });
   // A footprint painting tool leads with its brush settings (GitHub issue 734); the
-  // sections below still follow (the selection's commands on a selection).
-  if (brush_context_rows_callback_ && tool_uses_brush_footprint_cursor(tool_)) {
+  // sections below still follow (the selection's commands on a selection). A transform
+  // session has its own commands only (desk card reset-rotation-skew).
+  if (right_click_opens_brush_menu()) {
     brush_context_rows_callback_(*menu, tool_);
     if (!menu->isEmpty()) {
       // Off the menu, over the canvas, the pointer shows the brush where the next stroke

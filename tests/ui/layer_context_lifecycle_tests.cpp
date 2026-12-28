@@ -6939,6 +6939,151 @@ void ui_transform_session_context_menu_applies_and_cancels() {
   CHECK(!canvas->free_transform_active());
 }
 
+// Desk card reset-rotation-skew: with a painting tool active the menu of an open Free
+// Transform, Warp or Transform Selection is the Move tool's, without the brush settings rows
+// (GitHub issue 734), and a right-drag opens nothing. Once the session ends the brush menu is
+// back, also for a right-click made while the hand moves.
+void ui_transform_session_context_menu_leaves_out_brush_rows() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  patchy::Document document(320, 240, patchy::PixelFormat::rgba8());
+  patchy::Layer photo(document.allocate_layer_id(), "Photo",
+                      solid_pixels(200, 120, patchy::PixelFormat::rgba8(), QColor(70, 130, 200)));
+  photo.set_bounds({60, 60, 200, 120});
+  const auto photo_id = photo.id();
+  document.add_layer(std::move(photo));
+  document.set_active_layer(photo_id);
+  patchy::ui::MainWindow window;
+  show_window_empty(window);
+  window.resize(1000, 860);  // tall enough to picture the menu with the brush rows
+  window.add_document_session(std::move(document), QStringLiteral("Transform menu"));
+  QApplication::processEvents();
+  auto* canvas = require_canvas(window);
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  QApplication::processEvents();
+  const QPoint inside(160, 120);
+  const QPoint beside(340, 4);  // on the pasteboard: the pictured menu leaves the photo in view
+
+  const auto open_transform = [&] {
+    require_action(window, "editFreeTransformAction")->trigger();
+    QApplication::processEvents();
+    CHECK(canvas->free_transform_active());
+  };
+  const auto open_warp = [&] {
+    require_action(window, "editWarpTransformAction")->trigger();
+    QApplication::processEvents();
+    CHECK(canvas->warp_transform_active());
+  };
+  const auto open_selection_transform = [&] {
+    canvas->select_all();
+    QApplication::processEvents();
+    CHECK(canvas->begin_transform_selection());
+  };
+  const auto session_open = [&] { return canvas->free_transform_active() || canvas->warp_transform_active(); };
+  const auto press_key = [&](Qt::Key key) {
+    send_key(*canvas, key);
+    QApplication::processEvents();
+    CHECK(!session_open());
+  };
+  const auto names_of = [](const QMenu& menu) {
+    QStringList names;
+    for (auto* action : menu.actions()) {
+      names.push_back(action->isSeparator() ? QStringLiteral("|") : action->objectName());
+    }
+    return names;
+  };
+  const auto session_names = [&](const char* artifact = nullptr) {
+    auto* menu = right_click_move_canvas(*canvas, artifact != nullptr ? beside : inside);
+    CHECK(menu != nullptr);
+    if (menu == nullptr) {
+      return QStringList{};
+    }
+    if (artifact != nullptr) {
+      save_window_popup_artifact(artifact, window, *canvas, *menu);
+    }
+    const auto names = names_of(*menu);
+    CHECK(!menu->property("patchy.brushRowsMenu").toBool());
+    menu->close();
+    QApplication::processEvents();
+    CHECK(session_open());
+    return names;
+  };
+  // A right button held across the canvas is a drag, not a click.
+  const auto right_drag_opens_menu = [&] {
+    const auto start = canvas->widget_position_for_document_point(inside);
+    const QPoint travel(48, 30);
+    send_mouse(*canvas, QEvent::MouseButtonPress, start, Qt::RightButton, Qt::RightButton);
+    send_mouse(*canvas, QEvent::MouseMove, start + travel / 2, Qt::NoButton, Qt::RightButton);
+    send_mouse(*canvas, QEvent::MouseMove, start + travel, Qt::NoButton, Qt::RightButton);
+    send_mouse(*canvas, QEvent::MouseButtonRelease, start + travel, Qt::RightButton, Qt::NoButton);
+    QApplication::processEvents();
+    auto* menu = move_layer_menu(*canvas);
+    if (menu != nullptr) {
+      menu->close();
+      QApplication::processEvents();
+    }
+    return menu != nullptr;
+  };
+  const auto check_brush_menu_is_back = [&] {
+    auto* menu = right_click_move_canvas(*canvas, inside);
+    CHECK(menu != nullptr);
+    if (menu != nullptr) {
+      CHECK(names_of(*menu).value(0) == QStringLiteral("canvasBrushSettingsAction"));
+      CHECK(menu->property("patchy.brushRowsMenu").toBool());
+      menu->close();
+      QApplication::processEvents();
+    }
+    CHECK(right_drag_opens_menu());
+  };
+
+  // The Move tool's menus are the reference.
+  require_action(window, "toolMoveAction")->trigger();
+  QApplication::processEvents();
+  open_transform();
+  const auto transform_names = session_names();
+  press_key(Qt::Key_Escape);
+  open_warp();
+  const auto warp_names = session_names();
+  press_key(Qt::Key_Escape);
+  open_selection_transform();
+  const auto selection_names = session_names();
+  press_key(Qt::Key_Escape);
+  canvas->clear_selection();
+  CHECK(transform_names.value(0) == QStringLiteral("transformContextApplyAction"));
+  CHECK(warp_names.value(0) == QStringLiteral("transformContextApplyAction"));
+  CHECK(selection_names.value(0) == QStringLiteral("transformContextApplyAction"));
+
+  for (const auto* tool : {"toolBrushAction", "toolEraserAction", "toolCloneAction"}) {
+    require_action(window, tool)->trigger();
+    QApplication::processEvents();
+    check_brush_menu_is_back();
+
+    open_transform();
+    CHECK(session_names(tool == std::string_view("toolBrushAction") ? "ui_transform_session_brush_tool_menu"
+                                                                     : nullptr) == transform_names);
+    CHECK(!right_drag_opens_menu());
+    CHECK(session_open());
+    press_key(Qt::Key_Escape);
+    check_brush_menu_is_back();
+
+    open_transform();
+    press_key(Qt::Key_Return);
+    check_brush_menu_is_back();
+
+    open_warp();
+    CHECK(session_names() == warp_names);
+    CHECK(!right_drag_opens_menu());
+    press_key(Qt::Key_Escape);
+
+    open_selection_transform();
+    CHECK(session_names() == selection_names);
+    CHECK(!right_drag_opens_menu());
+    press_key(Qt::Key_Escape);
+    canvas->clear_selection();
+    check_brush_menu_is_back();
+  }
+}
+
 // Crop tool: Apply and Cancel (both off on the untouched canvas frame), then the bar's
 // Preset list (GitHub issue 696) with the current entry checked and without its Save and
 // Delete commands; a ratio preset reshapes the box and Apply crops.
@@ -7135,6 +7280,8 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
   return {
       {"ui_image_flip_and_layer_rotate_menu_actions_apply", ui_image_flip_and_layer_rotate_menu_actions_apply},
       {"ui_transform_session_context_menu_applies_and_cancels", ui_transform_session_context_menu_applies_and_cancels},
+      {"ui_transform_session_context_menu_leaves_out_brush_rows",
+       ui_transform_session_context_menu_leaves_out_brush_rows},
       {"ui_crop_context_menu_offers_apply_cancel_and_ratios", ui_crop_context_menu_offers_apply_cancel_and_ratios},
       {"ui_hand_tool_context_menu_offers_view_zoom_commands", ui_hand_tool_context_menu_offers_view_zoom_commands},
       {"ui_text_editor_context_menu_offers_outline_commands", ui_text_editor_context_menu_offers_outline_commands},
