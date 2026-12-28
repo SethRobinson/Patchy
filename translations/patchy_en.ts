@@ -13161,10 +13161,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15121,10 +15117,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Show the up and down scroll arrows</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17735,6 +17727,14 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Search styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

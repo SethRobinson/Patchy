@@ -13176,10 +13176,6 @@ L&apos;impostazione propria di ogni elemento nel menu Visualizza resta valida.</
         <translation>La rotella del mouse scorre la palette quando non entra</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>Altrimenti la freccia &gt; apre altre colonne.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Strumenti</translation>
     </message>
@@ -15138,10 +15134,6 @@ Sostituirlo?</translation>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>Mostra le frecce di scorrimento su e giù</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>Mostra la freccia &gt; che apre altre colonne</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17754,6 +17746,14 @@ Sostituirlo?</translation>
     <message>
         <source>Search styles</source>
         <translation>Cerca stili</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>Altrimenti una freccia apre altre colonne.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>Mostra la freccia che apre altre colonne</translation>
     </message>
 </context>
 <context>

@@ -13213,10 +13213,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Колесо мыши прокручивает палитру, когда она не помещается</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>Иначе стрелка &gt; открывает дополнительные столбцы.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Инструменты</translation>
     </message>
@@ -15184,10 +15180,6 @@ Do you want to replace it?</source>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>Показывать стрелки прокрутки вверх и вниз</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>Показывать стрелку &gt;, открывающую дополнительные столбцы</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17818,6 +17810,14 @@ Do you want to replace it?</source>
     <message>
         <source>Search styles</source>
         <translation>Поиск стилей</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>Иначе стрелка открывает дополнительные столбцы.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>Показывать стрелку, открывающую дополнительные столбцы</translation>
     </message>
 </context>
 <context>

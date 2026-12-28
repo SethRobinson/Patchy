@@ -40,7 +40,7 @@ struct ToolPaletteCustomization {
   // The lines between the palette's tool groups (GitHub issue 733). Off, the groups follow each
   // other with a tool's spacing: no line and no gap.
   bool show_separators{true};
-  // The wheel scrolls an overflowing column instead of the > arrow opening more columns.
+  // The wheel scrolls an overflowing column instead of the overflow arrow opening more columns.
   bool wheel_scroll{true};
   // Wheel-scroll mode only (GitHub issue 668): the expand row that opens the overflow columns,
   // and the up and down scroll arrows. Without wheel scrolling both always show: they are the

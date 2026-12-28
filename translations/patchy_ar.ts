@@ -15983,16 +15983,8 @@ RGB: %2, %3, %4</translation>
         <translation>عجلة الفأرة تمرر اللوحة عندما لا تتسع لكل الأدوات</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>وإلا فالسهم &gt; يفتح أعمدة إضافية.</translation>
-    </message>
-    <message>
         <source>Show the up and down scroll arrows</source>
         <translation>إظهار سهمي التمرير لأعلى ولأسفل</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>إظهار السهم &gt; الذي يفتح أعمدة إضافية</translation>
     </message>
     <message>
         <source>Buttons</source>
@@ -18010,6 +18002,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Search styles</source>
         <translation>البحث في الأنماط</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>وإلا فهناك سهم يفتح أعمدة إضافية.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>إظهار السهم الذي يفتح أعمدة إضافية</translation>
     </message>
 </context>
 <context>

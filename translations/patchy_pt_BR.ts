@@ -13176,10 +13176,6 @@ A configuração própria de cada item no menu Visualizar continua valendo.</tra
         <translation>A roda do mouse rola a paleta quando ela não cabe</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>Caso contrário, a seta &gt; abre mais colunas.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Ferramentas</translation>
     </message>
@@ -15138,10 +15134,6 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>Mostrar as setas de rolagem para cima e para baixo</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>Mostrar a seta &gt; que abre mais colunas</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17754,6 +17746,14 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Search styles</source>
         <translation>Pesquisar estilos</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>Caso contrário, uma seta abre mais colunas.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>Mostrar a seta que abre mais colunas</translation>
     </message>
 </context>
 <context>
