@@ -12,6 +12,7 @@
 #include <QWidget>
 
 #include <functional>
+#include <utility>
 #include <vector>
 
 class QAction;
@@ -101,11 +102,17 @@ struct FontFamilyRenderInfo {
   QList<QFontDatabase::WritingSystem> systems;  // the full claimed list, priority-ordered
 };
 
+// The start of `text` as one line for the preview pane: every line break and run of blanks is one
+// space, none at the start, and the end is cut between two whole characters (a letter with its
+// marks, an emoji sequence). Empty for text with nothing to draw.
+[[nodiscard]] QString font_sample_line(const QString& text);
+
 // The hover preview pane at the bottom of the picker popup: the family name as a large
 // specimen, a Latin pangram, then curated sample lines for the notable scripts the font
 // covers (CJK, Arabic, Hebrew, Thai, Indic, symbol glyphs); minor European scripts collapse
 // into a dim "Also supports" footer. Sample lines render with NoFontMerging so Qt's font
-// fallback cannot fake script coverage.
+// fallback cannot fake script coverage. The options bar's picker gives it the start of the user's
+// own text, which takes the pangram's place in every font that draws all of it (GitHub issue 887).
 class FontPreviewPane : public QWidget {
   Q_OBJECT
 
@@ -114,6 +121,8 @@ public:
 
   void set_family(const QString& family);
   [[nodiscard]] const QString& family() const noexcept { return family_; }
+  // A font_sample_line; empty keeps the stock samples.
+  void set_own_text(const QString& line);
   [[nodiscard]] QStringList line_texts() const;  // sample text per line (test accessor)
   [[nodiscard]] const QString& footer_text() const noexcept { return footer_; }
 
@@ -130,6 +139,7 @@ private:
 
   FontPickerCombo& combo_;
   QString family_;
+  QString own_text_;
   std::vector<PreviewLine> lines_;
   QString footer_;  // "Also supports: ..." pinned to the pane bottom; empty when none
 };
@@ -183,6 +193,11 @@ public:
   // family, which is the one on show.
   void set_entry_previews_enabled(bool enabled) { entry_previews_enabled_ = enabled; }
 
+  // The user's own text for the preview pane (docs/font-picker-preview-pane.md).
+  // Asked each time the popup opens and kept only until it closes. The options bar's picker sets
+  // it; without one, or while it returns nothing to draw, the pane shows its stock samples.
+  void set_sample_text_source(std::function<QString()> source) { sample_text_source_ = std::move(source); }
+
 signals:
   // Empty: nothing is pointed at any more (the search text or a filter changed the list).
   void entry_previewed(const QString& family);
@@ -213,6 +228,7 @@ private:
   QString missing_family_;
   QPointer<QAction> missing_badge_;
   std::vector<FontPickerSection> extra_sections_;
+  std::function<QString()> sample_text_source_;
   bool entry_previews_enabled_{false};
   QString previewed_entry_;  // what entry_previewed last reported to the open popup's owner
 

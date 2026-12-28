@@ -40336,6 +40336,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Rotation and skew reset on %1 layers</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Preview fonts and styles on the canvas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

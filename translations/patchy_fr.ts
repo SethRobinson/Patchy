@@ -40426,6 +40426,14 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <source>Rotation and skew reset on %1 layers</source>
         <translation>Rotation et inclinaison réinitialisées sur %1 calques</translation>
     </message>
+    <message>
+        <source>Preview fonts and styles on the canvas</source>
+        <translation>Aperçu des polices et des styles sur la zone de travail</translation>
+    </message>
+    <message>
+        <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
+        <translation>Si l&apos;option est activée, le texte de la zone de travail montre la police ou le style que vous pointez dans les listes de la barre d&apos;options, ou que vous atteignez avec les touches fléchées. Si elle est désactivée, le texte ne change que lorsque vous en choisissez un.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

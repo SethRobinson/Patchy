@@ -1980,6 +1980,8 @@ private:
   [[nodiscard]] std::optional<TextEntryPixels> preview_text_layer_edit(
       const QTextEdit& layer_session, LayerId id, const std::function<void(QTextEdit&)>& edit);
   void connect_text_list_previews();
+  void set_previews_fonts_on_canvas(bool enabled);
+  [[nodiscard]] QString font_list_sample_text() const;
   void disconnect_text_list_previews();  // the destructor's
   // `entry` is a family of the font list or a face of the style list; nullopt shows the text as
   // it is.
@@ -5851,6 +5853,9 @@ private:
   // "Use ESC key to commit text", GitHub issue 173). On by default (issue 415). Persisted
   // identifier.
   bool escape_commits_text_{true};
+  // view/previewFontsOnCanvas: the options bar's open font and style lists show the entry pointed
+  // at on the canvas (GitHub issue 887). Persisted identifier.
+  bool previews_fonts_on_canvas_{true};
   bool zoom_layer_thumbnails_to_content_{true};
   // view/layerThumbnailSize (kLayerThumbnailSizeSettingsKey). Persisted identifier.
   LayerThumbnailSize layer_thumbnail_size_{kDefaultLayerThumbnailSize};

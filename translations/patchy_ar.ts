@@ -41034,6 +41034,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Rotation and skew reset on %1 layers</source>
         <translation>تمت إعادة تعيين التدوير والإمالة في %1 من الطبقات</translation>
     </message>
+    <message>
+        <source>Preview fonts and styles on the canvas</source>
+        <translation>معاينة الخطوط والأنماط على لوحة الرسم</translation>
+    </message>
+    <message>
+        <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
+        <translation>عند التفعيل، يعرض النص على لوحة الرسم الخط أو النمط الذي تشير إليه في قوائم شريط الخيارات أو تنتقل إليه بمفاتيح الأسهم. عند الإيقاف، لا يتغير النص إلا عندما تختار خطا أو نمطا.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

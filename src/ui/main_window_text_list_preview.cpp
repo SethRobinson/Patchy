@@ -141,7 +141,8 @@ void MainWindow::connect_text_list_previews() {
   connect(text_list_preview_timer_, &QTimer::timeout, this, [this] { run_text_list_preview(); });
 
   if (auto* fonts = qobject_cast<FontPickerCombo*>(text_font_combo_); fonts != nullptr) {
-    fonts->set_entry_previews_enabled(true);
+    set_previews_fonts_on_canvas(previews_fonts_on_canvas_);
+    fonts->set_sample_text_source([this] { return font_list_sample_text(); });
     connect(fonts, &FontPickerCombo::entry_previewed, this, [this](const QString& family) {
       preview_text_list_entry(false, family.isEmpty() ? std::nullopt : std::optional(family));
     });
@@ -158,6 +159,40 @@ void MainWindow::connect_text_list_previews() {
   }
 }
 
+// Preferences > Tools. Off, both lists only list: nothing that is pointed at is laid out, and Enter
+// in the font list picks its current row.
+void MainWindow::set_previews_fonts_on_canvas(bool enabled) {
+  previews_fonts_on_canvas_ = enabled;
+  if (auto* fonts = qobject_cast<FontPickerCombo*>(text_font_combo_); fonts != nullptr) {
+    fonts->set_entry_previews_enabled(enabled);
+  }
+}
+
+// The text a pick in the font list would change, for the sample area of the list: the open
+// session's selected letters, or all of it with nothing selected; else the active layer's text, or
+// the topmost selected text layer's when the active layer is none a pick would change. Nothing for
+// a new session whose "Type" nobody has typed over: those letters are not the user's.
+QString MainWindow::font_list_sample_text() const {
+  if (canvas_ == nullptr || !has_active_document()) {
+    return {};
+  }
+  if (const auto* editor = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+      editor != nullptr && !editor->property(kTextEditorFinishedProperty).toBool()) {
+    if (!editor->property("patchy.editingLayerId").isValid() &&
+        !editor->property("patchy.textEditorChanged").toBool() && editor->toPlainText() == tr("Type")) {
+      return {};
+    }
+    const auto cursor = editor->textCursor();
+    return cursor.hasSelection() ? cursor.selectedText() : editor->toPlainText();
+  }
+  const auto* layer = text_character_target_layer();
+  if (layer == nullptr) {
+    return {};
+  }
+  const auto found = layer->metadata().find(kLayerMetadataText);
+  return found != layer->metadata().end() ? QString::fromStdString(found->second) : QString();
+}
+
 // ~QWidget deletes the toolbar after this window's members, and a list that was ever open reports
 // itself hidden then.
 void MainWindow::disconnect_text_list_previews() {
@@ -171,7 +206,8 @@ void MainWindow::disconnect_text_list_previews() {
 }
 
 void MainWindow::preview_text_list_entry(bool style, std::optional<QString> entry) {
-  if (shutting_down_ || applying_text_options_to_layers_ || (text_list_preview_ && text_list_preview_->ended)) {
+  if (!previews_fonts_on_canvas_ || shutting_down_ || applying_text_options_to_layers_ ||
+      (text_list_preview_ && text_list_preview_->ended)) {
     return;
   }
   if (!text_list_preview_) {

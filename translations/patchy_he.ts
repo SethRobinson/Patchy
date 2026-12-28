@@ -40426,6 +40426,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Rotation and skew reset on %1 layers</source>
         <translation>הסיבוב וההטיה אופסו ב-%1 שכבות</translation>
     </message>
+    <message>
+        <source>Preview fonts and styles on the canvas</source>
+        <translation>תצוגה מקדימה של גופנים וסגנונות על הקנבס</translation>
+    </message>
+    <message>
+        <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
+        <translation>כשהאפשרות פעילה, הטקסט על הקנבס מציג את הגופן או הסגנון שמצביעים עליו ברשימות של סרגל האפשרויות, או שמגיעים אליו עם מקשי החיצים. כשהיא כבויה, הטקסט משתנה רק לאחר בחירה.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

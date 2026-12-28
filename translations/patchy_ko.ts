@@ -40274,6 +40274,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Rotation and skew reset on %1 layers</source>
         <translation>레이어 %1개의 회전 및 기울이기를 초기화했습니다</translation>
     </message>
+    <message>
+        <source>Preview fonts and styles on the canvas</source>
+        <translation>캔버스에서 글꼴과 스타일 미리 보기</translation>
+    </message>
+    <message>
+        <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
+        <translation>켜면 옵션 막대의 목록에서 가리키거나 화살표 키로 이동한 글꼴이나 스타일이 캔버스의 텍스트에 표시됩니다. 끄면 글꼴이나 스타일을 선택할 때만 텍스트가 바뀝니다.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

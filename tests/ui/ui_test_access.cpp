@@ -687,6 +687,14 @@ bool MainWindowTestAccess::text_list_preview_pending(const MainWindow& window) {
          (window.canvas_ != nullptr && window.canvas_->document_preview_pending());
 }
 
+void MainWindowTestAccess::set_previews_fonts_on_canvas(MainWindow& window, bool enabled) {
+  window.set_previews_fonts_on_canvas(enabled);
+}
+
+bool MainWindowTestAccess::previews_fonts_on_canvas(const MainWindow& window) {
+  return window.previews_fonts_on_canvas_;
+}
+
 void MainWindowTestAccess::redo(MainWindow& window) {
   window.redo();
 }

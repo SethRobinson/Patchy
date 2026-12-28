@@ -40426,6 +40426,14 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <source>Rotation and skew reset on %1 layers</source>
         <translation>Drehung und Neigung auf %1 Ebenen zurückgesetzt</translation>
     </message>
+    <message>
+        <source>Preview fonts and styles on the canvas</source>
+        <translation>Vorschau von Schriften und Schriftschnitten auf der Arbeitsfläche</translation>
+    </message>
+    <message>
+        <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
+        <translation>Wenn aktiviert, zeigt der Text auf der Arbeitsfläche die Schrift oder den Schriftschnitt, auf den Sie in den Listen der Optionsleiste zeigen oder den Sie mit den Pfeiltasten ansteuern. Wenn deaktiviert, ändert sich der Text erst, wenn Sie einen Eintrag auswählen.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
