@@ -459,6 +459,10 @@ int main(int argc, char* argv[]) {
     // fail every later default-shortcut assertion.
     settings.remove(QStringLiteral("hotkeys"));
     settings.remove(QStringLiteral("hotkeySets"));
+    // The book scan tests expect the dialog's defaults and restore this group only when
+    // they end normally: a killed run left a cover style and page turns here, and about
+    // 15 of them failed on every later run.
+    settings.remove(QStringLiteral("bookScan"));
     settings.remove(QStringLiteral("preferences/language"));
     settings.remove(QStringLiteral("preferences/colorScheme"));
     settings.setValue(QStringLiteral("updates/checkOnStartup"), false);

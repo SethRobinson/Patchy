@@ -4510,6 +4510,9 @@ void liquify_drag_perf() {
     std::vector<std::pair<std::string, std::vector<double>>> brushes;
     std::string pan_line;
     std::vector<std::string> first_paints;
+    // Checked after the dialog closes: a CHECK in the timer would throw through Qt's event
+    // dispatch and leave the dialog open.
+    bool every_move_painted = true;
     const auto opened = Clock::now();
     QTimer::singleShot(0, [&] {
       open_ms = std::chrono::duration<double, std::milli>(Clock::now() - opened).count();
@@ -4561,7 +4564,7 @@ void liquify_drag_perf() {
         if (paints < 40) {
           std::cout << "[FAIL] liquifydrag " << label << " brush=" << brush << ": " << paints
                     << " paints for 40 moves\n";
-          CHECK(paints >= 40);
+          every_move_painted = false;
         }
         brushes.emplace_back(label + " brush=" + std::to_string(brush), std::move(frames));
       };
@@ -4618,6 +4621,7 @@ void liquify_drag_perf() {
       dialog->accept();
     });
     const auto mesh = patchy::ui::request_liquify(nullptr, source, patchy::Rect{0, 0, width, height}, QRegion{});
+    CHECK(every_move_painted);
     CHECK(mesh.has_value() && !mesh->is_identity());
     if (!mesh.has_value()) {
       continue;
