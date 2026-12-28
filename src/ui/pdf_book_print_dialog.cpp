@@ -4,9 +4,13 @@
 #include "ui/app_settings.hpp"
 #include "ui/background_workers.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/icon_theme.hpp"
 #include "ui/image_save_options_dialog.hpp"
+#include "ui/pdf_book_sheet_preview.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/qt_paths.hpp"
+#include "ui/theme_qss.hpp"
+#include "ui/zoomable_image_preview.hpp"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -20,27 +24,25 @@
 #include <QFont>
 #include <QFontMetricsF>
 #include <QFormLayout>
-#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLocale>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPdfDocument>
 #include <QPdfDocumentRenderOptions>
-#include <QPixmap>
 #include <QPrintDialog>
 #include <QPrinter>
 #include <QProgressDialog>
 #include <QPushButton>
-#include <QScopeGuard>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QPalette>
 #include <QTextBrowser>
 #include <QTextDocument>
-#include <QTimer>
 #include <QTransform>
 #include <QVBoxLayout>
 
@@ -48,9 +50,11 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <functional>
 #include <future>
-#include <memory>
+#include <optional>
 #include <stdexcept>
+#include <utility>
 
 namespace patchy::ui {
 
@@ -332,14 +336,68 @@ QSizeF book_sheet_points(const PdfBookPrintOptions& options) {
   return {std::max(size.width(), size.height()), std::min(size.width(), size.height())};
 }
 
-QImage render_book_sheet_side(QPdfDocument& document, const PdfBookPrintOptions& options,
-                              const BookImposition& imposition, const std::vector<BookSourcePage>& source_pages,
-                              int sheet, bool back, double dpi) {
+namespace {
+
+struct PagePart {
+  QImage image;
+  QRectF rect;  // where it lies in the page's cell, in points
+};
+
+// The pixels of a placed page (or half of a spread) that `shown`, a part of its cell, needs.
+PagePart render_page_part(QPdfDocument& document, const BookSourcePage& source, const BookRect& page, double scale,
+                          const QRectF& shown, QPdfDocumentRenderOptions render_options) {
+  if (shown.isEmpty() || page.width <= 0.0 || page.height <= 0.0) {
+    return {};
+  }
+  // PDFium lays a clipped page out on whole points first (419 for a page 419.5 wide), so it
+  // comes out smaller than the size asked for, by several pixels at a high zoom. `real` is the
+  // size it does come out at; placing the part by that keeps it exactly over the whole side.
+  struct Side {
+    int asked;
+    double real;
+  };
+  const auto side = [](double wanted, double points) {
+    const double kept = points >= 1.0 ? std::floor(points) / points : 1.0;
+    const int asked = std::max(1, static_cast<int>(std::lround(wanted / kept)));
+    return Side{asked, asked * kept};
+  };
+  const QSizeF points = document.pagePointSize(source.page);
+  const double parts = source.part == BookPagePart::Whole ? 1.0 : 2.0;
+  const Side width = side(page.width * parts * scale, points.width());
+  const Side height = side(page.height * scale, points.height());
+  const double scale_x = width.real / (page.width * parts);
+  const double scale_y = height.real / page.height;
+  const double left = source.part == BookPagePart::Right ? width.real / 2.0 : 0.0;
+  // Two pixels more on every side, for the smoothing at the part's edges.
+  const QRect part = QRectF((shown.x() - page.x) * scale_x + left, (shown.y() - page.y) * scale_y,
+                            shown.width() * scale_x, shown.height() * scale_y)
+                         .toAlignedRect()
+                         .adjusted(-2, -2, 2, 2)
+                         .intersected(QRectF(left, 0.0, width.real / parts, height.real).toAlignedRect());
+  if (part.isEmpty()) {
+    return {};
+  }
+  render_options.setScaledSize(QSize(width.asked, height.asked));
+  // Qt scales a clip by the position of its last pixel, one short of its size.
+  render_options.setScaledClipRect(part.adjusted(0, 0, 1, 1));
+  return {document.render(source.page, part.size(), render_options),
+          QRectF(page.x + (part.x() - left) / scale_x, page.y + part.y() / scale_y, part.width() / scale_x,
+                 part.height() / scale_y)};
+}
+
+// One side of a sheet at `dpi`: all of it, or only `area` (pixels of the whole side), where
+// each page renders just the part that shows, so a preview zoomed far in stays cheap.
+QImage render_sheet_pixels(QPdfDocument& document, const PdfBookPrintOptions& options,
+                           const BookImposition& imposition, const std::vector<BookSourcePage>& source_pages,
+                           int sheet, bool back, double dpi, const std::optional<QRect>& area) {
   const QSizeF size = book_sheet_points(options);
   const double scale = dpi / 72.0;
-  QImage image(QSize(std::max(1, static_cast<int>(std::lround(size.width() * scale))),
-                     std::max(1, static_cast<int>(std::lround(size.height() * scale)))),
-               QImage::Format_RGB32);
+  const QSize whole(std::max(1, static_cast<int>(std::lround(size.width() * scale))),
+                    std::max(1, static_cast<int>(std::lround(size.height() * scale))));
+  QImage image(area.has_value() ? area->size() : whole, QImage::Format_RGB32);
+  if (image.isNull()) {
+    return image;
+  }
   image.fill(Qt::white);  // color-literal-ok: the paper
   if (sheet < 0 || sheet >= static_cast<int>(imposition.sheets.size())) {
     return image;
@@ -360,6 +418,9 @@ QImage render_book_sheet_side(QPdfDocument& document, const PdfBookPrintOptions&
   QPainter painter(&image);
   painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
   painter.setRenderHint(QPainter::Antialiasing, true);
+  if (area.has_value()) {
+    painter.translate(-area->topLeft());
+  }
   painter.scale(scale, scale);
   for (const auto& slot : side_slots) {
     if (slot.book_page < 0 || slot.book_page >= static_cast<int>(imposition.book_pages.size())) {
@@ -377,24 +438,36 @@ QImage render_book_sheet_side(QPdfDocument& document, const PdfBookPrintOptions&
                         book_binding_edge(slot.book_page, options.right_to_left), placement);
     const QSize pixels(std::max(1, static_cast<int>(std::lround(placed.page.width * scale))),
                        std::max(1, static_cast<int>(std::lround(placed.page.height * scale))));
-    QPdfDocumentRenderOptions part_options = render_options;
-    if (source.part != BookPagePart::Whole) {
-      // Half of a spread: the whole page at twice the width, clipped to that half (the
-      // output is the clip's size; docs/pdf-viewer.md pins these semantics).
-      part_options.setScaledSize(QSize(pixels.width() * 2, pixels.height()));
-      part_options.setScaledClipRect(
-          QRect(source.part == BookPagePart::Left ? 0 : pixels.width(), 0, pixels.width(), pixels.height()));
-    }
-    const QImage rendered = document.render(source.page, pixels, part_options);
     painter.save();
     painter.translate(slot.column * cell_width, slot.row * cell_height);
     if (slot.upside_down) {
       painter.translate(cell_width, cell_height);
       painter.rotate(180.0);
     }
-    painter.setClipRect(QRectF(placed.clip.x, placed.clip.y, placed.clip.width, placed.clip.height));
-    if (!rendered.isNull()) {
-      painter.drawImage(QRectF(placed.page.x, placed.page.y, placed.page.width, placed.page.height), rendered);
+    const QRectF clip(placed.clip.x, placed.clip.y, placed.clip.width, placed.clip.height);
+    if (area.has_value()) {
+      const QRectF shown = painter.transform().inverted().mapRect(QRectF(image.rect())).intersected(clip);
+      const PagePart part = render_page_part(document, source, placed.page, scale, shown, render_options);
+      const QRectF page(placed.page.x, placed.page.y, placed.page.width, placed.page.height);
+      // Half of a spread ends at the page's middle: the pixels past it are the other half's.
+      painter.setClipRect(source.part == BookPagePart::Whole ? clip : clip.intersected(page));
+      if (!part.image.isNull()) {
+        painter.drawImage(part.rect, part.image);
+      }
+    } else {
+      QPdfDocumentRenderOptions part_options = render_options;
+      if (source.part != BookPagePart::Whole) {
+        // Half of a spread: the whole page at twice the width, clipped to that half (the
+        // output is the clip's size; docs/pdf-viewer.md pins these semantics).
+        part_options.setScaledSize(QSize(pixels.width() * 2, pixels.height()));
+        part_options.setScaledClipRect(
+            QRect(source.part == BookPagePart::Left ? 0 : pixels.width(), 0, pixels.width(), pixels.height()));
+      }
+      const QImage rendered = document.render(source.page, pixels, part_options);
+      painter.setClipRect(clip);
+      if (!rendered.isNull()) {
+        painter.drawImage(QRectF(placed.page.x, placed.page.y, placed.page.width, placed.page.height), rendered);
+      }
     }
     const bool cover = slot.book_page == 0 || slot.book_page == static_cast<int>(imposition.book_pages.size()) - 1;
     if (options.page_numbers == BookPageNumbers::All ||
@@ -406,10 +479,25 @@ QImage render_book_sheet_side(QPdfDocument& document, const PdfBookPrintOptions&
   }
   draw_marks(painter, options, imposition, printed, size, back);
   painter.end();
+  return image;
+}
+
+}  // namespace
+
+QImage render_book_sheet_side(QPdfDocument& document, const PdfBookPrintOptions& options,
+                              const BookImposition& imposition, const std::vector<BookSourcePage>& source_pages,
+                              int sheet, bool back, double dpi) {
+  QImage image = render_sheet_pixels(document, options, imposition, source_pages, sheet, back, dpi, std::nullopt);
   if (back && options.turn_backs) {
     image = turned_half(image);
   }
   return image;
+}
+
+QImage render_book_sheet_area(QPdfDocument& document, const PdfBookPrintOptions& options,
+                              const BookImposition& imposition, const std::vector<BookSourcePage>& source_pages,
+                              int sheet, bool back, double dpi, const QRect& area) {
+  return render_sheet_pixels(document, options, imposition, source_pages, sheet, back, dpi, area);
 }
 
 BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options, const BookImposition& imposition,
@@ -735,6 +823,29 @@ bool print_sides(QWidget* parent, QPrinter& printer, QPdfDocument& document, con
   return true;
 }
 
+// Page Up and Page Down as "previous sheet" and "next sheet" on the widgets it watches.
+class SheetFlipKeys final : public QObject {
+ public:
+  explicit SheetFlipKeys(std::function<void(int step)> flip) : flip_(std::move(flip)) {}
+
+ protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::KeyPress) {
+      const auto* key = static_cast<QKeyEvent*>(event);
+      const bool plain = (key->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier;
+      if (plain && (key->key() == Qt::Key_PageUp || key->key() == Qt::Key_PageDown)) {
+        flip_(key->key() == Qt::Key_PageUp ? -1 : 1);
+        event->accept();
+        return true;
+      }
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+ private:
+  std::function<void(int)> flip_;
+};
+
 QString default_book_pdf_path(const QString& source) {
   const QFileInfo info(source);
   return info.dir().filePath(QObject::tr("%1 (book).pdf").arg(info.completeBaseName()));
@@ -939,38 +1050,80 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
   summary->setObjectName(QStringLiteral("pdfBookPrintSummaryLabel"));
   summary->setWordWrap(true);
   preview_column->addWidget(summary);
+  // Flipping through the sheets: a button either side of the field, which takes a number too.
+  // The field has no step buttons of its own; the arrows say the same thing better.
   auto* sheet_row = new QHBoxLayout();
   sheet_row->addWidget(new QLabel(QObject::tr("Sheet:"), &dialog));
+  const auto make_flip_button = [&dialog](const char* name, const QString& icon, const QString& tooltip) {
+    auto* button = new QPushButton(&dialog);
+    button->setObjectName(QLatin1String(name));
+    button->setIcon(themed_field_icon(icon));
+    button->setIconSize(QSize(18, 18));
+    button->setFixedSize(38, 28);
+    button->setToolTip(tooltip);
+    button->setAccessibleName(tooltip);
+    button->setAutoDefault(false);
+    button->setAutoRepeat(true);
+    // Like the zoom buttons: a click leaves the keyboard where it was, and reaching the last
+    // sheet, which disables the button, moves no focus.
+    button->setFocusPolicy(Qt::NoFocus);
+    return button;
+  };
+  const auto key_name = [](Qt::Key key) { return QKeySequence(key).toString(QKeySequence::NativeText); };
+  auto* previous_sheet =
+      make_flip_button("pdfBookPrintPreviousSheetButton", QStringLiteral("chevron-left"),
+                       QObject::tr("Previous sheet (%1)").arg(key_name(Qt::Key_PageUp)));
+  auto* next_sheet = make_flip_button("pdfBookPrintNextSheetButton", QStringLiteral("chevron-right"),
+                                      QObject::tr("Next sheet (%1)").arg(key_name(Qt::Key_PageDown)));
   auto* sheet_spin = new QSpinBox(&dialog);
   sheet_spin->setObjectName(QStringLiteral("pdfBookPrintSheetSpin"));
   sheet_spin->setMinimum(1);
+  sheet_spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+  sheet_spin->setAlignment(Qt::AlignCenter);
+  sheet_row->addWidget(previous_sheet);
   sheet_row->addWidget(sheet_spin);
+  sheet_row->addWidget(next_sheet);
   sheet_row->addStretch(1);
   preview_column->addLayout(sheet_row);
-  constexpr int kPreviewWidth = 300;
   // The two sides side by side, so the steps below keep their room on a short screen.
-  auto* previews = new QGridLayout();
-  auto* front_title = new QLabel(QObject::tr("First side"), &dialog);
-  previews->addWidget(front_title, 0, 0);
-  auto* front_preview = new QLabel(&dialog);
-  front_preview->setObjectName(QStringLiteral("pdfBookPrintFrontPreview"));
-  front_preview->setMinimumSize(kPreviewWidth, kPreviewWidth * 4 / 5);
-  front_preview->setAlignment(Qt::AlignCenter);
-  previews->addWidget(front_preview, 1, 0);
-  auto* back_title = new QLabel(QObject::tr("Second side (turned over side to side)"), &dialog);
-  previews->addWidget(back_title, 0, 1);
-  auto* back_preview = new QLabel(&dialog);
-  back_preview->setObjectName(QStringLiteral("pdfBookPrintBackPreview"));
-  back_preview->setMinimumSize(kPreviewWidth, kPreviewWidth * 4 / 5);
-  back_preview->setAlignment(Qt::AlignCenter);
-  previews->addWidget(back_preview, 1, 1);
-  preview_column->addLayout(previews);
+  auto* previews = new QHBoxLayout();
+  struct SheetSide {
+    QWidget* column{nullptr};
+    BookSheetView* view{nullptr};
+  };
+  const auto make_side = [&dialog, previews](const char* name, const char* zoom_prefix, const QString& title) {
+    SheetSide side;
+    side.column = new QWidget(&dialog);
+    auto* column = new QVBoxLayout(side.column);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->addWidget(new QLabel(title, side.column));
+    side.view = new BookSheetView(side.column);
+    side.view->setObjectName(QLatin1String(name));
+    side.view->setAccessibleName(title);
+    side.view->setMinimumSize(300, 200);
+    column->addWidget(side.view, 1);
+    auto* zoom_row = new QHBoxLayout();
+    const auto zoom = add_preview_zoom_controls(*zoom_row, side.column, QLatin1String(zoom_prefix));
+    zoom.zoom_100->setToolTip(QObject::tr("Zoom to 100% (the size on paper)"));
+    zoom.zoom_100->setAccessibleName(zoom.zoom_100->toolTip());
+    zoom_row->addStretch(1);
+    connect_preview_zoom_controls(zoom, side.view);
+    column->addLayout(zoom_row);
+    previews->addWidget(side.column, 1);
+    return side;
+  };
+  const SheetSide front_side =
+      make_side("pdfBookPrintFrontPreview", "pdfBookPrintFront", QObject::tr("First side"));
+  const SheetSide back_side = make_side("pdfBookPrintBackPreview", "pdfBookPrintBack",
+                                        QObject::tr("Second side (turned over side to side)"));
+  // A larger dialog gives most of its room to the previews.
+  preview_column->addLayout(previews, 3);
   auto* steps_view = new QTextBrowser(&dialog);
   steps_view->setObjectName(QStringLiteral("pdfBookPrintStepsView"));
   steps_view->setOpenLinks(false);
-  steps_view->setMinimumHeight(160);
+  steps_view->setMinimumHeight(130);
   preview_column->addWidget(new QLabel(QObject::tr("Putting the book together"), &dialog));
-  preview_column->addWidget(steps_view, 1);
+  preview_column->addWidget(steps_view, 2);
   auto* buttons = new QDialogButtonBox(&dialog);
   auto* print_button = buttons->addButton(QObject::tr("Print..."), QDialogButtonBox::AcceptRole);
   print_button->setObjectName(QStringLiteral("pdfBookPrintPrintButton"));
@@ -1018,65 +1171,18 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
     return read;
   };
 
-  // The preview renders on a worker; a change while it runs asks for one more pass.
-  struct PreviewState {
-    std::future<std::pair<QImage, QImage>> running;
-    bool again{false};
+  // Renders on a worker what the two views show; its destructor waits for the render in
+  // flight, so closing the dialog at any moment is safe.
+  BookSheetPreviews sheet_previews(document, *front_side.view, *back_side.view);
+
+  // Only the previews follow the sheet: the options, the summary and the steps (and where
+  // the steps are scrolled to) stay as they are.
+  const auto show_sheet = [&] {
+    previous_sheet->setEnabled(sheet_spin->value() > sheet_spin->minimum());
+    next_sheet->setEnabled(sheet_spin->value() < sheet_spin->maximum());
+    sheet_previews.set_sheet(sheet_spin->value() - 1);
   };
-  auto preview_state = std::make_shared<PreviewState>();
-  const auto wait_preview = qScopeGuard([preview_state] {
-    if (preview_state->running.valid()) {
-      preview_state->running.wait();
-    }
-  });
-  std::function<void()> refresh_preview;
-  refresh_preview = [&] {
-    if (preview_state->running.valid()) {
-      preview_state->again = true;
-      return;
-    }
-    PdfBookPrintOptions current = read_options();
-    // The preview shows the second side the way it reads once the sheet is turned over,
-    // never the upside-down print a long-edge printer needs.
-    current.turn_backs = false;
-    const std::vector<BookSourcePage> pages = book_source_pages(current, page_sizes);
-    const BookImposition imposition = book_imposition_for(current, pages);
-    const int sheet = sheet_spin->value() - 1;
-    const double dpi = kPreviewWidth * front_preview->devicePixelRatioF() / (book_sheet_points(current).width() / 72.0);
-    QPdfDocument* pdf = &document;
-    preview_state->running = launch_async([pdf, current, imposition, pages, sheet, dpi] {
-      QImage front = render_book_sheet_side(*pdf, current, imposition, pages, sheet, false, dpi);
-      QImage back = imposition.two_sided ? render_book_sheet_side(*pdf, current, imposition, pages, sheet, true, dpi)
-                                         : QImage();
-      return std::make_pair(std::move(front), std::move(back));
-    });
-    auto* poll = new QTimer(&dialog);
-    poll->setInterval(20);
-    QObject::connect(poll, &QTimer::timeout, &dialog, [&, poll] {
-      if (preview_state->running.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
-        return;
-      }
-      poll->stop();
-      poll->deleteLater();
-      auto [front, back] = preview_state->running.get();
-      const double ratio = front_preview->devicePixelRatioF();
-      QPixmap front_pixmap = QPixmap::fromImage(front);
-      front_pixmap.setDevicePixelRatio(ratio);
-      front_preview->setPixmap(front_pixmap);
-      if (!back.isNull()) {
-        QPixmap back_pixmap = QPixmap::fromImage(back);
-        back_pixmap.setDevicePixelRatio(ratio);
-        back_preview->setPixmap(back_pixmap);
-      } else {
-        back_preview->clear();
-      }
-      if (preview_state->again) {
-        preview_state->again = false;
-        refresh_preview();
-      }
-    });
-    poll->start();
-  };
+  QString steps_html;
 
   const auto refresh = [&] {
     const bool cover_spread = spreads->currentData().toString() == QStringLiteral("cover");
@@ -1091,17 +1197,21 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
     const bool nested = nested_style(current.style);
     signature_label->setVisible(current.style == BookPrintStyle::Signatures);
     signature_sheets->setVisible(current.style == BookPrintStyle::Signatures);
-    signature_sheets->setSuffix(QObject::tr(" (%n page(s))", nullptr, signature_sheets->value() * 4));
+    const QString signature_suffix = QObject::tr(" (%n page(s))", nullptr, signature_sheets->value() * 4);
+    if (signature_sheets->suffix() != signature_suffix) {
+      signature_sheets->setSuffix(signature_suffix);
+    }
     creep->setEnabled(nested);
     thickness->setEnabled(nested && creep->isChecked());
     turn_backs->setEnabled(imposition.two_sided);
     manual->setEnabled(imposition.two_sided);
     reverse_backs->setEnabled(imposition.two_sided && manual->isChecked());
-    back_title->setVisible(imposition.two_sided);
-    back_preview->setVisible(imposition.two_sided);
+    back_side.column->setVisible(imposition.two_sided);
     const int sheets = static_cast<int>(imposition.sheets.size());
-    sheet_spin->setMaximum(std::max(1, sheets));
-    sheet_spin->setSuffix(QObject::tr(" of %1").arg(sheets));
+    const int shown_sheet = std::clamp(sheet_spin->value(), 1, std::max(1, sheets));
+    if (const QString sheet_suffix = QObject::tr(" of %1").arg(sheets); sheet_spin->suffix() != sheet_suffix) {
+      sheet_spin->setSuffix(sheet_suffix);
+    }
     const int pages = static_cast<int>(source_pages.size());
     QString text = QObject::tr("%n page(s) on %1 sheet(s)", nullptr, pages).arg(sheets);
     if (current.style == BookPrintStyle::Signatures) {
@@ -1120,17 +1230,36 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
                                                  "choose a Split option under Two-page spreads.");
     }
     summary->setText(text);
-    steps_view->setHtml(book_assembly_html(book_assembly_guide(current, imposition, source_pages)));
-    refresh_preview();
+    // Set only when they change, so an option that leaves the steps alone keeps their place.
+    if (const QString html = book_assembly_html(book_assembly_guide(current, imposition, source_pages));
+        html != steps_html) {
+      steps_html = html;
+      steps_view->setHtml(html);
+    }
+    // The book first: fewer sheets than the one shown move the field to the last sheet, and
+    // that change must find the new book.
+    sheet_previews.set_book(current, imposition, source_pages, shown_sheet - 1);
+    sheet_spin->setMaximum(std::max(1, sheets));
+    show_sheet();
   };
 
   QObject::connect(back_cover, &QCheckBox::toggled, &dialog, [&back_cover_choice](bool on) { back_cover_choice = on; });
   for (auto* combo : {style, direction, paper, spreads, scaling, page_numbers, resolution, quality}) {
     QObject::connect(combo, &QComboBox::currentIndexChanged, &dialog, refresh);
   }
-  for (auto* spin : {signature_sheets, first_page, last_page, sheet_spin}) {
+  for (auto* spin : {signature_sheets, first_page, last_page}) {
     QObject::connect(spin, &QSpinBox::valueChanged, &dialog, refresh);
   }
+  QObject::connect(sheet_spin, &QSpinBox::valueChanged, &dialog, show_sheet);
+  const auto flip_sheet = [sheet_spin](int step) { sheet_spin->setValue(sheet_spin->value() + step); };
+  QObject::connect(previous_sheet, &QPushButton::clicked, &dialog, [flip_sheet] { flip_sheet(-1); });
+  QObject::connect(next_sheet, &QPushButton::clicked, &dialog, [flip_sheet] { flip_sheet(1); });
+  // Page Up and Page Down flip too. The dialog gets only the keys the focused control passes
+  // on, so other fields, the lists and the steps keep theirs; the Sheet field's own ten-step
+  // jump gives way to the same flip.
+  SheetFlipKeys flip_keys(flip_sheet);
+  dialog.installEventFilter(&flip_keys);
+  sheet_spin->installEventFilter(&flip_keys);
   for (auto* spin : {outer_margin, spine_margin, thickness}) {
     QObject::connect(spin, &QDoubleSpinBox::valueChanged, &dialog, refresh);
   }
@@ -1217,8 +1346,25 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
     print_sides(&dialog, printer, document, current, imposition, pages, backs, steps);
   });
 
-  dialog.resize(1100, 720);
+  // After every child exists (docs/ui-conventions-dialogs.md): - and + on the number fields.
+  append_themed_style(dialog, dialog_spinbox_button_style() + ThemedQss(QStringLiteral(R"(
+    QSpinBox#pdfBookPrintSheetSpin { padding-left: 8px; padding-right: 8px; }
+  )")));
+  // As wide as the largest number needs beside those buttons. The style's own hint counts the
+  // platform's buttons as well, and that room is the previews'.
+  const auto fit_width = [](QAbstractSpinBox* spin, const QString& widest) {
+    spin->ensurePolished();
+    spin->setFixedWidth(spin->fontMetrics().horizontalAdvance(widest) + 108);
+  };
+  fit_width(first_page, QString::number(page_count));
+  fit_width(last_page, QString::number(page_count));
+  fit_width(thickness, thickness->textFromValue(thickness->maximum()) + thickness->suffix());
+
+  // Wide enough that a landscape sheet fills its view; exec_dialog keeps it on the screen.
+  dialog.resize(1240, 720);
   refresh();
+  // Page Down flips from the start: with the focus on the style list it would change the style.
+  front_side.view->setFocus();
   exec_dialog(dialog);
   store_pdf_book_print_options(read_options());
 }

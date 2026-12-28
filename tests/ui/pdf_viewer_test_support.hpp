@@ -26,4 +26,8 @@ QByteArray find_fixture_pdf_bytes();
 // Six US Letter pages of ordinary prose (the desk's pdf-find-sample.pdf).
 QByteArray find_sample_pdf_bytes();
 
+// Twelve A5 pages of short stories, each with its own title: three booklet sheets for Print
+// as Book (the desk's local-102-harbor-stories.pdf).
+QByteArray book_sample_pdf_bytes();
+
 }  // namespace patchy::test::ui::pdf_viewer_support

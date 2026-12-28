@@ -69,6 +69,9 @@ namespace patchy::ui {
 // The same with a second stem drawn for QIcon::On, for checkable actions whose
 // checked look is its own drawing (Quick Mask).
 [[nodiscard]] QIcon themed_svg_icon(const QString& name, const QString& on_name);
+// themed_svg_icon for a button beside an entry field (the presets chevron, Print as Book's
+// sheet buttons): disabled, it dims to the disabled field text color.
+[[nodiscard]] QIcon themed_field_icon(const QString& name);
 
 // Resource path for a QSS url(): the icons/light/ variant when the active scheme
 // is Light and that variant exists, otherwise the base path. A custom theme's

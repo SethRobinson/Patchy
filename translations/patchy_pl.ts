@@ -17819,6 +17819,18 @@ Czy chcesz go zastąpić?</translation>
         <source>Search styles</source>
         <translation>Szukaj stylów</translation>
     </message>
+    <message>
+        <source>Previous sheet (%1)</source>
+        <translation>Poprzedni arkusz (%1)</translation>
+    </message>
+    <message>
+        <source>Next sheet (%1)</source>
+        <translation>Następny arkusz (%1)</translation>
+    </message>
+    <message>
+        <source>Zoom to 100% (the size on paper)</source>
+        <translation>Powiększ do 100% (rozmiar na papierze)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

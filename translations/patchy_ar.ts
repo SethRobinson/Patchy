@@ -18011,6 +18011,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Search styles</source>
         <translation>البحث في الأنماط</translation>
     </message>
+    <message>
+        <source>Previous sheet (%1)</source>
+        <translation>الورقة السابقة (%1)</translation>
+    </message>
+    <message>
+        <source>Next sheet (%1)</source>
+        <translation>الورقة التالية (%1)</translation>
+    </message>
+    <message>
+        <source>Zoom to 100% (the size on paper)</source>
+        <translation>تكبير إلى 100% (الحجم على الورق)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

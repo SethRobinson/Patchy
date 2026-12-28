@@ -4,6 +4,8 @@
 
 #include <QImage>
 #include <QPageSize>
+#include <QRect>
+#include <QSizeF>
 #include <QString>
 #include <QStringList>
 
@@ -48,6 +50,7 @@ struct PdfBookPrintOptions {
   bool steps_page{false};
   BookPageNumbers page_numbers{BookPageNumbers::None};
   QString quality_id{QStringLiteral("high")};
+  friend bool operator==(const PdfBookPrintOptions&, const PdfBookPrintOptions&) = default;
 };
 
 // Every page's size in points.
@@ -65,6 +68,12 @@ struct PdfBookPrintOptions {
                                             const BookImposition& imposition,
                                             const std::vector<BookSourcePage>& source_pages, int sheet, bool back,
                                             double dpi);
+// `area` of that image (pixels of the whole side at `dpi`), rendering only what it shows: the
+// dialog's zoomed preview. Never turned for `turn_backs`; what lies past the sheet is white.
+[[nodiscard]] QImage render_book_sheet_area(QPdfDocument& document, const PdfBookPrintOptions& options,
+                                            const BookImposition& imposition,
+                                            const std::vector<BookSourcePage>& source_pages, int sheet, bool back,
+                                            double dpi, const QRect& area);
 
 // The assembly steps for these options, numbers filled in: short titled steps, each with a
 // few bullet points, then notes ("Good to know").

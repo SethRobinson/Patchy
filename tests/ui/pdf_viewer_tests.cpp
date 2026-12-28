@@ -18,10 +18,13 @@
 #include "psd/psd_document_io.hpp"
 #include "scripting_test_support.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/app_style.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/pdf_book_print_dialog.hpp"
+#include "ui/pdf_book_sheet_preview.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/pdf_image_import.hpp"
 #include "ui/pdf_page_view.hpp"
@@ -42,9 +45,11 @@
 #include <QAbstractItemView>
 #include <QDialog>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QDropEvent>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QUrl>
 #include <QFontMetrics>
 #include <QFile>
@@ -53,6 +58,7 @@
 #include <QLabel>
 #include <QFileInfo>
 #include <QLineEdit>
+#include <QLineF>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
@@ -61,9 +67,13 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QSpinBox>
 #include <QStatusBar>
+#include <QStyle>
+#include <QStyleFactory>
+#include <QStyleOptionSpinBox>
 #include <QTest>
 #include <QTextBrowser>
 #include <QTimer>
@@ -76,8 +86,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <cstdio>
 #include <iostream>
+#include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 using patchy::test::ui::find_top_level_dialog;
@@ -86,6 +100,7 @@ using patchy::test::ui::SettingsValueRestorer;
 using patchy::test::ui::show_window;
 using patchy::test::ui::when_dialog_visible;
 using patchy::test::ui::import_print_resolution_support::pdf_from_objects;
+using patchy::ui::BookSheetView;
 using patchy::ui::MainWindowTestAccess;
 using patchy::ui::PdfPageView;
 using patchy::ui::PdfTextMatch;
@@ -1057,8 +1072,8 @@ void ui_pdf_book_print_dialog_follows_choices() {
     auto* summary = dialog.findChild<QLabel*>(QStringLiteral("pdfBookPrintSummaryLabel"));
     auto* sheet = dialog.findChild<QSpinBox*>(QStringLiteral("pdfBookPrintSheetSpin"));
     auto* steps = dialog.findChild<QTextBrowser*>(QStringLiteral("pdfBookPrintStepsView"));
-    auto* front = dialog.findChild<QLabel*>(QStringLiteral("pdfBookPrintFrontPreview"));
-    auto* back = dialog.findChild<QLabel*>(QStringLiteral("pdfBookPrintBackPreview"));
+    auto* front = dialog.findChild<QWidget*>(QStringLiteral("pdfBookPrintFrontPreview"));
+    auto* back = dialog.findChild<QWidget*>(QStringLiteral("pdfBookPrintBackPreview"));
     CHECK(style != nullptr && summary != nullptr && sheet != nullptr && steps != nullptr && front != nullptr &&
           back != nullptr);
     if (style == nullptr || summary == nullptr || sheet == nullptr || steps == nullptr || front == nullptr ||
@@ -1068,9 +1083,9 @@ void ui_pdf_book_print_dialog_follows_choices() {
     }
     style->setCurrentIndex(std::max(0, style->findData(QStringLiteral("booklet"))));
     CHECK(sheet->maximum() == 2);
-    CHECK(process_events_until([front] { return !front->pixmap().isNull(); }, 10000));
+    CHECK(process_events_until([front] { return front->property("bookPreviewReady").toBool(); }, 10000));
     CHECK(steps->toPlainText().contains(QStringLiteral("Staple along the centre line")));
-    dialog.grab().save(QStringLiteral("test-artifacts/ui_pdf_book_print_dialog.png"));
+    patchy::test::ui::save_widget_artifact("ui_pdf_book_print_dialog", dialog);
     // The zine is one-sided: no second side to preview.
     style->setCurrentIndex(std::max(0, style->findData(QStringLiteral("zine"))));
     CHECK(sheet->maximum() == 1 && !back->isVisible());
@@ -1203,15 +1218,667 @@ QByteArray find_sample_pdf_bytes() {
   return text_pdf_bytes(pages, 612.0, 792.0, 12.0, 72.0, 84.0);
 }
 
+// Twelve A5 pages of prose for the sheet previews (three booklet sheets): every page has its own
+// title, so a picture of a sheet names the pages on it, and small text only a zoom can show.
+QByteArray book_sample_pdf_bytes() {
+  const std::vector<std::vector<std::string>> chapters = {
+      {"The Harbor at Dawn", "The first boats leave before the light. Their lamps slide", "over the water like slow stars."},
+      {"Nets and Knots", "A good net is mended every evening. The old hands do it", "without looking, talking about the weather."},
+      {"The Lighthouse", "Two hundred steps lead to the lamp. The keeper counts them", "aloud, up in the morning and down at night."},
+      {"Fog", "On foggy days the bell rings every minute. Nobody on the", "quay notices it until it stops."},
+      {"The Fish Market", "By seven the ice is out and the prices are chalked up. By", "nine only the gulls are still buying."},
+      {"A Letter from the Island", "The mail boat comes on Tuesdays. A letter takes three days", "to cross a mile and a half of water."},
+      {"Storm Season", "Shutters are painted in August and closed in October. In", "between, everyone watches the west."},
+      {"The Boat Yard", "It smells of tar and cedar. A hull stands on its blocks for", "a whole winter and floats by May."},
+      {"Low Tide", "When the water goes out the harbor shows its floor: chains,", "bottles, one shoe, and a very patient crab."},
+      {"The Night Ferry", "Passengers sleep on the benches with their hats over their", "eyes. The engine hums the same note all night."},
+      {"Charts", "The channel moves a little every year. The new chart is", "pinned over the old one, and the old one stays."},
+      {"Home Again", "The lamps come back one by one. Someone on the quay counts", "them, and goes to bed when the number is right."},
+  };
+  std::vector<std::vector<std::string>> pages;
+  for (std::size_t index = 0; index < chapters.size(); ++index) {
+    std::vector<std::string> lines{std::to_string(index + 1) + ". " + chapters[index][0], ""};
+    for (int paragraph = 0; paragraph < 6; ++paragraph) {
+      lines.push_back(chapters[index][1]);
+      lines.push_back(chapters[index][2]);
+      lines.emplace_back();
+    }
+    pages.push_back(std::move(lines));
+  }
+  return text_pdf_bytes(pages, 419.5, 595.3, 11.0, 50.0, 80.0);
+}
+
 }  // namespace patchy::test::ui::pdf_viewer_support
 
 namespace {
 
+using patchy::test::ui::pdf_viewer_support::book_sample_pdf_bytes;
 using patchy::test::ui::pdf_viewer_support::find_fixture_pdf_bytes;
 using patchy::test::ui::pdf_viewer_support::find_sample_pdf_bytes;
 using patchy::test::ui::pdf_viewer_support::kTextPageHeight;
 using patchy::test::ui::pdf_viewer_support::kTextPageWidth;
 using patchy::test::ui::pdf_viewer_support::text_pdf_bytes;
+
+// --- Print as Book: flipping through the sheets and zooming them (local-102) ---
+
+struct BookDialog {
+  QComboBox* style{nullptr};
+  QSpinBox* sheet{nullptr};
+  QPushButton* previous{nullptr};
+  QPushButton* next{nullptr};
+  QTextBrowser* steps{nullptr};
+  BookSheetView* front{nullptr};
+  BookSheetView* back{nullptr};
+  [[nodiscard]] bool complete() const {
+    return style != nullptr && sheet != nullptr && previous != nullptr && next != nullptr && steps != nullptr &&
+           front != nullptr && back != nullptr;
+  }
+};
+
+BookDialog book_dialog_parts(QDialog& dialog) {
+  BookDialog parts;
+  parts.style = dialog.findChild<QComboBox*>(QStringLiteral("pdfBookPrintStyleCombo"));
+  parts.sheet = dialog.findChild<QSpinBox*>(QStringLiteral("pdfBookPrintSheetSpin"));
+  parts.previous = dialog.findChild<QPushButton*>(QStringLiteral("pdfBookPrintPreviousSheetButton"));
+  parts.next = dialog.findChild<QPushButton*>(QStringLiteral("pdfBookPrintNextSheetButton"));
+  parts.steps = dialog.findChild<QTextBrowser*>(QStringLiteral("pdfBookPrintStepsView"));
+  parts.front = dynamic_cast<BookSheetView*>(dialog.findChild<QWidget*>(QStringLiteral("pdfBookPrintFrontPreview")));
+  parts.back = dynamic_cast<BookSheetView*>(dialog.findChild<QWidget*>(QStringLiteral("pdfBookPrintBackPreview")));
+  CHECK(parts.complete());
+  return parts;
+}
+
+// Opens Print as Book on `bytes` with a known style and margins, and runs `drive` in it.
+void with_book_dialog(const QString& file, const QByteArray& bytes, const QString& style,
+                      const std::function<void(QDialog&, const BookDialog&)>& drive) {
+  std::vector<std::unique_ptr<SettingsValueRestorer>> restorers;
+  const std::vector<std::pair<QString, QVariant>> values{
+      {QStringLiteral("pdfBookPrint/style"), style},
+      {QStringLiteral("pdfBookPrint/sheetsPerSignature"), 4},
+      {QStringLiteral("pdfBookPrint/paper"), QStringLiteral("Letter")},
+      {QStringLiteral("pdfBookPrint/backCover"), false},
+      {QStringLiteral("pdfBookPrint/scaling"), QStringLiteral("fit")},
+      {QStringLiteral("pdfBookPrint/outerMarginMm"), 5.0},
+      {QStringLiteral("pdfBookPrint/spineMarginMm"), 0.0},
+      {QStringLiteral("pdfBookPrint/creep"), true},
+      {QStringLiteral("pdfBookPrint/paperThicknessMm"), 0.1},
+      {QStringLiteral("pdfBookPrint/marks"), true},
+      {QStringLiteral("pdfBookPrint/turnBacks"), false},
+      {QStringLiteral("pdfBookPrint/manualDuplex"), false},
+      {QStringLiteral("pdfBookPrint/reverseBacks"), false},
+      {QStringLiteral("pdfBookPrint/pageNumbers"), QStringLiteral("none")}};
+  for (const auto& [key, value] : values) {
+    restorers.push_back(std::make_unique<SettingsValueRestorer>(key));
+    patchy::ui::app_settings().setValue(key, value);
+  }
+  const QString path = write_file(QStringLiteral("test-artifacts/") + file, bytes);
+  QPdfDocument document;
+  CHECK(document.load(path) == QPdfDocument::Error::None);
+  patchy::ui::MainWindow window;
+  show_window(window);
+  bool saw_dialog = false;
+  when_dialog_visible(QStringLiteral("pdfBookPrintDialog"), [&saw_dialog, &drive](QDialog& dialog) {
+    saw_dialog = true;
+    const BookDialog parts = book_dialog_parts(dialog);
+    if (parts.complete()) {
+      drive(dialog, parts);
+    }
+    dialog.reject();
+  });
+  patchy::ui::run_pdf_book_print_dialog(&window, document, path, {});
+  CHECK(saw_dialog);
+}
+
+bool shows_sheet(const BookSheetView& view, int sheet) {
+  return view.property("bookPreviewReady").toBool() && view.property("bookPreviewSheet").toInt() == sheet;
+}
+
+bool wait_for_sheet(const BookDialog& parts, int sheet) {
+  return process_events_until(
+      [&] { return shows_sheet(*parts.front, sheet) && (!parts.back->isVisible() || shows_sheet(*parts.back, sheet)); },
+      15000);
+}
+
+// The pages drawn on the left and right halves of a two-page side, read off the screen.
+std::pair<int, int> pages_on(BookSheetView& view) {
+  const QImage image = view.grab().toImage();
+  const QRectF sheet = view.displayed_image_rect();
+  const auto at = [&](double fx) {
+    return page_at(image, static_cast<int>(sheet.x() + sheet.width() * fx),
+                   static_cast<int>(sheet.y() + sheet.height() * 0.5));
+  };
+  return {at(0.25), at(0.75)};
+}
+
+// The style the app has on Windows 11, whose number fields are built differently from the
+// suite's: both buttons side by side, drawn as dots without the shared button style. Where
+// there is no such style the suite's own stays.
+class WindowsStyleScope {
+ public:
+  WindowsStyleScope() : active_(QStyleFactory::keys().contains(QStringLiteral("windows11"), Qt::CaseInsensitive)) {
+    if (active_) {
+      QApplication::setStyle(new patchy::ui::AppStyle(QStyleFactory::create(QStringLiteral("windows11"))));
+    }
+  }
+  ~WindowsStyleScope() {
+    if (active_) {
+      QApplication::setStyle(new patchy::ui::AppStyle);
+    }
+  }
+  WindowsStyleScope(const WindowsStyleScope&) = delete;
+  WindowsStyleScope& operator=(const WindowsStyleScope&) = delete;
+
+ private:
+  bool active_{false};
+};
+
+void click_in_dialog(QDialog& dialog, QWidget& widget, QPoint position) {
+  patchy::test::ui::click_widget_like_a_user(dialog, widget.mapTo(&dialog, position));
+}
+
+void click_in_dialog(QDialog& dialog, QWidget& widget) { click_in_dialog(dialog, widget, widget.rect().center()); }
+
+// Twelve pages make three booklet sheets: [12|1][2|11], [10|3][4|9], [8|5][6|7] (one-based).
+void ui_pdf_book_print_flips_through_sheets() {
+  with_book_dialog(
+      QStringLiteral("ui_pdf_book_flip.pdf"), numbered_pdf_bytes(12), QStringLiteral("booklet"),
+      [](QDialog& dialog, const BookDialog& parts) {
+        using Sides = std::pair<std::pair<int, int>, std::pair<int, int>>;
+        const std::vector<Sides> sheets{{{11, 0}, {1, 10}}, {{9, 2}, {3, 8}}, {{7, 4}, {5, 6}}};
+        const auto check_sheet = [&](int sheet) {
+          CHECK(parts.sheet->value() == sheet);
+          CHECK(wait_for_sheet(parts, sheet));
+          CHECK(pages_on(*parts.front) == sheets[static_cast<std::size_t>(sheet - 1)].first);
+          CHECK(pages_on(*parts.back) == sheets[static_cast<std::size_t>(sheet - 1)].second);
+          CHECK(parts.previous->isEnabled() == (sheet > 1));
+          CHECK(parts.next->isEnabled() == (sheet < 3));
+        };
+        CHECK(parts.sheet->maximum() == 3 && parts.sheet->suffix() == QStringLiteral(" of 3"));
+        CHECK(parts.next->width() >= 28 && parts.next->height() >= 24);
+        check_sheet(1);
+        // The assembly steps keep their place while the sheets flip.
+        auto* scroll = parts.steps->verticalScrollBar();
+        CHECK(scroll->maximum() > 20);
+        scroll->setValue(20);
+        click_in_dialog(dialog, *parts.previous);  // disabled at the first sheet
+        check_sheet(1);
+        click_in_dialog(dialog, *parts.next);
+        check_sheet(2);
+        click_in_dialog(dialog, *parts.next);
+        check_sheet(3);
+        click_in_dialog(dialog, *parts.next);  // disabled at the last sheet
+        check_sheet(3);
+        click_in_dialog(dialog, *parts.previous);
+        check_sheet(2);
+        CHECK(scroll->value() == 20);
+
+        // Page Up and Page Down from a preview or a check box, and in the Sheet field.
+        const auto press = [&dialog](int key) {
+          auto* focus = dialog.focusWidget();
+          CHECK(focus != nullptr);
+          if (focus != nullptr) {
+            patchy::test::ui::send_key(*focus, key);
+          }
+        };
+        parts.front->setFocus();
+        press(Qt::Key_PageDown);
+        check_sheet(3);
+        dialog.findChild<QCheckBox*>(QStringLiteral("pdfBookPrintMarksCheck"))->setFocus();
+        press(Qt::Key_PageUp);
+        check_sheet(2);
+        parts.sheet->setFocus();
+        press(Qt::Key_PageUp);
+        check_sheet(1);
+        press(Qt::Key_PageDown);
+        check_sheet(2);
+        // Other fields, the lists and the steps keep those keys.
+        auto* margin = dialog.findChild<QDoubleSpinBox*>(QStringLiteral("pdfBookPrintOuterMarginSpin"));
+        margin->setFocus();
+        press(Qt::Key_PageUp);
+        CHECK(std::abs(margin->value() - 15.0) < 1e-9);
+        press(Qt::Key_PageDown);
+        CHECK(std::abs(margin->value() - 5.0) < 1e-9);
+        scroll->setValue(0);
+        parts.steps->setFocus();
+        press(Qt::Key_PageDown);
+        CHECK(scroll->value() > 0);
+        check_sheet(2);
+
+        // Fewer pages leave one sheet: the last sheet there is shows.
+        parts.sheet->setValue(3);
+        check_sheet(3);
+        dialog.findChild<QSpinBox*>(QStringLiteral("pdfBookPrintLastPageSpin"))->setValue(4);
+        CHECK(parts.sheet->value() == 1 && parts.sheet->maximum() == 1);
+        CHECK(parts.sheet->suffix() == QStringLiteral(" of 1"));
+        CHECK(!parts.previous->isEnabled() && !parts.next->isEnabled());
+        CHECK(wait_for_sheet(parts, 1));
+        CHECK(pages_on(*parts.front) == std::make_pair(3, 0) && pages_on(*parts.back) == std::make_pair(1, 2));
+
+        // A one-sided style has no second side, zoom row included.
+        dialog.findChild<QSpinBox*>(QStringLiteral("pdfBookPrintLastPageSpin"))->setValue(12);
+        parts.style->setCurrentIndex(parts.style->findData(QStringLiteral("zine")));
+        CHECK(!parts.back->isVisible());
+        CHECK(!dialog.findChild<QPushButton*>(QStringLiteral("pdfBookPrintBackZoomIn"))->isVisible());
+        CHECK(parts.sheet->maximum() == 2);
+        const int one_side = parts.front->width();
+        CHECK(wait_for_sheet(parts, 1));
+        CHECK(process_events_until([&] { return parts.front->width() >= one_side && parts.front->width() > 600; }));
+        click_in_dialog(dialog, *parts.next);
+        CHECK(wait_for_sheet(parts, 2));
+      });
+}
+
+// A picture of one sheet never shows while the field names another, however fast the sheets
+// flip and the options change, and the dialog can close with a render in flight.
+void ui_pdf_book_print_never_shows_a_stale_sheet() {
+  with_book_dialog(QStringLiteral("ui_pdf_book_stale.pdf"), numbered_pdf_bytes(12), QStringLiteral("booklet"),
+                   [](QDialog& dialog, const BookDialog& parts) {
+                     const std::vector<int> booklet_right{0, 2, 4};
+                     const auto check_shown = [&](const std::vector<int>& right_pages) {
+                       if (parts.front->property("bookPreviewSheet").toInt() != 0) {
+                         CHECK(pages_on(*parts.front).second ==
+                               right_pages[static_cast<std::size_t>(parts.sheet->value() - 1)]);
+                       }
+                     };
+                     CHECK(wait_for_sheet(parts, 1));
+                     for (const int sheet : {2, 3, 1, 3, 2, 1, 2, 3}) {
+                       parts.sheet->setValue(sheet);
+                       check_shown(booklet_right);
+                       QApplication::processEvents();
+                       check_shown(booklet_right);
+                     }
+                     // Another style puts other pages on the same sheet number: cut and stack
+                     // has pages 7, 9 and 11 on the right halves.
+                     const std::vector<int> stack_right{6, 8, 10};
+                     for (int round = 0; round < 6; ++round) {
+                       const bool stack = round % 2 == 0;
+                       parts.style->setCurrentIndex(
+                           parts.style->findData(stack ? QStringLiteral("cut-stack") : QStringLiteral("booklet")));
+                       for (int turn = 0; turn < 8; ++turn) {
+                         check_shown(stack ? stack_right : booklet_right);
+                         patchy::test::ui::process_events_for(5);
+                       }
+                     }
+                     CHECK(wait_for_sheet(parts, 3));
+                     check_shown(booklet_right);
+                     // Leaves with renders waiting and one running.
+                     parts.front->zoom_to(8.0);
+                     parts.back->zoom_to(8.0);
+                     patchy::test::ui::process_events_for(35);
+                     parts.sheet->setValue(2);
+                     dialog.reject();
+                   });
+  // And at any moment after the dialog shows.
+  for (const int delay : {0, 5, 20, 40}) {
+    with_book_dialog(QStringLiteral("ui_pdf_book_stale.pdf"), numbered_pdf_bytes(12), QStringLiteral("booklet"),
+                     [delay](QDialog&, const BookDialog& parts) {
+                       parts.sheet->setValue(2);
+                       patchy::test::ui::process_events_for(delay);
+                     });
+  }
+}
+
+// Number fields take typing key by key: the Sheet field, and the one whose suffix counts.
+void ui_pdf_book_print_sheet_field_takes_typing() {
+  with_book_dialog(QStringLiteral("ui_pdf_book_typing.pdf"), numbered_pdf_bytes(48), QStringLiteral("booklet"),
+                   [](QDialog& dialog, const BookDialog& parts) {
+                     const auto type = [&dialog](QSpinBox& spin, const QString& digits,
+                                                 const std::vector<std::pair<QString, int>>& after) {
+                       spin.setFocus();
+                       spin.selectAll();
+                       for (qsizetype index = 0; index < digits.size(); ++index) {
+                         QTest::keyClicks(dialog.focusWidget(), digits.mid(index, 1));
+                         QApplication::processEvents();
+                         CHECK(spin.text() == after[static_cast<std::size_t>(index)].first);
+                         CHECK(spin.value() == after[static_cast<std::size_t>(index)].second);
+                       }
+                     };
+                     CHECK(parts.sheet->maximum() == 12);
+                     parts.sheet->setValue(3);
+                     type(*parts.sheet, QStringLiteral("12"),
+                          {{QStringLiteral("1 of 12"), 1}, {QStringLiteral("12 of 12"), 12}});
+                     CHECK(wait_for_sheet(parts, 12));
+                     type(*parts.sheet, QStringLiteral("7"), {{QStringLiteral("7 of 12"), 7}});
+                     CHECK(wait_for_sheet(parts, 7));
+                     parts.style->setCurrentIndex(parts.style->findData(QStringLiteral("signatures")));
+                     auto* signature = dialog.findChild<QSpinBox*>(QStringLiteral("pdfBookPrintSignatureSheetsSpin"));
+                     CHECK(signature != nullptr && signature->isVisible());
+                     if (signature != nullptr) {
+                       type(*signature, QStringLiteral("12"),
+                            {{QStringLiteral("1 (4 page(s))"), 1}, {QStringLiteral("12 (48 page(s))"), 12}});
+                     }
+                   });
+}
+
+// The - and + of every number field are big enough to see and to hit, and a real click on
+// each does its step, in both color schemes, in the suite's style and in Windows 11's.
+void ui_pdf_book_print_spin_buttons_work() {
+  patchy::test::ui::ColorSchemeRestorer restore_scheme;
+  for (const auto& [windows_style, light] :
+       std::vector<std::pair<bool, bool>>{{false, false}, {false, true}, {true, false}, {true, true}}) {
+    std::optional<WindowsStyleScope> style;
+    if (windows_style) {
+      style.emplace();
+    }
+    patchy::test::ui::ColorSchemeRestorer::apply(light ? patchy::ui::ColorSchemePreference::Light
+                                                       : patchy::ui::ColorSchemePreference::Dark);
+    with_book_dialog(
+        QStringLiteral("Harbor Stories.pdf"), book_sample_pdf_bytes(), QStringLiteral("signatures"),
+        [light = light](QDialog& dialog, const BookDialog& parts) {
+          const auto check_buttons = [&dialog](QAbstractSpinBox* spin, const std::function<double()>& value,
+                                               double step) {
+            CHECK(spin != nullptr && spin->isVisible());
+            if (spin == nullptr) {
+              return;
+            }
+            QStyleOptionSpinBox option;
+            option.initFrom(spin);
+            option.frame = spin->hasFrame();
+            option.buttonSymbols = spin->buttonSymbols();
+            option.stepEnabled = QAbstractSpinBox::StepUpEnabled | QAbstractSpinBox::StepDownEnabled;
+            option.subControls = QStyle::SC_All;
+            const QRect up = spin->style()->subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxUp, spin);
+            const QRect down =
+                spin->style()->subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxDown, spin);
+            CHECK(up.width() >= 20 && up.height() >= 20 && down.width() >= 20 && down.height() >= 20);
+            CHECK(!up.intersects(down) && spin->rect().contains(up) && spin->rect().contains(down));
+            // The whole number and its unit show beside them: the drawn text is as wide as it is.
+            const QString text = spin->findChild<QLineEdit*>()->text();
+            spin->clearFocus();
+            const QImage drawn = spin->grab(QRect(4, 6, std::min(up.left(), down.left()) - 6, spin->height() - 12)).toImage();
+            const int field = qGray(drawn.pixel(0, 0));
+            int first = drawn.width();
+            int last = -1;
+            for (int y = 0; y < drawn.height(); ++y) {
+              for (int x = 0; x < drawn.width(); ++x) {
+                if (std::abs(qGray(drawn.pixel(x, y)) - field) > 24) {
+                  first = std::min(first, x);
+                  last = std::max(last, x);
+                }
+              }
+            }
+            const int ink = spin->fontMetrics().tightBoundingRect(text).width();
+            if (last - first + 1 < ink - 1) {
+              std::printf("[INFO] %s '%s': %d px of %d show\n", spin->objectName().toUtf8().constData(),
+                          text.toUtf8().constData(), last - first + 1, ink);
+            }
+            CHECK(last - first + 1 >= ink - 1);
+            const double before = value();
+            click_in_dialog(dialog, *spin, up.center());
+            CHECK(std::abs(value() - (before + step)) < 1e-9);
+            click_in_dialog(dialog, *spin, down.center());
+            CHECK(std::abs(value() - before) < 1e-9);
+          };
+          const auto spin = [&dialog](const char* name) {
+            return dialog.findChild<QSpinBox*>(QLatin1String(name));
+          };
+          const auto real = [&dialog](const char* name) {
+            return dialog.findChild<QDoubleSpinBox*>(QLatin1String(name));
+          };
+          CHECK(wait_for_sheet(parts, 1));
+          auto* last = spin("pdfBookPrintLastPageSpin");
+          last->setValue(10);
+          for (auto* field : {spin("pdfBookPrintSignatureSheetsSpin"), spin("pdfBookPrintFirstPageSpin"), last}) {
+            check_buttons(field, [field] { return static_cast<double>(field->value()); }, 1.0);
+          }
+          for (const auto& [name, step] : std::vector<std::pair<const char*, double>>{
+                   {"pdfBookPrintOuterMarginSpin", 1.0},
+                   {"pdfBookPrintSpineMarginSpin", 1.0},
+                   {"pdfBookPrintThicknessSpin", 0.01}}) {
+            auto* field = real(name);
+            check_buttons(field, [field] { return field->value(); }, step);
+          }
+          last->setValue(12);
+          parts.style->setCurrentIndex(parts.style->findData(QStringLiteral("booklet")));
+          parts.front->setFocus();
+          parts.sheet->setValue(2);
+          CHECK(wait_for_sheet(parts, 2));
+          patchy::test::ui::save_widget_artifact(light ? "ui_pdf_book_print_sheet_2_light" : "ui_pdf_book_print_sheet_2",
+                                                 dialog);
+        });
+  }
+}
+
+double mean_difference(const QImage& a, const QImage& b) {
+  CHECK(a.size() == b.size());
+  if (a.size() != b.size() || a.isNull()) {
+    return 255.0;
+  }
+  double total = 0.0;
+  for (int y = 0; y < a.height(); ++y) {
+    for (int x = 0; x < a.width(); ++x) {
+      total += std::abs(qGray(a.pixel(x, y)) - qGray(b.pixel(x, y)));
+    }
+  }
+  return total / a.width() / a.height();
+}
+
+// What a drift of one pixel does to the picture in `area`: the measure for "drawn in the same
+// place". PDFium puts every letter on a whole pixel, so two renders are never quite equal.
+double one_pixel_drift(const QImage& image, const QRect& area) {
+  const QImage here = image.copy(area);
+  return std::min(mean_difference(here, image.copy(area.translated(1, 0))),
+                  mean_difference(here, image.copy(area.translated(0, 1))));
+}
+
+// Zooming one side renders the visible part at the zoom's own size: the text is as sharp as a
+// sheet rendered whole at that size, and no picture grows past the window's.
+void ui_pdf_book_print_preview_zooms_and_pans() {
+  const WindowsStyleScope style;
+  const QByteArray bytes = book_sample_pdf_bytes();
+  with_book_dialog(
+      QStringLiteral("Harbor Stories.pdf"), bytes, QStringLiteral("booklet"),
+      [](QDialog& dialog, const BookDialog& parts) {
+        BookSheetView& front = *parts.front;
+        const auto button = [&dialog](const char* name) {
+          auto* found = dialog.findChild<QPushButton*>(QLatin1String(name));
+          CHECK(found != nullptr);
+          return found;
+        };
+        auto* zoom_in = button("pdfBookPrintFrontZoomIn");
+        auto* zoom_out = button("pdfBookPrintFrontZoomOut");
+        auto* fit = button("pdfBookPrintFrontZoomFit");
+        if (zoom_in == nullptr || zoom_out == nullptr || fit == nullptr) {
+          return;
+        }
+        patchy::test::ui::process_events_for(50);
+        CHECK(wait_for_sheet(parts, 1));
+        // Fit by default, rendered at the size it shows.
+        CHECK(front.fit_mode() && parts.back->fit_mode() && fit->isChecked());
+        CHECK(front.detail_image().isNull());
+        CHECK(std::abs(front.whole_image().width() - front.displayed_image_rect().width()) <= 1.0);
+
+        // The wheel zooms about the pointer.
+        const QPoint pointer(front.width() / 3, front.height() / 2);
+        const auto under_pointer = [&front, pointer] {
+          return (QPointF(pointer) - front.displayed_image_rect().topLeft()) / front.zoom();
+        };
+        const QPointF before = under_pointer();
+        const double fit_zoom = front.zoom();
+        for (int notch = 0; notch < 4; ++notch) {
+          patchy::test::ui::send_wheel(front, pointer, 120);
+        }
+        CHECK(front.zoom() > fit_zoom * 1.5 && !front.fit_mode() && !fit->isChecked());
+        CHECK(QLineF(before, under_pointer()).length() < 1.0);
+        CHECK(parts.back->fit_mode());  // each side has its own zoom
+
+        // The buttons, to 300%, on the front cover's title (the right half of the first side).
+        while (front.zoom() < 2.99) {
+          const double last = front.zoom();
+          click_in_dialog(dialog, *zoom_in);
+          CHECK(front.zoom() > last);
+          if (front.zoom() <= last) {
+            return;
+          }
+        }
+        CHECK(std::abs(front.zoom() - 3.0) < 1e-6);
+        const auto center_on = [&front](QPointF share) {
+          auto state = front.view_state();
+          const QSizeF sheet = QSizeF(front.sheet_size()) * front.zoom();
+          state.pan = QPointF((0.5 - share.x()) * sheet.width(), (0.5 - share.y()) * sheet.height());
+          front.set_view_state(state);
+        };
+        center_on(QPointF(0.72, 0.28));
+        CHECK(wait_for_sheet(parts, 1));
+        CHECK(!front.detail_image().isNull());
+        const double window = static_cast<double>(front.width()) * front.height();
+        const auto detail_pixels = [&front] {
+          return static_cast<double>(front.detail_image().width()) * front.detail_image().height();
+        };
+        CHECK(detail_pixels() >= window && detail_pixels() <= window * 2.4);
+
+        // What shows is the sheet rendered at this size, not a smaller picture enlarged.
+        const auto reference_view = [&](double zoom) {
+          QPdfDocument document;
+          CHECK(document.load(QStringLiteral("test-artifacts/Harbor Stories.pdf")) == QPdfDocument::Error::None);
+          patchy::ui::PdfBookPrintOptions options = patchy::ui::load_pdf_book_print_options();
+          const auto pages = patchy::ui::book_source_pages(options, patchy::ui::book_pdf_page_sizes(document));
+          const auto imposition = patchy::ui::book_imposition_for(options, pages);
+          const double dpi = front.sheet_size().width() * zoom * 72.0 / patchy::ui::book_sheet_points(options).width();
+          return patchy::ui::render_book_sheet_side(document, options, imposition, pages, 0, false, dpi);
+        };
+        const QImage whole = reference_view(3.0);
+        const auto shown_rect = [&front] {
+          return QRect(-front.displayed_image_rect().topLeft().toPoint(), front.size()).adjusted(8, 8, -8, -8);
+        };
+        const auto shown_part = [&shown_rect](const QImage& sheet) { return sheet.copy(shown_rect()); };
+        const QImage screen = front.grab().toImage().copy(front.rect().adjusted(8, 8, -8, -8));
+        const QImage sharp = shown_part(whole);
+        const QImage enlarged = shown_part(reference_view(fit_zoom).scaled(whole.size(), Qt::IgnoreAspectRatio,
+                                                                           Qt::SmoothTransformation));
+        CHECK(dark_pixels(sharp, sharp.rect()) > 200);  // there is text in view
+        const double against_sharp = mean_difference(screen, sharp);
+        const double against_enlarged = mean_difference(screen, enlarged);
+        const double drift = one_pixel_drift(whole, shown_rect());
+        std::printf("[INFO] zoomed preview: mean difference %.3f to the sheet at 300%%, %.3f to the enlarged one, "
+                    "%.3f for a pixel's drift\n",
+                    against_sharp, against_enlarged, drift);
+        CHECK(against_sharp < 0.5 * drift && against_enlarged > 5.0 * against_sharp);
+        // A drag pans, then the part that came into view is sharp too.
+        const QPointF corner = front.displayed_image_rect().topLeft();
+        const QPoint start = front.rect().center();
+        patchy::test::ui::drag(front, start, start + QPoint(60, -40));
+        CHECK(QLineF(front.displayed_image_rect().topLeft(), corner + QPointF(60.0, -40.0)).length() < 1.5);
+        CHECK(wait_for_sheet(parts, 1));
+        CHECK(mean_difference(front.grab().toImage().copy(front.rect().adjusted(8, 8, -8, -8)), shown_part(whole)) <
+              0.5 * one_pixel_drift(whole, shown_rect()));
+
+        // A queue of pointer moves applies its newest only, and the release what was recorded.
+        {
+          patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(true);
+          const auto restore =
+              qScopeGuard([] { patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(false); });
+          const QPointF from = front.displayed_image_rect().topLeft();
+          patchy::test::ui::send_mouse(front, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+          const int coalesced = patchy::ui::slider_drag_moves_coalesced_for_testing();
+          for (int move = 1; move <= 30; ++move) {
+            const QPoint at = start + QPoint(-2 * move, move);
+            QMouseEvent event(QEvent::MouseMove, QPointF(at), QPointF(front.mapToGlobal(at)), Qt::NoButton,
+                              Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(&front, &event);
+          }
+          CHECK(patchy::ui::slider_drag_moves_coalesced_for_testing() - coalesced == 29);
+          patchy::test::ui::send_mouse(front, QEvent::MouseButtonRelease, start + QPoint(-60, 30), Qt::LeftButton,
+                                       Qt::NoButton);
+          CHECK(QLineF(front.displayed_image_rect().topLeft(), from + QPointF(-60.0, 30.0)).length() < 1.5);
+        }
+
+        // Flipping keeps the zoom and the place, so sheets can be compared.
+        const auto kept = front.view_state();
+        click_in_dialog(dialog, *parts.next);
+        CHECK(wait_for_sheet(parts, 2));
+        CHECK(!front.view_state().fit && std::abs(front.view_state().zoom - kept.zoom) < 1e-9 &&
+              front.view_state().pan == kept.pan);
+        CHECK(!front.detail_image().isNull());
+
+        // The farthest zoom renders no more than the window needs.
+        front.zoom_to(16.0);
+        CHECK(wait_for_sheet(parts, 2));
+        CHECK(std::abs(front.zoom() - 16.0) < 1e-6);
+        CHECK(!front.detail_image().isNull() && detail_pixels() <= window * 2.4);
+
+        // Smaller, then back to fit: from the button and from a double-click.
+        click_in_dialog(dialog, *zoom_out);
+        CHECK(front.zoom() < 16.0);
+        click_in_dialog(dialog, *fit);
+        CHECK(front.fit_mode() && fit->isChecked() && std::abs(front.zoom() - fit_zoom) < 0.02);
+        CHECK(wait_for_sheet(parts, 2));
+        CHECK(front.detail_image().isNull());
+        patchy::test::ui::send_double_click(front, front.rect().center());
+        CHECK(!front.fit_mode());
+        patchy::test::ui::send_double_click(front, front.rect().center());
+        CHECK(front.fit_mode());
+
+        // A larger dialog gives its room to the previews, a small one keeps the steps.
+        const QSize usual = front.size();
+        const int steps_height = parts.steps->height();
+        dialog.resize(dialog.size() + QSize(500, 260));
+        CHECK(process_events_until([&] { return front.width() >= usual.width() + 200; }));
+        CHECK(front.height() >= usual.height() + 120 && parts.steps->height() >= steps_height);
+        CHECK(wait_for_sheet(parts, 2));
+        CHECK(std::abs(front.whole_image().width() - front.displayed_image_rect().width()) <= 1.0);
+        patchy::test::ui::save_widget_artifact("ui_pdf_book_print_large", dialog);
+        front.zoom_to(2.0);
+        center_on(QPointF(0.7, 0.25));
+        CHECK(wait_for_sheet(parts, 2));
+        patchy::test::ui::save_widget_artifact("ui_pdf_book_print_zoomed", dialog);
+        dialog.resize(dialog.minimumSizeHint());
+        QApplication::processEvents();
+        std::printf("[INFO] smallest dialog %d x %d, steps %d high\n", dialog.width(), dialog.height(),
+                    parts.steps->height());
+        CHECK(parts.steps->height() >= 120 && front.height() >= 200);
+      });
+}
+
+// The zoomed preview's part of a side is that part of the whole side, for every way a page
+// can sit on a sheet: halves of spreads, upside-down panels, cropped pages, page numbers.
+void ui_pdf_book_print_area_matches_whole_side() {
+  struct Case {
+    const char* name;
+    QByteArray bytes;
+    std::function<void(patchy::ui::PdfBookPrintOptions&)> set;
+    int sheet;
+    bool back;
+    double pixels{0.5};  // how far off a letter may sit
+  };
+  const std::vector<Case> cases{
+      {"booklet", book_sample_pdf_bytes(), [](patchy::ui::PdfBookPrintOptions&) {}, 1, true},
+      {"numbers and fill", book_sample_pdf_bytes(),
+       [](patchy::ui::PdfBookPrintOptions& options) {
+         options.page_numbers = patchy::ui::BookPageNumbers::All;
+         options.fill = true;
+       },
+       0, false},
+      {"zine", book_sample_pdf_bytes(),
+       [](patchy::ui::PdfBookPrintOptions& options) { options.style = patchy::BookPrintStyle::MiniZine; }, 0, false},
+      {"spreads", spread_pdf_bytes({{7, 0}, {1, 2}, {3, 4}, {5, 6}}),
+       [](patchy::ui::PdfBookPrintOptions& options) { options.spreads = patchy::BookSpreads::SplitCoverSpread; }, 0,
+       true, 1.0},  // the whole side draws its halves up to a pixel short (Qt's clip)
+  };
+  constexpr double kDpi = 144.0;
+  for (const Case& test : cases) {
+    const QString path = write_file(QStringLiteral("test-artifacts/ui_pdf_book_area.pdf"), test.bytes);
+    QPdfDocument document;
+    CHECK(document.load(path) == QPdfDocument::Error::None);
+    patchy::ui::PdfBookPrintOptions options;
+    options.paper = QPageSize::Letter;
+    test.set(options);
+    const auto pages = patchy::ui::book_source_pages(options, patchy::ui::book_pdf_page_sizes(document));
+    const auto imposition = patchy::ui::book_imposition_for(options, pages);
+    const QImage whole = patchy::ui::render_book_sheet_side(document, options, imposition, pages, test.sheet, test.back,
+                                                            kDpi);
+    CHECK(whole.size() == QSize(1584, 1224));
+    for (const QRect& area : {QRect(0, 0, 500, 400), QRect(601, 333, 421, 389), QRect(1100, 830, 484, 394)}) {
+      const QImage part = patchy::ui::render_book_sheet_area(document, options, imposition, pages, test.sheet, test.back,
+                                                             kDpi, area);
+      const double difference = mean_difference(part, whole.copy(area));
+      const double drift = one_pixel_drift(whole, area);
+      std::printf("[INFO] %s, %d,%d: mean difference %.4f, %.4f for a pixel's drift\n", test.name, area.x(), area.y(),
+                  difference, drift);
+      CHECK(difference < test.pixels * drift + 0.05);
+    }
+  }
+}
 
 // Waits until the search has nothing left to do and the pages are rendered.
 void settle_find(PdfViewerWindow& viewer) {
@@ -3288,6 +3955,12 @@ std::vector<patchy::test::TestCase> pdf_viewer_ui_tests() {
       {"ui_pdf_book_print_splits_spreads", ui_pdf_book_print_splits_spreads},
       {"ui_pdf_book_print_writes_sheets_pdf", ui_pdf_book_print_writes_sheets_pdf},
       {"ui_pdf_book_print_dialog_follows_choices", ui_pdf_book_print_dialog_follows_choices},
+      {"ui_pdf_book_print_flips_through_sheets", ui_pdf_book_print_flips_through_sheets},
+      {"ui_pdf_book_print_never_shows_a_stale_sheet", ui_pdf_book_print_never_shows_a_stale_sheet},
+      {"ui_pdf_book_print_sheet_field_takes_typing", ui_pdf_book_print_sheet_field_takes_typing},
+      {"ui_pdf_book_print_spin_buttons_work", ui_pdf_book_print_spin_buttons_work},
+      {"ui_pdf_book_print_preview_zooms_and_pans", ui_pdf_book_print_preview_zooms_and_pans},
+      {"ui_pdf_book_print_area_matches_whole_side", ui_pdf_book_print_area_matches_whole_side},
   };
 }
 

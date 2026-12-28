@@ -17755,6 +17755,18 @@ Each item&apos;s own View setting still applies.</source>
         <source>Search styles</source>
         <translation>חיפוש סגנונות</translation>
     </message>
+    <message>
+        <source>Previous sheet (%1)</source>
+        <translation>הגיליון הקודם (%1)</translation>
+    </message>
+    <message>
+        <source>Next sheet (%1)</source>
+        <translation>הגיליון הבא (%1)</translation>
+    </message>
+    <message>
+        <source>Zoom to 100% (the size on paper)</source>
+        <translation>זום ל-100% (הגודל על הנייר)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

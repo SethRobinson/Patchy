@@ -788,7 +788,7 @@ void shot_readme_pdf_viewer() {
   bool captured = false;
   when_dialog_visible(QStringLiteral("pdfBookPrintDialog"), [&](QDialog& dialog) {
     auto* style = dialog.findChild<QComboBox*>(QStringLiteral("pdfBookPrintStyleCombo"));
-    auto* front = dialog.findChild<QLabel*>(QStringLiteral("pdfBookPrintFrontPreview"));
+    auto* front = dialog.findChild<QWidget*>(QStringLiteral("pdfBookPrintFrontPreview"));
     auto* sheet = dialog.findChild<QSpinBox*>(QStringLiteral("pdfBookPrintSheetSpin"));
     CHECK(style != nullptr && front != nullptr && sheet != nullptr);
     if (style == nullptr || front == nullptr || sheet == nullptr) {
@@ -797,7 +797,7 @@ void shot_readme_pdf_viewer() {
     }
     style->setCurrentIndex(std::max(0, style->findData(QStringLiteral("booklet"))));
     // Sheet 1, the outside sheet: the back and front covers side by side on its first side.
-    CHECK(process_events_until([front] { return !front->pixmap().isNull(); }, 20000));
+    CHECK(process_events_until([front] { return front->property("bookPreviewReady").toBool(); }, 20000));
     process_events_for(500);
     const QPoint offset((viewer->width() - dialog.width()) / 2, std::max(40, (viewer->height() - dialog.height()) / 2));
     dialog.move(viewer->geometry().topLeft() + offset);
