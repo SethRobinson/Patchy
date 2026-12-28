@@ -183,6 +183,10 @@ void MainWindowTestAccess::select_layers(MainWindow& window, const std::vector<L
   window.select_layers_in_layer_list(ids, active);
 }
 
+QList<QAction*> MainWindowTestAccess::transform_session_context_actions(MainWindow& window) {
+  return window.transform_session_context_actions();
+}
+
 std::int64_t MainWindowTestAccess::session_id(MainWindow& window, std::size_t index) {
   return window.sessions_.at(index)->session_id;
 }

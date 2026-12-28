@@ -8389,6 +8389,20 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
     }
     return refreshed;
   });
+  canvas->set_upright_layer_render_callback([this, canvas](LayerId id, const QTransform& placed) -> bool {
+    auto* owner_session = session_for_canvas(canvas);
+    if (owner_session == nullptr) {
+      return false;
+    }
+    const auto parent_document_dir =
+        owner_session->path.isEmpty() ? QString() : QFileInfo(owner_session->path).absolutePath();
+    if (stand_layer_upright(owner_session->document, id, *canvas, parent_document_dir, placed).has_value()) {
+      return true;
+    }
+    show_status_error(
+        upright_layer_problem_message(std::as_const(owner_session->document), id, parent_document_dir));
+    return false;
+  });
   canvas->set_smart_object_source_image_callback(
       [this, canvas](LayerId id, QString* error) -> std::optional<QImage> {
         auto* owner_session = session_for_canvas(canvas);
@@ -10537,15 +10551,15 @@ bool MainWindow::apply_text_warp_to_layer(Layer& layer, const patchy::TextWarp& 
   return true;
 }
 
-std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer) {
+std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer, const QTransform& placed_by) {
   const Layer source = layer;
   const auto canonical = canonical_text_affine_transform_for_layer(source);
   if (!layer_is_text(source) || text_geometry_is_protected(source) || !canonical.has_value()) {
     return std::nullopt;
   }
-  const auto scale =
-      upright_scale_of_linear_part((*canonical)[0], (*canonical)[1], (*canonical)[2], (*canonical)[3]);
-  if (!scale.has_value() || !scale->turned) {
+  const auto sized = qtransform_from_affine(*canonical) * placed_by;
+  const auto scale = upright_scale_of_linear_part(sized.m11(), sized.m12(), sized.m21(), sized.m22());
+  if (!scale.has_value() || (!scale->turned && placed_by.isIdentity())) {
     return std::nullopt;
   }
   // A stored cosine that no longer squares to one must not leave a scale of 0.9999999 behind.
@@ -10580,9 +10594,10 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer) {
 
   // The document map from the turned layer to the upright one, holding `pivot` in place.
   bool invertible = false;
+  const auto upright_size = QTransform::fromScale(tidy_scale(scale->x), tidy_scale(scale->y));
   const auto unturn =
       QTransform(turned.m11(), turned.m12(), turned.m21(), turned.m22(), 0.0, 0.0).inverted(&invertible) *
-      QTransform(tidy_scale(scale->x), 0.0, 0.0, tidy_scale(scale->y), 0.0, 0.0);
+      upright_size;
   if (!invertible) {
     return std::nullopt;
   }
@@ -10590,13 +10605,19 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer) {
     return QPointF(bounds.x + bounds.width / 2.0, bounds.y + bounds.height / 2.0);
   };
   const auto pivot = center_of(source.bounds());
-  const auto pivot_shift = pivot - unturn.map(pivot);
+  const auto pivot_shift = placed_by.map(pivot) - unturn.map(pivot);
   auto delta = unturn * QTransform::fromTranslate(pivot_shift.x(), pivot_shift.y());
   // Upright type starts on a whole pixel, as a commit places it.
   const auto settle_on_pixels = [&turned](const QTransform& map) {
     const auto placed = turned * map;
     return map * QTransform::fromTranslate(snap_to_pixel_grid(placed.dx() + 1e-6) - placed.dx(),
                                            snap_to_pixel_grid(placed.dy() + 1e-6) - placed.dy());
+  };
+  // `turned * map` for a map with that linear part, without the rounding that leaves a trace of
+  // the turn behind.
+  const auto placed_upright = [&turned, &upright_size](const QTransform& map) {
+    const auto placed = turned * map;
+    return upright_size * QTransform::fromTranslate(placed.dx(), placed.dy());
   };
   const auto store_transform = [](Layer& target, const QTransform& placed) {
     target.metadata()[kLayerMetadataTextTransform] = serialize_layer_affine_transform(
@@ -10627,7 +10648,7 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer) {
     }
     layer.set_pixels(std::move(pixels));
     layer.set_bounds(turned_pixels.bounds);
-    store_transform(layer, turned * delta);
+    store_transform(layer, placed_upright(delta));
     return delta;
   }
 
@@ -10689,7 +10710,7 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer) {
 
   // `whole_buffer` keeps the empty margins around mirrored type, which a commit trims.
   const auto draw = [&](Layer& target, const QTransform& map, bool whole_buffer) {
-    const auto placed = turned * map;
+    const auto placed = placed_upright(map);
     store_transform(target, placed);
     const auto take = [&target](std::optional<TransformedTextPixels> rendered) {
       if (!rendered.has_value() || !visible_alpha_local_bounds(rendered->pixels).has_value()) {
@@ -10739,7 +10760,7 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer) {
     return std::nullopt;
   }
   const auto drawn_center = center_of(std::as_const(probe).bounds());
-  const auto center_shift = delta.inverted().map(drawn_center) - drawn_center;
+  const auto center_shift = placed_by.map(delta.inverted().map(drawn_center)) - drawn_center;
   delta = settle_on_pixels(delta * QTransform::fromTranslate(center_shift.x(), center_shift.y()));
   probe = source;
   if (!draw(probe, delta, false)) {

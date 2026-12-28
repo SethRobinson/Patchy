@@ -1605,6 +1605,28 @@ public:
   // each, through the options-bar path. False without a Free Transform session.
   bool rotate_free_transform_session(double degrees);
   bool flip_free_transform_session(bool horizontal);
+  // Reset Rotation and Skew in the open Free Transform box, one session step each
+  // (docs/free-transform-reset.md, "Inside a Free Transform").
+  // The layer the box holds whole and alone; nullopt for several layers or a folder, the
+  // selected pixels, Transform Selection, and a box over a pending warp.
+  [[nodiscard]] std::optional<LayerId> free_transform_whole_layer() const;
+  // The box was rotated or skewed since the session opened (or since the last reset).
+  [[nodiscard]] bool free_transform_box_turned() const;
+  // Distort or Perspective pulled the box into a quad no rotation and skew can make.
+  [[nodiscard]] bool free_transform_box_distorted() const;
+  // What the box does to its content: the layer, or its upright drawing after a reset.
+  [[nodiscard]] QTransform free_transform_box_map() const;
+  // A layer drawn upright from its text or contents, with the document map that leads there.
+  struct UprightLayer {
+    Layer layer;
+    QTransform from_layer;
+  };
+  [[nodiscard]] bool free_transform_holds_upright_layer() const noexcept;
+  // Stands the box upright about its center, at `scale_x` and `scale_y` (signed) times the size
+  // of its content. `upright` replaces that content; null keeps it.
+  bool stand_free_transform_box(double scale_x, double scale_y, std::shared_ptr<const UprightLayer> upright);
+  // The same with the session's own rotation and skew alone; its flips and size stay.
+  bool reset_free_transform_box_turn();
   // Warp Transform: a 4x4 Bezier control cage over the layer (Photoshop's warp
   // tool). Smart objects commit non-destructively (warp metadata + regenerated
   // SoLd); plain pixel layers bake destructively; text layers are refused.
@@ -2362,6 +2384,10 @@ public:
   // transform. False cancels the whole transform (GitHub issue 185: the missing-font warning).
   void set_missing_font_transform_confirm_callback(std::function<bool(const std::vector<LayerId>&)> callback);
   void set_smart_object_transform_render_callback(std::function<bool(LayerId)> callback);
+  // Draws a text layer or Smart Object of the document upright, linked masks included, where
+  // `placed` (committed layer -> document) puts it; the identity keeps its center and size.
+  // Reports why and returns false when it cannot.
+  void set_upright_layer_render_callback(std::function<bool(LayerId, const QTransform& placed)> callback);
   // The natural-size decode of a smart object's source for the Warp cage: embedded
   // bytes, or a linked file resolved against the owning document's folder (the canvas
   // has no path). On failure `error` receives the reason to show (a missing linked
@@ -3608,6 +3634,20 @@ private:
   // preview instead of sitting at the committed position until release.
   // Hit-testing keeps document coordinates (the session owns the mouse).
   [[nodiscard]] QTransform free_transform_preview_delta() const;
+  // The committed layer -> document: transform_session_delta, after the step to the upright
+  // drawing when the box holds one.
+  [[nodiscard]] QTransform transform_layer_delta() const;
+  // The session layer as the box holds it: the document's own, or its upright drawing.
+  [[nodiscard]] const Layer* transform_content_layer(const Layer& layer) const noexcept;
+  // The document with the box's upright drawing in the session layer's place, for the drag
+  // snapshots; nullopt while the box holds the layer itself.
+  [[nodiscard]] std::optional<Document> transform_upright_document() const;
+  void use_transform_upright_layer(std::shared_ptr<const UprightLayer> upright);
+  // The commit's half: has the host draw the layer upright in the document, where the box puts
+  // it. `on_top` says whether the box still has to transform the result.
+  bool commit_transform_upright_layer(LayerId id, bool box_changed, bool& on_top);
+  // The linear part of the session's corner offsets and size, without its rotation and flips.
+  [[nodiscard]] QTransform transform_box_slant() const;
   [[nodiscard]] bool transform_is_distorted() const noexcept;
   // The box's affine (free_transform_delta of the session); ignores corner offsets.
   [[nodiscard]] QTransform transform_affine_delta() const;
@@ -4529,6 +4569,7 @@ private:
     double scale_x_sign{1.0};
     double scale_y_sign{1.0};
     std::array<QPointF, 4> corner_offsets{};
+    std::shared_ptr<const UprightLayer> upright;  // what the box holds (null: the layer itself)
     WarpMeshGrid mesh;
     QString warp_style;
     double warp_style_value{0.0};
@@ -6378,6 +6419,9 @@ private:
   // session, which keeps every pinned commit byte unchanged.
   std::array<QPointF, 4> transform_corner_offsets_{};
   std::array<QPointF, 4> transform_drag_start_corner_offsets_{};
+  // Set once Reset Rotation and Skew took the layer's own turn out: transform_source_image_ and
+  // transform_original_rect_ are this drawing's, and the commit draws the layer upright again.
+  std::shared_ptr<const UprightLayer> transform_upright_layer_;
   TransformDistortMode transform_distort_mode_{TransformDistortMode::None};
   TransformDragKind transform_drag_kind_{TransformDragKind::Scale};
   // The modifiers the session cursor last showed (hover or a modifier key), so a
@@ -6736,6 +6780,7 @@ private:
   std::function<bool(LayerId)> text_layer_transform_render_callback_;
   std::function<bool(const std::vector<LayerId>&)> missing_font_transform_confirm_callback_;
   std::function<bool(LayerId)> smart_object_transform_render_callback_;
+  std::function<bool(LayerId, const QTransform&)> upright_layer_render_callback_;
   std::function<std::optional<QImage>(LayerId, QString*)> smart_object_source_image_callback_;
   std::function<void(LayerId)> smart_object_paint_prompt_callback_;
 };

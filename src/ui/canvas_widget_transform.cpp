@@ -2034,6 +2034,7 @@ void CanvasWidget::reset_free_transform_session_state() {
     clear_move_snap_guides();  // Esc, a commit or a tool switch in the middle of a drag
   }
   dragging_transform_ = false;
+  transform_upright_layer_.reset();
   transform_layer_id_.reset();
   transform_drag_handle_ = TransformHandle::None;
   transform_scale_x_sign_ = 1.0;
@@ -2382,7 +2383,7 @@ void CanvasWidget::show_transform_resting_preview() {
 bool CanvasWidget::transform_identity_patches_from_render_cache() {
   if (!transform_requires_composited_preview_ || !transforming_layer_ || document_ == nullptr ||
       !transform_layer_id_.has_value() || !transform_targets_.empty() || transform_floating_.has_value() ||
-      transform_source_image_.isNull() || transform_is_distorted()) {
+      transform_source_image_.isNull() || transform_is_distorted() || transform_upright_layer_ != nullptr) {
     return false;
   }
   if (render_cache_dirty_ || render_cache_.isNull() || async_render_cache_in_flight_ || move_commit_job_.has_value() ||
@@ -2724,13 +2725,14 @@ bool CanvasWidget::ensure_transform_multi_snapshot() {
   }
 
   const QRect canvas_rect(0, 0, document_->width(), document_->height());
+  const auto upright_document = transform_upright_document();
   QRect snapshot_rect;
   for (const auto& target : transform_targets_) {
     const auto* layer = std::as_const(*document_).find_layer(target.id);
     if (layer == nullptr) {
       continue;
     }
-    auto with_effects = layer_bounds_with_effects(*layer, layer->bounds());
+    auto with_effects = layer_bounds_with_effects(*layer, transform_content_layer(*layer)->bounds());
     if (!with_effects.empty() && target.ancestor_effect_padding > 0) {
       with_effects = outset_rect(with_effects, target.ancestor_effect_padding);
     }
@@ -2740,7 +2742,8 @@ bool CanvasWidget::ensure_transform_multi_snapshot() {
   if (snapshot_rect.isEmpty()) {
     return false;
   }
-  const auto composite_level = preview_composite_level_for_zoom(view_zoom());
+  // The scaled document holds the layer as committed, so an upright drawing skips it.
+  const auto composite_level = upright_document.has_value() ? 0 : preview_composite_level_for_zoom(view_zoom());
   Document* scaled_document = composite_level >= 1 ? preview_scaled_document_for_level(composite_level) : nullptr;
   if (scaled_document != nullptr) {
     snapshot_rect = rect_aligned_to_mip_grid(snapshot_rect, composite_level).intersected(canvas_rect);
@@ -2768,7 +2771,9 @@ bool CanvasWidget::ensure_transform_multi_snapshot() {
 
   // Artboards holding targets render as plain groups (no paper, no clip baked in); the
   // blit clips to the one artboard they share, or not at all when they span several.
-  const Document& base_source = scaled_document != nullptr ? *scaled_document : std::as_const(*document_);
+  const Document& base_source = upright_document.has_value() ? *upright_document
+                                : scaled_document != nullptr ? *scaled_document
+                                                             : std::as_const(*document_);
   std::optional<Document> unclipped;
   transform_multi_snapshot_clip_.reset();
   std::optional<std::optional<LayerId>> common_owner;
@@ -2882,7 +2887,8 @@ void CanvasWidget::refresh_transform_multi_preview_cache(bool processing_wait) {
     collect_mask_source(id);
   }
 
-  const auto compute = [document = document_, jobs = std::move(jobs), delta, mask_sources = std::move(mask_sources),
+  const auto compute = [document = document_, jobs = std::move(jobs), delta = transform_layer_delta(),
+                        mask_sources = std::move(mask_sources),
                         interpolation = transform_interpolation_]()
       -> std::pair<std::vector<RenderedDocumentPatch>, QRect> {
     const QRect canvas_rect(0, 0, document->width(), document->height());
@@ -3028,7 +3034,7 @@ void CanvasWidget::refresh_transform_composited_preview_cache(bool processing_wa
                         source = transform_source_image_, mask_source, floating_preview,
                         source_to_document =
                             transform_session_source_to_document(transform_source_image_.size()),
-                        delta = transform_session_delta(),
+                        delta = transform_layer_delta(),
                         live_drag,
                         interpolation =
                             transform_interpolation_]() -> std::pair<std::vector<RenderedDocumentPatch>, QRect> {
@@ -3238,7 +3244,7 @@ void CanvasWidget::ensure_transform_proxy_image() {
   QImage source = transform_preview_source_image();
   if (document_ != nullptr && transform_layer_id_.has_value() && !transform_floating_.has_value()) {
     if (const auto* layer = std::as_const(*document_).find_layer(*transform_layer_id_); layer != nullptr) {
-      source = source_image_with_mask_coverage(source, *layer, transform_original_rect_);
+      source = source_image_with_mask_coverage(source, *transform_content_layer(*layer), transform_original_rect_);
     }
   }
   const auto source_area = static_cast<std::int64_t>(source.width()) * static_cast<std::int64_t>(source.height());
@@ -3341,7 +3347,9 @@ void CanvasWidget::request_transform_styled_proxy() {
   }
   transform_styled_proxy_requested_ = true;
   const bool background = transform_background_renders_allowed();
-  auto rect = to_qrect(layer_bounds_with_effects(*layer, layer->bounds()));
+  const auto upright_document = transform_upright_document();
+  const Document& rendered_document = upright_document.has_value() ? *upright_document : document;
+  auto rect = to_qrect(layer_bounds_with_effects(*layer, transform_content_layer(*layer)->bounds()));
   const auto area = static_cast<std::int64_t>(rect.width()) * static_cast<std::int64_t>(rect.height());
   if (area > (background ? kStyledProxyWorkerRenderPixels : kStyledProxyInlineRenderPixels)) {
     rect = rect.intersected(QRect(0, 0, document.width(), document.height()));
@@ -3353,10 +3361,10 @@ void CanvasWidget::request_transform_styled_proxy() {
   const auto generation = ++transform_styled_proxy_generation_;
   transform_styled_proxy_pending_ = true;
   if (!background) {
-    finish_transform_styled_proxy(generation, render_transform_styled_proxy(document, id, rect), rect);
+    finish_transform_styled_proxy(generation, render_transform_styled_proxy(rendered_document, id, rect), rect);
     return;
   }
-  auto snapshot = std::make_shared<const Document>(*document_);
+  auto snapshot = std::make_shared<const Document>(rendered_document);
   auto* app = QApplication::instance();
   const QPointer<CanvasWidget> widget(this);
   run_tracked_background_worker([widget, app, generation, snapshot, id, rect] {
@@ -3668,7 +3676,36 @@ QTransform CanvasWidget::free_transform_preview_delta() const {
   if (!transforming_layer_) {
     return {};
   }
-  return transform_session_delta();
+  return transform_layer_delta();
+}
+
+QTransform CanvasWidget::transform_layer_delta() const {
+  const auto delta = transform_session_delta();
+  return transform_upright_layer_ != nullptr ? transform_upright_layer_->from_layer * delta : delta;
+}
+
+const Layer* CanvasWidget::transform_content_layer(const Layer& layer) const noexcept {
+  return transform_upright_layer_ != nullptr ? &transform_upright_layer_->layer : &layer;
+}
+
+std::optional<Document> CanvasWidget::transform_upright_document() const {
+  if (transform_upright_layer_ == nullptr || document_ == nullptr) {
+    return std::nullopt;
+  }
+  const auto& drawn = transform_upright_layer_->layer;
+  std::optional<Document> document(*document_);  // copy-on-write pixels
+  if (auto* layer = document->find_layer(drawn.id()); layer != nullptr) {
+    // The geometry alone: the layer's style, opacity and name can change behind the box.
+    layer->set_pixels(drawn.pixels());
+    layer->set_bounds(drawn.bounds());
+    if (drawn.mask().has_value()) {
+      layer->set_mask(*drawn.mask());
+    }
+    if (drawn.vector_mask() != nullptr) {
+      layer->set_vector_mask(*drawn.vector_mask());
+    }
+  }
+  return document;
 }
 
 void CanvasWidget::set_transform_interpolation(TransformInterpolation interpolation) noexcept {
@@ -3920,13 +3957,15 @@ CanvasWidget::TransformSessionStep CanvasWidget::current_transform_session_step(
     step.scale_x_sign = transform_scale_x_sign_;
     step.scale_y_sign = transform_scale_y_sign_;
     step.corner_offsets = transform_corner_offsets_;
+    step.upright = transform_upright_layer_;
   }
   return step;
 }
 
 bool CanvasWidget::transform_session_steps_equal(const TransformSessionStep& a, const TransformSessionStep& b) {
   return a.rect == b.rect && a.angle == b.angle && a.scale_x_sign == b.scale_x_sign &&
-         a.scale_y_sign == b.scale_y_sign && a.corner_offsets == b.corner_offsets && a.mesh.u_order == b.mesh.u_order && a.mesh.v_order == b.mesh.v_order &&
+         a.scale_y_sign == b.scale_y_sign && a.corner_offsets == b.corner_offsets && a.upright == b.upright &&
+         a.mesh.u_order == b.mesh.u_order && a.mesh.v_order == b.mesh.v_order &&
          a.mesh.xs == b.mesh.xs && a.mesh.ys == b.mesh.ys && a.warp_style == b.warp_style &&
          a.warp_style_value == b.warp_style_value;
 }
@@ -3961,6 +4000,7 @@ void CanvasWidget::restore_transform_session_step(const TransformSessionStep& st
   }
   // The numeric-edit refresh: full-quality patches over the old-union-new region.
   const auto previous_preview_rect = transform_preview_document_rect();
+  use_transform_upright_layer(step.upright);
   transform_current_rect_ = step.rect;
   transform_angle_ = step.angle;
   transform_scale_x_sign_ = step.scale_x_sign;
@@ -4015,7 +4055,8 @@ bool CanvasWidget::transform_session_has_changes() const {
     return warp_entry_changed_ || warp_mesh_.xs != warp_original_mesh_.xs || warp_mesh_.ys != warp_original_mesh_.ys;
   }
   if (transforming_layer_) {
-    return transform_has_pending_warp_ || transform_current_rect_ != transform_original_rect_ ||
+    return transform_has_pending_warp_ || transform_upright_layer_ != nullptr ||
+           transform_current_rect_ != transform_original_rect_ ||
            transform_angle_ != 0.0 || transform_scale_x_sign_ != 1.0 || transform_scale_y_sign_ != 1.0 ||
            transform_is_distorted();
   }
@@ -5981,8 +6022,8 @@ void CanvasWidget::commit_free_transform() {
   // owner asks before anything is written, and a refusal cancels the session untouched.
   if (transforming_layer_ && document_ != nullptr && missing_font_transform_confirm_callback_) {
     const bool geometry_changed =
-        transform_scale_x_sign_ < 0.0 || transform_scale_y_sign_ < 0.0 || std::abs(transform_angle_) > 0.01 ||
-        transform_is_distorted() ||
+        transform_upright_layer_ != nullptr || transform_scale_x_sign_ < 0.0 || transform_scale_y_sign_ < 0.0 ||
+        std::abs(transform_angle_) > 0.01 || transform_is_distorted() ||
         std::lround(transform_current_rect_.left()) != std::lround(transform_original_rect_.left()) ||
         std::lround(transform_current_rect_.top()) != std::lround(transform_original_rect_.top()) ||
         std::lround(transform_current_rect_.width()) != std::lround(transform_original_rect_.width()) ||
@@ -6028,9 +6069,6 @@ void CanvasWidget::commit_free_transform() {
   const auto old_bounds = layer->bounds();
   const QRectF old_bounds_rect(old_bounds.x, old_bounds.y, old_bounds.width, old_bounds.height);
   const auto text_layer = layer_is_text(*layer);
-  const auto original_text_transform =
-      text_layer ? stored_text_transform_for_layer(*layer).value_or(identity_text_transform_for_rect(old_bounds_rect))
-                 : LayerAffineTransform{};
 
   const auto transformed_result =
       resample_transformed_rgba8(transform_source_image_,
@@ -6045,21 +6083,40 @@ void CanvasWidget::commit_free_transform() {
            static_cast<std::int32_t>(std::round(transform_original_rect_.width())),
            static_cast<std::int32_t>(std::round(transform_original_rect_.height()))};
   const auto orientation_changed = transform_scale_x_sign_ < 0.0 || transform_scale_y_sign_ < 0.0;
-  const auto changed = orientation_changed || std::abs(transform_angle_) > 0.01 || transform_is_distorted() ||
-                       new_bounds.x != original_transform_bounds.x ||
-                       new_bounds.y != original_transform_bounds.y ||
-                       new_bounds.width != original_transform_bounds.width ||
-                       new_bounds.height != original_transform_bounds.height;
+  const auto box_changed = orientation_changed || std::abs(transform_angle_) > 0.01 || transform_is_distorted() ||
+                           new_bounds.x != original_transform_bounds.x ||
+                           new_bounds.y != original_transform_bounds.y ||
+                           new_bounds.width != original_transform_bounds.width ||
+                           new_bounds.height != original_transform_bounds.height;
+  const bool stood_upright = transform_upright_layer_ != nullptr;
+  const auto changed = box_changed || stood_upright;
   const bool transactional_smart_filter =
       changed && move_layer_requires_smart_filter_rerender(*layer);
   std::optional<Document> rollback_document;
-  if (transactional_smart_filter) {
+  if (transactional_smart_filter || stood_upright) {
     rollback_document.emplace(*document_);
   } else if (changed && before_edit_callback_) {
     before_edit_callback_(tr("Free Transform"));
   }
   bool smart_filter_rerender_failed = false;
-  if (changed) {
+  bool upright_failed = false;
+  bool transform_layer = box_changed;
+  if (stood_upright) {
+    const auto id = *transform_layer_id_;
+    upright_failed = !commit_transform_upright_layer(id, box_changed, transform_layer);
+    layer = document_->find_layer(id);
+    if (upright_failed || layer == nullptr) {
+      upright_failed = true;
+      transform_layer = false;
+    } else if (!transform_layer) {
+      new_bounds = std::as_const(*layer).bounds();
+    }
+  }
+  if (transform_layer) {
+    const auto original_text_transform =
+        text_layer
+            ? stored_text_transform_for_layer(*layer).value_or(identity_text_transform_for_rect(old_bounds_rect))
+            : LayerAffineTransform{};
     layer->set_pixels(pixels_from_image_native(transformed));
     layer->set_bounds(new_bounds);
     if (text_layer) {
@@ -6124,9 +6181,10 @@ void CanvasWidget::commit_free_transform() {
     }
   }
 
-  if (smart_filter_rerender_failed && rollback_document.has_value()) {
+  const bool failed = smart_filter_rerender_failed || upright_failed;
+  if (failed && rollback_document.has_value()) {
     *document_ = std::move(*rollback_document);
-  } else if (transactional_smart_filter && rollback_document.has_value()) {
+  } else if (rollback_document.has_value()) {
     auto committed_document = *document_;
     *document_ = std::move(*rollback_document);
     if (before_edit_callback_) {
@@ -6135,7 +6193,7 @@ void CanvasWidget::commit_free_transform() {
     *document_ = std::move(committed_document);
   }
 
-  if (changed && !smart_filter_rerender_failed) {
+  if (changed && !failed) {
     arm_transform_commit_hold();
   }
   reset_free_transform_session_state();
@@ -6144,7 +6202,7 @@ void CanvasWidget::commit_free_transform() {
   disarm_transform_commit_hold_if_settled();
   if (smart_filter_rerender_failed) {
     report_status_error(tr("Could not rebuild the Smart Filter preview and cache"));
-  } else if (status_callback_) {
+  } else if (status_callback_ && !upright_failed) {  // the host said why
     status_callback_(changed ? tr("Transformed layer")
                              : tr("Free Transform cancelled"));
   }
@@ -6274,6 +6332,161 @@ bool CanvasWidget::flip_free_transform_session(bool horizontal) {
                                       horizontal ? -state->scale_x_percent : state->scale_x_percent,
                                       horizontal ? state->scale_y_percent : -state->scale_y_percent,
                                       state->rotation_degrees);
+}
+
+std::optional<LayerId> CanvasWidget::free_transform_whole_layer() const {
+  if (!transforming_layer_ || transform_selection_only_ || transform_floating_.has_value() ||
+      transform_has_pending_warp_) {
+    return std::nullopt;
+  }
+  if (transform_layer_id_.has_value()) {
+    return transform_layer_id_;
+  }
+  // A linked Smart Object runs the multi-target session on its own.
+  if (transform_targets_.size() == 1U && transform_session_root_ids_.size() == 1U &&
+      transform_session_root_ids_.front() == transform_targets_.front().id) {
+    return transform_targets_.front().id;
+  }
+  return std::nullopt;
+}
+
+QTransform CanvasWidget::transform_box_slant() const {
+  const auto corners = transform_quad_for_offsets(transform_corner_offsets_);
+  // Out of the document again: without the box's place, turn and flips, its size kept.
+  bool invertible = false;
+  const auto placed = QTransform::fromScale(transform_scale_x_sign_, transform_scale_y_sign_) *
+                      QTransform().rotate(transform_angle_);
+  const auto unturned = placed.inverted(&invertible);
+  const auto width = transform_original_rect_.width();
+  const auto height = transform_original_rect_.height();
+  if (!invertible || width <= 0.0 || height <= 0.0) {
+    return {};
+  }
+  const auto across = unturned.map((corners[1] - corners[0] + corners[2] - corners[3]) / 2.0) / width;
+  const auto down = unturned.map((corners[3] - corners[0] + corners[2] - corners[1]) / 2.0) / height;
+  return QTransform(across.x(), across.y(), down.x(), down.y(), 0.0, 0.0);
+}
+
+bool CanvasWidget::free_transform_box_turned() const {
+  if (!transforming_layer_) {
+    return false;
+  }
+  constexpr double kLevelAngle = 0.006;  // upright_scale_of_linear_part's tolerance, in degrees
+  if (std::abs(std::remainder(transform_angle_, 360.0)) > kLevelAngle) {
+    return true;
+  }
+  const auto slant = transform_box_slant();
+  const auto scale = upright_scale_of_linear_part(slant.m11(), slant.m12(), slant.m21(), slant.m22());
+  return scale.has_value() && scale->turned;
+}
+
+bool CanvasWidget::free_transform_box_distorted() const {
+  return transforming_layer_ && transform_is_distorted() && !quad_is_parallelogram(free_transform_quad());
+}
+
+QTransform CanvasWidget::free_transform_box_map() const {
+  return transforming_layer_ ? transform_session_delta() : QTransform();
+}
+
+bool CanvasWidget::free_transform_holds_upright_layer() const noexcept {
+  return transforming_layer_ && transform_upright_layer_ != nullptr;
+}
+
+bool CanvasWidget::reset_free_transform_box_turn() {
+  if (!free_transform_box_turned() || free_transform_box_distorted()) {
+    return false;
+  }
+  const auto slant = transform_box_slant();
+  const auto scale = upright_scale_of_linear_part(slant.m11(), slant.m12(), slant.m21(), slant.m22());
+  return scale.has_value() &&
+         stand_free_transform_box(scale->x * transform_scale_x_sign_, scale->y * transform_scale_y_sign_, nullptr);
+}
+
+bool CanvasWidget::stand_free_transform_box(double scale_x, double scale_y,
+                                            std::shared_ptr<const UprightLayer> upright) {
+  if (!transforming_layer_ || dragging_transform_ || !std::isfinite(scale_x) || !std::isfinite(scale_y) ||
+      free_transform_box_distorted() || !prepare_free_transform_source()) {
+    return false;
+  }
+  const auto step_before = current_transform_session_step();
+  const auto previous_preview_rect = transform_preview_document_rect();
+  // The box stays about its center; an upright drawing of an untouched box stays where it is.
+  const auto old_center = transform_original_rect_.center();
+  const auto travel = transform_session_delta().map(old_center) - old_center;
+  if (upright != nullptr) {
+    use_transform_upright_layer(std::move(upright));
+  }
+  const auto& original = transform_original_rect_;
+  const auto width = std::max(1.0, original.width() * std::abs(scale_x));
+  const auto height = std::max(1.0, original.height() * std::abs(scale_y));
+  const auto center = original.center() + travel;
+  QRectF box(center.x() - width / 2.0, center.y() - height / 2.0, width, height);
+  constexpr double kNoise = 1e-6;  // a turn taken back leaves the box exactly as it was
+  if (std::abs(box.x() - original.x()) < kNoise && std::abs(box.y() - original.y()) < kNoise &&
+      std::abs(width - original.width()) < kNoise && std::abs(height - original.height()) < kNoise) {
+    box = original;
+  } else if (snap_transforms_to_pixel_grid_) {
+    box = snap_transform_rect_to_pixel_grid(box);
+  }
+  transform_current_rect_ = box;
+  transform_angle_ = 0.0;
+  transform_scale_x_sign_ = scale_x < 0.0 ? -1.0 : 1.0;
+  transform_scale_y_sign_ = scale_y < 0.0 ? -1.0 : 1.0;
+  transform_corner_offsets_ = {};
+  record_transform_session_step(step_before);
+  refresh_transform_composited_preview_cache();
+  update_transform_preview_region(previous_preview_rect);
+  update();
+  notify_transform_controls_changed();
+  return true;
+}
+
+void CanvasWidget::use_transform_upright_layer(std::shared_ptr<const UprightLayer> upright) {
+  const bool multi = !transform_targets_.empty();
+  if (upright == transform_upright_layer_ || document_ == nullptr || (!multi && !transform_layer_id_.has_value())) {
+    return;
+  }
+  const auto* content = upright != nullptr ? &upright->layer
+                                           : std::as_const(*document_).find_layer(
+                                                 multi ? transform_targets_.front().id : *transform_layer_id_);
+  const auto local_rect = content != nullptr ? move_layer_transform_local_rect(*content) : std::nullopt;
+  if (!local_rect.has_value()) {
+    return;
+  }
+  // What begin_free_transform would frame and draw for this content.
+  const auto bounds = content->bounds();
+  auto image = qimage_from_pixel_buffer(content->pixels()).copy(*local_rect);
+  transform_original_rect_ = QRectF(bounds.x + local_rect->x(), bounds.y + local_rect->y(), local_rect->width(),
+                                    local_rect->height());
+  transform_upright_layer_ = std::move(upright);
+  // The drag stand-ins show the content that was replaced.
+  transform_drag_uses_proxy_preview_ = false;
+  transform_proxy_image_ = QImage();
+  drop_transform_styled_proxy();
+  if (multi) {
+    auto& target = transform_targets_.front();
+    target.original_bounds = bounds;
+    target.source_local_rect = *local_rect;
+    target.source_image = std::move(image);
+    transform_multi_snapshot_ = QImage();
+    transform_multi_snapshot_rect_ = QRect();
+    transform_multi_snapshot_scale_level_ = 0;
+    ensure_transform_multi_snapshot();
+  } else {
+    transform_source_image_ = std::move(image);
+  }
+}
+
+bool CanvasWidget::commit_transform_upright_layer(LayerId id, bool box_changed, bool& on_top) {
+  // An upright box that mirrors nothing is a place and a size: the layer is drawn there once,
+  // from its text or contents. Anything else transforms the upright layer as a new session would.
+  const auto box = transform_session_delta();
+  constexpr double kLevel = 1e-9;
+  const bool drawn_there = box_changed && !transform_has_perspective(box) && std::abs(box.m12()) < kLevel &&
+                           std::abs(box.m21()) < kLevel && box.m11() > 0.0 && box.m22() > 0.0;
+  on_top = box_changed && !drawn_there;
+  return upright_layer_render_callback_ &&
+         upright_layer_render_callback_(id, drawn_there ? transform_upright_layer_->from_layer * box : QTransform());
 }
 
 bool CanvasWidget::begin_transform_selection() {
@@ -6429,12 +6642,15 @@ void CanvasWidget::commit_free_transform_multi() {
   const std::array<double, 6> matrix{delta.m11(), delta.m12(), delta.m21(),
                                      delta.m22(), delta.dx(),  delta.dy()};
   const auto orientation_changed = transform_scale_x_sign_ < 0.0 || transform_scale_y_sign_ < 0.0;
-  const auto changed =
+  const auto box_changed =
       orientation_changed || std::abs(transform_angle_) > 0.01 || transform_is_distorted() ||
       std::lround(transform_current_rect_.left()) != std::lround(transform_original_rect_.left()) ||
       std::lround(transform_current_rect_.top()) != std::lround(transform_original_rect_.top()) ||
       std::lround(transform_current_rect_.width()) != std::lround(transform_original_rect_.width()) ||
       std::lround(transform_current_rect_.height()) != std::lround(transform_original_rect_.height());
+  // A linked Smart Object alone in the box, stood upright (free_transform_whole_layer).
+  const bool stood_upright = transform_upright_layer_ != nullptr;
+  const auto changed = box_changed || stood_upright;
 
   const QRect canvas_rect(0, 0, document_->width(), document_->height());
   QRect dirty_rect = transform_multi_snapshot_rect_.united(transform_preview_patches_rect_);
@@ -6480,13 +6696,14 @@ void CanvasWidget::commit_free_transform_multi() {
     }
   }
   std::optional<Document> rollback_document;
-  if (transactional_smart_filter) {
+  if (transactional_smart_filter || stood_upright) {
     rollback_document.emplace(*document_);
   } else if (changed && before_edit_callback_) {
     before_edit_callback_(tr("Free Transform"));
   }
 
   bool smart_filter_rerender_failed = false;
+  bool upright_failed = false;
   bool rerender_kept_resampled = false;  // a linked file could not be re-read; its resampled pixels stay
   if (changed) {
     for (const auto& target : transform_targets_) {
@@ -6495,6 +6712,19 @@ void CanvasWidget::commit_free_transform_multi() {
         continue;
       }
       accumulate_effect_rect(*layer, std::as_const(*layer).bounds(), target.ancestor_effect_padding);
+      if (stood_upright) {
+        bool transform_layer = box_changed;
+        upright_failed = !commit_transform_upright_layer(target.id, box_changed, transform_layer);
+        layer = document_->find_layer(target.id);
+        if (upright_failed || layer == nullptr) {
+          upright_failed = true;
+          break;
+        }
+        if (!transform_layer) {
+          accumulate_effect_rect(*layer, std::as_const(*layer).bounds(), target.ancestor_effect_padding);
+          continue;
+        }
+      }
 
       const auto text_layer = layer_is_text(std::as_const(*layer));
       const auto old_bounds = std::as_const(*layer).bounds();
@@ -6560,7 +6790,7 @@ void CanvasWidget::commit_free_transform_multi() {
 
     // Mask-only riders: groups' own masks, adjustment masks, and empty-pixel
     // leaves whose linked masks still follow the set.
-    if (!smart_filter_rerender_failed) {
+    if (!smart_filter_rerender_failed && !upright_failed) {
       for (const auto mask_only_id : transform_mask_only_ids_) {
         auto* layer = document_->find_layer(mask_only_id);
         if (layer == nullptr) {
@@ -6575,9 +6805,10 @@ void CanvasWidget::commit_free_transform_multi() {
     }
   }
 
-  if (smart_filter_rerender_failed && rollback_document.has_value()) {
+  const bool failed = smart_filter_rerender_failed || upright_failed;
+  if (failed && rollback_document.has_value()) {
     *document_ = std::move(*rollback_document);
-  } else if (transactional_smart_filter && rollback_document.has_value()) {
+  } else if (rollback_document.has_value()) {
     // Same dance as the single-layer commit: the undo snapshot must capture the
     // pre-edit document even though the mutation had to be attempted first.
     auto committed_document = *document_;
@@ -6588,7 +6819,7 @@ void CanvasWidget::commit_free_transform_multi() {
     *document_ = std::move(committed_document);
   }
 
-  if (changed && !smart_filter_rerender_failed) {
+  if (changed && !failed) {
     arm_transform_commit_hold();
   }
   reset_free_transform_session_state();
@@ -6597,7 +6828,7 @@ void CanvasWidget::commit_free_transform_multi() {
   disarm_transform_commit_hold_if_settled();
   if (smart_filter_rerender_failed) {
     report_status_error(tr("Could not rebuild the Smart Filter preview and cache"));
-  } else if (status_callback_ && !rerender_kept_resampled) {
+  } else if (status_callback_ && !rerender_kept_resampled && !upright_failed) {
     // A kept resampled preview leaves the host's report (the missing linked file) on
     // the status bar instead of announcing plain success.
     status_callback_(changed ? tr("Transformed layers") : tr("Free Transform cancelled"));
@@ -6831,7 +7062,7 @@ bool CanvasWidget::begin_warp_transform() {
   // instead of being discarded, so Ctrl+T scale/rotate + warp commit as one bake.
   bool entry_changed = false;
   if (transforming_layer_) {
-    const auto delta = transform_session_delta();
+    const auto delta = transform_layer_delta();
     if (!transform_delta_is_identity(delta)) {
       content_to_document = compose_affine_over_homography(delta, content_to_document);
       entry_changed = true;

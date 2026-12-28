@@ -135,6 +135,9 @@ public:
   // The Layers panel selection, as a click (and Ctrl-clicks) would make it.
   static void select_layers(MainWindow& window, const std::vector<LayerId>& ids, LayerId active);
 
+  // The entries of an open transform session's right-click menu (null: a separator).
+  static QList<QAction*> transform_session_context_actions(MainWindow& window);
+
   static std::int64_t session_id(MainWindow& window, std::size_t index);
 
   static void refresh_document_info(MainWindow& window);

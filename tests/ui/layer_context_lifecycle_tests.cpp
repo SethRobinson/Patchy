@@ -6775,6 +6775,7 @@ void ui_transform_session_context_menu_applies_and_cancels() {
                                 QStringLiteral("transformContextRotate180Action"),
                                 QStringLiteral("transformContextRotateRightAction"),
                                 QStringLiteral("transformContextRotateLeftAction"),
+                                QStringLiteral("editResetRotationSkewAction"),
                                 QStringLiteral("|"),
                                 QStringLiteral("transformContextFlipHorizontalAction"),
                                 QStringLiteral("transformContextFlipVerticalAction")}));

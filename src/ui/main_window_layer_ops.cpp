@@ -1801,8 +1801,9 @@ void MainWindow::create_canvas_session_context_actions() {
 }
 
 // Apply and Cancel first, then (Free Transform and Warp) Edit > Transform's types and
-// Warp, then (Free Transform) the box's own turns and flips. A path transform has no
-// types, and Warp is left out where it would refuse (a selection or several layers).
+// Warp, then (Free Transform) the box's own turns with Reset Rotation and Skew under them,
+// and its flips. A path transform has no types, and Warp is left out where it would refuse
+// (a selection or several layers).
 QList<QAction*> MainWindow::transform_session_context_actions() {
   QList<QAction*> actions{transform_context_apply_action_, transform_context_cancel_action_};
   if (canvas_ == nullptr || canvas_->path_transform_active()) {
@@ -1818,6 +1819,10 @@ QList<QAction*> MainWindow::transform_session_context_actions() {
   if (canvas_->free_transform_active()) {
     actions.push_back(nullptr);
     actions.append(transform_context_turn_actions_);
+    if (reset_rotation_skew_action_ != nullptr) {
+      refresh_reset_rotation_skew_action_state();
+      actions.insert(actions.lastIndexOf(nullptr), reset_rotation_skew_action_);
+    }
   }
   return actions;
 }

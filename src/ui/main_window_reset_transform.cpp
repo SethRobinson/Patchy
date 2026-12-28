@@ -1,7 +1,8 @@
 // Edit > Transform > Reset Rotation and Skew: takes the turn and the slant out of the transform
 // stored with a text layer or a Smart Object and draws the layer again from its text or its
-// contents (docs/free-transform-reset.md). The text half that needs the text renderer is
-// MainWindow::stand_text_layer_upright in main_window.cpp.
+// contents (docs/free-transform-reset.md). Inside an open Free Transform it works on the box
+// instead. The text half that needs the text renderer is MainWindow::stand_text_layer_upright in
+// main_window.cpp.
 
 #include "ui/main_window.hpp"
 
@@ -27,6 +28,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -48,45 +50,59 @@ std::optional<UprightScale> placement_upright_size(const std::array<double, 8>& 
   return upright_scale_of_linear_part(quad[2] - quad[0], quad[3] - quad[1], quad[6] - quad[0], quad[7] - quad[1]);
 }
 
-LayerTurn layer_turn(const Layer& layer) {
-  if (!vector_lock_reason(layer).empty()) {
-    return LayerTurn::Unsupported;
+// How a layer stands: the linear part of its stored transform and what is left of it upright. A
+// Smart Object's linear part is its placed size, so its scale is that size in pixels.
+struct LayerStance {
+  LayerTurn turn{LayerTurn::Unsupported};
+  QTransform linear;
+  UprightScale scale;
+};
+
+LayerStance stance_of_linear_part(double m11, double m12, double m21, double m22) {
+  const auto scale = upright_scale_of_linear_part(m11, m12, m21, m22);
+  if (!scale.has_value()) {
+    return {};
   }
-  std::optional<UprightScale> scale;
+  return {scale->turned ? LayerTurn::Turned : LayerTurn::Upright, QTransform(m11, m12, m21, m22, 0.0, 0.0), *scale};
+}
+
+LayerStance layer_stance(const Layer& layer) {
+  if (!vector_lock_reason(layer).empty()) {
+    return {};
+  }
   if (layer_is_text(layer)) {
     if (text_geometry_is_protected(layer)) {
-      return LayerTurn::Unsupported;
+      return {};
     }
     for (const auto* key : {kLayerMetadataTextTransform, kLayerMetadataPsdTextTransform}) {
       if (const auto found = layer.metadata().find(key); found != layer.metadata().end()) {
         const auto transform = parse_layer_affine_transform(found->second);
-        if (!transform.has_value()) {
-          return LayerTurn::Unsupported;
-        }
-        scale = upright_scale_of_linear_part((*transform)[0], (*transform)[1], (*transform)[2], (*transform)[3]);
-        return !scale.has_value() ? LayerTurn::Unsupported : scale->turned ? LayerTurn::Turned : LayerTurn::Upright;
+        return transform.has_value()
+                   ? stance_of_linear_part((*transform)[0], (*transform)[1], (*transform)[2], (*transform)[3])
+                   : LayerStance{};
       }
     }
-    return LayerTurn::Upright;  // no stored transform: the text sits at its bounds
+    return {LayerTurn::Upright, QTransform(), UprightScale{}};  // no stored transform: the text sits at its bounds
   }
   if (!layer_is_smart_object(layer)) {
-    return LayerTurn::Unsupported;
+    return {};
   }
   if (const auto lock = smart_object_lock_reason(layer); !lock.empty() && lock != "external") {
-    return LayerTurn::Unsupported;
+    return {};
   }
   const auto placement = smart_object_placement_from_layer(layer);
   if (!placement.has_value()) {
-    return LayerTurn::Unsupported;
+    return {};
   }
   const auto& quad = smart_object_render_quad(*placement);
   if (std::hypot(quad[0] + quad[4] - quad[2] - quad[6], quad[1] + quad[5] - quad[3] - quad[7]) >
       kPlacementCornerSlack) {
-    return LayerTurn::Distorted;
+    return {LayerTurn::Distorted, QTransform(), UprightScale{}};
   }
-  scale = placement_upright_size(quad);
-  return !scale.has_value() ? LayerTurn::Unsupported : scale->turned ? LayerTurn::Turned : LayerTurn::Upright;
+  return stance_of_linear_part(quad[2] - quad[0], quad[3] - quad[1], quad[6] - quad[0], quad[7] - quad[1]);
 }
+
+LayerTurn layer_turn(const Layer& layer) { return layer_stance(layer).turn; }
 
 struct ResetTargets {
   std::vector<LayerId> turned;
@@ -130,17 +146,24 @@ ResetTargets collect_reset_targets(const Document& document, const std::vector<L
   return targets;
 }
 
-// Stores the placement standing upright about its own center and draws the contents again.
-// Returns the document map from the old quad to the new one; nullopt when the contents cannot
-// be read, with the document possibly half changed (the caller works on a copy).
+// Stores the placement, moved and sized by `placed`, standing upright about its own center and
+// draws the contents again. Returns the document map from the old quad to the new one; nullopt
+// when the contents cannot be read, with the document possibly half changed (the caller works on
+// a copy).
 std::optional<QTransform> stand_smart_object_upright(Document& document, Layer& layer, bool snap_to_pixels,
                                                      CanvasWidget::TransformInterpolation interpolation,
-                                                     const QString& parent_document_dir) {
+                                                     const QString& parent_document_dir, const QTransform& placed) {
   auto placement = smart_object_placement_from_layer(std::as_const(layer));
   if (!placement.has_value()) {
     return std::nullopt;
   }
-  const auto quad = smart_object_render_quad(*placement);
+  const auto stored_quad = smart_object_render_quad(*placement);
+  auto quad = stored_quad;
+  for (std::size_t corner = 0; corner < quad.size(); corner += 2U) {
+    const auto point = placed.map(QPointF(quad[corner], quad[corner + 1U]));
+    quad[corner] = point.x();
+    quad[corner + 1U] = point.y();
+  }
   const auto size = placement_upright_size(quad);
   if (!size.has_value()) {
     return std::nullopt;
@@ -169,7 +192,9 @@ std::optional<QTransform> stand_smart_object_upright(Document& document, Layer& 
   if (!refresh_smart_object_layer_preview(document, layer, interpolation, true, parent_document_dir)) {
     return std::nullopt;
   }
-  const QTransform from(quad[2] - quad[0], quad[3] - quad[1], quad[6] - quad[0], quad[7] - quad[1], quad[0], quad[1]);
+  const QTransform from(stored_quad[2] - stored_quad[0], stored_quad[3] - stored_quad[1],
+                        stored_quad[6] - stored_quad[0], stored_quad[7] - stored_quad[1], stored_quad[0],
+                        stored_quad[1]);
   const QTransform to(width, 0.0, 0.0, height, x0, y0);
   return from.inverted() * to;
 }
@@ -187,8 +212,51 @@ void map_linked_masks(Document& document, Layer& layer, const QTransform& delta,
   }
 }
 
-bool transform_session_open(const CanvasWidget& canvas) {
-  return canvas.free_transform_active() || canvas.warp_transform_active() || canvas.path_transform_active();
+// What the command finds in an open Free Transform box.
+struct SessionReset {
+  enum class Kind {
+    Nothing,
+    Box,        // the session's own rotation and skew: pixels, shapes, a selection, several layers
+    Layer,      // one text layer or Smart Object: its stored transform and the box's together
+    Distorted,  // one Smart Object in perspective, stored or by this box
+  };
+  Kind kind{Kind::Nothing};
+  bool redraw{false};  // Layer: the stored transform is turned and the box still holds the layer itself
+  double scale_x{1.0};  // Layer: the upright box's size against its content, signed
+  double scale_y{1.0};
+};
+
+SessionReset session_reset(const CanvasWidget& canvas, const Document& document) {
+  SessionReset reset;
+  const auto id = canvas.free_transform_whole_layer();
+  const auto* layer = id.has_value() ? document.find_layer(*id) : nullptr;
+  const auto stance = layer != nullptr ? layer_stance(*layer) : LayerStance{};
+  const bool box_distorted = canvas.free_transform_box_distorted();
+  if (stance.turn == LayerTurn::Distorted ||
+      (box_distorted && stance.turn != LayerTurn::Unsupported && layer_is_smart_object(*layer))) {
+    reset.kind = SessionReset::Kind::Distorted;
+    return reset;
+  }
+  if (box_distorted) {
+    return reset;
+  }
+  if (stance.turn == LayerTurn::Unsupported) {
+    reset.kind = canvas.free_transform_box_turned() ? SessionReset::Kind::Box : SessionReset::Kind::Nothing;
+    return reset;
+  }
+  // What the layer would store if the box were applied now, read as the command reads it.
+  reset.redraw = stance.turn == LayerTurn::Turned && !canvas.free_transform_holds_upright_layer();
+  const auto linear =
+      reset.redraw ? stance.linear : QTransform(stance.scale.x, 0.0, 0.0, stance.scale.y, 0.0, 0.0);
+  const auto placed = linear * canvas.free_transform_box_map();
+  const auto scale = upright_scale_of_linear_part(placed.m11(), placed.m12(), placed.m21(), placed.m22());
+  if (!scale.has_value() || (!reset.redraw && !scale->turned && !canvas.free_transform_box_turned())) {
+    return reset;
+  }
+  reset.kind = SessionReset::Kind::Layer;
+  reset.scale_x = scale->x / stance.scale.x;
+  reset.scale_y = scale->y / stance.scale.y;
+  return reset;
 }
 
 }  // namespace
@@ -197,8 +265,15 @@ void MainWindow::refresh_reset_rotation_skew_action_state() {
   if (reset_rotation_skew_action_ == nullptr) {
     return;
   }
+  if (canvas_ != nullptr && canvas_->free_transform_active()) {
+    reset_rotation_skew_action_->setEnabled(
+        has_active_document() && !preview_dialog_edit_locked() &&
+        session_reset(*canvas_, std::as_const(*this).document()).kind != SessionReset::Kind::Nothing);
+    return;
+  }
   const bool editable = has_active_document() && canvas_ != nullptr && !preview_dialog_edit_locked() &&
-                        !transform_session_open(*canvas_) && !canvas_->quick_mask_active() &&
+                        !canvas_->warp_transform_active() && !canvas_->path_transform_active() &&
+                        !canvas_->quick_mask_active() &&
                         !canvas_->editing_smart_filter_mask() &&
                         canvas_->layer_edit_target() != CanvasWidget::LayerEditTarget::DocumentChannel &&
                         !CanvasWidget::is_component_preview(canvas_->layer_edit_target());
@@ -211,11 +286,84 @@ void MainWindow::refresh_reset_rotation_skew_action_state() {
   reset_rotation_skew_action_->setEnabled(!targets.turned.empty() || targets.distorted > 0);
 }
 
+std::optional<QTransform> MainWindow::stand_layer_upright(Document& document, LayerId id, const CanvasWidget& canvas,
+                                                          const QString& parent_document_dir,
+                                                          const QTransform& placed) {
+  auto* layer = document.find_layer(id);
+  if (layer == nullptr) {
+    return std::nullopt;
+  }
+  const auto interpolation = canvas.transform_interpolation();
+  const auto delta = layer_is_text(std::as_const(*layer))
+                         ? stand_text_layer_upright(*layer, placed)
+                         : stand_smart_object_upright(document, *layer, canvas.snap_transforms_to_pixel_grid(),
+                                                      interpolation, parent_document_dir, placed);
+  if (delta.has_value()) {
+    map_linked_masks(document, *layer, *delta, interpolation);
+  }
+  return delta;
+}
+
+QString MainWindow::upright_layer_problem_message(const Document& document, LayerId id,
+                                                  const QString& parent_document_dir) const {
+  const auto* layer = document.find_layer(id);
+  if (layer == nullptr) {
+    return {};
+  }
+  const auto problem = linked_smart_object_problem_message(document, *layer, parent_document_dir);
+  return problem.isEmpty()
+             ? tr("Could not draw \"%1\" again, so it was left as it is").arg(QString::fromStdString(layer->name()))
+             : problem;
+}
+
+void MainWindow::reset_transform_session_rotation_and_skew() {
+  const auto& document = std::as_const(*this).document();
+  const auto reset = session_reset(*canvas_, document);
+  bool done = false;
+  switch (reset.kind) {
+    case SessionReset::Kind::Nothing:
+      return;
+    case SessionReset::Kind::Distorted:
+      show_status_error(tr("This Smart Object is distorted, not only rotated or skewed, so it was left as it is"));
+      return;
+    case SessionReset::Kind::Box:
+      done = canvas_->reset_free_transform_box_turn();
+      break;
+    case SessionReset::Kind::Layer: {
+      std::shared_ptr<const CanvasWidget::UprightLayer> upright;
+      if (reset.redraw) {
+        // Drawn on a copy: the document changes when the transform is applied. A missing font is
+        // asked about then, as for every Free Transform.
+        const auto id = *canvas_->free_transform_whole_layer();
+        const auto path = session().path;
+        const auto parent_document_dir = path.isEmpty() ? QString() : QFileInfo(path).absolutePath();
+        auto drawn = document;
+        const auto delta = stand_layer_upright(drawn, id, *canvas_, parent_document_dir);
+        if (!delta.has_value()) {
+          show_status_error(upright_layer_problem_message(document, id, parent_document_dir));
+          return;
+        }
+        upright = std::make_shared<const CanvasWidget::UprightLayer>(
+            CanvasWidget::UprightLayer{*std::as_const(drawn).find_layer(id), *delta});
+      }
+      done = canvas_->stand_free_transform_box(reset.scale_x, reset.scale_y, std::move(upright));
+      break;
+    }
+  }
+  if (done) {
+    statusBar()->showMessage(tr("Rotation and skew reset"));
+  }
+}
+
 void MainWindow::reset_layer_rotation_and_skew() {
   if (canvas_ == nullptr || !has_active_document() || preview_dialog_edit_locked()) {
     return;
   }
-  if (transform_session_open(*canvas_)) {
+  if (canvas_->free_transform_active()) {
+    reset_transform_session_rotation_and_skew();
+    return;
+  }
+  if (canvas_->warp_transform_active() || canvas_->path_transform_active()) {
     show_status_error(tr("Finish the transform first: press Enter to apply it or Esc to cancel it"));
     return;
   }
@@ -235,8 +383,6 @@ void MainWindow::reset_layer_rotation_and_skew() {
     return;
   }
 
-  const auto interpolation = canvas_->transform_interpolation();
-  const bool snap_to_pixels = canvas_->snap_transforms_to_pixel_grid();
   const auto path = session().path;
   const auto parent_document_dir = path.isEmpty() ? QString() : QFileInfo(path).absolutePath();
   auto updated = std::as_const(*this).document();
@@ -244,25 +390,12 @@ void MainWindow::reset_layer_rotation_and_skew() {
   QString problem;
   for (const auto id : targets.turned) {
     auto attempt = updated;  // a layer that cannot be drawn again leaves nothing behind
-    auto* layer = attempt.find_layer(id);
-    if (layer == nullptr) {
-      continue;
-    }
-    const auto delta = layer_is_text(std::as_const(*layer))
-                           ? stand_text_layer_upright(*layer)
-                           : stand_smart_object_upright(attempt, *layer, snap_to_pixels, interpolation,
-                                                        parent_document_dir);
-    if (!delta.has_value()) {
+    if (!stand_layer_upright(attempt, id, *canvas_, parent_document_dir).has_value()) {
       if (problem.isEmpty()) {
-        const auto* kept = std::as_const(updated).find_layer(id);
-        problem = linked_smart_object_problem_message(updated, *kept, parent_document_dir);
-        if (problem.isEmpty()) {
-          problem = tr("Could not draw \"%1\" again, so it was left as it is").arg(QString::fromStdString(kept->name()));
-        }
+        problem = upright_layer_problem_message(std::as_const(updated), id, parent_document_dir);
       }
       continue;
     }
-    map_linked_masks(attempt, *layer, *delta, interpolation);
     updated = std::move(attempt);
     ++changed;
   }
