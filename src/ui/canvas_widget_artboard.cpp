@@ -89,20 +89,21 @@ std::vector<ArtboardNestMove> CanvasWidget::move_nest_moves_for_delta(QPoint del
 const Document& CanvasWidget::move_patch_source(const Document& base, int level, QPoint delta) {
   auto moves = move_nest_moves_for_delta(delta);
   if (moves.empty()) {
-    return base;
+    return moved_masks_source(base, level, delta);
   }
   // One copy per change of destination, not per frame: the moves only change when the
   // drag carries a layer across an artboard edge. Ids are shared with the scaled preview
   // document, so the same moves re-nest either one.
   if (!move_nest_preview_document_.has_value() || moves != move_nest_preview_moves_ ||
       move_nest_preview_document_level_ != level || move_nest_preview_document_base_ != &base) {
+    reset_move_preview_sources();  // the placed masks may copy the document replaced here
     move_nest_preview_document_.emplace(base);
     static_cast<void>(apply_artboard_nest_moves(*move_nest_preview_document_, moves));
     move_nest_preview_moves_ = std::move(moves);
     move_nest_preview_document_level_ = level;
     move_nest_preview_document_base_ = &base;
   }
-  return *move_nest_preview_document_;
+  return moved_masks_source(*move_nest_preview_document_, level, delta);
 }
 
 std::optional<QRect> CanvasWidget::move_proxy_clip_document_rect(QPoint delta) const {

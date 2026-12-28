@@ -1104,6 +1104,8 @@ public:
   struct AlignmentUnit {
     LayerId root{};
     std::vector<LayerId> leaf_ids{};
+    // The masks the unit carries (collect_moving_mask_ids).
+    std::vector<LayerId> mask_ids{};
     Rect bounds{};
   };
   // Units for `root_ids` (normalized through root_drop_layer_ids; empty means
@@ -1931,6 +1933,12 @@ public:
   [[nodiscard]] std::uint64_t smart_filter_mask_revision() const noexcept;
   [[nodiscard]] QRect fill_smart_filter_mask(QColor color, QString history_label);
   [[nodiscard]] QRect invert_smart_filter_mask(QString history_label);
+  // Image > Adjustments > Invert on the edit target when that is not the layer's pixels: the
+  // layer mask, the Smart Filter mask or a saved channel, whole or, with a selection, the
+  // selected part by the selection's strength. A target that is that very selection (Add
+  // Layer Mask leaves it in place) is inverted whole. One edit; a target that takes none (a vector
+  // mask, a color or spot channel, locked pixels) reports why and returns an empty rect.
+  [[nodiscard]] QRect invert_edit_target(QString history_label);
   void finish_smart_filter_mask_edit();
   void cancel_smart_filter_mask_edit();
   // This canvas's marching ants: false hides them. View > Extras (Ctrl+H) sets it with
@@ -2522,6 +2530,21 @@ private:
     int ancestor_effect_padding{0};
   };
 
+  // A mask a Move carries (docs/move-tool.md, "Masks that move"): the linked masks of a
+  // moved folder, of the folders inside it, and of the layers inside it that have no
+  // pixels of their own to move (adjustment layers). The Move itself is moving_layers_.
+  struct MovingMask {
+    LayerId id{};
+    // A layer of moving_layers_, listed only so previews place its vector mask: the
+    // bounds overrides carry pixels and raster masks, and the commit moves the layer.
+    bool pixels_move{false};
+    // Visible content under the mask that stays put (locked layers, adjustments), as a
+    // document rect with effect padding, and where the mask differs from its outside
+    // value at rest. Both empty when everything under the mask moves with it.
+    Rect still_content{};
+    Rect reach{};
+  };
+
   // One transformable leaf of a multi-target Free Transform session (a selected
   // folder flattens to its leaves, like the Move tool's movable_layer_ids).
   // expensive_style / ancestor_effect_padding mirror MovingLayer's fields.
@@ -2614,7 +2637,8 @@ private:
   [[nodiscard]] bool first_render_spinner_active() const noexcept;
   [[nodiscard]] std::vector<RenderedDocumentPatch> render_document_patches_with_processing(
       const QRegion& document_region, const std::vector<std::pair<LayerId, Rect>>& layer_bounds,
-      bool force_processing_wait, const StrokePatchWindows& windows = kNoStrokePatchWindows);
+      bool force_processing_wait, const StrokePatchWindows& windows = kNoStrokePatchWindows,
+      const Document* source = nullptr);
   [[nodiscard]] bool dirty_region_should_use_processing_wait(const QRegion& document_region) const noexcept;
   void refresh_render_cache_rect(QRect document_rect);
   void refresh_render_cache_region(const QRegion& document_region,
@@ -2641,6 +2665,10 @@ private:
   // whether the proxy can stand in at all (every artboard composites plainly).
   [[nodiscard]] std::vector<ArtboardNestMove> move_nest_moves_for_delta(QPoint delta) const;
   [[nodiscard]] const Document& move_patch_source(const Document& base, int level, QPoint delta);
+  // `base`, or a copy of it with moving_masks_ placed at `delta`. One copy per drag and
+  // source; a new delta only re-places the masks.
+  [[nodiscard]] const Document& moved_masks_source(const Document& base, int level, QPoint delta);
+  void reset_move_preview_sources() noexcept;
   [[nodiscard]] std::optional<QRect> move_proxy_clip_document_rect(QPoint delta) const;
   [[nodiscard]] bool move_proxy_allowed_for_artboards() const;
   // `source` with every artboard that owns a moving layer turned into a plain group: the
@@ -2953,6 +2981,9 @@ private:
     QRect bounds;
   };
   [[nodiscard]] std::optional<GrayscaleEditTarget> active_grayscale_edit_target(QRect required_rect = {});
+  // Whether the target holds the selection itself or its opposite; `outside` is its value
+  // beyond its bounds.
+  [[nodiscard]] bool grayscale_target_is_selection(const GrayscaleEditTarget& target, std::uint8_t outside) const;
   [[nodiscard]] bool editing_grayscale_target() const noexcept;
   void refresh_mask_display_image(QRegion document_region);
   // The mask/channel display overlay image, refreshed when stale, or nullptr when none shows.
@@ -3003,8 +3034,9 @@ private:
   // `duplicate_roots` non-empty: an Alt press (GitHub issue 69); the first
   // drag frame asks move_duplicate_requested_callback_ to copy those roots and
   // then drags the copies.
+  // `mask_ids`: the layers whose masks the move carries (movable_layer_ids).
   void begin_move_drag(const std::vector<LayerId>& layer_ids, QPoint document_point, QPoint widget_point,
-                       std::vector<LayerId> duplicate_roots = {});
+                       std::vector<LayerId> duplicate_roots = {}, const std::vector<LayerId>& mask_ids = {});
   // minimum_view_zoom()/kMaxZoom bound the VIEW zoom; this clamps a logical scale to them.
   [[nodiscard]] double clamp_logical_zoom(double logical_zoom) const noexcept;
   void begin_move_layer_selection(QMouseEvent* event, const Layer* clicked_layer, bool rectangle_allowed);
@@ -4243,11 +4275,33 @@ private:
                                                    std::uint8_t minimum_alpha = 1U) const;
   [[nodiscard]] bool selection_mask_has_partial_alpha(const QImage& mask) const;
   void combine_selection_from_mask(QRegion candidate, QRect candidate_bounds, QImage candidate_alpha);
-  [[nodiscard]] std::vector<LayerId> movable_layer_ids() const;
+  // `mask_ids`, when asked for, receives the layers whose masks travel with the result
+  // (collect_moving_mask_ids).
+  [[nodiscard]] std::vector<LayerId> movable_layer_ids(std::vector<LayerId>* mask_ids = nullptr) const;
   // Appends the movable leaves under `root` (position locks inherited from
   // `ancestor_flags`, no duplicates) to `ids`: the shared walk behind
   // movable_layer_ids and alignment_units.
   void collect_movable_leaf_ids(const Layer& root, LayerLockFlags ancestor_flags, std::vector<LayerId>& ids) const;
+  // Appends what a move of the folder `root` carries besides those leaves: the folder
+  // itself, the folders in it and the adjustment or empty layers in it, each only with a
+  // linked mask and no position lock. Nothing for a `root` that is not a folder: moving a
+  // child leaves its folder's mask alone.
+  void collect_moving_mask_ids(const Layer& root, std::vector<LayerId>& mask_ids) const;
+  // The Move state of those masks at rest.
+  [[nodiscard]] std::vector<MovingMask> moving_masks_for(const std::vector<LayerId>& mask_ids,
+                                                         const std::vector<LayerId>& moving_ids) const;
+  // The document region where still content shows a mask that went from one delta to the
+  // other. Empty when everything under the masks moves with them (moving_layers_dirty_region
+  // covers that).
+  [[nodiscard]] QRegion moving_masks_dirty_region(const std::vector<MovingMask>& masks, QPoint old_delta,
+                                                  QPoint new_delta) const;
+  // Whether a moving layer slides under a mask that stays: its own unlinked one, or one of
+  // a folder around it that is not moving.
+  [[nodiscard]] bool moving_layers_pass_still_mask(const std::vector<LayerId>& mask_ids,
+                                                   const std::vector<LayerId>& moving_ids) const;
+  // `target` is a copy of `real` (level 0) or of its preview-scaled copy.
+  static void place_moving_masks(Document& target, const Document& real, const std::vector<MovingMask>& masks,
+                                 int level, QPoint delta);
   // The selected roots alignment_units works from: `root_ids` normalized, or
   // the canvas selection (falling back to the active layer) when empty.
   [[nodiscard]] std::vector<LayerId> alignment_root_ids(const std::vector<LayerId>& root_ids) const;
@@ -4256,7 +4310,10 @@ private:
   // deltas are skipped; all-null pushes no history. Returns the dirty region
   // (partial when a Smart Filter re-render fails, mirroring the nudge path).
   // A nonzero `edit_run_token` records history through the edit-run callback.
+  // `mask_deltas` are the folders and adjustment layers whose masks alone move
+  // (collect_moving_mask_ids); they join the same history entry.
   [[nodiscard]] QRegion offset_layers(const std::vector<std::pair<LayerId, QPoint>>& deltas,
+                                      const std::vector<std::pair<LayerId, QPoint>>& mask_deltas,
                                       const QString& undo_label, bool record_history = true,
                                       std::uint64_t edit_run_token = 0);
   [[nodiscard]] std::optional<QRect> move_hover_outline_rect_at(QPoint widget_position,
@@ -5672,6 +5729,14 @@ private:
   std::optional<Document> move_nest_preview_document_;
   int move_nest_preview_document_level_{-1};
   const Document* move_nest_preview_document_base_{nullptr};
+  // The Move drag's travelling masks and the cached source with them placed
+  // (moved_masks_source).
+  std::vector<MovingMask> moving_masks_;
+  bool moving_layers_pass_still_mask_{false};
+  std::optional<Document> move_mask_preview_document_;
+  int move_mask_preview_document_level_{-1};
+  const Document* move_mask_preview_document_base_{nullptr};
+  QPoint move_mask_preview_delta_;
   // Patch tool state (canvas_widget_patch_tool.cpp). The drag latches a frozen
   // snapshot, the selection's soft mask, and the doc-space outline path; the
   // preview blits the snapshot translated by the cumulative delta.

@@ -2438,6 +2438,21 @@ void update_vector_mask_raster(Layer& layer, Rect canvas) {
   layer.set_vector_mask(std::move(updated));
 }
 
+bool vector_mask_raster_clipped(const LayerVectorMask& mask, Rect canvas) {
+  if (mask.inverted) {
+    return true;
+  }
+  const auto bounds = mask.path.bounds();
+  if (!bounds.has_value()) {
+    return false;
+  }
+  const auto radii = mask.feather > 0.05 ? mask_feather_box_radii(mask.feather) : std::array<std::int32_t, 3>{};
+  const auto reach = static_cast<double>(radii[0] + radii[1] + radii[2]);
+  return bounds->left - reach < canvas.x || bounds->top - reach < canvas.y ||
+         bounds->right + reach > static_cast<double>(canvas.x) + canvas.width ||
+         bounds->bottom + reach > static_cast<double>(canvas.y) + canvas.height;
+}
+
 void update_vector_mask_raster_region(Layer& layer, Rect canvas, std::span<const Rect> dirty) {
   const auto* mask = std::as_const(layer).vector_mask();
   if (mask == nullptr) {

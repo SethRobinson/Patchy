@@ -2344,6 +2344,8 @@ private:
   void set_mask_overlay_shown(bool shown);
   void set_active_layer_mask_disabled(bool disabled, MaskCommandScope scope = MaskCommandScope::SelectedLayers);
   void invert_active_layer_mask(MaskCommandScope scope = MaskCommandScope::SelectedLayers);
+  // Invert (Ctrl+I) with a mask or channel as the edit target.
+  void invert_edit_target();
   void apply_active_layer_mask(MaskCommandScope scope = MaskCommandScope::SelectedLayers);
   void duplicate_active_layer();
   // Returns the copies' ids top to bottom (empty when nothing was duplicated);

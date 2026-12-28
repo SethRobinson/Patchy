@@ -62,6 +62,7 @@
 #include <memory>
 #include <optional>
 #include <thread>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -142,6 +143,110 @@ std::vector<std::pair<LayerId, Rect>> move_proxy_shifted_bounds(const Document& 
     }
   }
   return bounds;
+}
+
+// Whether a mask of the layer follows a move of the layer (translate_moved_layer_metadata).
+bool layer_has_travelling_mask(const Layer& layer) {
+  if (const auto* vector_mask = layer.vector_mask(); vector_mask != nullptr && !vector_mask->unlinked) {
+    return true;
+  }
+  if (!layer_mask_linked(layer)) {
+    return false;
+  }
+  const auto& blocks = layer.unknown_psd_blocks();
+  return layer.mask().has_value() || std::any_of(blocks.begin(), blocks.end(), [](const UnknownPsdBlock& block) {
+           return block.key == "vmsk" || block.key == "vsms";  // vector data kept as bytes
+         });
+}
+
+int mask_feather_reach(double feather) {
+  if (!(feather > 0.05)) {
+    return 0;
+  }
+  const auto radii = mask_feather_box_radii(feather);
+  return radii[0] + radii[1] + radii[2] + 1;
+}
+
+// Where a raster mask differs from the value it has outside its stored rect. One scan of
+// the mask at the press; 16 and 32-bit masks answer with the stored rect.
+Rect raster_mask_reach(const LayerMask& mask) {
+  const auto& pixels = mask.pixels;
+  if (pixels.format() != PixelFormat::gray8() || pixels.empty()) {
+    return mask.bounds;
+  }
+  const auto width = std::min(mask.bounds.width, pixels.width());
+  const auto height = std::min(mask.bounds.height, pixels.height());
+  std::int32_t left = width;
+  std::int32_t right = -1;
+  std::int32_t top = height;
+  std::int32_t bottom = -1;
+  const auto differs = [&mask](std::uint8_t value) { return value != mask.default_color; };
+  for (std::int32_t y = 0; y < height; ++y) {
+    const auto* row = pixels.pixel(0, y);
+    const auto* end = row + width;
+    const auto* first = std::find_if(row, end, differs);
+    if (first == end) {
+      continue;
+    }
+    top = std::min(top, y);
+    bottom = y;
+    left = std::min(left, static_cast<std::int32_t>(first - row));
+    for (auto x = width - 1; x > right; --x) {
+      if (differs(row[x])) {
+        right = x;
+        break;
+      }
+    }
+  }
+  if (bottom < 0) {
+    return {};
+  }
+  return Rect{mask.bounds.x + left, mask.bounds.y + top, right - left + 1, bottom - top + 1};
+}
+
+// Where the layer's enabled travelling masks change what is under them when they move.
+Rect travelling_mask_reach(const Layer& layer) {
+  Rect reach;
+  const auto add = [&reach](Rect rect, double feather) {
+    if (!rect.empty()) {
+      reach = unite_rect(reach, outset_rect(rect, mask_feather_reach(feather)));
+    }
+  };
+  if (const auto& mask = layer.mask(); mask.has_value() && !mask->disabled && layer_mask_linked(layer)) {
+    add(raster_mask_reach(*mask), mask->feather);
+  }
+  if (const auto* mask = layer.vector_mask(); mask != nullptr && !mask->disabled && !mask->unlinked) {
+    if (const auto bounds = mask->path.bounds(); bounds.has_value()) {
+      const auto left = static_cast<std::int32_t>(std::floor(bounds->left)) - 1;
+      const auto top = static_cast<std::int32_t>(std::floor(bounds->top)) - 1;
+      add(Rect{left, top, static_cast<std::int32_t>(std::ceil(bounds->right)) + 1 - left,
+               static_cast<std::int32_t>(std::ceil(bounds->bottom)) + 1 - top},
+          mask->feather);
+    }
+  }
+  return reach;
+}
+
+// The part of a folder's picture that a move of `moving` leaves in place, padded by the
+// effects of the folders inside it. An adjustment layer reaches the whole canvas.
+Rect still_content_bounds(const Layer& layer, const std::unordered_set<LayerId>& moving, Rect canvas) {
+  if (!layer.visible() || layer.opacity() <= 0.0F) {
+    return {};
+  }
+  if (layer.kind() == LayerKind::Adjustment) {
+    return canvas;
+  }
+  if (layer.kind() != LayerKind::Group) {
+    return moving.contains(layer.id()) ? Rect{} : layer_render_bounds(layer);
+  }
+  Rect bounds;
+  for (const auto& child : layer.children()) {
+    if (const auto still = still_content_bounds(child, moving, canvas); !still.empty()) {
+      bounds = unite_rect(bounds, still);
+    }
+  }
+  const auto padding = group_style_renders(layer) ? layer_style_effect_padding(layer.layer_style()) : 0;
+  return bounds.empty() || padding <= 0 ? bounds : outset_rect(bounds, padding);
 }
 
 // Nesting depth of the running event loops. Qt's single-threaded wasm build declares
@@ -801,12 +906,13 @@ bool CanvasWidget::update_move_layer_selection(QMouseEvent* event) {
     pending.selected_ids.push_back(*pending.clicked_id);
     request_layer_selection(std::move(pending.selected_ids), *pending.clicked_id);
   }
-  const auto ids = movable_layer_ids();
+  std::vector<LayerId> mask_ids;
+  const auto ids = movable_layer_ids(&mask_ids);
   if (ids.empty()) {
     return true;
   }
   begin_move_drag(ids, document_position(pending.press_widget), pending.press_widget,
-                  std::move(pending.duplicate_roots));
+                  std::move(pending.duplicate_roots), mask_ids);
   return false;
 }
 
@@ -917,7 +1023,8 @@ void CanvasWidget::draw_move_layer_selection(QPainter& painter) const {
 }
 
 void CanvasWidget::begin_move_drag(const std::vector<LayerId>& layer_ids, QPoint document_point,
-                                   QPoint widget_point, std::vector<LayerId> duplicate_roots) {
+                                   QPoint widget_point, std::vector<LayerId> duplicate_roots,
+                                   const std::vector<LayerId>& mask_ids) {
   auto sorted_press_ids = layer_ids;
   std::sort(sorted_press_ids.begin(), sorted_press_ids.end());
   // A worker still rendering the preview of this very selection (its last drag was released
@@ -973,6 +1080,8 @@ void CanvasWidget::begin_move_drag(const std::vector<LayerId>& layer_ids, QPoint
                                            ancestor_effect_padding});
     }
   }
+  moving_masks_ = moving_masks_for(mask_ids, layer_ids);
+  moving_layers_pass_still_mask_ = moving_layers_pass_still_mask(mask_ids, layer_ids);
   // The slow-frame latch persists across drags of the same moving set at the
   // same composite level; a different set or level re-prices from a live
   // frame. (Must run after the moving_layers_ build: the key hashes it.)
@@ -986,7 +1095,7 @@ void CanvasWidget::begin_move_drag(const std::vector<LayerId>& layer_ids, QPoint
   // What auto-nesting will re-parent (docs/artboards.md): the selection's roots that hold
   // a moving leaf. The preview re-nests a copy as the drag crosses artboards.
   move_nest_preview_moves_.clear();
-  move_nest_preview_document_.reset();
+  reset_move_preview_sources();
   move_nest_preview_document_level_ = -1;
   move_nest_preview_document_base_ = nullptr;
   move_nest_root_ids_.clear();
@@ -1023,6 +1132,155 @@ void CanvasWidget::collect_movable_leaf_ids(const Layer& root, LayerLockFlags an
   ids.push_back(root.id());
 }
 
+void CanvasWidget::collect_moving_mask_ids(const Layer& root, std::vector<LayerId>& mask_ids) const {
+  if (document_ == nullptr || root.kind() != LayerKind::Group) {
+    return;
+  }
+  const std::function<void(const Layer&, LayerLockFlags)> collect = [&](const Layer& layer, LayerLockFlags inherited) {
+    const auto flags = inherited | patchy::layer_lock_flags(layer);
+    if ((flags & kLayerLockPosition) != kLayerLockNone) {
+      return;  // the lock covers everything inside too
+    }
+    // A layer with pixels either moves whole (collect_movable_leaf_ids) or is pinned with
+    // its masks. An artboard's rect stays when only its layers move, so its mask does too.
+    const bool mask_only = layer.kind() == LayerKind::Group
+                               ? !layer_is_artboard(layer)
+                               : layer.kind() == LayerKind::Adjustment ||
+                                     (layer.pixels().empty() && !layer_is_smart_object(layer));
+    if (mask_only && layer_has_travelling_mask(layer) &&
+        std::find(mask_ids.begin(), mask_ids.end(), layer.id()) == mask_ids.end()) {
+      mask_ids.push_back(layer.id());
+    }
+    for (const auto& child : layer.children()) {
+      collect(child, flags);
+    }
+  };
+  collect(root, patchy::layer_effective_lock_flags(std::as_const(*document_).layers(), root.id()));
+}
+
+std::vector<CanvasWidget::MovingMask> CanvasWidget::moving_masks_for(const std::vector<LayerId>& mask_ids,
+                                                                     const std::vector<LayerId>& moving_ids) const {
+  std::vector<MovingMask> masks;
+  if (document_ == nullptr) {
+    return masks;
+  }
+  const auto& document = std::as_const(*document_);
+  for (const auto id : moving_ids) {
+    const auto* layer = document.find_layer(id);
+    const auto* vector_mask = layer != nullptr ? layer->vector_mask() : nullptr;
+    if (vector_mask != nullptr && !vector_mask->unlinked && !vector_mask->disabled) {
+      masks.push_back(MovingMask{id, true, {}, {}});
+    }
+  }
+  if (mask_ids.empty()) {
+    return masks;
+  }
+  const auto canvas = Rect::from_size(document.width(), document.height());
+  const std::unordered_set<LayerId> moving(moving_ids.begin(), moving_ids.end());
+  const std::function<void(const std::vector<Layer>&, int)> walk = [&](const std::vector<Layer>& layers, int inherited) {
+    for (const auto& layer : layers) {
+      const auto padding =
+          inherited + (group_style_renders(layer) ? layer_style_effect_padding(layer.layer_style()) : 0);
+      if (std::find(mask_ids.begin(), mask_ids.end(), layer.id()) != mask_ids.end()) {
+        MovingMask mask{layer.id(), false, {}, {}};
+        if (const auto still = still_content_bounds(layer, moving, canvas); !still.empty()) {
+          if (const auto reach = travelling_mask_reach(layer); !reach.empty()) {
+            mask.still_content = outset_rect(still, padding);
+            mask.reach = outset_rect(reach, padding);
+          }
+        }
+        masks.push_back(mask);
+      }
+      if (layer.kind() == LayerKind::Group) {
+        walk(layer.children(), padding);
+      }
+    }
+  };
+  walk(document.layers(), 0);
+  return masks;
+}
+
+QRegion CanvasWidget::moving_masks_dirty_region(const std::vector<MovingMask>& masks, QPoint old_delta,
+                                                QPoint new_delta) const {
+  QRegion region;
+  for (const auto& mask : masks) {
+    if (mask.still_content.empty()) {
+      continue;
+    }
+    for (const auto delta : {old_delta, new_delta}) {
+      auto reach = mask.reach;
+      reach.x += delta.x();
+      reach.y += delta.y();
+      if (const auto dirty = intersect_rect(reach, mask.still_content); !dirty.empty()) {
+        region += to_qrect(dirty);
+      }
+    }
+  }
+  return region;
+}
+
+bool CanvasWidget::moving_layers_pass_still_mask(const std::vector<LayerId>& mask_ids,
+                                                 const std::vector<LayerId>& moving_ids) const {
+  if (document_ == nullptr) {
+    return false;
+  }
+  const std::unordered_set<LayerId> moving(moving_ids.begin(), moving_ids.end());
+  const std::unordered_set<LayerId> carried(mask_ids.begin(), mask_ids.end());
+  const std::function<bool(const std::vector<Layer>&, bool)> passes = [&](const std::vector<Layer>& layers,
+                                                                          bool under_still_mask) {
+    for (const auto& layer : layers) {
+      const bool moves = moving.contains(layer.id());
+      const bool travels = moves || carried.contains(layer.id());
+      const auto* vector_mask = layer.vector_mask();
+      const bool still = under_still_mask ||
+                         (layer.mask().has_value() && !layer.mask()->disabled &&
+                          !(travels && layer_mask_linked(layer))) ||
+                         (vector_mask != nullptr && !vector_mask->disabled && !(travels && !vector_mask->unlinked));
+      if ((moves && still) || passes(layer.children(), still)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return passes(std::as_const(*document_).layers(), false);
+}
+
+void CanvasWidget::place_moving_masks(Document& target, const Document& real, const std::vector<MovingMask>& masks,
+                                      int level, QPoint delta) {
+  const auto canvas = Rect::from_size(real.width(), real.height());
+  for (const auto& mask : masks) {
+    const auto* source = real.find_layer(mask.id);
+    auto* placed = target.find_layer(mask.id);
+    if (source != nullptr && placed != nullptr) {
+      place_moved_layer_masks(*placed, *source, level, delta.x(), delta.y(), canvas, !mask.pixels_move);
+    }
+  }
+}
+
+const Document& CanvasWidget::moved_masks_source(const Document& base, int level, QPoint delta) {
+  if (moving_masks_.empty() || document_ == nullptr) {
+    return base;
+  }
+  const bool copied = move_mask_preview_document_.has_value() && move_mask_preview_document_level_ == level &&
+                      move_mask_preview_document_base_ == &base && !move_external_change_during_drag_;
+  if (!copied) {
+    move_mask_preview_document_.emplace(base);
+    move_mask_preview_document_level_ = level;
+    move_mask_preview_document_base_ = &base;
+  }
+  if (!copied || move_mask_preview_delta_ != delta) {
+    place_moving_masks(*move_mask_preview_document_, std::as_const(*document_), moving_masks_, level, delta);
+    move_mask_preview_delta_ = delta;
+  }
+  return *move_mask_preview_document_;
+}
+
+void CanvasWidget::reset_move_preview_sources() noexcept {
+  move_nest_preview_document_.reset();
+  move_mask_preview_document_.reset();
+  move_mask_preview_document_base_ = nullptr;
+}
+
 std::vector<LayerId> CanvasWidget::alignment_root_ids(const std::vector<LayerId>& root_ids) const {
   if (document_ == nullptr || layer_edit_target_ == LayerEditTarget::SmartFilterMask) {
     return {};
@@ -1043,14 +1301,18 @@ std::vector<LayerId> CanvasWidget::alignment_root_ids(const std::vector<LayerId>
   return {};
 }
 
-std::vector<LayerId> CanvasWidget::movable_layer_ids() const {
+std::vector<LayerId> CanvasWidget::movable_layer_ids(std::vector<LayerId>* mask_ids) const {
   std::vector<LayerId> ids;
   if (document_ == nullptr || layer_edit_target_ == LayerEditTarget::SmartFilterMask) {
     return ids;
   }
   const auto add_movable_by_id = [&](LayerId id) {
     if (const auto* layer = std::as_const(*document_).find_layer(id); layer != nullptr) {
+      const auto before = ids.size();
       collect_movable_leaf_ids(*layer, kLayerLockNone, ids);
+      if (mask_ids != nullptr && ids.size() > before) {
+        collect_moving_mask_ids(*layer, *mask_ids);
+      }
     }
   };
   // Layers linked to a target move with it (GitHub issue 656), as if they were selected.
@@ -1086,17 +1348,18 @@ std::optional<Rect> alignment_leaf_rect(const Layer& layer) {
   return render;
 }
 
-// Per-leaf deltas for a set of units (every leaf of a unit moves by the unit's
-// delta), dropping the units that already sit where they belong.
-std::vector<std::pair<LayerId, QPoint>> alignment_layer_deltas(const std::vector<CanvasWidget::AlignmentUnit>& units,
-                                                               const std::vector<AlignmentOffset>& offsets) {
+// Per-layer deltas for a set of units (every leaf or carried mask of a unit moves by the
+// unit's delta), dropping the units that already sit where they belong.
+std::vector<std::pair<LayerId, QPoint>> alignment_deltas(
+    const std::vector<CanvasWidget::AlignmentUnit>& units, const std::vector<AlignmentOffset>& offsets,
+    std::vector<LayerId> CanvasWidget::AlignmentUnit::* ids) {
   std::vector<std::pair<LayerId, QPoint>> deltas;
   for (std::size_t i = 0; i < units.size() && i < offsets.size(); ++i) {
     if (offsets[i].is_zero()) {
       continue;
     }
-    for (const auto leaf_id : units[i].leaf_ids) {
-      deltas.emplace_back(leaf_id, QPoint(offsets[i].dx, offsets[i].dy));
+    for (const auto id : units[i].*ids) {
+      deltas.emplace_back(id, QPoint(offsets[i].dx, offsets[i].dy));
     }
   }
   return deltas;
@@ -1132,6 +1395,7 @@ std::vector<CanvasWidget::AlignmentUnit> CanvasWidget::alignment_units(const std
       continue;
     }
     unit.bounds = *bounds;
+    collect_moving_mask_ids(*root, unit.mask_ids);
     units.push_back(std::move(unit));
   }
   return units;
@@ -1187,10 +1451,12 @@ CanvasWidget::LayerAlignmentResult CanvasWidget::align_layers(AlignEdge edge, bo
   for (const auto& unit : units) {
     rects.push_back(unit.bounds);
   }
-  const auto deltas = alignment_layer_deltas(units, compute_align_deltas(rects, reference, edge));
+  const auto offsets = compute_align_deltas(rects, reference, edge);
+  const auto deltas = alignment_deltas(units, offsets, &AlignmentUnit::leaf_ids);
   result.moved_layers = static_cast<int>(deltas.size());
   if (!deltas.empty()) {
-    result.dirty = offset_layers(deltas, tr("Align Layers"), record_history);
+    result.dirty = offset_layers(deltas, alignment_deltas(units, offsets, &AlignmentUnit::mask_ids),
+                                 tr("Align Layers"), record_history);
   }
   return result;
 }
@@ -1212,10 +1478,12 @@ CanvasWidget::LayerAlignmentResult CanvasWidget::distribute_layers(DistributeMod
   for (const auto& unit : units) {
     rects.push_back(unit.bounds);
   }
-  const auto deltas = alignment_layer_deltas(units, compute_distribute_deltas(rects, mode));
+  const auto offsets = compute_distribute_deltas(rects, mode);
+  const auto deltas = alignment_deltas(units, offsets, &AlignmentUnit::leaf_ids);
   result.moved_layers = static_cast<int>(deltas.size());
   if (!deltas.empty()) {
-    result.dirty = offset_layers(deltas, tr("Distribute Layers"), record_history);
+    result.dirty = offset_layers(deltas, alignment_deltas(units, offsets, &AlignmentUnit::mask_ids),
+                                 tr("Distribute Layers"), record_history);
   }
   return result;
 }
@@ -1565,6 +1833,12 @@ bool CanvasWidget::request_move_preview() {
       unclip_ids.push_back(layer.id());
     }
   }
+  // The masks ride the snapshot shift like the layers; the rest of the blit is rigid.
+  const auto masks = proxy_shift.isNull() ? std::vector<MovingMask>{} : moving_masks_;
+  std::vector<LayerId> retarget_ids = moving_ids;
+  for (const auto& mask : moving_masks_) {
+    if (!mask.pixels_move) retarget_ids.push_back(mask.id);
+  }
   auto base = move_base_cache_scale_level_ == level ? move_base_cache_ : QImage();
   const auto cancelled = std::make_shared<std::atomic_bool>(false);
   move_preview_cancel_ = cancelled;
@@ -1576,9 +1850,9 @@ bool CanvasWidget::request_move_preview() {
   const int delay = std::max(0, qEnvironmentVariableIntValue("PATCHY_PROCESSING_RENDER_TEST_DELAY_MS"));
   auto* app = QApplication::instance();
   const QPointer<CanvasWidget> widget(this);
-  run_tracked_background_worker([widget, app, generation, level, key, snapshot, scaled, moving_ids, hidden,
-                                 unclip_ids, proxy_rect, proxy_shift, clipped, cancelled, delay, scale_cache,
-                                 scale_cache_epoch, base = std::move(base)]() mutable {
+  run_tracked_background_worker([widget, app, generation, level, key, snapshot, scaled, moving_ids, hidden, masks,
+                                 retarget_ids, unclip_ids, proxy_rect, proxy_shift, clipped, cancelled, delay,
+                                 scale_cache, scale_cache_epoch, base = std::move(base)]() mutable {
     QImage proxy;
     bool scaled_built = false;
     try {
@@ -1598,12 +1872,13 @@ bool CanvasWidget::request_move_preview() {
       const auto area = static_cast<std::int64_t>(proxy_rect.width()) * proxy_rect.height();
       if (!cancelled->load() && !proxy_rect.isEmpty() &&
           (level >= 1 || area <= kMoveProxyLastResortSnapshotArea)) {
-        std::optional<Document> unclipped;
-        if (!unclip_ids.empty()) {
-          unclipped.emplace(source);
-          clear_artboards_for_proxy(*unclipped, unclip_ids);
+        std::optional<Document> prepared;
+        if (!unclip_ids.empty() || !masks.empty()) {
+          prepared.emplace(source);
+          if (!unclip_ids.empty()) clear_artboards_for_proxy(*prepared, unclip_ids);
+          place_moving_masks(*prepared, *snapshot, masks, *scaled ? level : 0, proxy_shift);
         }
-        const auto& proxy_source = unclipped.has_value() ? *unclipped : source;
+        const auto& proxy_source = prepared.has_value() ? *prepared : source;
         const auto source_rect = level >= 1 ? preview_scaled_document_rect(proxy_rect, level) : proxy_rect;
         proxy = proxy_shift.isNull()
                     ? qimage_from_document_rect_with_hidden_layers_banded(proxy_source, source_rect, true, hidden)
@@ -1624,7 +1899,8 @@ bool CanvasWidget::request_move_preview() {
       proxy = {};
     }
     QMetaObject::invokeMethod(app, [widget, generation, level, key, scaled, scaled_built, scale_cache,
-                                  scale_cache_epoch, cancelled, moving_ids, proxy_rect, proxy_shift, clipped,
+                                  scale_cache_epoch, cancelled, moving_ids, retarget_ids, proxy_rect, proxy_shift,
+                                  clipped,
                                   base = std::move(base), proxy = std::move(proxy)]() mutable {
       if (!widget) return;
       widget->move_preview_in_flight_ = false;
@@ -1652,14 +1928,14 @@ bool CanvasWidget::request_move_preview() {
         // canvas keeps its own (refitted at each release), or refits this one.
         if (*scaled && (!adopted_delta.has_value() || !widget->preview_scaled_document_.has_value() ||
                         widget->preview_scaled_document_level_ != level)) {
-          widget->move_nest_preview_document_.reset();
+          widget->reset_move_preview_sources();
           widget->preview_scaled_document_ = std::move(*scaled);
           widget->preview_scaled_document_level_ = level;
           widget->preview_scale_cache_ = std::move(scale_cache);
           if (adopted_delta.has_value()) {
             // cancel_move_preview inside a failed refit only bumps the generation: this
             // completion already read everything it needs from it.
-            widget->retarget_preview_scaled_for_committed_move(moving_ids);
+            widget->retarget_preview_scaled_for_committed_move(retarget_ids);
           }
         }
         if (!base.isNull() && !proxy.isNull()) {
@@ -1771,15 +2047,19 @@ bool CanvasWidget::ensure_move_proxy_image() {
   // render is the other half of the latch hitch (preview-only, so the band
   // divergence class is acceptable).
   // Owner artboards render as plain groups here (move_proxy_snapshot_source); paint clips.
-  std::optional<Document> unclipped;
-  if (document_has_artboards(std::as_const(*document_))) {
-    unclipped.emplace(move_proxy_snapshot_source(scaled_document != nullptr ? *scaled_document
-                                                                             : std::as_const(*document_)));
+  const auto source_level = scaled_document != nullptr ? composite_level : 0;
+  const bool place_masks = !snapshot_shift.isNull() && !moving_masks_.empty();
+  std::optional<Document> prepared;
+  if (place_masks || document_has_artboards(std::as_const(*document_))) {
+    prepared.emplace(move_proxy_snapshot_source(scaled_document != nullptr ? *scaled_document
+                                                                            : std::as_const(*document_)));
   }
-  const Document& snapshot_source = unclipped.has_value() ? *unclipped
+  if (place_masks) {
+    place_moving_masks(*prepared, std::as_const(*document_), moving_masks_, source_level, snapshot_shift);
+  }
+  const Document& snapshot_source = prepared.has_value() ? *prepared
                                     : scaled_document != nullptr ? *scaled_document
                                                                  : std::as_const(*document_);
-  const auto source_level = scaled_document != nullptr ? composite_level : 0;
   const auto source_rect =
       scaled_document != nullptr ? preview_scaled_document_rect(snapshot_rect, composite_level) : snapshot_rect;
   std::vector<LayerId> moving_ids;
@@ -1923,7 +2203,7 @@ Document* CanvasWidget::preview_scaled_document_for_level(int level) {
     return &*preview_scaled_document_;
   }
   if (!preview_scale_cache_) preview_scale_cache_ = std::make_shared<PreviewScaleCache>();
-  move_nest_preview_document_.reset();  // it may copy the document rebuilt here
+  reset_move_preview_sources();  // they may copy the document rebuilt here
   preview_scaled_document_.emplace(build_preview_scaled_document(std::as_const(*document_), level,
                                                                 preview_scale_cache_.get()));
   preview_scaled_document_level_ = level;
@@ -1933,7 +2213,7 @@ Document* CanvasWidget::preview_scaled_document_for_level(int level) {
 void CanvasWidget::clear_preview_scaled_document() noexcept {
   gradient_view_preview_source_.reset();  // a scaled copy of the same document
   cancel_move_preview();
-  move_nest_preview_document_.reset();
+  reset_move_preview_sources();
   preview_scaled_document_.reset();
   preview_scaled_document_level_ = 0;
 }
@@ -1942,7 +2222,7 @@ void CanvasWidget::retarget_preview_scaled_for_committed_move(const std::vector<
   if (!preview_scaled_document_.has_value() || preview_scaled_document_level_ < 1 || document_ == nullptr) {
     return;
   }
-  move_nest_preview_document_.reset();
+  reset_move_preview_sources();
   for (const auto id : committed_ids) {
     const auto* real = std::as_const(*document_).find_layer(id);
     auto* scaled = preview_scaled_document_->find_layer(id);
@@ -1950,7 +2230,7 @@ void CanvasWidget::retarget_preview_scaled_for_committed_move(const std::vector<
       clear_preview_scaled_document();
       return;
     }
-    retarget_preview_scaled_layer_bounds(*scaled, *real, preview_scaled_document_level_);
+    retarget_preview_scaled_layer_bounds(*scaled, *real, preview_scaled_document_level_, preview_scale_cache_.get());
   }
 }
 
@@ -1995,16 +2275,21 @@ QRegion CanvasWidget::move_active_layer_by(QPoint delta, std::uint64_t edit_run_
   if (document_ == nullptr || delta.isNull()) {
     return {};
   }
-  const auto layer_ids = movable_layer_ids();
-  std::vector<std::pair<LayerId, QPoint>> deltas;
-  deltas.reserve(layer_ids.size());
-  for (const auto id : layer_ids) {
-    deltas.emplace_back(id, delta);
-  }
+  std::vector<LayerId> mask_ids;
+  const auto layer_ids = movable_layer_ids(&mask_ids);
+  const auto by_delta = [delta](const std::vector<LayerId>& ids) {
+    std::vector<std::pair<LayerId, QPoint>> deltas;
+    deltas.reserve(ids.size());
+    for (const auto id : ids) {
+      deltas.emplace_back(id, delta);
+    }
+    return deltas;
+  };
   if (!layer_ids.empty()) {
     show_move_transform_box_for_layer_pick();  // a nudge moves the layer (GitHub issue 785)
   }
-  return offset_layers(deltas, layer_ids.size() >= 2U ? tr("Nudge layers") : tr("Nudge layer"), true, edit_run_token);
+  return offset_layers(by_delta(layer_ids), by_delta(mask_ids),
+                       layer_ids.size() >= 2U ? tr("Nudge layers") : tr("Nudge layer"), true, edit_run_token);
 }
 
 bool CanvasWidget::defer_nudge_patches(const QRegion& dirty, const std::vector<LayerId>& moved) {
@@ -2058,6 +2343,7 @@ bool CanvasWidget::defer_nudge_patches(const QRegion& dirty, const std::vector<L
 }
 
 QRegion CanvasWidget::offset_layers(const std::vector<std::pair<LayerId, QPoint>>& deltas,
+                                    const std::vector<std::pair<LayerId, QPoint>>& mask_deltas,
                                     const QString& undo_label, bool record_history, std::uint64_t edit_run_token) {
   if (document_ == nullptr) {
     return {};
@@ -2101,6 +2387,28 @@ QRegion CanvasWidget::offset_layers(const std::vector<std::pair<LayerId, QPoint>
     }
     return to_qrect(with_effects);
   };
+  // First, while every layer is still in place: what the carried masks uncover or hide.
+  if (!mask_deltas.empty()) {
+    const auto ids_of = [](const std::vector<std::pair<LayerId, QPoint>>& entries) {
+      std::vector<LayerId> ids;
+      ids.reserve(entries.size());
+      for (const auto& entry : entries) {
+        ids.push_back(entry.first);
+      }
+      return ids;
+    };
+    const auto masks = moving_masks_for(ids_of(mask_deltas), ids_of(moves));
+    for (const auto& [id, delta] : mask_deltas) {
+      const auto mask = std::find_if(masks.begin(), masks.end(),
+                                     [id = id](const MovingMask& candidate) { return candidate.id == id; });
+      auto* layer = document_->find_layer(id);
+      if (delta.isNull() || mask == masks.end() || layer == nullptr) {
+        continue;
+      }
+      dirty += moving_masks_dirty_region({*mask}, QPoint(), delta);
+      patchy::translate_moved_layer_metadata(*layer, delta.x(), delta.y(), document_->width(), document_->height());
+    }
+  }
   for (const auto& [id, delta] : moves) {
     auto* layer = document_->find_layer(id);
     if (layer == nullptr) {

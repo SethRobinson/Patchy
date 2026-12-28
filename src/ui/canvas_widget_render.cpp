@@ -2300,16 +2300,17 @@ void CanvasWidget::cancel_async_render_cache_refresh() noexcept {
 
 std::vector<RenderedDocumentPatch> CanvasWidget::render_document_patches_with_processing(
     const QRegion& document_region, const std::vector<std::pair<LayerId, Rect>>& layer_bounds,
-    bool force_processing_wait, const StrokePatchWindows& windows) {
+    bool force_processing_wait, const StrokePatchWindows& windows, const Document* source) {
   if (document_ == nullptr) {
     return {};
   }
+  const Document* document = source != nullptr ? source : document_;
   const auto use_processing_wait = force_processing_wait || processing_operation_active() ||
                                    dirty_region_should_use_processing_wait(document_region);
   if (!use_processing_wait) {
     return layer_bounds.empty()
-               ? qimage_patches_from_document_region(*document_, document_region, true, windows)
-               : qimage_patches_from_document_region_with_layer_bounds(*document_, document_region, true, layer_bounds);
+               ? qimage_patches_from_document_region(*document, document_region, true, windows)
+               : qimage_patches_from_document_region_with_layer_bounds(*document, document_region, true, layer_bounds);
   }
 
 #if defined(Q_OS_WASM) && defined(__EMSCRIPTEN_PTHREADS__)
@@ -2320,13 +2321,12 @@ std::vector<RenderedDocumentPatch> CanvasWidget::render_document_patches_with_pr
   const auto idle_pool = patchy::idle_prespawned_pool_workers();
   if (paintingActive() || idle_pool < 1) {
     return layer_bounds.empty()
-               ? qimage_patches_from_document_region(*document_, document_region, true, windows)
-               : qimage_patches_from_document_region_with_layer_bounds(*document_, document_region, true, layer_bounds);
+               ? qimage_patches_from_document_region(*document, document_region, true, windows)
+               : qimage_patches_from_document_region_with_layer_bounds(*document, document_region, true, layer_bounds);
   }
   const patchy::BlockingFanoutBudgetScope fanout_budget(std::max(0, idle_pool - 3));
 #endif
 
-  auto* document = document_;
   auto region = document_region;
   auto bounds = layer_bounds;
   auto future = launch_async([document, region = std::move(region), bounds = std::move(bounds), windows] {

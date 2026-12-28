@@ -1,9 +1,12 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/canvas_widget_shared.hpp"
+#include "core/adjustment_layer.hpp"
 #include "core/document_depth.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/layer_render_utils.hpp"
 #include "core/pixel_depth.hpp"
+#include "core/vector_live_shapes.hpp"
+#include "core/vector_raster.hpp"
 #include "core/vector_shape.hpp"
 #include "formats/acv_curves_io.hpp"
 #include "formats/bmp_document_io.hpp"
@@ -11,6 +14,7 @@
 #include "formats/ico_document_io.hpp"
 #include "formats/tga_document_io.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/filter_workflows.hpp"
 #include "ui/layer_thumbnail_size.hpp"
 #include "ui/main_window.hpp"
 #include "psd/psd_document_io.hpp"
@@ -27,6 +31,7 @@
 #include <QMessageBox>
 #include <QMenu>
 #include <QPainter>
+#include <QStatusBar>
 #include <QContextMenuEvent>
 #include <QScopeGuard>
 #include <algorithm>
@@ -968,7 +973,7 @@ void ui_layer_mask_thumbnail_right_click_opens_mask_menu() {
   auto seen = mask_menu("layerMaskThumbnailToggleAction", "issue431_mask_thumbnail_menu");
   CHECK(seen.name == QStringLiteral("layerMaskThumbnailMenu"));
   CHECK(seen.actions ==
-        (QStringList{QStringLiteral("layerMaskThumbnailToggleAction"),
+        (QStringList{QStringLiteral("layerMaskThumbnailToggleAction"), QStringLiteral("layerMaskThumbnailInvertAction"),
                      QStringLiteral("layerMaskThumbnailPropertiesAction"), QStringLiteral("-"),
                      QStringLiteral("layerDeleteMaskAction"), QStringLiteral("layerApplyMaskAction"),
                      QStringLiteral("-"), QStringLiteral("layerMaskThumbnailSelectAction"),
@@ -977,10 +982,11 @@ void ui_layer_mask_thumbnail_right_click_opens_mask_menu() {
                      QStringLiteral("layerThumbnailExportMenu"), QStringLiteral("-"),
                      QStringLiteral("layerThumbnailSizeMenu"), QStringLiteral("layerThumbnailDisplayMenu")}));
   CHECK(seen.texts.value(0) == QStringLiteral("Disable Layer Mask"));
-  CHECK(seen.texts.value(11) == QStringLiteral("Export"));  // the layer export submenu (#462)
+  CHECK(seen.texts.value(1) == QStringLiteral("Invert Layer Mask"));
+  CHECK(seen.texts.value(12) == QStringLiteral("Export"));  // the layer export submenu (#462)
   // Then how thumbnails are drawn, the same submenus as the pixel thumbnail's (#481): picking
   // there changes the shared settings.
-  CHECK(seen.texts.mid(13) == (QStringList{QStringLiteral("Thumbnail Size"), QStringLiteral("Thumbnail Display")}));
+  CHECK(seen.texts.mid(14) == (QStringList{QStringLiteral("Thumbnail Size"), QStringLiteral("Thumbnail Display")}));
   {
     SettingsValueRestorer restore_size{QString::fromLatin1(patchy::ui::kLayerThumbnailSizeSettingsKey)};
     SettingsValueRestorer restore_zoom(QStringLiteral("view/zoomLayerThumbnailsToContent"));
@@ -1004,6 +1010,27 @@ void ui_layer_mask_thumbnail_right_click_opens_mask_menu() {
   CHECK(seen.texts.value(0) == QStringLiteral("Enable Layer Mask"));
   masked = find_named_layer(window, "Masked");
   CHECK(masked != nullptr && masked->mask().has_value() && !masked->mask()->disabled);
+
+  // Invert Layer Mask (#889) inverts the clicked mask alone, one undo step, and is off while the
+  // layer's pixels are locked.
+  const auto mask_bytes = [&window] {
+    const patchy::Layer* layer = find_named_layer(window, "Masked");
+    CHECK(layer != nullptr && layer->mask().has_value());
+    const auto bytes = layer->mask()->pixels.data();
+    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+  };
+  const auto before_invert = mask_bytes();
+  const auto undo_before_invert = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  mask_menu("layerMaskThumbnailInvertAction");
+  auto inverted_bytes = before_invert;
+  for (auto& value : inverted_bytes) {
+    value = static_cast<std::uint8_t>(255 - value);
+  }
+  CHECK(mask_bytes() == inverted_bytes);
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_before_invert + 1U);
+  require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
+  QApplication::processEvents();
+  CHECK(mask_bytes() == before_invert);
 
   mask_menu("layerMaskThumbnailSelectAction");
   CHECK(selected(5, 5) && selected(30, 5) && !selected(30, 15));
@@ -1036,6 +1063,264 @@ void answer_delete_mask_prompt(bool& seen, const char* button) {
       push->click();
     }
   }));
+}
+
+// Ctrl+I works on what is targeted (GitHub issue 889): with a layer mask targeted it inverts that
+// mask and leaves the picture alone, on a pixel layer, a folder and an adjustment layer; with the
+// pixels targeted it inverts the pixels as before.
+void ui_invert_shortcut_inverts_the_targeted_mask() {
+  patchy::Document document(40, 30, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Paper", solid_pixels(40, 30, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  const auto ramp_mask = [](std::uint8_t default_color) {
+    patchy::PixelBuffer pixels(12, 10, patchy::PixelFormat::gray8());
+    for (int y = 0; y < 10; ++y) {
+      for (int x = 0; x < 12; ++x) {
+        *pixels.pixel(x, y) = static_cast<std::uint8_t>(x * 20 + y);
+      }
+    }
+    return patchy::LayerMask{patchy::Rect{8, 6, 12, 10}, std::move(pixels), default_color, false};
+  };
+  const auto solid = [&document](const char* name) {
+    return patchy::Layer(document.allocate_layer_id(), name,
+                         solid_pixels(40, 30, patchy::PixelFormat::rgba8(), QColor(220, 30, 60)));
+  };
+  auto plain = solid("Masked");
+  plain.set_mask(ramp_mask(0));
+  const auto plain_id = document.add_layer(std::move(plain)).id();
+  patchy::AdjustmentSettings warm;
+  warm.kind = patchy::AdjustmentKind::ColorBalance;
+  warm.color_balance = patchy::ColorBalanceAdjustment{35, 0, 0};
+  patchy::Layer adjustment(document.allocate_layer_id(), "Warmth", patchy::LayerKind::Adjustment);
+  patchy::configure_adjustment_layer(adjustment, warm);
+  adjustment.set_bounds(patchy::Rect{0, 0, 40, 30});
+  adjustment.set_mask(ramp_mask(255));
+  const auto adjustment_id = document.add_layer(std::move(adjustment)).id();
+  patchy::Layer folder(document.allocate_layer_id(), "Folder", patchy::LayerKind::Group);
+  auto child = solid("Child");
+  const auto child_id = child.id();
+  folder.add_child(std::move(child));
+  folder.set_mask(ramp_mask(0));
+  const auto folder_id = document.add_layer(std::move(folder)).id();
+
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(document), QStringLiteral("Ctrl+I"));
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto* layers = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layers != nullptr);
+  auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+  const auto depth = [&] { return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window); };
+  auto* invert = require_hotkey_action(window, QStringLiteral("patchy.filters.invert"));
+  const auto pixels_of = [&doc](patchy::LayerId id) {
+    const auto bytes = std::as_const(doc).find_layer(id)->pixels().data();
+    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+  };
+  const auto expect_mask = [&doc, &ramp_mask](patchy::LayerId id, std::uint8_t default_color, bool inverted) {
+    const auto& mask = *std::as_const(doc).find_layer(id)->mask();
+    auto expected = ramp_mask(default_color);
+    if (inverted) {
+      expected.default_color = static_cast<std::uint8_t>(255 - expected.default_color);
+      patchy::invert_coverage(expected.pixels);
+    }
+    CHECK(mask.bounds == expected.bounds && mask.default_color == expected.default_color);
+    CHECK(patchy::ui::pixel_buffers_equal(mask.pixels, expected.pixels));
+  };
+
+  struct Target {
+    const char* name;
+    patchy::LayerId id;
+    std::uint8_t default_color;
+  };
+  const auto plain_pixels = pixels_of(plain_id);
+  const auto child_pixels = pixels_of(child_id);
+  for (const auto& target : {Target{"Masked", plain_id, 0}, Target{"Folder", folder_id, 0},
+                             Target{"Warmth", adjustment_id, 255}}) {
+    click_layer_row_thumbnail(*layers, QString::fromLatin1(target.name), QStringLiteral("layerMaskThumbnail"));
+    CHECK(std::as_const(doc).active_layer_id() == target.id);
+    CHECK(canvas->layer_edit_target() == patchy::ui::CanvasWidget::LayerEditTarget::Mask);
+    CHECK(invert->isEnabled());
+    const auto depth_before = depth();
+    const auto picture_before = patchy::ui::qimage_from_document(std::as_const(doc), true);
+    invert->trigger();
+    QApplication::processEvents();
+    expect_mask(target.id, target.default_color, true);
+    CHECK(pixels_of(plain_id) == plain_pixels && pixels_of(child_id) == child_pixels);
+    CHECK(depth() == depth_before + 1U);
+    CHECK(canvas->layer_edit_target() == patchy::ui::CanvasWidget::LayerEditTarget::Mask);
+    CHECK(!images_equal_rgba(picture_before, patchy::ui::qimage_from_document(std::as_const(doc), true)));
+    if (target.id == plain_id) {
+      save_widget_artifact("issue889_ctrl_i_on_mask", window);
+    }
+    require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
+    QApplication::processEvents();
+    expect_mask(target.id, target.default_color, false);
+    CHECK(images_equal_rgba(picture_before, patchy::ui::qimage_from_document(std::as_const(doc), true)));
+  }
+
+  // With a selection only the selected part of the mask inverts, as Invert does to pixels. The
+  // selection reaches past the mask's stored rect: the area outside it reads the default.
+  click_layer_row_thumbnail(*layers, QStringLiteral("Masked"), QStringLiteral("layerMaskThumbnail"));
+  CHECK(canvas->layer_edit_target() == patchy::ui::CanvasWidget::LayerEditTarget::Mask);
+  patchy::PixelBuffer selection(40, 30, patchy::PixelFormat::gray8());
+  selection.clear(0);
+  for (int y = 4; y < 12; ++y) {
+    for (int x = 4; x < 14; ++x) {
+      *selection.pixel(x, y) = 255;
+    }
+  }
+  canvas->apply_grayscale_to_selection(selection);
+  const auto selected_depth = depth();
+  invert->trigger();
+  QApplication::processEvents();
+  CHECK(depth() == selected_depth + 1U);
+  const auto mask_value = [&doc](patchy::LayerId id, int x, int y) {
+    const auto& mask = *std::as_const(doc).find_layer(id)->mask();
+    return mask.bounds.contains(x, y) ? *mask.pixels.pixel(x - mask.bounds.x, y - mask.bounds.y) : mask.default_color;
+  };
+  const auto original = ramp_mask(0);
+  int wrong = 0;
+  for (int y = 0; y < 30; ++y) {
+    for (int x = 0; x < 40; ++x) {
+      const int before = original.bounds.contains(x, y) ? *original.pixels.pixel(x - 8, y - 6) : 0;
+      const int expected = QRect(4, 4, 10, 8).contains(x, y) ? 255 - before : before;
+      wrong += mask_value(plain_id, x, y) == expected ? 0 : 1;
+    }
+  }
+  CHECK(wrong == 0);
+  CHECK(std::as_const(doc).find_layer(plain_id)->mask()->default_color == 0);
+  CHECK(pixels_of(plain_id) == plain_pixels);
+  require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
+  canvas->clear_selection();
+  QApplication::processEvents();
+  expect_mask(plain_id, 0, false);
+
+  // The mask Add Layer Mask just made from the selection, which stays: inverting only inside it
+  // would leave a mask that hides everything, so all of it inverts, and again brings it back.
+  for (const bool soft : {false, true}) {
+    click_layer_row_thumbnail(*layers, QStringLiteral("Masked"), QStringLiteral("layerContentThumbnail"));
+    auto shape = selection;
+    if (soft) {
+      for (int y = 4; y < 12; ++y) {
+        *shape.pixel(4, y) = 90;
+        *shape.pixel(13, y) = 200;
+      }
+    }
+    canvas->apply_grayscale_to_selection(shape);
+    require_hotkey_action(window, QStringLiteral("layer.add_mask"))->trigger();
+    QApplication::processEvents();
+    CHECK(canvas->has_selection());
+    CHECK(canvas->layer_edit_target() == patchy::ui::CanvasWidget::LayerEditTarget::Mask);
+    const auto expect_shape = [&](bool inverted) {
+      int differing = 0;
+      for (int y = 0; y < 30; ++y) {
+        for (int x = 0; x < 40; ++x) {
+          const int value = *shape.pixel(x, y);
+          differing += mask_value(plain_id, x, y) == (inverted ? 255 - value : value) ? 0 : 1;
+        }
+      }
+      CHECK(differing == 0);
+    };
+    expect_shape(false);
+    invert->trigger();
+    QApplication::processEvents();
+    expect_shape(true);
+    invert->trigger();
+    QApplication::processEvents();
+    expect_shape(false);
+    for (int step = 0; step < 3; ++step) {
+      require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
+      QApplication::processEvents();
+    }
+    canvas->clear_selection();
+    QApplication::processEvents();
+    expect_mask(plain_id, 0, false);
+  }
+  click_layer_row_thumbnail(*layers, QStringLiteral("Masked"), QStringLiteral("layerMaskThumbnail"));
+
+  // Locked pixels: nothing changes, and there is no undo step.
+  patchy::set_layer_locks_image_pixels(*doc.find_layer(plain_id), true);
+  const auto locked_depth = depth();
+  invert->trigger();
+  QApplication::processEvents();
+  expect_mask(plain_id, 0, false);
+  CHECK(pixels_of(plain_id) == plain_pixels && depth() == locked_depth);
+  patchy::set_layer_locks_image_pixels(*doc.find_layer(plain_id), false);
+
+  // The pixels targeted: the picture inverts and the mask stays.
+  click_layer_row_thumbnail(*layers, QStringLiteral("Masked"), QStringLiteral("layerContentThumbnail"));
+  CHECK(canvas->layer_edit_target() == patchy::ui::CanvasWidget::LayerEditTarget::Content);
+  invert->trigger();
+  QApplication::processEvents();
+  expect_mask(plain_id, 0, false);
+  const auto* inverted = std::as_const(doc).find_layer(plain_id)->pixels().pixel(20, 20);
+  CHECK(inverted[0] == 35 && inverted[1] == 225 && inverted[2] == 195 && inverted[3] == 255);
+}
+
+// The other targets Ctrl+I can meet: a vector mask has no gray values to invert, so nothing
+// changes and the status bar says why; a saved channel inverts like its own Invert command.
+void ui_invert_shortcut_never_inverts_behind_another_target() {
+  patchy::Document document(40, 30, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Paper", solid_pixels(40, 30, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  auto shaped = patchy::Layer(document.allocate_layer_id(), "Shaped",
+                              solid_pixels(40, 30, patchy::PixelFormat::rgba8(), QColor(220, 30, 60)));
+  patchy::LiveShapeParams params;
+  params.kind = patchy::LiveShapeKind::Rectangle;
+  params.left = 5;
+  params.top = 5;
+  params.right = 25;
+  params.bottom = 20;
+  params.index = 0;
+  patchy::populate_live_shape_box_corners(params);
+  patchy::LayerVectorMask vector;
+  vector.path.subpaths = patchy::generate_live_shape_subpaths(params);
+  shaped.set_vector_mask(std::move(vector));
+  patchy::update_vector_mask_raster(shaped, patchy::Rect{0, 0, 40, 30});
+  const auto shaped_id = document.add_layer(std::move(shaped)).id();
+  patchy::PixelBuffer alpha(40, 30, patchy::PixelFormat::gray8());
+  alpha.clear(40);
+  const auto channel_id = document.allocate_channel_id();
+  document.add_channel(
+      patchy::DocumentChannel(channel_id, "Alpha", patchy::DocumentChannelKind::Alpha, std::move(alpha)));
+
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(document), QStringLiteral("Ctrl+I targets"));
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto* layers = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layers != nullptr);
+  auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+  auto* invert = require_hotkey_action(window, QStringLiteral("patchy.filters.invert"));
+  const auto before = patchy::ui::qimage_from_document(std::as_const(doc), true);
+  const auto depth = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+
+  click_layer_row_thumbnail(*layers, QStringLiteral("Shaped"), QStringLiteral("layerVectorMaskThumbnail"));
+  CHECK(canvas->layer_edit_target() == patchy::ui::CanvasWidget::LayerEditTarget::VectorMask);
+  window.statusBar()->clearMessage();
+  invert->trigger();
+  QApplication::processEvents();
+  CHECK(!window.statusBar()->currentMessage().isEmpty());
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == depth);
+  CHECK(!std::as_const(doc).find_layer(shaped_id)->vector_mask()->inverted);
+  CHECK(images_equal_rgba(before, patchy::ui::qimage_from_document(std::as_const(doc), true)));
+
+  auto* channels = window.findChild<QListWidget*>(QStringLiteral("channelList"));
+  CHECK(channels != nullptr);
+  if (channels == nullptr) {
+    return;
+  }
+  channels->setCurrentItem(require_layer_item(*channels, QStringLiteral("Alpha")));
+  QApplication::processEvents();
+  CHECK(canvas->layer_edit_target() == patchy::ui::CanvasWidget::LayerEditTarget::DocumentChannel);
+  CHECK(invert->isEnabled());
+  invert->trigger();
+  QApplication::processEvents();
+  CHECK(*std::as_const(doc).find_channel(channel_id)->pixels().pixel(3, 3) == 215);
+  CHECK(images_equal_rgba(before, patchy::ui::qimage_from_document(std::as_const(doc), true)));
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == depth + 1U);
+  // A color channel's view stays read-only: the command is off, as every filter is there.
+  channels->setCurrentItem(require_layer_item(*channels, QStringLiteral("Red")));
+  QApplication::processEvents();
+  CHECK(!invert->isEnabled());
 }
 
 void ui_layer_footer_delete_removes_targeted_mask() {
@@ -1945,6 +2230,9 @@ std::vector<patchy::test::TestCase> layer_mask_tests() {
       {"ui_layer_mask_edit_target_survives_undo", ui_layer_mask_edit_target_survives_undo},
       {"ui_layer_mask_target_paints_inverts_disables_and_applies",
        ui_layer_mask_target_paints_inverts_disables_and_applies},
+      {"ui_invert_shortcut_inverts_the_targeted_mask", ui_invert_shortcut_inverts_the_targeted_mask},
+      {"ui_invert_shortcut_never_inverts_behind_another_target",
+       ui_invert_shortcut_never_inverts_behind_another_target},
       {"ui_group_layer_mask_add_paint_and_delete", ui_group_layer_mask_add_paint_and_delete},
       {"ui_apply_layer_mask_bakes_rendered_raster_coverage_at_depth", ui_apply_layer_mask_bakes_rendered_raster_coverage_at_depth},
       {"ui_mask_paint_updates_distant_drop_shadow", ui_mask_paint_updates_distant_drop_shadow},

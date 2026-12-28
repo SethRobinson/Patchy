@@ -66,6 +66,16 @@ A saved alpha read from PSD/PSB always becomes a document channel, including cha
 
 Not implemented: editable component channels, multiple simultaneous overlays, channel-options editing, spot separations, and multichannel/CMYK/Lab document modes (the CMYK plates are a proof view, not stored inks).
 
+## Invert on a mask or channel
+
+Image > Adjustments > Invert (Ctrl+I, `patchy.filters.invert`) acts on the canvas edit target (GitHub issue 889): `apply_filter` hands every target but Content to `MainWindow::invert_edit_target`, so the pixels behind a targeted mask never change.
+
+- Layer mask (a folder's or adjustment layer's too): without a selection the whole mask, its value outside the stored rect included, exactly as Layer > Layer Mask > Invert on that one layer. With a selection only the selected part, by the selection's strength, the way Invert treats pixels; the mask grows to hold it and `default_color` stays. A mask that is that selection, or its opposite, inverts whole (`grayscale_target_is_selection`): Add Layer Mask leaves the selection in place, and inverting only inside it would leave a blank mask. The Layer Mask menu command always inverts the whole mask.
+- Smart Filter mask and saved alpha channel: the same cases. The channel view disables every other filter, so `update_document_action_state` enables this one for a writable channel.
+- Vector mask: nothing changes, and the status bar says vector masks are edited with the pen and path tools. Color component and spot channels and Quick Mask refuse as they do for painting. Locked image pixels refuse with the usual message.
+
+Each is one undo step (`CanvasWidget::invert_edit_target`, `invert_mask_at` for 8, 16 and 32-bit samples). Tests: `ui_invert_shortcut_inverts_the_targeted_mask`, `ui_invert_shortcut_never_inverts_behind_another_target`, `ui_smart_filter_mask_thumbnail_routes_edits_and_resyncs_undo`.
+
 ## Layer mask planes in PSD
 
 - The real-user-mask channel `-3` is sized by the mask record's own real-mask rect, never the layer bounds (the two can differ). A `-3` plane without that rect is skipped by its declared byte length, which also accepts the compression-marker-only `-3` records of older files. Raster and parameterized vector mask layout is in [vector-psd-encodings.md](vector-psd-encodings.md#vector-masks-on-layers-mask-data-section-channels).

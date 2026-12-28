@@ -654,6 +654,19 @@ std::uint64_t style_mask_revision(const Layer& layer) noexcept {
       }
     };
     include_children(include_children, layer);
+    // The folder's own mask shapes its effects and moves without a content revision. Its
+    // children move with it, except the ones that are locked or carry no pixels.
+    const auto include_position = [&revision](Rect bounds) {
+      const auto position = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(bounds.x)) << 32U) |
+                            static_cast<std::uint32_t>(bounds.y);
+      revision ^= position + 0x9e3779b97f4a7c15ULL + (revision << 6U) + (revision >> 2U);
+    };
+    if (const auto& mask = layer.mask(); mask.has_value()) {
+      include_position(mask->bounds);
+    }
+    if (const auto* vector_mask = layer.vector_mask(); vector_mask != nullptr) {
+      include_position(vector_mask->cache_bounds);
+    }
   }
   return revision;
 }

@@ -16922,6 +16922,8 @@ void MainWindow::update_document_action_state() {
         command.action->setEnabled(false);
       }
     }
+    // The one filter with a meaning here: it inverts the targeted mask or saved channel.
+    set_command_enabled(QStringLiteral("patchy.filters.invert"), writable_channel && !quick_mask_view);
     set_command_enabled(QStringLiteral("filter.gallery"), false);
     for (const auto& id : {QStringLiteral("layer.fill"), QStringLiteral("layer.fill_background"),
                            QStringLiteral("edit.fill"),

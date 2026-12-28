@@ -773,18 +773,75 @@ std::optional<Rect> layer_thumbnail_content_crop(const Layer& layer) {
   return std::nullopt;
 }
 
+// Whether the mask changes at the edge of its stored rect: some sample on a side of
+// `visible` that has canvas beyond it differs from the value the mask has out there.
+bool raster_mask_ends_at_its_edge(const LayerMask& mask, Rect visible, int document_width, int document_height) {
+  if (!is_coverage_buffer(mask.pixels)) {
+    return false;
+  }
+  const auto differs = [&mask](int x, int y) {
+    const auto local_x = x - mask.bounds.x;
+    const auto local_y = y - mask.bounds.y;
+    return local_x >= 0 && local_y >= 0 && local_x < mask.pixels.width() && local_y < mask.pixels.height() &&
+           coverage8_at(mask.pixels, local_x, local_y) != mask.default_color;
+  };
+  const auto right = visible.x + visible.width - 1;
+  const auto bottom = visible.y + visible.height - 1;
+  for (int y = visible.y; y <= bottom; ++y) {
+    if ((visible.x > 0 && differs(visible.x, y)) || (right < document_width - 1 && differs(right, y))) {
+      return true;
+    }
+  }
+  for (int x = visible.x; x <= right; ++x) {
+    if ((visible.y > 0 && differs(x, visible.y)) || (bottom < document_height - 1 && differs(x, bottom))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // With the zoom preference on, a mask preview frames the mask itself, not the layer's
-// pixels (#462 follow-up): a raster mask its stored rect inside the canvas. A vector mask
-// keeps the document mapping (vector_mask_thumbnail_crop), since its coverage alone would
-// be a plain white tile. `content_crop` is the row's crop (empty: the preference is off,
-// so the document mapping stays).
+// pixels (#462 follow-up): a raster mask its stored rect inside the canvas. A mask that
+// changes at the edge of that rect, as one made from a selection does, gets some of the
+// canvas around it (#889): white alone would read as a mask that hides nothing. A vector
+// mask keeps the document mapping (vector_mask_thumbnail_crop) for the same reason.
+// `content_crop` is the row's crop (empty: the preference is off, so the document mapping
+// stays); `tile_size` is the tile's long edge.
 std::optional<Rect> raster_mask_thumbnail_crop(const Layer& layer, const std::optional<Rect>& content_crop,
-                                               int document_width, int document_height) {
+                                               int document_width, int document_height, int tile_size) {
   if (!content_crop.has_value() || !layer.mask().has_value()) {
     return std::nullopt;
   }
   const auto bounds = intersect_rect(layer.mask()->bounds, Rect{0, 0, document_width, document_height});
-  return bounds.empty() ? std::nullopt : std::optional<Rect>(bounds);
+  if (bounds.empty()) {
+    return std::nullopt;
+  }
+  if (!raster_mask_ends_at_its_edge(*layer.mask(), bounds, document_width, document_height)) {
+    return bounds;
+  }
+  // An eighth of the long side, and never under 2.5 tile pixels: one is the tile's frame.
+  const auto longest = static_cast<double>(std::max(bounds.width, bounds.height));
+  const auto margin = static_cast<int>(
+      std::ceil(std::max(longest / 8.0, 2.5 * longest / static_cast<double>(std::max(6, tile_size) - 5))));
+  // What the canvas edge takes from one side goes to the other.
+  const auto widen = [margin](std::int32_t& position, std::int32_t& size, int limit) {
+    auto low = position - margin;
+    auto high = position + size + margin;
+    if (low < 0) {
+      high -= low;
+      low = 0;
+    }
+    if (high > limit) {
+      low = std::max(0, low - (high - limit));
+      high = limit;
+    }
+    position = low;
+    size = high - low;
+  };
+  auto crop = bounds;
+  widen(crop.x, crop.width, document_width);
+  widen(crop.y, crop.height, document_height);
+  return crop;
 }
 
 std::optional<Rect> vector_mask_thumbnail_crop() {
@@ -827,16 +884,34 @@ QPixmap layer_mask_thumbnail(const Layer& layer, int document_width, int documen
       has_pixels ? QSize(mask.pixels.width(), mask.pixels.height()) : layer_preview_source_size(layer),
       crop);
   const auto tile = thumbnail_tile_size(preview.space.width(), preview.space.height(), tile_size);
+  // Framed with a margin, a mask under one tile pixel wide or high could fall between two
+  // samples: its middle then takes the nearest pixel inside the tile's frame.
+  const auto hairline_pixel = [&crop](int tile_length, int space, int origin, int size) {
+    if (!crop.has_value() || tile_length < 3 || space <= 0 ||
+        static_cast<std::int64_t>(size) * tile_length >= space) {
+      return -1;
+    }
+    const auto center = (origin + size / 2.0) / space * tile_length;
+    return std::clamp(static_cast<int>(center), 1, tile_length - 2);
+  };
+  const auto hairline_x =
+      hairline_pixel(tile.width(), preview.space.width(), preview.origin.x(), mask.pixels.width());
+  const auto hairline_y =
+      hairline_pixel(tile.height(), preview.space.height(), preview.origin.y(), mask.pixels.height());
   QImage image(tile.width(), tile.height(), QImage::Format_RGB888);
   image.fill(QColor(mask.default_color, mask.default_color, mask.default_color));
   if (has_pixels) {
     for (int y = 0; y < tile.height(); ++y) {
-      const auto source_y = preview.source_y(y, tile.height());
+      const auto source_y = hairline_y < 0    ? preview.source_y(y, tile.height())
+                            : y == hairline_y ? mask.pixels.height() / 2
+                                              : -1;
       if (source_y < 0 || source_y >= mask.pixels.height()) {
         continue;
       }
       for (int x = 0; x < tile.width(); ++x) {
-        const auto source_x = preview.source_x(x, tile.width());
+        const auto source_x = hairline_x < 0    ? preview.source_x(x, tile.width())
+                              : x == hairline_x ? mask.pixels.width() / 2
+                                                : -1;
         if (source_x < 0 || source_x >= mask.pixels.width()) {
           continue;
         }
@@ -2297,7 +2372,7 @@ QWidget* make_layer_row_widget(const Layer& layer, QListWidgetItem* item, QWidge
                                 : layer_mask_thumbnail(layer, document_size.width(), document_size.height(),
                                                        raster_mask_thumbnail_crop(layer, thumbnail_crop,
                                                                                   document_size.width(),
-                                                                                  document_size.height()),
+                                                                                  document_size.height(), mask_tile),
                                                        mask_tile));
     mask_preview->setProperty(kLayerMaskThumbnailRevisionProperty,
                               QVariant::fromValue<qulonglong>(static_cast<qulonglong>(layer.render_revision())));
@@ -6206,10 +6281,11 @@ QPixmap MainWindow::cached_layer_mask_thumbnail(const Layer& layer, int document
   // and a linked mask translates without a content bump.
   const auto revision = layer.render_revision();
   if (entry.mask.isNull() || entry.mask_render_revision != revision) {
+    const auto tile_size = layer_mask_thumbnail_tile_size(layer_thumbnail_size_);
     entry.mask = layer_mask_thumbnail(
         layer, document_width, document_height,
-        raster_mask_thumbnail_crop(layer, layer_thumbnail_crop(layer), document_width, document_height),
-        layer_mask_thumbnail_tile_size(layer_thumbnail_size_));
+        raster_mask_thumbnail_crop(layer, layer_thumbnail_crop(layer), document_width, document_height, tile_size),
+        tile_size);
     entry.mask_render_revision = revision;
   }
   return entry.mask;

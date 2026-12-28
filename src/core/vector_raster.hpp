@@ -176,6 +176,10 @@ void refresh_vector_shape_effect_matte(Layer& layer, Rect canvas, const PatternS
 [[nodiscard]] std::shared_ptr<const PixelBuffer> deep_gradient_fill_raster(const Layer& layer, BitDepth depth);
 // Regenerates the vector mask's grayscale cache from its path.
 void update_vector_mask_raster(Layer& layer, Rect canvas);
+// Whether the bake stops at the canvas edge: an inverted mask's covers exactly the
+// canvas, and a path past the edge keeps no coverage out there. A move then has to bake
+// again at the new place; every other mask's cache just shifts with its path.
+[[nodiscard]] bool vector_mask_raster_clipped(const LayerVectorMask& mask, Rect canvas);
 // The same coverage, re-rasterized only inside the `dirty` rects (where an edited
 // path's boundary swept): pixels outside them keep the previous cache, the cache
 // bounds grow to cover them. Byte-identical to update_vector_mask_raster where the

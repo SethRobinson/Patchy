@@ -1126,6 +1126,26 @@ void ui_smart_filter_mask_thumbnail_routes_edits_and_resyncs_undo() {
                     [](std::uint8_t value) { return value == 0U; }));
   CHECK(smart_filter_cache_prefix(current_record()) == initial_cache_prefix);
 
+  // Ctrl+I inverts the targeted Smart Filter mask, never the picture behind it (#889).
+  auto* invert = require_hotkey_action(window, QStringLiteral("patchy.filters.invert"));
+  CHECK(invert->isEnabled());
+  invert->trigger();
+  CHECK(process_events_until([&] {
+    return std::all_of(current_stack().mask.pixels.data().begin(),
+                       current_stack().mask.pixels.data().end(),
+                       [](std::uint8_t value) { return value == 255U; });
+  }));
+  CHECK(canvas->editing_smart_filter_mask());
+  CHECK(patchy::ui::pixel_buffers_equal(
+      std::as_const(document).find_layer(layer_id)->mask()->pixels,
+      ordinary_layer_mask_before));
+  require_hotkey_action(window, QStringLiteral("edit.undo"))->trigger();
+  CHECK(process_events_until([&] {
+    return std::all_of(current_stack().mask.pixels.data().begin(),
+                       current_stack().mask.pixels.data().end(),
+                       [](std::uint8_t value) { return value == 0U; });
+  }));
+
   ensure_artifact_dir();
   const auto artifact_path = std::filesystem::absolute(
       std::filesystem::path("test-artifacts") /

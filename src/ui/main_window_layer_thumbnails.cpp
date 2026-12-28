@@ -225,6 +225,12 @@ bool MainWindow::show_layer_thumbnail_context_menu(QListWidgetItem* item, QPoint
     }
     toggle->setObjectName(QStringLiteral("layerMaskThumbnailToggleAction"));
     toggle->setEnabled(!pixels_locked);
+    if (raster_mask) {
+      auto* invert = menu.addAction(tr("Invert Layer Mask"));
+      invert->setObjectName(QStringLiteral("layerMaskThumbnailInvertAction"));
+      invert->setEnabled(!pixels_locked);
+      connect(invert, &QAction::triggered, this, [this] { invert_active_layer_mask(MaskCommandScope::ActiveLayer); });
+    }
     if (vector_mask) {
       const bool linked = !layer->vector_mask()->unlinked;
       auto* link = menu.addAction(linked ? tr("Unlink Vector Mask") : tr("Link Vector Mask"));

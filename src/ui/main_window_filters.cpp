@@ -2521,6 +2521,11 @@ void MainWindow::apply_filter(const QString& identifier, const FilterInvocation*
         tr("Filters are unavailable in Quick Mask mode"));
     return;
   }
+  if (canvas_ != nullptr && identifier == QLatin1String("patchy.filters.invert") &&
+      canvas_->layer_edit_target() != CanvasWidget::LayerEditTarget::Content) {
+    invert_edit_target();  // never the pixels behind a targeted mask or channel
+    return;
+  }
   if (canvas_ != nullptr &&
       (canvas_->layer_edit_target() == CanvasWidget::LayerEditTarget::DocumentChannel ||
        CanvasWidget::is_component_preview(canvas_->layer_edit_target()))) {

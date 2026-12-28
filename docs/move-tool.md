@@ -30,6 +30,19 @@ Arrows move the movable layers (`movable_layer_ids`, link groups included) 1 px,
 
 Alt-drag (GitHub issue 69) moves a copy: the press records the selection roots (or the hit root outside the selection) as `move_drag_duplicate_roots_`, and the first drag frame asks the host (`set_move_duplicate_requested_callback`) to duplicate them, so a click leaves no copy and no step. The painting tools' Ctrl+Alt drag takes the same path ([brushes-ui.md](brushes-ui.md#painting-tool-modifiers)). The copy and its move are one undo step, "Duplicate layer" (GitHub issue 865 follow-up): the canvas hands the host a fresh run token, `MainWindow::duplicate_layers` pushes the snapshot and the host marks it with `SessionHistory::set_edit_run_token`, the canvas keeps the token in `move_drag_copy_run_token_`, and the release's move commit goes through `notify_before_edit` with it, so `push_undo_snapshot` folds the move into the duplicate's step (the nudge mechanism above). One undo restores the document from before the copy, and redo brings the copy back at the drop. `begin_move_drag` clears the token, so every other drag records its own "Move layer". There is no Esc cancel for a layer drag; a drag cut short by focus loss (`cancel_pointer_gestures`) keeps the copy unmoved in that step. Coverage: `ui_move_alt_drag_duplicates_layer`, `ui_paint_tools_ctrl_alt_drag_moves_a_copy`.
 
+## Masks that move
+
+A Move carries the linked masks of what it moves (GitHub issue 889). A leaf (a layer with content of its own) moves with its linked raster and vector mask. A moved folder also carries its own linked masks, those of the folders inside it, and those of the layers inside it that have nothing else to move (adjustment and empty layers), all by the same delta. `collect_moving_mask_ids` lists them (`MovingMask`, `AlignmentUnit::mask_ids`); labels, counts, bounds, snapping and Align's units still come from the leaves alone.
+
+- An unlinked mask stays, and so does the mask of a folder or layer whose position is locked. An artboard's own mask stays with the artboard; Move of a whole artboard has its own path ([artboards.md](artboards.md)).
+- Moving layers inside a folder, one or all of them, never moves the folder's mask: only a folder that is itself a selection root carries it. A folder with no movable leaf carries nothing.
+- An adjustment layer selected on its own is not a Move target.
+- Drags, arrow nudges, Align, Distribute, the Properties panel's X and Y and Alt-drag copies share the rule; scripts' `moveTo`, `x` and `y` move a folder's masks through their own path (`offset_layer_recursive`).
+- `translate_moved_layer_metadata` (core/layer_metadata.cpp) commits it. A vector mask's cached coverage stops at the canvas edge, so a mask whose coverage was cut there (`vector_mask_raster_clipped`: inverted, or reaching past the canvas) is baked again at its new place instead of shifted.
+- A folder's mask reads on content that does not move and outside its leaves' bounds, so the repaint covers the mask's old and new reach (`moving_masks_dirty_region`: feather included, the whole canvas for a mask that shows everything outside its rect) and not the leaves alone. Previews: [interactive-previews.md](interactive-previews.md#masks-carried-by-a-folder).
+
+Tests (tests/ui/folder_mask_tests.cpp): `ui_move_folder_*`; `ui_move_folder_mask_drag_shows_what_release_commits` compares the live and proxy drag with the settled canvas.
+
 ## Transform box hit zones
 
 GitHub issue 176. `CanvasWidget::transform_handle_at(..., TransformHitZones)` (canvas_widget_transform.cpp) reports the handle a press grabs. `HandlesOnly` is the original test: 14 px squares at the eight handles, the Rotate stem handle, inside = Move. `EdgesAndCorners` adds, in widget pixels of the box's own (rotated) frame:

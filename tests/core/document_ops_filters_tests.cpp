@@ -8,6 +8,9 @@
 #include "core/pixel_depth.hpp"
 #include "core/pixel_tools.hpp"
 #include "core/layer_metadata.hpp"
+#include "core/vector_live_shapes.hpp"
+#include "core/vector_raster.hpp"
+#include "core/vector_shape.hpp"
 #include "core/warp_mesh.hpp"
 #include "formats/document_trim.hpp"
 #include "render/compositor.hpp"
@@ -1189,6 +1192,230 @@ void document_rotate_arbitrary_expands_canvas_to_fit() {
   CHECK(document.width() == 79);
   CHECK(document.height() == 74);
   write_bmp_artifact("document_rotate_arbitrary_30", document);
+}
+
+// GitHub issue 889: a folder's own masks turn, flip and crop with the canvas, as the masks of
+// the layers inside it do. Every folder of the test document has a layer beside it with the same
+// masks, so what happens to the layer's mask is the expected result for the folder's.
+patchy::LayerMask folder_test_mask(patchy::Rect bounds, std::uint8_t default_color) {
+  patchy::PixelBuffer pixels(bounds.width, bounds.height, patchy::PixelFormat::gray8());
+  for (std::int32_t y = 0; y < bounds.height; ++y) {
+    for (std::int32_t x = 0; x < bounds.width; ++x) {
+      *pixels.pixel(x, y) = static_cast<std::uint8_t>((x * 37 + y * 91 + 20) % 256);
+    }
+  }
+  return patchy::LayerMask{bounds, std::move(pixels), default_color, false};
+}
+
+patchy::LayerVectorMask folder_test_vector_mask(patchy::Rect bounds) {
+  patchy::LiveShapeParams params;
+  params.kind = patchy::LiveShapeKind::Rectangle;
+  params.left = bounds.x;
+  params.top = bounds.y;
+  params.right = bounds.x + bounds.width;
+  params.bottom = bounds.y + bounds.height;
+  params.index = 0;
+  patchy::populate_live_shape_box_corners(params);
+  patchy::LayerVectorMask mask;
+  mask.path.subpaths = patchy::generate_live_shape_subpaths(params);
+  return mask;
+}
+
+// Outer holds Inner (which holds a leaf) and a leaf; each folder's masks are also on a leaf:
+// Outer's on "Outer Twin", Inner's on "Inner Twin". Both twins sit at the top level.
+patchy::Document masked_folder_document(bool vector_masks) {
+  constexpr std::int32_t kWidth = 40;
+  constexpr std::int32_t kHeight = 24;
+  const auto canvas = patchy::Rect::from_size(kWidth, kHeight);
+  patchy::Document document(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Paper", solid_rgba(kWidth, kHeight, 250, 250, 250, 255));
+
+  const auto add_masks = [&](patchy::Layer& layer, patchy::Rect mask, std::uint8_t default_color,
+                             patchy::Rect vector) {
+    layer.set_mask(folder_test_mask(mask, default_color));
+    if (vector_masks) {
+      layer.set_vector_mask(folder_test_vector_mask(vector));
+      patchy::update_vector_mask_raster(layer, canvas);
+    }
+  };
+  const auto leaf = [&](const char* name, patchy::Rect bounds, std::uint8_t r, std::uint8_t g, std::uint8_t b) {
+    patchy::Layer layer(document.allocate_layer_id(), name, solid_rgba(bounds.width, bounds.height, r, g, b, 255));
+    layer.set_bounds(bounds);
+    return layer;
+  };
+  const patchy::Rect outer_mask{5, 3, 20, 14};
+  const patchy::Rect outer_vector{8, 2, 24, 18};
+  const patchy::Rect inner_mask{18, 9, 7, 5};
+  const patchy::Rect inner_vector{10, 6, 22, 12};
+
+  patchy::Layer inner(document.allocate_layer_id(), "Inner", patchy::LayerKind::Group);
+  inner.add_child(leaf("Inner Paint", patchy::Rect{9, 4, 22, 15}, 30, 90, 220));
+  add_masks(inner, inner_mask, 255, inner_vector);
+  patchy::Layer outer(document.allocate_layer_id(), "Outer", patchy::LayerKind::Group);
+  auto masked_paint = leaf("Outer Paint", patchy::Rect{2, 2, 30, 18}, 220, 40, 30);
+  masked_paint.set_mask(folder_test_mask(patchy::Rect{4, 5, 11, 9}, 0));
+  outer.add_child(std::move(masked_paint));
+  outer.add_child(std::move(inner));
+  add_masks(outer, outer_mask, 0, outer_vector);
+  document.add_layer(std::move(outer));
+
+  auto outer_twin = leaf("Outer Twin", canvas, 1, 2, 3);
+  add_masks(outer_twin, outer_mask, 0, outer_vector);
+  outer_twin.set_visible(false);
+  document.add_layer(std::move(outer_twin));
+  auto inner_twin = leaf("Inner Twin", canvas, 1, 2, 3);
+  add_masks(inner_twin, inner_mask, 255, inner_vector);
+  inner_twin.set_visible(false);
+  document.add_layer(std::move(inner_twin));
+  return document;
+}
+
+bool same_mask(const patchy::Layer& left, const patchy::Layer& right) {
+  if (!left.mask().has_value() || !right.mask().has_value()) {
+    return false;
+  }
+  const auto& a = *left.mask();
+  const auto& b = *right.mask();
+  const auto a_bytes = a.pixels.data();
+  const auto b_bytes = b.pixels.data();
+  return a.bounds == b.bounds && a.default_color == b.default_color &&
+         std::equal(a_bytes.begin(), a_bytes.end(), b_bytes.begin(), b_bytes.end());
+}
+
+bool same_vector_mask(const patchy::Layer& left, const patchy::Layer& right) {
+  if (left.vector_mask() == nullptr || right.vector_mask() == nullptr) {
+    return false;
+  }
+  const auto& a = *left.vector_mask();
+  const auto& b = *right.vector_mask();
+  const auto a_bytes = a.cache.data();
+  const auto b_bytes = b.cache.data();
+  return a.path == b.path && a.cache_bounds == b.cache_bounds &&
+         std::equal(a_bytes.begin(), a_bytes.end(), b_bytes.begin(), b_bytes.end());
+}
+
+struct FolderMaskOperation {
+  const char* name;
+  std::function<void(patchy::Document&)> run;
+};
+
+std::vector<FolderMaskOperation> folder_mask_operations() {
+  const patchy::EditColor fill{255, 255, 255, 255};
+  return {
+      {"rotate clockwise", [](patchy::Document& d) { patchy::rotate_document_clockwise(d); }},
+      {"rotate counterclockwise", [](patchy::Document& d) { patchy::rotate_document_counterclockwise(d); }},
+      {"rotate 180", [](patchy::Document& d) { patchy::rotate_document_180(d); }},
+      {"flip horizontal", [](patchy::Document& d) { patchy::flip_document_horizontal(d); }},
+      {"flip vertical", [](patchy::Document& d) { patchy::flip_document_vertical(d); }},
+      {"crop", [](patchy::Document& d) { CHECK(patchy::crop_document(d, patchy::Rect{7, 4, 20, 12})); }},
+      {"crop past the masks", [](patchy::Document& d) { CHECK(patchy::crop_document(d, patchy::Rect{30, 18, 8, 5})); }},
+      {"expanding crop",
+       [fill](patchy::Document& d) { CHECK(patchy::crop_document(d, patchy::Rect{-6, 5, 50, 30}, fill)); }},
+      {"rotated crop",
+       [fill](patchy::Document& d) { CHECK(patchy::crop_document(d, patchy::Rect{4, 2, 30, 18}, 20.0, fill)); }},
+      {"arbitrary rotation", [fill](patchy::Document& d) { CHECK(patchy::rotate_document_arbitrary(d, 33.0, fill)); }},
+      {"perspective crop",
+       [fill](patchy::Document& d) {
+         CHECK(patchy::perspective_crop_document(d, {4.0, 2.0, 36.0, 4.0, 33.0, 21.0, 6.0, 19.0}, 32, 18, fill));
+       }},
+      {"parallelogram crop",
+       [fill](patchy::Document& d) {
+         CHECK(patchy::perspective_crop_document(d, {4.0, 2.0, 34.0, 2.0, 38.0, 20.0, 8.0, 20.0}, 30, 18, fill));
+       }},
+      {"image size", [](patchy::Document& d) { patchy::resize_image_and_layers(d, 60, 48); }},
+      {"canvas size",
+       [](patchy::Document& d) { patchy::resize_canvas_and_layers(d, 52, 30, patchy::CanvasAnchor::BottomRight); }},
+      {"canvas size, keeping the pixels",
+       [fill](patchy::Document& d) {
+         patchy::resize_canvas_and_layers(d, 28, 16, patchy::CanvasAnchor::Center, fill, false);
+       }},
+  };
+}
+
+void folder_masks_follow_whole_image_changes() {
+  for (const bool deep : {false, true}) {
+    for (const auto& operation : folder_mask_operations()) {
+      auto document = masked_folder_document(false);
+      if (deep) {
+        patchy::convert_document_depth(document, patchy::BitDepth::UInt16);
+      }
+      operation.run(document);
+      const auto& result = std::as_const(document);
+      const bool outer_ok = same_mask(patchy::test::require_layer_named(result, "Outer"),
+                                      patchy::test::require_layer_named(result, "Outer Twin"));
+      const bool inner_ok = same_mask(patchy::test::require_layer_named(result, "Inner"),
+                                      patchy::test::require_layer_named(result, "Inner Twin"));
+      if (!outer_ok || !inner_ok) {
+        std::cout << "  folder mask left behind: " << operation.name << (deep ? " (16-bit)" : "") << '\n';
+      }
+      CHECK(outer_ok);
+      CHECK(inner_ok);
+    }
+  }
+  // The placement itself, not only the twin's: a clockwise turn takes (x, y) to (H - y, x).
+  auto turned = masked_folder_document(false);
+  patchy::rotate_document_clockwise(turned);
+  CHECK((patchy::test::require_layer_named(turned, "Outer").mask()->bounds == patchy::Rect{24 - 3 - 14, 5, 14, 20}));
+  CHECK((patchy::test::require_layer_named(turned, "Inner").mask()->bounds == patchy::Rect{24 - 9 - 5, 18, 5, 7}));
+  auto half = masked_folder_document(false);
+  patchy::rotate_document_180(half);
+  CHECK((patchy::test::require_layer_named(half, "Outer").mask()->bounds ==
+         patchy::Rect{40 - 5 - 20, 24 - 3 - 14, 20, 14}));
+}
+
+void folder_vector_masks_follow_whole_image_changes() {
+  for (const auto& operation : folder_mask_operations()) {
+    auto document = masked_folder_document(true);
+    operation.run(document);
+    const auto& result = std::as_const(document);
+    const bool outer_ok = same_vector_mask(patchy::test::require_layer_named(result, "Outer"),
+                                           patchy::test::require_layer_named(result, "Outer Twin"));
+    const bool inner_ok = same_vector_mask(patchy::test::require_layer_named(result, "Inner"),
+                                           patchy::test::require_layer_named(result, "Inner Twin"));
+    if (!outer_ok || !inner_ok) {
+      std::cout << "  folder vector mask left behind: " << operation.name << '\n';
+    }
+    CHECK(outer_ok);
+    CHECK(inner_ok);
+  }
+}
+
+// The picture turns as one: flattening after the turn or flip equals turning the flattened image.
+void folder_masks_turn_with_the_rendered_picture() {
+  const patchy::Compositor compositor;
+  const auto before = compositor.flatten_rgb8(masked_folder_document(true));
+  const auto expect = [&](const char* name, auto&& run, std::int32_t width, std::int32_t height, auto&& source_of) {
+    auto document = masked_folder_document(true);
+    run(document);
+    const auto after = compositor.flatten_rgb8(document);
+    CHECK(after.width() == width && after.height() == height);
+    int wrong = 0;
+    for (std::int32_t y = 0; y < height; ++y) {
+      for (std::int32_t x = 0; x < width; ++x) {
+        const auto [from_x, from_y] = source_of(x, y);
+        const auto* a = after.pixel(x, y);
+        const auto* b = before.pixel(from_x, from_y);
+        wrong += std::equal(a, a + 3, b) ? 0 : 1;
+      }
+    }
+    if (wrong != 0) {
+      std::cout << "  " << name << ": " << wrong << " pixels differ\n";
+    }
+    CHECK(wrong == 0);
+  };
+  using Point = std::pair<std::int32_t, std::int32_t>;
+  expect("clockwise", [](auto& d) { patchy::rotate_document_clockwise(d); }, 24, 40,
+         [](std::int32_t x, std::int32_t y) { return Point{y, 23 - x}; });
+  expect("counterclockwise", [](auto& d) { patchy::rotate_document_counterclockwise(d); }, 24, 40,
+         [](std::int32_t x, std::int32_t y) { return Point{39 - y, x}; });
+  expect("180", [](auto& d) { patchy::rotate_document_180(d); }, 40, 24,
+         [](std::int32_t x, std::int32_t y) { return Point{39 - x, 23 - y}; });
+  expect("horizontal", [](auto& d) { patchy::flip_document_horizontal(d); }, 40, 24,
+         [](std::int32_t x, std::int32_t y) { return Point{39 - x, y}; });
+  expect("vertical", [](auto& d) { patchy::flip_document_vertical(d); }, 40, 24,
+         [](std::int32_t x, std::int32_t y) { return Point{x, 23 - y}; });
+  expect("crop", [](auto& d) { CHECK(patchy::crop_document(d, patchy::Rect{7, 4, 20, 12})); }, 20, 12,
+         [](std::int32_t x, std::int32_t y) { return Point{x + 7, y + 4}; });
 }
 
 void document_rotate_counterclockwise_changes_canvas_and_writes_artifact() {
@@ -4130,5 +4357,8 @@ std::vector<patchy::test::TestCase> document_ops_filters_tests() {
       {"document_rotate_arbitrary_quarter_turn_matches_rotate_right",
        document_rotate_arbitrary_quarter_turn_matches_rotate_right},
       {"document_rotate_arbitrary_expands_canvas_to_fit", document_rotate_arbitrary_expands_canvas_to_fit},
+      {"folder_masks_follow_whole_image_changes", folder_masks_follow_whole_image_changes},
+      {"folder_vector_masks_follow_whole_image_changes", folder_vector_masks_follow_whole_image_changes},
+      {"folder_masks_turn_with_the_rendered_picture", folder_masks_turn_with_the_rendered_picture},
   };
 }

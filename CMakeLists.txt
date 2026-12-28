@@ -3108,6 +3108,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/clipboard_free_transform_tests.cpp
       tests/ui/deep_operation_audit_tests.cpp
       tests/ui/group_transform_tests.cpp
+      tests/ui/folder_mask_tests.cpp
       tests/ui/channels_panel_tests.cpp
       tests/ui/camera_raw_filter_tests.cpp
       tests/ui/camera_raw_heif_tests.cpp

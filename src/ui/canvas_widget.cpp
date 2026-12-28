@@ -539,6 +539,7 @@ void CanvasWidget::set_document_internal(Document* document, bool preserve_frame
   moving_layer_ = false;
   paint_ctrl_click_.reset();
   moving_layers_.clear();
+  moving_masks_.clear();
   move_readout_base_rect_.reset();
   drag_readout_dirty_rect_ = QRect();
   move_preview_delta_ = QPoint();
@@ -725,6 +726,7 @@ void CanvasWidget::set_tool(CanvasTool tool) {
     moving_layer_ = false;
     paint_ctrl_click_.reset();
     moving_layers_.clear();
+    moving_masks_.clear();
     move_readout_base_rect_.reset();
     drag_readout_dirty_rect_ = QRect();
     clear_move_snap_guides();
@@ -787,6 +789,7 @@ void CanvasWidget::set_edit_locked(bool locked) noexcept {
     moving_layer_ = false;
     paint_ctrl_click_.reset();
     moving_layers_.clear();
+    moving_masks_.clear();
     move_readout_base_rect_.reset();
     drag_readout_dirty_rect_ = QRect();
     clear_move_snap_guides();
@@ -1683,6 +1686,80 @@ QRect CanvasWidget::invert_smart_filter_mask(QString history_label) {
   const auto dirty = QRect(0, 0, document_->width(), document_->height());
   active_edit_target_changed_impl(QRegion(dirty), DocumentChangeReason::Immediate);
   return dirty;
+}
+
+bool CanvasWidget::grayscale_target_is_selection(const GrayscaleEditTarget& target, std::uint8_t outside) const {
+  const auto& pixels = std::as_const(*target.pixels);
+  bool same = true;
+  bool opposite = true;
+  for (int y = 0; y < document_->height(); ++y) {
+    for (int x = 0; x < document_->width(); ++x) {
+      const auto value =
+          target.bounds.contains(x, y)
+              ? mask_sample_at(pixels.format(), pixels.pixel(x - target.bounds.x(), y - target.bounds.y()))
+              : static_cast<float>(outside);
+      const auto selected = static_cast<float>(selection_alpha_at(QPoint(x, y)));
+      same = same && std::abs(value - selected) < 1.0F;
+      opposite = opposite && std::abs(value - (255.0F - selected)) < 1.0F;
+      if (!same && !opposite) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+QRect CanvasWidget::invert_edit_target(QString history_label) {
+  if (document_ == nullptr) {
+    return {};
+  }
+  const QRect canvas_rect(0, 0, document_->width(), document_->height());
+  auto clip_selection = selection_clips_grayscale_edits();
+  auto affected = clip_selection ? selected_document_rect().value_or(QRect()).intersected(canvas_rect) : canvas_rect;
+  if (affected.isEmpty() || !begin_edit(std::move(history_label))) {
+    return {};
+  }
+  auto target = active_grayscale_edit_target();
+  if (!target.has_value() || target->pixels == nullptr) {
+    return {};
+  }
+  if (clip_selection) {
+    // A mask just made from the selection: inverted only inside it, nothing of it would be
+    // left (GitHub issue 889).
+    const auto outside = editing_layer_mask() ? active_layer_mask()->default_color : std::uint8_t{0};
+    if (grayscale_target_is_selection(*target, outside)) {
+      clip_selection = false;
+      affected = canvas_rect;
+    } else {
+      target = active_grayscale_edit_target(affected);  // the mask grows to hold the selected part
+      if (!target.has_value() || target->pixels == nullptr) {
+        return {};
+      }
+    }
+  }
+  if (!clip_selection) {
+    if (editing_layer_mask()) {
+      auto* mask = active_layer_mask();
+      mask->default_color = static_cast<std::uint8_t>(255 - mask->default_color);
+    }
+    invert_coverage(*target->pixels);
+  } else {
+    const auto format = target->pixels->format();
+    const auto stride = target->pixels->stride_bytes();
+    const auto pixel_bytes = bytes_per_pixel(format);
+    auto* bytes = target->pixels->data().data();
+    for (const auto& rect : selection_.intersected(affected.intersected(target->bounds))) {
+      for (int y = rect.top(); y <= rect.bottom(); ++y) {
+        auto* px = bytes + static_cast<std::size_t>(y - target->bounds.y()) * stride +
+                   static_cast<std::size_t>(rect.left() - target->bounds.x()) * pixel_bytes;
+        for (int x = rect.left(); x <= rect.right(); ++x, px += pixel_bytes) {
+          invert_mask_at(format, px, static_cast<float>(selection_alpha_at(QPoint(x, y))) / 255.0F);
+        }
+      }
+    }
+  }
+  active_edit_target_changed_impl(QRegion(affected), DocumentChangeReason::Immediate);
+  return affected;
 }
 
 void CanvasWidget::finish_smart_filter_mask_edit() {

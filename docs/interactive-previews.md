@@ -104,6 +104,12 @@ discard the retained images.
 
 Artboards (docs/artboards.md, "Fast paths"): the proxy snapshot unclips the moving layers' artboards and paint clips the blit to the artboard the content lands in; the live patches render from the re-nested copy auto-nesting will produce.
 
+## Masks carried by a folder
+
+The bounds overrides place the moving leaves' pixels and raster masks. The masks a folder carries ([move-tool.md](move-tool.md#masks-that-move)) and the leaves' linked vector masks have no override, so previews render a copy of the document (full or preview-scaled) with those masks already at the drag's delta: `moved_masks_source` keeps one copy per base document, level and delta, and `place_moved_layer_masks` computes a scaled mask's position from the full-res layer, as the commit's refit does. The copy shares its pixel buffers; a clipped vector mask is baked again in it. `move_mask_preview_document_` is dropped with the other move preview sources (`reset_move_preview_sources`).
+
+A folder's mask can also cover content that stays (an adjustment's reach, a position-locked layer in the folder). The base image holds that content under the mask's old place, so a commit that moves such a mask drops the retained base (`base_content_moved`), and a proxy drag shows it, and anything seen through a mask that does not move, only roughly until release (`moving_layers_pass_still_mask`). Live patches are exact.
+
 ## Drag move coalescing
 
 Wayland delivers every pointer motion uncompressed (X11, Windows and macOS merge them), so a drag that does real work per move queued seconds of moves on Linux. `defer_coalesced_drag_move` (canvas_widget_events.cpp) applies only the newest move of each event-loop pass, for every canvas tool, from a mouse or a pen (a drag that builds a path keeps every point); presses, releases and keys apply the recorded move first. Every new drag follows [the rule](interactive-previews-drag-coalescing.md#rule-for-new-drags); the drags covered, the audit, tests and Wayland timings: [interactive-previews-drag-coalescing.md](interactive-previews-drag-coalescing.md).
