@@ -23,11 +23,20 @@ The interactive Crop tool (hotkey C, canvas_widget_crop.cpp, `MainWindow::commit
 
 - Rectangle/ellipse honor brush Opacity/Soft through the signed-distance renderer in pixel_tools.cpp (the classic styles; [Shapes in Pixels mode](#shapes-in-pixels-mode)).
 - Options-bar Style and its size pairs are deliberately session-only (held in `ShapePixelOptions`, never persisted). The row ends the Rectangle, Ellipse and Custom Shape bars in every mode (GitHub issue 716): a drag makes a shape layer, a path or pixels of that ratio or size (`shape_drag_rect`; a Fixed rect is W x H whole pixels in the vector modes too, `shape_vector_bounds`), and the pixel pair also shows and edits the size of the shape being worked on ([options-bar-shape-rows.md](options-bar-shape-rows.md#the-style-row)). Style Normal shows no size fields, Fixed Ratio a unitless pair of its own and Fixed Size the pixel pair, each with a swap button, like the marquee's twin row.
-- A plain click: the vector modes open the Create dialog; in Pixels mode a canvas that keeps pixel shapes pending (below) makes nothing, and one that paints at the release keeps the legacy 1 px commit (its `begin_edit` snapshot is pushed at press). A Fixed Size click places W x H in every mode. Coverage: `ui_shape_tap_*`, `ui_shape_style_row_shows_in_every_mode_and_hides_size_at_normal`.
+- A plain click: the vector modes open the Create dialog; in Pixels mode a canvas that keeps pixel shapes pending (below) makes nothing, and one that paints at the release keeps the legacy 1 px commit. A Fixed Size click places W x H in every mode. Coverage: `ui_shape_tap_*`, `ui_shape_style_row_shows_in_every_mode_and_hides_size_at_normal`.
 - Alt draws from the center, so Rectangle/Ellipse are exempt from the Alt temporary eyedropper.
 - Mode is always the first options-bar item for the shape tools (built before the shared brush controls), so switching to Pixels never shifts it. Coverage: `ui_options_bar_mode_combo_stays_first_for_shape_tools`.
 - ALL constraint math lives in `CanvasWidget::shape_drag_rect()`. It intentionally duplicates `marquee_selection_rect()` (selection-only concerns, separately pinned). Do not merge them.
 - The Fill command and Fill tool share their OWN persisted Opacity/Soft (see the Fill tool section); tests laying down setup color call `use_solid_fill_settings(canvas)`.
+
+### Esc during a drag
+
+Esc cancels the drag that draws a gradient, a line or a shape (`drawing_shape_`: the Gradient tool in both modes; Line, Rectangle, Ellipse, Polygon and Custom Shape in Shape, Path and Pixels modes) on every target: a layer, its mask, a saved channel, Quick Mask, a Smart Filter mask (GitHub #762 follow-up). `cancel_shape_drag` in canvas_widget_events.cpp only drops the drag and its preview, because nothing exists yet to put back:
+
+- **The release begins the edit, not the press.** The press asks `can_begin_edit` (the same refusals and messages, nothing recorded) and the release calls `begin_edit` right before it paints. A drag that ends without a commit (Esc, a lost release, a tool picked in the middle of it that draws nothing) therefore leaves Redo, the saved state and the Quick Mask and Smart Filter mask before-states untouched. Taking a step back that the press had pushed could not: the push drops Redo and marks the document modified.
+- **The rest of the drag is nobody's.** `shape_drag_cancelled_` lasts until the button is up: moves (queued and pen moves too) and the release draw nothing, `pointer_gesture_active` stays true, and a repeated or second Esc is taken without turning the view upright, leaving full screen or deselecting layers. A new left press, a mouse move without the button, focus loss and the pen leaving proximity end it when the release was lost.
+- A pixel shape left pending by an earlier drag is committed by the press, as always, with its own undo step; Esc on the new drag does not bring it back. Esc after the release drops the pending shape ([Pending pixel shapes](#pending-pixel-shapes)).
+- Tests: tests/ui/shape_drag_escape_tests.cpp (`ui_shape_drag_`: every tool, mode and target; what else Esc does; queued moves and a pen; lost releases).
 
 ### Shapes in Pixels mode
 

@@ -273,6 +273,9 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
     // now, not behind whatever comes next.
     flush_pending_drag_move();
   }
+  if (event->type() == QEvent::TabletLeaveProximity) {
+    shape_drag_cancelled_ = false;  // a pen's release that never came: its tip is up now
+  }
   if (event->type() == QEvent::ApplicationDeactivate) {
     // Another application took over mid-drag, and the release may never arrive here: stop
     // scrolling for the drag (GitHub issue 809). Its next move tracks it again.
@@ -589,7 +592,7 @@ bool CanvasWidget::event(QEvent* event) {
     }
     const auto* key_event = static_cast<QKeyEvent*>(event);
     if ((move_layer_selection_gesture_ || gradient_handle_drag_.has_value() || shape_handle_drag_active() ||
-         selection_brushing_) &&
+         selection_brushing_ || drawing_shape_ || shape_drag_cancelled_) &&
         key_event->key() == Qt::Key_Escape) {
       event->accept();
       return true;
@@ -980,6 +983,8 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     cancel_move_layer_selection();
     // And a Hand drag whose release was lost, so this press's drag is never read as its zoom.
     end_hand_drag();
+    // And the rest of a drag Esc cancelled.
+    shape_drag_cancelled_ = false;
   }
 
   // Right-click on a ruler opens the unit menu (Photoshop's gesture); it must win
@@ -2252,12 +2257,12 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
         !quick_mask_active_ &&
         (layer_edit_target_ == LayerEditTarget::Content ||
          (layer_edit_target_ == LayerEditTarget::VectorMask && vector_mask_target_layer() != nullptr));
-    // A Fill Layer mode gradient (GitHub issue 580) likewise leaves the pixels alone, and so
-    // does a pixel shape that stays pending (GitHub issue 716): its commit begins the edit.
-    const bool stays_pending = !vector_shape_drag && !gradient_drag_makes_fill_layer() && tool_keeps_pixel_shapes_pending();
+    // A Fill Layer mode gradient (GitHub issue 580) likewise leaves the pixels alone. Every
+    // other drag only asks here whether its target takes the edit: the release begins it (a
+    // pixel shape that stays pending, GitHub issue 716, its commit), so a drag that Esc or a
+    // lost release ends has touched neither Redo nor the saved state.
     if (vector_shape_drag || gradient_drag_makes_fill_layer() ||
-        (stays_pending ? can_begin_edit(tr("Shape"))
-                       : begin_edit(tool_ == CanvasTool::Gradient ? tr("Gradient") : tr("Shape")))) {
+        can_begin_edit(tool_ == CanvasTool::Gradient ? tr("Gradient") : tr("Shape"))) {
       const auto snapped_point = snapped_document_point(document_point);
       clear_brush_stroke_tracking();
       if (tool_ == CanvasTool::Gradient) {
@@ -2606,6 +2611,17 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
   }
   if (rotating_view_) {
     update_rotate_view_drag(event->position(), event->modifiers());
+    event->accept();
+    return;
+  }
+
+  if (shape_drag_cancelled_ && !handling_tablet_event_ && (event->buttons() & Qt::LeftButton) == 0) {
+    // The release went to another window: this move is a hover.
+    shape_drag_cancelled_ = false;
+  }
+  if (shape_drag_cancelled_) {
+    // Esc dropped the drag; until its button is up its moves draw nothing and start nothing.
+    last_mouse_position_ = event->pos();
     event->accept();
     return;
   }
@@ -3470,6 +3486,14 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
   }
   // The last moves before the release land first, so the drop is where the pointer was.
   flush_pending_drag_move();
+  if (shape_drag_cancelled_ && event->button() == Qt::LeftButton) {
+    // The end of a drag Esc cancelled. Nothing is left of it to commit.
+    shape_drag_cancelled_ = false;
+    last_mouse_position_ = event->pos();
+    update_tool_cursor();
+    event->accept();
+    return;
+  }
   // The drag this release ends stops scrolling the view (GitHub issue 809).
   const auto end_edge_scroll = qScopeGuard([this] { sync_canvas_drag_edge_scroll(nullptr); });
   // The finished stroke's end is the next Shift+click line's anchor (GitHub issue 445).
@@ -4606,6 +4630,17 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
       update();
       return;
     }
+    // From here the release writes into the target, so this is where the edit begins and its undo
+    // step is recorded. A tool picked in the middle of the drag that draws nothing drops it.
+    const bool tool_draws = tool_ == CanvasTool::Gradient || tool_ == CanvasTool::Line ||
+                            tool_ == CanvasTool::Rectangle || tool_ == CanvasTool::Ellipse ||
+                            tool_ == CanvasTool::Polygon || tool_ == CanvasTool::CustomShape;
+    if (!tool_draws || !begin_edit(tool_ == CanvasTool::Gradient ? tr("Gradient") : tr("Shape"))) {
+      drawing_shape_ = false;
+      clear_brush_stroke_tracking();
+      update();
+      return;
+    }
     QRect preview_rect = normalized_rect(shape_from, shape_end);
     if (tool_ == CanvasTool::Polygon) {
       // The polygon's circle about the press point.
@@ -4864,6 +4899,13 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
       hand_drag_click_ = HandDragClick::None;
     }
     end_rotate_view_drag(true);
+    event->accept();
+    return;
+  }
+  if (event->key() == Qt::Key_Escape && (drawing_shape_ || shape_drag_cancelled_)) {
+    // Whatever Shift or Alt the drag is constrained with. Until the button is up a repeat or a
+    // second Esc does nothing: the view, the screen mode and the layer selection stay.
+    cancel_shape_drag();
     event->accept();
     return;
   }
@@ -5535,7 +5577,7 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
     // gesture's snapshot (the rest of a brush stroke reads originals a pixel off; a Move
     // drag commits pixels and metadata by different deltas). Swallow it until release.
     const bool gesture_active = move_layer_selection_gesture_.has_value() || painting_ || moving_layer_ ||
-                                move_drag_pending_ || drawing_shape_ ||
+                                move_drag_pending_ || drawing_shape_ || shape_drag_cancelled_ ||
                                 dragging_transform_ || selecting_ || lassoing_ || magnetic_lassoing_ ||
                                 polygon_lassoing_ || moving_selection_ || quick_selecting_ || object_selecting_ ||
                                 selection_brushing_ || spot_healing_stroke_active_ || patch_tool_dragging_;
@@ -5598,7 +5640,7 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
   // to cancel and deselects the layers instead (Photoshop-style two-stage
   // Escape for path anchors: the first press clears anchors, the second
   // deselects). Live drags without their own Escape branch (marquee, lasso,
-  // move, shape, quick select) keep the selection intact.
+  // move, quick select) keep the selection intact.
   if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && !event->isAutoRepeat() &&
       document_ != nullptr && !pointer_gesture_active() && !transforming_layer_ && !warping_layer_ &&
       (!selected_layer_ids_.empty() || document_->active_layer_id().has_value())) {
@@ -6015,6 +6057,23 @@ void CanvasWidget::replay_drag_move(const PendingDragMove& move) {
   mouseMoveEvent(&replay);
 }
 
+void CanvasWidget::cancel_shape_drag() {
+  if (!drawing_shape_) {
+    return;
+  }
+  drawing_shape_ = false;
+  shape_drag_cancelled_ = true;
+  shape_press_adds_to_shape_ = false;
+  if (std::exchange(spacebar_repositioning_drag_rect_, false)) {
+    update_tool_cursor();
+  }
+  clear_move_snap_guides();
+  clear_brush_stroke_tracking();
+  refresh_gradient_drag_view_preview();  // the drag is over: its picture goes
+  emit_info_for_widget_position(last_mouse_position_);
+  update();
+}
+
 void CanvasWidget::cancel_pointer_gestures() {
   const bool cancel_move = move_drag_pending_ || moving_layer_;
   pending_drag_move_.reset();
@@ -6039,6 +6098,7 @@ void CanvasWidget::cancel_pointer_gestures() {
   cancel_shape_resize_drag();
   clear_gradient_fill_drag_hold();
   drawing_shape_ = dragging_text_rect_ = dragging_text_entry_selection_ = false;
+  shape_drag_cancelled_ = false;
   shape_press_adds_to_shape_ = shape_temp_path_select_ = false;
   move_drag_pending_ = moving_layer_ = false;
   paint_ctrl_click_.reset();
