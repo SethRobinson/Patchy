@@ -23,6 +23,7 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -1470,15 +1471,83 @@ TextLineGeometry TextLineGeometry::from_lines(const QTextDocument& document,
   TextLineGeometry geometry;
   geometry.maximum_position_ = std::max(0, document.characterCount() - 1);
   geometry.lines_.reserve(lines.size());
+  // The shifted letters of the block the previous line came from: one walk of its fragments
+  // serves all its lines.
+  std::vector<ShiftedLetters> block_shifted;
+  int block_shifted_position = -1;
   for (const auto& item : lines) {
     if (!item.line.isValid()) {
       continue;
     }
     const auto block = document.findBlock(item.block_position);
-    geometry.lines_.push_back(Line{item.line, item.block_origin, item.block_position,
-                                   block.isValid() ? std::max(1, block.length()) : 1});
+    auto& entry = geometry.lines_.emplace_back(Line{item.line, item.block_origin, item.block_position,
+                                                    block.isValid() ? std::max(1, block.length()) : 1, {}});
+    if (!block.isValid()) {
+      continue;
+    }
+    if (block_shifted_position != item.block_position) {
+      block_shifted_position = item.block_position;
+      block_shifted.clear();
+      const auto collect = [&block_shifted](int start, int length, const QTextCharFormat& format) {
+        const auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
+        if (shift == 0.0 || !std::isfinite(shift)) {
+          return;
+        }
+        const QFontMetricsF metrics(format.font());
+        const ShiftedLetters letters{start, start + length, shift, std::max(1.0, metrics.ascent()),
+                                     std::max(0.0, metrics.descent()), std::max(0.0, metrics.leading())};
+        if (!block_shifted.empty() && block_shifted.back().end == start && block_shifted.back().shift == shift) {
+          auto& last = block_shifted.back();
+          last.end = letters.end;
+          last.ascent = std::max(last.ascent, letters.ascent);
+          last.descent = std::max(last.descent, letters.descent);
+          last.leading = std::max(last.leading, letters.leading);
+          return;
+        }
+        block_shifted.push_back(letters);
+      };
+      if (block.length() <= 1) {
+        collect(block.position(), 1, block.charFormat());  // a blank paragraph: its caret
+      } else {
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+          if (const auto fragment = it.fragment(); fragment.isValid() && fragment.length() > 0) {
+            collect(fragment.position(), fragment.length(), fragment.charFormat());
+          }
+        }
+      }
+    }
+    const auto line_start = item.block_position + item.line.textStart();
+    const auto line_end = line_start + std::max(1, item.line.textLength());
+    for (auto letters : block_shifted) {
+      letters.start = std::max(letters.start, line_start);
+      letters.end = std::min(letters.end, line_end);
+      if (letters.start < letters.end) {
+        entry.shifted.push_back(letters);
+        geometry.has_shifted_letters_ = true;
+      }
+    }
   }
   return geometry;
+}
+
+const TextLineGeometry::ShiftedLetters* TextLineGeometry::shifted_letters_at(const Line& line, int position) {
+  for (const auto& letters : line.shifted) {
+    if (position >= letters.start && position < letters.end) {
+      return &letters;
+    }
+  }
+  return nullptr;
+}
+
+TextLineGeometry::Band TextLineGeometry::band_of(const Line& line, const ShiftedLetters* letters) {
+  const auto line_top = line.block_origin.y() + line.line.y();
+  if (letters == nullptr) {
+    return {line_top, line.line.height(),
+            std::max<qreal>(1.0, line.line.ascent()) + std::max<qreal>(0.0, line.line.descent())};
+  }
+  const auto glyph_height = letters->ascent + letters->descent;
+  return {line_top + line.line.ascent() - letters->shift - letters->ascent, glyph_height + letters->leading,
+          glyph_height};
 }
 
 QRectF TextLineGeometry::bounding_rect() const {
@@ -1528,6 +1597,13 @@ QRectF TextLineGeometry::caret_rect(int position) const {
     const auto relative = std::clamp(position - entry.block_position, entry.line.textStart(),
                                      entry.line.textStart() + entry.line.textLength());
     const auto x = entry.line.cursorToX(relative);
+    if (!entry.shifted.empty()) {
+      const auto here = entry.block_position + relative;
+      if (const auto* letters = shifted_letters_at(entry, here > line_start ? here - 1 : here); letters != nullptr) {
+        const auto band = band_of(entry, letters);
+        return QRectF(entry.block_origin.x() + x, band.top, 1.0, std::ceil(band.glyph_height));
+      }
+    }
     // The glyphs draw with their baseline at the line top + ascent; the font's line gap, which
     // QTextLine::height() counts once leading is included, lies below the descent. Centering
     // the caret in that height dropped it by half the gap (GitHub issue 384: about 7 px on
@@ -1606,11 +1682,47 @@ std::vector<QRectF> TextLineGeometry::selection_rects(int start, int end) const 
     if (selected_start >= selected_end) {
       continue;
     }
-    const auto start_x = entry.line.cursorToX(selected_start - entry.block_position);
-    const auto end_x = entry.line.cursorToX(selected_end - entry.block_position);
-    rects.push_back(QRectF(entry.block_origin.x() + std::min(start_x, end_x),
-                           entry.block_origin.y() + entry.line.y(),
-                           std::max<qreal>(1.0, std::abs(end_x - start_x)), entry.line.height()));
+    append_selection_rects(entry, selected_start, selected_end, false, rects);
+  }
+  return rects;
+}
+
+void TextLineGeometry::append_selection_rects(const Line& line, int start, int end, bool shifted_only,
+                                              std::vector<QRectF>& rects) {
+  const auto append = [&](int from, int to, const ShiftedLetters* letters) {
+    if (from >= to || (shifted_only && letters == nullptr)) {
+      return;
+    }
+    const auto start_x = line.line.cursorToX(from - line.block_position);
+    const auto end_x = line.line.cursorToX(to - line.block_position);
+    const auto band = band_of(line, letters);
+    rects.push_back(QRectF(line.block_origin.x() + std::min(start_x, end_x), band.top,
+                           std::max<qreal>(1.0, std::abs(end_x - start_x)), band.height));
+  };
+  for (const auto& letters : line.shifted) {
+    if (letters.end <= start) {
+      continue;
+    }
+    if (letters.start >= end) {
+      break;
+    }
+    append(start, letters.start, nullptr);
+    append(std::max(start, letters.start), std::min(end, letters.end), &letters);
+    start = letters.end;
+  }
+  append(start, end, nullptr);
+}
+
+std::vector<QRectF> TextLineGeometry::shifted_letter_rects() const {
+  std::vector<QRectF> rects;
+  if (!has_shifted_letters_) {
+    return rects;
+  }
+  for (const auto& entry : lines_) {
+    if (!entry.shifted.empty()) {
+      const auto line_start = entry.block_position + entry.line.textStart();
+      append_selection_rects(entry, line_start, line_start + std::max(1, entry.line.textLength()), true, rects);
+    }
   }
   return rects;
 }
@@ -1622,6 +1734,12 @@ int TextLineGeometry::position_at(QPointF local_point) const {
   if (lines_.empty()) {
     return 0;
   }
+  const auto& best = has_shifted_letters_ ? line_under(local_point) : unshifted_line_under(local_point);
+  const auto relative = best.line.xToCursor(local_point.x() - best.block_origin.x());
+  return std::clamp(best.block_position + relative, 0, maximum_position_);
+}
+
+const TextLineGeometry::Line& TextLineGeometry::unshifted_line_under(QPointF local_point) const {
   const auto* best = &lines_.front();
   qreal best_distance = std::numeric_limits<qreal>::max();
   qreal best_horizontal_distance = std::numeric_limits<qreal>::max();
@@ -1649,8 +1767,125 @@ int TextLineGeometry::position_at(QPointF local_point) const {
       }
     }
   }
-  const auto relative = best->line.xToCursor(local_point.x() - best->block_origin.x());
-  return std::clamp(best->block_position + relative, 0, maximum_position_);
+  return *best;
+}
+
+// Letters off their line can stand in another line's band, over its letters or in the room their
+// neighbours left, so the lines' own bands no longer say whose letters a point is on:
+//  1. On shifted letters: they, or any other letters under the point, whichever stand with their
+//     middle nearest in height; the earlier line on a tie. The middle of a drawn caret is the
+//     middle of its letters, so a click there comes back to it.
+//  2. On letters of an unshifted run: the line the bands name, unless that line has only an empty
+//     place there.
+//  3. On no letters: the band the point is in or nearest to, a line's end letters reaching on past
+//     its end; of several, one whose text ends right beside the point, then the nearest middle.
+const TextLineGeometry::Line& TextLineGeometry::line_under(QPointF local_point) const {
+  const auto& home = unshifted_line_under(local_point);
+  const auto letters_at_x = [&](const Line& entry, qreal x) {
+    const auto first = entry.line.textStart();
+    const auto character = std::clamp(entry.line.xToCursor(x, QTextLine::CursorOnCharacter), first,
+                                      first + std::max(0, entry.line.textLength() - 1));
+    return shifted_letters_at(entry, entry.block_position + character);
+  };
+  struct Reach {
+    qreal vertical{0.0};
+    bool past_the_end{false};  // further than half the letters' height
+    qreal middle{0.0};
+    qreal sideways{0.0};
+    [[nodiscard]] bool nearer_than(const Reach& other) const {
+      return std::tie(vertical, past_the_end, middle, sideways) <
+             std::tie(other.vertical, other.past_the_end, other.middle, other.sideways);
+    }
+  };
+  const auto reach_of = [&](const Band& band, qreal sideways) {
+    const auto bottom = band.top + std::max<qreal>(1.0, band.height);
+    return Reach{std::max({band.top - local_point.y(), local_point.y() - bottom, 0.0}),
+                 sideways > band.glyph_height / 2.0,
+                 std::abs(local_point.y() - (band.top + band.glyph_height / 2.0)), sideways};
+  };
+
+  const Line* on_letters = nullptr;
+  qreal on_letters_middle = 0.0;
+  bool on_shifted = false;
+  bool on_home_letters = false;
+  const Line* nearest = &home;
+  std::optional<Reach> nearest_reach;
+  bool home_place_is_empty = false;
+  // Past the end of one span of a row but nearer another of the same row (area text, whose spans
+  // follow each other in lines_).
+  const auto row_goes_on = [&](std::size_t index, qreal sideways) {
+    const auto& entry = lines_[index];
+    const auto baseline = entry.block_origin.y() + entry.line.y() + entry.line.ascent();
+    for (const auto other : {index - 1, index + 1}) {  // index - 1 wraps past the end at 0
+      if (other >= lines_.size()) {
+        continue;
+      }
+      const auto& span = lines_[other];
+      const auto left = span.block_origin.x() + span.line.x();
+      if (std::abs(span.block_origin.y() + span.line.y() + span.line.ascent() - baseline) < 0.01 &&
+          std::max({left - local_point.x(), local_point.x() - left - span.line.width(), 0.0}) < sideways) {
+        return true;
+      }
+    }
+    return false;
+  };
+  std::vector<std::pair<const Line*, Reach>> past_the_letters;
+  for (std::size_t index = 0; index < lines_.size(); ++index) {
+    const auto& entry = lines_[index];
+    const auto x = local_point.x() - entry.block_origin.x();
+    const auto first = entry.line.textStart();
+    const auto natural = entry.line.naturalTextRect();
+    const auto start_x = entry.line.cursorToX(first);
+    const auto end_x = entry.line.cursorToX(first + entry.line.textLength());
+    const auto sideways = std::max({std::min({natural.left(), start_x, end_x}) - x,
+                                    x - std::max({natural.right(), start_x, end_x}), 0.0});
+    const auto* here = letters_at_x(entry, x);
+    if (&entry == &home) {
+      home_place_is_empty = here != nullptr;
+      nearest_reach = reach_of(band_of(entry, nullptr), sideways);
+    }
+    if (here != nullptr && !(sideways > 0.0 && row_goes_on(index, sideways))) {
+      past_the_letters.emplace_back(&entry, reach_of(band_of(entry, here), sideways));
+    }
+    // A caret is a few pixels wide and stands where two letters meet: near a letter's edge the
+    // point is on both neighbours.
+    const auto slack = std::max<qreal>(2.0, 0.06 * entry.line.height());
+    if (sideways > slack) {
+      continue;
+    }
+    const auto consider = [&](const ShiftedLetters* letters) {
+      const auto reach = reach_of(band_of(entry, letters), 0.0);
+      if (reach.vertical > 0.0) {
+        return;
+      }
+      on_shifted = on_shifted || letters != nullptr;
+      on_home_letters = on_home_letters || (letters == nullptr && &entry == &home);
+      if (on_letters == nullptr || reach.middle < on_letters_middle) {
+        on_letters = &entry;
+        on_letters_middle = reach.middle;
+      }
+    };
+    consider(here);
+    const auto edge = entry.line.xToCursor(x);
+    if (!entry.shifted.empty() && std::abs(entry.line.cursorToX(edge) - x) <= slack) {
+      if (edge > first) {
+        consider(shifted_letters_at(entry, entry.block_position + edge - 1));
+      }
+      if (edge < first + entry.line.textLength()) {
+        consider(shifted_letters_at(entry, entry.block_position + edge));
+      }
+    }
+  }
+  if (on_letters != nullptr) {
+    return !on_shifted && (on_home_letters || !home_place_is_empty) ? home : *on_letters;
+  }
+  for (const auto& [entry, reach] : past_the_letters) {
+    if (nearest_reach.has_value() && reach.nearer_than(*nearest_reach)) {
+      nearest = entry;
+      nearest_reach = reach;
+    }
+  }
+  return *nearest;
 }
 
 }  // namespace patchy::ui

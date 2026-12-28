@@ -388,14 +388,22 @@ public:
   [[nodiscard]] QRectF bounding_rect() const;
 
   // Zero-width caret rect (height = ascent + descent, centred in the line box) for a
-  // character position. Empty when the position cannot be placed.
+  // character position. Empty when the position cannot be placed. Beside letters off their line
+  // (a baseline shift, a superscript or subscript) it stands at them: the letter before the
+  // position, whose format typing there continues, or the first one of a paragraph.
   [[nodiscard]] QRectF caret_rect(int position) const;
 
-  // One rect per visual line covered by [start, end).
+  // One rect per visual line covered by [start, end), split where the letters' shift changes:
+  // shifted letters get their own font's height about the baseline they are drawn on.
   [[nodiscard]] std::vector<QRectF> selection_rects(int start, int end) const;
 
+  // selection_rects of every shifted letter alone, a shifted blank line's caret place included.
+  // They may stand outside bounding_rect() and the text's box. Empty for vertical text.
+  [[nodiscard]] std::vector<QRectF> shifted_letter_rects() const;
+
   // Nearest character position to a point. Clamps to the first/last line vertically and to
-  // the line ends horizontally, so a click anywhere always lands somewhere sensible.
+  // the line ends horizontally, so a click anywhere always lands somewhere sensible. Shifted
+  // letters are hit where they are drawn (line_under).
   [[nodiscard]] int position_at(QPointF local_point) const;
 
   // Document positions [start, end) of the visual line (vertical text: the column) that
@@ -404,14 +412,42 @@ public:
   [[nodiscard]] std::optional<std::pair<int, int>> line_range_at(int position) const;
 
 private:
+  // Neighbouring letters drawn off their line by one shift (layout pixels, up positive), with the
+  // font metrics of the tallest. Document positions [start, end).
+  struct ShiftedLetters {
+    int start{0};
+    int end{0};
+    double shift{0.0};
+    double ascent{0.0};
+    double descent{0.0};
+    double leading{0.0};
+  };
+
   struct Line {
     QTextLine line;
     QPointF block_origin;
     int block_position{0};
     int block_length{1};
+    std::vector<ShiftedLetters> shifted;  // in text order; empty for nearly every line
   };
 
+  // The rows letters stand in: `glyph_height` is ascent + descent, `height` adds the line gap.
+  struct Band {
+    qreal top{0.0};
+    qreal height{0.0};
+    qreal glyph_height{0.0};
+  };
+
+  [[nodiscard]] static const ShiftedLetters* shifted_letters_at(const Line& line, int position);
+  [[nodiscard]] static Band band_of(const Line& line, const ShiftedLetters* letters);
+  static void append_selection_rects(const Line& line, int start, int end, bool shifted_only,
+                                     std::vector<QRectF>& rects);
+  // The line a point belongs to by the lines' own bands, and with shifted letters considered.
+  [[nodiscard]] const Line& unshifted_line_under(QPointF local_point) const;
+  [[nodiscard]] const Line& line_under(QPointF local_point) const;
+
   std::vector<Line> lines_;
+  bool has_shifted_letters_{false};
   std::vector<VerticalTextColumn> columns_;
   QRectF vertical_rect_;
   bool vertical_{false};
