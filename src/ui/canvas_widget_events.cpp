@@ -255,7 +255,7 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
 }
 
 // True when the screen point is over the visible widget or one of its children, with no other
-// window on top (the brush menu's outside right press, desk card local-100).
+// window on top (the brush menu's outside press, desk card local-100).
 [[nodiscard]] bool global_point_over_widget(const QWidget& widget, QPoint global_position) {
   if (!widget.isVisible() || !widget.rect().contains(widget.mapFromGlobal(global_position))) {
     return false;
@@ -313,18 +313,20 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
       return false;
     }
   }
-  // A right press outside the open brush menu and over this canvas (desk card local-100) only
-  // closes the menu: Qt would replay the press to the canvas, whose release would open the menu
-  // again at the new spot. The menu's own filters run after this one, and Qt clears the flag
-  // before each delivery, so it holds for this press only. A press anywhere else (another
-  // window, a panel) is replayed as before, and so is a left press over the canvas.
+  // A left or right press outside the open brush menu and over this canvas (desk card local-100)
+  // only closes the menu: Qt would replay the press to the canvas, where a left press paints a
+  // dab (a stroke, held and dragged) and a right press's release opens the menu again at the new
+  // spot. A pen press arrives here too, as the mouse press the system makes of it. The menu's
+  // own filters run after this one, and Qt clears the flag before each delivery, so it holds
+  // for this press only. A press anywhere else (another window, a panel) and the middle button
+  // (a pan) are replayed as before.
   if (event->type() == QEvent::MouseButtonPress && canvas_context_menu_ != nullptr &&
       watched == canvas_context_menu_.data() && canvas_context_menu_->property("patchy.brushRowsMenu").toBool()) {
     auto* menu = canvas_context_menu_.data();
     const auto* mouse = static_cast<QMouseEvent*>(event);
     const auto global = mouse->globalPosition().toPoint();
-    if (mouse->button() == Qt::RightButton && !menu->rect().contains(menu->mapFromGlobal(global)) &&
-        global_point_over_widget(*this, global)) {
+    if ((mouse->button() == Qt::LeftButton || mouse->button() == Qt::RightButton) &&
+        !menu->rect().contains(menu->mapFromGlobal(global)) && global_point_over_widget(*this, global)) {
       menu->setAttribute(Qt::WA_NoMouseReplay);
     }
   }

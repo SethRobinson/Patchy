@@ -1964,8 +1964,8 @@ void ui_brush_context_menu_drags_by_its_panel() {
 // A right press outside the open brush menu, over the canvas, only closes it (desk card
 // local-100): Qt replays a press that closed a popup to whatever is under it, and that right
 // press and its release on the canvas used to open the menu again at the new spot. The menu
-// marks that one press as not to be replayed; a right press elsewhere, and a left press over
-// the canvas, are replayed as before.
+// marks that one press as not to be replayed, and a left press over the canvas likewise
+// (ui_brush_context_menu_left_click_outside_only_closes); a press elsewhere is replayed.
 void ui_brush_context_menu_closes_on_a_second_right_click() {
   const BrushToolSettingsRestorer restore_brush_settings;
   auto&& [window, canvas] = ShownWindowFixture{};
@@ -2009,15 +2009,16 @@ void ui_brush_context_menu_closes_on_a_second_right_click() {
   }
   CHECK((menu->pos() - canvas->mapToGlobal(canvas->widget_position_for_document_point(QPoint(40, 40))))
             .manhattanLength() <= 2);
-  // A left press outside, over the canvas, closes it and is replayed as before.
+  // A left press outside, over the canvas, only closes it too.
   QPointer<QMenu> second(menu);
   handle = menu->windowHandle();
   if (handle != nullptr) {
     QTest::mousePress(handle, Qt::LeftButton, Qt::NoModifier, handle->mapFromGlobal(second_global));
-    QTest::mouseRelease(handle, Qt::LeftButton, Qt::NoModifier, handle->mapFromGlobal(second_global));
   }
   QApplication::processEvents();
-  CHECK(second == nullptr || (!second->isVisible() && !second->testAttribute(Qt::WA_NoMouseReplay)));
+  CHECK(second != nullptr && !second->isVisible() && second->testAttribute(Qt::WA_NoMouseReplay));
+  QTest::mouseRelease(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(second_global));
+  QApplication::processEvents();
 
   // A right press outside the canvas (the menu bar) is replayed as before.
   menu = right_click_move_canvas(*canvas, QPoint(40, 40));
@@ -2038,6 +2039,108 @@ void ui_brush_context_menu_closes_on_a_second_right_click() {
   QTest::mouseRelease(main_handle, Qt::RightButton, Qt::NoModifier, main_handle->mapFromGlobal(bar_global));
   process_events_for(30);
   CHECK(move_layer_menu(*canvas) == nullptr);
+}
+
+// A left press outside the open brush menu, over the canvas, only closes it (desk card
+// local-100): Qt would replay it to the canvas and paint there. Offscreen Qt has no popup grab
+// and so never replays, so this test does what Qt does: unless the menu refuses the replay, the
+// press goes to the main window. The rest of the press (its moves, its release) reaches the
+// canvas with no gesture open; the next press paints; a press outside the canvas is replayed.
+void ui_brush_context_menu_left_click_outside_only_closes() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  require_action(window, "toolBrushAction")->trigger();
+  canvas->set_brush_size(12);
+  canvas->set_brush_softness(0);
+  canvas->set_primary_color(QColor(200, 30, 40));
+  QApplication::processEvents();
+  auto* main_handle = window.windowHandle();
+  CHECK(main_handle != nullptr);
+  if (main_handle == nullptr) {
+    return;
+  }
+  const auto pixels = [&window = window] {
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    const auto* layer = document.find_layer(*document.active_layer_id());
+    CHECK(layer != nullptr);
+    const auto bytes = layer->pixels().data();
+    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+  };
+  const auto undo_depth = [&window = window] {
+    return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  };
+  const auto global_at = [&canvas = canvas](QPoint document_point) {
+    return canvas->mapToGlobal(canvas->widget_position_for_document_point(document_point));
+  };
+  // Opens the menu and presses `button` outside it, replayed as Qt replays it. True when the
+  // press was replayed; the menu is closed either way.
+  const auto open_and_press_outside = [&, &canvas = canvas](QPoint global, Qt::MouseButton button) {
+    auto* menu = right_click_move_canvas(*canvas, QPoint(60, 60));
+    CHECK(menu != nullptr);
+    if (menu == nullptr) {
+      return false;
+    }
+    const QPointer<QMenu> closing(menu);
+    auto* handle = menu->windowHandle();
+    CHECK(handle != nullptr && !menu->geometry().contains(global));
+    QTest::mousePress(handle, button, Qt::NoModifier, handle->mapFromGlobal(global));
+    CHECK(closing != nullptr && !closing->isVisible());
+    if (closing == nullptr || closing->testAttribute(Qt::WA_NoMouseReplay)) {
+      return false;
+    }
+    const auto local = QPointF(main_handle->mapFromGlobal(global));
+    QMouseEvent press(QEvent::MouseButtonPress, local, local, QPointF(global), button, button, Qt::NoModifier);
+    QApplication::sendEvent(main_handle, &press);
+    return true;
+  };
+  const auto clean = pixels();
+  const auto clean_depth = undo_depth();
+  const auto start = global_at(QPoint(20, 20));
+  const auto end = global_at(QPoint(20, 50));
+
+  // A click: the menu closes, nothing is painted, no undo step.
+  CHECK(!open_and_press_outside(start, Qt::LeftButton));
+  CHECK(!canvas->pointer_gesture_active());
+  QTest::mouseRelease(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(start));
+  process_events_for(30);
+  CHECK(move_layer_menu(*canvas) == nullptr);
+  CHECK(pixels() == clean);
+  CHECK(undo_depth() == clean_depth);
+
+  // The same press held and dragged: no stroke either.
+  CHECK(!open_and_press_outside(start, Qt::LeftButton));
+  for (int step = 1; step <= 4; ++step) {
+    QTest::mouseMove(main_handle, main_handle->mapFromGlobal(start + (end - start) * step / 4));
+    CHECK(!canvas->pointer_gesture_active());
+  }
+  QTest::mouseRelease(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(end));
+  process_events_for(30);
+  CHECK(pixels() == clean);
+  CHECK(undo_depth() == clean_depth);
+
+  // The next click paints, in one undo step.
+  QTest::mouseClick(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(start));
+  process_events_for(30);
+  const auto dabbed = pixels();
+  CHECK(dabbed != clean);
+  CHECK(undo_depth() == clean_depth + 1U);
+
+  // Outside the canvas (the status bar) a left press is still replayed, and paints nothing.
+  auto* bar = window.statusBar();
+  const auto bar_global = bar->mapToGlobal(bar->rect().center());
+  CHECK(open_and_press_outside(bar_global, Qt::LeftButton));
+  QTest::mouseRelease(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(bar_global));
+  process_events_for(30);
+  CHECK(pixels() == dabbed);
+
+  // So is the middle button over the canvas, which pans.
+  CHECK(open_and_press_outside(start, Qt::MiddleButton));
+  QTest::mouseRelease(main_handle, Qt::MiddleButton, Qt::NoModifier, main_handle->mapFromGlobal(start));
+  process_events_for(30);
+  CHECK(!canvas->pointer_gesture_active());
+  CHECK(pixels() == dabbed);
 }
 
 void ui_move_layer_menu_preserves_pan_and_cancels_stale_clicks() {
@@ -7050,6 +7153,7 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
       {"ui_brush_context_menu_opens_on_a_moving_right_click", ui_brush_context_menu_opens_on_a_moving_right_click},
       {"ui_brush_context_menu_drags_by_its_panel", ui_brush_context_menu_drags_by_its_panel},
       {"ui_brush_context_menu_closes_on_a_second_right_click", ui_brush_context_menu_closes_on_a_second_right_click},
+      {"ui_brush_context_menu_left_click_outside_only_closes", ui_brush_context_menu_left_click_outside_only_closes},
       {"ui_selection_context_menu_offers_remove_object", ui_selection_context_menu_offers_remove_object},
       {"ui_stroke_selection_from_context_menu_survives_following_mouse_input",
        ui_stroke_selection_from_context_menu_survives_following_mouse_input},
