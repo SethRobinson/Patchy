@@ -22,6 +22,7 @@
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/image_document_io.hpp"
+#include "ui/selection_mask_ops.hpp"
 #include "ui/theme_palette.hpp"
 
 #include <QApplication>
@@ -338,14 +339,15 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
   const auto canvas = Rect::from_size(document.width(), document.height());
   // The patches go over the composite as it is shown, so the view must be showing that
   // composite: no mask or channel picture, no palette display, no clipping view. A drag on
-  // a layer mask (GitHub #762) is shown the same way while the view is the plain composite;
-  // with the mask itself on screen (its grayscale or overlay view) the painted gradient is
-  // the picture.
+  // a layer mask (GitHub #762) is shown the same way, in the mask's overlay view with the red
+  // of the previewed mask over it; with the mask itself on screen (its grayscale view) the
+  // painted gradient is the picture.
   const bool masks = kind == GradientViewPreviewKind::MaskDrag;
+  const bool overlay_view = masks && mask_display_mode_ == MaskDisplayMode::Overlay;
   if (render_cache_.isNull() || render_cache_.size() != canvas_rect.size() ||
       document.color_state().bit_depth != BitDepth::UInt8 || palette_snap_context() != nullptr ||
-      curves_clipping_mode_.has_value() || mask_display_mode_ != MaskDisplayMode::None || quick_mask_active_ ||
-      !channel_view_is_composite(channel_view_) ||
+      curves_clipping_mode_.has_value() || (mask_display_mode_ != MaskDisplayMode::None && !overlay_view) ||
+      quick_mask_active_ || !channel_view_is_composite(channel_view_) ||
       layer_edit_target_ != (masks ? LayerEditTarget::Mask : LayerEditTarget::Content) || transforming_layer_ ||
       warping_layer_ || moving_layer_ || tiling_preview_enabled_) {
     return false;
@@ -476,6 +478,13 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
   preview.gradient_bounds = gradient_bounds;
   preview.view = view_transform().to_widget();
   preview.view_size = size();
+  // Source pixels to the full-resolution document_rect for the paint math; the image is its mip.
+  const auto to_document = [level, canvas_rect](QRect source_rect) {
+    return level < 1 ? source_rect
+                     : QRect(source_rect.x() << level, source_rect.y() << level, source_rect.width() << level,
+                             source_rect.height() << level)
+                           .intersected(canvas_rect);
+  };
   if (!patch_rect.isEmpty()) {
     // The gradient is rendered for the area on screen only, or whole under layer effects.
     const QRect raster_rect = whole_raster ? composite_canvas : patch_rect;
@@ -487,6 +496,10 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
       auto image = qimage_from_document_rect_with_hidden_layers_banded(composite_document, patch_rect, true, {});
       if (!image.isNull()) {
         preview.patches.push_back(RenderedDocumentPatch{patch_rect, std::move(image)});
+        if (overlay_view) {
+          preview.mask_overlay = RenderedDocumentPatch{to_document(patch_rect),
+                                                       gradient_view_preview_mask_overlay(layer_id, patch_rect)};
+        }
       }
     } else {
       render_gradient_fill_draft(gradient, gradient_bounds, raster_rect.x() * step, raster_rect.y() * step, step,
@@ -504,12 +517,7 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
       // full-resolution one may go through the deep-zoom pixel renderer, which reads RGBA.
       patch.image = patch.image.convertToFormat(level >= 1 ? QImage::Format_ARGB32_Premultiplied
                                                            : QImage::Format_RGBA8888);
-      if (level >= 1) {
-        // Full-resolution document_rect for the paint math; the image is its mip.
-        patch.document_rect = QRect(patch.document_rect.x() << level, patch.document_rect.y() << level,
-                                    patch.document_rect.width() << level, patch.document_rect.height() << level)
-                                  .intersected(canvas_rect);
-      }
+      patch.document_rect = to_document(patch.document_rect);
     }
     render_cache_diagnostics_.gradient_view_preview_composite_ms += stage_ms();
     render_cache_diagnostics_.gradient_view_preview_last_pixels =
@@ -764,6 +772,27 @@ void CanvasWidget::paint_gradient_view_preview_mask(LayerId layer_id, QRect rect
   const auto stride = mask.pixels.stride_bytes();
   blend_gradient_drag_into_mask(std::as_const(source.mask_before).data().data(), mask.pixels.data().data(), stride,
                                 source.mask_rect, rect, step, from, to, selection);
+}
+
+QImage CanvasWidget::gradient_view_preview_mask_overlay(LayerId layer_id, QRect rect) const {
+  const auto* layer = gradient_view_preview_source_.has_value()
+                          ? std::as_const(gradient_view_preview_source_->document).find_layer(layer_id)
+                          : nullptr;
+  // The view shows no red for a disabled mask (mask_display_overlay_image).
+  if (layer == nullptr || !layer->mask().has_value() || layer->mask()->disabled || rect.isEmpty()) {
+    return {};
+  }
+  const auto& mask = *layer->mask();
+  MaskOverlayTable table;
+  for (int value = 0; value < 256; ++value) {
+    table[static_cast<std::size_t>(value)] = layer_mask_overlay_pixel(static_cast<std::uint8_t>(value));
+  }
+  QImage overlay(rect.size(), QImage::Format_ARGB32_Premultiplied);
+  fill_mask_overlay(overlay, QRegion(overlay.rect()), mask.pixels.empty() ? nullptr : &mask.pixels,
+                    QRect(mask.bounds.x, mask.bounds.y, mask.bounds.width, mask.bounds.height)
+                        .translated(-rect.topLeft()),
+                    mask.default_color, table);
+  return overlay;
 }
 
 bool CanvasWidget::show_gradient_drag_view_preview(QPoint from, QPoint to) {

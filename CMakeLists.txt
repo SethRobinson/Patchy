@@ -3081,6 +3081,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/move_tool_processing_overlay_tests.cpp
       tests/ui/move_transform_zones_tests.cpp
       tests/ui/shape_resize_handles_tests.cpp
+      tests/ui/shape_drag_escape_tests.cpp
       tests/ui/free_transform_distort_tests.cpp
       tests/ui/free_transform_selection_tests.cpp
       tests/ui/move_selected_pixels_tests.cpp

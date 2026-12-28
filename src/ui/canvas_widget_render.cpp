@@ -4206,10 +4206,7 @@ void CanvasWidget::refresh_mask_display_image(QRegion document_region) {
       return qRgb(value, value, value);
     }
     if (layer_mask_overlay) {
-      // Preserve the historical layer-mask overlay byte-for-byte. Integer
-      // division intentionally maps a fully hidden pixel to alpha 127.
-      const auto alpha = static_cast<QRgb>(255 - value) / 2U;
-      return (alpha << 24U) | (alpha << 16U);
+      return layer_mask_overlay_pixel(value);
     }
     const auto coverage = overlay_selected_areas ? value : static_cast<std::uint8_t>(255U - value);
     const auto alpha = static_cast<std::uint8_t>(std::clamp(
@@ -4319,11 +4316,44 @@ void CanvasWidget::draw_mask_display_overlay(QPainter& painter, const QRectF& ta
   if (mask_display_overlay_image() == nullptr) {
     return;
   }
-  if (pixel_aligned_view) {
-    painter.drawImage(pixel_aligned_target_rect, mask_display_image_, mask_display_image_.rect());
-  } else {
-    painter.drawImage(target_rect, mask_display_image_, QRectF(mask_display_image_.rect()));
+  const auto draw_whole = [&] {
+    if (pixel_aligned_view) {
+      painter.drawImage(pixel_aligned_target_rect, mask_display_image_, mask_display_image_.rect());
+    } else {
+      painter.drawImage(target_rect, mask_display_image_, QRectF(mask_display_image_.rect()));
+    }
+  };
+  const auto* preview = gradient_mask_overlay_preview();
+  if (preview == nullptr) {
+    draw_whole();
+    return;
   }
+  // A gradient drag on the mask (GitHub #762): the previewed mask's red, placed by the whole
+  // overlay's own mapping, and the mask's from before it only where the preview does not reach.
+  const auto scale_x = target_rect.width() / static_cast<double>(document_->width());
+  const auto scale_y = target_rect.height() / static_cast<double>(document_->height());
+  const QRectF preview_target(target_rect.x() + preview->document_rect.x() * scale_x,
+                              target_rect.y() + preview->document_rect.y() * scale_y,
+                              preview->document_rect.width() * scale_x, preview->document_rect.height() * scale_y);
+  const auto uncovered =
+      QRegion(target_rect.toAlignedRect().intersected(rect())).subtracted(preview_target.toAlignedRect());
+  if (!uncovered.isEmpty()) {
+    painter.save();
+    painter.setClipRegion(uncovered, Qt::IntersectClip);
+    draw_whole();
+    painter.restore();
+  }
+  painter.drawImage(preview_target, preview->image, QRectF(preview->image.rect()));
+}
+
+const RenderedDocumentPatch* CanvasWidget::gradient_mask_overlay_preview() const noexcept {
+  if (!gradient_view_preview_.has_value() || gradient_view_preview_->mask_overlay.image.isNull() ||
+      gradient_view_preview_->mask_overlay.document_rect.isEmpty() || quick_mask_active_ ||
+      mask_display_mode_ != MaskDisplayMode::Overlay || layer_edit_target_ != LayerEditTarget::Mask ||
+      document_ == nullptr || std::as_const(*document_).active_layer_id() != gradient_view_preview_->layer_id) {
+    return nullptr;
+  }
+  return &gradient_view_preview_->mask_overlay;
 }
 
 const QImage* CanvasWidget::mask_display_overlay_image() {

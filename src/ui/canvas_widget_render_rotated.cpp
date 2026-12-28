@@ -213,7 +213,19 @@ void CanvasWidget::paint_rotated_document(QPainter& painter, QRect exposed_rect,
       painter.restore();
     }
     if (const auto* mask_image = mask_display_overlay_image(); mask_image != nullptr) {
-      painter.drawImage(document_rect, *mask_image, QRectF(mask_image->rect()));
+      if (const auto* preview = gradient_mask_overlay_preview(); preview != nullptr) {
+        // A gradient drag on the mask (GitHub #762), as in draw_mask_display_overlay.
+        const auto uncovered = QRegion(document_rect.toAlignedRect()).subtracted(preview->document_rect);
+        if (!uncovered.isEmpty()) {
+          painter.save();
+          painter.setClipRegion(uncovered, Qt::IntersectClip);
+          painter.drawImage(document_rect, *mask_image, QRectF(mask_image->rect()));
+          painter.restore();
+        }
+        painter.drawImage(QRectF(preview->document_rect), preview->image, QRectF(preview->image.rect()));
+      } else {
+        painter.drawImage(document_rect, *mask_image, QRectF(mask_image->rect()));
+      }
     }
   }
   draw_selection_brush_overlay(painter, document_rect, exposed_rect);

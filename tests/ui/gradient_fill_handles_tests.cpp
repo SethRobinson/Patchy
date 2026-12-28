@@ -2729,6 +2729,8 @@ struct MaskDragScene {
   patchy::ui::MainWindow& window;
   CanvasWidget* canvas{nullptr};
   QComboBox* style{nullptr};
+  // The view target_mask leaves on: the composite, or the mask as a red overlay on it.
+  CanvasWidget::MaskDisplayMode view{CanvasWidget::MaskDisplayMode::None};
 
   // Takes the window's active document as it is instead of making one.
   struct ActiveDocument {};
@@ -2798,13 +2800,14 @@ struct MaskDragScene {
     return id;
   }
 
-  // Makes `id` active with its mask as the edit target, in the normal composite view.
+  // Makes `id` active with its mask as the edit target, in the scene's view.
   void target_mask(patchy::LayerId id) const {
     MainWindowTestAccess::select_layers(window, {id}, id);
     canvas->set_layer_edit_target(CanvasWidget::LayerEditTarget::Mask);
-    canvas->set_mask_display_mode(CanvasWidget::MaskDisplayMode::None);
+    canvas->set_mask_display_mode(view);
     QApplication::processEvents();
     CHECK(canvas->layer_edit_target() == CanvasWidget::LayerEditTarget::Mask);
+    CHECK(canvas->mask_display_mode() == view);
     CHECK(std::as_const(document()).active_layer_id() == std::optional<patchy::LayerId>(id));
   }
 
@@ -3115,11 +3118,11 @@ void ui_gradient_mask_drag_preview_shows_what_the_release_gives() {
 }
 
 // GitHub #762: the mask drag's preview is a picture only. The mask, the layer's revisions
-// and the history stay as the press left them through the drag, through Esc and a refused
-// Undo (neither ends the drag) and through every way a drag ends without a release (a lost
+// and the history stay as they were before the press through the drag, through a refused Undo
+// (it does not end the drag) and through every way a drag ends without a commit (Esc, a lost
 // release, a tool switch, a target switch), the release writes the bytes it writes without
-// the preview as one undo step, and the views that show the mask itself (its grayscale
-// view, its overlay) and 16-bit documents keep the painted gradient.
+// the preview as one undo step, and the mask's grayscale view and 16-bit documents keep the
+// painted gradient.
 void ui_gradient_mask_drag_preview_leaves_the_mask_alone() {
   const GradientSettingsGuard settings_guard;
   auto&& [window, first_canvas] = ShownWindowFixture{};
@@ -3166,34 +3169,42 @@ void ui_gradient_mask_drag_preview_leaves_the_mask_alone() {
     return render_widget_image(*canvas);
   };
 
-  // The press records the undo state, as it does for a drag on the layer's pixels; nothing
-  // after it does until the release.
+  // Neither the press nor the drag records an undo step: the release does.
+  const auto depth_idle = scene.depth();
   send_mouse(*canvas, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
-  const auto depth_pressed = scene.depth();
+  CHECK(scene.depth() == depth_idle);
   CHECK(!canvas->gradient_fill_view_preview_shown());  // a press alone shows nothing
   for (int move = 1; move <= 4; ++move) {
     send_mouse(*canvas, QEvent::MouseMove, from + (to - from) * move / 4, Qt::NoButton, Qt::LeftButton);
     CHECK(canvas->gradient_drag_view_preview_shown());
     CHECK(scene.mask_state(id) == mask_idle);
     CHECK(revisions() == revisions_idle);
-    CHECK(scene.depth() == depth_pressed);
+    CHECK(scene.depth() == depth_idle);
   }
   auto frame = render_widget_image(*canvas);
   CHECK(color_near(sample(frame), green, 14));  // the white layer is hidden where the gradient starts
-  // Esc does not end a Gradient drag in Pixels mode (on a mask as on the layer's pixels):
-  // the drag and its preview go on, and still nothing is written.
+  // Esc ends the drag: the preview goes and the picture is the one from before. The rest of the
+  // drag and its release change nothing (tests/ui/shape_drag_escape_tests.cpp has every tool).
+  const auto check_idle = [&] {
+    CHECK(!canvas->gradient_fill_view_preview_shown());
+    CHECK(same_as_idle(render_widget_image(*canvas)));
+    CHECK(scene.mask_state(id) == mask_idle);
+    CHECK(revisions() == revisions_idle);
+    CHECK(scene.depth() == depth_idle);
+  };
   send_key(*canvas, Qt::Key_Escape);
   QApplication::processEvents();
+  check_idle();
+  send_mouse(*canvas, QEvent::MouseMove, from + (to - from) / 2, Qt::NoButton, Qt::LeftButton);
+  check_idle();
+  release_at(*canvas, to);
+  wait_until_settled(*canvas);
+  check_idle();
+  // So does a lost release.
+  press_and_move(*canvas, from, to);
   CHECK(canvas->gradient_drag_view_preview_shown());
-  CHECK(scene.mask_state(id) == mask_idle);
-  CHECK(scene.depth() == depth_pressed);
-  // A lost release: the preview goes, the picture is the one from before.
-  frame = lose_release();
-  CHECK(!canvas->gradient_fill_view_preview_shown());
-  CHECK(same_as_idle(frame));
-  CHECK(scene.mask_state(id) == mask_idle);
-  CHECK(revisions() == revisions_idle);
-  CHECK(scene.depth() == depth_pressed);
+  static_cast<void>(lose_release());
+  check_idle();
 
   // A tool switch in the middle of the drag.
   press_and_move(*canvas, from, to);
@@ -3229,10 +3240,10 @@ void ui_gradient_mask_drag_preview_leaves_the_mask_alone() {
   const auto depth_before_undo = scene.depth();
   press_and_move(*canvas, from, to);
   CHECK(canvas->gradient_drag_view_preview_shown());
-  CHECK(scene.depth() == depth_before_undo + 1);
+  CHECK(scene.depth() == depth_before_undo);
   MainWindowTestAccess::undo(window);
   QApplication::processEvents();
-  CHECK(scene.depth() == depth_before_undo + 1);
+  CHECK(scene.depth() == depth_before_undo);
   CHECK(canvas->gradient_drag_view_preview_shown());
   CHECK(scene.mask_state(id) == mask_idle);
   frame = lose_release();
@@ -3269,25 +3280,22 @@ void ui_gradient_mask_drag_preview_leaves_the_mask_alone() {
   CHECK(with_preview == without_preview);
 
   // The mask itself on screen (Alt-click on its thumbnail): the drag paints the gradient,
-  // which is the mask's picture there. So does the mask's overlay view.
+  // which is the mask's picture there. (The overlay view shows the composite:
+  // ui_gradient_mask_overlay_drag_shows_what_the_release_gives.)
   const auto mid = widget_at(*canvas, QPointF(200.0, 250.0));
-  for (const auto view : {CanvasWidget::MaskDisplayMode::Grayscale, CanvasWidget::MaskDisplayMode::Overlay}) {
-    canvas->set_mask_display_mode(view);
-    QApplication::processEvents();
-    press_and_move(*canvas, from, to);
-    CHECK(!canvas->gradient_drag_view_preview_shown());
-    frame = render_widget_image(*canvas);
-    CHECK(color_near(frame.pixelColor(mid), QColor(128, 128, 128), 12));  // the ramp's middle gray
-    if (view == CanvasWidget::MaskDisplayMode::Grayscale) {
-      save_image_artifact("ui_gradient_mask_drag_preview_mask_view_drag", frame);
-    }
-    static_cast<void>(lose_release());
-  }
+  canvas->set_mask_display_mode(CanvasWidget::MaskDisplayMode::Grayscale);
+  QApplication::processEvents();
+  press_and_move(*canvas, from, to);
+  CHECK(!canvas->gradient_drag_view_preview_shown());
+  frame = render_widget_image(*canvas);
+  CHECK(color_near(frame.pixelColor(mid), QColor(128, 128, 128), 12));  // the ramp's middle gray
+  save_image_artifact("ui_gradient_mask_drag_preview_mask_view_drag", frame);
+  static_cast<void>(lose_release());
   canvas->set_mask_display_mode(CanvasWidget::MaskDisplayMode::None);
   QApplication::processEvents();
   CHECK(scene.mask_state(id) == mask_idle);
 
-  // A 16-bit document keeps the painted gradient too.
+  // A 16-bit document keeps the painted gradient, in the plain view and in the overlay view.
   patchy::Document deep(MaskDragScene::kWidth, MaskDragScene::kHeight, patchy::PixelFormat::rgb8());
   deep.add_pixel_layer("Green", solid_pixels(MaskDragScene::kWidth, MaskDragScene::kHeight,
                                              patchy::PixelFormat::rgba8(), green));
@@ -3321,7 +3329,12 @@ void ui_gradient_mask_drag_preview_leaves_the_mask_alone() {
     QApplication::processEvents();
     const auto deep_from = widget_at(*canvas, QPointF(60.0, 150.0));
     const auto deep_to = widget_at(*canvas, QPointF(340.0, 150.0));
+    canvas->set_mask_display_mode(CanvasWidget::MaskDisplayMode::Overlay);
     press_and_move(*canvas, deep_from, deep_to);
+    CHECK(!canvas->gradient_drag_view_preview_shown());
+    static_cast<void>(render_widget_image(*canvas));
+    canvas->set_mask_display_mode(CanvasWidget::MaskDisplayMode::None);
+    QApplication::processEvents();
     CHECK(!canvas->gradient_drag_view_preview_shown());
     frame = render_widget_image(*canvas);
     CHECK(color_near(frame.pixelColor(widget_at(*canvas, QPointF(200.0, 250.0))), QColor(128, 128, 128), 12));
@@ -3329,6 +3342,203 @@ void ui_gradient_mask_drag_preview_leaves_the_mask_alone() {
     wait_until_settled(*canvas);
     QApplication::processEvents();
   }
+}
+
+// GitHub #762 follow-up: with Show Mask Overlay on, the drag showed the bare gradient over the old
+// mask's red. It now shows the view the release gives: the picture masked by the new mask, with the
+// red of the new mask over it. Pinned as the plain view is
+// (ui_gradient_mask_drag_preview_shows_what_the_release_gives, with its tolerances): the frame during
+// the drag against the frame after the release, for the report's shape layer, a mask smaller than the
+// canvas with Opacity and Reverse, a soft selection, a disabled mask, zoomed in and out and in a
+// rotated view, and with the view switched in the middle of the drag.
+void ui_gradient_mask_overlay_drag_shows_what_the_release_gives() {
+  const GradientSettingsGuard settings_guard;
+  auto&& [window, first_canvas] = ShownWindowFixture{};
+  (void)first_canvas;
+  MaskDragScene scene(window);
+  auto* canvas = scene.canvas;
+  if (canvas == nullptr || scene.style == nullptr) {
+    return;
+  }
+  scene.view = CanvasWidget::MaskDisplayMode::Overlay;
+  auto& document = scene.document();
+  constexpr int kWidth = MaskDragScene::kWidth;
+  constexpr int kHeight = MaskDragScene::kHeight;
+  const QSize size(kWidth, kHeight);
+  const auto whole = patchy::Rect::from_size(kWidth, kHeight);
+  canvas->set_zoom_centered(1.0);
+  QApplication::processEvents();
+  const auto exact = [](const MaskDragScene::Frames& frames) {
+    CHECK(frames.composite);
+    CHECK(frames.difference.compared > 50000);
+    CHECK(frames.difference.over == 0);
+  };
+  const auto pixel_at = [&](const QImage& frame, double x, double y) {
+    return frame.pixelColor(widget_at(*canvas, QPointF(x, y)));
+  };
+  const auto under_red = [](QColor color) {
+    return QColor((color.red() + 255) / 2, color.green() / 2, color.blue() / 2);
+  };
+
+  // The report's scene. The mask starts black on its left half, so the old red is there to replace.
+  const QColor green(30, 170, 60);
+  scene.add(scene.pixel_layer("Green", green, whole));
+  auto shape = rectangle_shape_layer(document.allocate_layer_id(), "Shape", QRectF(60.0, 40.0, 280.0, 220.0),
+                                     patchy::RgbColor{255, 255, 255}, whole);
+  {
+    auto mask = MaskDragScene::mask(whole, 255);
+    for (int y = 0; y < kHeight; ++y) {
+      for (int x = 0; x < kWidth / 2; ++x) {
+        *mask.pixels.pixel(x, y) = 0;
+      }
+    }
+    shape.set_mask(std::move(mask));
+  }
+  const auto shape_id = scene.add(std::move(shape));
+  auto frames = scene.drag_on_mask("ui_gradient_mask_overlay_drag_shape", shape_id, QPointF(200.0, 250.0),
+                                   QPointF(200.0, 60.0), 6, true);
+  save_image_artifact("ui_gradient_mask_overlay_drag_shape_before", frames.before);
+  exact(frames);
+  // Black at the bottom: the shape is hidden and red lies over the green under it. White at the
+  // top: the shape without red, on the left half too, where the old mask had it.
+  CHECK(color_near(pixel_at(frames.before, 120.0, 66.0), under_red(green), 4));
+  CHECK(color_near(pixel_at(frames.preview, 120.0, 252.0), under_red(green), 14));
+  CHECK(color_near(pixel_at(frames.preview, 120.0, 50.0), QColor(255, 255, 255), 14));
+  CHECK(color_near(pixel_at(frames.preview, 30.0, 50.0), green, 14));
+
+  // A checkered mask smaller than the canvas, black outside it: Radial, Opacity 60%, Reverse, a
+  // transparent stop. The release grows the mask to the canvas.
+  auto orange = scene.pixel_layer("Orange", QColor(240, 150, 40), whole);
+  {
+    auto mask = MaskDragScene::mask(patchy::Rect{50, 40, 300, 200}, 255, 0);
+    for (int y = 0; y < 200; ++y) {
+      for (int x = 0; x < 300; ++x) {
+        *mask.pixels.pixel(x, y) = ((x / 25) + (y / 25)) % 2 == 0 ? std::uint8_t{90} : std::uint8_t{230};
+      }
+    }
+    orange.set_mask(std::move(mask));
+  }
+  const auto orange_id = scene.add(std::move(orange));
+  scene.set_tool(patchy::GradientMethod::Radial, 60, true,
+                 {patchy::GradientStop{0.0F, patchy::EditColor{0, 0, 0, 255}},
+                  patchy::GradientStop{0.5F, patchy::EditColor{255, 255, 255, 255}},
+                  patchy::GradientStop{1.0F, patchy::EditColor{0, 0, 0, 0}}});
+  frames = scene.drag_on_mask("ui_gradient_mask_overlay_drag_small_mask", orange_id, QPointF(200.0, 150.0),
+                              QPointF(330.0, 220.0), 6, true);
+  exact(frames);
+
+  // A soft selection limits the gradient; outside it the old red stays.
+  auto purple = scene.pixel_layer("Purple", QColor(150, 60, 200), whole);
+  purple.set_mask(MaskDragScene::mask(whole, 128));
+  const auto purple_id = scene.add(std::move(purple));
+  {
+    QImage soft(kWidth, kHeight, QImage::Format_Grayscale8);
+    for (int y = 0; y < kHeight; ++y) {
+      auto* row = soft.scanLine(y);
+      for (int x = 0; x < kWidth; ++x) {
+        const auto distance = std::hypot((x - 200.0) / 150.0, (y - 150.0) / 110.0);
+        row[x] = static_cast<uchar>(std::clamp(std::lround((1.15 - distance) * 255.0 / 0.4), 0L, 255L));
+      }
+    }
+    canvas->apply_selection_mask(QRect(0, 0, kWidth, kHeight), soft, patchy::ui::SelectionMode::Replace,
+                                 QStringLiteral("Test Selection"));
+    canvas->set_selection_edges_visible(false);  // the marching ants move between two frames
+    QApplication::processEvents();
+  }
+  scene.set_tool(patchy::GradientMethod::Reflected, 70, false, MaskDragScene::black_to_white());
+  frames = scene.drag_on_mask("ui_gradient_mask_overlay_drag_selection", purple_id, QPointF(200.0, 150.0),
+                              QPointF(290.0, 150.0), 6);
+  exact(frames);
+  CHECK(color_near(pixel_at(frames.preview, 8.0, 8.0), pixel_at(frames.before, 8.0, 8.0), 2));
+  CHECK(!color_near(pixel_at(frames.preview, 200.0, 190.0), pixel_at(frames.before, 200.0, 190.0), 20));
+  canvas->clear_selection();
+  canvas->set_selection_edges_visible(true);
+  QApplication::processEvents();
+
+  // A disabled mask masks nothing and the view shows no red for it: the drag shows the picture as
+  // it was, and so does the release, which still writes the mask.
+  auto teal = scene.pixel_layer("Teal", QColor(30, 150, 150), patchy::Rect{70, 50, 260, 200});
+  {
+    auto mask = MaskDragScene::mask(whole, 40);
+    mask.disabled = true;
+    teal.set_mask(std::move(mask));
+  }
+  const auto teal_id = scene.add(std::move(teal));
+  scene.set_tool(patchy::GradientMethod::Linear, 100, false, MaskDragScene::black_to_white());
+  const QPointF teal_from(90.0, 150.0);
+  const QPointF teal_to(310.0, 150.0);
+  frames = scene.drag_on_mask("ui_gradient_mask_overlay_drag_disabled_mask", teal_id, teal_from, teal_to, 6);
+  exact(frames);
+  const auto unchanged = frame_difference(*canvas, frames.before, frames.preview, size,
+                                          {widget_at(*canvas, teal_from), widget_at(*canvas, teal_to)}, 0);
+  CHECK(unchanged.compared > 50000 && unchanged.over == 0);
+
+  // Zoomed in, zoomed out and rotated, on the purple layer's mask under the teal layer.
+  const auto scaled = [](const MaskDragScene::Frames& result) {
+    CHECK(result.composite);
+    CHECK(result.difference.compared > 10000);
+    CHECK(result.difference.over * 50 <= result.difference.compared);
+  };
+  scene.set_tool(patchy::GradientMethod::Radial, 85, false, MaskDragScene::black_to_white());
+  canvas->set_zoom_centered(2.0);
+  QApplication::processEvents();
+  frames = scene.drag_on_mask("ui_gradient_mask_overlay_drag_zoom_200", purple_id, QPointF(200.0, 150.0),
+                              QPointF(240.0, 170.0), 6);
+  exact(frames);
+  canvas->set_zoom_centered(0.5);
+  QApplication::processEvents();
+  scene.set_tool(patchy::GradientMethod::Linear, 100, true, MaskDragScene::black_to_white());
+  frames = scene.drag_on_mask("ui_gradient_mask_overlay_drag_zoom_50", purple_id, QPointF(60.0, 60.0),
+                              QPointF(340.0, 240.0), 12, true);
+  scaled(frames);
+  canvas->set_zoom_centered(1.0);
+  canvas->set_view_rotation(30.0);
+  QApplication::processEvents();
+  scene.set_tool(patchy::GradientMethod::Diamond, 100, false, MaskDragScene::black_to_white());
+  frames = scene.drag_on_mask("ui_gradient_mask_overlay_drag_rotated", purple_id, QPointF(200.0, 150.0),
+                              QPointF(300.0, 200.0), 12, true);
+  scaled(frames);
+  canvas->set_view_rotation(0.0);
+  QApplication::processEvents();
+
+  // The view switched in the middle of the drag: each view's own picture, both ways, and the
+  // release matches the one that is on.
+  scene.set_tool(patchy::GradientMethod::Linear, 100, false, MaskDragScene::black_to_white());
+  scene.target_mask(purple_id);
+  wait_until_settled(*canvas);
+  const auto from = widget_at(*canvas, QPointF(360.0, 280.0));
+  const auto to = widget_at(*canvas, QPointF(40.0, 20.0));
+  const auto mask_before = scene.mask_state(purple_id);
+  press_and_move(*canvas, from, to);
+  const auto in_view = [&](CanvasWidget::MaskDisplayMode view) {
+    canvas->set_mask_display_mode(view);
+    QApplication::processEvents();
+    return render_widget_image(*canvas);
+  };
+  const auto overlay = render_widget_image(*canvas);
+  const auto plain = in_view(CanvasWidget::MaskDisplayMode::None);
+  CHECK(canvas->gradient_drag_view_preview_shown());
+  const auto gray = in_view(CanvasWidget::MaskDisplayMode::Grayscale);
+  CHECK(!canvas->gradient_drag_view_preview_shown());
+  const auto overlay_again = in_view(CanvasWidget::MaskDisplayMode::Overlay);
+  CHECK(canvas->gradient_drag_view_preview_shown());
+  const auto same = [&](const QImage& a, const QImage& b, int tolerance) {
+    const auto difference = frame_difference(*canvas, a, b, size, {from, to}, tolerance);
+    return difference.compared > 50000 && difference.over == 0;
+  };
+  CHECK(same(overlay, overlay_again, 0));
+  // At the start of the drag the mask is black: red in the overlay view only, black in its own.
+  const auto start_overlay = pixel_at(overlay, 385.0, 290.0);
+  const auto start_plain = pixel_at(plain, 385.0, 290.0);
+  CHECK(color_near(start_overlay, under_red(start_plain), 6));
+  CHECK(!color_near(start_overlay, start_plain, 30));
+  CHECK(color_near(pixel_at(gray, 385.0, 290.0), QColor(0, 0, 0), 12));
+  CHECK(scene.mask_state(purple_id) == mask_before);
+  release_at(*canvas, to);
+  wait_until_settled(*canvas);
+  QApplication::processEvents();
+  CHECK(same(overlay, render_widget_image(*canvas), 6));
+  CHECK(same(plain, in_view(CanvasWidget::MaskDisplayMode::None), 6));
 }
 
 // GitHub #762 on a large document (3580 x 5370, fit to the window): the mask drag's preview
@@ -3455,7 +3665,7 @@ void ui_gradient_mask_drag_preview_costs_what_the_view_shows() {
   release_timer.start();
   release_at(*canvas, end);
   const auto release_ms = static_cast<double>(release_timer.nsecsElapsed()) / 1e6;
-  CHECK(scene.depth() == depth);  // the press recorded it
+  CHECK(scene.depth() == depth + 1);  // the release recorded it, not the press
   CHECK(scene.mask_state(id) != mask_idle);
   const auto frames = frames_until_settled(*canvas, sample, QColor(255, 255, 255), green);
   std::fprintf(stderr,
@@ -3466,6 +3676,30 @@ void ui_gradient_mask_drag_preview_costs_what_the_view_shows() {
   CHECK(frames.all_expected);
   CHECK(canvas->render_settled());
   CHECK(!canvas->gradient_fill_view_preview_shown());
+
+  // The mask's overlay view follows the same counts: the red is made for the view too.
+  MainWindowTestAccess::undo(window);
+  scene.target_mask(id);
+  canvas->set_mask_display_mode(CanvasWidget::MaskDisplayMode::Overlay);
+  wait_until_settled(*canvas);
+  static_cast<void>(render_widget_image(*canvas));  // the view's own overlay image is made before the drag
+  const auto overlay_before = canvas->render_cache_diagnostics();
+  const auto overlay = timed_drag();
+  const auto overlay_during = canvas->render_cache_diagnostics();
+  CHECK(canvas->gradient_drag_view_preview_shown());
+  CHECK(overlay_during.gradient_view_preview_source_builds == overlay_before.gradient_view_preview_source_builds + 1);
+  CHECK(overlay_during.gradient_view_preview_last_pixels > 0);
+  CHECK(overlay_during.gradient_view_preview_last_pixels <=
+        static_cast<std::uint64_t>(canvas->width()) * static_cast<std::uint64_t>(canvas->height()));
+  CHECK(full_composites(overlay_during) == full_composites(overlay_before));
+  CHECK(scene.mask_state(id) == mask_idle);
+  // Hidden at the top, so the green under the layer, with red over it.
+  CHECK(color_near(render_widget_image(*canvas).pixelColor(sample), QColor(142, 85, 30), 14));
+  std::fprintf(stderr, "  in the overlay view: first %.1f ms, then %.1f ms per move\n", overlay.first_ms,
+               overlay.later_ms);
+  send_key(*canvas, Qt::Key_Escape);
+  release_at(*canvas, to);
+  CHECK(scene.mask_state(id) == mask_idle);
 }
 
 // GitHub #762: the mask drag's preview composites a copy of the document, so the kind of
@@ -3785,6 +4019,8 @@ std::vector<patchy::test::TestCase> gradient_fill_handles_tests() {
       {"ui_gradient_drag_preview_shows_what_the_release_gives", ui_gradient_drag_preview_shows_what_the_release_gives},
       {"ui_gradient_mask_drag_preview_shows_what_the_release_gives",
        ui_gradient_mask_drag_preview_shows_what_the_release_gives},
+      {"ui_gradient_mask_overlay_drag_shows_what_the_release_gives",
+       ui_gradient_mask_overlay_drag_shows_what_the_release_gives},
       {"ui_gradient_mask_drag_preview_leaves_the_mask_alone", ui_gradient_mask_drag_preview_leaves_the_mask_alone},
       {"ui_gradient_mask_drag_preview_covers_text_and_smart_object_layers",
        ui_gradient_mask_drag_preview_covers_text_and_smart_object_layers},

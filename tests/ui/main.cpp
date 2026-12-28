@@ -523,6 +523,7 @@ int main(int argc, char* argv[]) {
            move_tool_processing_overlay_tests,
            move_transform_zones_tests,
            shape_resize_handles_tests,
+           shape_drag_escape_tests,
            free_transform_distort_tests,
            free_transform_selection_tests,
            move_selected_pixels_tests,

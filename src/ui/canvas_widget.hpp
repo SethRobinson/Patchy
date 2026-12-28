@@ -2432,6 +2432,9 @@ protected:
            tool_ == CanvasTool::ColorReplace || tool_ == CanvasTool::BackgroundEraser;
   }
   void cancel_pointer_gestures();
+  // Esc during the drag that draws a gradient, a line or a shape: drops it. Nothing was written and
+  // no undo step recorded before the release, so there is nothing to put back.
+  void cancel_shape_drag();
   void mouseDoubleClickEvent(QMouseEvent* event) override;
   void tabletEvent(QTabletEvent* event) override;
   void enterEvent(QEnterEvent* event) override;
@@ -2957,6 +2960,9 @@ private:
   void draw_type_mask_overlay(QPainter& painter, const QRectF& target_rect);
   void draw_mask_display_overlay(QPainter& painter, const QRectF& target_rect, bool pixel_aligned_view,
                                  QRect pixel_aligned_target_rect);
+  // The red of the mask a gradient drag is previewed with, which stands in for the display
+  // overlay inside its document rect; nullptr when no such preview is up.
+  [[nodiscard]] const RenderedDocumentPatch* gradient_mask_overlay_preview() const noexcept;
   [[nodiscard]] bool active_layer_locks_transparent_pixels() const noexcept;
   [[nodiscard]] bool active_layer_locks_image_pixels() const noexcept;
   [[nodiscard]] bool active_layer_locks_position() const noexcept;
@@ -3932,6 +3938,9 @@ private:
                                      const std::uint8_t* selection) const;
   // The selection's coverage for the preview's source pixels of `rect`, sampled once per drag.
   [[nodiscard]] const std::uint8_t* gradient_view_preview_selection(QRect rect, std::int32_t step);
+  // What the mask's overlay view shows for the previewed mask over `rect` (source pixels); null
+  // for a disabled mask, which the view leaves out.
+  [[nodiscard]] QImage gradient_view_preview_mask_overlay(LayerId layer_id, QRect rect) const;
   // The Gradient tool's drag from `from` to `to` as a view preview; false when the layer or
   // the view cannot take it (the painted overlay shows the drag then).
   bool show_gradient_drag_view_preview(QPoint from, QPoint to);
@@ -5127,6 +5136,9 @@ private:
   bool opacity_digit_targets_flow_{false};
   bool opacity_digit_targets_layer_{false};
   bool drawing_shape_{false};
+  // Esc dropped the drag that drew a gradient, a line or a shape (cancel_shape_drag) and its
+  // button is still down: the moves up to the release belong to nobody, and Esc does nothing more.
+  bool shape_drag_cancelled_{false};
   bool dragging_text_rect_{false};
   bool dragging_text_entry_selection_{false};
   Qt::KeyboardModifiers type_mask_press_modifiers_{};
@@ -5412,6 +5424,9 @@ private:
     LayerStyleGradient gradient;
     int level{0};
     std::vector<RenderedDocumentPatch> patches;
+    // A mask drag in the mask's overlay view: the previewed mask's red over the patches' area.
+    // Apart from the patches, which soft proofing converts and the overlay is not part of.
+    RenderedDocumentPatch mask_overlay;
     bool held{false};
     std::uint64_t held_render_revision{0};
     std::uint64_t held_content_revision{0};

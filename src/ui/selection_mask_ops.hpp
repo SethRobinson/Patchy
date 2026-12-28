@@ -64,6 +64,14 @@ struct SelectionMaskBase {
 // A mask value (0..255) to the pixel a mask overlay shows for it (premultiplied ARGB).
 using MaskOverlayTable = std::array<QRgb, 256>;
 
+// The pixel a layer mask's red overlay shows for a mask value: red at half strength where the
+// mask hides, none where it shows. The integer division maps a fully hidden pixel to alpha 127,
+// kept byte for byte.
+[[nodiscard]] constexpr QRgb layer_mask_overlay_pixel(std::uint8_t value) noexcept {
+  const auto alpha = static_cast<QRgb>(255 - value) / 2U;
+  return (alpha << 24U) | (alpha << 16U);
+}
+
 // Writes the overlay pixels of `document_region` into `image` (document-sized,
 // Format_ARGB32_Premultiplied): table[value], where value is the coverage of `pixels`
 // (a one-channel buffer of any depth, placed at `bounds`) and `default_value` outside it or

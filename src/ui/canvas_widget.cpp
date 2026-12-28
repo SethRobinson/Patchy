@@ -392,8 +392,8 @@ void CanvasWidget::set_document_after_canvas_growth(Document* document, QPoint d
 }
 
 bool CanvasWidget::pointer_gesture_active() const noexcept {
-  return move_layer_selection_gesture_.has_value() || painting_ || drawing_shape_ || dragging_text_rect_ ||
-         rotating_view_ ||
+  return move_layer_selection_gesture_.has_value() || painting_ || drawing_shape_ || shape_drag_cancelled_ ||
+         dragging_text_rect_ || rotating_view_ ||
          move_drag_pending_ ||
          moving_layer_ || dragging_transform_ || dragging_warp_handle_ || selecting_ ||
          lassoing_ || quick_selecting_ || selection_brushing_ || object_selecting_ ||
