@@ -25,13 +25,16 @@
 #include <QImage>
 #include <QMenu>
 #include <QPainter>
+#include <QPolygonF>
 #include <QRect>
+#include <QRegion>
 #include <QStatusBar>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <optional>
 #include <string>
@@ -167,6 +170,97 @@ patchy::Document save_and_reopen(patchy::ui::MainWindow& window, const char* art
   std::ofstream out(std::string("test-artifacts/") + artifact, std::ios::binary);
   out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
   return patchy::psd::DocumentIo::read(bytes);
+}
+
+// ---- Inside an open Free Transform (docs/free-transform-reset.md, "Inside a Free Transform")
+
+patchy::ui::CanvasWidget& open_box(patchy::ui::MainWindow& window) {
+  require_action(window, "editFreeTransformAction")->trigger();
+  QApplication::processEvents();
+  auto& canvas = *require_canvas(window);
+  CHECK(canvas.free_transform_active());
+  return canvas;
+}
+
+void press(patchy::ui::MainWindow& window, int key) {
+  send_key(*require_canvas(window), key);
+  QApplication::processEvents();
+  CHECK(!require_canvas(window)->free_transform_active());
+}
+
+QRectF box_rect(const patchy::ui::CanvasWidget& canvas) {
+  const auto quad = canvas.free_transform_quad();
+  return QPolygonF({quad[0], quad[1], quad[2], quad[3]}).boundingRect();
+}
+
+// The box's sides run along the canvas, and the options bar says so.
+bool box_upright(const patchy::ui::CanvasWidget& canvas, double width_percent, double height_percent,
+                 double tolerance = 0.01) {
+  const auto quad = canvas.free_transform_quad();
+  const auto state = canvas.transform_controls_state();
+  const bool level = std::abs(quad[0].y() - quad[1].y()) < 1e-6 && std::abs(quad[2].y() - quad[3].y()) < 1e-6 &&
+                     std::abs(quad[0].x() - quad[3].x()) < 1e-6 && std::abs(quad[1].x() - quad[2].x()) < 1e-6;
+  const bool shown = state.has_value() && state->rotation_degrees == 0.0 &&
+                     std::abs(state->scale_x_percent - width_percent) <= tolerance &&
+                     std::abs(state->scale_y_percent - height_percent) <= tolerance;
+  if (!level || !shown) {
+    std::printf("  box %.3f,%.3f %.3f,%.3f %.3f,%.3f %.3f,%.3f shows %.3f x %.3f at %.3f\n", quad[0].x(), quad[0].y(),
+                quad[1].x(), quad[1].y(), quad[2].x(), quad[2].y(), quad[3].x(), quad[3].y(),
+                state.has_value() ? state->scale_x_percent : 0.0, state.has_value() ? state->scale_y_percent : 0.0,
+                state.has_value() ? state->rotation_degrees : 0.0);
+  }
+  return level && shown;
+}
+
+void set_box(patchy::ui::CanvasWidget& canvas, QPointF travel, double width, double height, double degrees) {
+  const auto state = canvas.transform_controls_state();
+  CHECK(state.has_value());
+  CHECK(canvas.set_transform_controls_state(state->reference_position + travel, width, height, degrees));
+}
+
+bool same_pixels(const patchy::PixelBuffer& left, const patchy::PixelBuffer& right) {
+  return left.width() == right.width() && left.height() == right.height() &&
+         std::ranges::equal(left.data(), right.data());
+}
+
+bool same_layer(const patchy::Layer& left, const patchy::Layer& right) {
+  const bool masks = left.mask().has_value() == right.mask().has_value() &&
+                     (!left.mask().has_value() || (left.mask()->bounds == right.mask()->bounds &&
+                                                   same_pixels(left.mask()->pixels, right.mask()->pixels)));
+  const bool same = left.bounds() == right.bounds() && left.metadata() == right.metadata() && masks &&
+                    same_pixels(left.pixels(), right.pixels());
+  if (!same) {
+    std::printf("  [%s] bounds %d, metadata %d, masks %d, pixels %d\n", left.name().c_str(),
+                left.bounds() == right.bounds(), left.metadata() == right.metadata(), masks,
+                same_pixels(left.pixels(), right.pixels()));
+  }
+  return same;
+}
+
+// The document as the canvas shows it, without the box.
+QImage grab_document(patchy::ui::MainWindow& window) {
+  auto& canvas = *require_canvas(window);
+  const bool shown = canvas.extras_visible();
+  canvas.set_extras_visible(false);
+  QApplication::processEvents();
+  auto image = canvas.grab().toImage().convertToFormat(QImage::Format_RGB32);
+  canvas.set_extras_visible(shown);
+  return image;
+}
+
+// Pixels of two canvas pictures that clearly differ.
+int differing_pixels(const QImage& left, const QImage& right, int threshold = 40) {
+  CHECK(left.size() == right.size());
+  int count = 0;
+  for (int y = 0; y < left.height(); ++y) {
+    for (int x = 0; x < left.width(); ++x) {
+      const auto a = left.pixel(x, y);
+      const auto b = right.pixel(x, y);
+      count += std::max({std::abs(qRed(a) - qRed(b)), std::abs(qGreen(a) - qGreen(b)),
+                         std::abs(qBlue(a) - qBlue(b))}) > threshold;
+    }
+  }
+  return count;
 }
 
 struct PhotoshopTextCase {
@@ -395,6 +489,22 @@ void ui_reset_transform_after_saving_turned_type() {
     reset_selected(second);
     print_rects(options, ink_rect(require_layer(second, "Type")), expected);
     CHECK(rects_close(ink_rect(require_layer(second, "Type")), expected, 2.01));
+    undo(second);
+
+    // Sized in the box that stood it upright: the letters stay under it, whatever the glyph box
+    // in the file says.
+    auto& canvas = open_box(second);
+    reset_selected(second);
+    set_box(canvas, {}, 120.0, 120.0, 0.0);
+    const auto center = box_rect(canvas).center();
+    press(second, Qt::Key_Return);
+    const auto sized = ink_rect(require_layer(second, "Type"));
+    const QRectF grown(center - QPointF(expected.width(), expected.height()) * 0.6, expected.size() * 1.2);
+    print_rects("sized", sized, grown);
+    CHECK(std::abs(sized.width() - grown.width()) <= 4.0 && std::abs(sized.height() - grown.height()) <= 4.0);
+    if (QLatin1String(options).startsWith(QLatin1String("align"))) {
+      CHECK(rects_close(sized, grown, 5.0));
+    }
   }
 }
 
@@ -430,11 +540,12 @@ void ui_reset_transform_command_state_and_place() {
   QApplication::processEvents();
   CHECK(action->isEnabled());
 
-  // The command never works behind an open session.
+  // An open Free Transform keeps it on, for its box; a Warp has none to stand upright.
   require_action(window, "editFreeTransformAction")->trigger();
   QApplication::processEvents();
   CHECK(canvas->free_transform_active());
-  CHECK(!action->isEnabled());
+  CHECK(action->isEnabled());
+  CHECK(Access::transform_session_context_actions(window).contains(action));
   send_key(*canvas, Qt::Key_Escape);
   QApplication::processEvents();
   CHECK(!canvas->free_transform_active());
@@ -571,6 +682,12 @@ void ui_reset_transform_keeps_missing_font_pixels() {
   const auto reference = ink_rect(require_layer(window, "point turned (upright)"));
   print_rects("missing font", ink_rect(after), reference);
   CHECK(rects_close(ink_rect(after), reference, 3.5));
+  const auto expected = after;
+  undo(window);
+  open_box(window);
+  reset_selected(window);
+  press(window, Qt::Key_Return);
+  CHECK(same_layer(require_layer(window, "point turned"), expected));
 }
 
 // A linked Smart Object is drawn from its file; without the file it stays as it was, by name.
@@ -622,6 +739,32 @@ void ui_reset_transform_linked_smart_object() {
   CHECK(quads_close(placed_quad(linked()), original, 1.0));
   print_rects("linked", ink_rect(linked()), original_ink);
   CHECK(rects_close(ink_rect(linked()), original_ink, 1.01));
+
+  // The same in an open box. The file can go missing before the reset or before Apply.
+  const auto expected = linked();
+  undo(window);
+  auto& canvas = open_box(window);
+  CHECK(QFile::rename(path, away));
+  const auto turned_box = box_rect(canvas);
+  reset_selected(window);
+  CHECK(rects_close(box_rect(canvas), turned_box, 0.0) && reset_action(window)->isEnabled());
+  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("reset_transform_link.png")));
+  CHECK(QFile::rename(away, path));
+  reset_selected(window);
+  CHECK(box_upright(canvas, 100.0, 100.0) && rects_close(box_rect(canvas), ink_rect(expected), 1e-6));
+  CHECK(QFile::rename(path, away));
+  press(window, Qt::Key_Return);
+  CHECK(Access::active_session_undo_depth(window) == depth);
+  CHECK(quads_close(placed_quad(linked()), placement.transform, 1e-9));
+  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("reset_transform_link.png")));
+  CHECK(QFile::rename(away, path));
+  open_box(window);
+  reset_selected(window);
+  const auto preview = grab_document(window);
+  press(window, Qt::Key_Return);
+  CHECK(Access::active_session_undo_depth(window) == depth + 1);
+  CHECK(same_layer(linked(), expected));
+  CHECK(differing_pixels(preview, grab_document(window)) == 0);
   CHECK(QFile::remove(path));
 }
 
@@ -682,6 +825,371 @@ void ui_reset_transform_title_screen_if_available() {
   }
   save_image_artifact("ui_reset_transform_title_after", window.grab().toImage());
   static_cast<void>(save_and_reopen(window, "reset_transform_title.psd"));
+
+  // In an open Free Transform of one of its lines, from the right-click menu.
+  undo(window);
+  Access::select_layers(window, {slanted.back()}, slanted.back());
+  QApplication::processEvents();
+  auto& box_canvas = open_box(window);
+  const auto press_at = box_canvas.widget_position_for_document_point(box_rect(box_canvas).center().toPoint());
+  send_mouse(box_canvas, QEvent::MouseButtonPress, press_at, Qt::RightButton, Qt::RightButton);
+  send_mouse(box_canvas, QEvent::MouseButtonRelease, press_at, Qt::RightButton, Qt::NoButton);
+  QApplication::processEvents();
+  auto* session_menu = box_canvas.findChild<QMenu*>(QStringLiteral("canvasContextMenu"));
+  CHECK(session_menu != nullptr && session_menu->isVisible());
+  if (session_menu != nullptr) {
+    CHECK(session_menu->actions().contains(reset_action(window)) && reset_action(window)->isEnabled());
+    session_menu->setActiveAction(reset_action(window));
+    QApplication::processEvents();
+    auto with_menu = window.grab();
+    QPainter(&with_menu).drawPixmap(window.mapFromGlobal(session_menu->mapToGlobal(QPoint(0, 0))),
+                                    session_menu->grab());
+    save_image_artifact("ui_reset_transform_session_menu", with_menu.toImage());
+    session_menu->close();
+  }
+  reset_selected(window);
+  CHECK(box_upright(box_canvas, 100.0, 100.0));
+  save_image_artifact("ui_reset_transform_session_upright", window.grab().toImage());
+  press(window, Qt::Key_Return);
+  CHECK(upright(*std::as_const(Access::document(window)).find_layer(slanted.back()), 1.0, 1.0));
+  static_cast<void>(save_and_reopen(window, "reset_transform_title_session.psd"));
+}
+
+// Picked in the box, then applied: exactly the layer the command makes outside of it, in one
+// history entry, with a preview that already shows it. It is one step inside the session, and Esc
+// leaves the layer alone.
+void ui_reset_transform_in_session_matches_the_command() {
+  patchy::test::register_test_fonts(TestFontRole::UiDefault);
+  skip_without_arial_for_psd_text_preview();
+  patchy::ui::MainWindow window;
+  open_fixture(window);
+  auto& document = Access::document(window);
+  for (const auto* name : {"point turned", "smart turned"}) {
+    auto& layer = *document.find_layer(require_layer(window, name).id());
+    patchy::LayerMask mask;
+    mask.bounds = patchy::Rect{layer.bounds().x + 20, layer.bounds().y + 20, 90, 60};
+    mask.pixels = patchy::PixelBuffer(90, 60, patchy::PixelFormat::gray8());
+    mask.pixels.clear(255);
+    mask.default_color = 0;
+    layer.set_mask(std::move(mask));
+    patchy::set_layer_mask_linked(layer, true);
+  }
+  Access::refresh_layer_ui(window);
+  auto* step_back = require_hotkey_action(window, QStringLiteral("edit.undo"));
+  auto* step_forward = require_hotkey_action(window, QStringLiteral("edit.redo"));
+  for (const auto* name : {"point turned", "point slanted", "point both", "point scaled", "point mirrored",
+                           "box turned", "vertical turned", "warped turned", "smart turned", "smart filtered"}) {
+    std::printf("  %s\n", name);
+    select(window, {name});
+    const auto before = require_layer(window, name);
+    reset_selected(window);
+    const auto expected = require_layer(window, name);
+    undo(window);
+
+    const auto depth = Access::active_session_undo_depth(window);
+    auto& canvas = open_box(window);
+    const auto turned_box = box_rect(canvas);
+    reset_selected(window);
+    CHECK(canvas.free_transform_active());
+    CHECK(box_upright(canvas, 100.0, 100.0));
+    CHECK(canvas.transform_session_undo_step_count() == 1);
+    CHECK(canvas.transform_session_has_changes());
+    CHECK(!reset_action(window)->isEnabled());
+    CHECK(same_layer(require_layer(window, name), before));
+    CHECK(Access::active_session_undo_depth(window) == depth);
+    // The box is the one Ctrl+T would open on the finished layer.
+    const auto framed = patchy::layer_is_text(expected)
+                            ? QRectF(expected.bounds().x, expected.bounds().y, expected.bounds().width,
+                                     expected.bounds().height)
+                            : ink_rect(expected);
+    CHECK(rects_close(box_rect(canvas), framed, 1e-6));
+
+    step_back->trigger();
+    QApplication::processEvents();
+    CHECK(canvas.free_transform_active() && rects_close(box_rect(canvas), turned_box, 0.0));
+    CHECK(!canvas.transform_session_has_changes() && reset_action(window)->isEnabled());
+    step_forward->trigger();
+    QApplication::processEvents();
+    CHECK(box_upright(canvas, 100.0, 100.0) && rects_close(box_rect(canvas), framed, 1e-6));
+
+    press(window, Qt::Key_Escape);
+    CHECK(same_layer(require_layer(window, name), before));
+    CHECK(Access::active_session_undo_depth(window) == depth);
+
+    open_box(window);
+    reset_selected(window);
+    const auto preview = grab_document(window);
+    press(window, Qt::Key_Return);
+    CHECK(same_layer(require_layer(window, name), expected));
+    CHECK(Access::active_session_undo_depth(window) == depth + 1);
+    CHECK(!reset_action(window)->isEnabled());
+    const auto off = differing_pixels(preview, grab_document(window));
+    if (off > 0) {
+      std::printf("  [%s] preview and result differ in %d pixels\n", name, off);
+      save_image_artifact("ui_reset_transform_session_preview_mismatch", preview);
+    }
+    CHECK(off == 0);
+    undo(window);
+    CHECK(same_layer(require_layer(window, name), before));
+  }
+}
+
+// Moved, sized and turned further in the same transform: the turns go, the place and the size
+// stay, and the result is the one applying the box first and then the command would give.
+void ui_reset_transform_in_session_keeps_move_and_size() {
+  patchy::test::register_test_fonts(TestFontRole::UiDefault);
+  skip_without_arial_for_psd_text_preview();
+  patchy::ui::MainWindow window;
+  open_fixture(window);
+  for (const auto* name : {"point slanted", "point mirrored", "box turned", "vertical turned", "warped turned",
+                           "smart turned", "smart filtered"}) {
+    select(window, {name});
+    const auto before = require_layer(window, name);
+    const auto place_box = [&](patchy::ui::CanvasWidget& canvas) {
+      set_box(canvas, QPointF(24.0, -12.0), 130.0, 130.0, 35.0);
+    };
+    place_box(open_box(window));
+    press(window, Qt::Key_Return);
+    reset_selected(window);
+    const auto reference = require_layer(window, name);
+    undo(window);
+    undo(window);
+    CHECK(same_layer(require_layer(window, name), before));
+
+    const auto depth = Access::active_session_undo_depth(window);
+    auto& canvas = open_box(window);
+    place_box(canvas);
+    const auto center = box_rect(canvas).center();
+    reset_selected(window);
+    const auto box = box_rect(canvas);
+    CHECK(box_upright(canvas, 130.0, 130.0, 1.0));  // whole pixels
+    CHECK(std::abs(box.center().x() - center.x()) <= 1.0 && std::abs(box.center().y() - center.y()) <= 1.0);
+    CHECK(canvas.transform_session_undo_step_count() == 2);
+    const auto preview = grab_document(window);
+    press(window, Qt::Key_Return);
+    const auto& after = require_layer(window, name);
+    CHECK(Access::active_session_undo_depth(window) == depth + 1);
+    CHECK(!reset_action(window)->isEnabled());
+    print_rects(name, ink_rect(after), ink_rect(reference));
+    CHECK(rects_close(ink_rect(after), ink_rect(reference), 3.0));
+    if (patchy::layer_is_text(after)) {
+      const double flip = std::string(name) == "point mirrored" ? -1.0 : 1.0;
+      const auto transform = text_transform(after);
+      CHECK(transform.has_value() && (*transform)[1] == 0.0 && (*transform)[2] == 0.0);
+      CHECK(transform.has_value() && std::abs((*transform)[0] - 1.3 * flip) < 0.015 &&
+            std::abs((*transform)[3] - 1.3) < 0.03);
+      CHECK(after.metadata().at(patchy::kLayerMetadataTextRasterStatus) == "patchy_raster");
+    } else {
+      CHECK(quads_close(placed_quad(after), placed_quad(reference), 1.51));
+    }
+    // The preview scales the upright drawing; the letters land where it showed them.
+    std::printf("  [%s] preview and result differ in %d pixels\n", name,
+                differing_pixels(preview, grab_document(window), 128));
+    undo(window);
+    CHECK(same_layer(require_layer(window, name), before));
+  }
+}
+
+// What Reset leaves in the box can go on: a further turn, a flip, a second reset, Warp.
+void ui_reset_transform_in_session_then_more() {
+  patchy::test::register_test_fonts(TestFontRole::UiDefault);
+  skip_without_arial_for_psd_text_preview();
+  patchy::ui::MainWindow window;
+  open_fixture(window);
+  select(window, {"point both"});
+  reset_selected(window);
+  const auto expected = require_layer(window, "point both");
+  undo(window);
+
+  auto& canvas = open_box(window);
+  reset_selected(window);
+  CHECK(canvas.rotate_free_transform_session(90.0));
+  CHECK(reset_action(window)->isEnabled());
+  press(window, Qt::Key_Return);
+  auto transform = text_transform(require_layer(window, "point both"));
+  CHECK(transform.has_value() && std::abs((*transform)[0]) < 1e-9 && std::abs((*transform)[1] - 1.0) < 1e-4 &&
+        std::abs((*transform)[2] + 1.0) < 1e-4 && std::abs((*transform)[3]) < 1e-9);
+  const auto quarter = ink_rect(require_layer(window, "point both"));
+  CHECK(std::abs(quarter.width() - ink_rect(expected).height()) <= 2.0 &&
+        std::abs(quarter.height() - ink_rect(expected).width()) <= 2.0);
+  undo(window);
+
+  open_box(window);
+  reset_selected(window);
+  CHECK(canvas.flip_free_transform_session(true));
+  CHECK(!reset_action(window)->isEnabled());  // mirrored, not turned
+  press(window, Qt::Key_Return);
+  CHECK(upright(require_layer(window, "point both"), -1.0, 1.0));
+  undo(window);
+
+  open_box(window);
+  reset_selected(window);
+  set_box(canvas, {}, 100.0, 100.0, 30.0);
+  reset_selected(window);
+  CHECK(box_upright(canvas, 100.0, 100.0));
+  CHECK(canvas.transform_session_undo_step_count() == 3);
+  press(window, Qt::Key_Return);
+  CHECK(same_layer(require_layer(window, "point both"), expected));
+  undo(window);
+
+  // Warp takes the upright Smart Object along; its own right-click menu has no reset.
+  select(window, {"smart turned"});
+  const auto level = placed_quad(require_layer(window, "smart turned (upright)"));
+  open_box(window);
+  reset_selected(window);
+  CHECK(canvas.begin_warp_transform());
+  QApplication::processEvents();
+  CHECK(canvas.warp_transform_active() && !reset_action(window)->isEnabled());
+  CHECK(!Access::transform_session_context_actions(window).contains(reset_action(window)));
+  canvas.finish_warp_transform();
+  QApplication::processEvents();
+  CHECK(quads_close(placed_quad(require_layer(window, "smart turned")), level, 1.01));
+  CHECK(!reset_action(window)->isEnabled());
+  undo(window);
+
+  // In perspective the turn cannot be told from the distortion: said, and the box stays.
+  open_box(window);
+  CHECK(canvas.set_free_transform_quad({QPointF(300, 300), QPointF(430, 280), QPointF(440, 400), QPointF(310, 370)}));
+  const auto distorted = canvas.free_transform_quad();
+  reset_selected(window);
+  CHECK(canvas.free_transform_quad() == distorted);
+  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("distorted")));
+  press(window, Qt::Key_Escape);
+}
+
+// Pixels, shapes, a selection and several layers have the session's own turn alone to take out.
+void ui_reset_transform_in_session_takes_out_its_own_turn() {
+  patchy::test::register_test_fonts(TestFontRole::UiDefault);
+  patchy::ui::MainWindow window;
+  open_blank(window);
+  auto& document = Access::document(window);
+  patchy::Layer tile(document.allocate_layer_id(), "Tile",
+                     solid_pixels(120, 60, patchy::PixelFormat::rgba8(), QColor(200, 40, 40)));
+  tile.set_bounds({100, 100, 120, 60});
+  document.add_layer(std::move(tile));
+  Access::refresh_layer_ui(window);
+  CHECK(run_script(window, QStringLiteral(R"JS(
+    var doc = app.activeDocument;
+    doc.addShape("Shape", {type: "rectangle", x: 300, y: 200, width: 120, height: 60});
+    var text = doc.addTextLayer("Slanted", {size: 40, x: 60, y: 300});
+    text.name = "Text";
+    text.transform({matrix: [1, 0, 0.25, 1, 0, 0]});
+  )JS")));
+  QApplication::processEvents();
+  auto* action = reset_action(window);
+  const auto contained = [&] { return Access::transform_session_context_actions(window).contains(action); };
+
+  for (const auto* name : {"Tile", "Shape"}) {
+    select(window, {name});
+    const auto before = require_layer(window, name);
+    const auto depth = Access::active_session_undo_depth(window);
+    auto& canvas = open_box(window);
+    const auto untouched = box_rect(canvas);
+    CHECK(contained() && !action->isEnabled());
+    CHECK(canvas.rotate_free_transform_session(30.0));
+    CHECK(action->isEnabled());
+    reset_selected(window);
+    CHECK(box_upright(canvas, 100.0, 100.0) && rects_close(box_rect(canvas), untouched, 0.0));
+    CHECK(!canvas.transform_session_has_changes() && !action->isEnabled());
+    CHECK(canvas.transform_session_undo_step_count() == 2);
+    press(window, Qt::Key_Return);  // nothing left to apply
+    CHECK(same_layer(require_layer(window, name), before));
+    CHECK(Access::active_session_undo_depth(window) == depth);
+  }
+
+  select(window, {"Tile"});
+  auto& canvas = open_box(window);
+  // A slide along the top edge: W and H stay, and so does the box's center.
+  CHECK(canvas.set_free_transform_quad({QPointF(130, 100), QPointF(250, 100), QPointF(220, 160), QPointF(100, 160)}));
+  reset_selected(window);
+  CHECK(box_upright(canvas, 100.0, 100.0) && rects_close(box_rect(canvas), QRectF(115, 100, 120, 60), 1e-6));
+  // Size, place and a flip are no turn.
+  set_box(canvas, QPointF(10, 20), -150.0, 50.0, -40.0);
+  reset_selected(window);
+  CHECK(box_upright(canvas, -150.0, 50.0) && rects_close(box_rect(canvas), QRectF(95, 135, 180, 30), 1e-6));
+  // Upside down is a turn of 180 degrees.
+  CHECK(canvas.rotate_free_transform_session(180.0) && action->isEnabled());
+  reset_selected(window);
+  CHECK(box_upright(canvas, -150.0, 50.0));
+  // Out of parallel there is no rotation and skew to take out.
+  CHECK(canvas.set_free_transform_quad({QPointF(95, 135), QPointF(275, 125), QPointF(270, 170), QPointF(100, 160)}));
+  CHECK(contained() && !action->isEnabled());
+  press(window, Qt::Key_Escape);
+  CHECK(require_layer(window, "Tile").bounds() == (patchy::Rect{100, 100, 120, 60}));
+
+  // Several layers share one box: the text keeps the slant it had.
+  select(window, {"Tile", "Text"});
+  const auto slanted = require_layer(window, "Text");
+  open_box(window);
+  CHECK(!action->isEnabled());
+  CHECK(canvas.rotate_free_transform_session(15.0) && action->isEnabled());
+  reset_selected(window);
+  CHECK(box_upright(canvas, 100.0, 100.0) && !action->isEnabled());
+  set_box(canvas, QPointF(16, 0), 100.0, 100.0, 0.0);
+  press(window, Qt::Key_Return);
+  CHECK((*text_transform(require_layer(window, "Text")))[2] == (*text_transform(slanted))[2]);
+  CHECK(require_layer(window, "Tile").bounds() == (patchy::Rect{116, 100, 120, 60}));
+  undo(window);
+
+  // Transform Selection turns the outline alone.
+  select(window, {"Text"});
+  patchy::ui::CanvasWidget::SelectionSnapshot marquee;
+  marquee.selection = QRegion(QRect(60, 60, 200, 80));
+  marquee.display_region = marquee.selection;
+  canvas.apply_selection_snapshot(marquee);
+  QApplication::processEvents();
+  CHECK(canvas.begin_transform_selection());
+  CHECK(contained() && !action->isEnabled());
+  CHECK(canvas.rotate_free_transform_session(-20.0) && action->isEnabled());
+  reset_selected(window);
+  CHECK(box_upright(canvas, 100.0, 100.0));
+  press(window, Qt::Key_Return);
+  CHECK(canvas.selected_document_rect() == std::optional<QRect>(QRect(60, 60, 200, 80)));
+  CHECK(same_layer(require_layer(window, "Text"), slanted));
+}
+
+// A heavy drag after the reset draws its stand-in from the upright layer, effects and mask too.
+void ui_reset_transform_in_session_drag_stand_in() {
+  patchy::test::register_test_fonts(TestFontRole::UiDefault);
+  skip_without_arial_for_psd_text_preview();
+  EnvironmentVariableRestorer saved_latch("PATCHY_MOVE_LIVE_LATCH_MS");
+  qputenv("PATCHY_MOVE_LIVE_LATCH_MS", QByteArray("0"));
+  patchy::ui::MainWindow window;
+  open_fixture(window);
+  auto& document = Access::document(window);
+  auto& layer = *document.find_layer(require_layer(window, "point turned").id());
+  patchy::LayerStroke stroke;
+  stroke.enabled = true;
+  stroke.color = patchy::RgbColor{230, 35, 45};
+  stroke.size = 5.0F;
+  stroke.position = patchy::LayerStrokePosition::Outside;
+  layer.layer_style().strokes.push_back(stroke);
+  auto& canvas = *require_canvas(window);
+  canvas.document_changed();
+  Access::refresh_layer_ui(window);
+  select(window, {"point turned"});
+  open_box(window);
+  reset_selected(window);
+  const auto before = canvas.render_cache_diagnostics();
+  const auto start = canvas.widget_position_for_document_point(box_rect(canvas).center().toPoint());
+  send_mouse(canvas, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
+  for (const int step : {10, 20, 30, 40}) {
+    send_mouse(canvas, QEvent::MouseMove, start + QPoint(step, step), Qt::NoButton, Qt::LeftButton);
+    QApplication::processEvents();
+  }
+  CHECK(canvas.render_cache_diagnostics().transform_styled_proxies == before.transform_styled_proxies + 1);
+  const auto dragged = grab_document(window);
+  send_mouse(canvas, QEvent::MouseButtonRelease, start + QPoint(40, 40), Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  const auto off = differing_pixels(dragged, grab_document(window), 90);
+  std::printf("  drag stand-in and release differ in %d pixels\n", off);
+  if (off > 60) {
+    save_image_artifact("ui_reset_transform_session_drag", dragged);
+    save_image_artifact("ui_reset_transform_session_release", grab_document(window));
+  }
+  CHECK(off <= 60);
+  press(window, Qt::Key_Return);
+  CHECK(upright(require_layer(window, "point turned"), 1.0, 1.0));
 }
 
 }  // namespace
@@ -698,5 +1206,10 @@ std::vector<patchy::test::TestCase> reset_transform_tests() {
       {"ui_reset_transform_keeps_missing_font_pixels", ui_reset_transform_keeps_missing_font_pixels},
       {"ui_reset_transform_linked_smart_object", ui_reset_transform_linked_smart_object},
       {"ui_reset_transform_title_screen_if_available", ui_reset_transform_title_screen_if_available},
+      {"ui_reset_transform_in_session_matches_the_command", ui_reset_transform_in_session_matches_the_command},
+      {"ui_reset_transform_in_session_keeps_move_and_size", ui_reset_transform_in_session_keeps_move_and_size},
+      {"ui_reset_transform_in_session_then_more", ui_reset_transform_in_session_then_more},
+      {"ui_reset_transform_in_session_takes_out_its_own_turn", ui_reset_transform_in_session_takes_out_its_own_turn},
+      {"ui_reset_transform_in_session_drag_stand_in", ui_reset_transform_in_session_drag_stand_in},
   };
 }

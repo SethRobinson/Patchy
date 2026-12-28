@@ -3312,7 +3312,10 @@ private:
   // Edit > Transform > Reset Rotation and Skew (docs/free-transform-reset.md): takes the turn and
   // the slant out of the selected text layers and Smart Objects, one undo step for all of them.
   void reset_layer_rotation_and_skew();
-  // On while a selected layer has something to reset, off during a pending transform.
+  // The same command in an open Free Transform: the box stands upright, the session stays open.
+  void reset_transform_session_rotation_and_skew();
+  // On while a selected layer, or the open Free Transform's box, has something to reset; off
+  // during Warp and a path transform.
   void refresh_reset_rotation_skew_action_state();
   void flatten_image();
   void merge_down();
@@ -4060,7 +4063,15 @@ private:
   // keeping its size and the place of its center (Edit > Transform > Reset Rotation and Skew).
   // Returns the document-space map from the old layer to the new one, for its masks; nullopt
   // leaves the layer as it was (nothing to take out, or the text cannot be drawn).
-  std::optional<QTransform> stand_text_layer_upright(Layer& layer);
+  // `placed` moves and sizes the layer first (an open Free Transform's box); its center and
+  // size then decide, and an upright layer is drawn too.
+  std::optional<QTransform> stand_text_layer_upright(Layer& layer, const QTransform& placed = {});
+  // Either kind of layer in `document`, linked masks included. On nullopt the document may be
+  // half changed: work on a copy, or restore it.
+  std::optional<QTransform> stand_layer_upright(Document& document, LayerId id, const CanvasWidget& canvas,
+                                                const QString& parent_document_dir, const QTransform& placed = {});
+  [[nodiscard]] QString upright_layer_problem_message(const Document& document, LayerId id,
+                                                      const QString& parent_document_dir) const;
   void relayout_text_editor(QTextEdit* editor, bool allow_point_auto_expand);
   void update_text_editor_handles(QTextEdit* editor);
   void remove_text_editor_handles(QTextEdit* editor);
