@@ -12,8 +12,13 @@ Code: `src/ui/main_window_text_list_preview.cpp` (what to show and when), `src/u
 - The entry the text already has shows the text as it is.
 - A click takes the row. Enter takes the font on show, else the current row. Both are one undo step. Esc, a click outside or anything else that closes the list drops the preview.
 - A selected layer that is hidden shows nothing; a locked one is left out, as it is for the pick.
+- Preferences > Tools, "Preview fonts and styles on the canvas" (`preferencesPreviewFontsOnCanvasCheck`, `view/previewFontsOnCanvas`, a persisted identifier, on by default) turns it off for both lists ([below](#turned-off)).
 - With a text session open the canvas shows what the session shows after the pick: a warped layer's letters unwarped, as during any edit. The highlight and the caret are not drawn while an entry is on show, and neither is the box of point text, which follows the letters and would not fit those on show (`text_editor_box_hidden`).
 - A Type Mask session's letters change in the red overlay ([type-mask.md](type-mask.md)).
+
+## Turned off
+
+`MainWindow::set_previews_fonts_on_canvas` applies the preference, at startup and when Preferences is accepted. The font list then reports nothing (`set_entry_previews_enabled(false)`, so Enter takes its current row), and `preview_text_list_entry` drops what the style list reports before the timer starts: no text is copied, laid out or composited for an entry nobody picked. Picks are the same as with it on. The user's own text in the font list's sample area ([font-picker-preview-pane.md](font-picker-preview-pane.md)) does not depend on it. Tests: `ui_font_list_canvas_preview_off_changes_only_on_a_pick`, `ui_preferences_canvas_font_preview_checkbox`.
 
 ## Nothing is stored before the pick
 
@@ -52,7 +57,7 @@ The first use of a font, large Asian ones included, was no slower than a later o
 
 ## Other users of the picker
 
-Resolve Missing Fonts and Recognize Text use `FontPickerCombo` without the reports: `set_entry_previews_enabled` is off by default and only the options bar turns it on. With it off nothing is reported and Enter takes the current row.
+Resolve Missing Fonts and Recognize Text use `FontPickerCombo` without the reports: `set_entry_previews_enabled` is off by default and only the options bar turns it on, while the preference is on. With it off nothing is reported and Enter takes the current row.
 
 ## Platforms
 

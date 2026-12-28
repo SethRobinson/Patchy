@@ -40414,6 +40414,14 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
         <source>Rotation and skew reset on %1 layers</source>
         <translation>Rotação e inclinação redefinidas em %1 camadas</translation>
     </message>
+    <message>
+        <source>Preview fonts and styles on the canvas</source>
+        <translation>Visualizar fontes e estilos na tela</translation>
+    </message>
+    <message>
+        <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
+        <translation>Quando ativada, o texto na tela mostra a fonte ou o estilo para o qual você aponta nas listas da barra de opções, ou ao qual chega com as teclas de seta. Quando desativada, o texto só muda quando você escolhe um item.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

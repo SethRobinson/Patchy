@@ -40566,6 +40566,14 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Rotation and skew reset on %1 layers</source>
         <translation>Zresetowano obrót i pochylenie, liczba warstw: %1</translation>
     </message>
+    <message>
+        <source>Preview fonts and styles on the canvas</source>
+        <translation>Podgląd czcionek i stylów na obszarze roboczym</translation>
+    </message>
+    <message>
+        <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
+        <translation>Gdy ta opcja jest włączona, tekst na obszarze roboczym pokazuje czcionkę lub styl wskazany na listach paska opcji albo wybrany klawiszami strzałek. Gdy jest wyłączona, tekst zmienia się dopiero po zatwierdzeniu wyboru.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

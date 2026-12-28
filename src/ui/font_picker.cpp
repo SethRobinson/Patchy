@@ -21,6 +21,7 @@
 #include <QEvent>
 #include <QFontMetrics>
 #include <QFrame>
+#include <QGlyphRun>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHelpEvent>
@@ -34,6 +35,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPointer>
+#include <QRawFont>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSet>
@@ -41,6 +43,9 @@
 #include <QSplitter>
 #include <QStringListModel>
 #include <QStyledItemDelegate>
+#include <QTextBoundaryFinder>
+#include <QTextLayout>
+#include <QTextOption>
 #include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
@@ -71,6 +76,9 @@ constexpr QFontDatabase::WritingSystem kWritingSystemPriority[] = {
 constexpr int kMaxScriptPreviewLines = 3;  // script sample lines below the specimen + pangram
 constexpr int kPreviewPaneHeight = 136;
 constexpr int kMaxRowSampleChars = 9;
+// What is kept of the user's own text (UTF-16 units): about twice what the pane shows at its
+// default width.
+constexpr qsizetype kMaxOwnTextLength = 120;
 
 // Copies `source`'s size onto `font`, which carries its own family. The preview
 // fonts are built from a family name and then sized from the UI font, and a
@@ -169,6 +177,44 @@ void apply_font_size(QFont& font, const QFont& source) {
 [[nodiscard]] int glyph_count(const QString& text) {
   return static_cast<int>(
       std::count_if(text.begin(), text.end(), [](QChar ch) { return !ch.isSpace(); }));
+}
+
+// Whether `font`, a family with NoFontMerging, draws all of `text` itself. Read off the laid out
+// glyphs: asking letter by letter says yes for a letter in a writing system the family does not
+// claim, which Qt then draws in another family, and no for a letter the font holds only joined
+// with its marks.
+[[nodiscard]] bool draws_whole_text(const QFont& font, const QString& text) {
+  const auto own = QRawFont::fromFont(font);
+  if (!own.isValid()) {
+    return false;
+  }
+  QTextLayout layout(text, font);
+  QTextOption option;
+  option.setWrapMode(QTextOption::NoWrap);
+  layout.setTextOption(option);
+  layout.beginLayout();
+  auto line = layout.createLine();
+  line.setLineWidth(1.0e6);
+  layout.endLayout();
+  const auto head = own.fontTable("head");
+  const auto runs = layout.glyphRuns();
+  return !runs.isEmpty() && std::ranges::all_of(runs, [&own, &head](const QGlyphRun& run) {
+    // One face can be loaded once per script: its `head` table, with the checksum of the whole
+    // file, tells it from another. Qt's stand-in for a script nothing covers has no tables.
+    const auto face = run.rawFont();
+    return (face == own || (!head.isEmpty() && face.fontTable("head") == head)) && !run.glyphIndexes().contains(0U);
+  });
+}
+
+// The scripts of a text's letters. Latin, signs, digits and marks are left out.
+[[nodiscard]] QSet<int> scripts_beyond_latin(const QString& text) {
+  QSet<int> out;
+  for (const char32_t code : text.toUcs4()) {
+    if (const auto script = QChar::script(code); script > QChar::Script_Latin) {
+      out.insert(script);
+    }
+  }
+  return out;
 }
 
 // Symbol fonts (Wingdings, Webdings) map ASCII codes onto their glyphs, so plain letters
@@ -1755,6 +1801,35 @@ QRect font_picker_row_button_rect(const QRect& row_rect, FontPickerRowButton but
   return {};
 }
 
+QString font_sample_line(const QString& text) {
+  QString line;
+  bool blank_before = false;
+  for (const auto ch : text) {
+    if (ch.isSpace() || ch.category() == QChar::Other_Control) {
+      blank_before = !line.isEmpty();
+      continue;
+    }
+    // Two units past the limit: whether the text may be cut there depends on the character after.
+    if (line.size() >= kMaxOwnTextLength + 2) {
+      break;
+    }
+    if (std::exchange(blank_before, false)) {
+      line.append(QLatin1Char(' '));
+    }
+    line.append(ch);
+  }
+  if (line.size() > kMaxOwnTextLength) {
+    QTextBoundaryFinder characters(QTextBoundaryFinder::Grapheme, line);
+    characters.setPosition(kMaxOwnTextLength);
+    line.truncate(characters.isAtBoundary() ? kMaxOwnTextLength
+                                            : std::max<qsizetype>(0, characters.toPreviousBoundary()));
+    line = line.trimmed();
+  }
+  const bool drawn = std::ranges::any_of(
+      line, [](QChar ch) { return !ch.isSpace() && ch.category() != QChar::Other_Format; });
+  return drawn ? line : QString();
+}
+
 FontPreviewPane::FontPreviewPane(FontPickerCombo& combo, QWidget* parent)
     : QWidget(parent), combo_(combo) {}
 
@@ -1765,6 +1840,14 @@ void FontPreviewPane::set_family(const QString& family) {
   family_ = family;
   rebuild_lines();
   update();
+}
+
+void FontPreviewPane::set_own_text(const QString& line) {
+  if (own_text_ != line) {
+    own_text_ = line;
+    rebuild_lines();
+    update();
+  }
 }
 
 QStringList FontPreviewPane::line_texts() const {
@@ -1791,6 +1874,22 @@ void FontPreviewPane::rebuild_lines() {
     apply_font_size(name_font, scaled_font(combo_.font(), 1.9));
     lines_.push_back({name_font, font_display_names().display_name(family_), QString()});
   }
+  // The user's own text in place of the pangram, whatever its script, in a font that draws all of
+  // it. A symbol font draws its signs for letters and digits, so it keeps its glyph sample; text
+  // beyond those codes (emoji, a script Qt files under Symbol) is the font's own.
+  const bool symbol_codes = std::ranges::all_of(own_text_, [](QChar ch) { return ch.unicode() <= 0xFF; });
+  const bool symbol_font =
+      info.symbol_glyphs || (!info.latin_capable && symbol_codes && info.systems.contains(QFontDatabase::Symbol));
+  bool own_text_shown = false;
+  if (!own_text_.isEmpty() && !symbol_font) {
+    QFont own_font = info.sample_font;
+    apply_font_size(own_font, scaled_font(combo_.font(), 1.4));
+    if (draws_whole_text(own_font, own_text_)) {
+      lines_.push_back({own_font, own_text_, QString()});
+      own_text_shown = true;
+    }
+  }
+  const auto own_scripts = own_text_shown ? scripts_beyond_latin(own_text_) : QSet<int>();
   int script_lines = 0;
   QStringList footer_names;
   for (const auto ws : info.systems) {
@@ -1801,6 +1900,9 @@ void FontPreviewPane::rebuild_lines() {
       if (const auto text = symbol_font_sample(line_font); glyph_count(text) > 0) {
         lines_.push_back({line_font, text, QFontDatabase::writingSystemName(QFontDatabase::Symbol)});
       }
+      continue;
+    }
+    if (ws == QFontDatabase::Latin && own_text_shown) {
       continue;
     }
     if (ws == QFontDatabase::Latin) {
@@ -1814,9 +1916,11 @@ void FontPreviewPane::rebuild_lines() {
       }
       continue;
     }
-    // Minor European scripts on a Latin font, and anything past the line budget, collapse
-    // into the "Also supports" footer instead of rendering a sample line.
-    if ((info.latin_capable && !is_specimen_script(ws)) || script_lines >= kMaxScriptPreviewLines) {
+    // Minor European scripts on a Latin font, a script the user's own text already shows, and
+    // anything past the line budget collapse into the "Also supports" footer instead of
+    // rendering a sample line.
+    if ((info.latin_capable && !is_specimen_script(ws)) || script_lines >= kMaxScriptPreviewLines ||
+        (!own_scripts.isEmpty() && scripts_beyond_latin(writing_system_sample(ws)).intersects(own_scripts))) {
       footer_names.append(QFontDatabase::writingSystemName(ws));
       continue;
     }
@@ -2421,6 +2525,9 @@ void FontPickerCombo::showPopup() {
   auto* preview = new FontPreviewPane(*this, popup);
   preview->setObjectName(QStringLiteral("textFontPickerPreview"));
   preview->setFixedHeight(kPreviewPaneHeight);
+  if (sample_text_source_) {
+    preview->set_own_text(font_sample_line(sample_text_source_()));
+  }
   layout->addWidget(preview);
 
   auto* bottom = new QHBoxLayout();

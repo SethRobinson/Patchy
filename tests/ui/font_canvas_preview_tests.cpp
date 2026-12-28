@@ -11,6 +11,8 @@
 #include "core/pixel_buffer.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/text_warp.hpp"
+#include "ocr/ocr_fake_engine.hpp"
+#include "ocr_test_support.hpp"
 #include "scripting_test_support.hpp"
 #include "test_fonts.hpp"
 #include "test_harness.hpp"
@@ -21,6 +23,7 @@
 #include "ui/font_picker.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
+#include "ui/missing_fonts_dialog.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
@@ -28,6 +31,7 @@
 #include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
@@ -83,6 +87,8 @@ const QString kBase = QStringLiteral("Carlito");
 const QString kPicked = QStringLiteral("Montserrat");
 const QString kDisplay = QStringLiteral("Lobster");
 const QString kMissing = QStringLiteral("Patchy Uninstalled Family");
+// Preferences > Tools, "Preview fonts and styles on the canvas".
+const QString kCanvasPreviewKey = QStringLiteral("view/previewFontsOnCanvas");
 
 std::list<SettingsValueRestorer> clean_font_settings() {
   static const bool registered = [] {
@@ -103,7 +109,7 @@ std::list<SettingsValueRestorer> clean_font_settings() {
         QString::fromLatin1(patchy::ui::kFontPickerRecentFamiliesKey),
         QString::fromLatin1(patchy::ui::kFontPickerStyleFilterKey),
         QString::fromLatin1(patchy::ui::kFontPickerLanguageFilterKey),
-        QString::fromLatin1(patchy::ui::kFontPickerFavoritesOnlyKey)}) {
+        QString::fromLatin1(patchy::ui::kFontPickerFavoritesOnlyKey), kCanvasPreviewKey}) {
     restorers.emplace_back(key);
     settings.remove(key);
   }
@@ -304,7 +310,8 @@ QModelIndex font_row(const OpenFontList& fonts, const QString& family) {
   const auto* model = fonts.list->model();
   for (int row = 0; row < model->rowCount(); ++row) {
     const auto index = model->index(row, 0);
-    if (index.data(Qt::DisplayRole).toString() == family &&
+    // A family picked before has a second row, in Recent, which this list keeps hidden.
+    if (!fonts.list->isRowHidden(row) && index.data(Qt::DisplayRole).toString() == family &&
         index.data(patchy::ui::kFontPickerRowKindRole).toInt() ==
             static_cast<int>(patchy::ui::FontPickerRowKind::family)) {
       return index;
@@ -1593,6 +1600,389 @@ void ui_font_picker_reports_pointed_rows_only_when_asked() {
   }
 }
 
+// The preview pane's lines for `family`, in the open list. Making it the current row is what the
+// arrow keys do; the pane follows the pointer the same way.
+QStringList sample_lines(const OpenFontList& fonts, const QString& family) {
+  fonts.list->setCurrentIndex(font_row(fonts, family));
+  QApplication::processEvents();
+  const auto* pane = fonts.popup->findChild<patchy::ui::FontPreviewPane*>(QStringLiteral("textFontPickerPreview"));
+  CHECK(pane != nullptr && pane->family() == family);
+  return pane->line_texts();
+}
+
+bool has_stock_sentence(const QStringList& lines) {
+  return std::ranges::any_of(lines, [](const QString& line) { return line.contains(QStringLiteral("quick brown fox")); });
+}
+
+// Opens the list, reads the pane for `family` and closes the list again.
+QStringList sample_lines_once(Scene& scene, const QString& family) {
+  const auto fonts = scene.open_fonts();
+  const auto lines = sample_lines(fonts, family);
+  fonts.popup->close();
+  scene.settle();
+  return lines;
+}
+
+// Preferences > Tools with the preview on the canvas turned off: pointing and stepping leave the
+// canvas alone in both lists, no layout is even started, and a pick is one undo step.
+void ui_font_list_canvas_preview_off_changes_only_on_a_pick() {
+  Scene scene(text_document(kPlainText));
+  MainWindowTestAccess::set_previews_fonts_on_canvas(scene.window, false);
+  const auto original = scene.frame();
+  const auto before = scene.stored();
+  const auto untouched = [&](const QImage& expected, const Stored& stored) {
+    CHECK(!MainWindowTestAccess::text_list_preview_pending(scene.window));
+    CHECK(!scene.canvas->document_preview_shown());
+    CHECK(difference(scene.frame(), expected).pixels == 0);
+    CHECK((scene.stored() == stored));
+  };
+
+  auto fonts = scene.open_fonts();
+  point_at_font(fonts, kDisplay);
+  untouched(original, before);
+  QTest::keyClick(fonts.search, Qt::Key_Down);
+  untouched(original, before);
+  QTest::keyClick(fonts.search, Qt::Key_Escape);
+  untouched(original, before);
+
+  // Enter takes the current row, not the row the mouse rests on.
+  fonts = scene.open_fonts();
+  fonts.list->setCurrentIndex(font_row(fonts, kPicked));
+  point_at_font(fonts, kDisplay);
+  QTest::keyClick(fonts.search, Qt::Key_Return);
+  scene.settle();
+  CHECK(scene.layer("Words").metadata().at(patchy::kLayerMetadataTextFont) == kPicked.toStdString());
+  CHECK(MainWindowTestAccess::active_session_undo_depth(scene.window) == before.undo_depth + 1U);
+  MainWindowTestAccess::undo(scene.window);
+  CHECK(difference(scene.frame(), original).pixels == 0);
+
+  fonts = scene.open_fonts();
+  point_at_font(fonts, kPicked);
+  click_font(fonts, kPicked);
+  CHECK(scene.layer("Words").metadata().at(patchy::kLayerMetadataTextFont) == kPicked.toStdString());
+  CHECK(difference(scene.frame(), original).pixels > 100);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(scene.window) == before.undo_depth + 1U);
+  MainWindowTestAccess::undo(scene.window);
+  scene.settle();
+  CHECK(difference(scene.frame(), original).pixels == 0);
+
+  // The styles of the first font: it has a Bold on every platform.
+  const auto in_font = scene.stored();
+  scene.open_styles();
+  point_at_style(*scene.styles, QStringLiteral("Bold"));
+  untouched(original, in_font);
+  press_in_style_list(*scene.styles, Qt::Key_Up);
+  press_in_style_list(*scene.styles, Qt::Key_Down);
+  untouched(original, in_font);
+  press_in_style_list(*scene.styles, Qt::Key_Escape);
+  untouched(original, in_font);
+  scene.open_styles();
+  point_at_style(*scene.styles, QStringLiteral("Bold"));
+  press_in_style_list(*scene.styles, Qt::Key_Return);
+  scene.settle();
+  CHECK(difference(scene.frame(), original).pixels > 100);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(scene.window) == in_font.undo_depth + 1U);
+
+  // The same with the text open in the editor.
+  auto* editor = open_session(scene, "Words");
+  scene.settle();
+  const auto open = scene.stored();
+  fonts = scene.open_fonts();
+  const auto listed = scene.frame();
+  point_at_font(fonts, kDisplay);
+  untouched(listed, open);
+  click_font(fonts, kDisplay);
+  scene.settle();
+  CHECK(scene.editor() == editor);
+  patchy::test::ui::send_key_press(*editor, Qt::Key_Return, Qt::ControlModifier);
+  (void)patchy::test::ui::wait_for_text_editor_closed(*scene.canvas, 3000);
+  CHECK(scene.layer("Words").metadata().at(patchy::kLayerMetadataTextFont) == kDisplay.toStdString());
+  CHECK(MainWindowTestAccess::active_session_undo_depth(scene.window) == open.undo_depth + 1U);
+}
+
+// The checkbox: ticked in a new profile, takes effect on OK in the open window, is stored for the
+// next one, and Cancel changes nothing.
+void ui_preferences_canvas_font_preview_checkbox() {
+  Scene scene(text_document(kPlainText));
+  const auto visit = [&scene](bool expected, bool wanted, bool accept) {
+    patchy::test::ui::when_dialog_visible(QStringLiteral("patchyPreferencesDialog"), [=](QDialog& dialog) {
+      CHECK(patchy::test::ui::select_preferences_page(dialog, QStringLiteral("Tools")));
+      auto* check = dialog.findChild<QCheckBox*>(QStringLiteral("preferencesPreviewFontsOnCanvasCheck"));
+      CHECK(check != nullptr);
+      CHECK(!check->toolTip().isEmpty());
+      CHECK(check->isChecked() == expected);
+      check->setChecked(wanted);
+      patchy::test::ui::save_widget_artifact("ui_preferences_canvas_font_preview", dialog);
+      accept ? dialog.accept() : dialog.reject();
+    });
+    require_action(scene.window, "filePreferencesAction")->trigger();
+    QApplication::processEvents();
+    scene.settle();
+  };
+  const auto stored = [] {
+    return patchy::ui::app_settings().value(kCanvasPreviewKey, true).toBool();
+  };
+  const auto hover_shows = [&scene] {
+    const auto fonts = scene.open_fonts();
+    point_at_font(fonts, kPicked);
+    scene.settle();
+    const bool in_fonts = scene.canvas->document_preview_shown();
+    fonts.popup->close();
+    scene.settle();
+    scene.open_styles();
+    point_at_style(*scene.styles, QStringLiteral("Bold"));
+    scene.settle();
+    CHECK(scene.canvas->document_preview_shown() == in_fonts);
+    press_in_style_list(*scene.styles, Qt::Key_Escape);
+    scene.settle();
+    return in_fonts;
+  };
+  CHECK(!patchy::ui::app_settings().contains(kCanvasPreviewKey));
+  CHECK(hover_shows());
+  visit(true, false, /*accept=*/false);
+  CHECK(stored());
+  CHECK(hover_shows());
+  visit(true, false, /*accept=*/true);
+  CHECK(!stored());
+  CHECK(!hover_shows());
+  {
+    MainWindow next;
+    show_window(next);
+    CHECK(!MainWindowTestAccess::previews_fonts_on_canvas(next));
+  }
+  visit(false, true, /*accept=*/false);
+  CHECK(!stored());
+  CHECK(!hover_shows());
+  visit(false, true, /*accept=*/true);
+  CHECK(stored());
+  CHECK(hover_shows());
+}
+
+// The list's sample area shows the start of the text a pick would change, read each time the list
+// opens; without one it keeps the stock sentence. Nothing in the document or the session changes.
+void ui_font_list_sample_shows_the_text_a_pick_would_change() {
+  Scene scene(text_document(QStringLiteral(
+      "d.addLayer('Paint').fillRect(400, 200, 80, 80, '#30a060');\n"
+      "d.addTextLayer('Lower words', {font: 'Carlito', size: 40, x: 60, y: 220}).name = 'Lower';\n"
+      "d.addTextLayer('Word art\\n  on two lines', {font: 'Carlito', size: 48, x: 60, y: 40}).name = 'Words';")));
+  const auto before = scene.stored();
+  auto fonts = scene.open_fonts();
+  for (const auto& family : {kBase, kPicked, kDisplay}) {
+    const auto lines = sample_lines(fonts, family);
+    CHECK(lines.value(0) == family);
+    CHECK(lines.value(1) == QStringLiteral("Word art on two lines"));
+    CHECK(!has_stock_sentence(lines));
+  }
+  point_at_font(fonts, kDisplay);
+  scene.settle();
+  patchy::test::ui::save_widget_artifact("ui_font_list_own_text_sample", *fonts.popup);
+  fonts.popup->close();
+  scene.settle();
+  CHECK((scene.stored() == before));
+
+  // The same with the preview on the canvas turned off.
+  MainWindowTestAccess::set_previews_fonts_on_canvas(scene.window, false);
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Word art on two lines"));
+  MainWindowTestAccess::set_previews_fonts_on_canvas(scene.window, true);
+
+  // Several selected layers: the active one, else the topmost text layer of the selection.
+  scene.select({"Words", "Lower"});
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Lower words"));
+  scene.select({"Lower", "Words"});
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Word art on two lines"));
+  scene.select({"Lower", "Words", "Paint"});
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Word art on two lines"));
+  // No text layer in the selection.
+  scene.select({"Paint"});
+  CHECK(has_stock_sentence(sample_lines_once(scene, kPicked)));
+
+  // An open session: its selected letters, or all of it. Its changes show without a commit.
+  auto* editor = open_session(scene, "Words");
+  auto cursor = editor->textCursor();
+  cursor.setPosition(0);
+  cursor.setPosition(4, QTextCursor::KeepAnchor);
+  editor->setTextCursor(cursor);
+  scene.settle();
+  const auto selected = scene.stored();
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Word"));
+  CHECK((scene.stored() == selected));
+  cursor.clearSelection();
+  editor->setTextCursor(cursor);
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Word art on two lines"));
+  editor->selectAll();
+  editor->insertPlainText(QStringLiteral("Fresh letters"));
+  (void)patchy::test::ui::wait_for_text_editor_settled(*scene.canvas, 3000);
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Fresh letters"));
+  editor->selectAll();
+  editor->insertPlainText(QStringLiteral("   "));
+  (void)patchy::test::ui::wait_for_text_editor_settled(*scene.canvas, 3000);
+  CHECK(has_stock_sentence(sample_lines_once(scene, kPicked)));
+  editor->selectAll();
+  editor->insertPlainText(QStringLiteral("Kept"));
+  patchy::test::ui::send_key_press(*editor, Qt::Key_Return, Qt::ControlModifier);
+  (void)patchy::test::ui::wait_for_text_editor_closed(*scene.canvas, 3000);
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Kept"));
+
+  // A new session shows "Type" until something is typed: that is not the user's text.
+  const auto at = scene.canvas->widget_position_for_document_point(QPoint(400, 320));
+  send_mouse(*scene.canvas, QEvent::MouseButtonPress, at, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*scene.canvas, QEvent::MouseButtonRelease, at, Qt::LeftButton, Qt::NoButton);
+  editor = scene.editor();
+  CHECK(editor != nullptr && editor->toPlainText() == QStringLiteral("Type"));
+  CHECK(has_stock_sentence(sample_lines_once(scene, kPicked)));
+  editor->selectAll();
+  editor->insertPlainText(QStringLiteral("Typed"));
+  (void)patchy::test::ui::wait_for_text_editor_settled(*scene.canvas, 3000);
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Typed"));
+  patchy::test::ui::send_key_press(*editor, Qt::Key_Return, Qt::ControlModifier);
+  (void)patchy::test::ui::wait_for_text_editor_closed(*scene.canvas, 3000);
+
+  // Another document has its own text, or none.
+  CHECK(run_script(scene.window, text_document(QStringLiteral(
+                                     "d.addTextLayer('Other page', {font: 'Carlito', size: 48, x: 60, y: 40});"))));
+  scene.canvas = require_canvas(scene.window);
+  scene.settle();
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Other page"));
+  CHECK(run_script(scene.window, text_document(QString())));
+  scene.canvas = require_canvas(scene.window);
+  scene.settle();
+  CHECK(has_stock_sentence(sample_lines_once(scene, kPicked)));
+}
+
+// One line of a bounded length, cut only between whole characters.
+void ui_font_sample_line_keeps_whole_characters() {
+  using patchy::ui::font_sample_line;
+  CHECK(font_sample_line(QStringLiteral(" \t\r\n Word\u2029\u00A0 art\r\n\r\n here \u2028")) ==
+        QStringLiteral("Word art here"));
+  CHECK(font_sample_line(QString()).isEmpty());
+  CHECK(font_sample_line(QStringLiteral(" \n\t\u3000 ")).isEmpty());
+  CHECK(font_sample_line(QStringLiteral("\u200D\u200D \u200F")).isEmpty());
+
+  const auto story = QStringLiteral("Several words, over and over. ").repeated(2000);
+  const auto start = font_sample_line(story);
+  CHECK(start.size() >= 100 && start.size() <= 120);
+  CHECK(story.startsWith(start) && !start.endsWith(QLatin1Char(' ')));
+  CHECK(font_sample_line(QStringLiteral("\n").repeated(200000) + QStringLiteral("Late")) == QStringLiteral("Late"));
+
+  // The odd letter in front puts the limit inside a character of two units.
+  const auto script_letters = font_sample_line(QStringLiteral("x") + QStringLiteral("\U0001D49C").repeated(200));
+  CHECK(script_letters.size() == 119 && script_letters.back().isLowSurrogate());
+  const auto accents = font_sample_line(QStringLiteral("x") + QStringLiteral("e\u0301").repeated(200));
+  CHECK(accents.size() == 119 && accents.back() == QChar(0x0301));
+  const auto family = QStringLiteral("\U0001F468\u200D\U0001F469\u200D\U0001F467");
+  const auto families = font_sample_line(family.repeated(100));
+  CHECK(!families.isEmpty() && families.size() <= 120 && families.size() % family.size() == 0);
+  // One letter under more marks than are kept has no place to cut.
+  CHECK(font_sample_line(QStringLiteral("a") + QStringLiteral("\u0301").repeated(500)).isEmpty());
+}
+
+// The user's text shows only in a font that draws every letter of it itself, whatever its script.
+// It is never thinned out, and no other font fills in.
+void ui_font_list_sample_needs_every_letter() {
+  const auto settings = clean_font_settings();
+  patchy::ui::FontPickerCombo picker;
+  const auto pane_lines = [&picker](const QString& text, const QString& family) {
+    patchy::ui::FontPreviewPane pane(picker, nullptr);
+    pane.set_own_text(patchy::ui::font_sample_line(text));
+    pane.set_family(family);
+    return std::pair(pane.line_texts(), pane.footer_text());
+  };
+  const auto stock = pane_lines(QString(), kBase).first;
+  CHECK(has_stock_sentence(stock));
+
+  // Greek and Cyrillic: Carlito draws both, Lobster has no Greek alphabet.
+  const auto greek = QStringLiteral("Ωμέγα και άλφα");
+  CHECK(pane_lines(greek, kBase).first.value(1) == greek);
+  CHECK(!has_stock_sentence(pane_lines(greek, kBase).first));
+  CHECK(!pane_lines(greek, kDisplay).first.contains(greek));
+  CHECK(has_stock_sentence(pane_lines(greek, kDisplay).first));
+  const auto russian = QStringLiteral("Летний день");
+  CHECK(pane_lines(russian, kBase).first.value(1) == russian);
+  // An accent typed as a mark of its own is drawn with its letter.
+  const auto accent = QStringLiteral("Cafe\u0301");
+  CHECK(pane_lines(accent, kBase).first.value(1) == accent);
+
+  // One letter the font lacks, at the end or among others, or emoji.
+  for (const auto& text : {QStringLiteral("Summer \u590F"), QStringLiteral("\U0001F389 Party"),
+                           QStringLiteral("Party \U0001F468\u200D\U0001F469\u200D\U0001F467 time")}) {
+    CHECK(pane_lines(text, kBase).first == stock);
+  }
+
+  // Korean in a Korean font: the text, and the script's own stock sample does not repeat it.
+  const auto korean_font = QStringLiteral("NanumGothic");
+  CHECK(QFontDatabase::addApplicationFont(
+            QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/nanum_gothic/NanumGothic-Regular.ttf")) >= 0);
+  const auto korean = QStringLiteral("여름 바다 여행");
+  const auto hangul_lines = [](const QStringList& lines) {
+    return std::ranges::count_if(lines, [](const QString& line) {
+      return std::ranges::any_of(line, [](QChar ch) { return ch.script() == QChar::Script_Hangul; });
+    });
+  };
+  const auto in_korean_font = pane_lines(korean, korean_font);
+  CHECK(in_korean_font.first.contains(korean));
+  CHECK(hangul_lines(in_korean_font.first) == 1);
+  CHECK(!has_stock_sentence(in_korean_font.first));
+  if (QFontDatabase::writingSystems(korean_font).contains(QFontDatabase::Korean)) {
+    CHECK(in_korean_font.second.contains(QFontDatabase::writingSystemName(QFontDatabase::Korean)));
+    // Latin text there keeps the Korean sample.
+    CHECK(hangul_lines(pane_lines(QStringLiteral("Word art"), korean_font).first) == 1);
+  }
+  CHECK(pane_lines(korean, kBase).first == stock);
+
+  // A symbol font draws signs for letters and digits: its glyph sample stays as it is.
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::Wingdings);
+  const auto symbols = QStringLiteral("Wingdings");
+  if (QFontDatabase::families().contains(symbols) &&
+      !QFontDatabase::writingSystems(symbols).contains(QFontDatabase::Latin)) {
+    const auto glyphs = pane_lines(QString(), symbols).first;
+    CHECK(pane_lines(QStringLiteral("Word art"), symbols).first == glyphs);
+    CHECK(pane_lines(QStringLiteral("2026"), symbols).first == glyphs);
+  }
+}
+
+// Resolve Missing Fonts and Recognize Text use the same list for other text than the selected
+// layer's: their sample stays the stock sentence.
+void ui_font_picker_in_dialogs_keeps_the_stock_sample() {
+  const patchy::test::ui::SettingsGroupRestorer ocr_settings(QStringLiteral("ocr"));
+  Scene scene(text_document(kPlainText));
+  CHECK(sample_lines_once(scene, kPicked).value(1) == QStringLiteral("Word art"));
+  int seen = 0;
+  const auto check_picker = [&seen](const char* name) {
+    return [&seen, name](QDialog& dialog) {
+      const auto reject = qScopeGuard([&dialog] { dialog.reject(); });
+      auto* picker = dialog.findChild<patchy::ui::FontPickerCombo*>(QLatin1String(name));
+      CHECK(picker != nullptr);
+      picker->showPopup();
+      QApplication::processEvents();
+      const auto fonts = Scene::visible_fonts();
+      const auto lines = sample_lines(fonts, kPicked);
+      fonts.popup->close();
+      CHECK(has_stock_sentence(lines));
+      CHECK(!lines.contains(QStringLiteral("Word art")));
+      ++seen;
+    };
+  };
+  patchy::ui::MissingFontEntry entry;
+  entry.family = kMissing;
+  entry.layer_count = 1;
+  entry.suggested = kBase;
+  entry.recommended = kBase;
+  patchy::test::ui::when_dialog_visible(QStringLiteral("missingFontsDialog"),
+                                        check_picker("missingFontReplacementCombo0"));
+  (void)patchy::ui::run_missing_fonts_dialog(&scene.window, {entry}, true);
+  QApplication::processEvents();
+  CHECK(seen == 1);
+
+  patchy::ocr::FakeEngineConfig config;
+  config.languages = {{"en-US", "English (United States)"}};
+  const patchy::test::ui::ScopedOcrEngines engines({patchy::ocr::make_fake_engine(std::move(config))});
+  patchy::test::ui::when_dialog_visible(QStringLiteral("recognizeTextDialog"), check_picker("recognizeTextFontCombo"));
+  require_action(scene.window, "typeRecognizeTextAction")->trigger();
+  QApplication::processEvents();
+  CHECK(seen == 2);
+  scene.settle();
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> font_canvas_preview_tests() {
@@ -1630,5 +2020,13 @@ std::vector<patchy::test::TestCase> font_canvas_preview_tests() {
       {"ui_font_list_preview_ends_with_what_it_was_shown_on", ui_font_list_preview_ends_with_what_it_was_shown_on},
       {"ui_font_list_preview_is_not_in_the_document", ui_font_list_preview_is_not_in_the_document},
       {"ui_font_picker_reports_pointed_rows_only_when_asked", ui_font_picker_reports_pointed_rows_only_when_asked},
+      {"ui_font_list_canvas_preview_off_changes_only_on_a_pick",
+       ui_font_list_canvas_preview_off_changes_only_on_a_pick},
+      {"ui_preferences_canvas_font_preview_checkbox", ui_preferences_canvas_font_preview_checkbox},
+      {"ui_font_list_sample_shows_the_text_a_pick_would_change",
+       ui_font_list_sample_shows_the_text_a_pick_would_change},
+      {"ui_font_sample_line_keeps_whole_characters", ui_font_sample_line_keeps_whole_characters},
+      {"ui_font_list_sample_needs_every_letter", ui_font_list_sample_needs_every_letter},
+      {"ui_font_picker_in_dialogs_keeps_the_stock_sample", ui_font_picker_in_dialogs_keeps_the_stock_sample},
   };
 }

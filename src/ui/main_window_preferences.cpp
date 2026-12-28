@@ -1433,6 +1433,13 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
          "Cancel button discards the edit. When off, Esc cancels the edit.")));
   escape_commits_text_check->setChecked(escape_commits_text_);
   tools_form->addRow(escape_commits_text_check);
+  auto* preview_fonts_check = new WrappingCheckBox(tr("Preview fonts and styles on the canvas"), tools_group);
+  preview_fonts_check->setObjectName(QStringLiteral("preferencesPreviewFontsOnCanvasCheck"));
+  preview_fonts_check->setToolTip(
+      tr("When on, the text on the canvas shows the font or style you point at in the options bar's lists, "
+         "or step to with the arrow keys. When off, the text changes only when you pick one."));
+  preview_fonts_check->setChecked(previews_fonts_on_canvas_);
+  tools_form->addRow(preview_fonts_check);
   // Quick Mask Options (GitHub issue 801 follow-up): the dialog the Quick Mask icon's
   // double-click opens, as a child of Preferences. It applies and saves on its own OK, like
   // Customize Tool Palette, so Cancel here does not undo it.
@@ -2832,6 +2839,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     show_transform_drag_values_ = transform_values_check->isChecked();
     snap_transforms_to_pixel_grid_ = transform_snap_check->isChecked();
     escape_commits_text_ = escape_commits_text_check->isChecked();
+    set_previews_fonts_on_canvas(preview_fonts_check->isChecked());
     if (ocr_picker != nullptr) {
       ocr_picker->store();
     }
@@ -3792,6 +3800,7 @@ void MainWindow::load_pen_input_settings() {
   snap_transforms_to_pixel_grid_ =
       settings.value(QStringLiteral("input/snapTransformsToPixelGrid"), true).toBool();
   escape_commits_text_ = settings.value(QStringLiteral("input/escapeCommitsText"), true).toBool();
+  previews_fonts_on_canvas_ = settings.value(QStringLiteral("view/previewFontsOnCanvas"), true).toBool();
   apply_pen_input_settings(canvas_);
 }
 
@@ -3818,6 +3827,7 @@ void MainWindow::save_pen_input_settings() const {
   settings.setValue(QStringLiteral("view/showTransformValues"), show_transform_drag_values_);
   settings.setValue(QStringLiteral("input/snapTransformsToPixelGrid"), snap_transforms_to_pixel_grid_);
   settings.setValue(QStringLiteral("input/escapeCommitsText"), escape_commits_text_);
+  settings.setValue(QStringLiteral("view/previewFontsOnCanvas"), previews_fonts_on_canvas_);
 }
 
 void MainWindow::load_view_settings() {

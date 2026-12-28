@@ -417,6 +417,9 @@ public:
   // Whether a font or style pointed at in the options bar's open list is still on its way to the
   // canvas (GitHub issue 887).
   static bool text_list_preview_pending(const MainWindow& window);
+  // Preferences > Tools "Preview fonts and styles on the canvas" without driving the dialog.
+  static void set_previews_fonts_on_canvas(MainWindow& window, bool enabled);
+  static bool previews_fonts_on_canvas(const MainWindow& window);
 
   static void redo(MainWindow& window);
 

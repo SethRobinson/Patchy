@@ -30,6 +30,10 @@ Patchy's preview differs from the Corel text in one respect that has nothing to 
 
 US 11301124 and US 9606702 (Microsoft) were seen in the lists and not read in detail; HTC US 9152240 could not be read (the request timed out).
 
+## Own text in the font list's sample area (2026-12-29)
+
+Compared before it was built (GitHub #887 follow-up). The list's existing sample area showed the pointed-at font's name and a stock sentence; it now shows the start of the user's selected text in place of the sentence. Against the limits above: the fonts are the ones the computer or Patchy already has, loaded whole, with no download, subset or encrypted cache (US 10592590, US 11062080, US 11403456); it is one fixed area inside the open list, not panes over the page that can be removed, are transparent or merge (US 8413051); nothing new is drawn on the canvas (US 10210141); one font shows at a time, the one the user is on, and the text decides nothing about which fonts are listed or in what order. The watch item on several samples at once is not reached. No new query was run, and no conflict was found. The same change adds a preference that turns the canvas preview off, which adds no step to compare.
+
 ## Queries
 
 USPTO service, US patents and published applications: title and claim-text queries on font or typeface with preview, hover, live preview, temporary and menu; the assignees Adobe, Apple, Google, Microsoft, Monotype, Corel and Canva; the classes G06F40/109, G06F3/0482 and G06F40/103 with font and preview words; and the later documents that cite US 7827483, US 6731309 and US 8146016. No patent in force was found on showing an installed font on the document's own text while a list is browsed. A keyword sweep cannot prove a negative, and only US documents were searched.

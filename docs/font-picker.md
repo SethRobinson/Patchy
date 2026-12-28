@@ -6,7 +6,12 @@ pane with the Recent section above a divider the user drags ("Recent pane" below
 under it (or only the Favorites) and a hover/keyboard preview pane. The Resolve Missing Fonts dialog uses the same
 control (so does Recognize Text's Font row, with no sections of its own), with two sections of its own above Recent ("Extra sections" below). Text-session rules for the popup (its objectName, picks that must apply) are in
 [text-tool.md](text-tool.md#options-bar-while-an-editor-is-open). The options bar's picker also reports
-the row the user points at, which the canvas shows ([font-canvas-preview.md](font-canvas-preview.md)).
+the row the user points at, which the canvas shows ([font-canvas-preview.md](font-canvas-preview.md)),
+and shows the user's own text in its preview pane.
+
+Related documents:
+
+- [font-picker-preview-pane.md](font-picker-preview-pane.md): the start of the user's own text in the options bar list's preview pane.
 
 ## Rows
 

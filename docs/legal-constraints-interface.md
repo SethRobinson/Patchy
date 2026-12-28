@@ -39,6 +39,7 @@ Split from [legal-constraints.md](legal-constraints.md): the binding entries for
   - **No panes over the page.** The preview is the text itself: no removable, transparent or mergeable preview panes on the canvas and no row of several samples there (Celartem US 8413051, to about 2031-03).
   - **No glyph alternates on the canvas.** No mark at a character that offers other glyphs for it (Adobe US 10210141, to about 2036-06).
   - **Only the entry the user points at or steps to.** Nothing is suggested, ranked or picked by looking at the text or the document.
+  - **One font at a time in the list's sample area too** (GitHub issue 887 follow-up, compared 2026-12-29, [record](patent-research-font-preview.md#own-text-in-the-font-lists-sample-area-2026-12-29)). The area at the bottom of the open list shows the start of the user's text in the one font it is on, in place of a stock sentence. The rows of the list stay font names: drawing them, or several samples together, in the user's text needs a new claim read first.
 
 ## Shape drag points
 
