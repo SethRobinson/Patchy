@@ -17819,6 +17819,18 @@ Do you want to replace it?</source>
         <source>Search styles</source>
         <translation>Пошук стилів</translation>
     </message>
+    <message>
+        <source>Previous sheet (%1)</source>
+        <translation>Попередній аркуш (%1)</translation>
+    </message>
+    <message>
+        <source>Next sheet (%1)</source>
+        <translation>Наступний аркуш (%1)</translation>
+    </message>
+    <message>
+        <source>Zoom to 100% (the size on paper)</source>
+        <translation>Установити масштаб 100% (розмір на папері)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

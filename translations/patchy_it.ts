@@ -17755,6 +17755,18 @@ Sostituirlo?</translation>
         <source>Search styles</source>
         <translation>Cerca stili</translation>
     </message>
+    <message>
+        <source>Previous sheet (%1)</source>
+        <translation>Foglio precedente (%1)</translation>
+    </message>
+    <message>
+        <source>Next sheet (%1)</source>
+        <translation>Foglio successivo (%1)</translation>
+    </message>
+    <message>
+        <source>Zoom to 100% (the size on paper)</source>
+        <translation>Zoom al 100% (la dimensione su carta)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

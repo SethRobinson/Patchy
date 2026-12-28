@@ -17691,6 +17691,18 @@ Do you want to replace it?</source>
         <source>Search styles</source>
         <translation>スタイルを検索</translation>
     </message>
+    <message>
+        <source>Previous sheet (%1)</source>
+        <translation>前のシート (%1)</translation>
+    </message>
+    <message>
+        <source>Next sheet (%1)</source>
+        <translation>次のシート (%1)</translation>
+    </message>
+    <message>
+        <source>Zoom to 100% (the size on paper)</source>
+        <translation>100% 表示 (用紙上の実寸)</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

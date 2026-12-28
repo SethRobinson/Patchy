@@ -2186,7 +2186,9 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
         src/ui/pdf_viewer_window.hpp
         src/ui/pdf_viewer_window.cpp
         src/ui/pdf_book_print_dialog.hpp
-        src/ui/pdf_book_print_dialog.cpp)
+        src/ui/pdf_book_print_dialog.cpp
+        src/ui/pdf_book_sheet_preview.hpp
+        src/ui/pdf_book_sheet_preview.cpp)
       target_link_libraries(patchy_ui PRIVATE Qt6::Pdf)
       target_compile_definitions(patchy_ui PUBLIC PATCHY_HAVE_QT_PDF=1)
     else()

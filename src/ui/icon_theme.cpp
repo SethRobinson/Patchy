@@ -211,6 +211,59 @@ class ThemedIconEngine final : public QIconEngine {
   int generation_ = -1;
 };
 
+// An icon beside an entry field. Disabled, it takes the disabled field text color, so it dims
+// with the field: the style's generated disabled pixmap of a light icon stays nearly as bright
+// as the enabled one (GitHub issue 845).
+class FieldIconEngine final : public QIconEngine {
+ public:
+  explicit FieldIconEngine(QIcon base) : base_(std::move(base)) {}
+
+  void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override {
+    if (painter == nullptr) {
+      return;
+    }
+    const qreal ratio = painter->device() != nullptr ? painter->device()->devicePixelRatioF() : qreal(1.0);
+    painter->drawPixmap(rect, scaledPixmap(rect.size(), mode, state, ratio));
+  }
+
+  QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override {
+    return scaledPixmap(size, mode, state, 1.0);
+  }
+
+  QPixmap scaledPixmap(const QSize& size, QIcon::Mode mode, QIcon::State state, qreal scale) override {
+    const qreal ratio = scale > 0.0 ? scale : qreal(1.0);
+    if (mode != QIcon::Disabled) {
+      return base_.pixmap(size, ratio, mode, state);
+    }
+    auto tinted = base_.pixmap(size, ratio, QIcon::Normal, state);
+    if (tinted.isNull()) {
+      return tinted;
+    }
+    QPainter painter(&tinted);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(QRect(QPoint(0, 0), tinted.size()), theme().spinbox_disabled_text);
+    painter.end();
+    return tinted;
+  }
+
+  QSize actualSize(const QSize& size, QIcon::Mode mode, QIcon::State state) override {
+    return base_.actualSize(size, mode, state);
+  }
+
+  QList<QSize> availableSizes(QIcon::Mode mode, QIcon::State state) override {
+    return base_.availableSizes(mode, state);
+  }
+
+  bool isNull() override { return base_.isNull(); }
+
+  QIconEngine* clone() const override { return new FieldIconEngine(base_); }
+
+  QString key() const override { return QStringLiteral("PatchyFieldChevronIcon"); }
+
+ private:
+  QIcon base_;
+};
+
 }  // namespace
 
 std::span<const IconColorRole> icon_color_roles() {
@@ -330,6 +383,10 @@ QIcon themed_svg_icon(const QString& name) {
 QIcon themed_svg_icon(const QString& name, const QString& on_name) {
   ensure_icon_resources();
   return QIcon(new ThemedIconEngine(name, on_name));
+}
+
+QIcon themed_field_icon(const QString& name) {
+  return QIcon(new FieldIconEngine(themed_svg_icon(name)));
 }
 
 QString themed_icon_url(const QString& name) {
