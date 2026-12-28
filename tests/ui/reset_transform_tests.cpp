@@ -38,6 +38,7 @@
 #include <fstream>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -983,9 +984,16 @@ void ui_reset_transform_in_session_keeps_move_and_size() {
     CHECK(!reset_action(window)->isEnabled());
     print_rects(name, ink_rect(after), ink_rect(reference));
     std::printf("  [%s] own shift %.2f,%.2f\n", name, own_shift.x(), own_shift.y());
-    // Applying the box first turns and sizes that shift too: 1.3 at 35 degrees, less the shift.
+    // The letters fill the box they were shown in (box and vertical type keep empty margins, and
+    // the filter spreads past its layer).
+    if (const std::string_view shown(name);
+        shown == "point slanted" || shown == "point mirrored" || shown == "warped turned" || shown == "smart turned") {
+      CHECK(rects_close(ink_rect(after), box, 2.0));
+    }
+    // Applying the box first turns and sizes that shift too (1.3 at 35 degrees, less the shift)
+    // and rounds the letters once more.
     CHECK(rects_close(ink_rect(after), ink_rect(reference),
-                      2.5 + 0.75 * std::hypot(own_shift.x(), own_shift.y())));
+                      4.5 + 0.75 * std::hypot(own_shift.x(), own_shift.y())));
     if (patchy::layer_is_text(after)) {
       const double flip = std::string(name) == "point mirrored" ? -1.0 : 1.0;
       const auto transform = text_transform(after);
