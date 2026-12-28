@@ -6,6 +6,7 @@
 #include "core/vector_shape.hpp"
 #include "psd/psd_text_runs.hpp"
 #include "ui/app_settings.hpp"
+#include "ui/layer_thumbnail_size.hpp"
 #include "ui/main_window.hpp"
 #include "ui/qt_paths.hpp"
 #include "test_harness.hpp"
@@ -1148,6 +1149,137 @@ void ui_layer_mask_thumbnails_frame_the_mask() {
   CHECK(qGray(vector_image.pixel(20, 3)) == 0);
 }
 
+// A mask that reads differently outside its stored rect shows some of that outside (GitHub
+// issue 889): a mask made from a selection is all white inside its rect, so the rect alone was a
+// plain white tile. The margin stays inside the canvas and visible on the smallest tile.
+void ui_layer_mask_thumbnail_shows_the_area_around_a_selection_mask() {
+  SettingsValueRestorer restore_zoom(QStringLiteral("view/zoomLayerThumbnailsToContent"));
+  SettingsValueRestorer restore_size{QString::fromLatin1(patchy::ui::kLayerThumbnailSizeSettingsKey)};
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.setValue(QStringLiteral("view/zoomLayerThumbnailsToContent"), true);
+    settings.setValue(QLatin1String(patchy::ui::kLayerThumbnailSizeSettingsKey), QStringLiteral("medium"));
+    settings.sync();
+  }
+  patchy::ui::MainWindow window;
+  patchy::Document built(400, 300, patchy::PixelFormat::rgba8());
+  const auto add = [&built](const char* name, patchy::Rect rect, std::uint8_t value, std::uint8_t default_color,
+                            bool ellipse = false) {
+    auto layer = solid_layer(built, name, QRect(0, 0, 400, 300), QColor(220, 60, 40));
+    patchy::PixelBuffer pixels(rect.width, rect.height, patchy::PixelFormat::gray8());
+    pixels.clear(value);
+    if (ellipse) {
+      for (int y = 0; y < rect.height; ++y) {
+        for (int x = 0; x < rect.width; ++x) {
+          const double dx = (x + 0.5) / rect.width * 2.0 - 1.0;
+          const double dy = (y + 0.5) / rect.height * 2.0 - 1.0;
+          *pixels.pixel(x, y) = dx * dx + dy * dy <= 1.0 ? value : default_color;
+        }
+      }
+    }
+    layer.set_mask(patchy::LayerMask{rect, std::move(pixels), default_color, false});
+    built.add_layer(std::move(layer));
+  };
+  add("Middle", patchy::Rect{120, 90, 160, 100}, 255, 0);
+  add("Corner", patchy::Rect{0, 0, 160, 100}, 255, 0);
+  add("Band", patchy::Rect{0, 100, 400, 60}, 255, 0);
+  add("Hairline", patchy::Rect{200, 20, 1, 240}, 255, 0);
+  add("Edge Line", patchy::Rect{0, 20, 1, 240}, 255, 0);
+  add("Ellipse", patchy::Rect{100, 60, 200, 160}, 255, 0, true);
+  add("Hidden", patchy::Rect{120, 90, 160, 100}, 0, 255);
+  add("Reveal", patchy::Rect{0, 0, 400, 300}, 255, 255);
+  add("Whole", patchy::Rect{0, 0, 400, 300}, 255, 0);
+  add("Uniform", patchy::Rect{120, 90, 160, 100}, 255, 255);
+  window.add_document_session(std::move(built), QStringLiteral("Mask Margins"));
+  show_window(window);
+  auto* layers = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(layers != nullptr);
+  if (layers == nullptr) {
+    return;
+  }
+  const auto tile = [layers](const char* row_name) {
+    auto* row = layers->itemWidget(require_layer_item(*layers, QString::fromLatin1(row_name)));
+    auto* label = row != nullptr ? row->findChild<QLabel*>(QStringLiteral("layerMaskThumbnail")) : nullptr;
+    CHECK(label != nullptr);
+    return label != nullptr ? label->pixmap(Qt::ReturnByValue).toImage() : QImage();
+  };
+  // Inside the one-pixel frame the tile always has: how many pixels read black and white, and
+  // the gray just inside each side.
+  struct Reading {
+    int black{0};
+    int white{0};
+    int left{-1};
+    int top{-1};
+    int right{-1};
+    int bottom{-1};
+  };
+  const auto read = [&tile](const char* name) {
+    const auto image = tile(name);
+    Reading reading;
+    if (image.width() < 3 || image.height() < 3) {
+      return reading;
+    }
+    for (int y = 1; y < image.height() - 1; ++y) {
+      for (int x = 1; x < image.width() - 1; ++x) {
+        const auto gray = qGray(image.pixel(x, y));
+        reading.black += gray == 0 ? 1 : 0;
+        reading.white += gray == 255 ? 1 : 0;
+      }
+    }
+    reading.left = qGray(image.pixel(1, image.height() / 2));
+    reading.right = qGray(image.pixel(image.width() - 2, image.height() / 2));
+    reading.top = qGray(image.pixel(image.width() / 2, 1));
+    reading.bottom = qGray(image.pixel(image.width() / 2, image.height() - 2));
+    return reading;
+  };
+  for (const char* size : {"layerThumbnailSizeLargeAction", "layerThumbnailSizeMediumAction",
+                           "layerThumbnailSizeSmallAction"}) {
+    require_action(window, size)->trigger();
+    QApplication::processEvents();
+    if (auto* panel = layers->parentWidget(); panel != nullptr) {
+      save_widget_artifact(std::string("issue889_mask_thumbnails_") + size, *panel);
+    }
+    // A rectangle in the middle: black on all four sides, still most of the tile.
+    const auto middle = read("Middle");
+    CHECK(middle.left == 0 && middle.right == 0 && middle.top == 0 && middle.bottom == 0);
+    CHECK(middle.white > middle.black);
+    // Against the canvas corner: the margin only on the sides that have canvas beyond them.
+    const auto corner = read("Corner");
+    CHECK(corner.left == 255 && corner.top == 255 && corner.right == 0 && corner.bottom == 0);
+    const auto band = read("Band");
+    CHECK(band.left == 255 && band.right == 255 && band.top == 0 && band.bottom == 0);
+    // A hairline keeps a white line with black beside it.
+    const auto hairline = read("Hairline");
+    CHECK(hairline.white > 0 && hairline.black > 0 && hairline.left == 0 && hairline.right == 0);
+    // Against the canvas edge the line sits beside the tile's frame, black on the other side.
+    const auto edge_line = read("Edge Line");
+    CHECK(edge_line.white > 0 && edge_line.black > 0 && edge_line.left == 255 && edge_line.right == 0);
+    const auto ellipse = read("Ellipse");
+    CHECK(ellipse.left == 0 && ellipse.right == 0 && ellipse.top == 0 && ellipse.bottom == 0);
+    CHECK(ellipse.white > ellipse.black);
+    const auto hidden = read("Hidden");
+    CHECK(hidden.left == 255 && hidden.right == 255 && hidden.top == 255 && hidden.bottom == 255);
+    CHECK(hidden.black > hidden.white);
+    // Nothing differs outside these: a plain tile, as before.
+    for (const char* plain : {"Reveal", "Whole", "Uniform"}) {
+      CHECK(read(plain).black == 0 && read(plain).white > 0);
+    }
+  }
+  // The tile the panel keeps (refreshed after a move) frames the mask the same way.
+  require_action(window, "layerThumbnailSizeMediumAction")->trigger();
+  QApplication::processEvents();
+  auto& doc = patchy::ui::MainWindowTestAccess::document(window);
+  for (auto& layer : doc.layers()) {
+    if (layer.name() == "Corner") {
+      layer.translate_linked_mask(100, 80);
+    }
+  }
+  patchy::ui::MainWindowTestAccess::refresh_layer_ui(window);
+  QApplication::processEvents();
+  const auto moved = read("Corner");
+  CHECK(moved.left == 0 && moved.top == 0 && moved.right == 0 && moved.bottom == 0);
+}
+
 // The row menu's New submenu has New Fill Layer above New Adjustment Layer, with the entries of
 // Layer > New Fill Layer, and Solid Color there makes the fill layer above the clicked row
 // (#848). The menu's top level keeps its rows: ui_layer_context_menu_fits_short_screens.
@@ -1305,5 +1437,7 @@ std::vector<patchy::test::TestCase> layer_export_tests() {
       {"ui_layer_export_as_uses_chosen_format_and_options", ui_layer_export_as_uses_chosen_format_and_options},
       {"ui_layer_mask_thumbnail_export_writes_the_mask", ui_layer_mask_thumbnail_export_writes_the_mask},
       {"ui_layer_mask_thumbnails_frame_the_mask", ui_layer_mask_thumbnails_frame_the_mask},
+      {"ui_layer_mask_thumbnail_shows_the_area_around_a_selection_mask",
+       ui_layer_mask_thumbnail_shows_the_area_around_a_selection_mask},
   };
 }

@@ -123,6 +123,8 @@ private:
 // blend_mask_value on the mask sample at `px` in a gray buffer of `format`, at its depth
 // (16/32-bit masks blend in float, docs/high-bit-depth.md).
 void blend_mask_at(PixelFormat format, std::uint8_t* px, std::uint8_t value, float coverage);
+// Blends a mask sample toward its inverse, at the sample's own depth.
+void invert_mask_at(PixelFormat format, std::uint8_t* px, float coverage);
 // The mask sample at `px` as 0..255 (any depth).
 [[nodiscard]] float mask_sample_at(PixelFormat format, const std::uint8_t* px);
 

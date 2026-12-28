@@ -1780,9 +1780,12 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       // one-layer document still has an obvious target.
       select_only_layer_if_none_active();
     }
-    const auto selected_move_layer_ids = movable_layer_ids();
+    std::vector<LayerId> selected_move_mask_ids;
+    std::vector<LayerId> mask_ids;  // the masks the drag carries, as layer_ids carries pixels
+    const auto selected_move_layer_ids = movable_layer_ids(&selected_move_mask_ids);
     if (move_selected_layers) {
       layer_ids = selected_move_layer_ids;
+      mask_ids = selected_move_mask_ids;
     } else {
       hit_layer = clicked_layer;
       // A group target (Auto-Select Group) is selected as itself, not through
@@ -1800,6 +1803,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
           return;
         }
         layer_ids = selected_move_layer_ids;
+        mask_ids = selected_move_mask_ids;
         if (selected_layer_ids_.size() < 2U && selected_move_layer_ids.size() == 1U) {
           transform_controls_layer = hit_layer;
         }
@@ -1807,6 +1811,9 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
         activate_layer(*hit_layer);
         if (hit_layer->kind() == LayerKind::Group) {
           collect_movable_leaf_ids(*hit_layer, kLayerLockNone, layer_ids);
+          if (!layer_ids.empty()) {
+            collect_moving_mask_ids(*hit_layer, mask_ids);
+          }
         } else {
           layer_ids.push_back(hit_layer->id());
         }
@@ -1815,7 +1822,11 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
         const auto with_links = with_linked_layer_ids(layers, {hit_layer->id()});
         for (const auto id : root_drop_layer_ids(layers, with_links)) {
           if (const auto* linked = std::as_const(*document_).find_layer(id); linked != nullptr && id != hit_layer->id()) {
+            const auto before = layer_ids.size();
             collect_movable_leaf_ids(*linked, kLayerLockNone, layer_ids);
+            if (layer_ids.size() > before) {
+              collect_moving_mask_ids(*linked, mask_ids);
+            }
           }
         }
         transform_controls_layer = hit_layer;
@@ -1869,7 +1880,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     }
     {
       const ZoomTraceScope begin_trace("move_press.begin_move_drag", zoom_);
-      begin_move_drag(layer_ids, document_point, event->pos(), std::move(duplicate_roots));
+      begin_move_drag(layer_ids, document_point, event->pos(), std::move(duplicate_roots), mask_ids);
     }
     return;
   }
@@ -2981,8 +2992,9 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
         auto roots = std::move(move_drag_duplicate_roots_);
         move_drag_duplicate_roots_.clear();
         if (move_duplicate_requested_callback_ && move_duplicate_requested_callback_(std::move(roots), run_token)) {
-          if (const auto copies = movable_layer_ids(); !copies.empty()) {
-            begin_move_drag(copies, move_start_, move_press_widget_position_);
+          std::vector<LayerId> copied_mask_ids;
+          if (const auto copies = movable_layer_ids(&copied_mask_ids); !copies.empty()) {
+            begin_move_drag(copies, move_start_, move_press_widget_position_, {}, copied_mask_ids);
             move_drag_copy_run_token_ = run_token;
           }
         }
@@ -3096,7 +3108,12 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
         previous_preview_region += patch.document_rect;
       }
     }
-    auto preview_region = moving_layers_dirty_region(QPoint(), move_preview_delta_).intersected(canvas_region);
+    // Content that stays under a moving folder mask shows the mask leave and arrive: the base
+    // cache holds it under the mask at rest, so both places are patched every frame.
+    const auto mask_region =
+        moving_masks_dirty_region(moving_masks_, QPoint(), move_preview_delta_).intersected(canvas_region);
+    auto preview_region =
+        moving_layers_dirty_region(QPoint(), move_preview_delta_).intersected(canvas_region).united(mask_region);
     // With the base cache in place the vacated (zero-delta) half of the region
     // repaints straight from the base, so only the new-position half needs a
     // recomposite each frame - roughly half the live-path cost. The full
@@ -3106,7 +3123,8 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     auto patch_region = move_base_cache_.isNull()
                             ? preview_region
                             : moving_layers_dirty_region(move_preview_delta_, move_preview_delta_)
-                                  .intersected(canvas_region);
+                                  .intersected(canvas_region)
+                                  .united(mask_region);
     // At mip-rendered zoom levels the preview patches must cover whole mip
     // blocks so their downscale matches the surrounding display mips (and so
     // scaled patch rects map exactly between the two documents); see
@@ -3919,10 +3937,18 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     // one delta between patch render, layer mutation, and retention).
     const auto commit_delta = move_preview_delta_;
     const auto committed_layers = moving_layers_;
+    const auto committed_masks = moving_masks_;
     std::vector<LayerId> committed_move_ids;
     committed_move_ids.reserve(committed_layers.size());
     for (const auto& moving_layer : committed_layers) {
       committed_move_ids.push_back(moving_layer.id);
+    }
+    // The scaled preview copies to refit: the layers and the masks that moved without pixels.
+    auto committed_ids_with_masks = committed_move_ids;
+    for (const auto& mask : committed_masks) {
+      if (!mask.pixels_move) {
+        committed_ids_with_masks.push_back(mask.id);
+      }
     }
     QRegion dirty_region;
     QRegion patched_region;
@@ -3957,7 +3983,8 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
       if (rerender_smart_filters && document_ != nullptr) {
         rollback_document.emplace(*document_);
       }
-      dirty_region = moving_layers_dirty_region(committed_layers, QPoint(), commit_delta);
+      const auto committed_mask_region = moving_masks_dirty_region(committed_masks, QPoint(), commit_delta);
+      dirty_region = moving_layers_dirty_region(committed_layers, QPoint(), commit_delta) + committed_mask_region;
       patched_region = dirty_region;
       if (document_ != nullptr) {
         patched_region = patched_region.intersected(QRect(0, 0, document_->width(), document_->height()));
@@ -4014,8 +4041,9 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
             defer_accurate_patches = true;
             if (can_hold_move_commit_preview(commit_delta)) arm_move_commit_hold(commit_delta);
           } else {
-            precommit_patches =
-                render_document_patches_with_processing(patched_region, final_bounds, force_processing_wait);
+            precommit_patches = render_document_patches_with_processing(
+                patched_region, final_bounds, force_processing_wait, kNoStrokePatchWindows,
+                &moved_masks_source(std::as_const(*document_), 0, commit_delta));
             for (auto& patch : precommit_patches) {
               patch.image = patch.image.convertToFormat(QImage::Format_RGBA8888);
             }
@@ -4047,6 +4075,14 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
           }
         }
       }
+      if (!smart_filter_rerender_failed) {
+        for (const auto& mask : committed_masks) {
+          if (auto* layer = mask.pixels_move ? nullptr : document_->find_layer(mask.id); layer != nullptr) {
+            patchy::translate_moved_layer_metadata(*layer, commit_delta.x(), commit_delta.y(), document_->width(),
+                                                   document_->height());
+          }
+        }
+      }
       // The re-parent joins the move (and, below, its undo snapshot); a failed Smart
       // Filter re-render rolls both back.
       if (!smart_filter_rerender_failed && !commit_nest_moves.empty()) {
@@ -4064,7 +4100,14 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
         *document_ = std::move(committed_document);
       }
     }
-    const bool proxy_content_complete = !move_proxy_image_.isNull() && !move_proxy_rect_canvas_clipped_;
+    // A mask that stayed cuts the moved content somewhere else now: the snapshot is stale.
+    const bool proxy_moved_rigidly = commit_delta.isNull() || !moving_layers_pass_still_mask_;
+    const bool proxy_content_complete =
+        !move_proxy_image_.isNull() && !move_proxy_rect_canvas_clipped_ && proxy_moved_rigidly;
+    // The base cache holds the content that stayed, under the masks as they were.
+    const bool base_content_moved = !commit_delta.isNull() &&
+                                    std::any_of(committed_masks.begin(), committed_masks.end(),
+                                                [](const MovingMask& mask) { return !mask.still_content.empty(); });
     // The dashed outline also shows on the pasteboard, which the canvas-clipped
     // commit repaints below never reach.
     if (const auto outline_dirty = moving_layers_outline_dirty_rect(commit_delta, commit_delta);
@@ -4084,6 +4127,8 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     moving_layer_ = false;
     move_drag_pending_ = false;
     moving_layers_.clear();
+    moving_masks_.clear();
+    reset_move_preview_sources();
     move_preview_patches_.clear();
     move_preview_patches_delta_.reset();
     moving_layers_use_outline_preview_ = false;
@@ -4107,7 +4152,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
         if (nested_layers) {
           clear_preview_scaled_document();  // its tree predates the re-parent
         } else {
-          retarget_preview_scaled_for_committed_move(committed_move_ids);
+          retarget_preview_scaled_for_committed_move(committed_ids_with_masks);
         }
         if (async_render_cache_in_flight_) {
           async_render_cache_pending_ = true;
@@ -4127,7 +4172,7 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
         if (nested_layers) {
           clear_preview_scaled_document();  // its tree predates the re-parent
         } else {
-          retarget_preview_scaled_for_committed_move(committed_move_ids);
+          retarget_preview_scaled_for_committed_move(committed_ids_with_masks);
         }
         // It also skips the generation bump, so an async refresh snapshotted
         // before this commit would install pre-move pixels over the patch.
@@ -4155,8 +4200,11 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
       retain_move_caches = true;
       update();
     }
+    if (base_content_moved) {
+      retain_move_caches = false;
+    }
     if (retain_move_caches && !move_external_change_during_drag_ && move_base_cache_.isNull() &&
-        move_preview_worker_serves(sorted_committed_ids)) {
+        proxy_moved_rigidly && move_preview_worker_serves(sorted_committed_ids)) {
       // Nothing to retain yet: the worker's result is, once it lands (MovePreviewAdoption).
       if (!move_preview_adoption_.has_value()) {
         move_preview_adoption_ = MovePreviewAdoption{move_preview_worker_generation_, QPoint()};
@@ -6436,7 +6484,8 @@ void CanvasWidget::begin_paint_temporary_move(QMouseEvent* event, QPoint documen
   paint_ctrl_click_ = PaintCtrlClick{document_point, event->pos()};
   setCursor(Qt::SizeAllCursor);
   select_only_layer_if_none_active();
-  const auto layer_ids = movable_layer_ids();
+  std::vector<LayerId> mask_ids;
+  const auto layer_ids = movable_layer_ids(&mask_ids);
   if (layer_ids.empty()) {
     return;
   }
@@ -6450,7 +6499,7 @@ void CanvasWidget::begin_paint_temporary_move(QMouseEvent* event, QPoint documen
       duplicate_roots.push_back(*document_->active_layer_id());
     }
   }
-  begin_move_drag(layer_ids, document_point, event->pos(), std::move(duplicate_roots));
+  begin_move_drag(layer_ids, document_point, event->pos(), std::move(duplicate_roots), mask_ids);
 }
 
 bool CanvasWidget::selection_temporary_move_held(Qt::KeyboardModifiers modifiers) const noexcept {

@@ -2541,7 +2541,7 @@ void CanvasWidget::finish_transform_base_async(std::uint64_t generation, QImage 
   } else {
     if (level >= 1 && scaled != nullptr && scaled->has_value() &&
         (!preview_scaled_document_.has_value() || preview_scaled_document_level_ != level)) {
-      move_nest_preview_document_.reset();
+      reset_move_preview_sources();
       preview_scaled_document_ = std::move(*scaled);
       preview_scaled_document_level_ = level;
       preview_scale_cache_ = std::move(scale_cache);
@@ -4906,7 +4906,8 @@ bool CanvasWidget::set_layer_frame(const QRectF& rect) {
     // The same size somewhere else: a move, never a resample.
     const QPoint delta(static_cast<int>(std::lround(rect.left() - frame.left())),
                        static_cast<int>(std::lround(rect.top() - frame.top())));
-    const auto ids = movable_layer_ids();
+    std::vector<LayerId> mask_ids;
+    const auto ids = movable_layer_ids(&mask_ids);
     if (delta.isNull() || ids.empty()) {
       return false;
     }
@@ -4915,7 +4916,12 @@ bool CanvasWidget::set_layer_frame(const QRectF& rect) {
     for (const auto id : ids) {
       deltas.emplace_back(id, delta);
     }
-    const auto dirty = offset_layers(deltas, ids.size() >= 2U ? tr("Move layers") : tr("Move layer"));
+    std::vector<std::pair<LayerId, QPoint>> mask_deltas;
+    mask_deltas.reserve(mask_ids.size());
+    for (const auto id : mask_ids) {
+      mask_deltas.emplace_back(id, delta);
+    }
+    const auto dirty = offset_layers(deltas, mask_deltas, ids.size() >= 2U ? tr("Move layers") : tr("Move layer"));
     if (dirty.isEmpty()) {
       return false;
     }

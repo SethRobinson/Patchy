@@ -5,6 +5,7 @@
 #include "core/line_chunks.hpp"
 #include "core/pixel_buffer.hpp"
 #include "core/pixel_depth.hpp"
+#include "core/vector_raster.hpp"
 #include "core/vector_shape.hpp"
 
 #include <algorithm>
@@ -874,7 +875,7 @@ Document build_preview_scaled_document(const Document& document, int level, Prev
   return scaled;
 }
 
-void retarget_preview_scaled_layer_bounds(Layer& scaled, const Layer& real, int level) {
+void retarget_preview_scaled_layer_bounds(Layer& scaled, const Layer& real, int level, PreviewScaleCache* cache) {
   if (level <= 0) {
     return;
   }
@@ -921,7 +922,11 @@ void retarget_preview_scaled_layer_bounds(Layer& scaled, const Layer& real, int 
       // Keep the downscaled cache buffer and the already-divided feather; take
       // the translated path and recompute the cache position from full-res.
       auto updated = *real_vector_mask;
-      updated.cache = scaled_vector_mask->cache;
+      if (cache == nullptr || cache->level != level) {
+        updated.cache = scaled_vector_mask->cache;
+      } else if (!real_vector_mask->cache.empty()) {
+        updated.cache = cached_preview_surface(real_vector_mask->cache, level, cache, real.id(), 2);
+      }
       updated.feather = scaled_vector_mask->feather;
       if (!updated.cache.empty()) {
         updated.cache_bounds = Rect{preview_scaled_position(real_vector_mask->cache_bounds.x, level),
@@ -932,6 +937,52 @@ void retarget_preview_scaled_layer_bounds(Layer& scaled, const Layer& real, int 
       }
       scaled.set_vector_mask(std::move(updated));
     }
+  }
+}
+
+void place_moved_layer_masks(Layer& target, const Layer& real, int level, std::int32_t dx, std::int32_t dy,
+                             Rect canvas, bool raster_mask) {
+  const auto& const_target = std::as_const(target);
+  const auto placed_bounds = [level](Rect moved, const PixelBuffer& scaled_pixels) {
+    if (level <= 0) {
+      return moved;
+    }
+    if (scaled_pixels.empty()) {
+      return preview_scaled_bounds_endpoints(moved, level);
+    }
+    return Rect{preview_scaled_position(moved.x, level), preview_scaled_position(moved.y, level),
+                scaled_pixels.width(), scaled_pixels.height()};
+  };
+  if (raster_mask && real.mask().has_value() && const_target.mask().has_value() && layer_mask_linked(real)) {
+    auto moved = real.mask()->bounds;
+    moved.x += dx;
+    moved.y += dy;
+    const auto placed = placed_bounds(moved, const_target.mask()->pixels);
+    const auto current = const_target.mask()->bounds;
+    if (placed.x != current.x || placed.y != current.y) {
+      target.translate_linked_mask(placed.x - current.x, placed.y - current.y);
+    }
+  }
+  const auto* real_vector = real.vector_mask();
+  const auto* target_vector = const_target.vector_mask();
+  if (real_vector == nullptr || target_vector == nullptr || real_vector->unlinked) {
+    return;
+  }
+  auto placed = *target_vector;
+  if (vector_mask_raster_clipped(*real_vector, canvas)) {
+    placed.path = real_vector->path;
+    const auto scale = static_cast<double>(std::int32_t{1} << std::max(0, level));
+    transform_vector_path(placed.path, {1.0 / scale, 0.0, 0.0, 1.0 / scale, dx / scale, dy / scale});
+    target.set_vector_mask(std::move(placed));
+    update_vector_mask_raster(target, level <= 0 ? canvas : preview_scaled_bounds_endpoints(canvas, level));
+    return;
+  }
+  auto moved = real_vector->cache_bounds;
+  moved.x += dx;
+  moved.y += dy;
+  placed.cache_bounds = placed_bounds(moved, placed.cache);
+  if (placed.cache_bounds != target_vector->cache_bounds) {
+    target.set_vector_mask_translated(std::move(placed));
   }
 }
 

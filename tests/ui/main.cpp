@@ -547,6 +547,7 @@ int main(int argc, char* argv[]) {
            clipboard_free_transform_tests,
            deep_operation_audit_tests,
            group_transform_tests,
+           folder_mask_tests,
            channels_panel_tests,
            camera_raw_filter_tests,
            camera_raw_heif_tests,

@@ -85,8 +85,18 @@ struct PreviewScaleCache {
 // them. The downscaled buffers are position-independent (the box-downscale
 // halves each buffer, not a document-space grid), so a pure translation only
 // moves coordinates. Buffers are reused as-is; `real` must be the same layer
-// the scaled copy was built from, differing only by translation.
-void retarget_preview_scaled_layer_bounds(Layer& scaled, const Layer& real, int level);
+// the scaled copy was built from, differing only by translation. The one buffer a
+// move can change is a vector mask bake that stopped at the canvas edge: with the
+// `cache` the scaled copy was built through, its new bake is downscaled again.
+void retarget_preview_scaled_layer_bounds(Layer& scaled, const Layer& real, int level,
+                                          PreviewScaleCache* cache = nullptr);
+// The linked masks of `real` as a move by (dx, dy) will leave them, on `target`: a
+// copy of `real` (level 0) or its preview-scaled copy. For previews that render before
+// the move is committed; calling it again with another delta re-places them. The
+// raster mask is optional because a LayerBoundsOverride already carries it for the
+// layers whose pixels move. `canvas` is the full-size document's.
+void place_moved_layer_masks(Layer& target, const Layer& real, int level, std::int32_t dx, std::int32_t dy,
+                             Rect canvas, bool raster_mask);
 [[nodiscard]] bool layer_style_preview_is_expensive(const Layer& layer, Rect document_bounds) noexcept;
 // Vector-mask coverage sample (1.0 when absent/disabled; density folds in).
 // Both layer_mask_alpha_at overloads already multiply this in, so every mask

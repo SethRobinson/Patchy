@@ -26,6 +26,8 @@
 #include "core/layer_tree.hpp"
 #include "core/pixel_buffer.hpp"
 #include "core/smart_object.hpp"
+#include "core/vector_live_shapes.hpp"
+#include "core/vector_raster.hpp"
 #include "core/vector_shape.hpp"
 #include "psd/psd_document_io.hpp"
 #include "ui/canvas_widget.hpp"
@@ -363,6 +365,83 @@ void ui_group_transform_resamples_linked_masks() {
   CHECK(adjustment_layer != nullptr && adjustment_layer->mask().has_value());
   CHECK(adjustment_layer->mask()->bounds.x == 0 && adjustment_layer->mask()->bounds.y == 30);
   CHECK(adjustment_layer->mask()->bounds.width == 160 && adjustment_layer->mask()->bounds.height == 40);
+}
+
+// The folder's own raster and vector masks (GitHub issue 889): a session that only moves the box
+// and one that turns it 90 degrees take them along, and unlinked ones stay where they are.
+void ui_group_transform_carries_the_folders_own_masks() {
+  for (const bool linked : {true, false}) {
+    for (const double angle : {0.0, 90.0}) {
+      patchy::Document document(200, 160, patchy::PixelFormat::rgba8());
+      document.add_pixel_layer("Background",
+                               solid_pixels(200, 160, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+      patchy::Layer folder(document.allocate_layer_id(), "Masked Folder", patchy::LayerKind::Group);
+      const auto folder_id = folder.id();
+      auto leaf = patchy::Layer(document.allocate_layer_id(), "Leaf",
+                                solid_pixels(80, 20, patchy::PixelFormat::rgba8(), QColor(230, 30, 30)));
+      leaf.set_bounds(patchy::Rect{40, 40, 80, 20});
+      const auto leaf_id = leaf.id();
+      folder.add_child(std::move(leaf));
+      patchy::PixelBuffer coverage(60, 10, patchy::PixelFormat::gray8());
+      coverage.clear(255);
+      folder.set_mask(patchy::LayerMask{patchy::Rect{50, 45, 60, 10}, std::move(coverage), 0, false});
+      patchy::set_layer_mask_linked(folder, linked);
+      patchy::LiveShapeParams params;
+      params.kind = patchy::LiveShapeKind::Rectangle;
+      params.left = 44;
+      params.top = 42;
+      params.right = 116;
+      params.bottom = 58;
+      params.index = 0;
+      patchy::populate_live_shape_box_corners(params);
+      patchy::LayerVectorMask vector;
+      vector.path.subpaths = patchy::generate_live_shape_subpaths(params);
+      vector.unlinked = !linked;
+      folder.set_vector_mask(std::move(vector));
+      patchy::update_vector_mask_raster(folder, patchy::Rect{0, 0, 200, 160});
+      document.add_layer(std::move(folder));
+
+      patchy::ui::MainWindow window;
+      show_window(window);
+      window.add_document_session(std::move(document), QStringLiteral("Group Transform Folder Masks"));
+      auto* canvas = require_canvas(window);
+      auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+      CHECK(layer_list != nullptr);
+      const auto& doc = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+      select_layer_rows_by_id(*layer_list, {folder_id});
+      require_action(window, "editFreeTransformAction")->trigger();
+      QApplication::processEvents();
+      const auto state = canvas->transform_controls_state();
+      CHECK(canvas->free_transform_is_multi_target() && state.has_value());
+      if (!state.has_value()) {
+        return;
+      }
+      CHECK(canvas->set_transform_controls_state(state->reference_position + QPointF(16, 12), 100.0, 100.0, angle));
+      QApplication::processEvents();
+      send_key(*canvas, Qt::Key_Return);
+      QApplication::processEvents();
+      CHECK(!canvas->free_transform_active());
+
+      // The box (40,40,80,20) turns about its center, (80,50), and moves by (16,12).
+      const bool turned = angle != 0.0;
+      CHECK(doc.find_layer(leaf_id)->bounds() ==
+            (turned ? patchy::Rect{86, 22, 20, 80} : patchy::Rect{56, 52, 80, 20}));
+      const auto expected_mask = !linked  ? patchy::Rect{50, 45, 60, 10}
+                                 : turned ? patchy::Rect{91, 32, 10, 60}
+                                          : patchy::Rect{66, 57, 60, 10};
+      const auto expected_path = !linked  ? patchy::Rect{44, 42, 72, 16}
+                                 : turned ? patchy::Rect{88, 26, 16, 72}
+                                          : patchy::Rect{60, 54, 72, 16};
+      const auto* moved = doc.find_layer(folder_id);
+      CHECK(moved != nullptr && moved->mask().has_value() && moved->vector_mask() != nullptr);
+      CHECK(moved->mask()->bounds == expected_mask);
+      const auto path = moved->vector_mask()->path.bounds();
+      CHECK(path.has_value());
+      CHECK(std::abs(path->left - expected_path.x) < 0.01 && std::abs(path->top - expected_path.y) < 0.01);
+      CHECK(std::abs(path->right - expected_path.x - expected_path.width) < 0.01);
+      CHECK(std::abs(path->bottom - expected_path.y - expected_path.height) < 0.01);
+    }
+  }
 }
 
 // Single-layer Free Transform takes a LINKED raster mask along (GitHub #13:
@@ -1561,6 +1640,7 @@ std::vector<patchy::test::TestCase> group_transform_tests() {
       {"ui_multi_select_free_transform_transforms_selection_together",
        ui_multi_select_free_transform_transforms_selection_together},
       {"ui_group_transform_resamples_linked_masks", ui_group_transform_resamples_linked_masks},
+      {"ui_group_transform_carries_the_folders_own_masks", ui_group_transform_carries_the_folders_own_masks},
       {"ui_free_transform_single_layer_rotates_linked_mask", ui_free_transform_single_layer_rotates_linked_mask},
       {"ui_group_transform_commit_deferred_refresh_never_shows_old_geometry",
        ui_group_transform_commit_deferred_refresh_never_shows_old_geometry},

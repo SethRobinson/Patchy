@@ -17,6 +17,10 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2026-12-28 (behavior): `document.crop`, `perspectiveCrop` and `trim` also crop a folder's own raster and vector
+masks, and `resizeImage` and `resizeCanvas` its vector mask; before, those stayed where they were
+([crop-tool.md](crop-tool.md)). Pinned by `folder_masks_follow_whole_image_changes` and
+`folder_vector_masks_follow_whole_image_changes`.
 2026-12-20 (addition): the `palette` save option of `.gif` and palette `.png` (`exportAs`, `saveAs`,
 `encodeForWeb`): `"optimized"` (the default), a built-in palette id, or an array of 1 to 256 `"#rrggbb"` colors
 written as they are ([web-export.md](web-export.md), "GIF Options"). Permanent identifier. Pinned by

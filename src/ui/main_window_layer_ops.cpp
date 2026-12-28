@@ -2804,6 +2804,31 @@ void MainWindow::invert_active_layer_mask(MaskCommandScope scope) {
   statusBar()->showMessage(tr("Inverted layer mask"));
 }
 
+void MainWindow::invert_edit_target() {
+  const auto target = canvas_->layer_edit_target();
+  const bool layer_mask = target == CanvasWidget::LayerEditTarget::Mask;
+  const bool channel = target == CanvasWidget::LayerEditTarget::DocumentChannel;
+  if (layer_mask && !canvas_->has_selection()) {
+    invert_active_layer_mask(MaskCommandScope::ActiveLayer);
+    return;
+  }
+  if (canvas_->invert_edit_target(channel      ? tr("Invert channel")
+                                  : layer_mask ? tr("Invert layer mask")
+                                               : tr("Invert Smart Filter mask"))
+          .isEmpty()) {
+    return;
+  }
+  if (channel) {
+    refresh_channel_panel();
+    statusBar()->showMessage(tr("Inverted channel"));
+  } else if (layer_mask) {
+    refresh_layer_thumbnails();
+    refresh_layer_controls();
+    statusBar()->showMessage(tr("Inverted layer mask"));
+  }
+  refresh_document_info();
+}
+
 void MainWindow::apply_active_layer_mask(MaskCommandScope scope) {
   auto& doc = document();
   const auto active = doc.active_layer_id();

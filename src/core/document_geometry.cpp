@@ -133,25 +133,32 @@ void crop_layer_mask_to_rect(Layer& layer, Rect crop);
 void rotate_layer_mask_clockwise(Layer& layer, std::int32_t document_height);
 void rotate_layer_mask_counterclockwise(Layer& layer, std::int32_t document_width);
 
+// The crop of a layer without pixels of its own: a folder, an adjustment layer.
+void crop_layer_mask_and_bounds_to_rect(Layer& layer, Rect crop) {
+  crop_layer_mask_to_rect(layer, crop);
+  if (!layer.bounds().empty()) {
+    const auto intersection = intersect_rect(layer.bounds(), crop);
+    layer.set_bounds(intersection.empty()
+                         ? Rect{}
+                         : Rect{intersection.x - crop.x, intersection.y - crop.y, intersection.width,
+                                intersection.height});
+  }
+}
+
+// In every per-layer pass below a folder takes its children first and then goes on to its own
+// mask and bounds, the way any layer without pixels does (GitHub issue 889).
 void crop_layer_to_rect(Layer& layer, Rect crop) {
   if (layer.kind() == LayerKind::Group) {
     for (auto& child : layer.children()) {
       crop_layer_to_rect(child, crop);
     }
-    return;
   }
-  crop_layer_mask_to_rect(layer, crop);
   if (layer.kind() != LayerKind::Pixel) {
-    if (!layer.bounds().empty()) {
-      const auto intersection = intersect_rect(layer.bounds(), crop);
-      layer.set_bounds(intersection.empty()
-                           ? Rect{}
-                           : Rect{intersection.x - crop.x, intersection.y - crop.y, intersection.width,
-                                  intersection.height});
-    }
+    crop_layer_mask_and_bounds_to_rect(layer, crop);
     return;
   }
 
+  crop_layer_mask_to_rect(layer, crop);
   const auto old_bounds = layer.bounds();
   auto& old_pixels = layer.pixels();
   const auto intersection = intersect_rect(old_bounds, crop);
@@ -194,7 +201,6 @@ void rotate_layer_clockwise(Layer& layer, std::int32_t document_height) {
     for (auto& child : layer.children()) {
       rotate_layer_clockwise(child, document_height);
     }
-    return;
   }
   const auto old_bounds = layer.bounds();
   rotate_layer_mask_clockwise(layer, document_height);
@@ -216,7 +222,6 @@ void rotate_layer_counterclockwise(Layer& layer, std::int32_t document_width) {
     for (auto& child : layer.children()) {
       rotate_layer_counterclockwise(child, document_width);
     }
-    return;
   }
   const auto old_bounds = layer.bounds();
   rotate_layer_mask_counterclockwise(layer, document_width);
@@ -694,7 +699,6 @@ void crop_layer_to_rect_rotated(Layer& layer, Rect crop, const RotatedCropMap& m
     for (auto& child : layer.children()) {
       crop_layer_to_rect_rotated(child, crop, map, extension_color);
     }
-    return;
   }
   crop_layer_mask_rotated(layer, crop, map);
   const auto result_canvas = Rect::from_size(crop.width, crop.height);
@@ -815,7 +819,6 @@ void perspective_crop_layer(Layer& layer, Rect result_canvas, const PerspectiveC
     for (auto& child : layer.children()) {
       perspective_crop_layer(child, result_canvas, map, extension_color);
     }
-    return;
   }
   if (auto& mask = layer.mask(); mask.has_value()) {
     const auto destination_bounds = perspective_crop_bounds(mask->bounds, map, result_canvas);
@@ -977,6 +980,7 @@ void crop_layer_to_rect_expanding(Layer& layer, Rect crop, EditColor extension_c
     for (auto& child : layer.children()) {
       crop_layer_to_rect_expanding(child, crop, extension_color);
     }
+    crop_layer_mask_and_bounds_to_rect(layer, crop);
     return;
   }
   if (layer.kind() == LayerKind::Pixel && (is_background || layer.name() == "Background")) {
@@ -1298,8 +1302,7 @@ void transform_document_vector_data(Document& document, const std::array<double,
                                                                      std::vector<Layer>& layers) -> void {
     for (auto& layer : layers) {
       if (layer.kind() == LayerKind::Group) {
-        self(self, layer.children());
-        continue;
+        self(self, layer.children());  // and then the folder's own vector mask
       }
       transform_layer_vector_data(document, layer, matrix, canvas_after, stroke_scale);
     }
@@ -1661,7 +1664,6 @@ bool perspective_crop_document(Document& document, const std::array<double, 8>& 
     for (auto& layer : layers) {
       if (layer.kind() == LayerKind::Group) {
         self(self, layer.children());
-        continue;
       }
       transform_layer_vector_data_projective(document, layer, map->document_to_result, result_canvas);
     }
@@ -1894,7 +1896,6 @@ void flip_layer_in_canvas(Layer& layer, std::int32_t document_width, std::int32_
     for (auto& child : layer.children()) {
       flip_layer_in_canvas(child, document_width, document_height, horizontal);
     }
-    return;
   }
   if (auto& mask = layer.mask(); mask.has_value()) {
     if (horizontal) {

@@ -2,6 +2,7 @@
 
 #include "core/smart_object.hpp"
 #include "core/text_warp.hpp"
+#include "core/vector_raster.hpp"
 #include "core/vector_shape.hpp"
 
 #include <algorithm>
@@ -400,11 +401,17 @@ void translate_moved_layer_metadata(Layer& layer, std::int32_t dx, std::int32_t 
   }
   if (const auto* vector_mask = std::as_const(layer).vector_mask();
       vector_mask != nullptr && !vector_mask->unlinked) {
+    const auto canvas = Rect::from_size(document_width, document_height);
+    const bool rebake = !canvas.empty() && vector_mask_raster_clipped(*vector_mask, canvas);
     auto moved = *vector_mask;
     translate_vector_path(moved.path, dx, dy);
     moved.cache_bounds.x += dx;
     moved.cache_bounds.y += dy;
     layer.set_vector_mask_translated(std::move(moved));
+    if (rebake) {
+      // The shifted bake would show its old canvas edge as a cut.
+      update_vector_mask_raster(layer, canvas);
+    }
     mark_layer_vector_block_dirty(layer);
   }
 

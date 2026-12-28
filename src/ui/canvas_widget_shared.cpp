@@ -323,6 +323,23 @@ void blend_mask_at(PixelFormat format, std::uint8_t* px, std::uint8_t value, flo
   }
 }
 
+void invert_mask_at(PixelFormat format, std::uint8_t* px, float coverage) {
+  if (format.bit_depth == BitDepth::UInt8) {
+    *px = blend_mask_value(*px, static_cast<std::uint8_t>(255 - *px), coverage);
+    return;
+  }
+  coverage = std::clamp(coverage, 0.0F, 1.0F);
+  const auto current = mask_sample_at(format, px);
+  const auto blended = (255.0F - current) * coverage + current * (1.0F - coverage);
+  if (format.bit_depth == BitDepth::UInt16) {
+    const auto stored = static_cast<std::uint16_t>(std::clamp(std::lround(blended * 257.0F), 0L, 65535L));
+    std::memcpy(px, &stored, sizeof(stored));
+  } else {
+    const auto stored = std::clamp(blended / 255.0F, 0.0F, 1.0F);
+    std::memcpy(px, &stored, sizeof(stored));
+  }
+}
+
 float mask_sample_at(PixelFormat format, const std::uint8_t* px) {
   switch (format.bit_depth) {
     case BitDepth::UInt8:
