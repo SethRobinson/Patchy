@@ -19,8 +19,11 @@
 #include <QColor>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QKeySequence>
+#include <QPointer>
 #include <QPushButton>
 #include <QTextCursor>
+#include <QTest>
 #include <QTextEdit>
 #include <QToolButton>
 #include <cstdio>
@@ -316,6 +319,102 @@ void ui_swap_and_default_colors_recolor_selected_text() {
   commit_session(*setup.canvas);
 }
 
+// Window > Foreground Color during a text session (GitHub issue 886): its key opens and closes the
+// window with the session, its text and its selection untouched, and a key that types a character
+// types it.
+void ui_foreground_color_command_keeps_the_text_session() {
+  TextWindow setup;
+  build_text_window(setup);
+  if (!setup.first.has_value()) {
+    return;
+  }
+  auto* action = require_action(setup.window, "windowForegroundColorAction");
+  action->setShortcuts({QKeySequence(Qt::Key_F9)});
+  const QPointer<QTextEdit> editor = open_session(setup.window, *setup.canvas, *setup.first);
+  CHECK(editor != nullptr);
+  if (editor == nullptr) {
+    return;
+  }
+  select_range(*editor, 0, 5);  // Alpha
+  const auto session_intact = [&] {
+    return editor != nullptr && live_editor(*setup.canvas) == editor && editor->isVisible() &&
+           editor->toPlainText() == QStringLiteral("Alpha Beta") && editor->textCursor().selectionStart() == 0 &&
+           editor->textCursor().selectionEnd() == 5;
+  };
+  const auto window_target = [] {
+    for (const auto* widget : QApplication::topLevelWidgets()) {
+      if (widget->isVisible() && widget->objectName() == QStringLiteral("patchyColorDialog")) {
+        return widget->property("patchy.colorTarget").toString();
+      }
+    }
+    return QString();
+  };
+  const auto press = [](QWidget& top_level, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    QTest::keyClick(top_level.windowHandle(), key, modifiers);
+    QApplication::processEvents();
+    process_events_for(30);
+  };
+  const auto type_in_editor = [&] {
+    setup.window.activateWindow();
+    if (editor != nullptr) {
+      editor->setFocus();
+    }
+    QApplication::processEvents();
+  };
+
+  type_in_editor();
+  for (int round = 0; round < 2; ++round) {
+    press(setup.window, Qt::Key_F9);
+    CHECK(window_target() == QStringLiteral("foreground"));
+    CHECK(action->isChecked());
+    CHECK(session_intact());
+    auto* dialog = QApplication::activeWindow();
+    CHECK(dialog != nullptr && dialog->objectName() == QStringLiteral("patchyColorDialog"));
+    if (dialog == nullptr || dialog == &setup.window) {
+      return;
+    }
+    press(*dialog, Qt::Key_F9);
+    CHECK(window_target().isEmpty());
+    CHECK(!action->isChecked());
+    CHECK(session_intact());
+    // The editor still is what the main window gives the keyboard to.
+    setup.window.activateWindow();
+    QApplication::processEvents();
+    CHECK(editor != nullptr && editor->hasFocus());
+    CHECK(session_intact());
+  }
+
+  // The Text Color window gives way to it, with the session still open.
+  auto* swatch = setup.window.findChild<QToolButton*>(QStringLiteral("textColorButton"));
+  CHECK(swatch != nullptr);
+  if (swatch != nullptr) {
+    swatch->click();
+    process_events_for(30);
+    CHECK(window_target() == QStringLiteral("text"));
+    CHECK(!action->isChecked());
+    action->trigger();
+    process_events_for(30);
+    CHECK(window_target() == QStringLiteral("foreground"));
+    CHECK(action->isChecked());
+    CHECK(session_intact());
+    action->trigger();
+    process_events_for(30);
+    CHECK(window_target().isEmpty());
+    CHECK(session_intact());
+  }
+
+  // A letter key types over the selection instead.
+  action->setShortcuts({QKeySequence(Qt::SHIFT | Qt::Key_Y)});
+  type_in_editor();
+  press(setup.window, Qt::Key_Y, Qt::ShiftModifier);
+  CHECK(window_target().isEmpty());
+  // QTest sends the letter's text in lower case.
+  std::printf("  typed over the selection: %s\n",
+              editor != nullptr ? editor->toPlainText().toStdString().c_str() : "(no session)");
+  CHECK(editor != nullptr && editor->toPlainText().toUpper() == QStringLiteral("Y BETA"));
+  commit_session(*setup.canvas);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> text_color_targets_tests() {
@@ -323,5 +422,6 @@ std::vector<patchy::test::TestCase> text_color_targets_tests() {
       {"ui_text_color_window_follows_the_selection_and_layer", ui_text_color_window_follows_the_selection_and_layer},
       {"ui_color_and_swatches_panels_recolor_selected_text", ui_color_and_swatches_panels_recolor_selected_text},
       {"ui_swap_and_default_colors_recolor_selected_text", ui_swap_and_default_colors_recolor_selected_text},
+      {"ui_foreground_color_command_keeps_the_text_session", ui_foreground_color_command_keeps_the_text_session},
   };
 }

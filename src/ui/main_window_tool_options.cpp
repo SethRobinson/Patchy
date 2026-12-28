@@ -2447,6 +2447,63 @@ void MainWindow::choose_secondary_color() {
   show_color_panel(false);
 }
 
+namespace {
+
+// Whether a text field would take one of the action's shortcuts as typing: a plain or Shift
+// letter, Delete, Home... A floating window opens with the keyboard in a field, so pressing such
+// a shortcut again would type there and not close the window. The window opened with one keeps
+// the keyboard out of its fields; a click in a field types there as usual.
+bool field_takes_a_shortcut(const QAction* action) {
+  if (action == nullptr) {
+    return false;
+  }
+  const auto shortcuts = action->shortcuts();
+  return std::any_of(shortcuts.begin(), shortcuts.end(), [](const QKeySequence& shortcut) {
+    if (shortcut.isEmpty()) {
+      return false;
+    }
+    const auto key = shortcut[0].key();
+    return !(shortcut[0].keyboardModifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) &&
+           (key < Qt::Key_F1 || key > Qt::Key_F35);
+  });
+}
+
+// The brush windows hold the keyboard themselves and pass the keys they do not use to the canvas.
+void keep_shortcut_out_of_fields(BrushToolWindow* window, const QAction* action) {
+  if (window != nullptr && field_takes_a_shortcut(action)) {
+    window->setFocus(Qt::OtherFocusReason);
+  }
+}
+
+}  // namespace
+
+bool MainWindow::foreground_color_window_open() const {
+  return color_dialog_ != nullptr && color_dialog_->isVisible() &&
+         color_dialog_->property("patchy.colorTarget").toString() == QStringLiteral("foreground");
+}
+
+void MainWindow::toggle_foreground_color_window() {
+  if (foreground_color_window_open()) {
+    color_dialog_->close();
+    return;
+  }
+  choose_primary_color();
+  if (foreground_color_window_open() && field_takes_a_shortcut(window_foreground_color_action_)) {
+    if (auto* picker = color_dialog_->findChild<PatchyColorPicker*>(QStringLiteral("patchyAdvancedColorPicker"))) {
+      picker->hold_keyboard();
+    }
+  }
+}
+
+void MainWindow::refresh_foreground_color_window_action() {
+  if (window_foreground_color_action_ == nullptr) {
+    return;
+  }
+  const bool open = foreground_color_window_open();
+  window_foreground_color_action_->setChecked(open);
+  window_foreground_color_action_->setEnabled(open || (has_active_document() && !preview_dialog_edit_locked()));
+}
+
 void MainWindow::choose_text_color() {
   if (canvas_ == nullptr) {
     return;
@@ -2591,9 +2648,15 @@ void MainWindow::show_color_panel(bool foreground) {
     }
   });
   refresh_hdr_exposure_control();
+  if (foreground) {
+    // X, Esc, the command and another target's window all close it through done(), after which it
+    // no longer shows; `destroyed` comes later, and from the main window's own destructor too.
+    connect(dialog, &QDialog::finished, this, [this] { refresh_foreground_color_window_action(); });
+  }
   dialog->show();
   dialog->raise();
   dialog->activateWindow();
+  refresh_foreground_color_window_action();
 }
 
 void MainWindow::apply_foreground_color(QColor color) {
@@ -3959,28 +4022,6 @@ bool close_open_brush_window(BrushToolWindow* window) {
   }
   window->close();
   return true;
-}
-
-// The window opens with the keyboard in its first field, which would take a shortcut that is a
-// plain or Shift letter (or Delete, Home...) as typing, so pressing it again would not close
-// the window. For such a shortcut the window itself holds the keyboard, and passes the keys it
-// does not use to the canvas; a click in a field types there as usual.
-void keep_shortcut_out_of_fields(BrushToolWindow* window, const QAction* action) {
-  if (window == nullptr || action == nullptr) {
-    return;
-  }
-  const auto shortcuts = action->shortcuts();
-  const bool field_takes_one = std::any_of(shortcuts.begin(), shortcuts.end(), [](const QKeySequence& shortcut) {
-    if (shortcut.isEmpty()) {
-      return false;
-    }
-    const auto key = shortcut[0].key();
-    return !(shortcut[0].keyboardModifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) &&
-           (key < Qt::Key_F1 || key > Qt::Key_F35);
-  });
-  if (field_takes_one) {
-    window->setFocus(Qt::OtherFocusReason);
-  }
 }
 
 }  // namespace

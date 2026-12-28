@@ -24900,6 +24900,10 @@ Voulez-vous le remplacer ?</translation>
         <source>Stand turned or slanted text and Smart Objects upright</source>
         <translation>Redresse le texte et les objets dynamiques tournés ou inclinés</translation>
     </message>
+    <message>
+        <source>Show the color picker with its hue cube, wheel and sliders</source>
+        <translation>Afficher le sélecteur de couleur avec le cube de teinte, la roue et les curseurs</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40384,7 +40388,7 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     </message>
     <message>
         <source>Reset Rotation and Skew</source>
-        <translation>Réinitialiser la rotation et l'inclinaison</translation>
+        <translation>Réinitialiser la rotation et l&apos;inclinaison</translation>
     </message>
     <message>
         <source>This Smart Object is distorted, not only rotated or skewed, so it was left as it is</source>
@@ -40392,7 +40396,7 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     </message>
     <message>
         <source>No selected text layer or Smart Object is rotated or skewed</source>
-        <translation>Aucun calque de texte ni objet dynamique sélectionné n'est tourné ou incliné</translation>
+        <translation>Aucun calque de texte ni objet dynamique sélectionné n&apos;est tourné ou incliné</translation>
     </message>
     <message>
         <source>Could not draw &quot;%1&quot; again, so it was left as it is</source>

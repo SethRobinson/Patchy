@@ -1117,14 +1117,16 @@ void MainWindow::install_window_panel_entries() {
     });
     window_panel_actions_.push_back(action);
   }
-  // The two floating brush windows show and hide like the panels (GitHub issue 869). Picking a
-  // checkable entry flips its check mark, so put it back: the window's own visibility sets it.
-  // refresh_brush_window_actions also enables them, so they are not document actions.
-  const auto toggles_brush_window = [this](QAction* action, void (MainWindow::*toggle)()) {
+  // The two floating brush windows (GitHub issue 869) and the Foreground Color window (GitHub
+  // issue 886) show and hide like the panels. Picking a checkable entry flips its check mark, so
+  // put it back: the window's own visibility sets it. The refresh functions also enable the
+  // entries, so they are not document actions.
+  const auto toggles_window = [this](QAction* action, void (MainWindow::*refresh)(),
+                                     void (MainWindow::*toggle)()) {
     action->setCheckable(true);
     action->setAutoRepeat(false);  // a held key must not flash the window
-    connect(action, &QAction::triggered, this, [this, toggle] {
-      refresh_brush_window_actions();
+    connect(action, &QAction::triggered, this, [this, refresh, toggle] {
+      (this->*refresh)();
       QTimer::singleShot(0, this, toggle);
     });
   };
@@ -1135,7 +1137,8 @@ void MainWindow::install_window_panel_entries() {
   window_brush_settings_action_->setMenuRole(QAction::NoRole);
   bind_action_text(window_brush_settings_action_, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Brush Dynamics and Effects"));
   register_hotkey(window_brush_settings_action_, "window.brush_settings", QKeySequence());
-  toggles_brush_window(window_brush_settings_action_, &MainWindow::toggle_brush_settings_window);
+  toggles_window(window_brush_settings_action_, &MainWindow::refresh_brush_window_actions,
+                 &MainWindow::toggle_brush_settings_window);
   window_panel_actions_.push_back(window_brush_settings_action_);
   // Brush Tips opens the tip picker's chooser as a floating window (GitHub issue 506
   // follow-up); no default key.
@@ -1144,9 +1147,21 @@ void MainWindow::install_window_panel_entries() {
   window_brush_tips_action_->setMenuRole(QAction::NoRole);
   bind_action_text(window_brush_tips_action_, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Brush Tips"));
   register_hotkey(window_brush_tips_action_, "window.brush_tips", QKeySequence());
-  toggles_brush_window(window_brush_tips_action_, &MainWindow::toggle_brush_tips_window);
+  toggles_window(window_brush_tips_action_, &MainWindow::refresh_brush_window_actions,
+                 &MainWindow::toggle_brush_tips_window);
   window_panel_actions_.push_back(window_brush_tips_action_);
   refresh_brush_window_actions();
+  // Foreground Color opens the window a click on the foreground chip opens, so it can have a key
+  // of its own (GitHub issue 886); none by default.
+  window_foreground_color_action_ = new QAction(window_menu);
+  window_foreground_color_action_->setObjectName(QStringLiteral("windowForegroundColorAction"));
+  window_foreground_color_action_->setMenuRole(QAction::NoRole);
+  bind_action_text(window_foreground_color_action_, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Foreground Color"));
+  register_hotkey(window_foreground_color_action_, "window.foreground_color", QKeySequence());
+  toggles_window(window_foreground_color_action_, &MainWindow::refresh_foreground_color_window_action,
+                 &MainWindow::toggle_foreground_color_window);
+  window_panel_actions_.push_back(window_foreground_color_action_);
+  refresh_foreground_color_window_action();
   // The two toolbars follow the sorted panels as a fixed pair between separators (GitHub
   // issue 513); the Reset Panels separator closes the pair.
   window_toolbars_separator_ = new QAction(window_menu);

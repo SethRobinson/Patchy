@@ -585,6 +585,8 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"window.customize_tool_palette", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Hide and arrange tools")},
     {"window.brush_settings", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show the brush dynamics panel")},
     {"window.brush_tips", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show the brush tips panel")},
+    {"window.foreground_color",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show the color picker with its hue cube, wheel and sliders")},
     {"window.panel_assets", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show the Assets panel")},
     {"window.panel_channels", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show the Channels panel")},
     {"window.panel_color", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Show the Color panel")},

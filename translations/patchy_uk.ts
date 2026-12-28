@@ -24989,6 +24989,10 @@ Do you want to replace it?</source>
         <source>Stand turned or slanted text and Smart Objects upright</source>
         <translation>Випрямити повернутий або нахилений текст і смарт-об’єкти</translation>
     </message>
+    <message>
+        <source>Show the color picker with its hue cube, wheel and sliders</source>
+        <translation>Показати вікно вибору кольору з кубом відтінків, колірним колом і повзунками</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>

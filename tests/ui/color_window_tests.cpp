@@ -3,6 +3,7 @@
 // Color window keeps its OK (GitHub issue 371) and the picker other dialogs open keeps OK and
 // Cancel, both at the height they had. Enter in a field commits the field and presses nothing.
 // docs/right-docks-color-panel.md, "Color windows' buttons".
+#include "core/document.hpp"
 #include "core/pixel_depth.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
@@ -10,6 +11,7 @@
 #include "ui/hdr_color_controls.hpp"
 #include "ui/main_window.hpp"
 #include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QColor>
 #include <QDialog>
@@ -20,8 +22,10 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QScreen>
 #include <QSpinBox>
 #include <QString>
+#include <QTabWidget>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
@@ -482,6 +486,196 @@ void ui_hdr_color_window_height_follows_the_document_depth() {
   drop_closed_windows();
 }
 
+// The Foreground, Background or Text Color window that shows, or null.
+QDialog* showing_color_window() {
+  for (auto* widget : QApplication::topLevelWidgets()) {
+    if (widget->isVisible() && widget->objectName() == QStringLiteral("patchyColorDialog")) {
+      return qobject_cast<QDialog*>(widget);
+    }
+  }
+  return nullptr;
+}
+
+QString color_window_target() {
+  const auto* dialog = showing_color_window();
+  return dialog != nullptr ? dialog->property("patchy.colorTarget").toString() : QString();
+}
+
+// Window > Foreground Color opens and closes the window a click on the foreground chip opens, from
+// the menu or from a key the user gave it, pressed on the canvas or in the window itself (GitHub
+// issue 886). The check mark follows the window however it opens or closes.
+void ui_foreground_color_command_opens_and_closes_the_window() {
+  ColorWindowSettings settings;
+  SettingsGroupRestorer hotkeys(QStringLiteral("hotkeys"));
+  // The key as Preferences > Hotkeys stores it.
+  patchy::ui::app_settings().setValue(QStringLiteral("hotkeys/window.foreground_color"), QStringLiteral("F9"));
+  patchy::ui::MainWindow window;
+  show_window(window);
+  auto* canvas = require_canvas(window);
+  auto* action = require_action(window, "windowForegroundColorAction");
+  const auto* command = window.hotkey_registry().find_command(QStringLiteral("window.foreground_color"));
+  CHECK(command != nullptr && command->action == action);
+  CHECK(command != nullptr && command->default_shortcuts.isEmpty());
+  CHECK(action->text().remove(QLatin1Char('&')) == QStringLiteral("Foreground Color"));
+  CHECK(action->menuRole() == QAction::NoRole);
+  CHECK(action->shortcuts() == QList<QKeySequence>{QKeySequence(Qt::Key_F9)});
+
+  // A key event for the native window, so it goes where the keyboard focus is and through the
+  // shortcut handling a real key press meets.
+  const auto press = [](QWidget& top_level, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    QTest::keyClick(top_level.windowHandle(), key, modifiers);
+    QApplication::processEvents();
+  };
+  const auto press_on_canvas = [&](Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    window.activateWindow();
+    canvas->setFocus();
+    QApplication::processEvents();
+    press(window, key, modifiers);
+  };
+  const auto press_in_window = [&](Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    auto* dialog = showing_color_window();
+    CHECK(dialog != nullptr);
+    if (dialog != nullptr) {
+      CHECK(QApplication::activeWindow() == dialog);
+      press(*dialog, key, modifiers);
+    }
+  };
+  const auto click = [&window](const char* button_name) {
+    auto* button = window.findChild<QAbstractButton*>(QLatin1String(button_name));
+    CHECK(button != nullptr);
+    if (button != nullptr) {
+      button->click();
+    }
+    QApplication::processEvents();
+  };
+  const auto opened = [&] {
+    return process_events_until([] { return color_window_target() == QStringLiteral("foreground"); }) &&
+           action->isChecked() && action->isEnabled();
+  };
+  const auto closed = [&] {
+    const bool gone = process_events_until([] { return showing_color_window() == nullptr; });
+    drop_closed_windows();
+    return gone && !action->isChecked();
+  };
+
+  CHECK(action->isCheckable() && !action->isChecked() && action->isEnabled());
+  CHECK(showing_color_window() == nullptr);
+
+  // From the canvas, then in the window, which has the keyboard; then from the canvas both times.
+  press_on_canvas(Qt::Key_F9);
+  CHECK(opened());
+  process_events_for(30);
+  CHECK(QApplication::focusWidget() != nullptr &&
+        QApplication::focusWidget()->objectName() == QStringLiteral("patchyColorHtmlEdit"));
+  press_in_window(Qt::Key_F9);
+  CHECK(closed());
+  press_on_canvas(Qt::Key_F9);
+  CHECK(opened());
+  press_on_canvas(Qt::Key_F9);
+  CHECK(closed());
+
+  // With the keyboard in one of its fields. The next open is on the tab and at the place it had.
+  press_on_canvas(Qt::Key_F9);
+  CHECK(opened());
+  QPoint place;
+  if (auto* dialog = showing_color_window(); dialog != nullptr) {
+    auto* tabs = dialog->findChild<QTabWidget*>();
+    CHECK(tabs != nullptr && tabs->count() == 3 && tabs->currentIndex() == 0);
+    if (tabs != nullptr) {
+      tabs->setCurrentIndex(1);
+    }
+    process_events_for(30);  // the window has settled where it opens
+    dialog->move(dialog->screen()->availableGeometry().topLeft() + QPoint(37, 23));
+    QApplication::processEvents();
+    place = dialog->pos();
+    auto* field = dialog->findChild<QLineEdit*>(QStringLiteral("patchyColorHtmlEdit"));
+    CHECK(field != nullptr);
+    if (field != nullptr) {
+      field->setFocus();
+      CHECK(field->hasFocus());
+    }
+  }
+  press_in_window(Qt::Key_F9);
+  CHECK(closed());
+  press_on_canvas(Qt::Key_F9);
+  CHECK(opened());
+  if (auto* dialog = showing_color_window(); dialog != nullptr) {
+    const auto* tabs = dialog->findChild<QTabWidget*>();
+    CHECK(tabs != nullptr && tabs->currentIndex() == 1);
+    process_events_for(30);
+    CHECK(dialog->pos() == place);
+  }
+
+  // Esc and the title bar's X clear the check mark; a chip click sets it and never closes.
+  press_in_window(Qt::Key_Escape);
+  CHECK(closed());
+  click("foregroundColorButton");
+  CHECK(opened());
+  auto* chip_window = showing_color_window();
+  click("foregroundColorButton");
+  CHECK(opened());
+  CHECK(showing_color_window() == chip_window);
+  if (chip_window != nullptr) {
+    chip_window->close();
+  }
+  CHECK(closed());
+
+  // The Background Color window takes its place, and the command takes it back.
+  action->trigger();
+  CHECK(opened());
+  click("backgroundColorButton");
+  CHECK(color_window_target() == QStringLiteral("background"));
+  CHECK(!action->isChecked() && action->isEnabled());
+  drop_closed_windows();
+  CHECK(color_window_target() == QStringLiteral("background"));
+  action->trigger();
+  CHECK(!action->isChecked());  // the window's state, not the pick's own flip
+  CHECK(opened());
+  drop_closed_windows();
+  CHECK(opened());
+  action->trigger();
+  CHECK(closed());
+
+  // A key that types a character closes the window too, whichever tab it opens on: the picker
+  // holds the keyboard then, where the HTML field has it otherwise (GitHub issue 68).
+  const QKeySequence typed(Qt::SHIFT | Qt::Key_Y);
+  for (const auto& other : window.hotkey_registry().commands()) {
+    CHECK(other.action == nullptr || !other.action->shortcuts().contains(typed));
+  }
+  action->setShortcuts({typed});
+  for (int tab = 0; tab < 3; ++tab) {
+    patchy::ui::app_settings().setValue(QStringLiteral("colorPanel/lastTab"), tab);
+    press_on_canvas(Qt::Key_Y, Qt::ShiftModifier);
+    CHECK(opened());
+    process_events_for(30);
+    auto* focused = QApplication::focusWidget();
+    CHECK(focused != nullptr && focused->objectName() == QStringLiteral("patchyAdvancedColorPicker"));
+    press_in_window(Qt::Key_Y, Qt::ShiftModifier);
+    CHECK(closed());
+  }
+  action->setShortcuts({QKeySequence(Qt::Key_F9)});
+
+  // The window stays when the last document closes: the command can still close it, and is
+  // unavailable from then on until a document opens.
+  press_on_canvas(Qt::Key_F9);
+  CHECK(opened());
+  require_action(window, "fileCloseAllAction")->trigger();
+  QApplication::processEvents();
+  CHECK(MainWindowTestAccess::session_count(window) == 0);
+  CHECK(opened());
+  if (auto* dialog = showing_color_window(); dialog != nullptr) {
+    press(*dialog, Qt::Key_F9);
+  }
+  CHECK(closed());
+  CHECK(!action->isEnabled());
+  press(window, Qt::Key_F9);
+  process_events_for(50);
+  CHECK(showing_color_window() == nullptr && !action->isChecked());
+  window.add_document_session(patchy::Document(64, 48, patchy::PixelFormat::rgba8()), QStringLiteral("Again"));
+  QApplication::processEvents();
+  CHECK(action->isEnabled() && !action->isChecked());
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> color_window_tests() {
@@ -490,5 +684,7 @@ std::vector<patchy::test::TestCase> color_window_tests() {
       {"ui_color_window_enter_commits_the_field_and_presses_nothing",
        ui_color_window_enter_commits_the_field_and_presses_nothing},
       {"ui_hdr_color_window_height_follows_the_document_depth", ui_hdr_color_window_height_follows_the_document_depth},
+      {"ui_foreground_color_command_opens_and_closes_the_window",
+       ui_foreground_color_command_opens_and_closes_the_window},
   };
 }

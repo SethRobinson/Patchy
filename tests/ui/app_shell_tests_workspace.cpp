@@ -1520,14 +1520,16 @@ void ui_window_menu_lists_panels_and_toolbars() {
     if (action->isCheckable()) {
       entry_texts << action->text().remove(QLatin1Char('&'));
       // Every panel is open on a first launch but Assets, which Window > Assets opens
-      // (GitHub issue 751). The two floating brush windows start closed (GitHub issue 869).
+      // (GitHub issue 751). The two floating brush windows (GitHub issue 869) and the Foreground
+      // Color window (GitHub issue 886) start closed.
       CHECK(action->isChecked() == (action->objectName() != QStringLiteral("windowPanelAssetsAction") &&
+                                    action->objectName() != QStringLiteral("windowForegroundColorAction") &&
                                     !action->objectName().startsWith(QStringLiteral("windowBrush"))));
     }
   }
   CHECK(entry_texts == QStringList({QStringLiteral("Assets"), QStringLiteral("Brush Dynamics and Effects"),
                                     QStringLiteral("Brush Tips"), QStringLiteral("Channels"), QStringLiteral("Color"),
-                                    QStringLiteral("History"),
+                                    QStringLiteral("Foreground Color"), QStringLiteral("History"),
                                     QStringLiteral("Info"), QStringLiteral("Layers"), QStringLiteral("Palette"),
                                     QStringLiteral("Paths"), QStringLiteral("Properties"),
                                     QStringLiteral("Tool Palette"), QStringLiteral("Tool Options"),

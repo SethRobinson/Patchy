@@ -3749,6 +3749,13 @@ private:
   void choose_secondary_color();
   void choose_text_color();
   void show_color_panel(bool foreground);
+  // Window > Foreground Color: closes the Foreground Color window when it is open, whatever has
+  // the keyboard; otherwise opens it as a click on the foreground chip does.
+  void toggle_foreground_color_window();
+  [[nodiscard]] bool foreground_color_window_open() const;
+  // The entry's check mark (the window is showing) and enabled state: opening needs a document
+  // and no edit lock, closing an open window needs neither.
+  void refresh_foreground_color_window_action();
   void swap_colors();
   void default_colors();
   void refresh_color_buttons();
@@ -4670,6 +4677,7 @@ private:
   // The toolbar icon size's factor (Preferences; app_settings.hpp), 1 at Normal.
   double tool_palette_factor_{1.0};
   QDialog* color_dialog_{nullptr};
+  QAction* window_foreground_color_action_{nullptr};
   QCheckBox* move_auto_select_check_{nullptr};
   QComboBox* move_auto_select_target_combo_{nullptr};
   QCheckBox* move_show_transform_controls_check_{nullptr};

@@ -2128,6 +2128,12 @@ void PatchyColorPicker::focus_hex_field() {
   impl_->focus_html_edit();
 }
 
+void PatchyColorPicker::hold_keyboard() {
+  holds_keyboard_ = true;
+  setFocusPolicy(Qt::ClickFocus);  // without one, the window's activation picks a child instead
+  setFocus(Qt::OtherFocusReason);
+}
+
 void PatchyColorPicker::set_background_pick_handler(std::function<void(QColor)> handler) {
   impl_->set_background_pick_handler(std::move(handler));
 }
@@ -2146,7 +2152,16 @@ void PatchyColorPicker::showEvent(QShowEvent* event) {
   QWidget::showEvent(event);
   // Queued: a dialog hands focus to its first focusable child as part of
   // showing, and this must land after that so the hex field wins (issue 68).
-  QMetaObject::invokeMethod(this, [this] { focus_hex_field(); }, Qt::QueuedConnection);
+  QMetaObject::invokeMethod(
+      this,
+      [this] {
+        if (holds_keyboard_) {
+          setFocus(Qt::OtherFocusReason);
+        } else {
+          focus_hex_field();
+        }
+      },
+      Qt::QueuedConnection);
 }
 
 QColor PatchyColorPicker::copy_color_to_clipboard() {

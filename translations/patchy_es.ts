@@ -24900,6 +24900,10 @@ Do you want to replace it?</source>
         <source>Stand turned or slanted text and Smart Objects upright</source>
         <translation>Endereza el texto y los objetos inteligentes rotados o sesgados</translation>
     </message>
+    <message>
+        <source>Show the color picker with its hue cube, wheel and sliders</source>
+        <translation>Mostrar el selector de color con el cubo de tono, la rueda y los reguladores</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>

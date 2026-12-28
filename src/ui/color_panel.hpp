@@ -44,6 +44,10 @@ public:
   // Ctrl+C copies the hex and Ctrl+V or typing replaces it. Every picker does
   // this on show (GitHub issue 68); the field also selects all on any focus-in.
   void focus_hex_field();
+  // The picker itself takes the keyboard instead of the hex field, now and when it shows, so a
+  // plain letter pressed next is a shortcut and not typing (Window > Foreground Color with such
+  // a key). Edit > Copy and Paste still reach the picker.
+  void hold_keyboard();
   // The Foreground Color window's Alt pick (GitHub issue 365): with a handler set, a
   // press with Alt (Option on macOS) on the palette swatches, the custom colors, the
   // Hue Cube field and hue strip, the Wheel or a Pick Screen Color click hands the color
@@ -73,6 +77,7 @@ protected:
 
 private:
   std::unique_ptr<PatchyColorPickerPrivate> impl_;
+  bool holds_keyboard_{false};
 };
 
 // QSettings key shared by the color picker's palette dropdown and the Palette

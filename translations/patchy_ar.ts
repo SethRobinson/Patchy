@@ -25256,6 +25256,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Stand turned or slanted text and Smart Objects upright</source>
         <translation>إعادة النصوص والكائنات الذكية المدارة أو المائلة إلى وضع مستقيم</translation>
     </message>
+    <message>
+        <source>Show the color picker with its hue cube, wheel and sliders</source>
+        <translation>إظهار منتقي الألوان مع مكعب الصبغة والعجلة وأشرطة التمرير</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>

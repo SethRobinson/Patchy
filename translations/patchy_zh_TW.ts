@@ -24811,6 +24811,10 @@ Do you want to replace it?</source>
         <source>Stand turned or slanted text and Smart Objects upright</source>
         <translation>將旋轉或傾斜的文字和智慧型物件恢復為正立</translation>
     </message>
+    <message>
+        <source>Show the color picker with its hue cube, wheel and sliders</source>
+        <translation>顯示含有色相立方體、色輪和滑桿的檢色器</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>

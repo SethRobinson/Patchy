@@ -24900,6 +24900,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Stand turned or slanted text and Smart Objects upright</source>
         <translation>Gedrehten oder geneigten Text und Smartobjekte aufrichten</translation>
     </message>
+    <message>
+        <source>Show the color picker with its hue cube, wheel and sliders</source>
+        <translation>Den Farbwähler mit Farbtonwürfel, Farbrad und Reglern anzeigen</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>

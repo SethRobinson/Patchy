@@ -17495,6 +17495,7 @@ void MainWindow::update_document_action_state() {
   refresh_reset_rotation_skew_action_state();  // a selected layer that is turned or slanted
   refresh_paste_without_document_state();  // a file path copied as text opens with no document
   refresh_brush_window_actions();
+  refresh_foreground_color_window_action();
 }
 
 void MainWindow::refresh_convert_for_smart_filters_action_state() {
