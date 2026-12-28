@@ -86,6 +86,7 @@ da64301c77f04f07 010d39bf542aecf1 photoshop-pillow-emboss.psd
 ba2397d422fe731c 75eb76c4bd30efb0 photoshop-pillow-emboss2.psd
 a249d71db1be5e65 f2bf42dce8c3d975 photoshop-place-embedded-png.psd
 ec1f2e9f6c50d965 42c85c4798ac2b3d photoshop-posterize.psd
+e7e058e43fd09f5b ece748c60d1fe5a7 photoshop-reset-transform.psd
 a3e5865ff16598cd ac8d6e5efff37547 photoshop-satin-default.psd
 02b99a68d9993a25 6d766669eb7987e5 photoshop-saved-channels.psd
 0d65b7532d396325 fe4ec469d4f39325 photoshop-saved-paths.psd
