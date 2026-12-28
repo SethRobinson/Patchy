@@ -546,13 +546,16 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
   // The stored transform keeps its fraction; only the raster phase snaps. Axis-aligned transforms
   // round per line below, once the lines are known; rotated or sheared ones keep the anchor
   // rounding, the only rule those captures established. The baseline (dy) always rounds here.
+  // A stored half stays a half: a box saved at 62.5 reads back as 62.499999999999986 (its origin
+  // moves by the baseline inset and back), which would draw the whole box a pixel higher.
+  constexpr double kStoredHalfTolerance = 1e-6;
   const bool round_line_starts = !document_transform_in.isIdentity() && document_transform_in.m12() == 0.0 &&
                                  document_transform_in.m21() == 0.0 && std::abs(document_transform_in.m11()) > 1e-9;
   QTransform document_transform(document_transform_in.m11(), document_transform_in.m12(),
                                 document_transform_in.m21(), document_transform_in.m22(),
                                 round_line_starts ? document_transform_in.dx()
-                                                  : snap_to_pixel_grid(document_transform_in.dx()),
-                                snap_to_pixel_grid(document_transform_in.dy()));
+                                                  : snap_to_pixel_grid(document_transform_in.dx() + kStoredHalfTolerance),
+                                snap_to_pixel_grid(document_transform_in.dy() + kStoredHalfTolerance));
   double fold_scale = 1.0;
   const bool on_path = text_settings_on_path(settings);
   if (on_path) {

@@ -1075,6 +1075,8 @@ std::optional<PsdTextBoundsD> visible_text_local_bounds_from_layer_pixels(const 
                                                                           const std::array<double, 6>& transform);
 int estimate_text_size_from_alpha(const PixelBuffer& pixels);
 std::optional<PsdTextGeometry> extract_type_tool_geometry(std::span<const std::uint8_t> payload);
+// Whether Patchy wrote this type block: Photoshop never leaves both East Asian sets empty.
+bool payload_has_patchy_generated_text_signature(std::span<const std::uint8_t> payload);
 std::optional<Rect> extract_type_tool_text_box(std::span<const std::uint8_t> payload);
 // A Photoshop PostScript font name resolved to the installed face (DirectWrite, then the
 // registry, then the suffix heuristic on Windows; the app's font-database resolver, then the

@@ -1353,7 +1353,6 @@ void configure_text_font_smoothing(QFont& font, int anti_alias) {
   font.setHintingPreference(QFont::PreferNoHinting);
 }
 
-#ifndef Q_OS_WIN
 namespace {
 // Whether the face Qt picked for `family` really is that family (or that family's face, as in
 // "Arial Black" = "Arial" + "Black"), not a substitute: a substitute's PostScript name would
@@ -1376,7 +1375,6 @@ bool face_names_requested_family(const QString& family, const QRawFont& raw, con
   return false;
 }
 }  // namespace
-#endif
 
 // Public (ui/psd_font_resolver.hpp): points the PSD reader's PostScript font-name
 // resolution at the font database. On Windows the hook is installed but never
@@ -1391,10 +1389,9 @@ void install_font_database_psd_font_resolver() {
     return font_database_resolved_photoshop_font(font_name);
   });
 #endif
-#ifndef Q_OS_WIN
-  // Off Windows the PSD writer names every authored run's face by the PostScript name in its
-  // OpenType name table, as DirectWrite does on Windows (GitHub issue 646). Not installed on
-  // Windows: photoshop_font_name_for_run's DirectWrite chain is pinned there.
+  // The PSD writer names every authored run's face by the PostScript name in its OpenType name
+  // table (GitHub issue 646). On Windows DirectWrite names the system's fonts, and this answers
+  // for the ones only Patchy has.
   psd::set_font_face_name_resolver([](std::string_view family, std::string_view style,
                                       bool bold, bool italic) -> std::optional<std::string> {
     const auto display_family = QString::fromUtf8(family.data(), static_cast<qsizetype>(family.size()));
@@ -1420,7 +1417,6 @@ void install_font_database_psd_font_resolver() {
     }
     return names->postscript_name.toStdString();
   });
-#endif
 }
 
 QStringList missing_text_families_for_layer(const Layer& layer) {

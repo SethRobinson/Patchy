@@ -594,6 +594,55 @@ void ui_text_point_psd_uses_postscript_font_names() {
   check_name("Missing","Patchy Issue Six Four Six");
 }
 
+// A font only Patchy has (bundled, downloaded, dropped on the window) is not among the system's
+// fonts. Windows used to write its family name alone, so its bold and italic letters came back
+// regular the first time the reopened text was edited.
+void ui_text_patchy_only_font_keeps_its_faces_in_a_psd() {
+  for (const auto* file : {"Carlito-Regular.ttf", "Carlito-Bold.ttf", "Carlito-Italic.ttf", "Carlito-BoldItalic.ttf"}) {
+    CHECK(QFontDatabase::addApplicationFont(QStringLiteral(PATCHY_SOURCE_DIR "/third_party/fonts-web/carlito/") +
+                                            QLatin1String(file)) >= 0);
+  }
+  MainWindow window;
+  show_window_empty(window);
+  run(window, QStringLiteral(R"JS(
+    var d=app.newDocument(400,300);
+    for(var i=0;i<4;i++) {
+      d.addTextLayer('Font',{x:20,y:40+50*i,font:'Carlito',size:24,bold:!!(i&1),italic:!!(i&2)}).name='Font '+i;
+    }
+    d.addTextLayer([{text:'one '},{text:'two ',bold:true},{text:'three',italic:true}],
+                   {x:200,y:40,font:'Carlito',size:24}).name='Mixed';
+  )JS"));
+  const auto bytes = psd::DocumentIo::write_layered_rgb8(MainWindowTestAccess::document(window));
+  const auto reopened = psd::DocumentIo::read(bytes);
+  // Family, bold and italic of every run, as the reader stores them.
+  const auto faces = [&](const std::string& name) {
+    std::string found;
+    const auto* layer = layer_named(reopened, name);
+    CHECK(layer != nullptr);
+    if (layer == nullptr) {
+      return found;
+    }
+    const auto lines = QString::fromStdString(layer->metadata().at(kLayerMetadataTextRuns)).split(QLatin1Char('\n'));
+    for (qsizetype line = 1; line < lines.size(); ++line) {
+      const auto fields = lines[line].split(QLatin1Char('\t'));
+      if (fields.size() > 6) {
+        found += (fields[6] + QLatin1Char(' ') + fields[3] + fields[4] + QLatin1Char(';')).toStdString();
+      }
+    }
+    return found;
+  };
+  const std::array<std::string, 5> wanted{"Carlito 00;", "Carlito 10;", "Carlito 01;", "Carlito 11;",
+                                          "Carlito 00;Carlito 10;Carlito 01;"};
+  for (std::size_t i = 0; i < wanted.size(); ++i) {
+    const auto name = i < 4U ? "Font " + std::to_string(i) : std::string("Mixed");
+    const auto found = faces(name);
+    if (found != wanted[i]) {
+      std::fprintf(stderr, "  %s came back as %s\n", name.c_str(), found.c_str());
+    }
+    CHECK(found == wanted[i]);
+  }
+}
+
 // A variable font's name id 6 names only its default instance; a run on another instance is
 // written under that instance's PostScript name (GitHub issue 646: Google's Roboto Mono and
 // Roboto Slab ship as variable fonts).
@@ -1803,6 +1852,7 @@ std::vector<patchy::test::TestCase> text_area_tests() {
           {"ui_text_area_empty_and_large_frames",ui_text_area_empty_and_large_frames},
           {"ui_text_area_psd_uses_postscript_font_names",ui_text_area_psd_uses_postscript_font_names},
           {"ui_text_point_psd_uses_postscript_font_names",ui_text_point_psd_uses_postscript_font_names},
+      {"ui_text_patchy_only_font_keeps_its_faces_in_a_psd", ui_text_patchy_only_font_keeps_its_faces_in_a_psd},
           {"ui_text_variable_font_instances_get_their_own_postscript_names",
            ui_text_variable_font_instances_get_their_own_postscript_names},
           {"ui_text_area_type_tool_creation_cancel_and_boundary_edit",ui_text_area_type_tool_creation_cancel_and_boundary_edit},

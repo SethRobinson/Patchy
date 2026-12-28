@@ -154,6 +154,7 @@ class QSplitter;
 class QSpinBox;
 class QVBoxLayout;
 class QTabWidget;
+class QTextBlockFormat;
 class QTextCharFormat;
 class QTextDocument;
 class QTextEdit;
@@ -1986,6 +1987,7 @@ private:
   void run_text_list_preview();
   [[nodiscard]] bool prepare_text_list_preview();
   [[nodiscard]] bool text_list_entry_is_current(bool style, const QString& entry) const;
+  void show_text_editor_controls(QTextEdit& editor, bool shown);
   void show_text_list_preview(std::shared_ptr<const Document> preview);
   void end_text_list_preview();
   void settle_text_list_pick();
@@ -4030,7 +4032,18 @@ private:
   void apply_text_character_leading_to_active_editor();
   void apply_text_character_tracking_to_active_editor();
   void apply_text_character_baseline_shift_to_active_editor();
-  void apply_text_character_glyph_scales_to_active_editor();
+  // One of the two glyph scales; every letter keeps its other one.
+  void apply_text_character_glyph_scale_to_active_editor(bool vertical);
+  // A panel field shows the first selected letter's (or paragraph's) value. That value typed again is
+  // meant for the ones that have another, but the field sees no change and reports none: `apply` then
+  // runs at Enter or focus loss, if `differ` says there is something to change. Call it before
+  // connecting the field's own valueChanged slot.
+  void apply_text_value_typed_again(QAbstractSpinBox& spin, std::function<bool()> differ, std::function<void()> apply);
+  // The texts a panel edit changes, each with the range it covers: the open session's selection (an
+  // empty range at a bare caret), or the whole of every selected text layer.
+  void visit_text_under_panel_edit(const std::function<void(const QTextDocument&, int, int)>& visit) const;
+  [[nodiscard]] bool edited_letters_differ(const std::function<double(const QTextCharFormat&)>& value_of) const;
+  [[nodiscard]] bool edited_paragraphs_differ(const std::function<double(const QTextBlockFormat&)>& value_of) const;
   void apply_text_character_faux_bold_to_active_editor(bool faux_bold);
   void apply_text_character_faux_italic_to_active_editor(bool faux_italic);
   void apply_text_character_rotate_roman_to_active_editor();
@@ -4045,7 +4058,8 @@ private:
   void open_text_paragraph_dialog();
   void sync_text_paragraph_dialog_from_editor();
   void apply_text_paragraph_alignment_from_dialog();
-  void apply_text_paragraph_metrics_to_active_editor();
+  // `changed` is the field the value came from: the paragraphs keep their other metrics.
+  void apply_text_paragraph_metrics_to_active_editor(const QObject* changed);
   // Merges the metrics (document px) into the block formats under the editor's selection.
   void apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const TextParagraphMetrics& metrics);
   // The options-bar font-style picker, the only face control in the bar (like Photoshop).

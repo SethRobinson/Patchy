@@ -487,6 +487,73 @@ void scale_font_width(QFont& font, double scale) {
   set_stretch_for_advance_ratio(font, current_ratio * scale, naive);
 }
 
+bool scale_text_char_format(QTextCharFormat& format, double scale) {
+  auto format_font = format.font();
+  const auto before_pixel_size = format_font.pixelSize();
+  const auto before_point_size = format_font.pointSizeF();
+  const auto before_shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
+  const auto before_leading = format.hasProperty(kTextLeadingFormatProperty)
+                                  ? format.property(kTextLeadingFormatProperty).toDouble()
+                                  : 0.0;
+  // The exact (fractional) size scales alongside the int pixel size so Photoshop-layout
+  // math stays sub-pixel across editor zoom changes and editor->document conversion.
+  const auto before_exact_size = format.hasProperty(kTextExactSizeFormatProperty)
+                                     ? format.property(kTextExactSizeFormatProperty).toDouble()
+                                     : 0.0;
+  scale_font_size(format_font, scale);
+  bool changed = format_font.pixelSize() != before_pixel_size ||
+                 std::abs(format_font.pointSizeF() - before_point_size) >= 0.0001;
+  if (format.hasProperty(kTextBaselineShiftFormatProperty) && std::isfinite(before_shift)) {
+    const auto scaled_shift = before_shift * scale;
+    format.setProperty(kTextBaselineShiftFormatProperty, scaled_shift);
+    changed = changed || std::abs(scaled_shift - before_shift) >= 0.0001;
+  }
+  if (format.hasProperty(kTextLeadingFormatProperty) && std::isfinite(before_leading) && before_leading > 0.0) {
+    const auto scaled_leading = before_leading * scale;
+    format.setProperty(kTextLeadingFormatProperty, scaled_leading);
+    changed = changed || std::abs(scaled_leading - before_leading) >= 0.0001;
+  }
+  if (std::isfinite(before_exact_size) && before_exact_size > 0.0) {
+    const auto scaled_exact = before_exact_size * scale;
+    format.setProperty(kTextExactSizeFormatProperty, scaled_exact);
+    // Re-derive the int pixel size from the exact value so repeated zoom round trips
+    // do not accumulate integer-rounding drift. The exact size is the FontSize basis;
+    // the glyph pixel size folds the character panel's vertical scale back in.
+    if (format_font.pixelSize() > 0) {
+      auto vertical_glyph_scale = 1.0;
+      if (format.hasProperty(kTextVerticalScaleFormatProperty)) {
+        const auto value = format.property(kTextVerticalScaleFormatProperty).toDouble();
+        if (std::isfinite(value) && value > 0.01 && value < 100.0) {
+          vertical_glyph_scale = value;
+        }
+      }
+      format_font.setPixelSize(std::max(1, static_cast<int>(std::lround(scaled_exact * vertical_glyph_scale))));
+    }
+    changed = true;
+  }
+  if (format.hasProperty(kTextTrackingFormatProperty) && format_font.letterSpacingType() == QFont::AbsoluteSpacing) {
+    const auto tracking = format.property(kTextTrackingFormatProperty).toDouble();
+    if (std::isfinite(tracking) && std::abs(tracking) > 0.0001) {
+      const auto exact = std::isfinite(before_exact_size) && before_exact_size > 0.0
+                             ? before_exact_size * scale
+                             : static_cast<double>(format_font.pixelSize());
+      auto horizontal_glyph_scale = 1.0;
+      if (format.hasProperty(kTextHorizontalScaleFormatProperty)) {
+        const auto value = format.property(kTextHorizontalScaleFormatProperty).toDouble();
+        if (std::isfinite(value) && value > 0.01 && value < 100.0) {
+          horizontal_glyph_scale = value;
+        }
+      }
+      format_font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * exact * horizontal_glyph_scale);
+      changed = true;
+    }
+  }
+  if (changed) {
+    format.setFont(format_font);
+  }
+  return changed;
+}
+
 void scale_document_font_sizes(QTextDocument& document, double scale) {
   if (scale <= 0.0 || !std::isfinite(scale) || std::abs(scale - 1.0) < 0.0001) {
     return;
@@ -508,72 +575,6 @@ void scale_document_font_sizes(QTextDocument& document, double scale) {
   };
   std::vector<FormatRange> ranges;
   std::vector<BlockFormatRange> block_ranges;
-  const auto scale_char_format = [scale](QTextCharFormat& format) {
-    auto format_font = format.font();
-    const auto before_pixel_size = format_font.pixelSize();
-    const auto before_point_size = format_font.pointSizeF();
-    const auto before_shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
-    const auto before_leading = format.hasProperty(kTextLeadingFormatProperty)
-                                    ? format.property(kTextLeadingFormatProperty).toDouble()
-                                    : 0.0;
-    // The exact (fractional) size scales alongside the int pixel size so Photoshop-layout
-    // math stays sub-pixel across editor zoom changes and editor->document conversion.
-    const auto before_exact_size = format.hasProperty(kTextExactSizeFormatProperty)
-                                       ? format.property(kTextExactSizeFormatProperty).toDouble()
-                                       : 0.0;
-    scale_font_size(format_font, scale);
-    bool changed = format_font.pixelSize() != before_pixel_size ||
-                   std::abs(format_font.pointSizeF() - before_point_size) >= 0.0001;
-    if (format.hasProperty(kTextBaselineShiftFormatProperty) && std::isfinite(before_shift)) {
-      const auto scaled_shift = before_shift * scale;
-      format.setProperty(kTextBaselineShiftFormatProperty, scaled_shift);
-      changed = changed || std::abs(scaled_shift - before_shift) >= 0.0001;
-    }
-    if (format.hasProperty(kTextLeadingFormatProperty) && std::isfinite(before_leading) && before_leading > 0.0) {
-      const auto scaled_leading = before_leading * scale;
-      format.setProperty(kTextLeadingFormatProperty, scaled_leading);
-      changed = changed || std::abs(scaled_leading - before_leading) >= 0.0001;
-    }
-    if (std::isfinite(before_exact_size) && before_exact_size > 0.0) {
-      const auto scaled_exact = before_exact_size * scale;
-      format.setProperty(kTextExactSizeFormatProperty, scaled_exact);
-      // Re-derive the int pixel size from the exact value so repeated zoom round trips
-      // do not accumulate integer-rounding drift. The exact size is the FontSize basis;
-      // the glyph pixel size folds the character panel's vertical scale back in.
-      if (format_font.pixelSize() > 0) {
-        auto vertical_glyph_scale = 1.0;
-        if (format.hasProperty(kTextVerticalScaleFormatProperty)) {
-          const auto value = format.property(kTextVerticalScaleFormatProperty).toDouble();
-          if (std::isfinite(value) && value > 0.01 && value < 100.0) {
-            vertical_glyph_scale = value;
-          }
-        }
-        format_font.setPixelSize(std::max(1, static_cast<int>(std::lround(scaled_exact * vertical_glyph_scale))));
-      }
-      changed = true;
-    }
-    if (format.hasProperty(kTextTrackingFormatProperty) && format_font.letterSpacingType() == QFont::AbsoluteSpacing) {
-      const auto tracking = format.property(kTextTrackingFormatProperty).toDouble();
-      if (std::isfinite(tracking) && std::abs(tracking) > 0.0001) {
-        const auto exact = std::isfinite(before_exact_size) && before_exact_size > 0.0
-                               ? before_exact_size * scale
-                               : static_cast<double>(format_font.pixelSize());
-        auto horizontal_glyph_scale = 1.0;
-        if (format.hasProperty(kTextHorizontalScaleFormatProperty)) {
-          const auto value = format.property(kTextHorizontalScaleFormatProperty).toDouble();
-          if (std::isfinite(value) && value > 0.01 && value < 100.0) {
-            horizontal_glyph_scale = value;
-          }
-        }
-        format_font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * exact * horizontal_glyph_scale);
-        changed = true;
-      }
-    }
-    if (changed) {
-      format.setFont(format_font);
-    }
-    return changed;
-  };
   for (auto block = document.begin(); block.isValid(); block = block.next()) {
     auto block_format = block.blockFormat();
     auto scaled_block_format = block_format;
@@ -597,7 +598,7 @@ void scale_document_font_sizes(QTextDocument& document, double scale) {
       }
 
       auto format = fragment.charFormat();
-      if (scale_char_format(format)) {
+      if (scale_text_char_format(format, scale)) {
         ranges.push_back(FormatRange{fragment.position(), fragment.length(), format});
       }
     }
@@ -605,7 +606,7 @@ void scale_document_font_sizes(QTextDocument& document, double scale) {
     // paragraph has, and its size and leading set that blank line's height.
     if (const auto next = block.next(); next.isValid()) {
       auto format = next.charFormat();
-      if (scale_char_format(format)) {
+      if (scale_text_char_format(format, scale)) {
         ranges.push_back(FormatRange{block.position() + block.length() - 1, 1, format});
       }
     }

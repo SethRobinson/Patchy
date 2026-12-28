@@ -340,14 +340,28 @@ void MainWindow::run_text_list_preview() {
   show_text_list_preview(std::exchange(state->building, nullptr));
 }
 
+// The session's highlight, caret and, for point text, its box fit its own letters: they go while the
+// canvas shows a hovered entry, and come back after it.
+void MainWindow::show_text_editor_controls(QTextEdit& editor, bool shown) {
+  if (editor.property(kTextEditorEntryPreviewShownProperty).toBool() != shown) {
+    return;
+  }
+  editor.setProperty(kTextEditorEntryPreviewShownProperty, !shown);
+  if (!editor.property(kTextEditorFinishedProperty).toBool()) {
+    update_text_editor_handles(&editor);
+  }
+  if (canvas_ != nullptr) {
+    canvas_->update();
+  }
+}
+
 void MainWindow::show_text_list_preview(std::shared_ptr<const Document> preview) {
   auto& state = *text_list_preview_;
   if (state.canvas == nullptr) {
     return;
   }
   if (state.editor != nullptr) {
-    state.editor->setProperty(kTextEditorEntryPreviewShownProperty, preview != nullptr);
-    state.canvas->update();  // the session's highlight and caret go, or come back
+    show_text_editor_controls(*state.editor, preview == nullptr);
   }
   if (preview != nullptr) {
     state.canvas->show_document_preview(std::move(preview));
@@ -377,7 +391,7 @@ void MainWindow::settle_text_list_pick() {
   }
   const auto state = std::exchange(text_list_preview_, nullptr);
   if (state->editor != nullptr) {
-    state->editor->setProperty(kTextEditorEntryPreviewShownProperty, false);
+    show_text_editor_controls(*state->editor, true);
     if (state->editor->property("patchy.textPreviewPending").toBool()) {
       update_text_editor_preview(state->editor);  // the picked font, without the typing delay
     }

@@ -1583,10 +1583,33 @@ PsdTextEngineDefaults extract_engine_text_defaults(std::span<const std::uint8_t>
     }
   }
   defaults.auto_leading_fraction = engine_normal_paragraph_auto_leading_fraction(resources);
+  if (payload_has_patchy_generated_text_signature(payload)) {
+    // Patchy's runs leave these keys out when they are off. Its older versions wrote the first
+    // run's values into the sheet, so there the sheet says nothing about the later runs.
+    const PsdTextEngineDefaults plain;
+    defaults.tracking = plain.tracking;
+    defaults.horizontal_scale = plain.horizontal_scale;
+    defaults.vertical_scale = plain.vertical_scale;
+    defaults.baseline_shift = plain.baseline_shift;
+    defaults.font_caps = plain.font_caps;
+    defaults.font_baseline = plain.font_baseline;
+    defaults.underline = plain.underline;
+    defaults.strikethrough = plain.strikethrough;
+    defaults.ligatures = plain.ligatures;
+    defaults.discretionary_ligatures = plain.discretionary_ligatures;
+    defaults.language = plain.language;
+  }
   return defaults;
 }
 
 }  // namespace
+
+bool payload_has_patchy_generated_text_signature(std::span<const std::uint8_t> payload) {
+  constexpr std::string_view kSignature =
+      "/KinsokuSet [ ] /MojiKumiSet [ ] /TheNormalStyleSheet 0 /TheNormalParagraphSheet 0";
+  const std::string_view engine(reinterpret_cast<const char*>(payload.data()), payload.size());
+  return engine.find(kSignature) != std::string_view::npos;
+}
 
 namespace {
 

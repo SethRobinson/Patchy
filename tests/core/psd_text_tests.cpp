@@ -2081,6 +2081,75 @@ void psd_text_baseline_shift_round_trips_native_text() {
   }
 }
 
+// A run leaves tracking, the glyph scales, baseline shift and the ligature toggles out when they are
+// at their defaults, and a reader then takes the normal sheet's value. The sheet used to be a copy of
+// the first run, so a title whose first letters are tracked or raised came back with every later
+// letter tracked and raised as well.
+void psd_text_first_run_style_stays_out_of_the_normal_sheet() {
+  const std::string plain_run = "\n1\t1\t24\t0\t0\t#000000\tArial\tauto\t0\t1\t1\t0\t\t0\t0\t0\t-";
+  patchy::Document document(128, 128, patchy::PixelFormat::rgb8());
+  auto& layer = document.add_pixel_layer("Title", solid_rgb(128, 128, 0, 0, 0));
+  layer.metadata()[patchy::kLayerMetadataText] = "HH";
+  layer.metadata()[patchy::kLayerMetadataTextFont] = "Arial";
+  layer.metadata()[patchy::kLayerMetadataTextSize] = "24";
+  layer.metadata()[patchy::kLayerMetadataTextRuns] =
+      "v9\n0\t1\t24\t0\t0\t#000000\tArial\tauto\t120\t0.5\t1.5\t0\t\t0\t0\t-8\tnoligatures,discretionaryligatures" +
+      plain_run;
+  const auto written = patchy::psd::DocumentIo::write_layered_rgb8(document);
+
+  const auto check_runs = [](const std::vector<std::uint8_t>& bytes) {
+    const auto read = patchy::psd::DocumentIo::read(bytes);
+    const auto lines = split_lines(read.layers().front().metadata().at(patchy::kLayerMetadataTextRuns));
+    CHECK(lines.size() == 3);
+    if (lines.size() != 3) {
+      return;
+    }
+    const auto first = split_tabs(lines[1]);
+    const auto second = split_tabs(lines[2]);
+    CHECK(first.size() == 17 && second.size() == 17);
+    if (first.size() != 17 || second.size() != 17) {
+      return;
+    }
+    CHECK(std::stod(first[8]) == 120.0 && std::stod(second[8]) == 0.0);
+    CHECK(std::stod(first[9]) == 0.5 && std::stod(second[9]) == 1.0);
+    CHECK(std::stod(first[10]) == 1.5 && std::stod(second[10]) == 1.0);
+    CHECK(std::stod(first[15]) == -8.0 && std::stod(second[15]) == 0.0);
+    CHECK(first[16] == "noligatures,discretionaryligatures" && second[16] == "-");
+  };
+  check_runs(written);
+
+  // Other readers go by the file alone, so the sheet itself has to be plain.
+  const std::string_view text(reinterpret_cast<const char*>(written.data()), written.size());
+  const auto resources = text.find("/ResourceDict");
+  CHECK(resources != std::string_view::npos);
+  const auto resource_text = text.substr(resources, text.find("/DocumentResources", resources) - resources);
+  for (const auto* key : {"/Tracking", "/HorizontalScale", "/VerticalScale", "/BaselineShift", "/Ligatures", "/DLigatures"}) {
+    if (resource_text.find(key) != std::string_view::npos) {
+      std::printf("  the normal sheet names %s\n", key);
+    }
+    CHECK(resource_text.find(key) == std::string_view::npos);
+  }
+
+  // A file from an older Patchy has the first run's values in its sheet and reads correctly too.
+  // The size on the sheet is swapped for a tracking value of the same length.
+  auto older = written;
+  const std::string plain_size = "/AutoLeading true /Leading 28.800000";
+  const std::string tracked = "/AutoLeading true /Tracking 120     ";
+  CHECK(plain_size.size() == tracked.size());
+  int patched = 0;
+  auto from = older.begin() + static_cast<std::ptrdiff_t>(resources);
+  while (true) {
+    from = std::search(from, older.end(), plain_size.begin(), plain_size.end());
+    if (from == older.end()) {
+      break;
+    }
+    from = std::copy(tracked.begin(), tracked.end(), from);
+    ++patched;
+  }
+  CHECK(patched >= 1);
+  check_runs(older);
+}
+
 // GitHub issue 346: the Character panel's eight styles round-trip through the PSD writer and
 // reader per run. Ordinals and Fractions have no TySh key, so they come back only through the
 // 'Txt2' object the writer authors; the rest ride in both.
@@ -3788,6 +3857,8 @@ std::vector<patchy::test::TestCase> psd_text_tests() {
        psd_text_engine_data_preserves_paragraph_layout_runs},
       {"psd_text_engine_normal_style_sheet_supplies_missing_run_properties",
        psd_text_engine_normal_style_sheet_supplies_missing_run_properties},
+      {"psd_text_first_run_style_stays_out_of_the_normal_sheet",
+       psd_text_first_run_style_stays_out_of_the_normal_sheet},
       {"psd_text_baseline_shift_round_trips_native_text", psd_text_baseline_shift_round_trips_native_text},
       {"psd_text_character_styles_round_trip_native_text", psd_text_character_styles_round_trip_native_text},
       {"psd_text_character_style_tokens_parse_and_serialize", psd_text_character_style_tokens_parse_and_serialize},

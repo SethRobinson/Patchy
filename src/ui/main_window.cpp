@@ -384,11 +384,20 @@ constexpr auto kTextEditorSourceLineStartFractionProperty = "patchy.sourceLineSt
 // elsewhere (a superscript, faux bold's stroke) leaves the rest of the line where it was.
 constexpr auto kTextEditorSourceInkOffsetProperty = "patchy.sourceInkOffset";
 constexpr auto kTextEditorSourceFirstBaselineProperty = "patchy.sourceFirstBaseline";
+// The same render's ink width and, for centred or right-aligned text, the middle or end of its first
+// line (TextLayoutMetrics::anchor_x) with the alignment it belongs to: that point stays put as well.
+constexpr auto kTextEditorSourceInkWidthProperty = "patchy.sourceInkWidth";
+constexpr auto kTextEditorSourceAnchorXProperty = "patchy.sourceAnchorX";
+constexpr auto kTextEditorSourceAlignmentProperty = "patchy.sourceAlignmentFactor";
 // Photoshop's first baseline in document pixels (the TySh anchor's y, when it is a whole pixel)
 // for a horizontal point-text layer that still shows Photoshop's raster. The session-start pin
 // puts this baseline there instead of matching ink tops: a faint antialiased row above Patchy's
 // glyphs counted as ink and dropped most re-rendered words a pixel (GitHub issue 686).
 constexpr auto kTextEditorSourceDocumentBaselineProperty = "patchy.sourceDocumentBaseline";
+// Horizontal point text under a scale, a turn or a slant: the text transform of the session's first
+// render, whose first baseline and ink width the three above and kTextEditorSourceFirstBaselineProperty
+// hold (hold_transformed_point_text_in_place).
+constexpr auto kTextEditorPlacementTransformProperty = "patchy.placementTransform";
 constexpr auto kTextEditorVisibleLocalRectProperty = "patchy.textVisibleLocalRect";
 constexpr auto kTextEditorRenderLocalRectProperty = "patchy.textRenderLocalRect";
 constexpr auto kTextEditorExtendedBoxPreviewProperty = "patchy.extendedBoxPreview";
@@ -438,6 +447,11 @@ QRect text_editor_viewport_caret_rect(const QTextEdit& editor);
 std::optional<QRect> text_editor_input_method_rect(const QTextEdit& editor);
 QString text_editor_preedit_text(const QTextEdit& editor);
 int text_editor_caret_position(const QTextEdit& editor);
+bool text_editor_box_hidden(const QTextEdit& editor);
+QTextCharFormat text_editor_reference_format(const QTextEdit& editor);
+std::optional<QTextCharFormat> text_editor_waiting_format(const QTextEdit& editor);
+void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& format);
+void replace_text_editor_selection(QTextEdit& editor, const QString& text);
 std::vector<QRect> text_editor_viewport_selection_rects(const QTextEdit& editor, int start, int end);
 std::vector<QRect> text_editor_viewport_shifted_letter_rects(const QTextEdit& editor);
 double text_editor_metric_scale(const QTextEdit& editor);
@@ -627,7 +641,9 @@ bool layer_patchy_text_transform_overrides_psd_source(const Layer& layer) {
 // the transformed frame's bounding box), so it only holds a scale. A rotated or sheared frame
 // edits through its transform like any other transformed text: on the frame path the session
 // showed it unrotated and the commit stored the bounding box corner as the rotated origin
-// (GitHub issue 373).
+// (GitHub issue 373). So does a scaled frame without the Photoshop layout: only that layout takes
+// the scale into its letter sizes, and Patchy's own scaled box came back too large (Free Transform
+// folds whole sizes and leaves a scale like 0.991).
 bool layer_should_edit_with_psd_text_frame(const Layer& layer, bool boxed_text) {
   if (!boxed_text || layer_patchy_text_transform_overrides_psd_source(layer) ||
       !layer.metadata().contains(kLayerMetadataPsdTextBoxBounds)) {
@@ -638,8 +654,15 @@ bool layer_should_edit_with_psd_text_frame(const Layer& layer, bool boxed_text) 
     return false;
   }
   const auto transform = parse_layer_affine_transform(found->second);
+  if (!transform.has_value()) {
+    return true;
+  }
   constexpr double kEpsilon = 0.000001;
-  return !transform.has_value() || (std::abs((*transform)[1]) <= kEpsilon && std::abs((*transform)[2]) <= kEpsilon);
+  const auto layout_mode = layer.metadata().find(kLayerMetadataTextLayoutMode);
+  const bool folds_scale =
+      layout_mode != layer.metadata().end() && layout_mode->second == kTextLayoutModePhotoshop;
+  return std::abs((*transform)[1]) <= kEpsilon && std::abs((*transform)[2]) <= kEpsilon &&
+         (folds_scale || (std::abs((*transform)[0] - 1.0) <= kEpsilon && std::abs((*transform)[3] - 1.0) <= kEpsilon));
 }
 
 bool layer_requires_text_editor_preview(const Layer& layer) {
@@ -810,7 +833,7 @@ protected:
   // (document_from_editor_in_document_units) and re-preview, exactly like a keystroke: the
   // preedit is not document text, so textChanged never fires for it.
   void inputMethodEvent(QInputMethodEvent* event) override {
-    QTextEdit::inputMethodEvent(event);
+    insert_composition(*event);
     const auto preedit = event->preeditString();
     int cursor = static_cast<int>(preedit.size());
     for (const auto& attribute : event->attributes()) {
@@ -824,6 +847,54 @@ protected:
     setProperty(kTextEditorPreeditCursorProperty, preedit.isEmpty() ? QVariant() : QVariant(cursor));
     if (changed && composition_changed_ && !property(kTextEditorFinishedProperty).toBool()) {
       composition_changed_();
+    }
+  }
+
+private:
+  // Qt's own handling, except that composed text put in place of a selection takes the first
+  // selected letter's format (replace_text_editor_selection) and text committed at the caret the
+  // format waiting there: Qt inserts both in the format of the letter before.
+  void insert_composition(QInputMethodEvent& event) {
+    const auto before = textCursor();
+    const bool replaces = before.hasSelection();
+    const auto committed = static_cast<int>(event.commitString().size());
+    const bool inserts = committed > 0 || event.replacementLength() > 0 ||
+                         event.preeditString() != property(kTextEditorPreeditTextProperty).toString();
+    if (!inserts || !(replaces || text_editor_waiting_format(*this).has_value())) {
+      QTextEdit::inputMethodEvent(&event);
+      return;
+    }
+    const auto format = replaces ? text_editor_reference_format(*this) : currentCharFormat();
+    // Read now: `before` moves along with the letters that go in at it.
+    const int place = (replaces ? before.selectionStart() : before.position()) + event.replacementStart();
+    auto* text = document();
+    if (committed == 0) {
+      QTextEdit::inputMethodEvent(&event);
+      composition_replaced_at_step_ = replaces ? text->availableUndoSteps() : composition_replaced_at_step_;
+    } else {
+      // One step for Undo, with the removal of the selection the composition began over.
+      QTextCursor step(text);
+      if (!replaces && composition_replaced_at_step_ > 0 &&
+          composition_replaced_at_step_ == text->availableUndoSteps()) {
+        step.joinPreviousEditBlock();
+      } else {
+        step.beginEditBlock();
+      }
+      composition_replaced_at_step_ = 0;
+      QTextEdit::inputMethodEvent(&event);
+      const int last = std::max(0, text->characterCount() - 1);
+      const int start = std::clamp(place, 0, last);
+      QTextCursor letters(text);
+      letters.setPosition(start);
+      letters.setPosition(std::min(start + committed, last), QTextCursor::KeepAnchor);
+      if (letters.hasSelection()) {
+        letters.setCharFormat(format);
+      }
+      step.endEditBlock();
+    }
+    if (committed == 0 || event.commitString().back() == QLatin1Char('\n')) {
+      set_text_editor_typing_format(*this, format);
+      emit cursorPositionChanged();  // the caret and the options bar show the waiting format
     }
   }
 
@@ -914,6 +985,16 @@ protected:
         QObject::disconnect(action, &QAction::triggered, nullptr, nullptr);
         connect(action, &QAction::triggered, this, [this, undo] { step_history(undo); });
       }
+      const bool cut = action->objectName() == QStringLiteral("edit-cut");
+      if (cut || action->objectName() == QStringLiteral("edit-delete")) {
+        QObject::disconnect(action, &QAction::triggered, nullptr, nullptr);
+        connect(action, &QAction::triggered, this, [this, cut] {
+          if (cut) {
+            copy();
+          }
+          replace_text_editor_selection(*this, QString());
+        });
+      }
     }
     if (context_actions_) {
       const auto actions = context_actions_();
@@ -932,6 +1013,40 @@ protected:
     event->accept();
   }
 
+  // What a key puts in place of the selected text: empty for the keys that remove it, no value for
+  // every key that leaves it. The text keys are those Qt's own text control inserts
+  // (QInputControl::isAcceptableInput).
+  [[nodiscard]] static std::optional<QString> replacement_for_key(const QKeyEvent& event) {
+    if (event.matches(QKeySequence::InsertParagraphSeparator)) {
+      return QString(QChar::ParagraphSeparator);
+    }
+    if (event.matches(QKeySequence::InsertLineSeparator)) {
+      return QString(QChar::LineSeparator);
+    }
+    const bool plain_backspace = event.key() == Qt::Key_Backspace &&
+                                 (event.modifiers() & ~(Qt::ShiftModifier | Qt::GroupSwitchModifier)) == Qt::NoModifier;
+    if (plain_backspace || event.matches(QKeySequence::Delete) || event.matches(QKeySequence::Backspace) ||
+        event.matches(QKeySequence::DeleteStartOfWord) || event.matches(QKeySequence::DeleteEndOfWord)) {
+      return QString();
+    }
+    const auto text = event.text();
+    if (text.isEmpty()) {
+      return std::nullopt;
+    }
+    const auto first = text.front();
+    if (first.category() == QChar::Other_Format) {
+      return text;
+    }
+    if (event.modifiers() == Qt::ControlModifier || event.modifiers() == (Qt::ShiftModifier | Qt::ControlModifier)) {
+      return std::nullopt;
+    }
+    if (first.isPrint() || first.category() == QChar::Other_PrivateUse || first == QLatin1Char('\t') ||
+        (first.isHighSurrogate() && text.size() > 1 && text.at(1).isLowSurrogate())) {
+      return text;
+    }
+    return std::nullopt;
+  }
+
 protected:
 
   // Vertical text: the arrow keys follow the columns. Up/Down step along the column (previous
@@ -944,6 +1059,17 @@ protected:
       step_history(event->matches(QKeySequence::Undo));
       event->accept();
       return;
+    }
+    if (textCursor().hasSelection() && !isReadOnly()) {
+      const bool cut = event->matches(QKeySequence::Cut);
+      if (cut) {
+        copy();
+      }
+      if (const auto text = cut ? std::optional<QString>(QString()) : replacement_for_key(*event); text.has_value()) {
+        replace_text_editor_selection(*this, *text);
+        event->accept();
+        return;
+      }
     }
     if (text_editor_is_vertical(*this)) {
       int remapped = 0;
@@ -1000,10 +1126,7 @@ protected:
       QTextEdit::insertFromMimeData(source);
       return;
     }
-    auto cursor = textCursor();
-    cursor.insertText(source->text(), currentCharFormat());
-    setTextCursor(cursor);
-    ensureCursorVisible();
+    replace_text_editor_selection(*this, source->text());
   }
 
   // The frame paint (QAbstractScrollArea routes it to QFrame::paintEvent, not to the viewport
@@ -1012,7 +1135,8 @@ protected:
   // the same outline through the transform on its overlay instead.
   bool event(QEvent* event) override {
     const bool handled = QTextEdit::event(event);
-    if (event->type() == QEvent::Paint && !property(kTextEditorTransformedOverlayProperty).toBool()) {
+    if (event->type() == QEvent::Paint && !property(kTextEditorTransformedOverlayProperty).toBool() &&
+        !text_editor_box_hidden(*this)) {
       QPainter painter(this);
       QPainterPath outline;
       outline.addRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
@@ -1121,6 +1245,8 @@ private:
   QTimer caret_blink_timer_;
   std::function<void()> composition_changed_;
   std::function<QList<QAction*>()> context_actions_;
+  // The undo steps the document held after a composition removed the selection it began over.
+  int composition_replaced_at_step_{0};
 };
 
 // scale_font_size lives in dialog_utils.hpp; every derived font size in the UI
@@ -1154,9 +1280,11 @@ int text_editor_caret_position(const QTextEdit& editor) {
                                static_cast<int>(preedit.size()));
 }
 
-std::unique_ptr<QTextDocument> document_from_editor_in_document_units(const QTextEdit& editor, double zoom) {
+// `at_caret` stands in for the composition: what else to show in the text at the caret.
+std::unique_ptr<QTextDocument> document_from_editor_in_document_units(const QTextEdit& editor, double zoom,
+                                                                      const QString& at_caret = QString()) {
   auto document = copy_text_document_formats(*editor.document());
-  if (const auto preedit = text_editor_preedit_text(editor); !preedit.isEmpty()) {
+  if (const auto preedit = at_caret.isEmpty() ? text_editor_preedit_text(editor) : at_caret; !preedit.isEmpty()) {
     QTextCursor cursor(document.get());
     cursor.setPosition(std::clamp(editor.textCursor().position(), 0, static_cast<int>(document->characterCount()) - 1));
     cursor.insertText(preedit, editor.currentCharFormat());
@@ -1175,14 +1303,15 @@ constexpr auto kTextEditorCaretLayoutBuiltGenerationProperty = "patchy.caretLayo
 // document's formats directly is NOT equivalent: blank paragraphs carry their line height in
 // block char formats that a fragment-level copy misses, so files with empty lines (old PSDs
 // separate lines with control characters) drifted the caret off the text.
-std::unique_ptr<QTextDocument> build_text_editor_document_space_layout(const QTextEdit& editor) {
+std::unique_ptr<QTextDocument> build_text_editor_document_space_layout(const QTextEdit& editor,
+                                                                       const QString& at_caret = QString()) {
   bool zoom_ok = false;
   double zoom = editor.property("patchy.editorZoom").toDouble(&zoom_ok);
   if (!zoom_ok || !(zoom > 0.0)) {
     zoom = 1.0;
   }
 
-  const auto source_units = document_from_editor_in_document_units(editor, zoom);
+  const auto source_units = document_from_editor_in_document_units(editor, zoom, at_caret);
   const auto text_size = std::max(1, editor.property("patchy.documentTextSize").toInt());
   const auto text_width =
       std::max(kMinimumTextBoxDocumentSize, editor.property("patchy.documentTextWidth").toInt());
@@ -1284,6 +1413,66 @@ TextLineGeometry text_editor_line_geometry(const QTextEdit& editor, const QTextD
   return TextLineGeometry::build(layout_document,
                                  text_flow_is_box(editor.property("patchy.documentTextFlow").toString()),
                                  text_editor_uses_photoshop_layout(editor));
+}
+
+// Point text the session keeps on its first baseline: its origin moves up or down when the first
+// line gets taller or lower (anchored_text_transform_for_pixels, hold_transformed_point_text_in_place).
+bool text_editor_holds_first_baseline(const QTextEdit& editor) {
+  if (text_flow_is_box(editor.property("patchy.documentTextFlow").toString()) || text_editor_has_contour(editor)) {
+    return false;
+  }
+  return editor.property(kTextEditorPlacementTransformProperty).isValid() ||
+         (editor.property(kTextEditorSourceVisibleAnchorProperty).isValid() &&
+          editor.property(kTextEditorSourceInkOffsetProperty).isValid() &&
+          editor.property(kTextEditorSourceFirstBaselineProperty).isValid());
+}
+
+// The caret's rect in the text's own document space, from the session's `geometry`. Where the next
+// letter has a format of its own (text_editor_waiting_format), the caret stands as high and as tall
+// as that letter will: the layout with a letter typed there says where, which no rule over the
+// present lines can (a large letter makes its line taller).
+QRectF text_editor_caret_document_rect(const QTextEdit& editor, const TextLineGeometry& geometry) {
+  const auto position = text_editor_caret_position(editor);
+  auto caret = geometry.caret_rect(position);
+  if (geometry.vertical() || !text_editor_preedit_text(editor).isEmpty()) {
+    return caret;
+  }
+  const auto waiting = text_editor_waiting_format(editor);
+  if (!waiting.has_value()) {
+    return caret;
+  }
+  // Kept until the text, the caret or the format changes: every blink asks.
+  constexpr auto kObjectName = "patchy.typedLetterLayoutDocument";
+  constexpr auto kKeyProperty = "patchy.typedLetterKey";
+  constexpr auto kFormatProperty = "patchy.typedLetterFormat";
+  const auto key = QStringLiteral("%1/%2")
+                       .arg(editor.property(kTextEditorCaretLayoutGenerationProperty).toInt())
+                       .arg(position);
+  auto* typed = editor.findChild<QTextDocument*>(QString::fromLatin1(kObjectName), Qt::FindDirectChildrenOnly);
+  if (typed == nullptr || typed->property(kKeyProperty).toString() != key ||
+      typed->property(kFormatProperty).value<QTextFormat>() != *waiting) {
+    delete typed;
+    typed = build_text_editor_document_space_layout(editor, QStringLiteral("n")).release();
+    typed->setParent(&const_cast<QTextEdit&>(editor));
+    typed->setObjectName(QString::fromLatin1(kObjectName));
+    typed->setProperty(kKeyProperty, key);
+    typed->setProperty(kFormatProperty, QVariant::fromValue<QTextFormat>(*waiting));
+  }
+  const auto typed_geometry = text_editor_line_geometry(editor, *typed);
+  auto after = typed_geometry.caret_rect(position + 1);
+  if (after.isEmpty()) {
+    return caret;
+  }
+  if (const auto baseline = geometry.first_baseline(), typed_baseline = typed_geometry.first_baseline();
+      baseline.has_value() && typed_baseline.has_value() && text_editor_holds_first_baseline(editor)) {
+    after.translate(0.0, *baseline - *typed_baseline);  // the origin will move by this
+  }
+  const auto letter = typed_geometry.selection_rects(position, position + 1);
+  const auto line = geometry.line_range_at(position);
+  const auto typed_line = typed_geometry.line_range_at(position + 1);
+  const bool same_line = line.has_value() && typed_line.has_value() && line->first == typed_line->first;
+  const auto left = same_line || letter.empty() ? caret.left() : letter.front().left();
+  return QRectF(left, after.top(), after.width(), after.height());
 }
 
 // Character position under a point given in the text's own document (1:1) space. Clicks resolve
@@ -1420,7 +1609,7 @@ QRect text_editor_viewport_caret_rect(const QTextEdit& editor) {
   double zoom = 1.0;
   const auto layout_document = text_editor_document_space_layout(editor, zoom);
   const auto caret_document_rect =
-      text_editor_line_geometry(editor, *layout_document).caret_rect(text_editor_caret_position(editor)).toAlignedRect();
+      text_editor_caret_document_rect(editor, text_editor_line_geometry(editor, *layout_document)).toAlignedRect();
   QRect caret;
   if (!caret_document_rect.isEmpty()) {
     const QPointF scroll_offset(editor.horizontalScrollBar()->value(), editor.verticalScrollBar()->value());
@@ -1493,7 +1682,7 @@ void update_text_editor_preview_caret(QTextEdit& editor, double zoom) {
   }
   editor.setProperty(kTextEditorPreviewSelectionProperty, selection_rects);
 
-  const auto caret_document_rect = geometry.caret_rect(text_editor_caret_position(editor)).toAlignedRect();
+  const auto caret_document_rect = text_editor_caret_document_rect(editor, geometry).toAlignedRect();
   auto caret = caret_document_rect.isEmpty()
                    ? editor.cursorRect()
                    : scale_document_rect_to_viewport(caret_document_rect, layout_zoom, scroll_offset).toAlignedRect();
@@ -2736,7 +2925,7 @@ private:
   }
 
   void paint_path_caret(QPainter& painter, const PathSessionGeometry& path) const {
-    const auto caret = path.geometry.caret_rect(text_editor_caret_position(*editor_));
+    const auto caret = text_editor_caret_document_rect(*editor_, path.geometry);
     const auto caret_width = text_editor_caret_width(*editor_);
     // A caret rect has no width; one with no height is a position the line does not hold.
     if (!(caret.height() > 0.0) || caret_width <= 0) {
@@ -2889,7 +3078,7 @@ private:
 
   void paint_text_box_controls(QPainter& painter) const {
     const auto rect = editor_visual_rect();
-    if (letters_only_ || rect.isEmpty()) {
+    if (letters_only_ || rect.isEmpty() || text_editor_box_hidden(*editor_)) {
       return;
     }
     if (const auto frame = shown_path()) {
@@ -3161,6 +3350,65 @@ QTextCharFormat text_editor_reference_format(const QTextEdit& editor) {
   return cursor.charFormat();
 }
 
+// The box around point text follows its letters. While the canvas shows a hovered font the session
+// still has the letters of the old one, whose box would not fit, so neither it nor its handles are
+// drawn. A text box, an area and a path are the user's own and stay.
+bool text_editor_box_hidden(const QTextEdit& editor) {
+  return editor.property(kTextEditorEntryPreviewShownProperty).toBool() &&
+         !text_flow_is_box(editor.property("patchy.documentTextFlow").toString()) && !text_editor_has_contour(editor);
+}
+
+// The format waiting for the next letter typed at the caret, where the letters there would not give
+// it: that of a removed selection, or a setting changed on an empty line. It lasts until the caret
+// moves. Empty while text is selected (docs/text-tool-layout.md, "The typing format").
+std::optional<QTextCharFormat> text_editor_waiting_format(const QTextEdit& editor) {
+  const auto cursor = editor.textCursor();
+  if (cursor.hasSelection()) {
+    return std::nullopt;
+  }
+  QTextCursor there(editor.document());
+  there.setPosition(cursor.position());
+  auto format = cursor.charFormat();
+  if (format == there.charFormat()) {
+    return std::nullopt;
+  }
+  return format;
+}
+
+// The format the next letter typed takes. Never QTextEdit::setCurrentCharFormat on its own: with
+// text selected that gives every selected letter this one format, sizes and shifts included.
+void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& format) {
+  if (!editor.textCursor().hasSelection()) {
+    editor.setCurrentCharFormat(format);
+  }
+}
+
+// Puts `text` in place of the selection, or in at the caret; empty text only removes the selection.
+// It takes the first selected letter's format, whichever way the selection was made, and so does
+// what is typed next. Qt's own insertion takes the format before the cursor: the last selected
+// letter's after a drag forward, the letter's in front of the selection after a drag backward.
+void replace_text_editor_selection(QTextEdit& editor, const QString& text) {
+  auto cursor = editor.textCursor();
+  const auto format = cursor.hasSelection() ? text_editor_reference_format(editor) : cursor.charFormat();
+  if (text.isEmpty()) {
+    cursor.removeSelectedText();
+  } else {
+    cursor.insertText(text, format);
+  }
+  const auto ends_line = [](QChar last) {
+    return last == QChar::ParagraphSeparator || last == QLatin1Char('\n') || last == QLatin1Char('\r');
+  };
+  const bool waits = text.isEmpty() || ends_line(text.back());
+  if (waits) {
+    cursor.setCharFormat(format);
+  }
+  editor.setTextCursor(cursor);
+  editor.ensureCursorVisible();
+  if (waits) {
+    emit editor.cursorPositionChanged();  // the caret and the options bar show the waiting format
+  }
+}
+
 std::optional<double> text_leading_from_document_formats(const QTextDocument& document) {
   for (auto block = document.begin(); block.isValid(); block = block.next()) {
     for (auto fragment_it = block.begin(); !fragment_it.atEnd(); ++fragment_it) {
@@ -3249,7 +3497,19 @@ void preserve_text_editor_typing_format(QTextEdit& editor, const QFont& font, QC
   }
 
   editor.document()->setDefaultFont(font);
-  editor.setCurrentCharFormat(text_editor_typing_format(font, color));
+  // A complete format is there already: the removed text's, waiting at the caret, or the one the
+  // line break before this empty line carries. (The first line's own is no letter's.)
+  if (editor.currentCharFormat().hasProperty(kTextExactSizeFormatProperty) &&
+      (block.position() > 0 || text_editor_waiting_format(editor).has_value())) {
+    return;
+  }
+  auto format = text_editor_typing_format(font, color);
+  bool zoom_ok = false;
+  const auto zoom = editor.property("patchy.editorZoom").toDouble(&zoom_ok);
+  if (const auto size = editor.property("patchy.documentTextSize").toInt(); zoom_ok && zoom > 0.0 && size > 0) {
+    format.setProperty(kTextExactSizeFormatProperty, size * zoom);  // the font's own size is whole pixels
+  }
+  editor.setCurrentCharFormat(format);
   editor.viewport()->update();
 }
 
@@ -3803,6 +4063,41 @@ Rect rendered_text_bounds_for_editor(const QTextEdit& editor, QPoint document_po
               rendered.pixels.width(), rendered.pixels.height()};
 }
 
+// The ink width of the session's first render; that of `visible_bounds` while there is none yet.
+double editor_ink_width_at_start(const QTextEdit& editor, const Rect& visible_bounds) {
+  const auto width = editor.property(kTextEditorSourceInkWidthProperty);
+  return width.isValid() ? width.toDouble() : static_cast<double>(visible_bounds.width);
+}
+
+// How far right the text's origin goes, in text-local pixels, to leave the middle (`factor` 0.5) or
+// the end (1) of its lines where the session's first render had them: that point of the first line
+// is measured, as leading spaces keep the ink's own middle off it. A paragraph aligned another way
+// since then has no such point to compare, so its ink stays about where it was.
+double text_editor_justification_shift(const QTextEdit& editor, const RenderedTextPixels& rendered, double factor,
+                                       int ink_width) {
+  const auto start_width = editor.property(kTextEditorSourceInkWidthProperty);
+  if (!start_width.isValid() || !(factor > 0.0)) {
+    return 0.0;
+  }
+  const auto start_anchor = editor.property(kTextEditorSourceAnchorXProperty);
+  if (start_anchor.isValid() && rendered.metrics.anchor_x.has_value() &&
+      std::abs(editor.property(kTextEditorSourceAlignmentProperty).toDouble() - factor) < 1e-9) {
+    return start_anchor.toDouble() - *rendered.metrics.anchor_x;
+  }
+  return factor * (start_width.toDouble() - ink_width);
+}
+
+// Keeps what text_editor_justification_shift and the first baseline are measured against.
+void record_text_editor_first_render(QTextEdit& editor, const RenderedTextPixels& rendered, int ink_width) {
+  editor.setProperty(kTextEditorSourceInkWidthProperty, ink_width);
+  editor.setProperty(kTextEditorSourceAnchorXProperty,
+                     rendered.metrics.anchor_x.has_value() ? QVariant(*rendered.metrics.anchor_x) : QVariant());
+  editor.setProperty(kTextEditorSourceAlignmentProperty, text_editor_anchor_alignment_factor(editor));
+  if (rendered.metrics.first_baseline.has_value() && std::isfinite(*rendered.metrics.first_baseline)) {
+    editor.setProperty(kTextEditorSourceFirstBaselineProperty, *rendered.metrics.first_baseline);
+  }
+}
+
 std::optional<LayerAffineTransform> anchored_text_transform_for_pixels(const QTextEdit& editor,
                                                                        const RenderedTextPixels& rendered) {
   const auto anchor = text_editor_source_visible_anchor(editor);
@@ -3834,7 +4129,8 @@ std::optional<LayerAffineTransform> anchored_text_transform_for_pixels(const QTe
       // differs by the usual Qt-vs-Photoshop pixel must not slide the raster onto a half-pixel
       // phase (centered "Hg" at tx 100.0 sits on column 72 in Photoshop, and a 0.5 px shift put
       // it on 73; docs/text-render-calibration-pixel-grid.md, "Pixel grid").
-      anchor_x += std::trunc(factor * (source_size->width() - static_cast<double>(visible_bounds->width)));
+      anchor_x += std::trunc(factor * (source_size->width() - editor_ink_width_at_start(editor, *visible_bounds)) +
+                             text_editor_justification_shift(editor, rendered, factor, visible_bounds->width));
     }
   }
   if (!text_editor_is_vertical(editor)) {
@@ -3907,9 +4203,7 @@ void capture_text_editor_source_ink_offset(QTextEdit& editor, const RenderedText
     }
   }
   editor.setProperty(kTextEditorSourceInkOffsetProperty, QPointF(ink_offset_x, ink_offset_y));
-  if (rendered.metrics.first_baseline.has_value() && std::isfinite(*rendered.metrics.first_baseline)) {
-    editor.setProperty(kTextEditorSourceFirstBaselineProperty, *rendered.metrics.first_baseline);
-  }
+  record_text_editor_first_render(editor, rendered, visible_bounds->width);
 }
 
 bool document_has_baseline_shift(const QTextDocument& document) {
@@ -4071,16 +4365,18 @@ TransformedTextPixels apply_text_transform_to_pixels(const PixelBuffer& pixels, 
 // Re-rasterize a text editor session's glyphs *through* the layer transform -- vector glyphs
 // rasterized at the final scale -- so scaled/rotated point text stays crisp instead of resampling
 // the base-size bitmap.  Shared by commit_text_editor and the live edit preview so the user sees
-// the same pixels while typing that the commit will produce.  Returns std::nullopt when the
-// bitmap-resample path must be kept: box text, layouts that depend on a local-rect offset, a
-// transform with no scale/rotation, or a PSD-anchored layer whose glyph-top-aligned override is
-// absent (rendering through the raw PSD baseline transform would drop the text ~one ascent).
+// the same pixels while typing that the commit will produce, and that Free Transform produced
+// before the session (boxes included: a resampled box turned soft on its first edit and sharp
+// again when the file was reopened).  Returns std::nullopt when the bitmap-resample path must be
+// kept: a transform with no scale/rotation, or PSD-anchored point text whose glyph-top-aligned
+// override is absent (rendering through the raw PSD baseline transform would drop the text ~one
+// ascent; a box's transform starts at the box).
 // A missing (substituted) font is deliberately NOT a refusal here: the session's base raster is
 // already rendered with the substituted face, so the resample fallback preserves nothing of the
 // original glyphs -- it just delivers those same substituted glyphs blurry, rendered at engine
 // size and scaled up ~4x on files like the restaurant menu.
 std::optional<TransformedTextPixels> render_crisp_transformed_text_for_editor(
-    const QTextEdit& editor, bool psd_anchored_text, bool boxed_text, bool has_local_offset,
+    const QTextEdit& editor, bool psd_anchored_text, bool boxed_text,
     const TextToolSettings& settings, QColor text_color, int text_width, const QString& paragraph_runs,
     const QString& rich_text_runs, const QTransform& text_transform, const QTransform& transform_for_pixels) {
   // A translation whose x is fractional also renders through the transform: the plan rounds
@@ -4090,12 +4386,11 @@ std::optional<TransformedTextPixels> render_crisp_transformed_text_for_editor(
   const bool fractional_translation =
       settings.photoshop_layout && !settings.vertical &&
       std::abs(text_transform.dx() - snap_to_pixel_grid(text_transform.dx())) > 1e-6;
-  const bool contour_text = settings.area.has_value() || settings.path.has_value();
-  if ((boxed_text && !contour_text) || (has_local_offset && !contour_text) ||
-      (!qtransform_has_non_translation_linear_part(text_transform) && !fractional_translation)) {
+  const bool plain_box = boxed_text && !settings.area.has_value() && !settings.path.has_value();
+  if (!qtransform_has_non_translation_linear_part(text_transform) && (!fractional_translation || plain_box)) {
     return std::nullopt;
   }
-  if (psd_anchored_text && !text_editor_transform_override(editor).has_value()) {
+  if (psd_anchored_text && !plain_box && !text_editor_transform_override(editor).has_value()) {
     return std::nullopt;
   }
   auto crisp = render_text_pixels_with_local_rect(settings, text_color, text_width, paragraph_runs,
@@ -4343,6 +4638,44 @@ LayerAffineTransform affine_with_local_translation(const LayerAffineTransform& t
   };
 }
 
+// How far a horizontal render's origin goes, in text-local pixels, for the point text anchor of a file
+// to be where the render has its own: on the first baseline, at the first line's start, middle or end.
+std::optional<QPointF> point_text_anchor_delta(const Layer& layer, const RenderedTextPixels& rendered) {
+  if (layer_text_is_vertical(layer) || !rendered.metrics.first_baseline.has_value()) {
+    return std::nullopt;
+  }
+  return QPointF(-rendered.metrics.anchor_x.value_or(0.0), -*rendered.metrics.first_baseline);
+}
+
+// The same, empty where the file's transform may stand for another point: its `bounds` say so for the
+// files from before Patchy wrote the anchor there.
+std::optional<QPointF> psd_point_text_anchor_delta(const Layer& layer, const RenderedTextPixels& rendered) {
+  const auto bounds = psd_text_metadata_local_rect(layer, kLayerMetadataPsdTextBounds);
+  return bounds.has_value() && bounds->top() < -0.5 ? point_text_anchor_delta(layer, rendered) : std::nullopt;
+}
+
+// The same for text Patchy drew and saved. Its writer keeps the anchor an imported layer came with,
+// which the letters on the page may miss by a few pixels, and puts the layout's own corner into the
+// file's `bounds`: with the same letters at hand, that corner is where they were drawn.
+std::optional<QPointF> patchy_saved_point_text_origin(const Layer& layer, const RenderedTextPixels& rendered) {
+  auto origin = psd_point_text_anchor_delta(layer, rendered);
+  const auto bounds = psd_text_metadata_local_rect(layer, kLayerMetadataPsdTextBounds);
+  if (!origin.has_value() || !bounds.has_value()) {
+    return origin;
+  }
+  const auto metadata_size = layer.metadata().find(kLayerMetadataTextSize);
+  const double size = metadata_size == layer.metadata().end() ? 0.0 : std::atof(metadata_size->second.c_str());
+  const bool left_aligned = !rendered.metrics.anchor_x.has_value();
+  if (left_aligned || missing_text_families_for_layer(layer).isEmpty()) {
+    origin->setX(bounds->left());
+  }
+  // Another font, or the same one measured by another platform, has its first baseline elsewhere.
+  if (std::abs(bounds->top() - origin->y()) <= std::max(1.5, 0.06 * size)) {
+    origin->setY(bounds->top());
+  }
+  return origin;
+}
+
 std::optional<LayerAffineTransform> psd_point_text_local_bounds_transform_for_pixels(const Layer& layer,
                                                                                     const RenderedTextPixels& rendered,
                                                                                     bool boxed_text,
@@ -4386,6 +4719,20 @@ std::optional<LayerAffineTransform> psd_point_text_local_bounds_transform_for_pi
              (visible_rect.left() + alignment_factor * visible_rect.width()));
   if (!std::isfinite(delta.x()) || !std::isfinite(delta.y())) {
     return std::nullopt;
+  }
+  // The box a slanted or turned layer declares is the upright one around its slanted letters, so
+  // a corner of it can be pixels away from the letters' own. The anchor says where they are: it is
+  // exact for the letters Patchy drew and saved, and agrees with the box where Photoshop's match.
+  const auto status = layer.metadata().find(kLayerMetadataTextRasterStatus);
+  const bool drawn_by_patchy = status != layer.metadata().end() && status->second == "patchy_raster";
+  if (const auto anchored = drawn_by_patchy ? patchy_saved_point_text_origin(layer, rendered)
+                                            : psd_point_text_anchor_delta(layer, rendered);
+      anchored.has_value()) {
+    const bool upright = std::abs((*transform)[1]) <= 1e-9 && std::abs((*transform)[2]) <= 1e-9;
+    const auto apart = *anchored - delta;
+    if (drawn_by_patchy || (!upright && std::abs(apart.x()) <= 1.5 && std::abs(apart.y()) <= 1.5)) {
+      return affine_with_local_translation(*transform, *anchored);
+    }
   }
   auto pinned = affine_with_local_translation(*transform, delta);
   // The pin puts Patchy's ink on Photoshop's DECLARED box, which is fractional. Photoshop's own
@@ -4484,6 +4831,18 @@ std::optional<LayerAffineTransform> psd_point_text_document_bounds_transform_for
     return std::nullopt;
   }
   auto pinned = affine_with_local_translation(*transform, local_delta);
+  // The mapped box of slanted or turned letters is larger than their ink, by up to what the slant
+  // moves one end of the text against the other, so the two boxes above agree only to that. The
+  // anchor is exact: it is where Photoshop lays the text out from.
+  if (std::abs(pinned[1]) > 1e-9 || std::abs(pinned[2]) > 1e-9) {
+    if (const auto delta = point_text_anchor_delta(layer, rendered); delta.has_value()) {
+      const auto anchored = affine_with_local_translation(*transform, *delta);
+      if (std::abs(anchored[4] - pinned[4]) <= 1.5 + std::abs(pinned[2]) * render_local.height() &&
+          std::abs(anchored[5] - pinned[5]) <= 1.5 + std::abs(pinned[1]) * render_local.width()) {
+        return anchored;
+      }
+    }
+  }
   // Photoshop rasterized this layer from its line start rounded to a whole pixel, and its ink
   // column is that start plus the glyphs' side bearing, which this render shares. Without the
   // TySh advance box the start is recovered from the raster: the source ink column less the
@@ -4515,17 +4874,64 @@ std::optional<LayerAffineTransform> psd_point_text_document_bounds_transform_for
   return pinned;
 }
 
-bool update_text_editor_transform_from_psd_local_bounds(QTextEdit& editor, const Layer& layer,
-                                                        const RenderedTextPixels& rendered, bool boxed_text) {
-  const auto alignment_factor = text_editor_anchor_alignment_factor(editor);
-  auto transform =
-      psd_point_text_local_bounds_transform_for_pixels(layer, rendered, boxed_text, alignment_factor);
-  if (!transform.has_value()) {
-    transform =
-        psd_point_text_document_bounds_transform_for_pixels(layer, rendered, boxed_text, alignment_factor);
+// Where the session's first render put the text, moved for what `rendered` changed: the first
+// baseline and the justification point (line starts, middles or ends) stay still while letters get
+// taller, wider or another font. nullopt before there is a first render to compare with.
+std::optional<LayerAffineTransform> held_point_text_transform_for_pixels(const QTextEdit& editor,
+                                                                         const RenderedTextPixels& rendered,
+                                                                         double alignment_factor) {
+  const auto stored = editor.property(kTextEditorPlacementTransformProperty).toString();
+  if (stored.isEmpty() || !rendered.metrics.first_baseline.has_value()) {
+    return std::nullopt;
   }
-  if (!transform.has_value()) {
+  const auto transform = parse_layer_affine_transform(stored.toStdString());
+  const auto visible_bounds = visible_alpha_local_bounds(rendered.pixels);
+  if (!transform.has_value() || !visible_bounds.has_value()) {
+    return std::nullopt;
+  }
+  const QPointF delta(
+      text_editor_justification_shift(editor, rendered, alignment_factor, visible_bounds->width),
+      editor.property(kTextEditorSourceFirstBaselineProperty).toDouble() - *rendered.metrics.first_baseline);
+  if (!std::isfinite(delta.x()) || !std::isfinite(delta.y())) {
+    return std::nullopt;
+  }
+  return delta.isNull() ? transform : affine_with_local_translation(*transform, delta);
+}
+
+// Places point text that draws through a scale, a turn or a slant: a PSD layer's first render of
+// the session by where Photoshop's letters are, a layer Patchy drew by its own transform, and
+// every later render by the first (held_point_text_transform_for_pixels). Pinning each render's
+// ink instead moved the whole text whenever a taller or a raised letter was typed. False when
+// something else places the text (a box, a plain translation).
+bool hold_transformed_point_text_in_place(QTextEdit& editor, const Layer& layer, const RenderedTextPixels& rendered,
+                                          bool boxed_text) {
+  if (boxed_text) {
     return false;
+  }
+  const auto alignment_factor = text_editor_anchor_alignment_factor(editor);
+  auto transform = held_point_text_transform_for_pixels(editor, rendered, alignment_factor);
+  if (!transform.has_value()) {
+    transform = psd_point_text_local_bounds_transform_for_pixels(layer, rendered, boxed_text, alignment_factor);
+    if (!transform.has_value()) {
+      transform = psd_point_text_document_bounds_transform_for_pixels(layer, rendered, boxed_text, alignment_factor);
+    }
+    const bool horizontal = !text_editor_is_vertical(editor);
+    if (!transform.has_value() && horizontal && !layer.metadata().contains(kLayerMetadataPsdTextTransform)) {
+      if (const auto own = canonical_text_affine_transform_for_layer(layer);
+          own.has_value() && affine_transform_has_non_translation_linear_part(*own)) {
+        transform = own;
+      }
+    }
+    if (!transform.has_value()) {
+      return false;
+    }
+    if (const auto visible_bounds = visible_alpha_local_bounds(rendered.pixels);
+        horizontal && visible_bounds.has_value() && rendered.metrics.first_baseline.has_value() &&
+        std::isfinite(*rendered.metrics.first_baseline)) {
+      editor.setProperty(kTextEditorPlacementTransformProperty,
+                         QString::fromStdString(serialize_layer_affine_transform(*transform)));
+      record_text_editor_first_render(editor, rendered, visible_bounds->width);
+    }
   }
   set_text_editor_transform_override(editor, *transform);
   if (const auto visible_bounds = visible_alpha_local_bounds(rendered.pixels); visible_bounds.has_value()) {
@@ -5138,7 +5544,22 @@ QTransform warped_text_session_transform(const Layer& layer) {
   if (!inputs.has_value()) {
     return base;
   }
-  const auto probe = render_warped_text_pixels_for_layer(*inputs, *warp, base);
+  auto stored = *warp;
+  if (!inputs->settings.boxed && !layer_text_is_vertical(layer) && stored.bounds_top < -0.5 &&
+      layer.metadata().contains(kLayerMetadataPsdTextTransform)) {
+    // A file's transform and warp box are measured from point text's anchor, on the first baseline.
+    // The layout starts at its top left corner, so both move there together.
+    const auto baseline = first_line_baseline_for_text_inputs(*inputs).value_or(0.0);
+    const auto flat = render_text_pixels_with_local_rect(inputs->settings, inputs->color, inputs->max_width,
+                                                         inputs->paragraph_runs, inputs->rich_text_runs);
+    const auto anchor_x = flat.metrics.anchor_x.value_or(0.0);
+    stored.bounds_left += anchor_x;
+    stored.bounds_right += anchor_x;
+    stored.bounds_top += baseline;
+    stored.bounds_bottom += baseline;
+    base = QTransform::fromTranslate(-anchor_x, -baseline) * base;
+  }
+  const auto probe = render_warped_text_pixels_for_layer(*inputs, stored, base);
   if (!probe.has_value()) {
     return base;
   }
@@ -9306,7 +9727,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     if (auto* layer = document().find_layer(*editing_layer); layer != nullptr) {
       if (const auto rendered = render_text_editor_pixels_for_source_anchor(*editor, canvas_->zoom(), text_color);
           rendered.has_value() &&
-          update_text_editor_transform_from_psd_local_bounds(*editor, *layer, *rendered, boxed_text)) {
+          hold_transformed_point_text_in_place(*editor, *layer, *rendered, boxed_text)) {
         document_point = QPoint(editor->property("patchy.documentTextX").toInt(),
                                 editor->property("patchy.documentTextY").toInt());
         if (const auto transform = text_editor_transform_override(*editor); transform.has_value()) {
@@ -9666,8 +10087,7 @@ std::optional<MainWindow::TextEditorCommitRender> MainWindow::render_text_editor
         // updates below would re-anchor the text at the warped ink and drift it every commit.
         warped_text_layer = layer_has_active_text_warp(*layer);
         if (!warped_text_layer) {
-          updated_transform = update_text_editor_transform_from_psd_local_bounds(editor, *layer, rendered,
-                                                                                boxed_text);
+          updated_transform = hold_transformed_point_text_in_place(editor, *layer, rendered, boxed_text);
         }
       }
     }
@@ -9746,15 +10166,13 @@ std::optional<MainWindow::TextEditorCommitRender> MainWindow::render_text_editor
     auto transform_for_pixels = *text_transform;
     const bool rendered_off_origin =
         std::abs(rendered.local_rect.left()) > 0.0001 || std::abs(rendered.local_rect.top()) > 0.0001;
-    const bool has_local_offset = text_editor_render_local_rect(editor).has_value() && rendered_off_origin;
     // Point text whose glyph ink overhangs the origin renders into a buffer that starts left of
     // or above it (grow_point_text_rect_to_glyph_ink), and so does Photoshop-layout box text,
     // whose first line box starts above the frame top (first baseline at the typographic
     // ascender, GitHub issue 373); the resample below maps that buffer, so it needs the offset
     // folded in. The crisp path re-renders the plan through the transform and derives its
     // bounds from the plan's own rect, so it must get the plain transform.
-    const bool point_local_offset = !text_editor_render_local_rect(editor).has_value() && rendered_off_origin;
-    if (has_local_offset || point_local_offset) {
+    if (rendered_off_origin) {
       transform_for_pixels = qtransform_from_affine(
           affine_with_local_translation(affine_from_qtransform(*text_transform), rendered.local_rect.topLeft()));
     }
@@ -9762,10 +10180,9 @@ std::optional<MainWindow::TextEditorCommitRender> MainWindow::render_text_editor
     // committed result stays crisp instead of resampling the base-size bitmap (which is what made an
     // edit of a scaled PSD layer go blocky).  Eligibility rules live on the shared helper.
     bool used_crisp = false;
-    if (auto crisp = render_crisp_transformed_text_for_editor(editor, psd_anchored_text, boxed_text,
-                                                              has_local_offset, settings, text_color, text_width,
-                                                              paragraph_runs, rich_text_runs, *text_transform,
-                                                              *text_transform);
+    if (auto crisp = render_crisp_transformed_text_for_editor(editor, psd_anchored_text, boxed_text, settings,
+                                                              text_color, text_width, paragraph_runs,
+                                                              rich_text_runs, *text_transform, *text_transform);
         crisp.has_value()) {
       committed_bounds = crisp->bounds;
       pixels = std::move(crisp->pixels);
@@ -10338,7 +10755,7 @@ void MainWindow::paste_lorem_ipsum() {
     // An open session: at the caret, replacing any selected text, like a paste. The session's
     // commit is the undo step.
     apply_text_character_edit([](QTextEdit& session) {
-      session.insertPlainText(lorem);
+      replace_text_editor_selection(session, lorem);
       return true;
     });
     return;
@@ -10821,7 +11238,7 @@ void mutate_text_editor_character_formats(QTextEdit& editor,
   }
   auto typing = editor.currentCharFormat();
   mutate(typing);
-  editor.setCurrentCharFormat(typing);
+  set_text_editor_typing_format(editor, typing);
 }
 
 // The vertical-scale-free FontSize basis of a format, tolerating formats whose pixel size
@@ -11073,20 +11490,47 @@ void MainWindow::open_text_character_dialog() {
           [this](bool on) { apply_text_character_faux_italic_to_active_editor(on); });
   connect(text_character_rotate_roman_, &QCheckBox::toggled, this,
           [this](bool) { apply_text_character_rotate_roman_to_active_editor(); });
-  connect(text_character_leading_spin_, &QDoubleSpinBox::valueChanged, this, [this](double) {
+  const auto apply_leading = [this] {
     // Photoshop's leading field is never locked: entering a value is what turns Auto off.
     if (text_character_auto_leading_ != nullptr && text_character_auto_leading_->isChecked()) {
       const QSignalBlocker blocker(text_character_auto_leading_);
       text_character_auto_leading_->setChecked(false);
     }
     apply_text_character_leading_to_active_editor();
-  });
+  };
+  const auto differ_in = [this](int property) {
+    return [this, property] {
+      return edited_letters_differ(
+          [property](const QTextCharFormat& format) { return format.property(property).toDouble(); });
+    };
+  };
+  const auto scale_differs = [this](int property) {
+    return [this, property] {
+      return edited_letters_differ(
+          [property](const QTextCharFormat& format) { return character_format_scale_property(format, property); });
+    };
+  };
+  apply_text_value_typed_again(
+      *text_character_leading_spin_,
+      [this, differs = differ_in(kTextLeadingFormatProperty)] {
+        return text_character_auto_leading_->isChecked() || differs();
+      },
+      apply_leading);
+  connect(text_character_leading_spin_, &QDoubleSpinBox::valueChanged, this, apply_leading);
+  apply_text_value_typed_again(*text_character_tracking_spin_, differ_in(kTextTrackingFormatProperty),
+                               [this] { apply_text_character_tracking_to_active_editor(); });
   connect(text_character_tracking_spin_, &QSpinBox::valueChanged, this,
           [this](int) { apply_text_character_tracking_to_active_editor(); });
+  apply_text_value_typed_again(*text_character_h_scale_spin_, scale_differs(kTextHorizontalScaleFormatProperty),
+                               [this] { apply_text_character_glyph_scale_to_active_editor(false); });
   connect(text_character_h_scale_spin_, &QSpinBox::valueChanged, this,
-          [this](int) { apply_text_character_glyph_scales_to_active_editor(); });
+          [this](int) { apply_text_character_glyph_scale_to_active_editor(false); });
+  apply_text_value_typed_again(*text_character_v_scale_spin_, scale_differs(kTextVerticalScaleFormatProperty),
+                               [this] { apply_text_character_glyph_scale_to_active_editor(true); });
   connect(text_character_v_scale_spin_, &QSpinBox::valueChanged, this,
-          [this](int) { apply_text_character_glyph_scales_to_active_editor(); });
+          [this](int) { apply_text_character_glyph_scale_to_active_editor(true); });
+  apply_text_value_typed_again(*text_character_baseline_shift_spin_, differ_in(kTextBaselineShiftFormatProperty),
+                               [this] { apply_text_character_baseline_shift_to_active_editor(); });
   connect(text_character_baseline_shift_spin_, &QDoubleSpinBox::valueChanged, this,
           [this](double) { apply_text_character_baseline_shift_to_active_editor(); });
 
@@ -11273,6 +11717,86 @@ void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>
     commit_text_editor(hidden, origin, id);
     snapshot_taken = snapshot_taken || session().history.undo_stack().size() != depth_before;
   }
+}
+
+void MainWindow::apply_text_value_typed_again(QAbstractSpinBox& spin, std::function<bool()> differ,
+                                              std::function<void()> apply) {
+  auto* line = spin.findChild<QLineEdit*>();
+  if (line == nullptr) {
+    return;
+  }
+  const auto typed = std::make_shared<bool>(false);
+  connect(line, &QLineEdit::textEdited, &spin, [typed](const QString&) { *typed = true; });
+  const auto reported = [typed] { *typed = false; };  // the value is new: its own slot applies it
+  if (auto* decimal = qobject_cast<QDoubleSpinBox*>(&spin); decimal != nullptr) {
+    connect(decimal, &QDoubleSpinBox::valueChanged, &spin, reported);
+  } else if (auto* whole = qobject_cast<QSpinBox*>(&spin); whole != nullptr) {
+    connect(whole, &QSpinBox::valueChanged, &spin, reported);
+  }
+  connect(&spin, &QAbstractSpinBox::editingFinished, this,
+          [typed, differ = std::move(differ), apply = std::move(apply)] {
+            if (std::exchange(*typed, false) && differ()) {
+              apply();
+            }
+          });
+}
+
+void MainWindow::visit_text_under_panel_edit(
+    const std::function<void(const QTextDocument&, int, int)>& visit) const {
+  if (canvas_ == nullptr) {
+    return;
+  }
+  if (const auto* editor = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+      editor != nullptr && !editor->property(kTextEditorFinishedProperty).toBool()) {
+    const auto cursor = editor->textCursor();
+    visit(*editor->document(), cursor.selectionStart(), cursor.selectionEnd());
+    return;
+  }
+  for (const auto id : text_character_target_layer_ids()) {
+    const auto* layer = std::as_const(document()).find_layer(id);
+    const auto inputs = layer != nullptr ? text_render_inputs_from_layer(*layer) : std::nullopt;
+    if (inputs.has_value()) {
+      const auto built = build_text_render_document(inputs->settings, inputs->color, inputs->max_width,
+                                                    inputs->paragraph_runs, inputs->rich_text_runs, 1.0);
+      visit(*built.document, 0, built.document->characterCount());
+    }
+  }
+}
+
+bool MainWindow::edited_letters_differ(const std::function<double(const QTextCharFormat&)>& value_of) const {
+  std::optional<double> first;
+  bool differ = false;
+  visit_text_under_panel_edit([&](const QTextDocument& text, int start, int end) {
+    if (start == end) {
+      // At a bare caret a letter setting is for the whole text (mutate_text_editor_character_formats).
+      start = 0;
+      end = text.characterCount();
+    }
+    for (auto block = text.findBlock(start); block.isValid() && block.position() < end; block = block.next()) {
+      for (auto part = block.begin(); !part.atEnd(); ++part) {
+        const auto fragment = part.fragment();
+        if (fragment.position() < end && fragment.position() + fragment.length() > start) {
+          const auto value = value_of(fragment.charFormat());
+          differ = differ || std::abs(value - first.value_or(value)) > 1e-6;
+          first = first.value_or(value);
+        }
+      }
+    }
+  });
+  return differ;
+}
+
+bool MainWindow::edited_paragraphs_differ(const std::function<double(const QTextBlockFormat&)>& value_of) const {
+  std::optional<double> first;
+  bool differ = false;
+  visit_text_under_panel_edit([&](const QTextDocument& text, int start, int end) {
+    for (auto block = text.findBlock(start); block.isValid() && block.position() <= end; block = block.next()) {
+      const auto value = value_of(block.blockFormat());
+      differ = differ || std::abs(value - first.value_or(value)) > 1e-6;
+      first = first.value_or(value);
+    }
+  });
+  return differ;
 }
 
 void MainWindow::sync_text_character_dialog_from_editor() {
@@ -11481,15 +12005,19 @@ void MainWindow::apply_text_character_baseline_shift_to_active_editor() {
   });
 }
 
-void MainWindow::apply_text_character_glyph_scales_to_active_editor() {
-  if (canvas_ == nullptr || text_character_h_scale_spin_ == nullptr || text_character_v_scale_spin_ == nullptr) {
+void MainWindow::apply_text_character_glyph_scale_to_active_editor(bool vertical_scale) {
+  const auto* spin = vertical_scale ? text_character_v_scale_spin_ : text_character_h_scale_spin_;
+  if (canvas_ == nullptr || spin == nullptr) {
     return;
   }
-  const auto horizontal = std::clamp(text_character_h_scale_spin_->value(), 1, 1000) / 100.0;
-  const auto vertical = std::clamp(text_character_v_scale_spin_->value(), 1, 1000) / 100.0;
-  apply_text_character_edit([horizontal, vertical](QTextEdit& editor) {
-    mutate_text_editor_character_formats(editor, [horizontal, vertical](QTextCharFormat& format) {
+  const auto scale = std::clamp(spin->value(), 1, 1000) / 100.0;
+  apply_text_character_edit([scale, vertical_scale](QTextEdit& editor) {
+    mutate_text_editor_character_formats(editor, [scale, vertical_scale](QTextCharFormat& format) {
       const auto exact = character_format_size_basis(format);
+      const auto horizontal =
+          vertical_scale ? character_format_scale_property(format, kTextHorizontalScaleFormatProperty) : scale;
+      const auto vertical =
+          vertical_scale ? scale : character_format_scale_property(format, kTextVerticalScaleFormatProperty);
       format.setProperty(kTextExactSizeFormatProperty, exact);
       format.setProperty(kTextHorizontalScaleFormatProperty, horizontal);
       format.setProperty(kTextVerticalScaleFormatProperty, vertical);
@@ -11603,10 +12131,18 @@ void MainWindow::open_text_paragraph_dialog() {
   // Same path as the options-bar toggle, which follows through the shared sync.
   connect(text_paragraph_vertical_check_, &QCheckBox::toggled, this,
           [this](bool checked) { apply_text_orientation(checked); });
-  for (auto* spin : {text_paragraph_first_line_indent_spin_, text_paragraph_start_indent_spin_,
-                     text_paragraph_end_indent_spin_, text_paragraph_space_before_spin_,
-                     text_paragraph_space_after_spin_}) {
-    connect(spin, &QDoubleSpinBox::valueChanged, this, [this](double) { apply_text_paragraph_metrics_to_active_editor(); });
+  using ParagraphMetric = double (*)(const QTextBlockFormat&);
+  const std::array<std::pair<UnitSpinBox*, ParagraphMetric>, 5> metric_fields{{
+      {text_paragraph_first_line_indent_spin_, [](const QTextBlockFormat& format) { return format.textIndent(); }},
+      {text_paragraph_start_indent_spin_, [](const QTextBlockFormat& format) { return format.leftMargin(); }},
+      {text_paragraph_end_indent_spin_, [](const QTextBlockFormat& format) { return format.rightMargin(); }},
+      {text_paragraph_space_before_spin_, [](const QTextBlockFormat& format) { return format.topMargin(); }},
+      {text_paragraph_space_after_spin_, [](const QTextBlockFormat& format) { return format.bottomMargin(); }},
+  }};
+  for (const auto& [field, metric] : metric_fields) {
+    const auto apply = [this, spin = field] { apply_text_paragraph_metrics_to_active_editor(spin); };
+    apply_text_value_typed_again(*field, [this, value_of = metric] { return edited_paragraphs_differ(value_of); }, apply);
+    connect(field, &QDoubleSpinBox::valueChanged, this, apply);
   }
 
   // Sub-control gotcha: the spin-button style must land AFTER all children exist.
@@ -11715,7 +12251,7 @@ void MainWindow::apply_text_paragraph_alignment_from_dialog() {
   apply_text_alignment_to_active_editor(text_paragraph_align_combo_->currentData().toString());
 }
 
-void MainWindow::apply_text_paragraph_metrics_to_active_editor() {
+void MainWindow::apply_text_paragraph_metrics_to_active_editor(const QObject* changed) {
   if (canvas_ == nullptr || applying_text_options_to_layers_ || !has_active_document() ||
       text_paragraph_first_line_indent_spin_ == nullptr || text_paragraph_start_indent_spin_ == nullptr ||
       text_paragraph_end_indent_spin_ == nullptr || text_paragraph_space_before_spin_ == nullptr ||
@@ -11724,13 +12260,15 @@ void MainWindow::apply_text_paragraph_metrics_to_active_editor() {
   }
   // The panel shows points; the paragraph runs and Photoshop's sheets store document pixels.
   const auto ppi = text_size_ppi(document());
-  const auto to_document_px = [ppi](double pt) { return pt * ppi / 72.0; };
+  const auto value_of = [ppi, changed](const UnitSpinBox* spin) {
+    return spin == changed ? std::optional<double>(spin->value() * ppi / 72.0) : std::nullopt;
+  };
   TextParagraphMetrics metrics;
-  metrics.first_line_indent = to_document_px(text_paragraph_first_line_indent_spin_->value());
-  metrics.start_indent = to_document_px(text_paragraph_start_indent_spin_->value());
-  metrics.end_indent = to_document_px(text_paragraph_end_indent_spin_->value());
-  metrics.space_before = to_document_px(text_paragraph_space_before_spin_->value());
-  metrics.space_after = to_document_px(text_paragraph_space_after_spin_->value());
+  metrics.first_line_indent = value_of(text_paragraph_first_line_indent_spin_);
+  metrics.start_indent = value_of(text_paragraph_start_indent_spin_);
+  metrics.end_indent = value_of(text_paragraph_end_indent_spin_);
+  metrics.space_before = value_of(text_paragraph_space_before_spin_);
+  metrics.space_after = value_of(text_paragraph_space_after_spin_);
   auto* editor = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   if (editor != nullptr && !editor->property(kTextEditorFinishedProperty).toBool()) {
     // The live session: the selection's paragraphs (a bare caret edits its own paragraph).
@@ -14467,10 +15005,22 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
   }
   if (old_zoom_ok && old_zoom > 0.0 && std::abs(old_zoom - zoom) > 0.0001) {
     editor->setProperty("patchy.editorZoom", zoom);
-    // Patchy's own step in the editor's undo list: the session's Undo steps past it.
-    ProgrammaticTextEdit edit(*editor->document());
-    scale_document_font_sizes(*editor->document(), zoom / old_zoom);
-    set_text_document_format_zoom(*editor->document(), zoom);
+    auto waiting = text_editor_waiting_format(*editor);
+    {
+      // Patchy's own step in the editor's undo list: the session's Undo steps past it.
+      ProgrammaticTextEdit edit(*editor->document());
+      scale_document_font_sizes(*editor->document(), zoom / old_zoom);
+      set_text_document_format_zoom(*editor->document(), zoom);
+    }
+    if (waiting.has_value()) {
+      scale_text_char_format(*waiting, zoom / old_zoom);
+      set_text_editor_typing_format(*editor, *waiting);
+    } else if (text_editor_waiting_format(*editor).has_value()) {
+      // The caret held on to the format of the letters beside it, which are at the new zoom now.
+      QTextCursor there(editor->document());
+      there.setPosition(editor->textCursor().position());
+      set_text_editor_typing_format(*editor, there.charFormat());
+    }
   } else if (!old_zoom_ok || std::abs(editor->property("patchy.editorZoom").toDouble() - zoom) > 0.0001) {
     editor->setProperty("patchy.editorZoom", zoom);
   }
@@ -14621,7 +15171,7 @@ void MainWindow::update_text_editor_handles(QTextEdit* editor) {
   }
   refresh_text_editor_hidden_lines(editor);
   editor->setProperty(kTextEditorRotateZonesProperty, text_editor_box_rotatable(*editor));
-  if (editor->property(kTextEditorTransformedOverlayProperty).toBool()) {
+  if (editor->property(kTextEditorTransformedOverlayProperty).toBool() || text_editor_box_hidden(*editor)) {
     remove_text_editor_handles(editor);
     return;
   }
@@ -15687,6 +16237,39 @@ void MainWindow::schedule_text_editor_preview(QTextEdit* editor) {
   });
 }
 
+namespace {
+
+// What decides how a layer is composited, its own pixels aside, from the edited layer to the one that
+// stands in for it: the session then shows what the applied layer will. The effects reference point is
+// where a texture inside the letters starts.
+void copy_layer_compositing(Layer& preview, const Layer& source) {
+  preview.set_clipped(source.clipped());
+  preview.set_opacity(source.opacity());
+  preview.set_fill_opacity(source.fill_opacity());
+  preview.set_blend_mode(source.blend_mode());
+  preview.set_blend_if_payload(source.raw_psd_blending_ranges(), source.blend_if_rgb_compatible());
+  preview.set_restricted_channels(source.restricted_channels());
+  if (source.mask().has_value()) {
+    preview.set_mask(*source.mask());
+  } else if (std::as_const(preview).mask().has_value()) {
+    preview.clear_mask();
+  }
+  if (const auto* mask = source.vector_mask(); mask != nullptr) {
+    preview.set_vector_mask(*mask);
+  } else {
+    preview.clear_vector_mask();
+  }
+  auto& blocks = preview.unknown_psd_blocks();
+  blocks.clear();
+  std::copy_if(source.unknown_psd_blocks().begin(), source.unknown_psd_blocks().end(), std::back_inserter(blocks),
+               [](const UnknownPsdBlock& block) {
+                 return block.key == "fxrp" || block.key == "knko";
+               });
+  preview.layer_style() = source.layer_style();
+}
+
+}  // namespace
+
 // What an open session shows for its text (update_text_editor_preview): `document_text` is the
 // editor's text in document units and `source` the layer the preview stands in for. Empty pixels
 // when nothing of it draws.
@@ -15748,8 +16331,7 @@ MainWindow::TextEditorPreviewRender MainWindow::render_text_editor_preview(QText
     // geometry from the layer raster, which holds the WARPED ink.
     bool updated_transform = false;
     if (source != nullptr) {
-      updated_transform = update_text_editor_transform_from_psd_local_bounds(editor, *source, rendered,
-                                                                            boxed_text);
+      updated_transform = hold_transformed_point_text_in_place(editor, *source, rendered, boxed_text);
     }
     if (!updated_transform) {
       update_text_editor_transform_from_source_anchor(editor, rendered);
@@ -15768,12 +16350,10 @@ MainWindow::TextEditorPreviewRender MainWindow::render_text_editor_preview(QText
           !qtransform_has_non_translation_linear_part(*transform))) {
       const bool rendered_off_origin =
           std::abs(rendered.local_rect.left()) > 0.0001 || std::abs(rendered.local_rect.top()) > 0.0001;
-      const bool has_local_offset = text_editor_render_local_rect(editor).has_value() && rendered_off_origin;
       // Same split as commit_text_editor: an overhanging point-text buffer is resampled with its
       // offset folded in, while the crisp re-render takes the plain transform.
-      const bool point_local_offset = !text_editor_render_local_rect(editor).has_value() && rendered_off_origin;
       auto transform_for_pixels = *transform;
-      if (has_local_offset || point_local_offset) {
+      if (rendered_off_origin) {
         transform_for_pixels = qtransform_from_affine(
             affine_with_local_translation(affine_from_qtransform(*transform), rendered.local_rect.topLeft()));
       }
@@ -15781,9 +16361,8 @@ MainWindow::TextEditorPreviewRender MainWindow::render_text_editor_preview(QText
       // resampling its base-size bitmap left the text blurry for the whole edit session (then it
       // snapped sharp on commit), which made small-point/large-scale PSD text unreadable while typing.
       if (auto crisp = render_crisp_transformed_text_for_editor(
-              editor, source->metadata().contains(kLayerMetadataPsdTextTransform), boxed_text,
-              has_local_offset, settings, text_color, text_width, paragraph_runs, rich_text_runs, *transform,
-              *transform);
+              editor, source->metadata().contains(kLayerMetadataPsdTextTransform), boxed_text, settings,
+              text_color, text_width, paragraph_runs, rich_text_runs, *transform, *transform);
           crisp.has_value()) {
         pixels = std::move(crisp->pixels);
         preview_bounds = crisp->bounds;
@@ -15895,6 +16474,14 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
     remove_text_editor_preview(editor);
     return;
   }
+  // The render may have moved the text's origin (a taller first line held on its baseline). The
+  // editor goes with it: its place is that of the caret, the highlight and the box of flat text.
+  if (const auto place = canvas_->widget_position_for_document_point(
+          QPoint(editor->property("patchy.documentTextX").toInt(), editor->property("patchy.documentTextY").toInt()));
+      editor->pos() != place) {
+    editor->move(place);
+    update_text_editor_handles(editor);
+  }
   const auto preview_bounds = preview_render.bounds;
   auto pixels = std::move(preview_render.pixels);
   std::optional<LayerId> restore_active_layer;
@@ -15909,10 +16496,7 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
       dirty = dirty.united(to_qrect(layer_render_bounds(*layer)));
       layer->set_pixels(std::move(pixels));
       layer->set_bounds(preview_bounds);
-      layer->set_opacity(source->opacity());
-      layer->set_fill_opacity(source->fill_opacity());
-      layer->set_blend_mode(source->blend_mode());
-      layer->layer_style() = source->layer_style();
+      copy_layer_compositing(*layer, std::as_const(*source));
       dirty = dirty.united(to_qrect(layer_render_bounds(*layer)));
       dirty = dirty.united(hide_text_editor_source_layer(editor));
       canvas_->document_changed_effect_bounds(dirty);
@@ -15928,10 +16512,7 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
   Layer preview(doc.allocate_layer_id(), plain_utf8(tr("Text Preview")), std::move(pixels));
   preview.set_bounds(preview_bounds);
   preview.metadata()["patchy.internal.text_preview"] = "true";
-  preview.set_opacity(source->opacity());
-  preview.set_fill_opacity(source->fill_opacity());
-  preview.set_blend_mode(source->blend_mode());
-  preview.layer_style() = source->layer_style();
+  copy_layer_compositing(preview, std::as_const(*source));
   const auto preview_id = preview.id();
   insert_layer_after_anchor(doc, std::move(preview), editing_layer_id);
   editor->setProperty("patchy.textPreviewLayerId", QVariant::fromValue<qulonglong>(preview_id));
@@ -15981,7 +16562,7 @@ std::unique_ptr<QTextEdit> MainWindow::copy_text_editor_for_preview(const QTextE
   cursor.setPosition(std::clamp(source.textCursor().anchor(), 0, last));
   cursor.setPosition(std::clamp(source.textCursor().position(), 0, last), QTextCursor::KeepAnchor);
   copy->setTextCursor(cursor);
-  copy->setCurrentCharFormat(source.currentCharFormat());
+  set_text_editor_typing_format(*copy, source.currentCharFormat());
   return copy;
 }
 
@@ -16976,7 +17557,7 @@ void MainWindow::apply_text_smoothing_to_editor(QTextEdit& editor, int text_anti
   const auto cursor = editor.textCursor();
   apply_text_smoothing_to_document(*editor.document(), text_anti_alias);
   editor.setTextCursor(cursor);
-  editor.setCurrentCharFormat(text_format_with_smoothing(editor.currentCharFormat(), text_anti_alias));
+  set_text_editor_typing_format(editor, text_format_with_smoothing(editor.currentCharFormat(), text_anti_alias));
   mark_text_editor_changed(&editor);
 }
 
