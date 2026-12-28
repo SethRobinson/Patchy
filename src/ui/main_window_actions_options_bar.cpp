@@ -56,6 +56,7 @@
 #include "ui/shape_pixel_options.hpp"
 #include "ui/stroke_preset_manager_dialog.hpp"
 #include "ui/text_font_service.hpp"
+#include "ui/text_layout.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/tile_preview_window.hpp"
 #include "ui/unit_spin_box.hpp"
@@ -6266,6 +6267,13 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     }
   });
   connect_text_list_previews();  // after the slots above: a pick is applied before it settles
+  apply_text_value_typed_again(
+      *text_size_spin_,
+      [this] {
+        return edited_letters_differ(
+            [](const QTextCharFormat& format) { return format.property(kTextExactSizeFormatProperty).toDouble(); });
+      },
+      [this] { apply_text_size_to_active_editor(); });
   connect(text_size_spin_, &QDoubleSpinBox::valueChanged, this,
           [this](double) {
     apply_text_size_to_active_editor();

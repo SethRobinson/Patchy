@@ -2181,6 +2181,9 @@ public:
   // On screen now, and still being composited.
   [[nodiscard]] bool document_preview_shown() const noexcept { return document_preview_.has_value(); }
   [[nodiscard]] bool document_preview_pending() const noexcept { return document_preview_requested_ != nullptr; }
+  // The document on screen: the preview's while one is shown. The letters of an open Type Mask
+  // session and the pasteboard are drawn from it.
+  [[nodiscard]] const Document& previewed_document() const;
   [[nodiscard]] bool type_mask_overlay_active() const noexcept { return type_mask_overlay_.has_value(); }
   // The Type-tool press that opens a session on an existing layer keeps the rest of its gesture
   // on the canvas (Qt delivers a gesture to the widget that took the press), so the canvas hands
@@ -3941,8 +3944,6 @@ private:
   void note_document_changed_for_document_preview();
   // Whether paint draws the preview's patches; drops a released one once the render settled.
   [[nodiscard]] bool document_preview_drawn();
-  // The document the letters of an open Type Mask session and the pasteboard are drawn from.
-  [[nodiscard]] const Document& previewed_document() const;
   // What the view preview's raster is: an edited fill (a handle drag: 1 Mpx and up), a fill
   // being redrawn by a Fill Layer mode drag (any size), the Pixels mode gradient painted
   // over the active pixel layer, or the gradient blended into the active layer's mask

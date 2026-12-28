@@ -8,10 +8,14 @@
 // first, the same family-or-"family style" split the text renderer resolves
 // through. Call once at startup after QGuiApplication exists and before any
 // document is opened; the app (src/app/main.cpp) and the UI test harness
-// (tests/ui/main.cpp) both do. A no-op on Windows (the reader keeps its
-// DirectWrite -> registry -> heuristic chain) and on wasm (the bundled alias
+// (tests/ui/main.cpp) both do. The reader's half is a no-op on Windows (it keeps
+// its DirectWrite -> registry -> heuristic chain) and on wasm (the bundled alias
 // families must not be baked into imported metadata; aliases apply at render
 // and edit time instead, see docs/fonts.md).
+//
+// It also gives the PSD writer the PostScript name of a run's face. On Windows
+// DirectWrite answers first and knows the system's fonts only, so there this names
+// the fonts only Patchy has.
 //
 // Defined in text_font_service.cpp beside the rest of the font resolution.
 

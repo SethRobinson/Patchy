@@ -12,7 +12,7 @@ Code: `src/ui/main_window_text_list_preview.cpp` (what to show and when), `src/u
 - The entry the text already has shows the text as it is.
 - A click takes the row. Enter takes the font on show, else the current row. Both are one undo step. Esc, a click outside or anything else that closes the list drops the preview.
 - A selected layer that is hidden shows nothing; a locked one is left out, as it is for the pick.
-- With a text session open the canvas shows what the session shows after the pick: a warped layer's letters unwarped, as during any edit. The highlight and the caret are not drawn while an entry is on show.
+- With a text session open the canvas shows what the session shows after the pick: a warped layer's letters unwarped, as during any edit. The highlight and the caret are not drawn while an entry is on show, and neither is the box of point text, which follows the letters and would not fit those on show (`text_editor_box_hidden`).
 - A Type Mask session's letters change in the red overlay ([type-mask.md](type-mask.md)).
 
 ## Nothing is stored before the pick
@@ -21,6 +21,8 @@ No layer, stored text run, history entry, changed mark, recovery file, Recent fo
 
 - `copy_text_editor_for_preview` and `copy_text_layer_session` make a copy of the session's editor. The copy carries `patchy.textPreviewCopy`; code that updates the layer, the options bar or the canvas from an editor checks it. `copy_text_layer_session` runs the ordinary hidden session on a copy of the document that stands in for it during the call.
 - The entry is applied to that copy with the functions a pick uses (`apply_text_family_to_editor`, `apply_text_style_to_editor`) and rendered by the functions a commit or a session uses (`render_text_editor_commit`, `render_text_editor_preview`). Do not write a second renderer: the tests compare the preview with the pick byte for byte.
+- An open session draws its text on a stand-in for the edited layer. `copy_layer_compositing` gives the stand-in all that decides how the layer is composited (opacity, blending, Blend If, clipping, masks, knockout, effects and the point their textures start from), so a hovered entry, the session after the pick and the applied layer have the same pixels. A new layer property the compositor reads belongs in that function.
+- The copied editor has the session's selection, which can hold letters of several sizes and shifts: [text-tool-layout.md](text-tool-layout.md#the-typing-format) says which call flattens them.
 - The pixels go on a copy of the `Document` (layers share their pixels until written), which goes to `CanvasWidget::show_document_preview`. It composites the area where the two documents differ on a worker and draws the result over the frame. The canvas's render cache keeps the real document, so ending the preview is one repaint with nothing to restore.
 - Readers that draw from the document outside the render cache during a paint (the pasteboard, the Type Mask overlay) take `previewed_document()`.
 

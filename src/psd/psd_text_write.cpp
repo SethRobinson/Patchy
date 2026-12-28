@@ -68,6 +68,18 @@ void set_font_face_name_resolver(FontFaceNameResolver resolver) {
   font_face_name_resolver.store(resolver, std::memory_order_relaxed);
 }
 
+namespace {
+// The PostScript name the GUI's font database has for the face (set_font_face_name_resolver), the
+// way DirectWrite names a system font on Windows; nothing without a GUI or for a missing font.
+std::optional<std::string> application_font_face_name(std::string_view family, std::string_view style,
+                                                      bool bold, bool italic) {
+  if (const auto resolver = font_face_name_resolver.load(std::memory_order_relaxed)) {
+    if (auto name = resolver(family, style, bold, italic); name && !name->empty()) return name;
+  }
+  return std::nullopt;
+}
+}  // namespace
+
 std::string family_name_for_photoshop_fallback(std::string_view family) {
   auto trimmed = family;
   while (!trimmed.empty() && trimmed.back() == ' ') trimmed.remove_suffix(1);
@@ -1484,7 +1496,10 @@ std::string photoshop_font_name_for_run(std::string_view family, std::string_vie
     }
   }
   if (font_family == nullptr) {
-    return fallback;
+    // DirectWrite lists the system's fonts only. A font Patchy alone has (bundled, downloaded or
+    // dropped on the window) is in the application's own database, and its family name by itself
+    // would turn every bold, italic or semibold letter regular in the saved file.
+    return application_font_face_name(family, style, bold, italic).value_or(fallback);
   }
 
   // The recorded style names the exact face; the face baked into a split display family is the
@@ -1503,7 +1518,7 @@ std::string photoshop_font_name_for_run(std::string_view family, std::string_vie
     // A split family whose remainder names no real face is not this family plus a face at all
     // ("Century Schoolbook" with only "Century" installed): keep the name verbatim, exactly the
     // way an unknown family always exported, instead of guessing a wrong PostScript name.
-    return fallback;
+    return application_font_face_name(family, style, bold, italic).value_or(fallback);
   }
 
   Microsoft::WRL::ComPtr<IDWriteFont> font;
@@ -1522,12 +1537,8 @@ std::string photoshop_font_name_for_run(std::string_view family, std::string_vie
 #else
 std::string photoshop_font_name_for_run(std::string_view family, std::string_view style, bool bold,
                                         bool italic) {
-  // The GUI's font-database lookup (set_font_face_name_resolver) names the installed face's
-  // PostScript name, the way DirectWrite does on Windows.
-  if (const auto resolver = font_face_name_resolver.load(std::memory_order_relaxed)) {
-    if (auto name = resolver(family, style, bold, italic); name && !name->empty()) return *name;
-  }
-  return family_name_for_photoshop_fallback(family);
+  return application_font_face_name(family, style, bold, italic)
+      .value_or(family_name_for_photoshop_fallback(family));
 }
 #endif
 
@@ -1912,7 +1923,14 @@ std::vector<std::uint8_t> engine_data_for_text(std::string_view text, std::span<
   engine += ">>\n";
   PsdTextStyleRun normal_style = runs.empty() ? PsdTextStyleRun{} : runs.front();
   // Runs leave a style key out when it is off, and Photoshop then takes the normal sheet's value,
-  // so the sheet never carries the first run's character styles (GitHub issue 346).
+  // so the sheet never carries the first run's character styles (GitHub issue 346), tracking,
+  // scales or baseline shift: a title's tracked first line would track every line after it.
+  normal_style.tracking = 0.0;
+  normal_style.horizontal_scale = 1.0;
+  normal_style.vertical_scale = 1.0;
+  normal_style.baseline_shift = 0.0;
+  normal_style.ligatures = true;
+  normal_style.discretionary_ligatures = false;
   normal_style.font_caps = 0;
   normal_style.font_baseline = 0;
   normal_style.underline = false;

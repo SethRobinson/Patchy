@@ -152,11 +152,6 @@ bool payload_contains_ascii(std::span<const std::uint8_t> payload, std::string_v
   return std::search(begin, end, marker.begin(), marker.end()) != end;
 }
 
-bool payload_has_patchy_generated_text_signature(std::span<const std::uint8_t> payload) {
-  return payload_contains_ascii(
-      payload, "/KinsokuSet [ ] /MojiKumiSet [ ] /TheNormalStyleSheet 0 /TheNormalParagraphSheet 0");
-}
-
 bool encoded_layer_uses_source_state(const EncodedLayer& encoded) noexcept {
   return encoded.layer != nullptr && encoded.kind != EncodedLayerKind::GroupBoundary;
 }

@@ -87,6 +87,59 @@ and before its rotate zones. Vertical text ignores the shift. Tests:
 `_clicks_hit_the_letters`, `_flat_session_follows_the_letters`, `_slanted_session_follows_the_letters`,
 `_highlight_fits_superscript`.
 
+## The typing format
+
+Letters of one text can differ in size, baseline shift, font and every other setting, so each edit has to say which
+format its letters get:
+
+- **Text in place of a selection takes the first selected letter's format** (`text_editor_reference_format`, the one
+  the options bar shows), whichever way the selection was dragged, and what is typed after it goes on in that format.
+  This covers typed letters, Return, a paste, Lorem Ipsum and an input method. After Delete, Backspace or a cut the
+  format waits at the caret until the caret moves (`text_editor_waiting_format`); a zoom rescales it. Qt's own insertion
+  takes the format before the cursor: the last selected letter's after a drag forward, the letter's in front of the
+  selection after a drag backward. So `InlineTextEdit` sends every key that replaces a selection through
+  `replace_text_editor_selection`, and `insert_composition` does the same for composed text.
+- **At a caret** a letter goes on with the one before it, the first of a line with the letter after it, and the first of
+  an empty line with the line break before it.
+- **A setting changes one thing about each selected letter.** Never call `QTextEdit::setCurrentCharFormat` where letters
+  may be selected: it gives all of them one format, sizes and shifts included. `set_text_editor_typing_format` leaves a
+  selection alone.
+- **The caret stands where the next letter will.** With a format waiting there, `text_editor_caret_document_rect` lays
+  the text out with one letter typed and takes the height and the place from it.
+
+One replacement is one Undo step, composed text included. Letters nobody touched keep their formats. Tests:
+`tests/ui/text_session_typing_tests.cpp`.
+
+## Where point text stays
+
+Point text keeps its first baseline, and its line starts (left), middles (centred) or ends (right), where the
+session's first render had them, whatever is typed or restyled. `record_text_editor_first_render` keeps that render's
+baseline, ink width and justification point (`TextLayoutMetrics::anchor_x`; the ink's own middle is off it where a line
+starts with spaces). Never place a later render by its ink: a taller or a raised letter, or another font, then moves the
+whole text.
+
+- **Upright text at scale 1** goes through `anchored_text_transform_for_pixels` (whole pixels).
+- **Scaled, turned or slanted text** goes through `hold_transformed_point_text_in_place`: the first render's transform
+  plus that shift, for a layer from a file and for one Patchy drew alike. It also gives the overlay the letters' own
+  rect for the box; the editor widget's rect is far taller where letters are shifted.
+- **The first render of a layer from a file** takes the file's place for it
+  (`psd_point_text_local_bounds_transform_for_pixels`). A slanted or turned layer's declared ink box is the upright box
+  around slanted letters, whose corner can be several pixels from the letters' own. Text Patchy saved goes by the
+  file's `bounds` instead, whose top left is the layout's own corner (`patchy_saved_point_text_origin`): the anchor
+  alone is a few pixels off the letters where an imported layer kept Photoshop's (`kLayerMetadataTextFileAnchor`).
+  Photoshop's own text goes by its anchor (first baseline, justification point) where that agrees with the ink box
+  within 1.5 text-local pixels. A warped layer's stored box is measured from that anchor as well (`warped_text_session_transform`).
+  A file with no boxes (Photoshop CS era) goes by its raster (`psd_point_text_document_bounds_transform_for_pixels`),
+  where a slanted or turned layer takes the anchor too: the mapped box of slanted letters is wider than their ink, so
+  matching the two put a slanted title 2 px beside Photoshop's.
+
+The render can move the origin, so `update_text_editor_preview` moves the editor widget after it, and
+`text_editor_caret_document_rect` allows for the move a waiting letter will cause. Tests:
+`ui_text_session_transformed_point_text_stays_in_place`,
+`ui_text_point_psd_turned_text_moves_with_free_transform_after_reopening`, `ui_text_session_caret_shows_where_the_next_letter_goes`, and
+the `ui_font_list_preview_stages_agree_on_*` tests, which compare a hovered font, the pick, the applied layer and the
+saved file opened and edited again.
+
 ## Entry drags and the render plan
 
 The Type-tool press that OPENS a session on an existing layer goes to the canvas, so Qt delivers

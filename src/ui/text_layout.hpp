@@ -387,6 +387,9 @@ public:
   // one whenever leading exceeds the natural line spacing.
   [[nodiscard]] QRectF bounding_rect() const;
 
+  // The baseline of the first line, in document space. Empty for vertical text and for none.
+  [[nodiscard]] std::optional<double> first_baseline() const;
+
   // Zero-width caret rect (height = ascent + descent, centred in the line box) for a
   // character position. Empty when the position cannot be placed. Beside letters off their line
   // (a baseline shift, a superscript or subscript) it stands at them: the letter before the

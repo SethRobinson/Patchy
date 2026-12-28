@@ -1566,6 +1566,14 @@ QRectF TextLineGeometry::bounding_rect() const {
   return bounds;
 }
 
+std::optional<double> TextLineGeometry::first_baseline() const {
+  if (vertical_ || lines_.empty()) {
+    return std::nullopt;
+  }
+  const auto& first = lines_.front();
+  return first.block_origin.y() + first.line.y() + first.line.ascent();
+}
+
 QRectF TextLineGeometry::caret_rect(int position) const {
   if (vertical_) {
     return vertical_caret_rect(position);

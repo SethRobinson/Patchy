@@ -141,6 +141,9 @@ QTextCharFormat text_format_with_smoothing(QTextCharFormat format, int anti_alia
 void apply_text_smoothing_to_document(QTextDocument& document, int anti_alias);
 void set_stretch_for_advance_ratio(QFont& font, double ratio, int naive_value);
 void scale_document_font_sizes(QTextDocument& document, double scale);
+// The same for one format: its font, exact size, baseline shift, leading and tracking. False when
+// nothing changed.
+bool scale_text_char_format(QTextCharFormat& format, double scale);
 std::unique_ptr<QTextDocument> copy_text_document_formats(const QTextDocument& source);
 QString rich_text_runs_from_document(const QTextDocument& document, const TextToolSettings& fallback,
                                      QColor fallback_color);
