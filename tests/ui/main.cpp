@@ -676,6 +676,7 @@ int main(int argc, char* argv[]) {
            // Late: registers a font with a made-up name, which earlier font list tests must not see.
            type_font_memory_tests,
            font_canvas_preview_tests,
+           text_box_baseline_shift_tests,
            // Last: registers serif and monospaced faces earlier text tests must not see.
            missing_font_type_tests,
        }) {

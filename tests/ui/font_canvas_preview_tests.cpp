@@ -49,6 +49,7 @@
 #include <QVariant>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -738,12 +739,21 @@ void ui_font_list_preview_matches_the_pick_for_every_kind_of_text() {
     QString layers;
     QString after;
     int tolerance{0};
+    // Start, length and baseline shift of each run, in 40 px letters.
+    std::vector<std::array<int, 3>> shifts{};
   };
   const std::vector<Kind> kinds = {
       {"box text",
        QStringLiteral("d.addTextLayer('Text that wraps in its own box', {font: 'Carlito', size: 40, x: 60, y: 60,"
                       " box: {width: 300, height: 200}, align: 'center'}).name = 'Words';"),
        {}},
+      // "ug" stands over the box's top edge, "cg" hangs under its line.
+      {"box text with a baseline shift",
+       QStringLiteral("d.addTextLayer('Dug\\nScg end', {font: 'Carlito', size: 40, x: 60, y: 110,"
+                      " box: {width: 300, height: 200}}).name = 'Words';"),
+       {},
+       0,
+       {{0, 1, 0}, {1, 3, 60}, {4, 1, 0}, {5, 2, -45}, {7, 4, 0}}},
       {"vertical text",
        QStringLiteral("d.addTextLayer('Down', {font: 'Carlito', size: 48, x: 300, y: 40,"
                       " orientation: 'vertical'}).name = 'Words';"),
@@ -768,6 +778,19 @@ void ui_font_list_preview_matches_the_pick_for_every_kind_of_text() {
   for (const auto& kind : kinds) {
     Scene scene(text_document(kind.layers, kind.after));
     scene.select({"Words"});
+    if (!kind.shifts.empty()) {
+      auto runs = QStringLiteral("v8");
+      for (const auto& [start, length, shift] : kind.shifts) {
+        runs += QStringLiteral("\n%1\t%2\t40\t0\t0\t#1040c0\tCarlito\tauto\t0\t1\t1\t0\t\t0\t0\t%3")
+                    .arg(start)
+                    .arg(length)
+                    .arg(shift);
+      }
+      scene.document().find_layer(scene.layer("Words").id())->metadata()[patchy::kLayerMetadataTextRuns] =
+          runs.toStdString();
+      CHECK(run_script(scene.window, QStringLiteral("app.activeDocument.activeLayer.rerenderText();")));
+      scene.settle();
+    }
     MainWindowTestAccess::mark_active_session_saved(scene.window);
     std::cout << "  " << kind.name << '\n';
     (void)check_font_and_style(scene, kind.name, kind.tolerance);

@@ -238,6 +238,14 @@ struct PhotoshopLineMetrics {
 [[nodiscard]] bool box_text_line_overflows_frame(qreal line_top, qreal line_ascent, qreal frame_bottom,
                                                  bool first_line);
 
+// The band of the raster one box line draws in: its line box at `line_origin` plus the bleeds, across
+// the whole gate. Letters moved off the line by a baseline shift (superscript and subscript
+// included) make it taller by what they need (line_shifted_glyph_ink_rect), so they draw whole over
+// or under it; a line without such letters keeps the plain band.
+[[nodiscard]] QRectF boxed_text_line_clip_rect(const QTextBlock& block, const QTextLine& line, QPointF line_origin,
+                                               QRectF gate_rect, qreal top_bleed, qreal bottom_bleed,
+                                               qreal horizontal_bleed);
+
 // Every visible line (box_text_line_overflows_frame against `frame_bottom`) that intersects
 // `gate_rect` from above, clipped with the given bleeds. Whole LINES are gated, never raster
 // rows: a line whose baseline fits draws completely, descenders past the frame included.
@@ -273,6 +281,11 @@ struct PhotoshopLineMetrics {
 // DirectWrite engine's glyph boxes ignore the stretch its advances apply; faux bold adds half its
 // stroke; faux italic adds the descender lean. Null when the line has no glyphs.
 [[nodiscard]] QRectF line_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPointF block_origin);
+
+// The ink of the line's baseline-shifted glyphs alone (superscript and subscript included), each run
+// where its own shift puts it. Null for a line without any.
+[[nodiscard]] QRectF line_shifted_glyph_ink_rect(const QTextBlock& block, const QTextLine& line,
+                                                 QPointF block_origin);
 
 // The same union over positioned line items, or over the document's natural layout (the
 // drawContents path).

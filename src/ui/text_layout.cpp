@@ -490,6 +490,21 @@ bool box_text_line_overflows_frame(qreal line_top, qreal line_ascent, qreal fram
   return line_top + line_ascent > frame_bottom + kBaselineTolerance;
 }
 
+QRectF boxed_text_line_clip_rect(const QTextBlock& block, const QTextLine& line, QPointF line_origin,
+                                 QRectF gate_rect, qreal top_bleed, qreal bottom_bleed, qreal horizontal_bleed) {
+  const auto line_rect = line.rect().translated(line_origin);
+  QRectF clip(gate_rect.left() - horizontal_bleed, line_rect.top() - top_bleed,
+              gate_rect.width() + horizontal_bleed * 2.0,
+              std::max<qreal>(1.0, line_rect.height() + top_bleed + bottom_bleed));
+  const auto shifted = line_shifted_glyph_ink_rect(block, line, line_origin);
+  if (!shifted.isNull()) {
+    constexpr qreal kShiftedInkBleed = 2.0;
+    clip.setTop(std::min(clip.top(), shifted.top() - kShiftedInkBleed));
+    clip.setBottom(std::max(clip.bottom(), shifted.bottom() + kShiftedInkBleed));
+  }
+  return clip;
+}
+
 std::vector<BoxTextLineRenderItem> boxed_text_line_render_items(const QTextDocument& document, QRectF gate_rect,
                                                                 qreal frame_bottom, qreal top_bleed,
                                                                 qreal bottom_bleed, qreal horizontal_bleed,
@@ -540,12 +555,9 @@ std::vector<BoxTextLineRenderItem> boxed_text_line_render_items(const QTextDocum
         continue;
       }
       items.push_back(BoxTextLineRenderItem{
-          line,
-          block_rect.topLeft() + QPointF(justified_last_line_shift(block, line), 0.0),
-          QRectF(gate_rect.left() - horizontal_bleed,
-                 line_top - top_bleed,
-                 gate_rect.width() + horizontal_bleed * 2.0,
-                 std::max<qreal>(1.0, line_rect.height() + top_bleed + bottom_bleed)),
+          line, block_rect.topLeft() + QPointF(justified_last_line_shift(block, line), 0.0),
+          boxed_text_line_clip_rect(block, line, block_rect.topLeft(), gate_rect, top_bleed, bottom_bleed,
+                                    horizontal_bleed),
           block.position()});
     }
   }
@@ -894,15 +906,21 @@ GlyphInkInflation glyph_ink_inflation(const QTextBlock& block, const QTextLine& 
   return inflation;
 }
 
-}  // namespace
+// CoreText's glyph boxes come back a pixel tighter than its rasterization (the Balmoral LET
+// accent of issue 20 reported as fitting the ascent, then painted its antialiased top row
+// on the buffer edge), so on macOS the measured ink carries one pixel of slack. FreeType and
+// DirectWrite boxes cover their pixels, and their pinned rasters stay byte-identical.
+#ifdef Q_OS_MACOS
+constexpr double kEngineBoxSlack = 1.0;
+#else
+constexpr double kEngineBoxSlack = 0.0;
+#endif
 
-QRectF line_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPointF block_origin) {
-  if (!line.isValid() || line.textLength() <= 0) {
-    return QRectF();
-  }
-  const auto inflation = glyph_ink_inflation(block, line);
+// Union of the glyph boxes of `runs`, each widened about its glyph origin by `stretch`; null when
+// none of them has one (spaces, colour glyphs).
+QRectF glyph_runs_box(const QList<QGlyphRun>& runs, double stretch) {
   QRectF ink;
-  for (const auto& run : line.glyphRuns()) {
+  for (const auto& run : runs) {
     const auto raw_font = run.rawFont();
     const auto indexes = run.glyphIndexes();
     const auto positions = run.positions();
@@ -911,31 +929,79 @@ QRectF line_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPoin
       if (!box.isValid() || box.isEmpty()) {
         continue;
       }
-      if (inflation.stretch > 1.0) {
+      if (stretch > 1.0) {
         // Widen about the glyph origin (x 0 of the design box) by the stretch; the engine that
         // already stretched its boxes gets a harmless extra bleed.
-        box.setLeft(std::min(box.left(), box.left() * inflation.stretch));
-        box.setRight(std::max(box.right(), box.right() * inflation.stretch));
+        box.setLeft(std::min(box.left(), box.left() * stretch));
+        box.setRight(std::max(box.right(), box.right() * stretch));
       }
       box.translate(positions[index]);
       ink = ink.isNull() ? box : ink.united(box);
     }
   }
+  return ink;
+}
+
+}  // namespace
+
+QRectF line_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPointF block_origin) {
+  if (!line.isValid() || line.textLength() <= 0) {
+    return QRectF();
+  }
+  const auto inflation = glyph_ink_inflation(block, line);
+  auto ink = glyph_runs_box(line.glyphRuns(), inflation.stretch);
   if (ink.isNull()) {
     return QRectF();
   }
-  // CoreText's glyph boxes come back a pixel tighter than its rasterization (the Balmoral LET
-  // accent of issue 20 reported as fitting the ascent, then painted its antialiased top row
-  // on the buffer edge), so on macOS the measured ink carries one pixel of slack. FreeType and
-  // DirectWrite boxes cover their pixels, and their pinned rasters stay byte-identical.
-#ifdef Q_OS_MACOS
-  constexpr double kEngineBoxSlack = 1.0;
-#else
-  constexpr double kEngineBoxSlack = 0.0;
-#endif
   ink.adjust(-inflation.stroke - inflation.italic_lean - kEngineBoxSlack, -inflation.stroke - kEngineBoxSlack - inflation.rise,
              inflation.stroke + kEngineBoxSlack, inflation.stroke + kEngineBoxSlack + inflation.drop);
   return ink.translated(block_origin);
+}
+
+QRectF line_shifted_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPointF block_origin) {
+  if (!line.isValid() || line.textLength() <= 0) {
+    return QRectF();
+  }
+  // Letters further off their line than this keep the plain band: the raster stops at 16384 px, and
+  // making room for them would push the rest of the text out of it.
+  constexpr double kFurthestShift = 8192.0;
+  const auto line_start = block.position() + line.textStart();
+  const auto line_end = line_start + line.textLength();
+  QRectF ink;
+  for (auto it = block.begin(); !it.atEnd(); ++it) {
+    const auto fragment = it.fragment();
+    if (!fragment.isValid()) {
+      continue;
+    }
+    const auto from = std::max(fragment.position(), line_start);
+    const auto to = std::min(fragment.position() + fragment.length(), line_end);
+    if (to <= from) {
+      continue;
+    }
+    const auto format = fragment.charFormat();
+    const auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
+    if (shift == 0.0 || !(std::abs(shift) <= kFurthestShift)) {
+      continue;
+    }
+    const auto from_in_block = from - block.position();
+    auto box = glyph_runs_box(line.glyphRuns(from_in_block, to - from), std::max(1.0, format.font().stretch() / 100.0));
+    if (box.isNull()) {
+      if (block.text().mid(from_in_block, to - from).trimmed().isEmpty()) {
+        continue;
+      }
+      // Glyphs with no outline box (a colour font): the face's own line box.
+      const QFontMetricsF metrics(format.font());
+      const auto baseline = line.y() + line.ascent();
+      box = QRectF(QPointF(line.cursorToX(from_in_block), baseline - metrics.ascent()),
+                   QPointF(line.cursorToX(to - block.position()), baseline + metrics.descent()))
+                .normalized();
+    }
+    const auto outline = format.textOutline();
+    const auto stroke = (outline.style() != Qt::NoPen ? std::max(0.0, outline.widthF() / 2.0) : 0.0) + kEngineBoxSlack;
+    box = box.adjusted(-stroke, -stroke, stroke, stroke).translated(0.0, -shift);
+    ink = ink.isNull() ? box : ink.united(box);
+  }
+  return ink.isNull() ? ink : ink.translated(block_origin);
 }
 
 QRectF line_items_glyph_ink_rect(const QTextDocument& document, const std::vector<BoxTextLineRenderItem>& lines) {

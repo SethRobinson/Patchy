@@ -1287,7 +1287,10 @@ void apply_patchy_text_runs_to_document(QTextDocument& document, const QString& 
       if (std::isfinite(shift) && std::abs(shift) < 100000.0) {
         const auto scaled_shift = shift * std::max(0.0, scale);
         format.setProperty(kTextBaselineShiftFormatProperty, scaled_shift);
-        format.setBaselineOffset(100.0 * scaled_shift / std::max(1, font.pixelSize()));
+        // Qt reads the offset as a percentage of the font's height (ascent + descent), so a
+        // percentage of its size would draw the letters about a fifth too far off the line.
+        const auto height = QFontMetricsF(font).height();
+        format.setBaselineOffset(100.0 * scaled_shift / (height > 0.0 ? height : std::max(1, font.pixelSize())));
       }
     }
     if (fields.size() >= 17) {

@@ -686,9 +686,9 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
             positioned.bottom() <= gate_rect.top() - kLineGateTolerance) {
           continue;
         }
-        item.clip_rect = QRectF(gate_rect.left() - kHorizontalBleed, positioned.top() - top_bleed,
-                                gate_rect.width() + kHorizontalBleed * 2.0,
-                                std::max<qreal>(1.0, positioned.height() + top_bleed + bottom_bleed));
+        item.clip_rect = boxed_text_line_clip_rect(document.findBlock(item.block_position), item.line,
+                                                   item.block_origin, gate_rect, top_bleed, bottom_bleed,
+                                                   kHorizontalBleed);
         united_rect = united_rect.united(item.clip_rect);
         line_render_items.push_back(item);
       }
@@ -702,13 +702,22 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
     } else {
       // Metadata re-renders (Affinity import, reopened documents) must gate lines the same
       // way as the editor and Photoshop-layout paths: a line straddling the frame bottom
-      // draws whole (Affinity and Photoshop both do), never a mid-glyph raster cut. Callers
-      // of the pixels-only wrapper place the buffer at the frame corner, so the origin and
-      // width stay the frame's; only the bottom may grow to hold the straddler's bleed.
+      // draws whole (Affinity and Photoshop both do), never a mid-glyph raster cut. The buffer
+      // keeps the frame's corner and width and its bottom grows to hold the straddler's bleed.
+      // Only letters a baseline shift lifts over the frame top start it higher; every caller
+      // places it by local_rect.topLeft(), so the frame stays where it is.
       auto plan = boxed_text_render_plan(document, font, local_rect, std::nullopt, settings.keep_overflow_lines);
       line_render_items = std::move(plan.lines);
       result.hidden_lines = plan.hidden_lines;
       local_rect.setBottom(std::max(local_rect.bottom(), plan.local_rect.bottom()));
+      const auto frame_top = local_rect.top();
+      for (const auto& item : line_render_items) {
+        const auto shifted =
+            line_shifted_glyph_ink_rect(document.findBlock(item.block_position), item.line, item.block_origin);
+        if (!shifted.isNull() && shifted.top() < frame_top) {
+          local_rect.setTop(std::min(local_rect.top(), std::floor(item.clip_rect.top())));
+        }
+      }
     }
   } else if (photoshop_plan.valid) {
     // Point text under the Photoshop leading model: width still comes from the document's
@@ -740,9 +749,12 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
         // Bars are straight-space rects; the raster holds the strips they bend into.
         local_rect = local_rect.united(result.path_plan.strip(bar.rect).boundingRect().adjusted(-1.0, -1.0, 1.0, 1.0));
       } else if (settings.boxed) {
-        // The frame keeps its origin and width (pixels-only callers place the buffer at the
-        // frame corner); a bar below the last line only grows the bottom.
+        // The frame keeps its corner and width: a bar below the last line only grows the bottom,
+        // and only the bar of letters lifted over the frame top reaches above it.
         local_rect.setBottom(std::max(local_rect.bottom(), std::ceil(bar.rect.bottom()) + 1.0));
+        if (bar.rect.top() < local_rect.top()) {
+          local_rect.setTop(std::floor(bar.rect.top()) - 1.0);
+        }
       } else {
         local_rect = local_rect.united(bar.rect.adjusted(-1.0, -1.0, 1.0, 1.0));
       }

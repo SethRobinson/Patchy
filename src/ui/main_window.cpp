@@ -3684,6 +3684,48 @@ void capture_text_editor_source_ink_offset(QTextEdit& editor, const RenderedText
   }
 }
 
+bool document_has_baseline_shift(const QTextDocument& document) {
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+      const auto fragment = it.fragment();
+      if (!fragment.isValid() || fragment.length() <= 0) {
+        continue;
+      }
+      const auto format = fragment.charFormat();
+      if (format.property(kTextBaselineShiftFormatProperty).toDouble() != 0.0 ||
+          text_character_styles_from_format(format).baseline != 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// A text box drawn before its raster made room for baseline shifts holds raised letters cut off at
+// the top of their line. Its ink corner is then the cut, and pinning this render's whole letters to
+// it (capture_text_editor_source_ink_offset) would move the text down by what was missing. The
+// frame places such a box: the session keeps `document_point`, the frame's corner, instead.
+void keep_text_editor_frame_when_source_ink_was_cut(QTextEdit& editor, const Layer& source, QPoint document_point,
+                                                    const RenderedTextPixels& rendered) {
+  const auto status = source.metadata().find(kLayerMetadataTextRasterStatus);
+  if (status == source.metadata().end() || status->second != "patchy_raster" ||
+      !document_has_baseline_shift(*editor.document())) {
+    return;
+  }
+  const auto anchor = text_editor_source_visible_anchor(editor);
+  const auto ink = visible_alpha_local_bounds(rendered.pixels);
+  if (!anchor.has_value() || !ink.has_value()) {
+    return;
+  }
+  // The same letters drawn twice agree to a pixel or two.
+  constexpr double kSameInk = 2.5;
+  const auto source_ink = *anchor - QPointF(document_point);
+  if (rendered.local_rect.left() + ink->x < source_ink.x() - kSameInk ||
+      rendered.local_rect.top() + ink->y < source_ink.y() - kSameInk) {
+    editor.setProperty(kTextEditorSourceInkOffsetProperty, source_ink);
+  }
+}
+
 bool update_text_editor_transform_from_source_anchor(QTextEdit& editor, const RenderedTextPixels& rendered) {
   const auto transform = anchored_text_transform_for_pixels(editor, rendered);
   if (!transform.has_value()) {
@@ -5261,6 +5303,25 @@ struct RasterizedLayerPixels {
   Rect bounds;
 };
 
+// Draws the raster of a text layer that has none of its own, at the corner its bounds name. For a
+// text box that is the frame's corner, and the raster can start above it (letters raised over the
+// frame top).
+bool draw_text_raster_from_metadata(Layer& layer) {
+  auto rendered = render_text_layer_from_metadata(layer);
+  if (!rendered.has_value() || rendered->pixels.empty()) {
+    return false;
+  }
+  auto origin = layer.bounds().empty() ? Rect{} : layer.bounds();
+  if (const auto flow = layer.metadata().find(kLayerMetadataTextFlow);
+      flow != layer.metadata().end() && text_flow_is_box(QString::fromStdString(flow->second))) {
+    origin.x += static_cast<std::int32_t>(std::floor(rendered->local_rect.left()));
+    origin.y += static_cast<std::int32_t>(std::floor(rendered->local_rect.top()));
+  }
+  layer.set_pixels(std::move(rendered->pixels));
+  layer.set_bounds(Rect{origin.x, origin.y, layer.pixels().width(), layer.pixels().height()});
+  return true;
+}
+
 std::optional<RasterizedLayerPixels> render_rasterized_layer_pixels(const Document& document, const Layer& source,
                                                                     bool include_layer_style) {
   if (!layer_has_rasterizable_content(source)) {
@@ -5283,13 +5344,9 @@ std::optional<RasterizedLayerPixels> render_rasterized_layer_pixels(const Docume
   }
 
   if ((layer.kind() == LayerKind::Text || layer.pixels().empty()) && layer_is_text(layer)) {
-    auto text_pixels = render_text_layer_pixels_from_metadata(layer);
-    if (!text_pixels.has_value() || text_pixels->empty()) {
+    if (!draw_text_raster_from_metadata(layer)) {
       return std::nullopt;
     }
-    const auto origin = layer.bounds().empty() ? Rect{} : layer.bounds();
-    layer.set_pixels(std::move(*text_pixels));
-    layer.set_bounds(Rect{origin.x, origin.y, layer.pixels().width(), layer.pixels().height()});
   }
   if (layer.pixels().empty()) {
     return std::nullopt;
@@ -5322,13 +5379,9 @@ std::optional<Layer> renderable_merge_layer_copy(const Layer& source) {
 
   auto layer = source;
   if ((layer.kind() == LayerKind::Text || layer.pixels().empty()) && layer_is_text(layer)) {
-    auto text_pixels = render_text_layer_pixels_from_metadata(layer);
-    if (!text_pixels.has_value() || text_pixels->empty()) {
+    if (!draw_text_raster_from_metadata(layer)) {
       return std::nullopt;
     }
-    const auto origin = layer.bounds().empty() ? Rect{} : layer.bounds();
-    layer.set_pixels(std::move(*text_pixels));
-    layer.set_bounds(Rect{origin.x, origin.y, layer.pixels().width(), layer.pixels().height()});
   }
   if (layer.kind() != LayerKind::Pixel || layer.pixels().empty()) {
     return std::nullopt;
@@ -8991,6 +9044,11 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       if (const auto rendered = render_text_editor_pixels_for_source_anchor(*editor, canvas_->zoom(), text_color, true);
           rendered.has_value()) {
         capture_text_editor_source_ink_offset(*editor, *rendered);
+        if (const auto* layer = editing_layer.has_value() ? std::as_const(document()).find_layer(*editing_layer)
+                                                          : nullptr;
+            layer != nullptr) {
+          keep_text_editor_frame_when_source_ink_was_cut(*editor, *layer, document_point, *rendered);
+        }
       }
     }
     update_text_editor_transform_from_source_anchor(*editor, canvas_->zoom(), text_color);

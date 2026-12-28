@@ -3193,6 +3193,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/document_rename_tests.cpp
       tests/ui/type_font_memory_tests.cpp
       tests/ui/font_canvas_preview_tests.cpp
+      tests/ui/text_box_baseline_shift_tests.cpp
       tests/ui/changed_file_reload_tests.cpp
       tests/ui/vector_shape_tool_tests.cpp
       tests/ui/vector_mask_editing_tests.cpp

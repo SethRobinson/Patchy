@@ -84,8 +84,20 @@ shows while its baseline is inside the frame (PS 2026, Arial 24 px: baseline 45.
 story's first line always draws (an empty layer cannot be clicked). Only the
 frame gates: a re-edit's old raster rect widens the buffer, never the gate (issue 621). The
 editor, Photoshop-layout and metadata re-render paths share this in
-`render_text_pixels_with_local_rect`; the metadata path keeps the frame's buffer origin and
-width and grows only the bottom (pixels-only callers place the buffer at the frame corner).
+`render_text_pixels_with_local_rect`; the metadata path keeps the frame's buffer corner and
+width and grows the bottom.
+A line draws in its own band (`boxed_text_line_clip_rect`: line box plus bleeds, frame width).
+Letters off the line by a baseline shift, superscript and subscript included, widen that band up or
+down to their own ink (`line_shifted_glyph_ink_rect`; shifts past 8192 px keep the plain band); a
+line without them keeps its band, buffer and pixels exactly. A shift never hides or shows a line.
+Photoshop 2027 does the same: boxed letters equal point text pixel for pixel, over the frame top too,
+a raised line whose baseline is past the frame stays hidden, a lowered one that fits draws whole.
+Letters lifted over the frame top on the first line start the metadata buffer above the frame, so
+place every boxed raster at the frame corner plus `RenderedTextPixels::local_rect.topLeft()`
+(`draw_text_raster_from_metadata` for Rasterize and Merge). A layer whose saved raster still has
+those letters cut opens by its frame, not its ink
+(`keep_text_editor_frame_when_source_ink_was_cut`), or the text would drop by what was missing.
+Tests: `ui_text_box_baseline_shift_*`, `ui_text_box_without_baseline_shift_is_unchanged`.
 `test-fixtures/psd/photoshop-box-text-overflow.psd` (BMP flatten beside it) is a Photoshop box
 whose second line overflows; its story keeps that line.
 The imported-text metric calibration (`calibrated_box_text_metric_scale`) renders with
