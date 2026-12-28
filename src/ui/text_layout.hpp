@@ -394,7 +394,8 @@ public:
   [[nodiscard]] QRectF caret_rect(int position) const;
 
   // One rect per visual line covered by [start, end), split where the letters' shift changes:
-  // shifted letters get their own font's height about the baseline they are drawn on.
+  // shifted letters get their own font's height about the baseline they are drawn on. Spaces off
+  // their neighbours' place go with the letters beside them (highlight_runs).
   [[nodiscard]] std::vector<QRectF> selection_rects(int start, int end) const;
 
   // selection_rects of every shifted letter alone, a shifted blank line's caret place included.
@@ -423,12 +424,20 @@ private:
     double leading{0.0};
   };
 
+  // Characters highlighted in one band: that of shifted[letters], or the line's own at -1.
+  struct HighlightRun {
+    int start{0};
+    int end{0};
+    int letters{-1};
+  };
+
   struct Line {
     QTextLine line;
     QPointF block_origin;
     int block_position{0};
     int block_length{1};
     std::vector<ShiftedLetters> shifted;  // in text order; empty for nearly every line
+    std::vector<HighlightRun> highlight;  // the whole line in text order; empty while shifted is
   };
 
   // The rows letters stand in: `glyph_height` is ascent + descent, `height` adds the line gap.
@@ -440,8 +449,12 @@ private:
 
   [[nodiscard]] static const ShiftedLetters* shifted_letters_at(const Line& line, int position);
   [[nodiscard]] static Band band_of(const Line& line, const ShiftedLetters* letters);
-  static void append_selection_rects(const Line& line, int start, int end, bool shifted_only,
-                                     std::vector<QRectF>& rects);
+  // How a line with shifted letters is highlighted; `text` is its block's.
+  [[nodiscard]] static std::vector<HighlightRun> highlight_runs(const Line& line, const QString& text);
+  // The letters whose band highlights a character; null for the line's own.
+  [[nodiscard]] static const ShiftedLetters* highlight_letters_at(const Line& line, int position);
+  static void append_band_rect(const Line& line, int start, int end, const ShiftedLetters* letters,
+                               std::vector<QRectF>& rects);
   // The line a point belongs to by the lines' own bands, and with shifted letters considered.
   [[nodiscard]] const Line& unshifted_line_under(QPointF local_point) const;
   [[nodiscard]] const Line& line_under(QPointF local_point) const;

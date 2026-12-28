@@ -64,7 +64,9 @@ plain rules).
 - **Highlight**: a line's rect splits where the shift changes. A shifted run's rect is its own font's
   height about the baseline it is drawn on, not the line's height moved, so a small superscript or a
   small raised word gets no band of the largest letter's size. The rects can overlap, so both editors
-  fill them as one shape.
+  fill them as one shape. A shifted space takes the band of the letters beside it, and so does an
+  unshifted one on a line without unshifted letters (`highlight_runs`), or it would mark an empty
+  place; its caret keeps its own shift, and both places can be clicked.
 - **Caret**: at the letter before it, whose format typing continues, or the paragraph's first letter;
   a blank paragraph with a shift has a shifted caret.
 - **Hit test** (`line_under`): raised letters can stand in another line's band. On shifted letters, the

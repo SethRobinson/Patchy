@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <tuple>
@@ -1481,7 +1482,7 @@ TextLineGeometry TextLineGeometry::from_lines(const QTextDocument& document,
     }
     const auto block = document.findBlock(item.block_position);
     auto& entry = geometry.lines_.emplace_back(Line{item.line, item.block_origin, item.block_position,
-                                                    block.isValid() ? std::max(1, block.length()) : 1, {}});
+                                                    block.isValid() ? std::max(1, block.length()) : 1, {}, {}});
     if (!block.isValid()) {
       continue;
     }
@@ -1525,6 +1526,9 @@ TextLineGeometry TextLineGeometry::from_lines(const QTextDocument& document,
         entry.shifted.push_back(letters);
         geometry.has_shifted_letters_ = true;
       }
+    }
+    if (!entry.shifted.empty()) {
+      entry.highlight = highlight_runs(entry, block.text());
     }
   }
   return geometry;
@@ -1682,35 +1686,87 @@ std::vector<QRectF> TextLineGeometry::selection_rects(int start, int end) const 
     if (selected_start >= selected_end) {
       continue;
     }
-    append_selection_rects(entry, selected_start, selected_end, false, rects);
+    if (entry.highlight.empty()) {
+      append_band_rect(entry, selected_start, selected_end, nullptr, rects);
+      continue;
+    }
+    for (const auto& run : entry.highlight) {
+      append_band_rect(entry, std::max(run.start, selected_start), std::min(run.end, selected_end),
+                       run.letters < 0 ? nullptr : &entry.shifted[static_cast<std::size_t>(run.letters)], rects);
+    }
   }
   return rects;
 }
 
-void TextLineGeometry::append_selection_rects(const Line& line, int start, int end, bool shifted_only,
-                                              std::vector<QRectF>& rects) {
-  const auto append = [&](int from, int to, const ShiftedLetters* letters) {
-    if (from >= to || (shifted_only && letters == nullptr)) {
-      return;
+std::vector<TextLineGeometry::HighlightRun> TextLineGeometry::highlight_runs(const Line& line, const QString& text) {
+  const auto line_start = line.block_position + line.line.textStart();
+  const auto line_end = line_start + std::max(1, line.line.textLength());
+  std::vector<HighlightRun> runs;
+  auto next = line_start;
+  for (std::size_t index = 0; index < line.shifted.size(); ++index) {
+    const auto& letters = line.shifted[index];
+    if (next < letters.start) {
+      runs.push_back({next, letters.start, -1});
     }
-    const auto start_x = line.line.cursorToX(from - line.block_position);
-    const auto end_x = line.line.cursorToX(to - line.block_position);
-    const auto band = band_of(line, letters);
-    rects.push_back(QRectF(line.block_origin.x() + std::min(start_x, end_x), band.top,
-                           std::max<qreal>(1.0, std::abs(end_x - start_x)), band.height));
-  };
-  for (const auto& letters : line.shifted) {
-    if (letters.end <= start) {
-      continue;
-    }
-    if (letters.start >= end) {
-      break;
-    }
-    append(start, letters.start, nullptr);
-    append(std::max(start, letters.start), std::min(end, letters.end), &letters);
-    start = letters.end;
+    runs.push_back({letters.start, letters.end, static_cast<int>(index)});
+    next = letters.end;
   }
-  append(start, end, nullptr);
+  if (next < line_end) {
+    runs.push_back({next, line_end, -1});
+  }
+  // Spaces draw nothing, and off their neighbours' band they would mark an empty place: shifted ones
+  // go with the letters before them, or a line's first with those after. So do unshifted ones on a
+  // line without unshifted letters; on any other line they are in place, beside a superscript too.
+  const auto is_blank = [&](const HighlightRun& run) {
+    for (auto position = run.start; position < run.end; ++position) {
+      const auto offset = position - line.block_position;
+      if (offset < text.size() && !text.at(offset).isSpace()) {
+        return false;
+      }
+    }
+    return true;
+  };
+  std::vector<HighlightRun> lettered;
+  std::copy_if(runs.begin(), runs.end(), std::back_inserter(lettered),
+               [&](const HighlightRun& run) { return !is_blank(run); });
+  if (lettered.empty() || lettered.size() == runs.size()) {
+    return runs;
+  }
+  const bool unshifted_letters =
+      std::any_of(lettered.begin(), lettered.end(), [](const HighlightRun& run) { return run.letters < 0; });
+  std::vector<HighlightRun> merged;
+  for (auto run : runs) {
+    if (is_blank(run) && !(run.letters < 0 && unshifted_letters)) {
+      run.letters = merged.empty() ? lettered.front().letters : merged.back().letters;
+    }
+    if (!merged.empty() && merged.back().letters == run.letters) {
+      merged.back().end = run.end;
+    } else {
+      merged.push_back(run);
+    }
+  }
+  return merged;
+}
+
+const TextLineGeometry::ShiftedLetters* TextLineGeometry::highlight_letters_at(const Line& line, int position) {
+  for (const auto& run : line.highlight) {
+    if (position >= run.start && position < run.end) {
+      return run.letters < 0 ? nullptr : &line.shifted[static_cast<std::size_t>(run.letters)];
+    }
+  }
+  return nullptr;
+}
+
+void TextLineGeometry::append_band_rect(const Line& line, int start, int end, const ShiftedLetters* letters,
+                                        std::vector<QRectF>& rects) {
+  if (start >= end) {
+    return;
+  }
+  const auto start_x = line.line.cursorToX(start - line.block_position);
+  const auto end_x = line.line.cursorToX(end - line.block_position);
+  const auto band = band_of(line, letters);
+  rects.push_back(QRectF(line.block_origin.x() + std::min(start_x, end_x), band.top,
+                         std::max<qreal>(1.0, std::abs(end_x - start_x)), band.height));
 }
 
 std::vector<QRectF> TextLineGeometry::shifted_letter_rects() const {
@@ -1719,9 +1775,18 @@ std::vector<QRectF> TextLineGeometry::shifted_letter_rects() const {
     return rects;
   }
   for (const auto& entry : lines_) {
-    if (!entry.shifted.empty()) {
-      const auto line_start = entry.block_position + entry.line.textStart();
-      append_selection_rects(entry, line_start, line_start + std::max(1, entry.line.textLength()), true, rects);
+    std::vector<bool> shown(entry.shifted.size(), false);
+    for (const auto& run : entry.highlight) {
+      if (run.letters >= 0) {
+        const auto index = static_cast<std::size_t>(run.letters);
+        shown[index] = true;
+        append_band_rect(entry, run.start, run.end, &entry.shifted[index], rects);
+      }
+    }
+    for (std::size_t index = 0; index < shown.size(); ++index) {
+      if (!shown[index]) {  // spaces highlighted elsewhere: a caret still stands here
+        append_band_rect(entry, entry.shifted[index].start, entry.shifted[index].end, &entry.shifted[index], rects);
+      }
     }
   }
   return rects;
@@ -1781,11 +1846,10 @@ const TextLineGeometry::Line& TextLineGeometry::unshifted_line_under(QPointF loc
 //     its end; of several, one whose text ends right beside the point, then the nearest middle.
 const TextLineGeometry::Line& TextLineGeometry::line_under(QPointF local_point) const {
   const auto& home = unshifted_line_under(local_point);
-  const auto letters_at_x = [&](const Line& entry, qreal x) {
+  const auto character_at_x = [](const Line& entry, qreal x) {
     const auto first = entry.line.textStart();
-    const auto character = std::clamp(entry.line.xToCursor(x, QTextLine::CursorOnCharacter), first,
-                                      first + std::max(0, entry.line.textLength() - 1));
-    return shifted_letters_at(entry, entry.block_position + character);
+    return entry.block_position + std::clamp(entry.line.xToCursor(x, QTextLine::CursorOnCharacter), first,
+                                             first + std::max(0, entry.line.textLength() - 1));
   };
   struct Reach {
     qreal vertical{0.0};
@@ -1839,7 +1903,8 @@ const TextLineGeometry::Line& TextLineGeometry::line_under(QPointF local_point) 
     const auto end_x = entry.line.cursorToX(first + entry.line.textLength());
     const auto sideways = std::max({std::min({natural.left(), start_x, end_x}) - x,
                                     x - std::max({natural.right(), start_x, end_x}), 0.0});
-    const auto* here = letters_at_x(entry, x);
+    const auto character = character_at_x(entry, x);
+    const auto* here = shifted_letters_at(entry, character);
     if (&entry == &home) {
       home_place_is_empty = here != nullptr;
       nearest_reach = reach_of(band_of(entry, nullptr), sideways);
@@ -1866,6 +1931,9 @@ const TextLineGeometry::Line& TextLineGeometry::line_under(QPointF local_point) 
       }
     };
     consider(here);
+    if (const auto* shown = highlight_letters_at(entry, character); shown != here) {
+      consider(shown);  // a space, on the highlight it gets with the letters beside it
+    }
     const auto edge = entry.line.xToCursor(x);
     if (!entry.shifted.empty() && std::abs(entry.line.cursorToX(edge) - x) <= slack) {
       if (edge > first) {

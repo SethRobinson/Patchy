@@ -525,6 +525,35 @@ void ui_text_box_baseline_shift_highlight_follows_letters() {
       CHECK(both.front().width() > large.front().width());
     }
   }
+  // Spaces off their neighbours' place are highlighted, and hit, with the letters beside them.
+  for (const auto& setting : kSettings) {
+    const Story spaced{QStringLiteral("Dungeon\n Scroll "),
+                       {{0, 1, 65, 0.0}, {1, 7, 50, 21.0}, {8, 1, 65, 0.0}, {9, 1, 65, 35.0}, {10, 5, 50, 60.0}, {15, 1, 65, 35.0}}};
+    const auto plan = plan_of(spaced, setting.boxed, setting.photoshop_layout);
+    const auto geometry = geometry_of(plan, setting.boxed, setting.photoshop_layout);
+    const auto line = geometry.selection_rects(8, 16);
+    const auto letter = geometry.selection_rects(9, 10);
+    const auto letters = geometry.selection_rects(10, 15);
+    CHECK(line.size() == 2U && letter.size() == 1U && letters.size() == 1U);
+    if (line.size() == 2U && letter.size() == 1U && letters.size() == 1U) {
+      CHECK(line[0].top() == letter[0].top() && line[0].bottom() == letter[0].bottom());
+      CHECK(line[0].left() < letter[0].left() - 5.0 && line[0].right() == letter[0].right());
+      CHECK(line[1].top() == letters[0].top() && line[1].bottom() == letters[0].bottom());
+      CHECK(line[1].left() == letters[0].left() && line[1].right() > letters[0].right() + 5.0);
+      const auto before = geometry.position_at(QPointF(letter[0].left() - 6.0, letter[0].center().y()));
+      const auto after = geometry.position_at(QPointF(letters[0].right() + 6.0, letters[0].center().y()));
+      CHECK(before == 8 || before == 9);
+      CHECK(after == 15 || after == 16);
+    }
+    // An unshifted space beside a superscript stays with the unshifted letters of its line.
+    const Story scripted{QStringLiteral("Dung "), {{0, 3, 60, 0.0}, {3, 1, 30, 20.0}, {4, 1, 60, 0.0}}};
+    const auto scripted_plan = plan_of(scripted, setting.boxed, setting.photoshop_layout);
+    const auto split = geometry_of(scripted_plan, setting.boxed, setting.photoshop_layout).selection_rects(0, 5);
+    CHECK(split.size() == 3U);
+    if (split.size() == 3U) {
+      CHECK(split[0].top() == split[2].top() && split[0].bottom() == split[2].bottom() && split[1].top() != split[0].top());
+    }
+  }
 }
 
 // The caret stands at the letter before it (what typing there continues), at the first letter at
