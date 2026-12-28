@@ -13,6 +13,7 @@
 #include "ui/zoomable_image_preview.hpp"
 
 #include <QApplication>
+#include <QBuffer>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
@@ -338,6 +339,35 @@ QSizeF book_sheet_points(const PdfBookPrintOptions& options) {
 
 namespace {
 
+// Whether PDFium lays the page of a clipped render out on whole points first (419 for a page
+// 419.5 wide), so that it comes out smaller than the size asked for, by several pixels at a
+// high zoom. Qt 6.8's does and Qt 6.11's does not, so it is asked once, with a page 10.5
+// points wide whose left half is black: at 1050 pixels that half ends at 525, or at 500.
+bool clipped_renders_use_whole_points() {
+  static const bool answer = [] {
+    QByteArray page(
+        "%PDF-1.4\n"
+        "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+        "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+        "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10.5 10.5]/Resources<<>>/Contents 4 0 R>>endobj\n"
+        "4 0 obj<</Length 18>>stream\n0 0 5.25 10.5 re f\nendstream endobj\n"
+        "trailer<</Root 1 0 R/Size 5>>\n%%EOF\n");
+    QBuffer buffer(&page);
+    buffer.open(QIODevice::ReadOnly);
+    QPdfDocument document;
+    document.load(&buffer);
+    if (document.status() != QPdfDocument::Status::Ready) {
+      return false;
+    }
+    QPdfDocumentRenderOptions options;
+    options.setScaledSize(QSize(1050, 1050));
+    options.setScaledClipRect(QRect(480, 500, 65, 9));
+    const QImage image = document.render(0, QSize(64, 8), options);
+    return !image.isNull() && qAlpha(image.pixel(32, 4)) < 128;  // pixel 512 of the page
+  }();
+  return answer;
+}
+
 struct PagePart {
   QImage image;
   QRectF rect;  // where it lies in the page's cell, in points
@@ -349,15 +379,15 @@ PagePart render_page_part(QPdfDocument& document, const BookSourcePage& source, 
   if (shown.isEmpty() || page.width <= 0.0 || page.height <= 0.0) {
     return {};
   }
-  // PDFium lays a clipped page out on whole points first (419 for a page 419.5 wide), so it
-  // comes out smaller than the size asked for, by several pixels at a high zoom. `real` is the
-  // size it does come out at; placing the part by that keeps it exactly over the whole side.
+  // The size to ask for, and the size the page comes out at (clipped_renders_use_whole_points):
+  // placing the part by the real one keeps it exactly over the whole side.
   struct Side {
     int asked;
     double real;
   };
-  const auto side = [](double wanted, double points) {
-    const double kept = points >= 1.0 ? std::floor(points) / points : 1.0;
+  const bool whole_points = clipped_renders_use_whole_points();
+  const auto side = [whole_points](double wanted, double points) {
+    const double kept = whole_points && points >= 1.0 ? std::floor(points) / points : 1.0;
     const int asked = std::max(1, static_cast<int>(std::lround(wanted / kept)));
     return Side{asked, asked * kept};
   };

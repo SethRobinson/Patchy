@@ -1586,23 +1586,32 @@ void ui_pdf_book_print_spin_buttons_work() {
             const QString text = spin->findChild<QLineEdit*>()->text();
             spin->clearFocus();
             const QImage drawn = spin->grab(QRect(4, 6, std::min(up.left(), down.left()) - 6, spin->height() - 12)).toImage();
-            const int field = qGray(drawn.pixel(0, 0));
-            int first = drawn.width();
-            int last = -1;
-            for (int y = 0; y < drawn.height(); ++y) {
-              for (int x = 0; x < drawn.width(); ++x) {
-                if (std::abs(qGray(drawn.pixel(x, y)) - field) > 24) {
-                  first = std::min(first, x);
-                  last = std::max(last, x);
+            const auto ink_width = [](const QImage& image) {
+              const int field = qGray(image.pixel(0, 0));
+              int first = image.width();
+              int last = -1;
+              for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                  if (std::abs(qGray(image.pixel(x, y)) - field) > 24) {
+                    first = std::min(first, x);
+                    last = std::max(last, x);
+                  }
                 }
               }
-            }
-            const int ink = spin->fontMetrics().tightBoundingRect(text).width();
-            if (last - first + 1 < ink - 1) {
+              return last - first + 1;
+            };
+            // The same text in a field with all the room it wants.
+            QLineEdit roomy(text, &dialog);
+            roomy.setFont(spin->font());
+            roomy.resize(400, spin->height());
+            const QImage free_text = roomy.grab(QRect(4, 6, 380, spin->height() - 12)).toImage();
+            const int shown_ink = ink_width(drawn);
+            const int whole_ink = ink_width(free_text);
+            if (std::abs(shown_ink - whole_ink) > 1) {
               std::printf("[INFO] %s '%s': %d px of %d show\n", spin->objectName().toUtf8().constData(),
-                          text.toUtf8().constData(), last - first + 1, ink);
+                          text.toUtf8().constData(), shown_ink, whole_ink);
             }
-            CHECK(last - first + 1 >= ink - 1);
+            CHECK(whole_ink > 3 && std::abs(shown_ink - whole_ink) <= 1);
             const double before = value();
             click_in_dialog(dialog, *spin, up.center());
             CHECK(std::abs(value() - (before + step)) < 1e-9);
