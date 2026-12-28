@@ -516,6 +516,140 @@ void ui_tool_palette_on_the_right_opens_toward_the_canvas() {
   CHECK(extension->property("toolPaletteChevron").toString() == QStringLiteral("left"));
 }
 
+// Which way the arrow in the palette's expand row points, read from the window's own backing
+// store (not a fresh grab), so a row still showing an old arrow is seen. The chevron's tip sits
+// at its middle height, to the left or to the right of its two ends.
+std::string painted_expand_row_arrow(patchy::ui::MainWindow& window, const QWidget& row) {
+  const auto image = grab_widget_window_image(window);
+  // Clear of the hover outline at the row's edge.
+  const QRect inside = window_rect(row, window).adjusted(2, 1, -2, -1);
+  if (inside.width() < 8 || inside.height() < 8 || !image.rect().contains(inside)) {
+    return "no row";
+  }
+  const QColor background = image.pixelColor(inside.topLeft());
+  const auto ink = [&](int x, int y) {
+    const auto pixel = image.pixelColor(x, y);
+    const int difference = std::abs(pixel.red() - background.red()) + std::abs(pixel.green() - background.green()) +
+                           std::abs(pixel.blue() - background.blue());
+    return difference > 60 ? difference : 0;
+  };
+  int top = -1;
+  int bottom = -1;
+  for (int y = inside.top(); y <= inside.bottom(); ++y) {
+    for (int x = inside.left(); x <= inside.right(); ++x) {
+      if (ink(x, y) > 0) {
+        top = top < 0 ? y : top;
+        bottom = y;
+      }
+    }
+  }
+  if (top < 0) {
+    return "no arrow";
+  }
+  double tip_sum = 0.0;
+  double tip_weight = 0.0;
+  double ends_sum = 0.0;
+  double ends_weight = 0.0;
+  for (int y = top; y <= bottom; ++y) {
+    const bool middle = 2 * std::abs(2 * y - top - bottom) < bottom - top + 1;
+    for (int x = inside.left(); x <= inside.right(); ++x) {
+      const int weight = ink(x, y);
+      (middle ? tip_sum : ends_sum) += static_cast<double>(weight) * x;
+      (middle ? tip_weight : ends_weight) += weight;
+    }
+  }
+  if (tip_weight <= 0.0 || ends_weight <= 0.0) {
+    return "no arrow";
+  }
+  const double lean = tip_sum / tip_weight - ends_sum / ends_weight;
+  if (std::abs(lean) < 0.5) {
+    return "no direction";
+  }
+  return lean < 0.0 ? "left" : "right";
+}
+
+// With wheel scrolling on, the expand row above the color well opens the columns, so its arrow
+// points where they open: right at the left edge, left in the two spots on the right (a
+// follow-up of GitHub issue 865). One window, from spot to spot and back, with no arrow left
+// over from the spot before, and a click that opens the columns on that side.
+void ui_tool_palette_expand_row_points_where_the_columns_open() {
+  const SettingsGroupRestorer restore_palette_settings(QStringLiteral("toolPalette"));
+  auto&& [window, canvas] = ShownWindowFixture{};
+  window.setAnimated(false);
+  const auto workspace = find_workspace(window);
+  if (!workspace.found()) {
+    return;
+  }
+  const auto restore_left = qScopeGuard([&window] { window.set_tool_palette_position(ToolPalettePosition::Left); });
+  auto customization = window.tool_palette_customization();
+  customization.wheel_scroll = true;
+  customization.show_expand_button = true;
+  window.apply_tool_palette_customization(customization);
+  const QSize full = window.size();
+  const auto restore_size = qScopeGuard([&window, full] { window.resize(full); });
+  window.resize(full.width(), 420);
+  process_events_for(50);
+  auto* row = workspace.palette->findChild<QWidget*>(QStringLiteral("toolPaletteExpandArrow"));
+  CHECK(row != nullptr);
+  if (row == nullptr) {
+    return;
+  }
+  // Counted and checked at the end, so a failure lists every spot.
+  int wrong_arrows = 0;
+  bool saved_right_edge = false;
+  bool saved_beside_panels = false;
+  for (const auto position :
+       {ToolPalettePosition::Left, ToolPalettePosition::RightEdge, ToolPalettePosition::BesidePanels,
+        ToolPalettePosition::Left, ToolPalettePosition::BesidePanels, ToolPalettePosition::RightEdge,
+        ToolPalettePosition::Left}) {
+    move_palette(window, position);
+    process_events_for(50);
+    CHECK(row->isVisible());
+    const bool on_right = position != ToolPalettePosition::Left;
+    const std::string expected = on_right ? "left" : "right";
+    const auto arrow = painted_expand_row_arrow(window, *row);
+    std::printf("  %s: the expand row's arrow points %s\n", position_name(position), arrow.c_str());
+    wrong_arrows += arrow == expected ? 0 : 1;
+    bool* saved = position == ToolPalettePosition::RightEdge      ? &saved_right_edge
+                  : position == ToolPalettePosition::BesidePanels ? &saved_beside_panels
+                                                                  : nullptr;
+    const std::string artifact = position == ToolPalettePosition::RightEdge ? "ui_palette_expand_row_right_edge"
+                                                                            : "ui_palette_expand_row_beside_panels";
+    const bool save = saved != nullptr && !*saved;
+    if (save) {
+      *saved = true;
+      save_widget_artifact(artifact, window);
+    }
+    // A click opens the columns on the side the arrow points to.
+    const auto collapsed = window_rect(*workspace.palette, window);
+    const QPoint middle(row->width() / 2, row->height() / 2);
+    send_mouse(*row, QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton);
+    process_events_for(80);
+    CHECK(workspace.extension->isChecked());
+    CHECK(!row->isVisible());
+    const auto open = window_rect(*workspace.palette, window);
+    std::printf("  %s: palette %d..%d, open %d..%d\n", position_name(position), collapsed.left(), collapsed.right(),
+                open.left(), open.right());
+    if (on_right) {
+      CHECK(open.left() < collapsed.left() && open.right() == collapsed.right());
+    } else {
+      CHECK(open.left() == collapsed.left() && open.right() > collapsed.right());
+    }
+    if (save) {
+      save_widget_artifact(artifact + "_open", window);
+    }
+    workspace.extension->click();
+    process_events_for(80);
+    CHECK(!workspace.extension->isChecked() && row->isVisible());
+    const auto closed_again = painted_expand_row_arrow(window, *row);
+    if (closed_again != expected) {
+      std::printf("  %s, closed again: the arrow points %s\n", position_name(position), closed_again.c_str());
+      ++wrong_arrows;
+    }
+  }
+  CHECK(wrong_arrows == 0);
+}
+
 // Runs `act` on the Customize Tool Palette dialog once it is up (it runs its own loop).
 void when_customize_dialog_opens(const std::function<void(QDialog&)>& act) {
   QTimer::singleShot(0, guarded([act] {
@@ -1401,6 +1535,8 @@ std::vector<patchy::test::TestCase> tool_palette_position_tests() {
       {"ui_tool_palette_customize_dialog_sets_the_position", ui_tool_palette_customize_dialog_sets_the_position},
       {"ui_tool_palette_grip_drag_moves_palette", ui_tool_palette_grip_drag_moves_palette},
       {"ui_tool_palette_on_the_right_opens_toward_the_canvas", ui_tool_palette_on_the_right_opens_toward_the_canvas},
+      {"ui_tool_palette_expand_row_points_where_the_columns_open",
+       ui_tool_palette_expand_row_points_where_the_columns_open},
       {"ui_tool_palette_hides_on_the_home_screen_at_each_position",
        ui_tool_palette_hides_on_the_home_screen_at_each_position},
       {"ui_tool_palette_hides_with_hide_panels_at_each_position",

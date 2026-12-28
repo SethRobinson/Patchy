@@ -115,9 +115,12 @@ void ToolPaletteScrollArrow::paintEvent(QPaintEvent* event) {
   }
   painter.setRenderHint(QPainter::Antialiasing);
   if (direction_ == Direction::Expand) {
-    // The extension's own chevron, pointing where the columns open.
+    // The extension's own chevron, pointing where the columns open: to the left while the
+    // palette sits on the right of the window (GitHub issue 865).
+    const auto* palette = parentWidget();
+    const bool points_left = palette != nullptr && palette->property(kToolPaletteOnRightProperty).toBool();
     constexpr int kChevron = 12;
-    themed_svg_icon(QStringLiteral("chevron-right"))
+    themed_svg_icon(points_left ? QStringLiteral("chevron-left") : QStringLiteral("chevron-right"))
         .paint(&painter, QRect((width() - kChevron) / 2, (height() - kChevron) / 2, kChevron, kChevron));
     return;
   }
@@ -770,6 +773,12 @@ bool ToolPaletteLayout::eventFilter(QObject* watched, QEvent* event) {
     case QEvent::Show:
     case QEvent::LayoutRequest:
       schedule_scroll_update();
+      break;
+    case QEvent::DynamicPropertyChange:
+      // The palette changed sides of the window: the expand row's arrow turns around.
+      if (static_cast<QDynamicPropertyChangeEvent*>(event)->propertyName() == kToolPaletteOnRightProperty) {
+        expand_arrow_->update();
+      }
       break;
     default:
       break;
