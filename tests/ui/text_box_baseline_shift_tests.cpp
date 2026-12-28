@@ -1236,6 +1236,18 @@ void editing_scene_follows_letters(bool slanted) {
     const auto spoken_centre = QPointF(editor->viewport()->mapTo(scene.canvas, spoken.center()));
     const auto expected = QPointF(scene.on_canvas(QPointF(left_of.right() + 1.0, left_of.center().y())));
     CHECK(std::abs(spoken_centre.y() - expected.y()) < 25.0 && std::abs(spoken_centre.x() - expected.x()) < 12.0);
+    if (slanted && photoshop_layout) {
+      // Beside the unshifted "D" the caret is taller than the room over it: it shows above the corner.
+      cursor.setPosition(0);
+      editor->setTextCursor(cursor);
+      const auto at_start = scene.shown();
+      int over = 0;
+      for (double y = -12.0; y < -6.0; y += 1.0) {
+        over += changed_share(scene, elsewhere, at_start, QRectF(-3.0, y, 7.0, 1.0)) > 0.0 ? 1 : 0;
+      }
+      std::cout << "  " << name << " caret at the start shows on " << over << " of 6 rows over the box\n";
+      CHECK(over >= 5);
+    }
     QApplication::setCursorFlashTime(flash);
 
     // The box is where it was, and nothing stays on the canvas after the session.

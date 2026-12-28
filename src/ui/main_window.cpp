@@ -2101,8 +2101,8 @@ private:
                : QPointF(editor_->viewport()->mapTo(canvas_, QPoint(0, 0)));
   }
 
-  // The shifted letters and a caret beside them, in overlay coordinates: their highlight's exact
-  // place, where shifted_letters_ (the mask) has room beside them for a click and the caret.
+  // The shifted letters and the caret, in overlay coordinates: their exact places, where
+  // shifted_letters_ (the mask) has room beside the letters for a click.
   [[nodiscard]] QRegion shifted_text_paint_region(QPointF origin) const {
     if (session_path_geometry().has_value()) {
       return shifted_letters_region(origin);  // the strips have no such room
@@ -2121,7 +2121,9 @@ private:
       caret_beside = caret_beside || (rect.top() == caret.top() && caret.left() >= rect.left() - 1 &&
                                       caret.left() <= rect.right() + 2);
     }
-    if (caret_beside) {
+    // The overlay draws every caret of its own session, and one beside unshifted letters can stand
+    // over the box's top edge too (near a corner the mask lets it show).
+    if (caret_beside || !letters_only_) {
       apply_text_caret_thickness(caret, text_editor_caret_width(*editor_), false);
       region += region_of(caret);
     }
