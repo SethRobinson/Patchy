@@ -365,7 +365,7 @@
     <control>tablet</control>
   </supports>
   <releases>
-    <release version="1.63" date="2026-12-29">
+    <release version="1.63" date="2026-12-30">
       <description>
         <ul>
           <li>Point at a font or style in the lists and the text on the canvas shows it.</li>

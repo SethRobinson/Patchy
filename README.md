@@ -18,7 +18,7 @@ For bug reports and feature requests, please [open an issue](https://github.com/
 
 ## Download
 
-**Latest release: 1.63** · December 29, 2026 · [Release notes](#whats-new) · [All releases](https://github.com/SethRobinson/Patchy/releases)
+**Latest release: 1.63** · December 30, 2026 · [Release notes](#whats-new) · [All releases](https://github.com/SethRobinson/Patchy/releases)
 
 Windows releases are code signed by Seth A. Robinson; the macOS app is signed and
 notarized (Robinson Technologies Corporation); the Linux Flatpak repository is GPG
@@ -179,7 +179,7 @@ and Affinity import has format-specific limitations. See [current compatibility]
 
 ## What's New
 
-### 1.63 - December 29, 2026
+### 1.63 - December 30, 2026
 
 - **Browsing fonts.** Point at a font or style in the options bar's lists, or step through with the arrow keys, and the text on the canvas shows it. A click or Enter keeps it and Esc puts the text back; Preferences > Tools can turn this off. The sample under the font list shows the start of your own text. ([Issue 887](https://github.com/SethRobinson/Patchy/issues/887))
 - **Type tool.** It starts with the font and style you last used, also after a restart. ([Issue 884](https://github.com/SethRobinson/Patchy/issues/884))
