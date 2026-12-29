@@ -2965,6 +2965,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/layer_style_noise_methods_tests.cpp
     tests/core/layer_style_inner_glow_gradient_tests.cpp
     tests/core/layer_style_inner_effects_soft_edge_tests.cpp
+    tests/core/stroke_bevel_curves_tests.cpp
     tests/core/pdf_tests.cpp
     tests/core/pdf_hidden_text_tests.cpp
     tests/core/pdf_images_tests.cpp

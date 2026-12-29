@@ -149,6 +149,7 @@ int main(int argc, char** argv) {
            layer_style_noise_methods_tests,
            layer_style_inner_glow_gradient_tests,
            layer_style_inner_effects_soft_edge_tests,
+           stroke_bevel_curves_tests,
            smart_objects_warp_tests,
            smart_filter_pixels_tests,
            smart_filter_classic_tests,

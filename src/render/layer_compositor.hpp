@@ -1063,6 +1063,33 @@ void render_inner_glow(Target& destination, const Layer& layer, const PixelBuffe
                                                        const std::vector<PreparedInnerShadow>& shadows,
                                                        std::int32_t x, std::int32_t y, DeepDomain domain);
 
+// An Inner Bevel's signed shading over `rect` (above zero highlight, below zero shadow, the
+// "Hides Effects" mask output included), resolved for the base pass.
+struct PreparedInnerBevel {
+  const LayerBevelEmboss* effect{nullptr};
+  Rect rect{};
+  std::vector<float> shading;
+};
+
+[[nodiscard]] std::optional<PreparedInnerBevel> prepare_inner_bevel(
+    const Layer& layer, const PixelBuffer& source, Rect clip, Rect bounds, const LayerBevelEmboss& bevel,
+    std::optional<Rect> layer_mask_bounds, StyleMaskProvider* masks, std::uint32_t effect_index,
+    const PatternStore* patterns);
+
+// The Inner Bevels' fold, above the Inner Shadows (docs/layer-effects-render.md, "Bevel and
+// Emboss"): the shading belongs to the layer's color, so on a soft edge it covers the
+// layer's share of the pixel and never the backdrop's or an outside Stroke's.
+[[nodiscard]] std::array<std::uint8_t, 3> fold_prepared_inner_bevels(std::array<std::uint8_t, 3> color,
+                                                                     const std::vector<PreparedInnerBevel>& bevels,
+                                                                     std::int32_t x, std::int32_t y);
+
+[[nodiscard]] DeepChannels fold_prepared_inner_bevels(DeepChannels color,
+                                                      const std::vector<PreparedInnerBevel>& bevels, std::int32_t x,
+                                                      std::int32_t y, DeepDomain domain);
+
+// Whether a Stroke effect lies over the layer's own pixels (any enabled one but Outside).
+[[nodiscard]] bool stroke_covers_content(const LayerStyle& style) noexcept;
+
 template <typename Target>
 void render_color_overlay(Target& destination, const Layer& layer, const PixelBuffer& source, Rect clip, Rect bounds,
                           const LayerColorOverlay& overlay, std::optional<Rect> layer_mask_bounds,
@@ -1171,12 +1198,16 @@ void render_pattern_overlay(Target& destination, const Layer& layer, const Pixel
   }
 }
 
-template <typename Target>
-void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuffer& source, Rect clip, Rect bounds,
-                         const LayerBevelEmboss& bevel, std::optional<Rect> layer_mask_bounds,
-                         StyleMaskProvider* masks = nullptr, std::uint32_t effect_index = 0,
-                         const PatternStore* patterns = nullptr,
-                         const std::vector<LayerStroke>* strokes = nullptr) {
+// Lights one bevel and calls shade(x, y, lighting, weight) for every pixel it shades, in row
+// order: `lighting` above zero is highlight, below zero shadow, and `weight` is the share of
+// the pixel the style shows. `folded` is for an Inner Bevel the base pass folds into the
+// layer's color: the matte then stays out of the weight, because the base pass applies the
+// layer's coverage itself.
+template <typename Shade>
+void for_each_bevel_shading(const Layer& layer, const PixelBuffer& source, Rect clip, Rect bounds,
+                            const LayerBevelEmboss& bevel, std::optional<Rect> layer_mask_bounds,
+                            StyleMaskProvider* masks, std::uint32_t effect_index, const PatternStore* patterns,
+                            const std::vector<LayerStroke>* strokes, bool folded, Shade&& shade) {
   if (!bevel.enabled || bevel.size <= 0.0F ||
       (bevel.highlight_opacity <= 0.0F && bevel.shadow_opacity <= 0.0F)) {
     return;
@@ -1227,18 +1258,25 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
   const auto pillow = bevel.style == BevelEmbossStyleKind::PillowEmboss;
   // Pillow and plain Emboss share one calibrated model (COM depth sweeps,
   // photoshop-pillow-emboss and photoshop-emboss-styles fixtures, July 2026):
-  // the slope factor is 0.5 x Depth x the HALF-size tent peak, and Depth is
-  // FLOORED at 25% — depths 1 through 25 all render identically in Photoshop
-  // (title.psd stores 1% and still shades at quarter strength). The existing
-  // 10x ceiling matched the depth-1000 probe as-is. Emboss is the same field
-  // with one global sign (no interior flip: its square profiles are the
-  // pillow interior's, mirrored across the contour on both sides).
+  // their height field is the HALF-size blur. Emboss is the same field with one
+  // global sign (no interior flip: its square profiles are the pillow
+  // interior's, mirrored across the contour on both sides).
   const auto pillow_family =
       pillow || bevel.style == BevelEmbossStyleKind::Emboss;
-  const auto normal_scale =
-      pillow_family ? 0.5F * std::clamp(bevel.depth, 0.25F, 10.0F) *
-                          static_cast<float>(satin_tent_peak(bevel.size * 0.5F)) * slope_gain
-                    : 0.5F * std::clamp(bevel.depth, 0.01F, 10.0F) * std::max(1.0F, bevel.size) * slope_gain;
+  // Smooth: the slope factor is half the blur's depth in pixels times Depth, and that
+  // product never drops below one pixel (Photoshop 2027 sweeps, December 2026: at sizes 1
+  // and 2 every Depth up to 50% renders alike, at 3 up to 33%, at 5 up to 20%). The blur is
+  // at least two pixels wide, so Size 1 shades exactly like Size 2. The Chisel techniques
+  // follow neither rule: their roof is `size` pixels deep and Emboss floors Depth at 25%.
+  const auto smooth_technique = bevel.technique == BevelTechnique::Smooth;
+  const auto half_size_peak = static_cast<float>(satin_tent_peak(bevel.size * 0.5F));
+  const auto surface_depth =
+      smooth_technique
+          ? std::max(1.0F, std::clamp(bevel.depth, 0.01F, 10.0F) *
+                               (pillow_family ? half_size_peak : static_cast<float>(satin_tent_peak(bevel.size))))
+      : pillow_family ? std::clamp(bevel.depth, 0.25F, 10.0F) * half_size_peak
+                      : std::clamp(bevel.depth, 0.01F, 10.0F) * std::max(1.0F, bevel.size);
+  const auto normal_scale = 0.5F * surface_depth * slope_gain;
   const auto direction = bevel.direction_up ? 1.0F : -1.0F;
   const auto full_domain = outset_rect(bounds, sample_padding);
   const auto legacy_mask_bounds = clipped_mask_bounds(full_domain, draw_rect, sample_padding);
@@ -1337,73 +1375,35 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
               resource != nullptr && !resource->tile.empty()) {
             // Texture embosses the whole face: pattern luminance perturbs the
             // height field before normals. PS calibration (checker probes):
-            // DARK texels are raised by default (Invert flips), and the bump
-            // plane is smoothed so texel plateaus become domes/pits whose
-            // slopes shade the whole cell, not just its edges. The gain was
-            // recalibrated in the LINEAR regime July 2026 with triangle-wave
-            // ramp probes byte-patched into tree_world_a.psd's texture (the
-            // old checker probes only exercised saturated hard edges, where
-            // clamped shading let a ~5x-too-hot gain still fit): the bump
-            // plane feeds the height field with NO extra amplitude, and the
-            // size/bevel-depth/texture-depth couplings through normal_scale
-            // reproduce PS's measured ratios (size 10 and depth 200% both
-            // scale PS's stripe modulation by the same 1.79x they scale
-            // ours). Pinned by photoshop-bevel-texture-ramp.psd/bmp.
-            constexpr float kTextureAmplitude = 1.0F;
+            // DARK texels are raised by default (Invert flips). The raw texels feed the
+            // surface: the slope below averages three rows, which is all the smoothing
+            // Photoshop applies (Photoshop 2027, December 2026: the kernel recovered from
+            // random-noise patterns at sizes 1 to 10; a blurred pattern lost half the
+            // relief and its grain). The pattern covers the whole plane at full strength and
+            // has no gain of its own: size, Depth and Texture Depth scale it through
+            // normal_scale. What keeps it off the flat ground is a limit on the finished
+            // shading: the height there over 0.12 (Outer Bevel and Emboss captures at two
+            // sizes; within 1 level, where a pattern cut off at the bevel's rim missed by 63).
+            // Inner Bevel and Stroke Emboss show no ground and take no limit.
+            constexpr float kFullShadingHeight = 0.12F;
             const PatternTileSampler sampler(resource->tile, layer, bevel.texture.scale, 0.0F,
                                              bevel.texture.link_with_layer, bevel.texture.phase_x,
                                              bevel.texture.phase_y);
-            const auto plane_size = computed.primary.size();
-            std::vector<float> bump(plane_size, 0.0F);
+            const auto shows_ground = bevel.style != BevelEmbossStyleKind::InnerBevel && !stroke_emboss;
+            if (shows_ground) {
+              computed.shading_limit.resize(computed.primary.size());
+            }
             for (std::int32_t local_y = 0; local_y < domain.height; ++local_y) {
               for (std::int32_t local_x = 0; local_x < domain.width; ++local_x) {
                 const auto index = static_cast<std::size_t>(local_y) * static_cast<std::size_t>(domain.width) +
                                    static_cast<std::size_t>(local_x);
-                const auto luminance = sampler.sample_luminance(domain.x + local_x, domain.y + local_y);
-                bump[index] = bevel.texture.invert ? luminance - 0.5F : 0.5F - luminance;
-              }
-            }
-            // Separable box blur (deterministic fixed-order float sums).
-            const auto box_pass = [&](bool horizontal) {
-              constexpr std::int32_t blur_radius = 1;
-              std::vector<float> blurred(plane_size, 0.0F);
-              const auto limit = horizontal ? domain.width : domain.height;
-              const auto lines = horizontal ? domain.height : domain.width;
-              for (std::int32_t line = 0; line < lines; ++line) {
-                for (std::int32_t position = 0; position < limit; ++position) {
-                  float sum = 0.0F;
-                  std::int32_t count = 0;
-                  for (std::int32_t offset = -blur_radius; offset <= blur_radius; ++offset) {
-                    const auto sample = position + offset;
-                    if (sample < 0 || sample >= limit) {
-                      continue;
-                    }
-                    const auto index = horizontal
-                                           ? static_cast<std::size_t>(line) * domain.width + sample
-                                           : static_cast<std::size_t>(sample) * domain.width + line;
-                    sum += bump[index];
-                    ++count;
-                  }
-                  const auto index = horizontal
-                                         ? static_cast<std::size_t>(line) * domain.width + position
-                                         : static_cast<std::size_t>(position) * domain.width + line;
-                  blurred[index] = count > 0 ? sum / static_cast<float>(count) : 0.0F;
+                if (shows_ground) {
+                  computed.shading_limit[index] = clamp_unit(computed.primary[index] / kFullShadingHeight);
                 }
+                const auto luminance = sampler.sample_luminance(domain.x + local_x, domain.y + local_y);
+                const auto bump = bevel.texture.invert ? luminance - 0.5F : 0.5F - luminance;
+                computed.primary[index] += bump * bevel.texture.depth;
               }
-              bump.swap(blurred);
-            };
-            box_pass(true);
-            box_pass(false);
-            for (std::size_t index = 0; index < plane_size; ++index) {
-              float texture_coverage = 0.0F;
-              if (bevel.style == BevelEmbossStyleKind::InnerBevel ||
-                  bevel.style == BevelEmbossStyleKind::StrokeEmboss) {
-                texture_coverage = computed.secondary[index];
-              } else {
-                texture_coverage = 1.0F - std::abs(clamp_unit(computed.primary[index]) * 2.0F - 1.0F);
-              }
-              computed.primary[index] +=
-                  bump[index] * bevel.texture.depth * kTextureAmplitude * clamp_unit(texture_coverage);
             }
           }
         }
@@ -1411,6 +1411,7 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
       });
   const auto& alpha_mask = entry->secondary;
   const auto& height_mask = entry->primary;
+  const auto& shading_limit = entry->shading_limit;
   const auto mask_width = mask_bounds.width;
   const auto mask_height = mask_bounds.height;
   const auto gloss_is_linear = style_contour_is_linear(bevel.gloss_contour);
@@ -1426,18 +1427,35 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
     float matte_alpha{0.0F};
     float gradient_x{0.0F};
     float gradient_y{0.0F};
+    float shading_limit{1.0F};
     bool flat{true};
   };
+  const auto row_scale = normal_scale / 3.0F;
   const auto surface_at = [&](std::int32_t local_x, std::int32_t local_y, float matte_alpha) {
-    const auto left = mask_sample_or_zero(height_mask, mask_width, mask_height, local_x - 1, local_y);
-    const auto right = mask_sample_or_zero(height_mask, mask_width, mask_height, local_x + 1, local_y);
-    const auto top = mask_sample_or_zero(height_mask, mask_width, mask_height, local_x, local_y - 1);
-    const auto bottom = mask_sample_or_zero(height_mask, mask_width, mask_height, local_x, local_y + 1);
+    // Photoshop's slope is the central difference averaged over the three rows (columns)
+    // around the pixel (Photoshop 2027, December 2026: the kernel recovered from random
+    // mattes). Along a straight edge that is the plain central difference; on curves,
+    // corners and strokes a few pixels wide the plain one misses by up to 34 levels.
+    const auto sample = [&](std::int32_t dx, std::int32_t dy) {
+      return mask_sample_or_zero(height_mask, mask_width, mask_height, local_x + dx, local_y + dy);
+    };
+    const auto top_left = sample(-1, -1);
+    const auto top_right = sample(1, -1);
+    const auto bottom_left = sample(-1, 1);
+    const auto bottom_right = sample(1, 1);
+    const auto left = top_left + sample(-1, 0) + bottom_left;
+    const auto right = top_right + sample(1, 0) + bottom_right;
+    const auto top = top_left + sample(0, -1) + top_right;
+    const auto bottom = bottom_left + sample(0, 1) + bottom_right;
     BevelSurface surface;
     surface.matte_alpha = matte_alpha;
-    surface.gradient_x = (left - right) * normal_scale;
-    surface.gradient_y = (top - bottom) * normal_scale;
+    surface.gradient_x = (left - right) * row_scale;
+    surface.gradient_y = (top - bottom) * row_scale;
     surface.flat = left == right && top == bottom;
+    if (!shading_limit.empty()) {
+      surface.shading_limit = shading_limit[static_cast<std::size_t>(local_y) * static_cast<std::size_t>(mask_width) +
+                                            static_cast<std::size_t>(local_x)];
+    }
     return surface;
   };
   const auto matte_at = [&](std::int32_t local_x, std::int32_t local_y) {
@@ -1448,6 +1466,7 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
   const auto style_alpha = [&](float matte_alpha) {
     switch (bevel.style) {
       case BevelEmbossStyleKind::InnerBevel:
+        return folded && matte_alpha > 0.0F ? 1.0F : matte_alpha;
       case BevelEmbossStyleKind::StrokeEmboss:
         return matte_alpha;
       case BevelEmbossStyleKind::OuterBevel:
@@ -1466,12 +1485,8 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
   // (sin(alt) - L) / sin(alt). This reproduces both the full-strength
   // shadow edge under a low light and the non-monotone highlight band under
   // a high light (slopes steeper than 90 - altitude tip past the light),
-  // within ~0.4/255 on the altitude 30 and 60 probes. Pillow/Emboss
-  // shadows instead follow the UNNORMALIZED deficit — linear in slope,
-  // saturating early (the probes pin the shadow gain to the highlight's
-  // small-signal gain at every depth, and the shadow side clamps long
-  // before the normalized Lambert would; the lit side's tip-past regime
-  // stays on the normalized value, depth-1000 probe).
+  // within ~0.4/255 on the altitude 30 and 60 probes. Emboss and Pillow Emboss
+  // shade by the same rule (Photoshop 2027, December 2026).
   // Returns the signed shading (above zero highlight, below zero shadow);
   // `weight` comes back scaled for a flat pixel under a Gloss Contour.
   const auto lighting_for = [&](const BevelSurface& surface, float sign, float& weight) {
@@ -1486,9 +1501,6 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
     auto lighting = surface_light >= light_z
                         ? (surface_light - light_z) / std::max(0.01F, 1.0F - light_z)
                         : -((light_z - surface_light) / std::max(0.01F, light_z));
-    if (pillow_family && raw_light < light_z) {
-      lighting = -((light_z - raw_light) / std::max(0.01F, light_z));
-    }
     if (!gloss_is_linear) {
       // Gloss Contour remaps the Lambert LIGHT VALUE, not the split
       // shading: L' = LUT(clamp(L, 0, 1)), and the highlight/shadow split
@@ -1501,8 +1513,7 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
       // the shading weight of a locally flat pixel is the matte alpha.
       // Without that gate the flat remap painted constant fog across the
       // whole padded effect rect outside the shape (the
-      // pinball_from_photoshop garbage). The pillow shadow keeps its
-      // calibrated unnormalized deficit, fed by the remapped raw light.
+      // pinball_from_photoshop garbage).
       // Linear short-circuits so plain bevels stay bit-identical to the
       // historical render.
       if (surface.flat) {
@@ -1516,26 +1527,11 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
       lighting = remapped_surface >= light_z
                      ? (remapped_surface - light_z) / std::max(0.01F, 1.0F - light_z)
                      : -((light_z - remapped_surface) / std::max(0.01F, light_z));
-      if (pillow_family && remapped_surface < light_z) {
-        const auto remapped_raw = sample_style_contour_lut(
-            gloss_lut, clamp_unit(raw_light), bevel.gloss_anti_aliased);
-        if (remapped_raw < light_z) {
-          lighting = -((light_z - remapped_raw) / std::max(0.01F, light_z));
-        }
-      }
+    }
+    if (surface.shading_limit < 1.0F) {
+      lighting = std::clamp(lighting, -surface.shading_limit, surface.shading_limit);
     }
     return lighting;
-  };
-  const auto composite_shading = [&](std::int32_t x, std::int32_t y, float lighting, float weight) {
-    if (lighting > 0.0F) {
-      composite_effect_color(destination, x, y, bevel.highlight_color,
-                             clamp_unit(lighting) * weight * bevel.highlight_opacity * layer.opacity(),
-                             bevel.highlight_blend_mode, DissolveField::Bevel);
-    } else if (lighting < 0.0F) {
-      composite_effect_color(destination, x, y, bevel.shadow_color,
-                             clamp_unit(-lighting) * weight * bevel.shadow_opacity * layer.opacity(),
-                             bevel.shadow_blend_mode, DissolveField::Bevel);
-    }
   };
   // Pillow: the valley mirrors the rim, and Photoshop composites BOTH sides at
   // an anti-aliased edge: the exterior-signed shading over the pixel's
@@ -1569,14 +1565,14 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
         if (pillow) {
           auto exterior_weight = effect_alpha * (1.0F - matte_alpha);
           const auto exterior_lighting = lighting_for(surface, pillow_sign, exterior_weight);
-          composite_shading(x, y, exterior_lighting, exterior_weight);
+          shade(x, y, exterior_lighting, exterior_weight);
           auto interior_weight = effect_alpha * matte_alpha;
           const auto interior_lighting = lighting_for(surface, -pillow_sign, interior_weight);
-          composite_shading(x, y, interior_lighting, interior_weight);
+          shade(x, y, interior_lighting, interior_weight);
         } else {
           auto weight = effect_alpha;
           const auto lighting = lighting_for(surface, direction, weight);
-          composite_shading(x, y, lighting, weight);
+          shade(x, y, lighting, weight);
         }
       }
     }
@@ -1641,10 +1637,31 @@ void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuf
             continue;
           }
         }
-        composite_shading(x, y, softened_row[x - draw_rect.x], effect_alpha);
+        shade(x, y, softened_row[x - draw_rect.x], effect_alpha);
       }
     }
   }
+}
+
+template <typename Target>
+void render_bevel_emboss(Target& destination, const Layer& layer, const PixelBuffer& source, Rect clip, Rect bounds,
+                         const LayerBevelEmboss& bevel, std::optional<Rect> layer_mask_bounds,
+                         StyleMaskProvider* masks = nullptr, std::uint32_t effect_index = 0,
+                         const PatternStore* patterns = nullptr,
+                         const std::vector<LayerStroke>* strokes = nullptr) {
+  for_each_bevel_shading(
+      layer, source, clip, bounds, bevel, layer_mask_bounds, masks, effect_index, patterns, strokes, false,
+      [&](std::int32_t x, std::int32_t y, float lighting, float weight) {
+        if (lighting > 0.0F) {
+          composite_effect_color(destination, x, y, bevel.highlight_color,
+                                 clamp_unit(lighting) * weight * bevel.highlight_opacity * layer.opacity(),
+                                 bevel.highlight_blend_mode, DissolveField::Bevel);
+        } else if (lighting < 0.0F) {
+          composite_effect_color(destination, x, y, bevel.shadow_color,
+                                 clamp_unit(-lighting) * weight * bevel.shadow_opacity * layer.opacity(),
+                                 bevel.shadow_blend_mode, DissolveField::Bevel);
+        }
+      });
 }
 
 // A stroke whose band mask has been resolved (cache hit or computed): enough
@@ -2470,7 +2487,26 @@ void composite_pixel_layer(Target& destination, const Layer& layer, Rect clip,
       });
     }
   }
-  const bool has_folded_inner_effects = !folded_inner_glows.empty() || !folded_inner_shadows.empty();
+  // An Inner Bevel folds last, above the Inner Shadows, under the same conditions and one
+  // more: it shades a Stroke that lies over the layer's own pixels too, so an Inside or
+  // Center Stroke keeps it a destination pass after the stroke.
+  std::vector<PreparedInnerBevel> folded_inner_bevels;
+  if (fold_interior_overlays_into_base && !draw_rect.empty() && !stroke_covers_content(style)) {
+    for (std::uint32_t index = 0; index < style.bevels.size(); ++index) {
+      if (style.bevels[index].style != BevelEmbossStyleKind::InnerBevel) {
+        continue;
+      }
+      profile_compositor_step(destination, layer, "bevel_emboss", clip, [&] {
+        if (auto prepared = prepare_inner_bevel(layer, effect_source, clip, bounds, style.bevels[index],
+                                                layer_mask_bounds, masks, index, patterns)) {
+          folded_inner_bevels.push_back(std::move(*prepared));
+        }
+      });
+    }
+  }
+  const bool inner_bevels_folded = fold_interior_overlays_into_base && !stroke_covers_content(style);
+  const bool has_folded_inner_effects =
+      !folded_inner_glows.empty() || !folded_inner_shadows.empty() || !folded_inner_bevels.empty();
 
   // WHAT the fold lands on is Photoshop's "Blend Interior Effects as Group"
   // blending option ('infx'), off by default. Off, the layer's blend mode
@@ -2489,7 +2525,8 @@ void composite_pixel_layer(Target& destination, const Layer& layer, Rect clip,
       !folded_overlays.empty() || !prepared_satins.empty() || !folded_inner_glows.empty();
   const bool blend_against_backdrop =
       layer.blend_mode() != BlendMode::Normal && !has_blend_if && fill_opacity == 1.0F &&
-      ((has_interior_folds && fold_after_layer_blend) || !folded_inner_shadows.empty() || has_exterior_effects ||
+      ((has_interior_folds && fold_after_layer_blend) || !folded_inner_shadows.empty() ||
+       !folded_inner_bevels.empty() || has_exterior_effects ||
        has_underlay);
 
   // Knockout replaces the lower stack by its floor before the content blends.
@@ -2653,6 +2690,7 @@ void composite_pixel_layer(Target& destination, const Layer& layer, Rect clip,
                 styled_color = fold_interiors(styled_color);
               }
               styled_color = fold_prepared_inner_shadows(styled_color, folded_inner_shadows, x, y, domain);
+              styled_color = fold_prepared_inner_bevels(styled_color, folded_inner_bevels, x, y, domain);
               if (underlay_alpha > 0.0F) {
                 const auto content_alpha = layer.opacity() > 0.0F ? alpha / layer.opacity() : 0.0F;
                 const auto total = content_alpha + underlay_alpha;
@@ -2885,6 +2923,7 @@ void composite_pixel_layer(Target& destination, const Layer& layer, Rect clip,
               }
               // Inner Shadow sits outside the group: it lands on the blended result either way.
               styled_color = fold_prepared_inner_shadows(styled_color, folded_inner_shadows, x, y);
+              styled_color = fold_prepared_inner_bevels(styled_color, folded_inner_bevels, x, y);
               if (underlay_alpha > 0.0F) {
                 // Two disjoint paints in one pixel: the content at its coverage and the
                 // stroke beneath at its take; layer opacity then scales the pair.
@@ -3201,7 +3240,8 @@ void composite_pixel_layer(Target& destination, const Layer& layer, Rect clip,
     // photoshop-pillow-emboss fixtures), so strokes render first.
     for (std::uint32_t index = 0; index < style.bevels.size(); ++index) {
       const auto& bevel = style.bevels[index];
-      if (bevel.style == BevelEmbossStyleKind::StrokeEmboss) {
+      if (bevel.style == BevelEmbossStyleKind::StrokeEmboss ||
+          (inner_bevels_folded && bevel.style == BevelEmbossStyleKind::InnerBevel)) {
         continue;
       }
       profile_compositor_step(destination, layer, "bevel_emboss", clip, [&] {
