@@ -13176,10 +13176,6 @@ El ajuste propio de cada elemento en el menú Vista sigue aplicándose.</transla
         <translation>La rueda del ratón desplaza la paleta cuando no cabe</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>Si no, la flecha &gt; abre más columnas.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Herramientas</translation>
     </message>
@@ -15138,10 +15134,6 @@ Do you want to replace it?</source>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>Mostrar las flechas de desplazamiento arriba y abajo</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>Mostrar la flecha &gt; que abre más columnas</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17766,6 +17758,14 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Zoom al 100% (el tamaño en papel)</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>Si no, una flecha abre más columnas.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>Mostrar la flecha que abre más columnas</translation>
     </message>
 </context>
 <context>

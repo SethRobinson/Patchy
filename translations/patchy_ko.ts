@@ -13139,10 +13139,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>넘칠 때 마우스 휠로 팔레트 스크롤</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>끄면 &gt; 화살표로 열을 더 엽니다.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>도구</translation>
     </message>
@@ -15092,10 +15088,6 @@ Do you want to replace it?</source>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>위아래 스크롤 화살표 표시</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>열을 더 여는 &gt; 화살표 표시</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17702,6 +17694,14 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>100%로 확대(용지에 인쇄되는 크기)</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>끄면 화살표로 열을 더 엽니다.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>열을 더 여는 화살표 표시</translation>
     </message>
 </context>
 <context>

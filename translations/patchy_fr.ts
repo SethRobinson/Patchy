@@ -13176,10 +13176,6 @@ Le réglage propre de chaque élément dans le menu Affichage s&apos;applique to
         <translation>La molette fait défiler la palette quand elle déborde</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>Sinon, la flèche &gt; ouvre d&apos;autres colonnes.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Outils</translation>
     </message>
@@ -15138,10 +15134,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>Afficher les flèches de défilement haut et bas</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>Afficher la flèche &gt; qui ouvre d&apos;autres colonnes</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17766,6 +17758,14 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Zoom à 100 % (la taille sur papier)</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>Sinon, une flèche ouvre d&apos;autres colonnes.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>Afficher la flèche qui ouvre d&apos;autres colonnes</translation>
     </message>
 </context>
 <context>

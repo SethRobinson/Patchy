@@ -807,20 +807,21 @@ std::optional<ToolPaletteDialogChoice> request_tool_palette_customization(QWidge
   auto* wheel_scroll = new QCheckBox(QObject::tr("Mouse wheel scrolls the palette when it overflows"), tools_page);
   wheel_scroll->setObjectName(QStringLiteral("toolPaletteWheelScrollCheck"));
   side->addWidget(wheel_scroll);
-  auto* wheel_hint = new QLabel(QObject::tr("Otherwise the > arrow opens more columns."), tools_page);
+  auto* wheel_hint = new QLabel(QObject::tr("Otherwise an arrow opens more columns."), tools_page);
   wheel_hint->setObjectName(QStringLiteral("toolPaletteWheelScrollHint"));
   wheel_hint->setIndent(22);
   side->addWidget(wheel_hint);
   // Wheel-scroll mode's own rows (GitHub issue 668), indented under the option they depend
   // on: without the wheel they are the only way to reach tools that do not fit, so the boxes
-  // are off then. The up arrow sits at the top of the column, the down arrow and the > row
-  // at its bottom.
+  // are off then. The up arrow sits at the top of the column, the down arrow and the
+  // expand row at its bottom. The texts name no direction: the expand row's arrow points left
+  // while the palette sits on the right of the window.
   auto* wheel_rows = new QVBoxLayout();
   wheel_rows->setContentsMargins(22, 0, 0, 0);
   auto* scroll_arrows = new QCheckBox(QObject::tr("Show the up and down scroll arrows"), tools_page);
   scroll_arrows->setObjectName(QStringLiteral("toolPaletteShowScrollArrowsCheck"));
   wheel_rows->addWidget(scroll_arrows);
-  auto* expand_button = new QCheckBox(QObject::tr("Show the > arrow that opens more columns"), tools_page);
+  auto* expand_button = new QCheckBox(QObject::tr("Show the arrow that opens more columns"), tools_page);
   expand_button->setObjectName(QStringLiteral("toolPaletteShowExpandButtonCheck"));
   wheel_rows->addWidget(expand_button);
   side->addLayout(wheel_rows);

@@ -15771,16 +15771,8 @@ RGB: %2, %3, %4</translation>
         <translation>גלגל העכבר גולל את הלוח כשהוא גולש</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>אחרת החץ &gt; פותח עמודות נוספות.</translation>
-    </message>
-    <message>
         <source>Show the up and down scroll arrows</source>
         <translation>הצגת חיצי הגלילה למעלה ולמטה</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>הצגת החץ &gt; שפותח עמודות נוספות</translation>
     </message>
     <message>
         <source>Buttons</source>
@@ -17766,6 +17758,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>זום ל-100% (הגודל על הנייר)</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>אחרת חץ פותח עמודות נוספות.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>הצגת החץ שפותח עמודות נוספות</translation>
     </message>
 </context>
 <context>

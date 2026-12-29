@@ -13139,10 +13139,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>放不下時用滑鼠滾輪捲動面板</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>否則用 &gt; 箭頭展開更多欄。</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>工具</translation>
     </message>
@@ -15092,10 +15088,6 @@ Do you want to replace it?</source>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>顯示上下捲動箭頭</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>顯示用來展開更多欄的 &gt; 箭頭</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17702,6 +17694,14 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>縮放至 100%（紙上的實際大小）</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>否則用箭頭展開更多欄。</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>顯示用來展開更多欄的箭頭</translation>
     </message>
 </context>
 <context>

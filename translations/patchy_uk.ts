@@ -13213,10 +13213,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>Прокручувати палітру коліщатком миші, якщо вона не вміщується</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>Інакше додаткові стовпці відкриваються стрілкою &gt;.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Інструменти</translation>
     </message>
@@ -15184,10 +15180,6 @@ Do you want to replace it?</source>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>Показувати стрілки прокручування вгору та вниз</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>Показувати стрілку &gt; для відкриття додаткових стовпців</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17830,6 +17822,14 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Установити масштаб 100% (розмір на папері)</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>Інакше додаткові стовпці відкриваються стрілкою.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>Показувати стрілку для відкриття додаткових стовпців</translation>
     </message>
 </context>
 <context>

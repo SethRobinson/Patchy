@@ -13213,10 +13213,6 @@ Własne ustawienie każdego elementu w menu Widok nadal obowiązuje.</translatio
         <translation>Kółko myszy przewija paletę, gdy się nie mieści</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>W przeciwnym razie strzałka &gt; otwiera kolejne kolumny.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Narzędzia</translation>
     </message>
@@ -15184,10 +15180,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>Pokaż strzałki przewijania w górę i w dół</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>Pokaż strzałkę &gt;, która otwiera kolejne kolumny</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17830,6 +17822,14 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Powiększ do 100% (rozmiar na papierze)</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>W przeciwnym razie strzałka otwiera kolejne kolumny.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>Pokaż strzałkę, która otwiera kolejne kolumny</translation>
     </message>
 </context>
 <context>

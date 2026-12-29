@@ -13176,10 +13176,6 @@ Die eigene Ansicht-Einstellung jedes Elements gilt weiterhin.</translation>
         <translation>Mausrad scrollt die Palette, wenn sie überläuft</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>Sonst öffnet der Pfeil &gt; weitere Spalten.</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Werkzeuge</translation>
     </message>
@@ -15138,10 +15134,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>Bildlaufpfeile oben und unten anzeigen</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>Pfeil &gt; anzeigen, der weitere Spalten öffnet</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17766,6 +17758,14 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Auf 100 % zoomen (Größe auf dem Papier)</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>Sonst öffnet ein Pfeil weitere Spalten.</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>Pfeil anzeigen, der weitere Spalten öffnet</translation>
     </message>
 </context>
 <context>

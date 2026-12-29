@@ -13139,10 +13139,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>はみ出したときはマウスホイールでパレットをスクロール</translation>
     </message>
     <message>
-        <source>Otherwise the &gt; arrow opens more columns.</source>
-        <translation>オフのときは &gt; 矢印で列を追加表示します。</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>ツール</translation>
     </message>
@@ -15092,10 +15088,6 @@ Do you want to replace it?</source>
     <message>
         <source>Show the up and down scroll arrows</source>
         <translation>上下のスクロール矢印を表示</translation>
-    </message>
-    <message>
-        <source>Show the &gt; arrow that opens more columns</source>
-        <translation>列を追加表示する &gt; 矢印を表示</translation>
     </message>
     <message>
         <source>No to &amp;All</source>
@@ -17702,6 +17694,14 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>100% 表示 (用紙上の実寸)</translation>
+    </message>
+    <message>
+        <source>Otherwise an arrow opens more columns.</source>
+        <translation>オフのときは矢印で列を追加表示します。</translation>
+    </message>
+    <message>
+        <source>Show the arrow that opens more columns</source>
+        <translation>列を追加表示する矢印を表示</translation>
     </message>
 </context>
 <context>

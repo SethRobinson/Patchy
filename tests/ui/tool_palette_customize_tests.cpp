@@ -5070,8 +5070,10 @@ void ui_tool_palette_customize_combos_show_their_entries() {
             tabs->setCurrentIndex(tab);
             settle_dialog(dialog);
             auto* page = tabs->widget(tab);
-            if (tab == 1 && style_key.isEmpty() && (code == QStringLiteral("en") || code == QStringLiteral("de"))) {
-              (void)capture_widget_artifact("ui_tool_palette_customize_layers_panel_tab_" + lang, dialog);
+            if (style_key.isEmpty() && (code == QStringLiteral("en") || code == QStringLiteral("de"))) {
+              (void)capture_widget_artifact((tab == 0 ? "ui_tool_palette_customize_tools_tab_"
+                                                      : "ui_tool_palette_customize_layers_panel_tab_") + lang,
+                                            dialog);
             }
             for (auto* combo : page->findChildren<QComboBox*>()) {
               if (!combo->isVisibleTo(page) || combo->count() == 0) {
