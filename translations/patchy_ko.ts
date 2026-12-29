@@ -39947,10 +39947,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>스크롤 장치:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>어떤 장치에서 스크롤했는지 시스템이 알려 주지 않는 환경(Windows, X11, 웹 버전)에서 스크롤을 해석하는 방식입니다. 트랙패드는 모든 방향으로 이동하고 핀치하면 확대/축소합니다. 마우스 휠은 위의 옵션을 따릅니다. 자동 감지가 맞지 않으면 사용하는 장치를 선택하세요. 트랙패드를 선택해도 마우스 휠을 한 칸씩 돌리면 계속 휠로 작동합니다.</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>획마다 적용할 선택 강도</translation>
     </message>
@@ -40457,6 +40453,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>켜면 옵션 막대의 목록에서 가리키거나 화살표 키로 이동한 글꼴이나 스타일이 캔버스의 텍스트에 표시됩니다. 끄면 글꼴이나 스타일을 선택할 때만 텍스트가 바뀝니다.</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>어떤 장치에서 스크롤했는지 시스템이 알려 주지 않는 환경(Windows, X11, 웹 버전)에서 스크롤을 해석하는 방식입니다. 트랙패드는 모든 방향으로 이동하고 핀치하면 확대/축소합니다. 마우스 휠은 위의 옵션을 따릅니다. 자동 감지가 맞지 않으면 사용하는 장치를 선택하세요. 트랙패드를 선택해도 마우스 휠을 한 칸씩 돌리면 계속 휠로 작동합니다(ChromeOS와 Android 제외).</translation>
     </message>
 </context>
 <context>

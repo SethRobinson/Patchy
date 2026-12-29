@@ -40099,10 +40099,6 @@ Esta ação não pode ser desfeita. Os arquivos em si não são excluídos.</tra
         <translation>Dispositivo de rolagem:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>Como a rolagem é interpretada quando o sistema não informa de qual dispositivo ela veio: Windows, X11 e a versão web. Um trackpad desloca a visualização em qualquer direção e ajusta o zoom com o gesto de pinça. A roda do mouse segue a opção acima. Escolha seu dispositivo se a detecção automática errar. Com Trackpad escolhido, os cliques da roda do mouse continuam funcionando como roda.</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>Intensidade da seleção de cada pincelada</translation>
     </message>
@@ -40609,6 +40605,10 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Quando ativada, o texto na tela mostra a fonte ou o estilo para o qual você aponta nas listas da barra de opções, ou ao qual chega com as teclas de seta. Quando desativada, o texto só muda quando você escolhe um item.</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>Como a rolagem é interpretada quando o sistema não informa de qual dispositivo ela veio: Windows, X11 e a versão web. Um trackpad desloca a visualização em qualquer direção e ajusta o zoom com o gesto de pinça. A roda do mouse segue a opção acima. Escolha seu dispositivo se a detecção automática errar. Com Trackpad escolhido, os cliques da roda do mouse continuam funcionando como roda, exceto no ChromeOS e no Android.</translation>
     </message>
 </context>
 <context>

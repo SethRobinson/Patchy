@@ -40099,10 +40099,6 @@ Esta acción no se puede deshacer. Los archivos en sí no se eliminan.</translat
         <translation>Dispositivo de desplazamiento:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>Cómo se interpreta el desplazamiento cuando el sistema no indica de qué dispositivo procede: Windows, X11 y la versión web. Un trackpad desplaza el lienzo en cualquier dirección y hace zoom al pellizcar. La rueda del ratón sigue la opción anterior. Elija su dispositivo si la detección automática se equivoca. Con Trackpad elegido, los pasos de la rueda del ratón siguen funcionando como rueda.</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>Intensidad de selección de cada trazo</translation>
     </message>
@@ -40609,6 +40605,10 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Si está activado, el texto del lienzo muestra la fuente o el estilo que señala en las listas de la barra de opciones, o al que llega con las teclas de flecha. Si está desactivado, el texto solo cambia al elegir una opción.</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>Cómo se interpreta el desplazamiento cuando el sistema no indica de qué dispositivo procede: Windows, X11 y la versión web. Un trackpad desplaza el lienzo en cualquier dirección y hace zoom al pellizcar. La rueda del ratón sigue la opción anterior. Elija su dispositivo si la detección automática se equivoca. Con Trackpad elegido, los pasos de la rueda del ratón siguen funcionando como rueda, excepto en ChromeOS y Android.</translation>
     </message>
 </context>
 <context>

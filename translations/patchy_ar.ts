@@ -40707,10 +40707,6 @@ Y: %2
         <translation>جهاز التمرير:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>كيفية تفسير التمرير عندما لا يحدد النظام الجهاز الذي صدر عنه: Windows و X11 ونسخة الويب. لوحة اللمس تحرك العرض في أي اتجاه وتكبّر وتصغّر بالقرص بإصبعين. عجلة الفأرة تتبع الخيار أعلاه. اختر جهازك إذا أخطأ الاكتشاف التلقائي. عند اختيار لوحة اللمس، تبقى نقرات عجلة الفأرة تعمل كعجلة.</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>قوة التحديد لكل ضربة فرشاة</translation>
     </message>
@@ -41217,6 +41213,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>عند التفعيل، يعرض النص على لوحة الرسم الخط أو النمط الذي تشير إليه في قوائم شريط الخيارات أو تنتقل إليه بمفاتيح الأسهم. عند الإيقاف، لا يتغير النص إلا عندما تختار خطا أو نمطا.</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>كيفية تفسير التمرير عندما لا يحدد النظام الجهاز الذي صدر عنه: Windows و X11 ونسخة الويب. لوحة اللمس تحرك العرض في أي اتجاه وتكبّر وتصغّر بالقرص بإصبعين. عجلة الفأرة تتبع الخيار أعلاه. اختر جهازك إذا أخطأ الاكتشاف التلقائي. عند اختيار لوحة اللمس، تبقى نقرات عجلة الفأرة تعمل كعجلة، إلا على ChromeOS و Android.</translation>
     </message>
 </context>
 <context>

@@ -40099,10 +40099,6 @@ Cette action est irréversible. Les fichiers eux-mêmes ne sont pas supprimés.<
         <translation>Périphérique de défilement :</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>Façon d&apos;interpréter le défilement lorsque le système n&apos;indique pas de quel périphérique il provient : Windows, X11 et la version web. Un trackpad déplace la vue dans toutes les directions et zoome par pincement. La molette de la souris suit l&apos;option ci-dessus. Choisissez votre périphérique si la détection automatique se trompe. Avec Trackpad choisi, les crans d&apos;une molette de souris fonctionnent toujours comme une molette.</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>Intensité de la sélection pour chaque coup de pinceau</translation>
     </message>
@@ -40609,6 +40605,10 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Si l&apos;option est activée, le texte de la zone de travail montre la police ou le style que vous pointez dans les listes de la barre d&apos;options, ou que vous atteignez avec les touches fléchées. Si elle est désactivée, le texte ne change que lorsque vous en choisissez un.</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>Façon d&apos;interpréter le défilement lorsque le système n&apos;indique pas de quel périphérique il provient : Windows, X11 et la version web. Un trackpad déplace la vue dans toutes les directions et zoome par pincement. La molette de la souris suit l&apos;option ci-dessus. Choisissez votre périphérique si la détection automatique se trompe. Avec Trackpad choisi, les crans d&apos;une molette de souris fonctionnent toujours comme une molette, sauf sous ChromeOS et Android.</translation>
     </message>
 </context>
 <context>

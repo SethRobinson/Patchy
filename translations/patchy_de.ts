@@ -40099,10 +40099,6 @@ Dies kann nicht rückgängig gemacht werden. Die Dateien selbst werden nicht gel
         <translation>Scrollgerät:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>Legt fest, wie Scrollen gedeutet wird, wenn das System nicht meldet, von welchem Gerät es stammt: unter Windows, X11 und in der Webversion. Ein Trackpad verschiebt die Ansicht in jede Richtung und zoomt beim Auf- oder Zuziehen der Finger. Ein Mausrad folgt der Option darüber. Wählen Sie Ihr Gerät, wenn die automatische Erkennung falsch liegt. Auch wenn Trackpad gewählt ist, arbeiten die Rasterschritte eines Mausrads weiter als Mausrad.</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>Auswahlstärke jedes Pinselstrichs</translation>
     </message>
@@ -40609,6 +40605,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Wenn aktiviert, zeigt der Text auf der Arbeitsfläche die Schrift oder den Schriftschnitt, auf den Sie in den Listen der Optionsleiste zeigen oder den Sie mit den Pfeiltasten ansteuern. Wenn deaktiviert, ändert sich der Text erst, wenn Sie einen Eintrag auswählen.</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>Legt fest, wie Scrollen gedeutet wird, wenn das System nicht meldet, von welchem Gerät es stammt: unter Windows, X11 und in der Webversion. Ein Trackpad verschiebt die Ansicht in jede Richtung und zoomt beim Auf- oder Zuziehen der Finger. Ein Mausrad folgt der Option darüber. Wählen Sie Ihr Gerät, wenn die automatische Erkennung falsch liegt. Auch wenn Trackpad gewählt ist, arbeiten die Rasterschritte eines Mausrads weiter als Mausrad, außer unter ChromeOS und Android.</translation>
     </message>
 </context>
 <context>

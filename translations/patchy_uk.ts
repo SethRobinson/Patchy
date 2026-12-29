@@ -40251,10 +40251,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Пристрій прокручування:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>Як обробляти прокручування, коли система не вказує його джерело (Windows, X11 і вебверсія). Сенсорна панель дає змогу переміщувати подання в будь-якому напрямку й змінювати масштаб зведенням або розведенням пальців. Коліщатко миші діє відповідно до параметра вище. Якщо автоматичне визначення помиляється, виберіть свій пристрій. У режимі «Сенсорна панель» крокові рухи коліщатка миші й далі обробляються як рухи коліщатка.</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>Сила виділення кожним мазком</translation>
     </message>
@@ -40761,6 +40757,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Якщо увімкнено, текст на полотні показує шрифт або накреслення, на яке ви наводите вказівник у списках панелі параметрів або до якого переходите клавішами зі стрілками. Якщо вимкнено, текст змінюється лише після вибору.</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>Як обробляти прокручування, коли система не вказує його джерело (Windows, X11 і вебверсія). Сенсорна панель дає змогу переміщувати подання в будь-якому напрямку й змінювати масштаб зведенням або розведенням пальців. Коліщатко миші діє відповідно до параметра вище. Якщо автоматичне визначення помиляється, виберіть свій пристрій. У режимі «Сенсорна панель» крокові рухи коліщатка миші й далі обробляються як рухи коліщатка, крім ChromeOS і Android.</translation>
     </message>
 </context>
 <context>

@@ -39947,10 +39947,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>捲動裝置:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>在系統未說明捲動來自哪種裝置的環境 (Windows、X11 和網頁版) 中如何解讀捲動。觸控式軌跡板可朝任意方向平移，兩指開合可縮放。滑鼠滾輪依循上方的選項。如果自動偵測有誤，請選擇您的裝置。選擇觸控式軌跡板時，滑鼠滾輪的每一格仍以滾輪處理。</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>每次筆畫的選取強度</translation>
     </message>
@@ -40457,6 +40453,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>啟用後，畫布上的文字會顯示您在選項列清單中指向的字體或樣式，或以方向鍵移動到的字體或樣式。關閉後，只有在選定後文字才會變更。</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>在系統未說明捲動來自哪種裝置的環境 (Windows、X11 和網頁版) 中如何解讀捲動。觸控式軌跡板可朝任意方向平移，兩指開合可縮放。滑鼠滾輪依循上方的選項。如果自動偵測有誤，請選擇您的裝置。選擇觸控式軌跡板時，滑鼠滾輪的每一格仍以滾輪處理 (ChromeOS 和 Android 除外)。</translation>
     </message>
 </context>
 <context>
