@@ -889,6 +889,11 @@ LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
               for (auto& run : *runs) {
                 run.baseline_direction = 0;
               }
+            } else {
+              *runs = vertical_text_runs_with_panel_scales(
+                  std::move(*runs), *record.text, text_payload,
+                  text_object != nullptr ? std::span<const TextStyleRunScales>(text_object->style_scales)
+                                         : std::span<const TextStyleRunScales>{});
             }
             record.text_runs = serialize_patchy_text_runs(*runs);
             if (auto paragraph_runs = extract_engine_paragraph_runs(text_payload, *record.text);

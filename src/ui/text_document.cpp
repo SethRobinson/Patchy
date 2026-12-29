@@ -24,6 +24,7 @@
 #include <QRawFont>
 #include <QTextBlock>
 #include <QTextBlockFormat>
+#include <QTextBoundaryFinder>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextFragment>
@@ -1594,6 +1595,74 @@ QFont text_render_featured_font(const QTextCharFormat& format) {
   return font;
 }
 
+namespace {
+
+// The horizontal scale stretches a letter of vertical text across its column and the vertical one along
+// it (Photoshop 2027 captures, docs/text-render-calibration-vertical-rtl.md). A letter lying on its side
+// has its height across the column, so its font takes the horizontal scale as its size, and
+// draw_vertical_text_plan scales it along the column: a font stretch takes whole percents and is not
+// exact (a word in Arial made 150% across came out 8% too long). The format keeps the Character panel's
+// values.
+void turn_scales_of_letters_on_their_side(QTextDocument& document) {
+  struct Range {
+    int start{0};
+    int end{0};
+    QFont font;
+  };
+  std::vector<Range> ranges;  // collected first: merging splits the fragments
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+      const auto fragment = it.fragment();
+      if (!fragment.isValid() || fragment.length() <= 0) {
+        continue;
+      }
+      const auto format = fragment.charFormat();
+      if (!format.property(kTextRotatedRomanFormatProperty).toBool()) {
+        continue;
+      }
+      const auto scale_of = [&format](int property) {
+        const auto value = format.property(property).toDouble();
+        return std::isfinite(value) && value > 0.01 && value < 100.0 ? value : 1.0;
+      };
+      const auto horizontal = scale_of(kTextHorizontalScaleFormatProperty);
+      const auto vertical = scale_of(kTextVerticalScaleFormatProperty);
+      if (std::abs(horizontal - vertical) <= 0.0001) {
+        continue;
+      }
+      auto font = format.font();
+      font.setPixelSize(
+          std::max(1, static_cast<int>(std::lround(photoshop_char_exact_size(format) * horizontal))));
+      font.setStretch(QFont::AnyStretch);
+      const auto text = fragment.text();
+      QTextBoundaryFinder clusters(QTextBoundaryFinder::Grapheme, text);
+      for (int start = 0; start < text.size();) {
+        const auto next = static_cast<int>(clusters.toNextBoundary());
+        const auto end = next > start ? next : static_cast<int>(text.size());
+        if (!vertical_cluster_stands(text, start, end)) {
+          const auto from = fragment.position() + start;
+          if (!ranges.empty() && ranges.back().end == from && ranges.back().font == font) {
+            ranges.back().end = fragment.position() + end;
+          } else {
+            ranges.push_back(Range{from, fragment.position() + end, font});
+          }
+        }
+        start = end;
+      }
+    }
+  }
+  QTextCursor cursor(&document);
+  for (const auto& range : ranges) {
+    cursor.setPosition(range.start);
+    cursor.setPosition(range.end, QTextCursor::KeepAnchor);
+    QTextCharFormat overlay;
+    overlay.setFont(range.font);
+    overlay.setProperty(kTextScaledWhenDrawnFormatProperty, true);
+    cursor.mergeCharFormat(overlay);
+  }
+}
+
+}  // namespace
+
 void apply_text_character_styles_to_document(QTextDocument& document, bool vertical) {
   struct StyleRange {
     int start{0};
@@ -1846,6 +1915,9 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
   } else {
     document.setPlainText(settings.text);
     apply_plain_text_format(document, result.font, color);
+  }
+  if (settings.vertical) {
+    turn_scales_of_letters_on_their_side(document);
   }
   // Character-panel styles, then faux bold, before any layout: both change advances (and faux
   // bold strokes the shrunken superscript size, not the run's).

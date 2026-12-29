@@ -2,6 +2,7 @@ a653ae43e5991d74 arrows.psd
 7b0b17b25ffc630d patchy-compound-group.psd
 82b3b2f76a478139 patchy-gradient-empty-transparency.psd
 d416c48ba5c4bc3d patchy-open-path-strokes.psd
+1d16c54eb278527e patchy-text-vertical-scales-older.psd
 6d1499fa39f1e029 photoshop-area-concave.psd
 a22fb8a07898c0ab photoshop-area-ellipse.psd
 4b632b0e690e6ec5 photoshop-area-empty.psd
@@ -174,6 +175,7 @@ c3bf5965e92c0140 photoshop-text-track-box-right-p200.psd
 5417b46e9aff2cfd photoshop-text-vertical-box.psd
 ca2850e3cb0c68c1 photoshop-text-vertical-point.psd
 ac65a71d57f41b76 photoshop-text-vertical-rotated-roman.psd
+447b95caa1b8809b photoshop-text-vertical-scales.psd
 12da40892e2096c5 photoshop-threshold.psd
 f84f7f9f950868f7 photoshop-unlinked-mask-shadow.psd
 c9ed9f931e26309d photoshop-unlinked-mask.psd

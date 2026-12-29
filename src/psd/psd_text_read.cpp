@@ -1613,6 +1613,21 @@ bool payload_has_patchy_generated_text_signature(std::span<const std::uint8_t> p
 
 namespace {
 
+// Whether a vertical block Patchy wrote exchanges the scales of standing letters as Photoshop does. It
+// writes both keys then, /VerticalScale first; versions that did not exchange them wrote /HorizontalScale
+// first and left out a scale of 1.
+bool engine_scales_are_photoshops(std::span<const std::uint8_t> payload) {
+  constexpr std::string_view kVertical = "/VerticalScale ";
+  const std::string_view engine(reinterpret_cast<const char*>(payload.data()), payload.size());
+  for (auto at = engine.find(kVertical); at != std::string_view::npos; at = engine.find(kVertical, at + 1U)) {
+    const auto next = engine.find_first_not_of("0123456789.+- ", at + kVertical.size());
+    if (next != std::string_view::npos && engine.substr(next).starts_with("/HorizontalScale ")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Lays the 'Txt2' object's OpenType feature runs (Ordinals, Fractions, Contextual Alternates,
 // Swash, Titling and Stylistic Alternates) and languages over the TySh runs, splitting a TySh run where
 // a feature starts or stops inside it (the two run lists normally split at the same places).
@@ -2405,6 +2420,136 @@ bool code_point_in(std::span<const CodePointRange> ranges, std::uint32_t code_po
 }
 
 }  // namespace
+
+bool vertical_text_letter_stands(char32_t letter) noexcept {
+  struct Range {
+    char32_t first;
+    char32_t last;
+  };
+  static constexpr Range kRanges[] = {
+      {0x02EA, 0x02EB}, {0x1100, 0x11FF}, {0x2E80, 0x2E99}, {0x2E9B, 0x2EF3}, {0x2F00, 0x2FD5}, {0x3000, 0x30FF},
+      {0x3105, 0x312F}, {0x3131, 0x318E}, {0x31A0, 0x31BF}, {0x31F0, 0x321E}, {0x3260, 0x327E}, {0x32D0, 0x32FE},
+      {0x3300, 0x3357}, {0x3400, 0x9FFF}, {0xA960, 0xA97C}, {0xAC00, 0xD7AF}, {0xD7B0, 0xD7C6}, {0xD7CB, 0xD7FB},
+      {0xF900, 0xFAFF}, {0xFF00, 0xFFEF}, {0x20000, 0x3FFFF}};
+  return std::any_of(std::begin(kRanges), std::end(kRanges),
+                     [letter](const Range& range) { return letter >= range.first && letter <= range.last; });
+}
+
+std::vector<VerticalTextRunPiece> vertical_text_run_pieces(std::span<const PsdTextStyleRun> runs,
+                                                           std::span<const std::uint16_t> utf16) {
+  std::vector<VerticalTextRunPiece> pieces;
+  pieces.reserve(runs.size());
+  const auto end = static_cast<int>(utf16.size());
+  for (const auto& run : runs) {
+    if (run.baseline_direction != 2 || std::abs(run.horizontal_scale - run.vertical_scale) <= 0.0001) {
+      pieces.push_back({run, run.baseline_direction != 2});
+      continue;
+    }
+    const auto first = pieces.size();
+    const auto run_end = run.start + run.length;
+    for (int position = run.start; position < run_end;) {
+      char32_t letter = position >= 0 && position < end ? utf16[static_cast<std::size_t>(position)] : U' ';
+      int units = 1;
+      if (letter >= 0xD800 && letter < 0xDC00 && position + 1 < std::min(run_end, end)) {
+        const char32_t low = utf16[static_cast<std::size_t>(position) + 1U];
+        letter = 0x10000 + ((letter - 0xD800) << 10) + (low - 0xDC00);
+        units = 2;
+      }
+      // A mark goes with the letter it belongs to.
+      const bool mark = (letter >= 0x0300 && letter <= 0x036F) || (letter >= 0xFE00 && letter <= 0xFE0F) ||
+                        (letter >= 0xE0100 && letter <= 0xE01EF);
+      const bool upright =
+          mark && pieces.size() > first ? pieces.back().upright : vertical_text_letter_stands(letter);
+      if (pieces.size() == first || pieces.back().upright != upright) {
+        auto piece = run;
+        piece.start = position;
+        piece.length = 0;
+        pieces.push_back({std::move(piece), upright});
+      }
+      pieces.back().run.length += units;
+      position += units;
+    }
+    if (pieces.size() == first) {
+      pieces.push_back({run, false});
+    }
+  }
+  return pieces;
+}
+
+std::vector<PsdTextStyleRun> vertical_text_runs_with_panel_scales(std::vector<PsdTextStyleRun> runs,
+                                                                  std::string_view text,
+                                                                  std::span<const std::uint8_t> payload,
+                                                                  std::span<const TextStyleRunScales> object_scales) {
+  if (!object_scales.empty()) {
+    std::vector<PsdTextStyleRun> laid;
+    laid.reserve(runs.size());
+    for (const auto& run : runs) {
+      const auto first = laid.size();
+      const int run_end = run.start + run.length;
+      int position = run.start;
+      int entry_start = 0;
+      for (std::size_t index = 0; index < object_scales.size() && position < run_end; ++index) {
+        const auto& entry = object_scales[index];
+        const int entry_end = index + 1 == object_scales.size() ? run_end : entry_start + entry.length;
+        if (const int piece_end = std::min(run_end, entry_end); piece_end > position) {
+          auto piece = run;
+          piece.start = position;
+          piece.length = piece_end - position;
+          piece.horizontal_scale = entry.horizontal.value_or(1.0);
+          piece.vertical_scale = entry.vertical.value_or(1.0);
+          if (laid.size() > first && laid.back().horizontal_scale == piece.horizontal_scale &&
+              laid.back().vertical_scale == piece.vertical_scale) {
+            laid.back().length += piece.length;
+          } else {
+            laid.push_back(std::move(piece));
+          }
+          position = piece_end;
+        }
+        entry_start = entry_end;
+      }
+    }
+    runs = std::move(laid);
+  }
+  // Earlier versions of Patchy wrote the panel's values as they are, the horizontal one first, and drew
+  // letters lying on their side with the two the other way round.
+  const bool old_patchy = payload_has_patchy_generated_text_signature(payload) && !engine_scales_are_photoshops(payload);
+  if (old_patchy || object_scales.empty()) {
+    const auto utf16 = utf8_to_utf16(text);
+    auto pieces = vertical_text_run_pieces(runs, utf16);
+    runs.clear();
+    for (auto& piece : pieces) {
+      if (piece.upright != old_patchy) {
+        std::swap(piece.run.horizontal_scale, piece.run.vertical_scale);
+      }
+      runs.push_back(std::move(piece.run));
+    }
+  }
+  if (std::none_of(runs.begin(), runs.end(), [](const PsdTextStyleRun& run) {
+        return std::abs(run.horizontal_scale - run.vertical_scale) > 0.0001;
+      })) {
+    return runs;
+  }
+  // Photoshop cuts the TySh runs where standing letters meet lying ones; with the panel's scales in them
+  // the parts are one run again.
+  const auto styles_of = [](PsdTextStyleRun run) {
+    run.start = 0;
+    run.length = 1;
+    return serialize_patchy_text_runs(std::span<const PsdTextStyleRun>(&run, 1U));
+  };
+  std::vector<PsdTextStyleRun> joined;
+  joined.reserve(runs.size());
+  std::string joined_styles;
+  for (auto& run : runs) {
+    auto styles = styles_of(run);
+    if (!joined.empty() && joined.back().start + joined.back().length == run.start && styles == joined_styles) {
+      joined.back().length += run.length;
+      continue;
+    }
+    joined_styles = std::move(styles);
+    joined.push_back(std::move(run));
+  }
+  return joined;
+}
 
 std::string first_strong_text_direction(std::span<const std::uint16_t> utf16) {
   for (std::size_t index = 0; index < utf16.size(); ++index) {

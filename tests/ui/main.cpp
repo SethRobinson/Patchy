@@ -681,6 +681,7 @@ int main(int argc, char* argv[]) {
            font_canvas_preview_tests,
            text_box_baseline_shift_tests,
            text_vertical_baseline_shift_tests,
+           text_vertical_photoshop_tests,
            text_session_typing_tests,
            // Last: registers serif and monospaced faces earlier text tests must not see.
            missing_font_type_tests,

@@ -1158,20 +1158,16 @@ double vertical_text_anchor_fraction(const Layer& layer, std::string_view text) 
   }
 }
 
-// Where Photoshop's anchor sits in the raster of vertical point text whose size does not say so,
-// because a letter stands off its column: the renderer's own measure, or for a layer reopened from a
-// PSD Patchy wrote and not drawn again since, the file's anchor.
-std::optional<std::array<double, 2>> vertical_text_raster_anchor(const Layer& layer, const Rect& raster) {
+// Where Photoshop's anchor sits in the raster of vertical point text whose size does not say so
+// (`of_raster`), because a letter stands off its column or has another size or scale than the layer's:
+// the renderer's own measure, or for a layer reopened from a PSD Patchy wrote and not drawn again since,
+// the file's anchor.
+std::optional<std::array<double, 2>> vertical_text_raster_anchor(const Layer& layer, const Rect& raster,
+                                                                 const std::array<double, 2>& of_raster) {
   if (const auto measured = layer_metadata_point(layer, kLayerMetadataTextVerticalAnchor); measured.has_value()) {
     return measured;
   }
   if (!layer_metadata_value(layer, kLayerMetadataPsdTextTransform).has_value()) {
-    return std::nullopt;
-  }
-  const auto runs = text_style_runs_from_layer(layer);
-  if (std::none_of(runs.begin(), runs.end(), [](const PsdTextStyleRun& run) {
-        return run.baseline_shift != 0.0 || run.font_baseline != 0;
-      })) {
     return std::nullopt;
   }
   const auto stored = layer_metadata_value(layer, kLayerMetadataTextTransform)
@@ -1181,7 +1177,16 @@ std::optional<std::array<double, 2>> vertical_text_raster_anchor(const Layer& la
       std::abs((*transform)[2]) > 1e-6 || std::abs((*transform)[3] - 1.0) > 1e-6) {
     return std::nullopt;
   }
-  return std::array<double, 2>{(*transform)[4] - raster.x, (*transform)[5] - raster.y};
+  const std::array<double, 2> of_file{(*transform)[4] - raster.x, (*transform)[5] - raster.y};
+  const auto runs = text_style_runs_from_layer(layer);
+  const bool shifted = std::any_of(runs.begin(), runs.end(), [](const PsdTextStyleRun& run) {
+    return run.baseline_shift != 0.0 || run.font_baseline != 0;
+  });
+  // The raster is made of whole pixels, so its measure is up to one off by itself.
+  if (!shifted && std::abs(of_file[0] - of_raster[0]) <= 1.0 && std::abs(of_file[1] - of_raster[1]) <= 1.0) {
+    return std::nullopt;
+  }
+  return of_file;
 }
 
 double point_text_baseline_offset(const Layer& layer, const PsdTextGeometry& geometry) {
@@ -1673,7 +1678,9 @@ std::string engine_paragraph_properties(const PsdTextParagraphRun& run) {
   return properties;
 }
 
-std::string engine_style_sheet_data(const PsdTextStyleRun& run, int font_index, bool vertical = false) {
+// `upright`: the letters stand upright in vertical text (VerticalTextRunPiece).
+std::string engine_style_sheet_data(const PsdTextStyleRun& run, int font_index, bool vertical = false,
+                                    bool upright = true) {
   std::string style = "<< /Font ";
   style += std::to_string(std::max(0, font_index));
   const auto font_size = std::max(1.0, run.size);
@@ -1708,13 +1715,23 @@ std::string engine_style_sheet_data(const PsdTextStyleRun& run, int font_index, 
     style += " /Tracking ";
     style += std::to_string(static_cast<long long>(std::lround(run.tracking)));
   }
-  if (std::isfinite(run.horizontal_scale) && std::abs(run.horizontal_scale - 1.0) > 0.0001) {
-    style += " /HorizontalScale ";
-    style += std::to_string(run.horizontal_scale);
-  }
-  if (std::isfinite(run.vertical_scale) && std::abs(run.vertical_scale - 1.0) > 0.0001) {
+  if (vertical && std::isfinite(run.horizontal_scale) && std::isfinite(run.vertical_scale) &&
+      std::abs(run.horizontal_scale - run.vertical_scale) > 0.0001) {
+    // Vertical text: Photoshop keeps the two exchanged for letters that stand upright. Both are written,
+    // the vertical one first, which tells the reader so (engine_scales_are_photoshops).
     style += " /VerticalScale ";
-    style += std::to_string(run.vertical_scale);
+    style += std::to_string(upright ? run.horizontal_scale : run.vertical_scale);
+    style += " /HorizontalScale ";
+    style += std::to_string(upright ? run.vertical_scale : run.horizontal_scale);
+  } else {
+    if (std::isfinite(run.horizontal_scale) && std::abs(run.horizontal_scale - 1.0) > 0.0001) {
+      style += " /HorizontalScale ";
+      style += std::to_string(run.horizontal_scale);
+    }
+    if (std::isfinite(run.vertical_scale) && std::abs(run.vertical_scale - 1.0) > 0.0001) {
+      style += " /VerticalScale ";
+      style += std::to_string(run.vertical_scale);
+    }
   }
   if (std::isfinite(run.baseline_shift) && std::abs(run.baseline_shift) > 0.0001) {
     style += " /BaselineShift " + engine_short_fraction(run.baseline_shift);
@@ -1866,7 +1883,17 @@ std::vector<std::uint8_t> engine_data_for_text(std::string_view text, std::span<
                                                const PsdTextBoundsD& box_bounds, int anti_alias, bool vertical,
                                                bool photoshop_layout) {
   const auto engine_text = photoshop_engine_text(text);
-  const auto engine_units = static_cast<int>(utf8_to_utf16(engine_text).size());
+  const auto engine_utf16 = utf8_to_utf16(engine_text);
+  const auto engine_units = static_cast<int>(engine_utf16.size());
+  std::vector<PsdTextStyleRun> cut_runs;
+  std::vector<bool> standing;
+  if (vertical) {
+    for (auto& piece : vertical_text_run_pieces(runs, engine_utf16)) {
+      cut_runs.push_back(std::move(piece.run));
+      standing.push_back(piece.upright);
+    }
+    runs = cut_runs;
+  }
   std::vector<std::string> fonts{"AdobeInvisFont"};
   std::vector<int> font_indices;
   font_indices.reserve(runs.size());
@@ -1936,7 +1963,7 @@ std::vector<std::uint8_t> engine_data_for_text(std::string_view text, std::span<
     }
     const auto font_index = font_indices.empty() ? 1 : font_indices[std::min(index, font_indices.size() - 1U)];
     engine += "<< /StyleSheet << /StyleSheetData ";
-    engine += engine_style_sheet_data(run, font_index, vertical);
+    engine += engine_style_sheet_data(run, font_index, vertical, index >= standing.size() || standing[index]);
     engine += " >> >> ";
   }
   engine += "] /RunLengthArray [ ";
@@ -2054,17 +2081,13 @@ PsdTextGeometry text_geometry_for_layer(const Layer& layer, const Rect& text_bou
     // (ps2026_vtext: 32 px type stores bounds x in [-16, 16] and y in [0, h], [-h/2, h/2] or
     // [-h, 0]). Patchy's vertical raster is the cell union plus the fixed bleed on every side
     // (vertical_text_bleed_for_size), so the anchor is recoverable from the raster rect alone.
-    const auto size = std::max(1.0, layer_text_base_size(layer));
-    const auto bleed = vertical_text_bleed_for_size(size);
+    const auto bleed = vertical_text_bleed_for_size(layer_text_base_size(layer));
     const auto width = static_cast<double>(std::max(1, text_bounds.width));
     const auto height = static_cast<double>(std::max(1, text_bounds.height));
     const auto factor = vertical_text_anchor_fraction(layer, *layer_metadata_value(layer, kLayerMetadataText));
-    auto anchor_x = std::max(0.0, width - bleed - size / 2.0);
-    auto anchor_y = bleed + factor * std::max(0.0, height - 2.0 * bleed);
-    if (const auto anchor = vertical_text_raster_anchor(layer, text_bounds); anchor.has_value()) {
-      anchor_x = (*anchor)[0];
-      anchor_y = (*anchor)[1];
-    }
+    const auto of_raster = vertical_text_anchor_of_raster(layer_text_base_size(layer), width, height, factor);
+    const auto [anchor_x, anchor_y] =
+        vertical_text_raster_anchor(layer, text_bounds, of_raster).value_or(of_raster);
     geometry.transform = {1.0, 0.0, 0.0, 1.0, static_cast<double>(text_bounds.x) + anchor_x,
                           static_cast<double>(text_bounds.y) + anchor_y};
     geometry.bounds = PsdTextBoundsD{bleed - anchor_x, bleed - anchor_y, width - bleed - anchor_x,

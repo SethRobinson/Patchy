@@ -3797,6 +3797,183 @@ void psd_writer_writes_baseline_direction_for_vertical_type() {
   CHECK(reread_upright.layers().back().metadata().at(patchy::kLayerMetadataTextRuns).rfind("v7\n", 0) != 0);
 }
 
+// "HxV" of each stored run, the Character panel's horizontal and vertical scale, with a "/" before a run
+// lying on its side.
+std::string run_scales_of(const patchy::Layer& layer) {
+  std::istringstream lines(layer.metadata().at(patchy::kLayerMetadataTextRuns));
+  std::string line;
+  std::getline(lines, line);  // the version
+  std::string result;
+  while (std::getline(lines, line)) {
+    std::vector<std::string> fields(1);
+    for (const char ch : line) {
+      if (ch == '\t') {
+        fields.emplace_back();
+      } else {
+        fields.back() += ch;
+      }
+    }
+    const auto percent = [&fields](std::size_t index) {
+      return std::to_string(index < fields.size() ? std::lround(std::stod(fields[index]) * 100.0) : 100L);
+    };
+    result += std::string(result.empty() ? "" : " ") + (fields.size() > 14 && fields[14] == "2" ? "/" : "") + percent(9) +
+              "x" + percent(10);
+  }
+  return result;
+}
+
+void check_run_scales(const patchy::Layer& layer, const std::string& wanted, const char* when) {
+  const auto scales = run_scales_of(layer);
+  if (scales != wanted) {
+    std::cout << "  " << layer.name() << ' ' << when << ": " << scales << ", expected " << wanted << '\n';
+  }
+  CHECK(scales == wanted);
+}
+
+// The same file without its text object: 'Txt2' is a block no reader knows then.
+std::vector<std::uint8_t> without_text_object(std::vector<std::uint8_t> bytes) {
+  constexpr std::string_view kKey = "8BIMTxt2";
+  const auto at = std::search(bytes.begin(), bytes.end(), kKey.begin(), kKey.end());
+  CHECK(at != bytes.end());
+  if (at != bytes.end()) {
+    *(at + 7) = static_cast<std::uint8_t>('9');
+  }
+  return bytes;
+}
+
+// The scales of a committed file's layers, read from its text object and from the TySh alone.
+void check_scales_of_file(const char* file_name, const std::vector<std::pair<std::string, std::string>>& wanted) {
+  std::ifstream file(patchy::test::committed_psd_fixture_path(file_name), std::ios::binary);
+  const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+  for (const bool object : {true, false}) {
+    const auto document = patchy::psd::DocumentIo::read(object ? bytes : without_text_object(bytes));
+    std::size_t found = 0;
+    for (const auto& layer : document.layers()) {
+      for (const auto& [name, scales] : wanted) {
+        if (layer.name() == name) {
+          ++found;
+          check_run_scales(layer, scales, object ? "with its text object" : "from the TySh");
+        }
+      }
+    }
+    CHECK(found == wanted.size());
+  }
+}
+
+// Saved by Photoshop 2027 with these values in the Character panel. The text object holds them so, a TySh
+// exchanged for every letter that stands upright, a Japanese one in a run on its side included.
+void psd_vertical_photoshop_scales_are_the_character_panels() {
+  check_scales_of_file("photoshop-text-vertical-scales.psd", {{"upright wide", "200x100"},
+                                                              {"on its side wide", "/200x100"},
+                                                              {"mixed letters", "/150x80"},
+                                                              {"runs", "50x100 /100x150 100x100"}});
+}
+
+patchy::Document scaled_vertical_document(const std::string& text, const std::string& runs, bool vertical = true) {
+  patchy::Document document(240, 240, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("Background", solid_rgb(240, 240, 255, 255, 255));
+  auto& layer = add_vertical_text_layer_for_writer(document, patchy::Rect{100, 40, 48, 176}, "v1\n0\t5\tleft");
+  layer.metadata()[patchy::kLayerMetadataText] = text;
+  layer.metadata()[patchy::kLayerMetadataTextRuns] = runs;
+  if (vertical) {
+    layer.metadata()[patchy::kLayerMetadataTextOrientation] = patchy::kTextOrientationVertical;
+  }
+  return document;
+}
+
+std::string text_payload_of(const std::vector<std::uint8_t>& bytes) {
+  const auto payload = psd_layer_block_payload(psd_layer_extra_data(bytes, 1), "TySh");
+  CHECK(payload.has_value());
+  return payload.has_value() ? std::string(payload->begin(), payload->end()) : std::string();
+}
+
+// Upright letters exchange the scales in the TySh and lying ones do not; a Japanese letter in a run on
+// its side is cut out of it. The text object keeps the panel's values, and a run whose two are the same
+// is written as before.
+void psd_writer_exchanges_the_scales_of_upright_vertical_letters() {
+  const std::string start = "\t32\t0\t0\t#000000\tArial\tauto\t0\t";
+  const std::string runs = "v7\n0\t2" + start + "1.5\t0.8\t0\t\t0\t0\n2\t3" + start + "1.5\t0.8\t0\t\t0\t2";
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(
+      scaled_vertical_document("Heh\xe6\x9d\xb1o", runs));
+  const auto payload = text_payload_of(bytes);
+  const auto count = [](const std::string& text, std::string_view part) {
+    int found = 0;
+    for (auto at = text.find(part); at != std::string::npos; at = text.find(part, at + 1)) {
+      ++found;
+    }
+    return found;
+  };
+  CHECK(count(payload, "/VerticalScale 1.500000 /HorizontalScale 0.800000") == 2);  // "He", the Japanese letter
+  CHECK(count(payload, "/VerticalScale 0.800000 /HorizontalScale 1.500000") == 2);  // "h", "o"
+  for (const auto& read : {patchy::psd::DocumentIo::read(bytes), patchy::psd::DocumentIo::read(without_text_object(bytes))}) {
+    check_run_scales(read.layers().back(), "150x80 /150x80", "written and read");
+  }
+  // One value for both, or horizontal text: what the writer always wrote.
+  const auto even = text_payload_of(patchy::psd::DocumentIo::write_layered_rgb8(
+      scaled_vertical_document("Hello", "v7\n0\t5" + start + "1.5\t1.5\t0\t\t0\t2")));
+  CHECK(count(even, "/HorizontalScale 1.500000 /VerticalScale 1.500000") == 1);
+  const auto flat_document = scaled_vertical_document("Hello", "v3\n0\t5" + start + "1.5\t0.8", false);
+  const auto flat_bytes = patchy::psd::DocumentIo::write_layered_rgb8(flat_document);
+  CHECK(count(text_payload_of(flat_bytes), "/HorizontalScale 1.500000 /VerticalScale 0.800000") == 1);
+  check_run_scales(patchy::psd::DocumentIo::read(flat_bytes).layers().back(), "150x80", "horizontal");
+}
+
+// Earlier versions wrote the panel's values as they were, /HorizontalScale first, and drew letters on
+// their side with the two the other way round. Their files keep the look: upright letters their values,
+// lying ones the pair that draws the same now. Saved again they are files like any other.
+void psd_vertical_scales_of_an_earlier_patchy_keep_their_look() {
+  const std::string start = "\t32\t0\t0\t#000000\tArial\tauto\t0\t";
+  auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(scaled_vertical_document(
+      "Hello", "v7\n0\t2" + start + "1.5\t0.8\t0\t\t0\t0\n2\t3" + start + "0.7\t1.2\t0\t\t0\t2"));
+  const auto replace = [&bytes](std::string_view from, std::string_view to) {
+    CHECK(from.size() == to.size());
+    const auto at = std::search(bytes.begin(), bytes.end(), from.begin(), from.end());
+    CHECK(at != bytes.end());
+    if (at != bytes.end()) {
+      std::copy(to.begin(), to.end(), at);
+    }
+  };
+  replace("/VerticalScale 1.500000 /HorizontalScale 0.800000", "/HorizontalScale 1.500000 /VerticalScale 0.800000");
+  replace("/VerticalScale 1.200000 /HorizontalScale 0.700000", "/HorizontalScale 0.700000 /VerticalScale 1.200000");
+  for (const auto& old : {bytes, without_text_object(bytes)}) {
+    const auto document = patchy::psd::DocumentIo::read(old);
+    check_run_scales(document.layers().back(), "150x80 /120x70", "from an earlier version");
+  }
+  const auto again = patchy::psd::DocumentIo::read(
+      patchy::psd::DocumentIo::write_layered_rgb8(scaled_vertical_document(
+          "Hello", patchy::psd::DocumentIo::read(bytes).layers().back().metadata().at(patchy::kLayerMetadataTextRuns))));
+  check_run_scales(again.layers().back(), "150x80 /120x70", "saved again");
+  // The Photoshop file above as Patchy read, drew and saved it before it exchanged the scales.
+  check_scales_of_file("patchy-text-vertical-scales-older.psd", {{"upright wide", "100x200"},
+                                                                 {"on its side wide", "/100x200"},
+                                                                 {"mixed letters", "/80x150"},
+                                                                 {"runs", "100x50 /150x100 100x100"}});
+}
+
+// The raster of point text whose first letter is larger than the layer's size says a wrong anchor. The
+// renderer's measure is written, and after a reopen, before Patchy draws the layer again, the file's.
+void psd_vertical_text_with_mixed_sizes_keeps_its_anchor() {
+  const auto anchor_of = [](const std::vector<std::uint8_t>& bytes) {
+    const auto payload = psd_layer_block_payload(psd_layer_extra_data(bytes, 1), "TySh");
+    CHECK(payload.has_value());
+    return payload.has_value() ? std::array<double, 2>{read_f64_be_at(*payload, 34U), read_f64_be_at(*payload, 42U)}
+                               : std::array<double, 2>{};
+  };
+  const auto is_near = [](const std::array<double, 2>& anchor, double x, double y) {
+    return std::abs(anchor[0] - x) < 0.000001 && std::abs(anchor[1] - y) < 0.000001;
+  };
+  auto document = scaled_vertical_document("Hello", "v1\n0\t1\t80\t0\t0\t#000000\tArial\n1\t4\t32\t0\t0\t#000000\tArial");
+  auto& layer = document.layers().back();
+  layer.set_pixels(solid_rgba(96, 210, 0, 0, 0, 0));
+  layer.set_bounds(patchy::Rect{80, 20, 96, 210});
+  layer.metadata()[patchy::kLayerMetadataTextVerticalAnchor] = "48 8";
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  CHECK(is_near(anchor_of(bytes), 128.0, 28.0));
+  const auto read = patchy::psd::DocumentIo::read(bytes);
+  CHECK(!read.layers().back().metadata().contains(patchy::kLayerMetadataTextVerticalAnchor));
+  CHECK(is_near(anchor_of(patchy::psd::DocumentIo::write_layered_rgb8(read)), 128.0, 28.0));
+}
+
 // photoshop-text-anchor-{whole,half}.psd: Photoshop 27.9 point text "Hg" (Arial 48 px, Sharp)
 // placed at x 100.0 and x 100.5. The TySh keeps the fractional anchor, and Photoshop's own
 // raster sits at the ROUNDED anchor: the half layer's record rect starts one column later
@@ -3860,6 +4037,12 @@ std::vector<patchy::test::TestCase> psd_text_tests() {
        psd_vertical_tracking_bug_file_resaves_with_integer_tracking_if_available},
       {"psd_writer_exports_vertical_type_block_and_reads_it_back", psd_writer_exports_vertical_type_block_and_reads_it_back},
       {"psd_vertical_text_with_shifted_letters_keeps_its_anchor", psd_vertical_text_with_shifted_letters_keeps_its_anchor},
+      {"psd_vertical_photoshop_scales_are_the_character_panels", psd_vertical_photoshop_scales_are_the_character_panels},
+      {"psd_writer_exchanges_the_scales_of_upright_vertical_letters",
+       psd_writer_exchanges_the_scales_of_upright_vertical_letters},
+      {"psd_vertical_scales_of_an_earlier_patchy_keep_their_look",
+       psd_vertical_scales_of_an_earlier_patchy_keep_their_look},
+      {"psd_vertical_text_with_mixed_sizes_keeps_its_anchor", psd_vertical_text_with_mixed_sizes_keeps_its_anchor},
       {"psd_paragraph_direction_round_trips_as_v4_column", psd_paragraph_direction_round_trips_as_v4_column},
       {"psd_issue_683_direction_reads_txt2_and_photoshop_default", psd_issue_683_direction_reads_txt2_and_photoshop_default},
       {"psd_issue_683_rtl_indents_are_photoshop_start_and_end_sides",

@@ -13,6 +13,7 @@
 #include "core/vector_shape.hpp"
 #include "core/document.hpp"
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -103,6 +104,15 @@ struct TextStyleRunKerning {
   std::optional<double> kerning;
 };
 
+// The Character panel's scales of one style run of a text object (style keys /6 horizontal and /7
+// vertical), resolved like the kerning. The TySh of vertical text holds them exchanged for letters that
+// stand upright (docs/txt2.md); the object never does.
+struct TextStyleRunScales {
+  int length{0};
+  std::optional<double> horizontal;
+  std::optional<double> vertical;
+};
+
 // The composer (paragraph key /35) and direction (/33: 0 left to right, 1 right to left) one
 // paragraph run of a text object resolves to: its own sheet, else its parent ParagraphSheetSet
 // entry, else the document's default paragraph sheet (/1/3). Hyphenate (/9), the Kashida
@@ -140,6 +150,8 @@ struct TextFrameGeometry {
   std::vector<TextParagraphComposer> paragraph_composers{};
   // One entry per style run of the object; empty when no sheet names a kerning mode.
   std::vector<TextStyleRunKerning> style_kerning{};
+  // One entry per style run of the object; empty when no sheet names a scale.
+  std::vector<TextStyleRunScales> style_scales{};
 };
 
 // Unaddressed TySh index for regenerated text beside a verbatim legacy engine,
@@ -180,6 +192,7 @@ class TextEngineBlock {
   [[nodiscard]] std::vector<TextStyleRunFeatures> object_style_features(std::size_t index) const;
   [[nodiscard]] std::vector<TextParagraphComposer> object_paragraph_composers(std::size_t index) const;
   [[nodiscard]] std::vector<TextStyleRunKerning> object_style_kerning(std::size_t index) const;
+  [[nodiscard]] std::vector<TextStyleRunScales> object_style_scales(std::size_t index) const;
 
   // Authors a text object from the inputs and stores it at `index` (replacing the object and
   // its frame there, or appending when `index` is past the end); fonts join the FontSet as
@@ -199,6 +212,13 @@ class TextEngineBlock {
   [[nodiscard]] EngineNode* objects();
   [[nodiscard]] const EngineNode* objects() const;
   [[nodiscard]] EngineNode* frames();
+  // The style runs of an object with the sheets a style key resolves through, first one first: the run's
+  // own, its paragraph's character style, that one's parent, the run's parent and the document's.
+  struct StyleRunSheets {
+    int length{0};
+    std::array<const EngineNode*, 5> sheets{};
+  };
+  [[nodiscard]] std::vector<StyleRunSheets> style_run_sheets(std::size_t index) const;
   int font_index(const std::string& postscript_name);
   [[nodiscard]] EngineNode author_object(const TextEngineInputs& inputs, std::size_t frame_index);
   [[nodiscard]] EngineNode author_frame(const TextEngineInputs& inputs) const;

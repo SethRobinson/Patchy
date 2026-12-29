@@ -55,9 +55,10 @@ Photoshop's last line count can include its terminal paragraph character, which
 These captures exercise Photoshop's Action Manager text-path descriptor. They
 establish which contours that descriptor retains; they do not establish an
 additional boolean conversion performed by every possible Photoshop UI gesture.
-Area flow uses the existing Qt shaping and paragraph capabilities. Photoshop's
-emergency word splitting and hyphenation in very narrow terminal spans can differ,
-including the final vertical triangle columns and self-intersection fragments.
+Area flow uses the existing Qt shaping and paragraph capabilities. In horizontal areas
+Photoshop's emergency word splitting and hyphenation in very narrow terminal spans can
+differ, self-intersection fragments included. Vertical areas split long words as Photoshop
+does ([calibration](text-render-calibration-vertical-rtl.md#boxes-and-areas)).
 Font substitution also retains the substitute face's own cap height and advances.
 
 ## Model and layout
@@ -72,7 +73,8 @@ line band. Removing each boundary segment's swept horizontal interval from the
 initial inside spans covers concavities and crossings between sample rows.
 `QTextLayout` shapes each line with existing character formats. Rendering and
 `TextLineGeometry` consume these same lines. Vertical flow reuses the vertical
-grapheme model with rotated flow geometry. All iteration is bounded.
+grapheme model, the words and the column places of vertical boxes with rotated flow
+geometry. All iteration is bounded.
 Sparse stories in frames larger than 16 million square pixels allocate their
 visible ink bounds rather than the full contour rectangle.
 
@@ -118,7 +120,8 @@ fact is `hidden_lines` on the render plan (`BoxTextRenderPlan`, area `PhotoshopT
 `TextRenderPlan`, `RenderedTextPixels`), set where the gate drops a line and never under
 `keep_overflow_lines`. A live preview reports it from its own render; sessions without one lay
 the story out once per change of `text_editor_hidden_lines_key` (`build_text_render_plan`, no
-raster), so pans and repaints do no layout. Vertical type has no marker. Hovering the marked
+raster), so pans and repaints do no layout. Vertical boxes and areas report the columns they hide
+the same way (`VerticalTextLayoutPlan::hidden_columns`). Hovering the marked
 handle shows a tooltip saying some text does not fit (`text_overflow_marker_tooltip`; hidden on a
 drag and when the plus clears). Tests: `ui_box_text_overflow_marker_on_bottom_right_handle`,
 `ui_box_text_overflow_marker_tooltip`. Handles removed at a commit lose their

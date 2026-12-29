@@ -178,7 +178,7 @@ Style sheet (`/1/1[i]/0/6/0[j]/0/0/6`, and `/0/5`, `/1/2`):
 | `/1` | FontSize | 12.0, 18.0, 24.0 |
 | `/2`, `/3` | FauxBold, FauxItalic | bool |
 | `/4`, `/5` | AutoLeading, Leading | `true 28.8` (Photoshop stores the computed auto leading) |
-| `/6`, `/7` | HorizontalScale, VerticalScale | 1.0 |
+| `/6`, `/7` | HorizontalScale, VerticalScale | 1.0; the Character panel's, while the TySh of vertical text has the two exchanged for upright letters ([Scales](text-render-calibration-vertical-rtl.md#scales)) |
 | `/8` | Tracking | integer (200 in the tracking fixture) |
 | `/9` | BaselineShift | Engine pixels; positive raises glyphs, runs v8 column 15 |
 | `/10` | Kerning (the manual number) | 1/1000 em; 0.0 in the default sheets; see [Kerning](txt2-kept-settings.md#kerning) |

@@ -361,7 +361,9 @@ QTransform faux_italic_shear(double baseline_y) {
 
 // The largest glyph size any run asks for, in the runs' own (raw, unscaled) units and already
 // including that run's vertical glyph scale -- the value apply_patchy_text_runs_to_document
-// rounds to a whole pixel. Falls back to the layer-level size for text with no runs.
+// rounds to a whole pixel, or in vertical text for a run lying on its side the horizontal one, which is
+// what makes those letters high (turn_scales_of_letters_on_their_side). Falls back to the layer-level
+// size for text with no runs.
 double dominant_text_run_size(const TextToolSettings& settings, const QString& rich_text_runs) {
   double dominant = 0.0;
   for (const auto& raw_line : rich_text_runs.split(QLatin1Char('\n'))) {
@@ -377,7 +379,8 @@ double dominant_text_run_size(const TextToolSettings& settings, const QString& r
     double vertical_scale = 1.0;
     if (fields.size() >= 11) {
       bool scale_ok = false;
-      const auto value = fields[10].toDouble(&scale_ok);
+      const bool on_its_side = settings.vertical && fields.size() >= 15 && fields[14].toInt() == 2;
+      const auto value = fields[on_its_side ? 9 : 10].toDouble(&scale_ok);
       if (scale_ok && std::isfinite(value) && value > 0.01 && value < 100.0) {
         vertical_scale = value;
       }
@@ -456,21 +459,27 @@ double dominant_run_width_residual(const QTextDocument& document, double metric_
 
 namespace {
 
-// Makes room at the sides for letters a baseline shift moved out of the raster, whole pixels at a
-// time. A shift moves nothing up or down, and letters further off than the limit would leave the
-// rest of the text no raster (line_shifted_glyph_ink_rect).
-void grow_vertical_rect_to_shifted_letters(QRectF& local_rect, const VerticalTextLayoutPlan& plan, double bleed) {
+// Makes room at the sides, whole pixels at a time, for letters that stand outside the raster of their
+// columns: ones a baseline shift moved, ones a horizontal scale made wider than the column, ones on their
+// side that are much larger than the layer's base size, and the first column of a box narrower than it.
+// Letters further off than the limit would leave the rest of the text no raster
+// (line_shifted_glyph_ink_rect).
+void grow_vertical_rect_to_wide_letters(QRectF& local_rect, const VerticalTextLayoutPlan& plan, double bleed) {
   constexpr double kFurthestShift = 8192.0;
   auto left = local_rect.left();
   auto right = local_rect.right();
   for (const auto& column : plan.columns) {
+    const bool cut = column.axis - column.em / 2.0 < local_rect.left();
     for (const auto& cell : column.cells) {
-      if (cell.shift == 0.0 || std::abs(cell.shift) > kFurthestShift) {
+      const bool wide = !cell.space && (cut || cell.rotated || cell.em > column.em + 0.01);
+      if ((cell.shift == 0.0 && !wide) || std::abs(cell.shift) > kFurthestShift) {
         continue;
       }
       const auto glyph_width = cell.rotated ? 0.0 : cell.glyph_end - cell.glyph_start;
-      const auto reach = std::max(cell.em, glyph_width) / 2.0 +
-                         std::max(bleed, psd::vertical_text_bleed_for_size(cell.em));
+      // A letter on its side is centred by its cap height, so its descender reaches furthest.
+      const auto room = cell.shift != 0.0 ? std::max(bleed, psd::vertical_text_bleed_for_size(cell.em))
+                                          : (cell.rotated ? 0.2 * cell.em : 1.0);
+      const auto reach = std::max(cell.em, glyph_width) / 2.0 + room;
       const auto axis = column.axis + cell.shift;
       left = std::min(left, std::floor(axis - reach));
       right = std::max(right, std::ceil(axis + reach));
@@ -520,7 +529,7 @@ VerticalRenderPlan vertical_render_plan(const QTextDocument& document, const Tex
                                std::max(1.0, result.plan.cell_rect.bottom() + bleed));
   }
   result.layout_rect = result.local_rect;
-  grow_vertical_rect_to_shifted_letters(result.local_rect, result.plan, bleed);
+  grow_vertical_rect_to_wide_letters(result.local_rect, result.plan, bleed);
   return result;
 }
 
@@ -658,6 +667,7 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
     local_rect = vertical.local_rect;
     result.vertical = true;
     result.vertical_plan = std::move(vertical.plan);
+    result.hidden_lines = result.vertical_plan.hidden_columns && !settings.keep_overflow_lines;
   } else if (on_path) {
     // The first line only, in straight space; the draw pass sets it along the contour, so the
     // raster covers the glyphs where the contour puts them.
@@ -1082,15 +1092,19 @@ void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
       const auto axis = column.axis + cell.shift;
       const auto glyph_center = (cell.glyph_start + cell.glyph_end) / 2.0;
       QPointF origin(axis - glyph_center, cell.baseline - (column.line.y() + column.line.ascent()));
+      QTransform stretch;
       painter.save();
       if (cell.rotated) {
         // Rotated Roman: the horizontal glyph run turns 90 degrees clockwise so its advance runs
-        // down the column and its ascenders point right, with the ascent+descent box centred on
-        // the column axis (Photoshop's Standard Vertical Roman Alignment).
-        const QFontMetricsF metrics(cell.format.font());
-        painter.translate(axis + (metrics.descent() - metrics.ascent()) / 2.0, cell.top);
+        // down the column and its ascenders point right, with the cap height centred on the column
+        // axis (Photoshop's Standard Vertical Roman Alignment).
+        const auto font = cell.format.font();
+        const auto cap = photoshop_cap_height_fraction(font) *
+                         (font.pixelSize() > 0 ? font.pixelSize() * cell.scale_across : cell.em);
+        painter.translate(axis - cap / 2.0, cell.top);
         painter.rotate(90.0);
         origin = QPointF(-cell.glyph_start, -(column.line.y() + column.line.ascent()));
+        stretch = QTransform::fromScale(cell.scale_along, cell.scale_across);
       } else if (plan.faux_italic_render && cell.format.property(kTextFauxItalicFormatProperty).toBool()) {
         painter.setTransform(faux_italic_shear(cell.baseline), true);
       }
@@ -1109,11 +1123,17 @@ void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
           for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
             auto path = raw_font.pathForGlyph(indexes[index]);
             path.translate(origin + positions[index]);
+            if (!stretch.isIdentity()) {
+              path = stretch.map(path);  // not the painter: the stroke stays equally wide all round
+            }
             painter.fillPath(path, color);
             painter.strokePath(path, outline);
           }
         }
       } else {
+        if (!stretch.isIdentity()) {
+          painter.setTransform(stretch, true);
+        }
         for (const auto& run : runs) {
           draw_document_glyph_run(painter, origin, run, color);
         }
@@ -1588,6 +1608,14 @@ RenderedTextPixels render_text_pixels_with_local_rect(const TextToolSettings& se
                                                : plan.vertical_plan.anchor;
     metrics.vertical_anchor = anchor - QPointF(image_left, image_top);
     metrics.vertical_letters_shifted = plan.vertical_plan.has_shifted_letters();
+    const bool scaled_or_turned = document_transform_in.type() > QTransform::TxTranslate;
+    const auto expected = psd::vertical_text_anchor_of_raster(settings.size, image_width, image_height,
+                                                              plan.vertical_plan.alignment);
+    // Rounding the raster to whole pixels alone moves the expected one by up to a pixel.
+    metrics.vertical_anchor_needed =
+        metrics.vertical_letters_shifted || (!scaled_or_turned && local_rect.left() < 0.0) ||
+        (!scaled_or_turned && (std::abs(metrics.vertical_anchor->x() - expected[0]) > 1.0 ||
+                               std::abs(metrics.vertical_anchor->y() - expected[1]) > 1.0));
   }
   return RenderedTextPixels{pixels_from_image_rgba(image),
                             QRectF(static_cast<qreal>(image_left), static_cast<qreal>(image_top),

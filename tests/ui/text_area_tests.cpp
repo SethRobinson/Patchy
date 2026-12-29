@@ -141,14 +141,15 @@ void ui_text_area_concave_flow_alignment_and_vertical() {
   }
   QTextBlockFormat paragraph;paragraph.setAlignment(Qt::AlignLeft);cursor.setBlockFormat(paragraph);
   const auto vertical=vertical_area_text_layout_plan(document,polygon({{250,0},{500,400},{0,400}}));
-  // The final native columns split words; that paragraph-composer behavior is
-  // outside the existing vertical typography baseline. Pin the full-word flow.
-  const std::vector<int> columns{4,4,6,10,10,11,13,16,10,11,9,4};
-  CHECK(vertical.columns.size()>=columns.size());
+  // area-text-reference.json, "vertical": the last columns take no whole word, so words are split there.
+  const std::vector<int> columns{4,4,6,10,10,11,13,16,10,11,9,4,6,3,2};
+  CHECK(vertical.columns.size()==columns.size());
+  const bool arial = QFontDatabase::hasFamily(QStringLiteral("Arial"));
+  const double first_axis = 500.0 - 57.6 - (arial ? 8.592
+      : photoshop_ascender_fraction(font) * 24.0 - QFontMetricsF(font).capHeight() / 2.0);
   for(std::size_t i=0;i<std::min(columns.size(),vertical.columns.size());++i) {
     CHECK(vertical.columns[i].end-vertical.columns[i].start==columns[i]);
-    const double first_axis = 500.0 - QFontMetricsF(font).capHeight() / 2.0 - 57.6;
-    CHECK(std::abs(vertical.columns[i].axis-(first_axis-28.8*static_cast<double>(i)))<.05);
+    CHECK(std::abs(vertical.columns[i].axis-(first_axis-28.8*static_cast<double>(i)))<(arial ? .05 : .5));
   }
 }
 
