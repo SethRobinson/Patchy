@@ -439,6 +439,9 @@ void CanvasWidget::set_document_internal(Document* document, bool preserve_frame
     move_float_memory_.reset();  // the remembered floating pixels belong to the outgoing document
   }
   close_canvas_context_menu();
+  if (document != document_) {
+    close_brush_panel();  // an undo or redo comes through here too, and leaves it open
+  }
   invalidate_vector_preview();
   cancel_pointer_gestures();
   painting_ = false;
@@ -675,6 +678,7 @@ void CanvasWidget::set_tool(CanvasTool tool) {
     // The resize drag belongs to the old tool's brush; it also holds the pointer lock.
     end_brush_adjust_drag(true);
     close_canvas_context_menu();
+    close_brush_panel();
     hide_eyedropper_sample_outline();
     if (pen_session_active_) {
       // Switching away commits the open path (Photoshop keeps the work): the
@@ -783,6 +787,7 @@ void CanvasWidget::set_edit_locked(bool locked) noexcept {
   }
   if (edit_locked_) {
     close_canvas_context_menu();
+    close_brush_panel();
     clear_move_hover_outline();
     cancel_move_layer_selection();
     move_drag_pending_ = false;
@@ -1108,6 +1113,7 @@ void CanvasWidget::set_primary_color(QColor color) {
   }
   primary_color_ = color;
   invalidate_brush_overlay();  // the Brush overlay paints in the foreground color
+  notify_brush_panel();
   pending_pixel_shape_inputs_changed();
 }
 

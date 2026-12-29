@@ -43,7 +43,7 @@
 #include "ui/custom_shape_library.hpp"
 #include "ui/brush_dynamics_popup.hpp"
 #include "ui/brush_context_preview.hpp"
-#include "ui/popup_menu_drag.hpp"
+#include "ui/canvas_brush_panel.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/measurement_units.hpp"
 #include "ui/brush_tool_window.hpp"
@@ -150,7 +150,6 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
-#include <QWidgetAction>
 #include <QMouseEvent>
 #include <QGridLayout>
 #include <QCoreApplication>
@@ -902,17 +901,6 @@ void MainWindow::apply_brush_tip_to_canvas(CanvasWidget* canvas) {
 
 namespace {
 
-// The canvas menu's brush settings rows (GitHub issue 734). A click between the rows stays
-// with them: QMenu would take it as a pick of their widget action and close the menu.
-class BrushContextRowsPanel final : public QWidget {
-public:
-  using QWidget::QWidget;
-
-protected:
-  void mousePressEvent(QMouseEvent* event) override { event->accept(); }
-  void mouseReleaseEvent(QMouseEvent* event) override { event->accept(); }
-};
-
 // A tip angle as the Brush Dynamics field shows it: (-180, 180].
 [[nodiscard]] double wrapped_brush_tip_angle(double degrees) {
   auto wrapped = std::fmod(degrees, 360.0);
@@ -1008,17 +996,14 @@ void MainWindow::set_brush_tip_base_shape(double angle_degrees, int roundness) {
   }
 }
 
-void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
+void MainWindow::add_brush_context_rows(CanvasBrushPanel& brush_panel, CanvasTool tool) {
   if (canvas_ == nullptr || !tool_uses_brush_footprint_cursor(tool)) {
     return;
   }
   const bool tip_shape = tool_stroke_uses_tip_shape(tool);
   const bool smoothing = tool == CanvasTool::Brush || tool == CanvasTool::MixerBrush || tool == CanvasTool::Eraser;
-  auto* panel = new BrushContextRowsPanel(&menu);
+  auto* panel = new QWidget(&brush_panel);
   panel->setObjectName(QStringLiteral("canvasBrushSettingsPanel"));
-  // The left button drags the menu by the panel's background and preview and by the menu's own
-  // frame (desk card local-100); installed ahead of the rows' scrub zones, which keep theirs.
-  (void)PopupMenuDragger::install(menu, {panel});
   auto* grid = new QGridLayout(panel);
   grid->setContentsMargins(10, 8, 10, 8);
   grid->setHorizontalSpacing(8);
@@ -1059,6 +1044,11 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
     preview->set_state(state);
   };
   refresh_preview();
+  // The panel stays open while the brush changes elsewhere (the options bar, a hotkey, a preset,
+  // another tip): each row then takes what its source shows.
+  const auto follow = [&brush_panel](QSpinBox* spin, auto update) {
+    connect(&brush_panel, &CanvasBrushPanel::brush_changed, spin, update);
+  };
   // One row: a live glyph, a scrub label, a slider and the field. The slider and the glyph
   // follow the field.
   const auto add_row = [&](BrushSettingGlyphKind kind, const QString& text, const QString& object_name, int minimum,
@@ -1076,6 +1066,7 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
     label->setBuddy(spin);
     auto* slider = new QSlider(Qt::Horizontal, panel);
     slider->setObjectName(object_name + QStringLiteral("Slider"));
+    slider->setFocusPolicy(Qt::NoFocus);  // the keyboard stays with the canvas
     slider->setMinimumWidth(120);
     if (curved) {
       bind_curved_slider(*slider, *spin);
@@ -1109,6 +1100,12 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
     connect(spin, &QSpinBox::valueChanged, bar, [bar](int value) { bar->setValue(value); });
     connect(bar, &QSpinBox::valueChanged, spin, [spin](int value) { spin->setValue(value); });
     connect(spin, &QSpinBox::valueChanged, preview, refresh_preview);
+    follow(spin, [spin, bar = QPointer<QSpinBox>(bar)] {
+      if (bar != nullptr) {
+        set_spin_value_unless_typing(spin, bar->value());
+        spin->setEnabled(bar->isEnabled());
+      }
+    });
   };
   mirror(BrushSettingGlyphKind::Size, tr("Size:"), QStringLiteral("canvasBrushSizeSpin"),
          QStringLiteral("brushSizeSpin"), true);
@@ -1127,7 +1124,21 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
                           static_cast<int>(std::lround(wrapped_brush_tip_angle(canvas_->brush_base_angle_degrees()))),
                           degree_suffix(), false);
     angle->setWrapping(true);
-    const auto apply = [this, roundness, angle] { set_brush_tip_base_shape(angle->value(), roundness->value()); };
+    // A value taken from the canvas is not applied back: the field rounds the angle.
+    const auto following = std::make_shared<bool>(false);
+    const auto apply = [this, roundness, angle, following] {
+      if (!*following) {
+        set_brush_tip_base_shape(angle->value(), roundness->value());
+      }
+    };
+    follow(roundness, [canvas, roundness, angle, following] {
+      if (canvas != nullptr) {
+        const QScopedValueRollback guard(*following, true);
+        set_spin_value_unless_typing(roundness, canvas->brush_base_roundness());
+        set_spin_value_unless_typing(
+            angle, static_cast<int>(std::lround(wrapped_brush_tip_angle(canvas->brush_base_angle_degrees()))));
+      }
+    });
     connect(roundness, &QSpinBox::valueChanged, this, apply);
     connect(angle, &QSpinBox::valueChanged, this, apply);
     connect(roundness, &QSpinBox::valueChanged, preview, refresh_preview);
@@ -1137,10 +1148,8 @@ void MainWindow::add_brush_context_rows(QMenu& menu, CanvasTool tool) {
     mirror(BrushSettingGlyphKind::Smoothing, tr("Smooth:"), QStringLiteral("canvasBrushSmoothingSpin"),
            QStringLiteral("brushSmoothingSpin"), false);
   }
-  auto* action = new QWidgetAction(&menu);
-  action->setObjectName(QStringLiteral("canvasBrushSettingsAction"));
-  action->setDefaultWidget(panel);
-  menu.addAction(action);
+  connect(&brush_panel, &CanvasBrushPanel::brush_changed, preview, refresh_preview);
+  brush_panel.set_rows(*panel);
 }
 
 void MainWindow::set_active_brush_tip(const QString& tip_id, bool announce,

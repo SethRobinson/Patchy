@@ -6,8 +6,6 @@
 // behavior must stay identical.
 
 #include "ui/canvas_widget.hpp"
-#include "ui/brush_menu_cursor_guard.hpp"
-#include "ui/popup_menu_drag.hpp"
 
 #include "core/document.hpp"
 #include "core/document_channel.hpp"
@@ -19,6 +17,7 @@
 #include "core/pixel_tools.hpp"
 #include "core/smart_object.hpp"
 #include "core/vector_shape.hpp"
+#include "ui/canvas_brush_panel.hpp"
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/tool_modifier_style.hpp"
@@ -254,16 +253,6 @@ QRegion stroke_samples_dirty_region(const std::vector<QRect>& rects) {
   }
 }
 
-// True when the screen point is over the visible widget or one of its children, with no other
-// window on top (the brush menu's outside press, desk card local-100).
-[[nodiscard]] bool global_point_over_widget(const QWidget& widget, QPoint global_position) {
-  if (!widget.isVisible() || !widget.rect().contains(widget.mapFromGlobal(global_position))) {
-    return false;
-  }
-  const auto* under = QApplication::widgetAt(global_position);
-  return under != nullptr && (under == &widget || widget.isAncestorOf(under));
-}
-
 }  // namespace
 
 bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
@@ -311,53 +300,6 @@ bool CanvasWidget::eventFilter(QObject* watched, QEvent* event) {
         child != nullptr && child->parentWidget() == this && child->property("patchy.viewClippedChild").toBool()) {
       apply_view_clip(*child);
       return false;
-    }
-  }
-  // A left or right press outside the open brush menu and over this canvas (desk card local-100)
-  // only closes the menu: Qt would replay the press to the canvas, where a left press paints a
-  // dab (a stroke, held and dragged) and a right press's release opens the menu again at the new
-  // spot. A pen press arrives here too, as the mouse press the system makes of it. The menu's
-  // own filters run after this one, and Qt clears the flag before each delivery, so it holds
-  // for this press only. A press anywhere else (another window, a panel) and the middle button
-  // (a pan) are replayed as before.
-  if (event->type() == QEvent::MouseButtonPress && canvas_context_menu_ != nullptr &&
-      watched == canvas_context_menu_.data() && canvas_context_menu_->property("patchy.brushRowsMenu").toBool()) {
-    auto* menu = canvas_context_menu_.data();
-    const auto* mouse = static_cast<QMouseEvent*>(event);
-    const auto global = mouse->globalPosition().toPoint();
-    if ((mouse->button() == Qt::LeftButton || mouse->button() == Qt::RightButton) &&
-        !menu->rect().contains(menu->mapFromGlobal(global)) && global_point_over_widget(*this, global)) {
-      menu->setAttribute(Qt::WA_NoMouseReplay);
-    }
-  }
-  // The brush settings menu (GitHub issue 734 follow-ups). Its popup grab keeps every move from
-  // the canvas, so the canvas would show no brush until the menu closed. Off the menu and over
-  // the canvas, follow the pointer as a hover would and show the canvas cursor as an override
-  // (the only cursor that reaches the screen through the grab: a widget cursor set on the menu
-  // changed nothing for a small brush, whose brush is the cursor itself); over the menu (its own
-  // rows included) or anywhere else, the override goes, so the arrow, and no outline.
-  if (event->type() == QEvent::MouseMove && canvas_context_menu_ != nullptr &&
-      canvas_context_menu_->property("patchy.brushRowsMenu").toBool() &&
-      !PopupMenuDragger::dragging(*canvas_context_menu_)) {
-    auto* menu = canvas_context_menu_.data();
-    if (const auto* widget = qobject_cast<QWidget*>(watched); widget != nullptr && widget->window() == menu) {
-      const auto global = static_cast<QMouseEvent*>(event)->globalPosition();
-      const auto local = mapFromGlobal(global).toPoint();
-      if (!menu->rect().contains(menu->mapFromGlobal(global).toPoint()) && isVisible() && rect().contains(local)) {
-        track_brush_hover_position(local);
-        refresh_tool_cursor();
-        if (auto* guard = BrushMenuCursorGuard::of(*menu); guard != nullptr) {
-          guard->show(cursor());
-        }
-      } else {
-        if (auto* guard = BrushMenuCursorGuard::of(*menu); guard != nullptr) {
-          guard->clear();
-        }
-        if (brush_hover_position_valid_) {
-          QEvent leave(QEvent::Leave);
-          leaveEvent(&leave);
-        }
-      }
     }
   }
   // The source key held (Alt, or Ctrl in the GIMP-style and Krita-style tool modifiers, GitHub
@@ -597,6 +539,10 @@ bool CanvasWidget::event(QEvent* event) {
          selection_brushing_ || drawing_shape_ || shape_drag_cancelled_) &&
         key_event->key() == Qt::Key_Escape) {
       event->accept();
+      return true;
+    }
+    if (brush_panel_ != nullptr && key_event->key() == Qt::Key_Escape && key_event->modifiers() == Qt::NoModifier) {
+      event->accept();  // it closes the panel (keyPressEvent)
       return true;
     }
     if (hand_drag_mode_ != HandDragMode::None && key_event->key() == Qt::Key_Alt) {
@@ -1077,11 +1023,14 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     // The right button is the context-menu button (it no longer pans; panning
     // is the middle button, the spacebar, or the Pan tool). The press only
     // records where it landed and the release decides: no drag opens the
-    // canvas context menu (show_canvas_context_menu), a drag opens nothing.
+    // canvas context menu (show_canvas_context_menu), a drag opens nothing. With the brush
+    // panel open the press closes it and opens nothing (desk card local-100).
     if (event->buttons() == Qt::RightButton && document_ != nullptr && !spacebar_panning_ &&
         !handling_tablet_event_ && !pen_recently_in_proximity() && !pointer_gesture_active() &&
         (event->modifiers() & Qt::AltModifier) == 0) {
-      context_press_pos_ = event->pos();
+      if (!close_brush_panel()) {
+        context_press_pos_ = event->pos();
+      }
     }
     event->accept();
     return;
@@ -3465,6 +3414,9 @@ void CanvasWidget::hideEvent(QHideEvent* event) {
     end_rotate_view_drag(false);
   }
   end_space_key_grab(this);  // nor the keyboard held for a Space this view no longer sees
+  if (!event->spontaneous()) {
+    close_brush_panel();  // another tab, the Home screen, a move to another window; not a minimize
+  }
   QWidget::hideEvent(event);
 }
 
@@ -4947,6 +4899,11 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
       hand_drag_click_ = HandDragClick::None;
     }
     end_rotate_view_drag(true);
+    event->accept();
+    return;
+  }
+  if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && !event->isAutoRepeat() &&
+      !view_gesture_blocked_by_pointer() && close_brush_panel()) {
     event->accept();
     return;
   }

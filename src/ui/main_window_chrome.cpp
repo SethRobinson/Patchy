@@ -1891,7 +1891,7 @@ bool MainWindow::exit_full_screen_on_escape() {
 void MainWindow::keyPressEvent(QKeyEvent* event) {
   // Escape nothing below used (a panel field, the start panel, an empty workspace).
   if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && !event->isAutoRepeat() &&
-      exit_full_screen_on_escape()) {
+      ((canvas_ != nullptr && canvas_->close_brush_panel()) || exit_full_screen_on_escape())) {
     event->accept();
     return;
   }

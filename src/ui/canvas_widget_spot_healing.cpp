@@ -1167,7 +1167,7 @@ void CanvasWidget::set_screen_mode_context_actions_callback(std::function<QList<
   screen_mode_context_actions_callback_ = std::move(callback);
 }
 
-void CanvasWidget::set_brush_context_rows_callback(std::function<void(QMenu&, CanvasTool)> callback) {
+void CanvasWidget::set_brush_context_rows_callback(std::function<void(CanvasBrushPanel&, CanvasTool)> callback) {
   brush_context_rows_callback_ = std::move(callback);
 }
 

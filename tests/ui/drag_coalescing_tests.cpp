@@ -1760,6 +1760,7 @@ void ui_widget_drags_follow_the_wayland_drag_rule() {
       {"BlackWhiteRampSlider", "coalesced"},
       {"BlendIfRangeEditorWidget", "coalesced"},
       {"BookScanPreview", "inherited: ZoomableImagePreview"},
+      {"CanvasBrushPanel", "its own: the pressed child coalesces, ui_brush_context_menu_drags_by_its_panel"},
       {"CanvasWidget", "its own: ui_canvas_drag_branches_follow_the_wayland_drag_rule"},
       {"ColorChannelSlider", "coalesced"},
       {"ColorChannelTrack", "coalesced"},
@@ -1803,7 +1804,6 @@ void ui_widget_drags_follow_the_wayland_drag_rule() {
   const std::map<std::string, Filter> filters{
       {"background_pick_cursor.cpp", {1, "a cursor"}},
       {"blocked_window_cursor.cpp", {2, "a cursor"}},
-      {"canvas_widget_events.cpp", {1, "the canvas's context menu"}},
       {"canvas_widget_pen.cpp", {1, "a name for a log line"}},
       {"channel_panel.cpp", {2, "eats the moves of a press on an eye"}},
       {"dialog_utils.cpp", {5, "the coalescing filter, the scrub fields (coalesced) and the title bar (coalesced)"}},
@@ -1817,7 +1817,6 @@ void ui_widget_drags_follow_the_wayland_drag_rule() {
       {"main_window_text_list_preview.cpp", {1, "a hover: the list entry the canvas previews"}},
       {"mcp_activity.cpp", {4, "a pan while automation runs (deferred)"}},
       {"panel_column.cpp", {1, "deferred"}},
-      {"popup_menu_drag.cpp", {1, "moves a menu's window only, and not on Wayland"}},
       {"script_canvas_window.cpp", {3, "a script's window: the script asked for every move"}},
       {"script_editor_dialog.cpp", {1, "a hover"}},
   };

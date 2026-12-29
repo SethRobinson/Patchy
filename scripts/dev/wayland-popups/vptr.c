@@ -2,6 +2,7 @@
 // run.sh against wlr-virtual-pointer-unstable-v1. Reads commands from stdin:
 //   move X Y   (absolute layout pixels in a W x H extent given on the command line)
 //   click      (left button press + release)
+//   rclick     (right button press + release)
 //   press      (left button down; stays down until release, for drags)
 //   release
 //   sleep MS
@@ -56,12 +57,13 @@ int main(int argc, char **argv) {
     if (sscanf(line, "move %u %u", &x, &y) == 2) {
       zwlr_virtual_pointer_v1_motion_absolute(p, now_ms(), x, y, w, h);
       zwlr_virtual_pointer_v1_frame(p);
-    } else if (strncmp(line, "click", 5) == 0) {
-      zwlr_virtual_pointer_v1_button(p, now_ms(), BTN_LEFT, WL_POINTER_BUTTON_STATE_PRESSED);
+    } else if (strncmp(line, "click", 5) == 0 || strncmp(line, "rclick", 6) == 0) {
+      const uint32_t button = line[0] == 'r' ? BTN_RIGHT : BTN_LEFT;
+      zwlr_virtual_pointer_v1_button(p, now_ms(), button, WL_POINTER_BUTTON_STATE_PRESSED);
       zwlr_virtual_pointer_v1_frame(p);
       wl_display_roundtrip(d);
       usleep(50000);
-      zwlr_virtual_pointer_v1_button(p, now_ms(), BTN_LEFT, WL_POINTER_BUTTON_STATE_RELEASED);
+      zwlr_virtual_pointer_v1_button(p, now_ms(), button, WL_POINTER_BUTTON_STATE_RELEASED);
       zwlr_virtual_pointer_v1_frame(p);
     } else if (strncmp(line, "press", 5) == 0) {
       zwlr_virtual_pointer_v1_button(p, now_ms(), BTN_LEFT, WL_POINTER_BUTTON_STATE_PRESSED);

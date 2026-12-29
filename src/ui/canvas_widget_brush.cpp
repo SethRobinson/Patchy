@@ -697,6 +697,7 @@ void CanvasWidget::set_brush_size(int size) {
   // too, or a shrink leaves its rim on screen (GitHub issue 516).
   invalidate_clone_overlay();
   invalidate_brush_overlay();
+  notify_brush_panel();
 }
 
 int CanvasWidget::brush_size() const noexcept {
@@ -727,6 +728,7 @@ void CanvasWidget::set_brush_softness(int softness) {
   update_tool_cursor();
   invalidate_brush_overlay();
   pending_pixel_shape_inputs_changed();
+  notify_brush_panel();
 }
 
 int CanvasWidget::brush_softness() const noexcept {
@@ -790,6 +792,7 @@ PaintMode CanvasWidget::brush_paint_mode() const noexcept {
 
 void CanvasWidget::set_brush_smoothing(int percent) noexcept {
   brush_smoothing_ = std::clamp(percent, 0, 100);
+  notify_brush_panel();
 }
 
 int CanvasWidget::brush_smoothing() const noexcept {
@@ -840,6 +843,7 @@ void CanvasWidget::set_brush_tip(std::shared_ptr<const patchy::BrushTip> tip, co
   brush_tip_stroke_state_ = {};
   update_tool_cursor();
   invalidate_brush_overlay();
+  notify_brush_panel();
 }
 
 const QString& CanvasWidget::brush_tip_id() const noexcept {
@@ -860,6 +864,7 @@ void CanvasWidget::set_brush_shape(patchy::BrushShape shape) {
   brush_cursor_cache_.reset();
   update_tool_cursor();
   invalidate_brush_overlay();
+  notify_brush_panel();
 }
 
 patchy::BrushShape CanvasWidget::brush_shape() const noexcept {
@@ -894,6 +899,7 @@ void CanvasWidget::set_brush_base_shape(double angle_degrees, int roundness) {
   update_tool_cursor();
   invalidate_brush_hover_outline(previous_outline);
   invalidate_brush_overlay();
+  notify_brush_panel();
 }
 
 double CanvasWidget::brush_base_angle_degrees() const noexcept {
@@ -1060,6 +1066,7 @@ void CanvasWidget::notify_brush_settings_changed() {
   if (brush_settings_changed_callback_) {
     brush_settings_changed_callback_();
   }
+  notify_brush_panel();
 }
 
 // Grayscale coverage image of the stamp at document resolution (from the per-size cache).

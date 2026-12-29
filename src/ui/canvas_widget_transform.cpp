@@ -2260,6 +2260,9 @@ void CanvasWidget::notify_transform_controls_changed() {
   if (transform_move_float_drag_ && transforming_layer_) {
     return;
   }
+  if (transform_session_owns_context_menu()) {
+    close_brush_panel();
+  }
   if (transform_controls_changed_callback_) {
     transform_controls_changed_callback_();
   }

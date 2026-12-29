@@ -107,6 +107,8 @@ struct SamEmbedding;
 
 namespace patchy::ui {
 
+class CanvasBrushPanel;
+
 // The non-default part of a linked raster mask, cropped out once per layer
 // content revision so a Free Transform preview frame resamples only the
 // painted area and never rescans the stored buffer (canvas_widget_transform.cpp).
@@ -2330,10 +2332,16 @@ public:
   void set_screen_mode_context_actions_callback(std::function<QList<QAction*>()> callback);
   // Asked first, while a footprint painting tool is active (tool_uses_brush_footprint_cursor)
   // and no transform session is open, to put the brush settings rows (Size, Soft, Roundness,
-  // Angle, Smooth) at the top of the canvas menu (GitHub issue 734). The host adds widget
-  // actions it creates on `menu`, so they die with it, and adds nothing for a tool without such
-  // settings.
-  void set_brush_context_rows_callback(std::function<void(QMenu& menu, CanvasTool tool)> callback);
+  // Angle, Smooth) at the top of the panel the right-click opens for it (GitHub issue 734).
+  // The host's rows are children of `panel`, so they die with it; for a tool without such
+  // settings it adds nothing and the canvas shows its usual menu.
+  void set_brush_context_rows_callback(std::function<void(CanvasBrushPanel& panel, CanvasTool tool)> callback);
+  // The open brush settings panel, or nullptr. It stays open while the user paints (desk card
+  // local-100); a right press on the canvas, Escape, one of its commands, another tool,
+  // document or window, and a transform session close it.
+  [[nodiscard]] CanvasBrushPanel* brush_panel() const;
+  // Returns whether one was open.
+  bool close_brush_panel();
   // Asked when a plain Escape reaches the end of keyPressEvent with nothing of the
   // canvas's own to cancel, before Escape's layer deselection; true consumes it (the
   // host leaves a full-screen screen mode, GitHub issue 212).
@@ -2904,9 +2912,9 @@ private:
   // The modifiers a hover cursor answers to: those of the key or move event being handled
   // (hover_modifier_override_), else the live keyboard.
   [[nodiscard]] Qt::KeyboardModifiers hover_modifiers() const;
-  // Re-applies the cursor of a tool that asks the selection what a press does, after the
-  // selection changed under a resting pointer.
-  void refresh_selection_hover_cursor();
+  // The selection changed, perhaps under a resting pointer: re-applies the cursor of a tool that
+  // asks the selection what a press does, and grays or ungrays the brush panel's commands.
+  void refresh_after_selection_change();
   // Applies the mode-badged cursor for the active selection tool; returns false
   // for non-selection tools so the caller can fall through.
   bool apply_selection_cursor_for_mode(SelectionMode mode);
@@ -3061,7 +3069,10 @@ private:
   // A right-click now opens the brush settings menu (GitHub issue 734): a footprint painting
   // tool, outside a transform session.
   [[nodiscard]] bool right_click_opens_brush_menu() const;
+  // The popup menu only; close_brush_panel() closes the brush settings.
   void close_canvas_context_menu();
+  // The brush panel's rows follow a brush setting that changed here.
+  void notify_brush_panel();
   // Canvas context menus are never deleted while the click that picked an entry is still
   // being dispatched (see show_canvas_context_menu). A hidden menu is retired here and
   // reaped later, once its pick has finished or at the next menu at the same loop level.
@@ -5197,6 +5208,7 @@ private:
   // context menu (canvas_widget_move.cpp). The right button never pans.
   std::optional<QPoint> context_press_pos_;
   QPointer<QMenu> canvas_context_menu_;
+  QPointer<CanvasBrushPanel> brush_panel_;  // a child of the window, null once it closed
   struct RetiredContextMenu {
     QPointer<QMenu> menu;
     int loop_level{0};  // QThread::loopLevel() when it hid; safe to delete at or below it
@@ -6750,7 +6762,7 @@ private:
   std::function<QList<QAction*>()> transform_session_context_actions_callback_;
   std::function<QList<QAction*>()> crop_context_actions_callback_;
   std::function<QList<QAction*>()> screen_mode_context_actions_callback_;
-  std::function<void(QMenu&, CanvasTool)> brush_context_rows_callback_;
+  std::function<void(CanvasBrushPanel&, CanvasTool)> brush_context_rows_callback_;
   std::function<bool()> unused_escape_callback_;
   std::function<bool(int)> brush_rotate_callback_;
   std::function<QList<QAction*>()> shape_context_actions_callback_;

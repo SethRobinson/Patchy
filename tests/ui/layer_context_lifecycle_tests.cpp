@@ -1,5 +1,6 @@
 #include <QClipboard>
 #include <QStatusBar>
+#include "ui/canvas_brush_panel.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ai/segmentation_engine.hpp"
 #include "ui/main_window_shared.hpp"
@@ -64,11 +65,13 @@
 #include <QTextEdit>
 #include <QTimer>
 #include <QPainter>
+#include <QScopeGuard>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSet>
 #include <QToolButton>
 #include <QWidget>
+#include <QWindow>
 #include <algorithm>
 #include <atomic>
 #include <array>
@@ -115,6 +118,12 @@ QMenu* right_click_move_canvas(patchy::ui::CanvasWidget& canvas, QPoint document
   send_mouse(canvas, QEvent::MouseButtonRelease, point, Qt::RightButton, Qt::NoButton);
   QApplication::processEvents();
   return move_layer_menu(canvas);
+}
+
+// The brush settings panel a right-click opens with a footprint painting tool, or nullptr.
+patchy::ui::CanvasBrushPanel* right_click_brush_panel(patchy::ui::CanvasWidget& canvas, QPoint document_point) {
+  CHECK(right_click_move_canvas(canvas, document_point) == nullptr);  // never the popup menu too
+  return canvas.brush_panel();
 }
 
 void click_move_menu_action(QMenu& menu, QAction* action) {
@@ -641,13 +650,12 @@ void ui_move_context_menu_offers_free_transform_on_raster_layer() {
   // Other tools offer no Free Transform on a raster layer; a painting tool's menu holds only its
   // brush settings rows (GitHub issue 734).
   canvas->set_tool(patchy::ui::CanvasTool::Brush);
-  menu = right_click_move_canvas(*canvas, QPoint(30, 30));
-  CHECK(menu != nullptr);
-  if (menu != nullptr) {
-    CHECK(free_transform_in(*menu) == nullptr);
-    CHECK(menu->actions().size() == 1);
-    CHECK(menu->actions().front()->objectName() == QStringLiteral("canvasBrushSettingsAction"));
-    menu->close();
+  auto* brush_panel = right_click_brush_panel(*canvas, QPoint(30, 30));
+  CHECK(brush_panel != nullptr);
+  if (brush_panel != nullptr) {
+    CHECK(brush_panel->has_rows());
+    CHECK(brush_panel->commands().isEmpty());
+    brush_panel->close();
     QApplication::processEvents();
   }
   canvas->set_tool(patchy::ui::CanvasTool::Gradient);
@@ -1231,10 +1239,10 @@ struct BrushToolSettingsRestorer {
   SettingsValueRestorer eraser_softness{QStringLiteral("tools/eraserSoftness")};
 };
 
-// A right-click with a footprint painting tool leads the canvas menu with its brush settings
-// rows (GitHub issue 734). Each row edits through its options-bar field, so the bar, the canvas
-// and the cursor follow, and the bar's own changes show in the open menu. The selection's
-// commands follow on a selection; each tool shows only the rows it has.
+// A right-click with a footprint painting tool opens the brush settings panel (GitHub issue
+// 734). Each row edits through its options-bar field, so the bar, the canvas and the cursor
+// follow, and changes made elsewhere show in the open panel. The selection's commands follow
+// on a selection; each tool shows only the rows it has.
 void ui_brush_context_menu_rows_follow_options_bar() {
   const BrushToolSettingsRestorer restore_brush_settings;
   auto&& [window, canvas] = ShownWindowFixture{};
@@ -1245,7 +1253,7 @@ void ui_brush_context_menu_rows_follow_options_bar() {
   auto* bar_soft = window.findChild<QSpinBox*>(QStringLiteral("brushSoftnessSpin"));
   auto* bar_smooth = window.findChild<QSpinBox*>(QStringLiteral("brushSmoothingSpin"));
   CHECK(bar_size != nullptr && bar_soft != nullptr && bar_smooth != nullptr);
-  const auto row_names = [](QMenu& menu) {
+  const auto row_names = [](QWidget& menu) {
     QStringList names;
     if (auto* panel = menu.findChild<QWidget*>(QStringLiteral("canvasBrushSettingsPanel")); panel != nullptr) {
       for (auto* spin : panel->findChildren<QSpinBox*>()) {
@@ -1255,13 +1263,12 @@ void ui_brush_context_menu_rows_follow_options_bar() {
     return names;
   };
 
-  auto* menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+  auto* menu = right_click_brush_panel(*canvas, QPoint(50, 50));
   CHECK(menu != nullptr);
   if (menu == nullptr) {
     return;
   }
-  CHECK(menu->actions().size() == 1);
-  CHECK(menu->actions().front()->objectName() == QStringLiteral("canvasBrushSettingsAction"));
+  CHECK(menu->commands().isEmpty());
   CHECK(row_names(*menu) == QStringList({QStringLiteral("canvasBrushSizeSpin"),
                                          QStringLiteral("canvasBrushSoftnessSpin"),
                                          QStringLiteral("canvasBrushRoundnessSpin"),
@@ -1298,7 +1305,21 @@ void ui_brush_context_menu_rows_follow_options_bar() {
   bar_size->setValue(64);
   QApplication::processEvents();
   CHECK(size->value() == 64);
-  // A click between the rows keeps the menu open.
+  // So do changes that reach the canvas alone: a turn of the tip, a preset's softness. The
+  // angle the field rounds is not applied back.
+  canvas->set_brush_base_shape(47.6, 45);
+  {
+    const QSignalBlocker quiet(bar_soft);
+    bar_soft->setValue(15);
+    canvas->set_brush_softness(15);
+  }
+  QApplication::processEvents();
+  CHECK(angle->value() == 48 && soft->value() == 15);
+  CHECK(std::abs(canvas->brush_base_angle_degrees() - 47.6) < 0.01);
+  angle->setValue(30);
+  QApplication::processEvents();
+  CHECK(std::abs(canvas->brush_base_angle_degrees() - 30.0) < 0.01);
+  // A click between the rows keeps the panel open.
   auto* panel = menu->findChild<QWidget*>(QStringLiteral("canvasBrushSettingsPanel"));
   CHECK(panel != nullptr);
   if (panel != nullptr) {
@@ -1312,8 +1333,8 @@ void ui_brush_context_menu_rows_follow_options_bar() {
   menu->close();
   QApplication::processEvents();
 
-  // A menu opened again starts from the values in use.
-  menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+  // A panel opened again starts from the values in use.
+  menu = right_click_brush_panel(*canvas, QPoint(50, 50));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
     auto* again = menu->findChild<QSpinBox*>(QStringLiteral("canvasBrushRoundnessSpin"));
@@ -1332,16 +1353,12 @@ void ui_brush_context_menu_rows_follow_options_bar() {
   CHECK(canvas->has_selection());
   require_action(window, "toolEraserAction")->trigger();
   QApplication::processEvents();
-  menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+  menu = right_click_brush_panel(*canvas, QPoint(50, 50));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
-    CHECK(menu->actions().front()->objectName() == QStringLiteral("canvasBrushSettingsAction"));
-    CHECK(menu->actions().size() > 2 && menu->actions()[1]->isSeparator());
-    bool deselect = false;
-    for (auto* action : menu->actions()) {
-      deselect = deselect || action->objectName() == QStringLiteral("editDeselectAction");
-    }
-    CHECK(deselect);
+    CHECK(menu->commands().size() > 2 && !menu->commands().front()->isSeparator());
+    auto* deselect_row = menu->command_row(require_action(window, "editDeselectAction"));
+    CHECK(deselect_row != nullptr && deselect_row->isVisible() && deselect_row->isEnabled());
     // The Eraser smooths and takes the tip shape: every row.
     CHECK(row_names(*menu).size() == 5);
     save_widget_artifact("ui_brush_context_menu_rows_selection", *menu);
@@ -1353,7 +1370,7 @@ void ui_brush_context_menu_rows_follow_options_bar() {
   canvas->clear_selection();
   require_action(window, "toolCloneAction")->trigger();
   QApplication::processEvents();
-  menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+  menu = right_click_brush_panel(*canvas, QPoint(50, 50));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
     CHECK(row_names(*menu) == QStringList({QStringLiteral("canvasBrushSizeSpin"),
@@ -1365,7 +1382,7 @@ void ui_brush_context_menu_rows_follow_options_bar() {
   }
   require_action(window, "toolSpotHealingAction")->trigger();
   QApplication::processEvents();
-  menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+  menu = right_click_brush_panel(*canvas, QPoint(50, 50));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
     CHECK(row_names(*menu) ==
@@ -1385,7 +1402,7 @@ void ui_brush_context_menu_rows_follow_options_bar() {
              Qt::AltModifier);
   QApplication::processEvents();
   CHECK(canvas->brush_size() != before);
-  CHECK(move_layer_menu(*canvas) == nullptr);
+  CHECK(canvas->brush_panel() == nullptr && move_layer_menu(*canvas) == nullptr);
 }
 
 // The rectangle of an image's pixels with real coverage.
@@ -1405,7 +1422,7 @@ bool near_px(int value, int expected, int slack = 2) {
   return std::abs(value - expected) <= slack;
 }
 
-// The canvas menu's brush section leads with a live preview (GitHub issue 734 follow-up): the
+// The brush panel leads with a live preview (GitHub issue 734 follow-up): the
 // footprint at its size, roundness and angle, a sample stroke whose pointer path the Smooth
 // value pulls straight, and a glyph per row. Every row and the options bar's own fields move
 // it; a tool without Smooth or tip shape shows only what it has.
@@ -1418,7 +1435,7 @@ void ui_brush_context_menu_preview_follows_rows() {
   QApplication::processEvents();
   auto* bar_size = window.findChild<QSpinBox*>(QStringLiteral("brushSizeSpin"));
   CHECK(bar_size != nullptr);
-  auto* menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+  auto* menu = right_click_brush_panel(*canvas, QPoint(50, 50));
   CHECK(menu != nullptr);
   if (menu == nullptr || bar_size == nullptr) {
     return;
@@ -1508,6 +1525,11 @@ void ui_brush_context_menu_preview_follows_rows() {
   bar_size->setValue(36);
   QApplication::processEvents();
   CHECK(preview->state().size == 36);
+  // So does a new foreground color.
+  canvas->set_primary_color(QColor(200, 40, 60));
+  QApplication::processEvents();
+  CHECK(preview->state().ink == QColor(200, 40, 60));
+  canvas->set_primary_color(QColor(38, 112, 214));
 
   // The shots: a soft, flattened, turned tip with some smoothing, Dark then Light.
   soft->setValue(45);
@@ -1531,7 +1553,7 @@ void ui_brush_context_menu_preview_follows_rows() {
   {
     ColorSchemeRestorer light(patchy::ui::ColorSchemePreference::Light);
     QApplication::processEvents();
-    auto* light_menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+    auto* light_menu = right_click_brush_panel(*canvas, QPoint(50, 50));
     CHECK(light_menu != nullptr);
     if (light_menu != nullptr) {
       save_widget_artifact("ui_brush_context_menu_preview_light", *light_menu);
@@ -1551,7 +1573,7 @@ void ui_brush_context_menu_preview_follows_rows() {
        {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
     ColorSchemeRestorer restore(scheme);
     QApplication::processEvents();
-    auto* eraser_menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+    auto* eraser_menu = right_click_brush_panel(*canvas, QPoint(50, 50));
     CHECK(eraser_menu != nullptr);
     if (eraser_menu == nullptr) {
       continue;
@@ -1572,7 +1594,7 @@ void ui_brush_context_menu_preview_follows_rows() {
   // The Clone Stamp has no Smooth: no pointer path and no Smooth glyph.
   require_action(window, "toolCloneAction")->trigger();
   QApplication::processEvents();
-  menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+  menu = right_click_brush_panel(*canvas, QPoint(50, 50));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
     auto* clone_preview = menu->findChild<patchy::ui::BrushContextPreview*>(QStringLiteral("canvasBrushPreview"));
@@ -1584,7 +1606,7 @@ void ui_brush_context_menu_preview_follows_rows() {
   // Spot Healing takes no tip shape: a round footprint whatever the Brush's roundness.
   require_action(window, "toolSpotHealingAction")->trigger();
   QApplication::processEvents();
-  menu = right_click_move_canvas(*canvas, QPoint(50, 50));
+  menu = right_click_brush_panel(*canvas, QPoint(50, 50));
   CHECK(menu != nullptr);
   if (menu != nullptr) {
     auto* spot_preview = menu->findChild<patchy::ui::BrushContextPreview*>(QStringLiteral("canvasBrushPreview"));
@@ -1596,157 +1618,83 @@ void ui_brush_context_menu_preview_follows_rows() {
   }
 }
 
-// With the brush settings menu open, the pointer off the menu and over the canvas shows the
-// brush where the next stroke lands (GitHub issue 734 follow-ups): the canvas follows it as a
-// hover would (a large brush paints its outline there) and its cursor becomes the application
-// override cursor, the one shape that reaches the screen through the menu's grab (a small
-// brush is nothing but that cursor). Back over the menu, and after every way the menu closes,
-// the override is gone and the outline with it.
-void ui_brush_context_menu_pointer_off_menu_shows_brush() {
+// The mouse as the window system delivers it to the main window, at screen points: the window
+// routes each event to the widget under the pointer, the brush panel or the canvas, and a held
+// button keeps its moves and release with the widget it was pressed on.
+struct WindowPointer {
+  QWindow& handle;
+
+  void press(QPoint global, Qt::MouseButton button = Qt::LeftButton) const {
+    QTest::mousePress(&handle, button, Qt::NoModifier, handle.mapFromGlobal(global));
+  }
+  void move(QPoint global) const { QTest::mouseMove(&handle, handle.mapFromGlobal(global)); }
+  void release(QPoint global, Qt::MouseButton button = Qt::LeftButton) const {
+    QTest::mouseRelease(&handle, button, Qt::NoModifier, handle.mapFromGlobal(global));
+    QApplication::processEvents();
+  }
+  void click(QPoint global, Qt::MouseButton button = Qt::LeftButton) const {
+    press(global, button);
+    release(global, button);
+  }
+  void drag(QPoint from, QPoint travel) const {
+    press(from);
+    for (int step = 1; step <= 4; ++step) {
+      move(from + travel * step / 4);
+    }
+    release(from + travel);
+  }
+};
+
+QPoint global_center(const QWidget& widget) {
+  return widget.mapToGlobal(widget.rect().center());
+}
+
+// With the brush panel open the pointer over the canvas shows the brush where the next stroke
+// lands (GitHub issue 734 follow-ups): the canvas is hovered as without the panel, its brush
+// footprint cursor for a small brush and its outline for a large one. Over the panel it is the
+// arrow, with no outline left on the canvas. The panel never sets an override cursor.
+void ui_brush_context_menu_pointer_off_panel_shows_brush() {
   const BrushToolSettingsRestorer restore_brush_settings;
   auto&& [window, canvas] = ShownWindowFixture{};
   canvas->set_rulers_visible(false);
   require_action(window, "toolBrushAction")->trigger();
   canvas->set_zoom(1.0);
   QApplication::processEvents();
-  CHECK(QGuiApplication::overrideCursor() == nullptr);
-  // A canvas point left of and above the menu, which opens down and right of the click.
-  const QPoint canvas_point(12, 12);
-  const auto global = canvas->mapToGlobal(canvas_point);
-  CHECK(canvas->rect().contains(canvas_point));
-  const auto move_off = [&](QMenu& menu) {
-    CHECK(!menu.geometry().contains(global));
-    send_mouse(menu, QEvent::MouseMove, menu.mapFromGlobal(global), Qt::NoButton, Qt::NoButton);
-  };
-  const auto override_matches_canvas = [&] {
-    const auto* override_cursor = QGuiApplication::overrideCursor();
-    if (override_cursor == nullptr || override_cursor->shape() != canvas->cursor().shape()) {
-      return false;
-    }
-    return override_cursor->shape() != Qt::BitmapCursor ||
-           override_cursor->pixmap().cacheKey() == canvas->cursor().pixmap().cacheKey();
-  };
+  CHECK(window.windowHandle() != nullptr);
+  const WindowPointer pointer{*window.windowHandle()};
+  // A canvas point left of and above the panel, which opens down and right of the click.
+  const auto beside = canvas->mapToGlobal(QPoint(12, 12));
   for (const int size : {400, 10}) {
     canvas->set_brush_size(size);
     QApplication::processEvents();
-    const auto before = canvas->grab().toImage();
-    auto* menu = right_click_move_canvas(*canvas, QPoint(150, 150));
-    CHECK(menu != nullptr);
-    if (menu == nullptr) {
+    auto* panel = right_click_brush_panel(*canvas, QPoint(150, 150));
+    CHECK(panel != nullptr);
+    if (panel == nullptr) {
       return;
     }
-    CHECK(QGuiApplication::overrideCursor() == nullptr);
-    move_off(*menu);
-    CHECK(menu->isVisible());
-    CHECK(canvas->cursor().shape() != Qt::ArrowCursor);
-    CHECK(override_matches_canvas());
-    if (size == 10) {
-      // A small brush is drawn by the cursor itself: the brush footprint cursor, not a crosshair.
+    CHECK(!QRect(panel->mapToGlobal(QPoint()), panel->size()).contains(beside));
+    pointer.move(global_center(*panel));
+    QApplication::processEvents();
+    const auto over_panel = canvas->grab().toImage();
+    CHECK(panel->cursor().shape() == Qt::ArrowCursor);
+    pointer.move(beside);
+    QApplication::processEvents();
+    CHECK(panel->isVisible());
+    if (size == 400) {
+      CHECK(canvas->grab().toImage() != over_panel);
+    } else {
       CHECK(canvas->cursor().shape() == Qt::BitmapCursor);
     }
-    // More moves off the menu change the override in place, never stack another.
-    send_mouse(*menu, QEvent::MouseMove, menu->mapFromGlobal(global + QPoint(3, 4)), Qt::NoButton, Qt::NoButton);
-    CHECK(override_matches_canvas());
-    const auto off_menu = canvas->grab().toImage();
-    if (size == 400) {
-      // The large brush draws its outline on the canvas at the pointer.
-      CHECK(off_menu != before);
-    }
-    // Back over the menu: no override (the arrow), and no outline left on the canvas.
-    send_mouse(*menu, QEvent::MouseMove, QPoint(menu->width() / 2, menu->height() / 2), Qt::NoButton, Qt::NoButton);
-    CHECK(QGuiApplication::overrideCursor() == nullptr);
-    CHECK(canvas->grab().toImage() == before);
-    // Off the menu again, then closed: nothing the menu set stays behind.
-    move_off(*menu);
-    CHECK(override_matches_canvas());
-    menu->close();
+    pointer.move(global_center(*panel));
     QApplication::processEvents();
+    CHECK(canvas->grab().toImage() == over_panel);
     CHECK(QGuiApplication::overrideCursor() == nullptr);
-  }
-
-  // Every other way the menu closes drops the override too.
-  canvas->set_brush_size(10);
-  QApplication::processEvents();
-  // Escape.
-  auto* menu = right_click_move_canvas(*canvas, QPoint(150, 150));
-  CHECK(menu != nullptr);
-  if (menu != nullptr) {
-    move_off(*menu);
-    CHECK(override_matches_canvas());
-    send_key(*menu, Qt::Key_Escape);
+    panel->close();
     QApplication::processEvents();
-    CHECK(!menu->isVisible());
-    CHECK(QGuiApplication::overrideCursor() == nullptr);
-  }
-  // A click outside the menu.
-  menu = right_click_move_canvas(*canvas, QPoint(150, 150));
-  CHECK(menu != nullptr);
-  if (menu != nullptr) {
-    move_off(*menu);
-    CHECK(override_matches_canvas());
-    const auto outside = menu->mapFromGlobal(global);
-    send_mouse(*menu, QEvent::MouseButtonPress, outside, Qt::LeftButton, Qt::LeftButton);
-    send_mouse(*menu, QEvent::MouseButtonRelease, outside, Qt::LeftButton, Qt::NoButton);
-    QApplication::processEvents();
-    CHECK(!menu->isVisible());
-    CHECK(QGuiApplication::overrideCursor() == nullptr);
-  }
-  // The menu deleted while it holds the override.
-  menu = right_click_move_canvas(*canvas, QPoint(150, 150));
-  CHECK(menu != nullptr);
-  if (menu != nullptr) {
-    move_off(*menu);
-    CHECK(override_matches_canvas());
-    delete menu;
-    QApplication::processEvents();
-    CHECK(QGuiApplication::overrideCursor() == nullptr);
-  }
-  // A command picked from the menu (Deselect, on a selection).
-  require_action(window, "toolMarqueeAction")->trigger();
-  drag(*canvas, canvas->widget_position_for_document_point(QPoint(100, 100)),
-       canvas->widget_position_for_document_point(QPoint(220, 220)));
-  QApplication::processEvents();
-  CHECK(canvas->has_selection());
-  require_action(window, "toolBrushAction")->trigger();
-  QApplication::processEvents();
-  menu = right_click_move_canvas(*canvas, QPoint(150, 150));
-  CHECK(menu != nullptr);
-  if (menu != nullptr) {
-    move_off(*menu);
-    CHECK(override_matches_canvas());
-    QAction* deselect = nullptr;
-    for (auto* action : menu->actions()) {
-      if (action->objectName() == QStringLiteral("editDeselectAction")) {
-        deselect = action;
-      }
-    }
-    CHECK(deselect != nullptr);
-    if (deselect != nullptr) {
-      click_move_menu_action(*menu, deselect);
-    }
-    QApplication::processEvents();
-    CHECK(!canvas->has_selection());
-    CHECK(QGuiApplication::overrideCursor() == nullptr);
-  }
-
-  // The other canvas menus keep Qt's own pointer.
-  require_action(window, "toolZoomAction")->trigger();
-  QApplication::processEvents();
-  auto* zoom_menu = right_click_move_canvas(*canvas, QPoint(150, 150));
-  CHECK(zoom_menu != nullptr);
-  if (zoom_menu != nullptr) {
-    move_off(*zoom_menu);
-    CHECK(QGuiApplication::overrideCursor() == nullptr);
-    zoom_menu->close();
-    QApplication::processEvents();
-  }
-  // Never leave an override for the tests after this one.
-  while (QGuiApplication::overrideCursor() != nullptr) {
-    QGuiApplication::restoreOverrideCursor();
   }
 }
 
-// A right-click made while the pointer is still moving opens the brush menu (GitHub issue 734
+// A right-click made while the pointer is still moving opens the brush panel (GitHub issue 734
 // follow-up): with a footprint painting tool the right press and release open it however far
 // the pointer travelled between them, at the release, with the sections the press point
 // calls for. The other canvas menus keep the drag threshold, Alt+Right-drag only scrubs.
@@ -1772,15 +1720,13 @@ void ui_brush_context_menu_opens_on_a_moving_right_click() {
   const QPoint travel(48, 30);
   CHECK(travel.manhattanLength() > 3 * QApplication::startDragDistance());
 
-  auto release = moving_right_click(QPoint(150, 150), travel);
-  auto* menu = move_layer_menu(*canvas);
-  CHECK(menu != nullptr);
-  if (menu != nullptr) {
-    CHECK(!menu->actions().isEmpty() &&
-          menu->actions().front()->objectName() == QStringLiteral("canvasBrushSettingsAction"));
+  const auto release = moving_right_click(QPoint(150, 150), travel);
+  auto* panel = canvas->brush_panel();
+  CHECK(panel != nullptr);
+  if (panel != nullptr) {
     // It opens at the release, under the pointer.
-    CHECK((menu->geometry().topLeft() - release).manhattanLength() <= 2);
-    menu->close();
+    CHECK((panel->mapToGlobal(QPoint()) - release).manhattanLength() <= 2);
+    panel->close();
     QApplication::processEvents();
   }
 
@@ -1794,26 +1740,34 @@ void ui_brush_context_menu_opens_on_a_moving_right_click() {
   require_action(window, "toolEraserAction")->trigger();
   QApplication::processEvents();
   moving_right_click(QPoint(130, 130), travel);
-  menu = move_layer_menu(*canvas);
-  CHECK(menu != nullptr);
-  if (menu != nullptr) {
-    bool deselect = false;
-    for (auto* action : menu->actions()) {
-      deselect = deselect || action->objectName() == QStringLiteral("editDeselectAction");
-    }
-    CHECK(deselect);
-    menu->close();
+  panel = canvas->brush_panel();
+  CHECK(panel != nullptr);
+  if (panel != nullptr) {
+    CHECK(panel->command_row(require_action(window, "editDeselectAction")) != nullptr);
+    panel->close();
     QApplication::processEvents();
   }
   canvas->clear_selection();
 
-  // Alt+Right-drag only scrubs the size: no menu.
+  // Alt+Right-drag only scrubs the size: it opens no panel, and leaves an open one alone.
   require_action(window, "toolBrushAction")->trigger();
   canvas->set_brush_size(40);
   QApplication::processEvents();
   moving_right_click(QPoint(150, 150), travel, Qt::AltModifier);
-  CHECK(move_layer_menu(*canvas) == nullptr);
+  CHECK(canvas->brush_panel() == nullptr && move_layer_menu(*canvas) == nullptr);
   CHECK(canvas->brush_size() != 40);
+  panel = right_click_brush_panel(*canvas, QPoint(150, 150));
+  CHECK(panel != nullptr);
+  if (panel != nullptr) {
+    const auto before = canvas->brush_size();
+    moving_right_click(QPoint(20, 20), travel, Qt::AltModifier);
+    CHECK(canvas->brush_panel() == panel && panel->isVisible());
+    CHECK(canvas->brush_size() != before);
+    auto* size = panel->findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
+    CHECK(size != nullptr && size->value() == canvas->brush_size());
+    panel->close();
+    QApplication::processEvents();
+  }
 
   // Escape during the drag retires the click.
   {
@@ -1823,7 +1777,7 @@ void ui_brush_context_menu_opens_on_a_moving_right_click() {
     send_key(*canvas, Qt::Key_Escape);
     send_mouse(*canvas, QEvent::MouseButtonRelease, start + travel, Qt::RightButton, Qt::NoButton);
     QApplication::processEvents();
-    CHECK(move_layer_menu(*canvas) == nullptr);
+    CHECK(canvas->brush_panel() == nullptr && move_layer_menu(*canvas) == nullptr);
   }
 
   // The Zoom tool's menu keeps the threshold: a moving right-click opens nothing, a still one does.
@@ -1831,19 +1785,18 @@ void ui_brush_context_menu_opens_on_a_moving_right_click() {
   QApplication::processEvents();
   moving_right_click(QPoint(150, 150), travel);
   CHECK(move_layer_menu(*canvas) == nullptr);
-  menu = right_click_move_canvas(*canvas, QPoint(150, 150));
-  CHECK(menu != nullptr);
+  auto* menu = right_click_move_canvas(*canvas, QPoint(150, 150));
+  CHECK(menu != nullptr && canvas->brush_panel() == nullptr);
   if (menu != nullptr) {
     menu->close();
     QApplication::processEvents();
   }
 }
 
-// The brush menu moves with the left button (desk card local-100): a drag on the panel's
-// background or preview, or on the menu's own frame or a separator, moves the whole menu and
-// keeps it open; it stays on the screen; sliders and command rows keep their own clicks. Driven
-// through the menu's window, as the window system delivers it (the popup routes each event to
-// the child under the pointer).
+// The brush panel moves with the left button (desk card local-100): a drag on its preview,
+// background, frame or a separator moves it and keeps it open; it stays inside the window,
+// below the menu bar; sliders and command rows keep their own clicks, and nothing is painted
+// under it. A burst of queued moves (Wayland, a pen) is applied once per pass.
 void ui_brush_context_menu_drags_by_its_panel() {
   const BrushToolSettingsRestorer restore_brush_settings;
   auto&& [window, canvas] = ShownWindowFixture{};
@@ -1856,116 +1809,127 @@ void ui_brush_context_menu_drags_by_its_panel() {
   CHECK(canvas->has_selection());
   require_action(window, "toolBrushAction")->trigger();
   QApplication::processEvents();
-  // A drag in the menu's window, pressed at `from` (menu coordinates) and moved by `travel`
-  // in steps; each step lands where the pointer is on the screen, wherever the menu went.
-  const auto drag_menu = [](QMenu& menu, QPoint from, QPoint travel) {
-    auto* handle = menu.windowHandle();
-    CHECK(handle != nullptr);
-    if (handle == nullptr) {
-      return;
-    }
-    const auto start = menu.mapToGlobal(from);
-    QTest::mousePress(handle, Qt::LeftButton, Qt::NoModifier, from);
-    for (int step = 1; step <= 4; ++step) {
-      QTest::mouseMove(handle, handle->mapFromGlobal(start + travel * step / 4));
-    }
-    QTest::mouseRelease(handle, Qt::LeftButton, Qt::NoModifier, handle->mapFromGlobal(start + travel));
-    QApplication::processEvents();
-  };
+  const auto undo_depth = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  CHECK(window.windowHandle() != nullptr);
+  const WindowPointer pointer{*window.windowHandle()};
   // On the selection, so its commands (and a separator) follow the rows.
-  auto* menu = right_click_move_canvas(*canvas, QPoint(150, 150));
-  CHECK(menu != nullptr);
-  if (menu == nullptr) {
+  auto* panel = right_click_brush_panel(*canvas, QPoint(150, 150));
+  CHECK(panel != nullptr);
+  if (panel == nullptr) {
     return;
   }
-  const QPointer<QMenu> menu_guard(menu);
-  auto* panel = menu->findChild<QWidget*>(QStringLiteral("canvasBrushSettingsPanel"));
-  auto* preview = menu->findChild<QWidget*>(QStringLiteral("canvasBrushPreview"));
-  auto* size = menu->findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
-  auto* size_slider = menu->findChild<QSlider*>(QStringLiteral("canvasBrushSizeSpinSlider"));
-  CHECK(panel != nullptr && preview != nullptr && size != nullptr && size_slider != nullptr);
-  if (panel == nullptr || preview == nullptr || size == nullptr || size_slider == nullptr) {
+  const QPointer<patchy::ui::CanvasBrushPanel> panel_guard(panel);
+  CHECK(panel->parentWidget() == &window);
+  CHECK(!panel->isWindow());
+  auto* rows = panel->findChild<QWidget*>(QStringLiteral("canvasBrushSettingsPanel"));
+  auto* preview = panel->findChild<QWidget*>(QStringLiteral("canvasBrushPreview"));
+  auto* size = panel->findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
+  auto* size_slider = panel->findChild<QSlider*>(QStringLiteral("canvasBrushSizeSpinSlider"));
+  auto* deselect_row = panel->command_row(require_action(window, "editDeselectAction"));
+  CHECK(rows != nullptr && preview != nullptr && size != nullptr && size_slider != nullptr && deselect_row != nullptr);
+  if (rows == nullptr || preview == nullptr || size == nullptr || size_slider == nullptr || deselect_row == nullptr) {
     return;
   }
-  auto* screen = menu->screen();
-  CHECK(screen != nullptr);
-  const auto area = screen != nullptr ? screen->availableGeometry() : QRect();
+  auto area = window.rect();
+  CHECK(window.menuWidget() != nullptr);
+  if (window.menuWidget() != nullptr) {
+    area.setTop(window.menuWidget()->geometry().bottom() + 1);
+  }
+  CHECK(area.contains(panel->geometry()));
   const auto expected_after = [&](QPoint start, QPoint travel) {
     auto target = start + travel;
-    target.setX(std::clamp(target.x(), area.left(), area.right() + 1 - menu->width()));
-    target.setY(std::clamp(target.y(), area.top(), area.bottom() + 1 - menu->height()));
+    target.setX(std::clamp(target.x(), area.left(), area.right() + 1 - panel->width()));
+    target.setY(std::clamp(target.y(), area.top(), area.bottom() + 1 - panel->height()));
     return target;
   };
   const auto size_before = size->value();
 
-  // By the preview: the menu follows the pointer and stays open, and nothing changed.
-  auto start = menu->pos();
+  // By the preview: the panel follows the pointer and stays open, and nothing changed.
+  auto start = panel->pos();
   const QPoint travel(-40, 30);
-  drag_menu(*menu, preview->mapTo(menu, preview->rect().center()), travel);
-  CHECK(menu_guard != nullptr && menu->isVisible());
-  CHECK(menu->pos() == expected_after(start, travel));
-  CHECK(menu->pos() != start);
+  pointer.drag(global_center(*preview), travel);
+  CHECK(panel->isVisible());
+  CHECK(panel->pos() == expected_after(start, travel));
+  CHECK(panel->pos() != start);
   CHECK(size->value() == size_before);
   CHECK(canvas->has_selection());
-  save_widget_artifact("ui_brush_context_menu_dragged", *menu);
+  save_widget_artifact("ui_brush_context_menu_dragged", *panel);
 
-  // By the panel's background, between the preview and the first row.
-  start = menu->pos();
-  drag_menu(*menu, panel->mapTo(menu, QPoint(3, 3)), QPoint(25, -20));
-  CHECK(menu->isVisible());
-  CHECK(menu->pos() == expected_after(start, QPoint(25, -20)));
+  // By the rows' background, between the preview and the first row.
+  start = panel->pos();
+  pointer.drag(rows->mapToGlobal(QPoint(3, 3)), QPoint(25, -20));
+  CHECK(panel->pos() == expected_after(start, QPoint(25, -20)));
 
-  // By the separator between the rows and the selection commands.
-  QAction* separator = nullptr;
-  QAction* deselect = nullptr;
-  for (auto* action : menu->actions()) {
-    if (action->isSeparator() && separator == nullptr) {
-      separator = action;
-    }
-    if (action->objectName() == QStringLiteral("editDeselectAction")) {
-      deselect = action;
-    }
-  }
-  CHECK(separator != nullptr && deselect != nullptr);
-  if (separator != nullptr) {
-    start = menu->pos();
-    drag_menu(*menu, menu->actionGeometry(separator).center(), QPoint(15, 15));
-    CHECK(menu->isVisible());
-    CHECK(menu->pos() == expected_after(start, QPoint(15, 15)));
-  }
+  // By the separator between the rows and the selection commands, right below the rows.
+  start = panel->pos();
+  pointer.drag(rows->mapToGlobal(QPoint(rows->width() / 2, rows->height() + 3)), QPoint(15, 15));
+  CHECK(panel->pos() == expected_after(start, QPoint(15, 15)));
 
-  // Far past the screen's edge: the whole menu stays on the screen.
-  drag_menu(*menu, preview->mapTo(menu, preview->rect().center()), QPoint(5000, 5000));
-  CHECK(menu->isVisible());
-  CHECK(area.contains(menu->geometry()));
-  CHECK(menu->geometry().right() == area.right() && menu->geometry().bottom() == area.bottom());
-  drag_menu(*menu, preview->mapTo(menu, preview->rect().center()), QPoint(-5000, -5000));
-  CHECK(menu->pos() == area.topLeft());
+  // Far past the window's edges: the whole panel stays inside.
+  pointer.drag(global_center(*preview), QPoint(5000, 5000));
+  CHECK(panel->geometry().right() == area.right() && panel->geometry().bottom() == area.bottom());
+  pointer.drag(global_center(*preview), QPoint(-5000, -5000));
+  CHECK(panel->pos() == area.topLeft());
 
-  // The slider keeps its drag: the value changes, the menu stays put.
-  start = menu->pos();
-  const auto slider_handle = size_slider->mapTo(menu, QPoint(size_slider->width() / 4, size_slider->height() / 2));
-  drag_menu(*menu, slider_handle, QPoint(size_slider->width() / 2, 0));
-  CHECK(menu->isVisible());
-  CHECK(menu->pos() == start);
+  // The slider keeps its drag: the value changes, the panel stays put.
+  start = panel->pos();
+  pointer.drag(size_slider->mapToGlobal(QPoint(size_slider->width() / 4, size_slider->height() / 2)),
+               QPoint(size_slider->width() / 2, 0));
+  CHECK(panel->isVisible());
+  CHECK(panel->pos() == start);
   CHECK(size->value() != size_before);
 
-  // A command row still picks its command. The pick deletes the menu once its dispatch
-  // unwinds, so only the guard is read after it.
-  if (deselect != nullptr) {
-    drag_menu(*menu, menu->actionGeometry(deselect).center(), QPoint(0, 0));
+  // Thirty moves queued behind the first: that one lands, then the newest, none between.
+  {
+    patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(true);
+    const auto restore = qScopeGuard([] { patchy::ui::set_slider_drag_coalescing_all_moves_for_testing(false); });
     QApplication::processEvents();
-    CHECK(!canvas->has_selection());
-    CHECK(menu_guard == nullptr || !menu_guard->isVisible());
+    const auto from = preview->rect().center();
+    const auto global = preview->mapToGlobal(from);
+    start = panel->pos();
+    send_mouse(*preview, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
+    const auto coalesced_before = patchy::ui::slider_drag_moves_coalesced_for_testing();
+    int moved = 0;
+    QPoint last = panel->pos();
+    for (int move = 1; move <= 30; ++move) {
+      const QPoint position = global + QPoint(move * 4, move);
+      QMouseEvent event(QEvent::MouseMove, QPointF(preview->mapFromGlobal(position)), QPointF(position), Qt::NoButton,
+                        Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(preview, &event);
+      moved += panel->pos() != last ? 1 : 0;
+      last = panel->pos();
+    }
+    CHECK(moved <= 1);
+    CHECK(patchy::ui::slider_drag_moves_coalesced_for_testing() - coalesced_before == 29);
+    QApplication::processEvents();
+    CHECK(panel->pos() == expected_after(start, QPoint(120, 30)));
+    const auto end = global + QPoint(120, 30);
+    send_mouse(*preview, QEvent::MouseButtonRelease, preview->mapFromGlobal(end), Qt::LeftButton, Qt::NoButton);
   }
+
+  // A smaller window takes the panel along.
+  pointer.drag(global_center(*preview), QPoint(5000, 5000));
+  const auto old_size = window.size();
+  window.resize(old_size - QSize(60, 40));
   QApplication::processEvents();
+  CHECK(window.rect().contains(panel->geometry()));
+  window.resize(old_size);
+  QApplication::processEvents();
+
+  // Nothing of all this reached the canvas.
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == undo_depth);
+  CHECK(canvas->has_selection());
+  // A command row still runs its command, and the panel goes.
+  pointer.click(global_center(*deselect_row));
+  QApplication::processEvents();
+  CHECK(!canvas->has_selection());
+  CHECK(canvas->brush_panel() == nullptr);
+  CHECK(panel_guard == nullptr || !panel_guard->isVisible());
 }
 
-// A right press outside the open brush menu, over the canvas, only closes it (desk card
-// local-100): Qt replays a press that closed a popup to whatever is under it, and that right
-// press and its release on the canvas used to open the menu again at the new spot. The menu
-// marks that one press as not to be replayed, and a left press over the canvas likewise
-// (ui_brush_context_menu_left_click_outside_only_closes); a press elsewhere is replayed.
+// A right press on the canvas with the brush panel open only closes it (desk card local-100):
+// its release opens nothing, and the next right-click opens the panel where it lands. A right
+// press on the panel itself, or anywhere outside the canvas, leaves it open.
 void ui_brush_context_menu_closes_on_a_second_right_click() {
   const BrushToolSettingsRestorer restore_brush_settings;
   auto&& [window, canvas] = ShownWindowFixture{};
@@ -1973,174 +1937,399 @@ void ui_brush_context_menu_closes_on_a_second_right_click() {
   canvas->set_zoom(1.0);
   require_action(window, "toolBrushAction")->trigger();
   QApplication::processEvents();
-  auto* menu = right_click_move_canvas(*canvas, QPoint(60, 60));
-  CHECK(menu != nullptr);
-  if (menu == nullptr) {
+  CHECK(window.windowHandle() != nullptr);
+  const WindowPointer pointer{*window.windowHandle()};
+  const auto global_at = [&canvas = canvas](QPoint document_point) {
+    return canvas->mapToGlobal(canvas->widget_position_for_document_point(document_point));
+  };
+  pointer.click(global_at(QPoint(60, 60)), Qt::RightButton);
+  auto* panel = canvas->brush_panel();
+  CHECK(panel != nullptr);
+  if (panel == nullptr) {
     return;
   }
-  QPointer<QMenu> first(menu);
-  auto* handle = menu->windowHandle();
-  CHECK(handle != nullptr);
-  // A canvas point clear of the menu, which opens down and right of the click.
-  const auto second_point = canvas->widget_position_for_document_point(QPoint(20, 20));
-  const auto second_global = canvas->mapToGlobal(second_point);
-  CHECK(!menu->geometry().contains(second_global));
-  if (handle != nullptr) {
-    QTest::mousePress(handle, Qt::RightButton, Qt::NoModifier, handle->mapFromGlobal(second_global));
-  }
-  QApplication::processEvents();
-  CHECK(first != nullptr && first->testAttribute(Qt::WA_NoMouseReplay));
-  CHECK(first == nullptr || !first->isVisible());
-  // The release lands on the canvas, as it does once the menu is gone: still no menu.
-  auto* main_handle = window.windowHandle();
-  CHECK(main_handle != nullptr);
-  if (main_handle == nullptr) {
-    return;
-  }
-  QTest::mouseRelease(main_handle, Qt::RightButton, Qt::NoModifier, main_handle->mapFromGlobal(second_global));
+  CHECK((panel->mapToGlobal(QPoint()) - global_at(QPoint(60, 60))).manhattanLength() <= 2);
+  // On the panel: still open, and no other menu.
+  pointer.click(global_center(*panel), Qt::RightButton);
+  CHECK(canvas->brush_panel() == panel && panel->isVisible());
+  CHECK(QApplication::activePopupWidget() == nullptr);
+  // On the canvas clear of it: closed at the press, nothing at the release.
+  const auto second = global_at(QPoint(20, 20));
+  pointer.press(second, Qt::RightButton);
+  CHECK(canvas->brush_panel() == nullptr);
+  pointer.release(second, Qt::RightButton);
   process_events_for(30);
-  CHECK(move_layer_menu(*canvas) == nullptr);
-
-  // A third right-click opens it again, where it lands.
-  menu = right_click_move_canvas(*canvas, QPoint(40, 40));
-  CHECK(menu != nullptr);
-  if (menu == nullptr) {
-    return;
+  CHECK(canvas->brush_panel() == nullptr && move_layer_menu(*canvas) == nullptr);
+  // The next one opens it again, where it lands.
+  pointer.click(global_at(QPoint(40, 40)), Qt::RightButton);
+  panel = canvas->brush_panel();
+  CHECK(panel != nullptr);
+  if (panel != nullptr) {
+    CHECK((panel->mapToGlobal(QPoint()) - global_at(QPoint(40, 40))).manhattanLength() <= 2);
+    // A left click on the status bar, outside the canvas, leaves it open.
+    pointer.click(global_center(*window.statusBar()));
+    CHECK(canvas->brush_panel() == panel && panel->isVisible());
   }
-  CHECK((menu->pos() - canvas->mapToGlobal(canvas->widget_position_for_document_point(QPoint(40, 40))))
-            .manhattanLength() <= 2);
-  // A left press outside, over the canvas, only closes it too.
-  QPointer<QMenu> second(menu);
-  handle = menu->windowHandle();
-  if (handle != nullptr) {
-    QTest::mousePress(handle, Qt::LeftButton, Qt::NoModifier, handle->mapFromGlobal(second_global));
-  }
-  QApplication::processEvents();
-  CHECK(second != nullptr && !second->isVisible() && second->testAttribute(Qt::WA_NoMouseReplay));
-  QTest::mouseRelease(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(second_global));
-  QApplication::processEvents();
-
-  // A right press outside the canvas (the menu bar) is replayed as before.
-  menu = right_click_move_canvas(*canvas, QPoint(40, 40));
-  CHECK(menu != nullptr);
-  if (menu == nullptr) {
-    return;
-  }
-  QPointer<QMenu> third(menu);
-  auto* bar = window.menuBar();
-  const auto bar_global = bar->mapToGlobal(QPoint(bar->width() - 4, bar->height() / 2));
-  CHECK(!menu->geometry().contains(bar_global));
-  handle = menu->windowHandle();
-  if (handle != nullptr) {
-    QTest::mousePress(handle, Qt::RightButton, Qt::NoModifier, handle->mapFromGlobal(bar_global));
-  }
-  QApplication::processEvents();
-  CHECK(third == nullptr || (!third->isVisible() && !third->testAttribute(Qt::WA_NoMouseReplay)));
-  QTest::mouseRelease(main_handle, Qt::RightButton, Qt::NoModifier, main_handle->mapFromGlobal(bar_global));
-  process_events_for(30);
-  CHECK(move_layer_menu(*canvas) == nullptr);
 }
 
-// A left press outside the open brush menu, over the canvas, only closes it (desk card
-// local-100): Qt would replay it to the canvas and paint there. Offscreen Qt has no popup grab
-// and so never replays, so this test does what Qt does: unless the menu refuses the replay, the
-// press goes to the main window. The rest of the press (its moves, its release) reaches the
-// canvas with no gesture open; the next press paints; a press outside the canvas is replayed.
-void ui_brush_context_menu_left_click_outside_only_closes() {
+// A left press on the canvas beside the open brush panel paints at once (desk card local-100,
+// Seth's decision of December 28, 2026; before it the press only closed the menu): the first
+// press starts the stroke, one undo step, the panel stays open before, during and after it, and
+// a size set in the panel between two strokes applies to the second. A stroke may run under
+// the panel and end there; undo leaves the panel open; a pen paints with its pressure.
+void ui_brush_context_menu_stays_open_while_painting() {
   const BrushToolSettingsRestorer restore_brush_settings;
   auto&& [window, canvas] = ShownWindowFixture{};
   canvas->set_rulers_visible(false);
   canvas->set_zoom(1.0);
   require_action(window, "toolBrushAction")->trigger();
-  canvas->set_brush_size(12);
+  auto* bar_size = window.findChild<QSpinBox*>(QStringLiteral("brushSizeSpin"));
+  CHECK(bar_size != nullptr);
+  bar_size->setValue(12);
   canvas->set_brush_softness(0);
-  canvas->set_primary_color(QColor(200, 30, 40));
+  const QColor ink(200, 30, 40);
+  canvas->set_primary_color(ink);
   QApplication::processEvents();
-  auto* main_handle = window.windowHandle();
-  CHECK(main_handle != nullptr);
-  if (main_handle == nullptr) {
-    return;
-  }
-  const auto pixels = [&window = window] {
-    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
-    const auto* layer = document.find_layer(*document.active_layer_id());
-    CHECK(layer != nullptr);
-    const auto bytes = layer->pixels().data();
-    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+  CHECK(window.windowHandle() != nullptr);
+  const WindowPointer pointer{*window.windowHandle()};
+  const auto global_at = [&canvas = canvas](QPoint document_point) {
+    return canvas->mapToGlobal(canvas->widget_position_for_document_point(document_point));
   };
   const auto undo_depth = [&window = window] {
     return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
   };
-  const auto global_at = [&canvas = canvas](QPoint document_point) {
-    return canvas->mapToGlobal(canvas->widget_position_for_document_point(document_point));
-  };
-  // Opens the menu and presses `button` outside it, replayed as Qt replays it. True when the
-  // press was replayed; the menu is closed either way.
-  const auto open_and_press_outside = [&, &canvas = canvas](QPoint global, Qt::MouseButton button) {
-    auto* menu = right_click_move_canvas(*canvas, QPoint(60, 60));
-    CHECK(menu != nullptr);
-    if (menu == nullptr) {
-      return false;
+  // How many pixels of the document's row `y`, between two columns, have the ink.
+  const auto inked = [&, &window = window](int y, int left, int right) {
+    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    const auto* layer = document.find_layer(*document.active_layer_id());
+    CHECK(layer != nullptr);
+    const auto bounds = layer->bounds();
+    int count = 0;
+    for (int x = left; x < right; ++x) {
+      if (!bounds.contains(x, y)) {
+        continue;
+      }
+      const auto pixel = layer->pixels().pixel(x - bounds.x, y - bounds.y);
+      count += pixel[0] == ink.red() && pixel[1] == ink.green() && pixel[2] == ink.blue() ? 1 : 0;
     }
-    const QPointer<QMenu> closing(menu);
-    auto* handle = menu->windowHandle();
-    CHECK(handle != nullptr && !menu->geometry().contains(global));
-    QTest::mousePress(handle, button, Qt::NoModifier, handle->mapFromGlobal(global));
-    CHECK(closing != nullptr && !closing->isVisible());
-    if (closing == nullptr || closing->testAttribute(Qt::WA_NoMouseReplay)) {
-      return false;
-    }
-    const auto local = QPointF(main_handle->mapFromGlobal(global));
-    QMouseEvent press(QEvent::MouseButtonPress, local, local, QPointF(global), button, button, Qt::NoModifier);
-    QApplication::sendEvent(main_handle, &press);
-    return true;
+    return count;
   };
-  const auto clean = pixels();
-  const auto clean_depth = undo_depth();
-  const auto start = global_at(QPoint(20, 20));
-  const auto end = global_at(QPoint(20, 50));
-
-  // A click: the menu closes, nothing is painted, no undo step.
-  CHECK(!open_and_press_outside(start, Qt::LeftButton));
-  CHECK(!canvas->pointer_gesture_active());
-  QTest::mouseRelease(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(start));
-  process_events_for(30);
-  CHECK(move_layer_menu(*canvas) == nullptr);
-  CHECK(pixels() == clean);
-  CHECK(undo_depth() == clean_depth);
-
-  // The same press held and dragged: no stroke either.
-  CHECK(!open_and_press_outside(start, Qt::LeftButton));
-  for (int step = 1; step <= 4; ++step) {
-    QTest::mouseMove(main_handle, main_handle->mapFromGlobal(start + (end - start) * step / 4));
-    CHECK(!canvas->pointer_gesture_active());
+  const auto depth = undo_depth();
+  auto* panel = right_click_brush_panel(*canvas, QPoint(180, 30));
+  CHECK(panel != nullptr);
+  if (panel == nullptr) {
+    return;
   }
-  QTest::mouseRelease(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(end));
-  process_events_for(30);
-  CHECK(pixels() == clean);
-  CHECK(undo_depth() == clean_depth);
+  const auto still_open = [&, &canvas = canvas] { return canvas->brush_panel() == panel && panel->isVisible(); };
+  auto* size = panel->findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
+  CHECK(size != nullptr && size->value() == 12 && canvas->brush_size() == 12);
+  if (size == nullptr) {
+    return;
+  }
 
-  // The next click paints, in one undo step.
-  QTest::mouseClick(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(start));
-  process_events_for(30);
-  const auto dabbed = pixels();
-  CHECK(dabbed != clean);
-  CHECK(undo_depth() == clean_depth + 1U);
-
-  // Outside the canvas (the status bar) a left press is still replayed, and paints nothing.
-  auto* bar = window.statusBar();
-  const auto bar_global = bar->mapToGlobal(bar->rect().center());
-  CHECK(open_and_press_outside(bar_global, Qt::LeftButton));
-  QTest::mouseRelease(main_handle, Qt::LeftButton, Qt::NoModifier, main_handle->mapFromGlobal(bar_global));
-  process_events_for(30);
-  CHECK(pixels() == dabbed);
-
-  // So is the middle button over the canvas, which pans.
-  CHECK(open_and_press_outside(start, Qt::MiddleButton));
-  QTest::mouseRelease(main_handle, Qt::MiddleButton, Qt::NoModifier, main_handle->mapFromGlobal(start));
-  process_events_for(30);
+  // The first press beside the panel paints, and the stroke goes on under the held button.
+  pointer.press(global_at(QPoint(30, 30)));
+  CHECK(canvas->pointer_gesture_active());
+  CHECK(still_open());
+  for (int y = 35; y <= 70; y += 5) {
+    pointer.move(global_at(QPoint(30, y)));
+  }
+  QApplication::processEvents();
+  CHECK(canvas->pointer_gesture_active() && still_open());
+  pointer.release(global_at(QPoint(30, 70)));
   CHECK(!canvas->pointer_gesture_active());
-  CHECK(pixels() == dabbed);
+  CHECK(still_open());
+  CHECK(undo_depth() == depth + 1U);
+  CHECK(near_px(inked(50, 0, 60), 12));
+
+  // The size set in the panel is the next stroke's.
+  size->setValue(40);
+  QApplication::processEvents();
+  CHECK(canvas->brush_size() == 40);
+  pointer.drag(global_at(QPoint(100, 30)), QPoint(0, 40));
+  CHECK(still_open());
+  CHECK(undo_depth() == depth + 2U);
+  CHECK(near_px(inked(50, 60, 150), 40));
+  save_widget_artifact("ui_brush_context_menu_two_strokes", window);
+
+  // Undo and redo change the document under the open panel.
+  require_action_by_text(window, QStringLiteral("Undo"))->trigger();
+  QApplication::processEvents();
+  CHECK(still_open());
+  CHECK(inked(50, 60, 150) == 0 && inked(50, 0, 60) > 0);
+  require_action_by_text(window, QStringLiteral("Redo"))->trigger();
+  QApplication::processEvents();
+  CHECK(still_open());
+  CHECK(near_px(inked(50, 60, 150), 40));
+
+  // A stroke that runs under the panel stays the canvas's, and its release over the panel ends it.
+  size->setValue(12);
+  QApplication::processEvents();
+  const auto under =
+      canvas->mapFromGlobal(global_center(*panel)) - canvas->widget_position_for_document_point(QPoint());
+  const auto before_under = panel->pos();
+  pointer.drag(global_at(QPoint(150, under.y())), QPoint(under.x() - 150, 0));
+  CHECK(!canvas->pointer_gesture_active());
+  CHECK(still_open());
+  CHECK(panel->pos() == before_under && size->value() == 12);
+  CHECK(undo_depth() == depth + 3U);
+  CHECK(inked(under.y(), under.x() - 20, under.x()) == 20);
+
+  // A right press closes it and its release opens no menu.
+  pointer.click(global_at(QPoint(30, 100)), Qt::RightButton);
+  process_events_for(30);
+  CHECK(canvas->brush_panel() == nullptr && move_layer_menu(*canvas) == nullptr);
+
+  // A pen: the first press paints, with its pressure.
+  panel = right_click_brush_panel(*canvas, QPoint(180, 30));
+  CHECK(panel != nullptr);
+  if (panel == nullptr) {
+    return;
+  }
+  size = panel->findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
+  CHECK(size != nullptr);
+  if (size == nullptr) {
+    return;
+  }
+  patchy::ui::CanvasWidget::PenInputSettings pen_settings;
+  pen_settings.pressure_opacity = false;  // full ink, a narrower stroke
+  canvas->set_pen_input_settings(pen_settings);
+  size->setValue(40);
+  QApplication::processEvents();
+  const auto pen_from = canvas->widget_position_for_document_point(QPoint(100, 110));
+  const auto pen_to = canvas->widget_position_for_document_point(QPoint(100, 150));
+  send_tablet(*canvas, QEvent::TabletPress, pen_from, 0.3, Qt::LeftButton, Qt::LeftButton);
+  CHECK(canvas->pointer_gesture_active() && still_open());
+  send_tablet(*canvas, QEvent::TabletMove, (pen_from + pen_to) / 2, 0.3, Qt::NoButton, Qt::LeftButton);
+  send_tablet(*canvas, QEvent::TabletMove, pen_to, 0.3, Qt::NoButton, Qt::LeftButton);
+  send_tablet(*canvas, QEvent::TabletRelease, pen_to, 0.0, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  CHECK(still_open());
+  CHECK(undo_depth() == depth + 4U);
+  const auto pen_width = inked(130, 60, 150);
+  CHECK(pen_width > 0 && pen_width < 30);
+}
+
+// The keyboard with the brush panel open (desk card local-100): it stays with the canvas, so
+// the size keys work and Escape closes the panel and nothing else. A field that is typed in
+// keeps its keys; Enter or a press on the canvas hands the keyboard back, Escape first puts an
+// edit back and then closes the panel.
+void ui_brush_context_menu_keys_reach_canvas_and_fields() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  window.activateWindow();
+  require_action(window, "toolBrushAction")->trigger();
+  canvas->set_brush_size(20);
+  canvas->setFocus();
+  QApplication::processEvents();
+  auto* panel = right_click_brush_panel(*canvas, QPoint(150, 60));
+  CHECK(panel != nullptr);
+  if (panel == nullptr) {
+    return;
+  }
+  CHECK(window.focusWidget() == canvas);
+  auto* size = panel->findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
+  auto* slider = panel->findChild<QSlider*>(QStringLiteral("canvasBrushSizeSpinSlider"));
+  CHECK(size != nullptr && slider != nullptr);
+  if (size == nullptr || slider == nullptr) {
+    return;
+  }
+  const auto before = canvas->brush_size();
+  QTest::keyClick(canvas, Qt::Key_BracketRight);
+  QApplication::processEvents();
+  CHECK(canvas->brush_size() > before);
+  CHECK(size->value() == canvas->brush_size());
+  // A click on a slider takes no keyboard.
+  QTest::mouseClick(slider, Qt::LeftButton, Qt::NoModifier, QPoint(slider->width() / 3, slider->height() / 2));
+  CHECK(window.focusWidget() == canvas);
+
+  // Typed into the field: its keys stay there (b is the Brush's own, m the Marquee's), and Enter
+  // applies the value and hands the keyboard back.
+  size->setFocus(Qt::MouseFocusReason);
+  size->selectAll();
+  CHECK(panel->isAncestorOf(window.focusWidget()));
+  QTest::keyClicks(size, QStringLiteral("5m7"));
+  CHECK(canvas->tool() == patchy::ui::CanvasTool::Brush);
+  QTest::keyClick(size, Qt::Key_Return);
+  QApplication::processEvents();
+  CHECK(canvas->brush_size() == 57);
+  CHECK(canvas->brush_panel() == panel && panel->isVisible());
+  CHECK(window.focusWidget() == canvas);
+
+  // Tab goes round the panel's own fields.
+  size->setFocus(Qt::TabFocusReason);
+  for (int step = 0; step < 7; ++step) {
+    QTest::keyClick(window.focusWidget(), Qt::Key_Tab);
+    CHECK(panel->isAncestorOf(window.focusWidget()));
+  }
+
+  // Escape puts an edit back first, then closes the panel.
+  size->setFocus(Qt::MouseFocusReason);
+  size->selectAll();
+  QTest::keyClicks(size, QStringLiteral("31"));
+  QTest::keyClick(size, Qt::Key_Escape);
+  CHECK(canvas->brush_panel() == panel && panel->isVisible());
+  CHECK(size->value() == 57);
+  size->setFocus(Qt::MouseFocusReason);
+  QTest::keyClick(size, Qt::Key_Escape);
+  QApplication::processEvents();
+  CHECK(canvas->brush_panel() == nullptr);
+  CHECK(window.focusWidget() == canvas);
+  CHECK(canvas->brush_size() == 57);
+
+  // Escape over the canvas closes the panel and only that: the layer stays active.
+  CHECK(right_click_brush_panel(*canvas, QPoint(150, 60)) != nullptr);
+  const auto active = patchy::ui::MainWindowTestAccess::document(window).active_layer_id();
+  CHECK(active.has_value());
+  QTest::keyClick(canvas, Qt::Key_Escape);
+  CHECK(canvas->brush_panel() == nullptr);
+  CHECK(patchy::ui::MainWindowTestAccess::document(window).active_layer_id() == active);
+}
+
+// The panel's selection commands while it stays open (desk card local-100): they gray and come
+// back with the selection, the shared actions keep their own state (their hotkeys work beside
+// the open panel), and a command that opens a dialog survives its own click.
+void ui_brush_context_menu_commands_follow_the_selection() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  canvas->set_primary_color(Qt::black);
+  canvas->set_tool(patchy::ui::CanvasTool::Marquee);
+  drag(*canvas, canvas->widget_position_for_document_point(QPoint(20, 20)),
+       canvas->widget_position_for_document_point(QPoint(80, 80)));
+  require_action(window, "toolBrushAction")->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->has_selection());
+  auto* deselect = require_action(window, "editDeselectAction");
+  auto* panel = right_click_brush_panel(*canvas, QPoint(50, 50));
+  CHECK(panel != nullptr);
+  if (panel == nullptr) {
+    return;
+  }
+  auto* row = panel->command_row(deselect);
+  CHECK(row != nullptr && row->isEnabled());
+  if (row == nullptr) {
+    return;
+  }
+  CHECK(!row->accessibleName().isEmpty() && !row->accessibleName().contains(QLatin1Char('&')));
+  // The hotkey's action, not the row: the panel stays and the row grays.
+  deselect->trigger();
+  QApplication::processEvents();
+  CHECK(!canvas->has_selection());
+  CHECK(canvas->brush_panel() == panel && panel->isVisible());
+  CHECK(!row->isEnabled());
+  CHECK(deselect->isEnabled());
+  // A click on a grayed row does nothing, and does not move the panel.
+  CHECK(window.windowHandle() != nullptr);
+  const WindowPointer pointer{*window.windowHandle()};
+  const auto position = panel->pos();
+  pointer.click(global_center(*row));
+  CHECK(canvas->brush_panel() == panel && panel->pos() == position);
+  canvas->reselect();
+  QApplication::processEvents();
+  CHECK(canvas->has_selection() && row->isEnabled());
+
+  // Stroke Selection opens its dialog from the row's click; the panel closes ahead of it.
+  auto* stroke = panel->command_row(require_action(window, "editStrokeSelectionAction"));
+  CHECK(stroke != nullptr && stroke->isEnabled());
+  if (stroke == nullptr) {
+    return;
+  }
+  const auto selection = canvas->selected_document_region().boundingRect();
+  const QPointer<patchy::ui::CanvasBrushPanel> guard(panel);
+  accept_stroke_selection_dialog(2, QStringLiteral("center"));
+  pointer.click(global_center(*stroke));
+  process_events_for(50);
+  CHECK(canvas->brush_panel() == nullptr && (guard == nullptr || !guard->isVisible()));
+  const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  const auto* layer = document.find_layer(*document.active_layer_id());
+  CHECK(layer != nullptr);
+  if (layer != nullptr) {
+    const auto pixel = layer->pixels().pixel(selection.left() - layer->bounds().x,
+                                             selection.center().y() - layer->bounds().y);
+    CHECK(pixel[0] == 0 && pixel[1] == 0 && pixel[2] == 0);
+  }
+}
+
+// What takes the brush panel down (desk card local-100): another tool, another document, its own
+// document closing, and a canvas that is destroyed under it, which leaves nothing pointing at it.
+void ui_brush_context_menu_closes_with_its_tool_and_document() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  require_action(window, "toolBrushAction")->trigger();
+  QApplication::processEvents();
+
+  // The active tool taken again leaves it open; another tool closes it.
+  CHECK(right_click_brush_panel(*canvas, QPoint(60, 60)) != nullptr);
+  require_action(window, "toolBrushAction")->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->brush_panel() != nullptr);
+  require_action(window, "toolEraserAction")->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->brush_panel() == nullptr);
+
+  // Another document's tab.
+  auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("documentTabs"));
+  CHECK(tabs != nullptr);
+  if (tabs == nullptr) {
+    return;
+  }
+  const auto first_tab = tabs->currentIndex();
+  patchy::Document second_document(320, 240, patchy::PixelFormat::rgba8());
+  second_document.add_pixel_layer("Paper", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  window.add_document_session(std::move(second_document), QStringLiteral("Second"));
+  QApplication::processEvents();
+  auto* second = require_canvas(window);
+  CHECK(second != canvas && tabs->currentIndex() != first_tab);
+  const auto second_tab = tabs->currentIndex();
+  second->set_rulers_visible(false);
+  auto* panel = right_click_brush_panel(*second, QPoint(40, 40));
+  CHECK(panel != nullptr);
+  tabs->setCurrentIndex(first_tab);
+  QApplication::processEvents();
+  CHECK(second->brush_panel() == nullptr);
+  CHECK(canvas->brush_panel() == nullptr);
+
+  // The document closed with its panel open.
+  tabs->setCurrentIndex(second_tab);
+  QApplication::processEvents();
+  QPointer<patchy::ui::CanvasBrushPanel> guard(right_click_brush_panel(*second, QPoint(40, 40)));
+  CHECK(guard != nullptr);
+  CHECK(patchy::ui::MainWindowTestAccess::close_document_tab(window, second_tab));
+  process_events_for(50);
+  CHECK(guard == nullptr);
+  CHECK(require_canvas(window) == canvas);
+  CHECK(right_click_brush_panel(*canvas, QPoint(60, 60)) != nullptr);
+  canvas->close_brush_panel();
+
+  // A canvas destroyed on its own: the panel, a child of the window, goes too.
+  QWidget host;
+  host.resize(600, 500);
+  patchy::Document document(200, 200, patchy::PixelFormat::rgba8());
+  document.add_pixel_layer("Paper", solid_pixels(200, 200, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+  auto* lone = new patchy::ui::CanvasWidget(&host);
+  lone->resize(host.size());
+  lone->set_document(&document);
+  lone->set_tool(patchy::ui::CanvasTool::Brush);
+  lone->set_rulers_visible(false);
+  lone->set_brush_context_rows_callback([](patchy::ui::CanvasBrushPanel& rows_panel, patchy::ui::CanvasTool) {
+    auto* rows = new QWidget(&rows_panel);
+    rows->setFixedSize(120, 60);
+    rows_panel.set_rows(*rows);
+  });
+  host.show();
+  QApplication::processEvents();
+  guard = right_click_brush_panel(*lone, QPoint(50, 50));
+  CHECK(guard != nullptr && guard->isVisible() && guard->parentWidget() == &host);
+  delete lone;
+  CHECK(guard == nullptr || !guard->isVisible());
+  process_events_for(50);
+  CHECK(guard == nullptr);
 }
 
 void ui_move_layer_menu_preserves_pan_and_cancels_stale_clicks() {
@@ -7002,7 +7191,7 @@ void ui_transform_session_context_menu_leaves_out_brush_rows() {
       save_window_popup_artifact(artifact, window, *canvas, *menu);
     }
     const auto names = names_of(*menu);
-    CHECK(!menu->property("patchy.brushRowsMenu").toBool());
+    CHECK(canvas->brush_panel() == nullptr);
     menu->close();
     QApplication::processEvents();
     CHECK(session_open());
@@ -7022,17 +7211,11 @@ void ui_transform_session_context_menu_leaves_out_brush_rows() {
       menu->close();
       QApplication::processEvents();
     }
-    return menu != nullptr;
+    return canvas->close_brush_panel() || menu != nullptr;
   };
   const auto check_brush_menu_is_back = [&] {
-    auto* menu = right_click_move_canvas(*canvas, inside);
-    CHECK(menu != nullptr);
-    if (menu != nullptr) {
-      CHECK(names_of(*menu).value(0) == QStringLiteral("canvasBrushSettingsAction"));
-      CHECK(menu->property("patchy.brushRowsMenu").toBool());
-      menu->close();
-      QApplication::processEvents();
-    }
+    CHECK(right_click_brush_panel(*canvas, inside) != nullptr);
+    canvas->close_brush_panel();
     CHECK(right_drag_opens_menu());
   };
 
@@ -7058,7 +7241,10 @@ void ui_transform_session_context_menu_leaves_out_brush_rows() {
     QApplication::processEvents();
     check_brush_menu_is_back();
 
+    // A transform started with the panel open closes it: the session has its own commands.
+    CHECK(right_click_brush_panel(*canvas, inside) != nullptr);
     open_transform();
+    CHECK(canvas->brush_panel() == nullptr);
     CHECK(session_names(tool == std::string_view("toolBrushAction") ? "ui_transform_session_brush_tool_menu"
                                                                      : nullptr) == transform_names);
     CHECK(!right_drag_opens_menu());
@@ -7296,11 +7482,15 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
       {"ui_right_drag_does_not_pan_canvas", ui_right_drag_does_not_pan_canvas},
       {"ui_brush_context_menu_rows_follow_options_bar", ui_brush_context_menu_rows_follow_options_bar},
       {"ui_brush_context_menu_preview_follows_rows", ui_brush_context_menu_preview_follows_rows},
-      {"ui_brush_context_menu_pointer_off_menu_shows_brush", ui_brush_context_menu_pointer_off_menu_shows_brush},
+      {"ui_brush_context_menu_pointer_off_panel_shows_brush", ui_brush_context_menu_pointer_off_panel_shows_brush},
       {"ui_brush_context_menu_opens_on_a_moving_right_click", ui_brush_context_menu_opens_on_a_moving_right_click},
       {"ui_brush_context_menu_drags_by_its_panel", ui_brush_context_menu_drags_by_its_panel},
       {"ui_brush_context_menu_closes_on_a_second_right_click", ui_brush_context_menu_closes_on_a_second_right_click},
-      {"ui_brush_context_menu_left_click_outside_only_closes", ui_brush_context_menu_left_click_outside_only_closes},
+      {"ui_brush_context_menu_stays_open_while_painting", ui_brush_context_menu_stays_open_while_painting},
+      {"ui_brush_context_menu_keys_reach_canvas_and_fields", ui_brush_context_menu_keys_reach_canvas_and_fields},
+      {"ui_brush_context_menu_commands_follow_the_selection", ui_brush_context_menu_commands_follow_the_selection},
+      {"ui_brush_context_menu_closes_with_its_tool_and_document",
+       ui_brush_context_menu_closes_with_its_tool_and_document},
       {"ui_selection_context_menu_offers_remove_object", ui_selection_context_menu_offers_remove_object},
       {"ui_stroke_selection_from_context_menu_survives_following_mouse_input",
        ui_stroke_selection_from_context_menu_survives_following_mouse_input},

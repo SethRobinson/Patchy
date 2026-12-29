@@ -1,6 +1,7 @@
 #include <QActionGroup>
 
 #include "ui/gradient_stops_editor.hpp"
+#include "ui/canvas_brush_panel.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/touchpad_manipulation.hpp"
 #include "ai/segmentation_engine.hpp"
@@ -7142,12 +7143,12 @@ void ui_zoom_tool_context_menu_offers_view_zoom_commands() {
   QApplication::processEvents();
   const auto inside = canvas->widget_position_for_document_point(QPoint(40, 40));
   CHECK(canvas->rect().contains(inside));
-  auto* brush_menu = right_click(inside);
-  CHECK(brush_menu != nullptr);
-  if (brush_menu != nullptr) {
-    CHECK(brush_menu->actions().size() == 1);
-    CHECK(brush_menu->actions().front()->objectName() == QStringLiteral("canvasBrushSettingsAction"));
-    brush_menu->close();
+  CHECK(right_click(inside) == nullptr);
+  auto* brush_panel = canvas->brush_panel();
+  CHECK(brush_panel != nullptr);
+  if (brush_panel != nullptr) {
+    CHECK(brush_panel->has_rows() && brush_panel->commands().isEmpty());
+    brush_panel->close();
     QApplication::processEvents();
   }
 
