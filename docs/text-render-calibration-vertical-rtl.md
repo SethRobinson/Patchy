@@ -157,9 +157,11 @@ Point text that is turned, slanted, flipped or scaled (Photoshop 2027 captures,
   the origin of that space, so a render through another transform than the layer's own must reset the
   record (`rerender_text_layer_through_stored_transform`, `stand_text_layer_upright`). A layer with
   neither gets it from the letters it shows, good to a few pixels.
-- **Upright text keeps the raster rule** and its bytes. The record is used only where the raster says
-  something else by more than a pixel: text scaled evenly, whose scale went into its size, was drawn
-  again and cut to its ink.
+- **Upright text keeps the raster rule** and its bytes. The record is used only where the raster is
+  smaller than the letters' cells or says another anchor by more than a pixel: text scaled evenly, whose
+  scale went into its size, was drawn again and cut to its ink.
+- **The session's frame** is that of the whole layout, not of the ink: the band that resizes it would lie
+  on the letters at its edge.
 - **Opened again**, turned text is placed by the file's anchor, not by its ink
   (`vertical_text_transform_by_anchor`), and a session holds the first column there while columns are
   added. Photoshop's own raster still pins the first render, as for upright text.
