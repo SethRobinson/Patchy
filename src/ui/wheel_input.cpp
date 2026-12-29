@@ -15,6 +15,8 @@
 #include <QtGlobal>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <optional>
 
@@ -46,7 +48,7 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
   if (window.__patchyWheelSource) {
     return;
   }
-  const state = { mode: 0, x: 0, y: 0, wx: 0, wy: 0, legacy: 0, ctrl: 0, fresh: false, scale: 1 };
+  const state = { mode: 0, x: 0, y: 0, wx: 0, wy: 0, legacy: 0, ctrl: 0, fresh: false, scale: 1, lines: 0, onLinux: 0, clock: 0, stamp: 0, seen: 0 };
   window.__patchyWheelSource = state;
   // At an interface scale other than 100% the shell page runs Patchy in an iframe it
   // shrinks or enlarges (packaging/web/patchy.html.in, "embedded"): a finger's pixels on
@@ -55,7 +57,18 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
   if (embedded >= 25 && embedded <= 400) {
     state.scale = 100 / embedded;
   }
+  // Only Gecko has this property. It reports every mouse wheel in lines.
+  state.lines = "mozInnerScreenX" in window ? 1 : 0;
+  state.onLinux = /Linux/.test(navigator.platform) ? 1 : 0;
   window.addEventListener("wheel", (ev) => {
+    // The burst rule's clock moves by the smaller of two gaps: between the events' own times
+    // and between their arrivals. A page that was busy gets the waiting event late, and then
+    // one with everything that followed summed up and stamped with the newest time (Chrome
+    // 159: 709 ms by either gap alone, 17 ms by the smaller). Only a real pause has both.
+    const seen = performance.now();
+    state.clock += Math.max(0, Math.min(ev.timeStamp - state.stamp, seen - state.seen));
+    state.stamp = ev.timeStamp;
+    state.seen = seen;
     state.mode = ev.deltaMode;
     state.x = ev.deltaX;
     state.y = ev.deltaY;
@@ -102,7 +115,8 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
 });
 
 // Field 0 deltaMode, 1 deltaX, 2 deltaY, 3 wheelDeltaX, 4 wheelDeltaY, 5 has wheelDelta,
-// 6 ctrlKey, 7 widget pixels per screen pixel.
+// 6 ctrlKey, 7 widget pixels per screen pixel, 8 mouse wheels come in lines, 9 on Linux,
+// 10 burst clock (ms).
 EM_JS(double, patchy_js_wheel_source_field, (int field), {
   const state = window.__patchyWheelSource;
   if (!state) {
@@ -116,7 +130,10 @@ EM_JS(double, patchy_js_wheel_source_field, (int field), {
     case 4: return state.wy;
     case 5: return state.legacy;
     case 6: return state.ctrl;
-    default: return state.scale;
+    case 7: return state.scale;
+    case 8: return state.lines;
+    case 9: return state.onLinux;
+    default: return state.clock;
   }
 });
 
@@ -339,10 +356,24 @@ BrowserWheelEvent latest_browser_wheel_event() {
   browser.wheel_delta_y = patchy_js_wheel_source_field(4);
   browser.has_wheel_delta = patchy_js_wheel_source_field(5) != 0.0;
   browser.ctrl = patchy_js_wheel_source_field(6) != 0.0;
+  browser.wheel_comes_in_lines = patchy_js_wheel_source_field(8) != 0.0;
+  browser.on_linux = patchy_js_wheel_source_field(9) != 0.0;
   return browser;
 }
 
 #endif
+
+// When the event happened, for the burst rule. In a browser the page listener keeps the
+// clock, so that a busy page does not split a scroll.
+WheelBurstClassifier::Clock::time_point wheel_event_time() {
+  using Clock = WheelBurstClassifier::Clock;
+#ifdef Q_OS_WASM
+  return Clock::time_point{} + std::chrono::duration_cast<Clock::duration>(
+                                   std::chrono::duration<double, std::milli>(patchy_js_wheel_source_field(10)));
+#else
+  return Clock::now();
+#endif
+}
 
 }  // namespace
 
@@ -431,6 +462,31 @@ WheelEvidence windows_wheel_evidence(bool touchpad_reports_available, bool foreg
   return evidence;
 }
 
+bool is_linux_chromium_wheel_notch(double css_pixels) noexcept {
+  // A notch is 120 px. A Wayland desktop without wl_pointer version 8 gives Chromium only a
+  // distance for it, at 12 px a unit: 10 units are 120 px again, 15 units 180 px.
+  constexpr std::array kNotches{120.0, 180.0};
+  // Chromium's page zoom presets, and the steps of 10% other Chromium browsers offer. The
+  // page cannot ask for its own zoom (devicePixelRatio includes the display scale), so a
+  // notch at any of them counts. A touchpad's distance comes in steps of 1/21 px or finer,
+  // so at 100% about one step in 200 lands on one of these values.
+  constexpr std::array kPageZooms{0.25, 0.3, 1.0 / 3.0, 0.4, 0.5, 0.6, 2.0 / 3.0, 0.7, 0.75, 0.8, 0.9, 1.0, 1.1, 1.2,
+                                  1.25, 1.3, 1.4,       1.5, 1.6, 1.7, 1.75,      1.8, 1.9,  2.0, 2.5, 3.0, 4.0, 5.0};
+  // The delta went through single precision: 120 px at 110% is 109.0909 give or take 1e-5.
+  constexpr double kTolerance = 0.002;
+  const double travel = std::abs(css_pixels);
+  for (const double pixels : kNotches) {
+    for (const double zoom : kPageZooms) {
+      const double notch = pixels / zoom;
+      const double count = std::round(travel / notch);
+      if (count >= 1.0 && std::abs(travel - count * notch) <= kTolerance) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 WheelEvidence classify_browser_wheel_event(const BrowserWheelEvent& event) noexcept {
   WheelEvidence evidence;
   evidence.has_delta = event.delta_x != 0.0 || event.delta_y != 0.0;
@@ -450,6 +506,13 @@ WheelEvidence classify_browser_wheel_event(const BrowserWheelEvent& event) noexc
     evidence.whole_notch = true;
     return evidence;
   }
+  // No wheel tick at all beside a real distance: the scroll Chromium goes on with by
+  // itself after the fingers leave a touchpad (its fling controller fills in no ticks;
+  // measured in Chrome 159). Every mouse wheel event carries ticks.
+  if (event.wheel_comes_in_lines || (event.wheel_delta_x == 0.0 && event.wheel_delta_y == 0.0)) {
+    evidence.hint = WheelSourceHint::Trackpad;
+    return evidence;
+  }
   // How an engine fills wheelDelta beside the delta tells the device apart:
   //   3 times the delta: precise scrolling in WebKit, Gecko and Chromium on macOS (a
   //     touchpad; in Safari a mouse wheel too);
@@ -458,8 +521,10 @@ WheelEvidence classify_browser_wheel_event(const BrowserWheelEvent& event) noexc
   //   anything else: wheel ticks of 120 beside a delta in lines of pixels (a mouse wheel
   //     in Chromium on Windows and macOS, a high-resolution one included).
   // Chromium truncates wheelDelta (through a single-precision tick count: 62 beside a
-  // delta of 63 was measured) and Gecko rounds it, so the tests allow one unit.
-  constexpr double kWheelDeltaSlack = 1.0 + 1e-6;
+  // delta of 63 was measured) and Gecko rounds it, so the tests allow one unit, and a
+  // little more for the delta's own rounding: at a display scale of 110% a touchpad step
+  // is 21.0000016 beside 20 (Chrome 159), which a slack of 1 + 1e-6 called a mouse wheel.
+  constexpr double kWheelDeltaSlack = 1.01;
   enum class Ratio { None, One, Three, Other };
   const auto ratio = [](double delta, double wheel_delta) {
     if (delta == 0.0 && wheel_delta == 0.0) {
@@ -488,17 +553,21 @@ WheelEvidence classify_browser_wheel_event(const BrowserWheelEvent& event) noexc
     evidence.whole_notch = true;
     return evidence;
   }
-  // What is left is a precise delta: three times it (WebKit, Gecko, Chromium on macOS)
-  // or the delta itself (Chromium on Windows and Linux). A touchpad, except that some
-  // mouse wheels arrive the same way: in Chromium on Linux a notch is a whole 120 px (120
-  // divided by the page zoom), and in Safari a wheel sends one large vertical step per
-  // event (110 px measured). A touchpad can send such a step in a fast flick, though not
-  // as its first, so a large step on one axis only starts a wheel burst and never ends
-  // a touchpad's.
+  // What is left is a precise delta: three times it (WebKit, Chromium on macOS) or the
+  // delta itself (Chromium on Windows and Linux). A touchpad, except that some mouse
+  // wheels arrive the same way. In Chromium on Linux a notch is exactly 120 px (or 180),
+  // divided by the page zoom. In Safari a wheel sends one large vertical step per event (110 px
+  // measured) of no fixed size. A touchpad can send either in the middle of a scroll, so
+  // such a step only starts a wheel burst and never ends a touchpad's. Size alone says
+  // nothing on Linux: on Wayland Chromium multiplies a touchpad's distance by 12, so an
+  // ordinary first step passes 90 px. The notch test stays on Linux: a Windows touchpad
+  // moves in whole pixels, and one small step in ten would be a notch at some page zoom.
   constexpr double kWheelStepFloor = 90.0;
   const bool single_axis = (x == Ratio::None) != (y == Ratio::None);
   const auto travel = std::abs(y == Ratio::None ? event.delta_x : event.delta_y);
-  if (single_axis && travel >= kWheelStepFloor) {
+  const auto kind = y == Ratio::None ? x : y;
+  if (single_axis &&
+      (kind == Ratio::One && event.on_linux ? is_linux_chromium_wheel_notch(travel) : travel >= kWheelStepFloor)) {
     evidence.whole_notch = true;
     return evidence;
   }
@@ -571,7 +640,7 @@ bool unphased_wheel_event_is_trackpad(const QWheelEvent& event, ScrollDevicePref
     return false;
   }
   return wheel_evidence_is_trackpad(shared_classifier(), current_wheel_evidence(event), preference,
-                                    platform_reports_scroll_phases(), WheelBurstClassifier::Clock::now());
+                                    platform_reports_scroll_phases(), wheel_event_time());
 }
 
 double stepped_wheel_zoom_factor(const QWheelEvent& event, int primary_delta) noexcept {
