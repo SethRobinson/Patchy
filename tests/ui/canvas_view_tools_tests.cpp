@@ -7249,7 +7249,21 @@ void ui_canvas_backdrop_context_menu_sets_color() {
     QApplication::processEvents();
     return visible_context_menu(canvas);
   };
-  const auto find_entry = [](QMenu& menu, const char* name) {
+  // The Brush's right-click opens its settings panel, with the canvas menu's commands below.
+  const auto right_click_panel = [&](patchy::ui::CanvasWidget& canvas, QPoint point) {
+    CHECK(right_click(canvas, point) == nullptr);
+    return canvas.brush_panel();
+  };
+  const auto pick = [](patchy::ui::CanvasBrushPanel& panel, QAction* action) {
+    auto* row = panel.command_row(action);
+    CHECK(row != nullptr);
+    if (row != nullptr) {
+      send_mouse(*row, QEvent::MouseButtonPress, row->rect().center(), Qt::LeftButton, Qt::LeftButton);
+      send_mouse(*row, QEvent::MouseButtonRelease, row->rect().center(), Qt::LeftButton, Qt::NoButton);
+      QApplication::processEvents();
+    }
+  };
+  const auto find_entry = [](QWidget& menu, const char* name) {
     auto* action = menu.findChild<QAction*>(QString::fromLatin1(name));
     CHECK(action != nullptr);
     return action;
@@ -7265,36 +7279,38 @@ void ui_canvas_backdrop_context_menu_sets_color() {
     CHECK(canvas->backdrop_color() == patchy::ui::theme().canvas_backdrop);
 
     // A painting tool inside the document offers only its brush settings rows (GitHub issue 734).
-    auto* inside = right_click(*canvas, canvas->widget_position_for_document_point(QPoint(100, 100)));
-    CHECK(inside != nullptr && inside->actions().size() == 1);
+    auto* inside = right_click_panel(*canvas, canvas->widget_position_for_document_point(QPoint(100, 100)));
+    CHECK(inside != nullptr && inside->commands().isEmpty());
     CHECK(inside->findChild<QAction*>(QStringLiteral("canvasBackdropDefaultAction")) == nullptr);
     inside->close();
     QApplication::processEvents();
 
-    auto* menu = right_click(*canvas, backdrop_point);
+    auto* menu = right_click_panel(*canvas, backdrop_point);
     CHECK(menu != nullptr);
     CHECK(find_entry(*menu, "canvasBackdropDefaultAction")->isChecked());
     CHECK(!find_entry(*menu, "canvasBackdropWhiteAction")->isChecked());
     CHECK(!find_entry(*menu, "canvasBackdropCustomAction")->isChecked());
-    find_entry(*menu, "canvasBackdropWhiteAction")->trigger();
-    QApplication::processEvents();
+    save_widget_artifact("ui_brush_panel_backdrop_colors", *menu);
+    pick(*menu, find_entry(*menu, "canvasBackdropWhiteAction"));
+    CHECK(canvas->brush_panel() == nullptr);
     CHECK(canvas->backdrop_color() == QColor(255, 255, 255));
     CHECK(canvas->backdrop_color_override().has_value());
     CHECK(canvas->grab().toImage().pixelColor(backdrop_point) == QColor(255, 255, 255));
     CHECK(patchy::ui::app_settings().value(QStringLiteral("view/canvasBackdropColor")).value<QColor>() ==
           QColor(255, 255, 255));
 
-    menu = right_click(*canvas, backdrop_point);
+    menu = right_click_panel(*canvas, backdrop_point);
     CHECK(menu != nullptr);
     CHECK(find_entry(*menu, "canvasBackdropWhiteAction")->isChecked());
     CHECK(!find_entry(*menu, "canvasBackdropDefaultAction")->isChecked());
-    find_entry(*menu, "canvasBackdropDarkGrayAction")->trigger();
-    QApplication::processEvents();
+    pick(*menu, find_entry(*menu, "canvasBackdropDarkGrayAction"));
     CHECK(canvas->backdrop_color() == QColor(0x35, 0x35, 0x35));
   }
   {
     // A new window starts from the saved color; Default clears the key.
+    // With a selection tool the popup menu offers the same entries.
     auto&& [window, canvas] = ShownWindowFixture{};
+    require_action(window, "toolMarqueeAction")->trigger();
     CHECK(canvas->backdrop_color() == QColor(0x35, 0x35, 0x35));
     canvas->set_zoom_centered(0.25);
     QApplication::processEvents();

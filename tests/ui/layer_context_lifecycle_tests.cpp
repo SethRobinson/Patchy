@@ -51,6 +51,7 @@
 #include <QListWidget>
 #include <QMetaObject>
 #include <QMouseEvent>
+#include <QTabletEvent>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -2108,6 +2109,13 @@ void ui_brush_context_menu_stays_open_while_painting() {
   CHECK(undo_depth() == depth + 4U);
   const auto pen_width = inked(130, 60, 150);
   CHECK(pen_width > 0 && pen_width < 30);
+  // Ends the pen's cursor over the window (update_pen_cursor_override), which is the application's
+  // and would outlive this test.
+  const auto& pen = tablet_test_device(QPointingDevice::PointerType::Pen, QInputDevice::Capability::Pressure);
+  QTabletEvent leave(QEvent::TabletLeaveProximity, &pen, QPointF(pen_to), QPointF(pen_to), 0.0, 0.0F, 0.0F, 0.0F, 0.0,
+                     0.0F, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+  QApplication::sendEvent(qApp, &leave);
+  CHECK(QApplication::overrideCursor() == nullptr);
 }
 
 // The keyboard with the brush panel open (desk card local-100): it stays with the canvas, so
