@@ -50,6 +50,18 @@ shows the same split, so clicking into such a layer must come up Italic, not Bol
 - Export writes `/FauxBold` from `faux_bold` alone. The run's real weight already rides in the
   font name `font_index_for_run` resolves (`Arial-BoldMT`, not Arial + FauxBold); writing both
   made Photoshop embolden an already-bold face.
+- **A thin gap inside the letters is an old saved raster, not a rule to draw.** The Dungeon Scroll
+  title (Bridgnorth, faux bold, 129.7 and 100 px, `Title Screen_demo.psd`) stores letters with an
+  empty band just inside every edge. Ink runs 1.75 px past the outline and the band is about as
+  wide: a pen of 0.027 em without the 1 px cap, whose inner half is missing. The title's letters
+  run every contour the opposite way to Arial's, which fits the stroke's winding cancelling the
+  fill's (inferred: no old Photoshop here to confirm it). Photoshop 2027 draws the same font solid
+  (12 to 200 px, turned, scaled) and five others too, reversed and overlapping contours included.
+  Any change that makes it redraw the title (colour, anti-aliasing, size, wording) gives solid
+  letters that Patchy's redraw matches (0.09 of the ink, against 0.41 for either one and the
+  stored raster). A Free Transform in Photoshop keeps the gap only because it resamples the stored
+  pixels of a layer it has not redrawn yet, blurred when enlarged; Patchy redraws the text there,
+  sharp and solid.
 
 ## Faux italic is a shear, not a font
 
