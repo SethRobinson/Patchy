@@ -5373,6 +5373,236 @@ void ui_browser_touchpad_circles_pan_and_wheel_notches_zoom() {
   CHECK(!is_linux_chromium_wheel_notch(99.609375));
 }
 
+void ui_browser_touchpad_on_chromeos_pans_and_wheel_steps_zoom() {
+  // GitHub issue 805 follow-up: Chrome on ChromeOS counts 53 px as one wheel tick, for a
+  // touchpad and a mouse wheel alike, so every touchpad step had a wheel's fields. Built from
+  // the sources (libgestures, gesture_interpreter_libevdev_cros.cc, wheel_event.cc), with
+  // their single-precision arithmetic; no Chromebook was measured.
+  using patchy::ui::BrowserWheelEvent;
+  using patchy::ui::ScrollDevicePreference;
+  using patchy::ui::WheelBurstClassifier;
+  using patchy::ui::WheelSourceHint;
+  using patchy::ui::classify_browser_wheel_event;
+  using namespace std::chrono_literals;
+  const auto chromeos = [](double x, double y, double page_zoom, double display) {
+    const auto scale = static_cast<float>(display);
+    const double ratio = static_cast<float>(display * page_zoom);
+    const auto delta = [&](double pixels) {
+      const float scaled = static_cast<float>(pixels) * scale;
+      return scaled / ratio;
+    };
+    const auto wheel_delta = [&](double pixels) {
+      const float ticks = static_cast<float>(pixels) / 53.0F;
+      const float scaled = ticks * scale;
+      const float units = scaled * 120.0F;
+      return -std::trunc(units / ratio);
+    };
+    BrowserWheelEvent event;
+    event.delta_x = delta(x);
+    event.delta_y = delta(y);
+    event.wheel_delta_x = wheel_delta(x);
+    event.wheel_delta_y = wheel_delta(y);
+    event.on_chromeos = true;
+    return event;
+  };
+  // Finger travel in sensor units, 8 ms a frame: acceleration above 75 mm/s, the output scale
+  // of 2.5 and 133 pixels an inch.
+  const auto touchpad_pixels = [](int units, double units_per_mm) {
+    const float mm = static_cast<float>(units / units_per_mm);
+    const double speed = mm / 0.008;
+    const auto gain = static_cast<float>(speed <= 75.0 ? 1.0 : speed <= 600.0 ? speed / 75.0 : 1.0 + 4200.0 / speed);
+    return static_cast<double>(mm * gain * 2.5F * static_cast<float>(133.0 / 25.4));
+  };
+  const std::array page_zooms{0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75, 0.8, 0.9, 1.0, 1.1,
+                              1.25, 1.5,       1.75, 2.0,      2.5,  3.0, 4.0, 5.0};
+  const std::array displays{1.0, 1.1, 1.25, 4.0 / 3.0, 1.6, 16.0 / 9.0, 2.0, 2.25, 8.0 / 3.0};
+  const auto only_starts_a_wheel_burst = [](const BrowserWheelEvent& event) {
+    const auto evidence = classify_browser_wheel_event(event);
+    return evidence.hint == WheelSourceHint::Unknown && evidence.start_hint == WheelSourceHint::MouseWheel &&
+           !evidence.certain_mouse && !evidence.whole_notch && evidence.has_delta;
+  };
+  const auto is_trackpad = [](const BrowserWheelEvent& event) {
+    return classify_browser_wheel_event(event).hint == WheelSourceHint::Trackpad;
+  };
+
+  int one_axis_steps = 0;
+  int like_a_wheel = 0;
+  for (const double display : displays) {
+    for (const double page_zoom : page_zooms) {
+      for (const double units_per_mm : {20.0, 31.0, 41.0, 80.0}) {
+        for (int units = 1; units <= 160; ++units) {
+          const double pixels = touchpad_pixels(units, units_per_mm);
+          CHECK(is_trackpad(chromeos(pixels, -0.5 * pixels, page_zoom, display)));
+          const auto straight = classify_browser_wheel_event(chromeos(0.0, pixels, page_zoom, display));
+          CHECK(straight.hint != WheelSourceHint::MouseWheel);
+          ++one_axis_steps;
+          like_a_wheel += straight.hint == WheelSourceHint::Unknown ? 1 : 0;
+        }
+      }
+      // A mouse wheel: whole pixels on one axis. 10 is a slow notch, larger ones are accelerated;
+      // 20 to 288 are a notch without acceleration, small ones a high-resolution wheel's.
+      for (const double pixels : {1.0, 2.0, 5.0, 10.0, 11.0, 20.0, 36.0, 47.0, 53.0, 72.0, 106.0, 144.0, 288.0, 1033.0}) {
+        if (pixels / page_zoom < 0.45) {
+          continue;  // No wheelDelta is left of it.
+        }
+        CHECK(only_starts_a_wheel_burst(chromeos(0.0, pixels, page_zoom, display)));
+        CHECK(only_starts_a_wheel_burst(chromeos(0.0, -pixels, page_zoom, display)));
+        CHECK(only_starts_a_wheel_burst(chromeos(pixels, 0.0, page_zoom, display)));
+      }
+      // Ctrl with a notch is no pinch. A pinch is: one whole tick beside 100 * ln(scale).
+      auto ctrl_notch = chromeos(0.0, -10.0, page_zoom, display);
+      ctrl_notch.ctrl = true;
+      CHECK(only_starts_a_wheel_burst(ctrl_notch));
+      for (const double pinch : {0.31, 2.3, 11.18, 38.64}) {
+        BrowserWheelEvent event;
+        event.on_chromeos = true;
+        event.ctrl = true;
+        event.delta_y = -pinch / page_zoom;
+        event.wheel_delta_y = std::trunc(120.0 / page_zoom);
+        CHECK(is_trackpad(event));
+      }
+    }
+  }
+  CHECK(like_a_wheel * 100 < one_axis_steps);
+
+  auto now = WheelBurstClassifier::Clock::time_point{} + 10s;
+  for (const auto preference : {ScrollDevicePreference::Automatic, ScrollDevicePreference::Trackpad}) {
+    WheelBurstClassifier burst;
+    const auto pans = [&](const BrowserWheelEvent& event, std::chrono::milliseconds after = 8ms) {
+      return patchy::ui::wheel_evidence_is_trackpad(burst, classify_browser_wheel_event(event), preference, false,
+                                                    now += after);
+    };
+    const bool trackpad_setting = preference == ScrollDevicePreference::Trackpad;
+    for (const double display : displays) {
+      for (const double page_zoom : {0.8, 1.0, 1.1, 1.5}) {
+        for (const int speed : {3, 11, 23, 47}) {
+          const double pixels = touchpad_pixels(speed, 31.0);
+          CHECK(pans(chromeos(0.0, pixels, page_zoom, display), 2s));
+          for (int step = 1; step <= 40; ++step) {
+            const double angle = 6.283185307179586 * step / 40.0;
+            CHECK(pans(chromeos(pixels * std::sin(angle), pixels * std::cos(angle), page_zoom, display)));
+          }
+          CHECK(pans(chromeos(-pixels, 0.0, page_zoom, display), 600ms));
+          // A step that happens to be whole stays with the scroll it is in.
+          CHECK(pans(chromeos(0.0, 36.0, page_zoom, display)));
+          // Chromium scrolls on after the fingers lift, without wheel ticks.
+          auto coasting = chromeos(0.0, pixels, page_zoom, display);
+          coasting.wheel_delta_y = 0.0;
+          CHECK(pans(coasting, 700ms));
+        }
+        // The mouse wheel zooms. The Trackpad setting is the way out for a touchpad read as
+        // a wheel, so there whole pixels pan as well, a mouse wheel's included.
+        for (const double notch : {10.0, -10.0, 36.0, 72.0, -288.0}) {
+          CHECK(pans(chromeos(0.0, notch, page_zoom, display), 2s) == trackpad_setting);
+          CHECK(pans(chromeos(0.0, notch, page_zoom, display), 15ms) == trackpad_setting);
+          CHECK(pans(chromeos(0.0, 3.0 * notch, page_zoom, display), 60ms) == trackpad_setting);
+        }
+        CHECK(!patchy::ui::wheel_evidence_is_trackpad(
+            burst, classify_browser_wheel_event(chromeos(3.3, 7.7, page_zoom, display)),
+            ScrollDevicePreference::MouseWheel, false, now += 2s));
+      }
+    }
+  }
+
+  // Only ChromeOS has this ratio: elsewhere the same fields are a mouse wheel's. And Chrome
+  // for Android, which can call itself ChromeOS, keeps its own ratio (120 beside 64 px).
+  auto elsewhere = chromeos(0.0, 13.1, 1.0, 1.0);
+  elsewhere.on_chromeos = false;
+  CHECK(classify_browser_wheel_event(elsewhere).certain_mouse);
+  BrowserWheelEvent android;
+  android.on_chromeos = true;
+  android.delta_y = 64.0;
+  android.wheel_delta_y = -120.0;
+  CHECK(classify_browser_wheel_event(android).certain_mouse);
+
+  using patchy::ui::is_chromeos_wheel_step;
+  CHECK(is_chromeos_wheel_step(10.0) && is_chromeos_wheel_step(-10.0 / 1.1) && is_chromeos_wheel_step(1.0 / 3.0));
+  CHECK(!is_chromeos_wheel_step(0.0) && !is_chromeos_wheel_step(13.0905) && !is_chromeos_wheel_step(10.003));
+}
+
+void ui_browser_large_straight_step_on_windows_is_a_touchpad() {
+  // GitHub issue 805 follow-up: in Chromium on Windows a two-finger scroll whose first step
+  // was 90 px or more on one axis zoomed as a mouse wheel. A mouse wheel never has a
+  // touchpad's ratio there (web_input_event_builders_win.cc): 120 units beside 100 / 3 px for
+  // each line of the scroll-lines setting.
+  using patchy::ui::BrowserWheelEvent;
+  using patchy::ui::ScrollDevicePreference;
+  using patchy::ui::WheelBurstClassifier;
+  using patchy::ui::WheelSourceHint;
+  using patchy::ui::classify_browser_wheel_event;
+  using namespace std::chrono_literals;
+  const auto chromium = [](double pixels, double ticks, bool sideways, double page_zoom, double display) {
+    const auto scale = static_cast<float>(display);
+    const double ratio = static_cast<float>(display * page_zoom);
+    const float scaled_pixels = static_cast<float>(pixels) * scale;
+    const float scaled_ticks = static_cast<float>(ticks) * scale;
+    const float units = scaled_ticks * 120.0F;
+    BrowserWheelEvent event;
+    (sideways ? event.delta_x : event.delta_y) = -(scaled_pixels / ratio);
+    (sideways ? event.wheel_delta_x : event.wheel_delta_y) = std::trunc(units / ratio);
+    event.on_windows = true;
+    return event;
+  };
+  const std::array page_zooms{0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75, 0.8, 0.9, 1.0, 1.1,
+                              1.25, 1.5,       1.75, 2.0,      2.5,  3.0, 4.0, 5.0};
+  auto now = WheelBurstClassifier::Clock::time_point{} + 10s;
+  for (const double display : {1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 3.0}) {
+    for (const double page_zoom : page_zooms) {
+      // The touchpad: whole pixels from Direct Manipulation, a tick for every 120.
+      for (int pixels = 1; pixels <= 2000; pixels += pixels < 300 ? 1 : 41) {
+        for (const bool sideways : {false, true}) {
+          CHECK(classify_browser_wheel_event(chromium(pixels, pixels / 120.0, sideways, page_zoom, display)).hint ==
+                WheelSourceHint::Trackpad);
+        }
+      }
+      // The mouse wheel, at any number of lines a notch: every whole notch, and every partial
+      // one of a high-resolution wheel that is as large as the steps above.
+      for (const int lines : {1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 100}) {
+        for (const int units : {4, 15, 30, 40, 60, 80, 100, 120, 240, 360, 1200}) {
+          const float ticks = static_cast<float>(units) / 120.0F;
+          const auto event = chromium(-ticks * static_cast<float>(lines) * (100.0F / 3.0F), -ticks, false, page_zoom, display);
+          if (units >= 120 || std::abs(event.delta_y) >= 90.0) {
+            const auto evidence = classify_browser_wheel_event(event);
+            CHECK(evidence.hint == WheelSourceHint::MouseWheel && evidence.certain_mouse);
+          }
+        }
+      }
+      for (const auto preference : {ScrollDevicePreference::Automatic, ScrollDevicePreference::Trackpad}) {
+        WheelBurstClassifier burst;
+        const auto pans = [&](const BrowserWheelEvent& event, std::chrono::milliseconds after) {
+          return patchy::ui::wheel_evidence_is_trackpad(burst, classify_browser_wheel_event(event), preference, false,
+                                                        now += after);
+        };
+        CHECK(pans(chromium(-480.0, -4.0, false, page_zoom, display), 2s));
+        CHECK(pans(chromium(-120.0, -1.0, false, page_zoom, display), 9ms));
+        CHECK(pans(chromium(960.0, 8.0, true, page_zoom, display), 600ms));
+        CHECK(!pans(chromium(-100.0, -1.0, false, page_zoom, display), 2s));
+        CHECK(!pans(chromium(-300.0, -3.0, false, page_zoom, display), 15ms));
+      }
+    }
+  }
+  // "One screen at a time" comes in pages.
+  BrowserWheelEvent page;
+  page.on_windows = true;
+  page.delta_mode = 2;
+  page.delta_y = 1.0;
+  page.wheel_delta_y = -120.0;
+  CHECK(classify_browser_wheel_event(page).certain_mouse);
+
+  // macOS keeps the size test. A mouse wheel in Chromium has a touchpad's ratio there whenever
+  // its accelerated distance equals its tick count (three lines: 120 px beside 360), and in
+  // Safari always. A browser on a system nobody looked at keeps it too.
+  BrowserWheelEvent lines;
+  lines.delta_y = 120.0;
+  lines.wheel_delta_y = -360.0;
+  CHECK(classify_browser_wheel_event(lines).whole_notch);
+  CHECK(classify_browser_wheel_event(lines).hint == WheelSourceHint::Unknown);
+  lines.wheel_delta_y = -120.0;
+  CHECK(classify_browser_wheel_event(lines).whole_notch);
+  lines.on_windows = true;
+  CHECK(classify_browser_wheel_event(lines).hint == WheelSourceHint::Trackpad);
+}
+
 void ui_wheel_burst_classifier_keeps_a_burst_to_its_first_event() {
   using patchy::ui::WheelBurstClassifier;
   using patchy::ui::WheelSourceHint;
@@ -17207,6 +17437,10 @@ std::vector<patchy::test::TestCase> canvas_view_tools_tests() {
        ui_wheel_evidence_rules_tell_trackpad_from_mouse_wheel},
       {"ui_browser_touchpad_circles_pan_and_wheel_notches_zoom",
        ui_browser_touchpad_circles_pan_and_wheel_notches_zoom},
+      {"ui_browser_touchpad_on_chromeos_pans_and_wheel_steps_zoom",
+       ui_browser_touchpad_on_chromeos_pans_and_wheel_steps_zoom},
+      {"ui_browser_large_straight_step_on_windows_is_a_touchpad",
+       ui_browser_large_straight_step_on_windows_is_a_touchpad},
       {"ui_wheel_burst_classifier_keeps_a_burst_to_its_first_event",
        ui_wheel_burst_classifier_keeps_a_burst_to_its_first_event},
       {"ui_scroll_device_preference_persists_and_reaches_canvas",
