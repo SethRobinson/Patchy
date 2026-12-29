@@ -202,6 +202,8 @@ Still scaled with the view (`transform_pattern`):
   below it the canvas shows its pixel view, so the frame is never drawn there.
 - A Bevel texture. It is a height field: its shading comes from the slope between
   neighboring pixels, so blocks would be flat inside each texel with a ridge around it.
+  Its stored phase is not drawn, so the view's offset goes into the render-only
+  `LayerBevelTexture::view_offset_x/y` (`ui_vector_preview_bevel_texture_ignores_stored_offset`).
 - A pattern on a layer that is neither pixels nor a group, or one whose tile is missing.
 
 There `PatternTileSampler` interpolates a magnified or rotated tile at whole pixel

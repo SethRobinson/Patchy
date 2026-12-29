@@ -259,8 +259,9 @@ int transform_style(LayerStyle& style, const VectorPreviewView& view, std::vecto
     // The texture is a height field, not a paint: its shading comes from the slope between
     // neighboring pixels, so it keeps scaling with the view. Enlarged as blocks it would be
     // flat inside each texel with a ridge around it.
+    // Its stored phase is not drawn, so the view's own offset is all that places it.
     auto& texture = effect.texture;
-    transform_pattern(texture.scale, texture.phase_x, texture.phase_y, texture.link_with_layer, view);
+    transform_pattern(texture.scale, texture.view_offset_x, texture.view_offset_y, texture.link_with_layer, view);
   }
   int overlay_index = 0;
   for (auto& pattern : style.pattern_overlays) {

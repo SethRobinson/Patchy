@@ -104,7 +104,9 @@ captures user intent. Single-layer dialog callers remain supported.
 
 Property keys (`fill.kind`, `drop_shadows.0.opacity`, `bevels.0.contour.enabled`)
 are persisted identifiers; their order within a property list is part of the
-edit-capture contract. Registration is type-erased: a `Locator` finds a field's
+edit-capture contract. `bevels.N.texture.phase_x` and `phase_y` have no control and
+are not drawn (Photoshop ignores them too); they stay so Apply All and batch edits
+carry the stored value. Registration is type-erased: a `Locator` finds a field's
 bytes (an owner such as a paint of one kind, an effect slot or a Bevel
 sub-option, then `field_of<&Owner::member>`), and a per-type `ValueOps` table
 supplies equality, copy and assignment, so the property machinery instantiates

@@ -58,9 +58,6 @@ struct BevelTexturePageControls {
   QSpinBox* bevel_texture_depth{};
   QCheckBox* bevel_texture_invert{};
   QCheckBox* bevel_texture_link{};
-  QPushButton* bevel_texture_snap{};
-  QSpinBox* bevel_texture_offset_x{};
-  QSpinBox* bevel_texture_offset_y{};
   QPushButton* bevel_texture_save_pattern{};  // "+": the picked pattern into the library (issue 748)
 };
 BevelTexturePageControls build_bevel_texture_page(LayerStylePageContext& context, QVBoxLayout* bevel_texture_layout, const LayerBevelEmboss& bevel);

@@ -17,7 +17,7 @@ ec71e1ca3b9fca9f 5a8881eb3b075af7 photoshop-bevel-curves.psd
 549a31ed59d82985 497275e345117bb5 photoshop-bevel-gloss.psd
 211497cf8562ebd0 79a190786de50f48 photoshop-bevel-smooth.psd
 0025908e089f116b 732f085ce11b3243 photoshop-bevel-soften.psd
-ee05600cfed9011e e4a7e22c0ad0da3e photoshop-bevel-subs.psd
+600ea53ea79ae5de 976c4c7a071feeae photoshop-bevel-subs.psd
 c66f89b9397b2eaa d757df12b4ec4a98 photoshop-bevel-texture-clouds.psd
 fa0e2a097856714f 41e2d9d4977893e9 photoshop-bevel-texture-ramp.psd
 86ec0d2699db84b9 abc80a7d26e2245d photoshop-blend-if-4b-roundtrip.psd
