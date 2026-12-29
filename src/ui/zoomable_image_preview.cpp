@@ -1807,7 +1807,7 @@ void ZoomableImagePreview::navigation_wheel(QWheelEvent* event) {
     if (delta.isNull()) {
       return;
     }
-    if (unphased_scroll && event->modifiers().testFlag(Qt::ControlModifier)) {
+    if (unphased_scroll && unphased_scroll_is_pinch(*event)) {
       // Where no phase arrives a pinch comes as Ctrl plus the scroll.
       zoom_by(unphased_pinch_zoom_factor(*event, delta));
       return;

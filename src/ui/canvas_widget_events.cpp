@@ -701,7 +701,7 @@ void CanvasWidget::wheelEvent(QWheelEvent* event) {
     if (delta.isNull()) {
       return;
     }
-    if (unphased_scroll && event->modifiers().testFlag(Qt::ControlModifier)) {
+    if (unphased_scroll && unphased_scroll_is_pinch(*event)) {
       // Where no phase arrives a pinch comes as Ctrl plus the scroll, so this reads the
       // event's own Ctrl, whatever the modifier style. Windows sends it as whole wheel
       // notches, which glide like wheel steps; a browser's small deltas zoom as they come.

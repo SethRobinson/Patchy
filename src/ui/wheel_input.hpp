@@ -60,8 +60,13 @@ struct BrowserWheelEvent {
   bool ctrl{false};
   // The browser reports every mouse wheel in lines (Firefox), so pixels are a touchpad's.
   bool wheel_comes_in_lines{false};
-  // The browser runs on Linux, where Chromium's mouse wheel has a touchpad's ratio.
+  // The browser runs on Linux (not ChromeOS or Android, which call themselves Linux too),
+  // where Chromium's mouse wheel has a touchpad's ratio.
   bool on_linux{false};
+  // Chrome on ChromeOS, where a touchpad and a mouse wheel share a ratio of their own.
+  bool on_chromeos{false};
+  // The browser runs on Windows, where only a touchpad has a wheelDelta equal to the delta.
+  bool on_windows{false};
 };
 
 // What a browser's wheel event says about its device, from how each engine fills
@@ -72,6 +77,10 @@ struct BrowserWheelEvent {
 // Chromium on Linux: 120 px each (180 on some Wayland desktops), divided by the browser's
 // page zoom.
 [[nodiscard]] bool is_linux_chromium_wheel_notch(double css_pixels) noexcept;
+
+// Whether a one-axis delta in CSS pixels can be a mouse wheel step of Chrome on ChromeOS:
+// a whole number of pixels, divided by the browser's page zoom.
+[[nodiscard]] bool is_chromeos_wheel_step(double css_pixels) noexcept;
 
 // The fallback rule where no platform hint exists. Wheel events that arrive close together
 // are one burst, and a burst keeps the kind of its first event: one that starts with whole
@@ -130,6 +139,10 @@ class WheelBurstClassifier {
 // Widget pixels the view pans per pixel of that delta: 1, except in the web build at an
 // interface scale other than 100%, where the page shows Patchy's pixels scaled.
 [[nodiscard]] double unphased_scroll_pan_scale();
+
+// Whether such an event zooms as a pinch: it carries Ctrl. In the web build on a Mac Qt
+// turns the browser's Ctrl into Meta, so the page hook's own field counts too.
+[[nodiscard]] bool unphased_scroll_is_pinch(const QWheelEvent& event);
 
 // The zoom factor for a pinch, which these platforms deliver as Ctrl plus such an event.
 // `scroll_pixels` is unphased_scroll_pixel_delta's answer for the same event.
