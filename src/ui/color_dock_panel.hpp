@@ -109,7 +109,7 @@ public:
   // without the RGB sliders and, beside the cube or the wheel, once they fit.
   [[nodiscard]] QLineEdit* hex_edit() const noexcept { return hex_edit_; }
   [[nodiscard]] QSpinBox* cube_rgb_spin(Channel channel) const;
-  // The plain rows, without arrows on the boxes, in place of the channel's other row: beside the
+  // The plain rows, without buttons on the boxes, in place of the channel's other row: beside the
   // cube or the wheel, and as vertical sliders, whose boxes are the compact ones.
   [[nodiscard]] QWidget* wheel_channel_track(Channel channel) const;
   [[nodiscard]] QSpinBox* wheel_channel_spin(Channel channel) const;

@@ -183,6 +183,19 @@ void match_ok_cancel_widths(QDialogButtonBox& buttons);
 // the selectors unprefixed: Qt ignores ::up-button/::down-button geometry under a descendant
 // prefix, and applies sub-control rules unreliably to children created after the stylesheet.
 [[nodiscard]] ThemedQss dialog_spinbox_button_style();
+// The same buttons on one field, styled on the field itself, so the dialog's other fields keep
+// their look and the field needs no more room than its number and the buttons. For a field that
+// is made late, sits in a popup or a shared control, or is one of few. Call it after
+// configure_dialog_spinbox, which hides the buttons, and after the range, decimals and suffix:
+// a field without a minimum width gets spin_box_fitting_width.
+void show_dialog_spin_step_buttons(QAbstractSpinBox* spin);
+// The same for a field in a panel or a tight row: 20 px buttons in a lower field, whose width is
+// the caller's.
+void show_panel_spin_step_buttons(QAbstractSpinBox* spin);
+// The least width in which `spin` shows every number of its range whole, beside its buttons and
+// frame. The style's own size hint can be wider (the Windows 11 style's, by about 28 px) or a few
+// pixels short (Fusion's).
+[[nodiscard]] int spin_box_fitting_width(QAbstractSpinBox& spin);
 void configure_compact_symbol_button(QPushButton* button);
 // Button rows have one width (#544, #575, #606, #773): the buttons that answer the dialog (OK,
 // Cancel, Yes, No, Apply, Discard, Close, and custom labels in those roles such as Export or

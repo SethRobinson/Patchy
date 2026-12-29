@@ -74,6 +74,7 @@ protected:
 
 private:
   void fit_columns();
+  void fit_number_fields();
   void retranslate();
   void refresh();
   void take_intensity(double stops);

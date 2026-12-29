@@ -920,6 +920,7 @@ void OpenAiImagesDialog::build_ui() {
     spin->setObjectName(QString::fromLatin1(object_name));
     spin->setRange(0, 10000);
     spin->setSuffix(tr(" px"));
+    show_dialog_spin_step_buttons(spin);
     caption->setBuddy(spin);
     sides->addWidget(caption, row, column * 2);
     sides->addWidget(spin, row, column * 2 + 1);
@@ -1037,6 +1038,7 @@ void OpenAiImagesDialog::build_ui() {
   animate_frames_spin_->setObjectName(QStringLiteral("openAiImagesAnimateFramesSpin"));
   animate_frames_spin_->setRange(openai::kMinGifFrames, openai::kMaxGifFrames);
   animate_frames_spin_->setValue(9);
+  show_dialog_spin_step_buttons(animate_frames_spin_);
   add_option(1, 0, tr("Frames:"), animate_frames_spin_);
   animate_delay_spin_ = new QSpinBox(animate_page);
   animate_delay_spin_->setObjectName(QStringLiteral("openAiImagesAnimateDelaySpin"));
@@ -1044,6 +1046,7 @@ void OpenAiImagesDialog::build_ui() {
   animate_delay_spin_->setSingleStep(10);
   animate_delay_spin_->setValue(200);
   animate_delay_spin_->setSuffix(tr(" ms"));
+  show_dialog_spin_step_buttons(animate_delay_spin_);
   add_option(1, 2, tr("Frame delay:"), animate_delay_spin_);
   animate_size_combo_ = new QComboBox(animate_page);
   animate_size_combo_->setObjectName(QStringLiteral("openAiImagesAnimateSizeCombo"));

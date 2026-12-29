@@ -3249,6 +3249,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/gegl_filter_tests.cpp
       tests/ui/gmic_tests.cpp
       tests/ui/combo_fit_tests.cpp
+      tests/ui/spin_button_tests.cpp
       tests/ui/history_panel_tests.cpp
       tests/ui/color_dock_panel_tests.cpp
       tests/ui/color_panel_layout_tests.cpp

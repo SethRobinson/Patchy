@@ -49,6 +49,7 @@
 #include <utility>
 #include <vector>
 
+class QAbstractSpinBox;
 class QAction;
 class QDialog;
 class QListWidget;
@@ -425,6 +426,21 @@ QString capture_theme_mismatch(QWidget& root);
 // captures a dialog enforce it; src/ui/dialog_utils.hpp (equalize_dialog_button_widths) is
 // what keeps the rows even.
 QStringList dialog_button_row_problems(QWidget& root);
+// Where a number field's - and + buttons are, in the field's own coordinates.
+struct SpinButtonRects {
+  QRect up;
+  QRect down;
+};
+SpinButtonRects spin_button_rects(const QAbstractSpinBox& spin);
+// What is wrong with the - and + buttons of `spin`, empty when they are fine or it has none:
+// each must be at least 16 px each way, inside the field, clear of the other one and of the
+// text box, which takes the clicks of whatever it covers.
+QString spin_button_problem(QAbstractSpinBox& spin);
+// The number-field guard: spin_button_problem of every field under `root`, those on pages not
+// shown yet too. A field that keeps its buttons without dialog_spinbox_button_style
+// (src/ui/dialog_utils.hpp) fails in any style, so a dialog with the Windows 11 fault (dots for
+// buttons, a dead raise button) fails in the suite's own. capture_widget_artifact runs it.
+QStringList spin_button_problems(QWidget& root);
 QImage capture_widget_artifact(const std::string& name, QWidget& widget);
 void save_widget_artifact(const std::string& name, QWidget& widget);
 // Shows the tooltip Qt shows for `anchor` and renders the tip panel alone onto a

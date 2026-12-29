@@ -265,6 +265,7 @@ StrokePresetChoice request_stroke_preset_manager(QWidget* parent, const QString&
   offset_spin->setSingleStep(0.5);
   offset_spin->setKeyboardTracking(false);
   offset_spin->setToolTip(QObject::tr("Moves the dash pattern along the path, in stroke widths"));
+  show_dialog_spin_step_buttons(offset_spin);
   offset_layout->addWidget(offset_spin);
   offset_layout->addWidget(new QLabel(QObject::tr("x width"), offset_editor));
   offset_layout->addStretch(1);

@@ -120,6 +120,7 @@ std::vector<patchy::test::TestCase> legacy_plugin_tests();
 std::vector<patchy::test::TestCase> gegl_filter_tests();
 std::vector<patchy::test::TestCase> gmic_ui_tests();
 std::vector<patchy::test::TestCase> combo_fit_tests();
+std::vector<patchy::test::TestCase> spin_button_tests();
 std::vector<patchy::test::TestCase> misc_visuals_outline_stress_tests();
 std::vector<patchy::test::TestCase> float_window_tests();
 std::vector<patchy::test::TestCase> canvas_file_drop_tests();

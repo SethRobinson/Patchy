@@ -10,6 +10,7 @@
 #include "ui/scanner_session.hpp"
 #include "ui/theme_manager.hpp"
 #include "ui/theme_qss.hpp"
+#include "spin_button_checks.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -1096,6 +1097,52 @@ void ui_book_scan_typed_numbers_when_the_window_goes() {
   CHECK(saved_book(project) == json && !margin_setting().isValid());
 }
 
+// The - and + of every number box, clicked for real in Windows 11's style: Tilt and Binding
+// margin in the cover step, both in the scanning step, the custom page size and Binding margin
+// in the review. In Dark and Light, captured (spin_buttons_book_scan_<step>_<scheme>.png).
+void ui_book_scan_spin_buttons_work() {
+  const patchy::test::ui::SettingsGroupRestorer book_settings(QStringLiteral("bookScan"));
+  const patchy::test::ui::WindowsStyleScope style;
+  patchy::test::ui::ColorSchemeRestorer restore_scheme;
+  const QString inputs = fresh_folder(QStringLiteral("ui_book_scan_spin_buttons_inputs"));
+  const QStringList files{write_cover(inputs, QStringLiteral("cover.png")), write_spread(inputs, 1)};
+  const EnvGuard scanner("PATCHY_FAKE_BOOK_SCANNER", files.join(QDir::listSeparator()).toUtf8());
+  const EnvGuard bed("PATCHY_FAKE_BOOK_SCANNER_BED", "3x2");
+  QStringList problems;
+  for (const auto preference : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
+    patchy::test::ui::ColorSchemeRestorer::apply(preference);
+    const std::string scheme = preference == patchy::ui::ColorSchemePreference::Light ? "light" : "dark";
+    const auto parent = patchy::test::ui::make_themed_dialog_parent();
+    patchy::ui::BookScanDialog dialog(parent.get());
+    const auto close_window = qScopeGuard([&dialog] { dialog.reject(); });
+    const auto check_step = [&](const std::string& step, const std::vector<const char*>& fields) {
+      QApplication::processEvents();
+      patchy::test::ui::save_widget_artifact("spin_buttons_book_scan_" + step + "_" + scheme, dialog);
+      for (const char* name : fields) {
+        const QString object_name = QString::fromLatin1(name);
+        // An angle measured on the scan has more decimals than its box shows.
+        problems += patchy::test::ui::spin_button_click_problems(
+            dialog, dialog.findChild<QDoubleSpinBox*>(object_name),
+            QString::fromStdString(scheme) + QStringLiteral(" / ") + object_name, 0.0501);
+      }
+    };
+    const QString project =
+        fresh_folder(QStringLiteral("ui_book_scan_spin_buttons_") + QString::fromStdString(scheme)) + QStringLiteral("/book");
+    CHECK(start_book(dialog, project));
+    check_step("cover", {"bookScanCoverTiltSpin", "bookScanCoverBindingMarginSpin"});
+    CHECK(to_scanning(dialog) && scan_next(dialog, 1));
+    check_step("scanning", {"bookScanSpreadTiltSpin", "bookScanBindingMarginSpin"});
+    dialog.finish_scanning();
+    QApplication::processEvents();
+    auto* size = dialog.findChild<QComboBox*>(QStringLiteral("bookScanSizeCombo"));
+    CHECK(size != nullptr);
+    size->setCurrentIndex(size->findData(QStringLiteral("custom")));
+    check_step("review", {"bookScanCustomWidth", "bookScanCustomHeight", "bookScanReviewBindingMarginSpin"});
+  }
+  patchy::test::ui::print_spin_button_problems(problems);
+  CHECK(problems.isEmpty());
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> book_scan_tilt_typing_ui_tests() {
@@ -1105,5 +1152,6 @@ std::vector<patchy::test::TestCase> book_scan_tilt_typing_ui_tests() {
       {"ui_book_scan_tilt_typed_before_other_actions", ui_book_scan_tilt_typed_before_other_actions},
       {"ui_book_scan_cover_tilt_typed_goes_to_the_cover_shown", ui_book_scan_cover_tilt_typed_goes_to_the_cover_shown},
       {"ui_book_scan_typed_numbers_when_the_window_goes", ui_book_scan_typed_numbers_when_the_window_goes},
+      {"ui_book_scan_spin_buttons_work", ui_book_scan_spin_buttons_work},
   };
 }

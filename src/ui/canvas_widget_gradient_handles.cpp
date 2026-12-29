@@ -21,6 +21,7 @@
 #include "core/vector_shape.hpp"
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/selection_mask_ops.hpp"
 #include "ui/theme_palette.hpp"
@@ -2118,6 +2119,7 @@ bool CanvasWidget::open_gradient_opacity_popup(GradientHandlePart part) {
   spin->setSuffix(QStringLiteral("%"));
   spin->setValue(edit.percent);
   spin->setAccessibleName(tr("Stop opacity"));
+  show_dialog_spin_step_buttons(spin);
   layout->addWidget(label);
   layout->addWidget(slider, 1);
   layout->addWidget(spin);
