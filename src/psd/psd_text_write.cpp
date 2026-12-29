@@ -1158,26 +1158,139 @@ double vertical_text_anchor_fraction(const Layer& layer, std::string_view text) 
   }
 }
 
+bool text_transform_only_moves(const std::array<double, 6>& transform) {
+  return std::abs(transform[0] - 1.0) <= 1e-6 && std::abs(transform[1]) <= 1e-6 && std::abs(transform[2]) <= 1e-6 &&
+         std::abs(transform[3] - 1.0) <= 1e-6;
+}
+
+std::optional<std::array<double, 6>> stored_text_transform(const Layer& layer) {
+  for (const auto* key : {kLayerMetadataTextTransform, kLayerMetadataPsdTextTransform}) {
+    if (const auto stored = layer_metadata_value(layer, key); stored.has_value()) {
+      return parse_double_array6(*stored);
+    }
+  }
+  return std::nullopt;
+}
+
+// Photoshop's anchor and the box of the letters' cells of vertical point text, in the space its
+// transform maps.
+struct VerticalTextPlace {
+  std::array<double, 2> anchor{};
+  PsdTextBoundsD cells;
+};
+
+// The renderer's own measure (kLayerMetadataTextVerticalPlace).
+std::optional<VerticalTextPlace> drawn_vertical_text_place(const Layer& layer) {
+  const auto stored = layer_metadata_value(layer, kLayerMetadataTextVerticalPlace);
+  const auto values = stored.has_value() ? parse_double_array6(*stored) : std::nullopt;
+  if (!values.has_value() || !std::all_of(values->begin(), values->end(), [](double value) {
+        return std::isfinite(value) && std::abs(value) <= 10000000.0;
+      })) {
+    return std::nullopt;
+  }
+  const auto& [x, y, left, top, right, bottom] = *values;
+  if (right <= left || bottom <= top) {
+    return std::nullopt;
+  }
+  return VerticalTextPlace{{x, y}, {left, top, right, bottom}};
+}
+
+// The letters a turned layer shows, in the space `transform` maps: row by row, since the corners of
+// their upright rectangle on the page reach far past them.
+std::optional<PsdTextBoundsD> turned_text_ink_bounds(const Layer& layer, const std::array<double, 6>& transform) {
+  const auto& pixels = layer.pixels();
+  const auto ink = visible_pixel_local_bounds(pixels);
+  if (!ink.has_value() || pixels.format().channels < 4) {
+    return std::nullopt;
+  }
+  std::optional<PsdTextBoundsD> bounds;
+  for (auto y = ink->y; y < ink->y + ink->height; ++y) {
+    auto first = ink->x;
+    auto last = ink->x + ink->width - 1;
+    while (first <= last && pixels.pixel(first, y)[3] == 0U) {
+      ++first;
+    }
+    while (last > first && pixels.pixel(last, y)[3] == 0U) {
+      --last;
+    }
+    if (first > last) {
+      continue;
+    }
+    const auto row = visible_text_local_bounds_from_layer_pixels(layer, Rect{first, y, last - first + 1, 1}, transform);
+    if (!row.has_value()) {
+      return std::nullopt;
+    }
+    bounds = bounds.has_value() ? PsdTextBoundsD{std::min(bounds->left, row->left), std::min(bounds->top, row->top),
+                                                 std::max(bounds->right, row->right),
+                                                 std::max(bounds->bottom, row->bottom)}
+                                : *row;
+  }
+  return bounds;
+}
+
+// Vertical point text drawn through a scale, a turn, a slant or a flip. Its file keeps that transform,
+// with the translation at Photoshop's anchor and every box in the upright text's own space, as
+// Photoshop writes them. False when the transform cannot be undone.
+bool place_turned_vertical_text(const Layer& layer, const Rect& raster, const std::array<double, 6>& transform,
+                                double alignment, PsdTextGeometry& geometry) {
+  const auto page = visible_text_local_bounds_from_layer_pixels(layer, Rect{0, 0, raster.width, raster.height}, transform);
+  if (!page.has_value()) {
+    return false;
+  }
+  const auto ink = turned_text_ink_bounds(layer, transform).value_or(*page);
+  auto place = drawn_vertical_text_place(layer);
+  if (!place.has_value()) {
+    place = VerticalTextPlace{{0.0, 0.0}, ink};
+    if (layer_metadata_value(layer, kLayerMetadataPsdTextTransform).has_value()) {
+      // The file's own transform, turned further since or not: it is at the anchor already.
+      const auto stored = layer_metadata_value(layer, kLayerMetadataPsdTextBounds);
+      const auto cells = stored.has_value() ? parse_text_bounds_metadata(*stored) : std::nullopt;
+      if (cells.has_value() && finite_text_bounds(*cells) && cells->right > cells->left && cells->bottom > cells->top) {
+        place->cells = *cells;
+      }
+    } else {
+      place->anchor = {ink.right - std::min(layer_text_base_size(layer), ink.right - ink.left) / 2.0,
+                       ink.top + alignment * (ink.bottom - ink.top)};
+    }
+  }
+  geometry.transform = transform;
+  geometry.bounds = place->cells;
+  geometry.bounding_box = ink;
+  geometry.box_bounds = place->cells;
+  translate_text_geometry_local(geometry, place->anchor[0], place->anchor[1]);
+  return true;
+}
+
 // Where Photoshop's anchor sits in the raster of vertical point text whose size does not say so
-// (`of_raster`), because a letter stands off its column or has another size or scale than the layer's:
-// the renderer's own measure, or for a layer reopened from a PSD Patchy wrote and not drawn again since,
-// the file's anchor.
-std::optional<std::array<double, 2>> vertical_text_raster_anchor(const Layer& layer, const Rect& raster,
-                                                                 const std::array<double, 2>& of_raster) {
+// (`of_raster`), because a letter stands off its column or has another size or scale than the layer's, or
+// because the raster is trimmed to its ink: the renderer's own measure, or for a layer reopened from a PSD
+// Patchy wrote and not drawn again since, the file's anchor. `cells` are the letters in that raster.
+std::optional<VerticalTextPlace> vertical_text_raster_place(const Layer& layer, const Rect& raster,
+                                                            const std::array<double, 2>& of_raster,
+                                                            const PsdTextBoundsD& cells) {
+  const auto transform = stored_text_transform(layer);
+  const bool only_moved = transform.has_value() && text_transform_only_moves(*transform);
+  auto drawn = only_moved ? drawn_vertical_text_place(layer) : std::nullopt;
+  if (drawn.has_value()) {
+    const std::array<double, 2> to_raster{(*transform)[4] - raster.x, (*transform)[5] - raster.y};
+    drawn->anchor = {drawn->anchor[0] + to_raster[0], drawn->anchor[1] + to_raster[1]};
+    translate_text_bounds_local(drawn->cells, -to_raster[0], -to_raster[1]);
+  }
+  const bool cut = drawn.has_value() && (cells.right - cells.left + 1.0 < drawn->cells.right - drawn->cells.left ||
+                                         cells.bottom - cells.top + 1.0 < drawn->cells.bottom - drawn->cells.top);
   if (const auto measured = layer_metadata_point(layer, kLayerMetadataTextVerticalAnchor); measured.has_value()) {
-    return measured;
+    return VerticalTextPlace{*measured, cut ? drawn->cells : cells};
   }
-  if (!layer_metadata_value(layer, kLayerMetadataPsdTextTransform).has_value()) {
+  if (cut) {
+    return drawn;
+  }
+  if (!only_moved ||
+      (!drawn.has_value() && !layer_metadata_value(layer, kLayerMetadataPsdTextTransform).has_value())) {
     return std::nullopt;
   }
-  const auto stored = layer_metadata_value(layer, kLayerMetadataTextTransform)
-                          .value_or(*layer_metadata_value(layer, kLayerMetadataPsdTextTransform));
-  const auto transform = parse_double_array6(stored);
-  if (!transform.has_value() || std::abs((*transform)[0] - 1.0) > 1e-6 || std::abs((*transform)[1]) > 1e-6 ||
-      std::abs((*transform)[2]) > 1e-6 || std::abs((*transform)[3] - 1.0) > 1e-6) {
-    return std::nullopt;
-  }
-  const std::array<double, 2> of_file{(*transform)[4] - raster.x, (*transform)[5] - raster.y};
+  const auto of_file = drawn.has_value()
+                           ? drawn->anchor
+                           : std::array<double, 2>{(*transform)[4] - raster.x, (*transform)[5] - raster.y};
   const auto runs = text_style_runs_from_layer(layer);
   const bool shifted = std::any_of(runs.begin(), runs.end(), [](const PsdTextStyleRun& run) {
     return run.baseline_shift != 0.0 || run.font_baseline != 0;
@@ -1186,7 +1299,7 @@ std::optional<std::array<double, 2>> vertical_text_raster_anchor(const Layer& la
   if (!shifted && std::abs(of_file[0] - of_raster[0]) <= 1.0 && std::abs(of_file[1] - of_raster[1]) <= 1.0) {
     return std::nullopt;
   }
-  return of_file;
+  return VerticalTextPlace{of_file, drawn.has_value() ? drawn->cells : cells};
 }
 
 double point_text_baseline_offset(const Layer& layer, const PsdTextGeometry& geometry) {
@@ -2075,35 +2188,42 @@ PsdTextGeometry text_geometry_for_layer(const Layer& layer, const Rect& text_bou
   geometry.tail_bounds = {text_bounds.x, text_bounds.y, text_bounds.x + text_bounds.width,
                           text_bounds.y + text_bounds.height};
   bool bounding_box_from_pixels = false;
-  if (geometry.vertical && !boxed_text && warp == nullptr) {
+  const bool vertical_point_text = geometry.vertical && !boxed_text && warp == nullptr;
+  const auto vertical_factor =
+      vertical_point_text ? vertical_text_anchor_fraction(layer, *layer_metadata_value(layer, kLayerMetadataText)) : 0.0;
+  const auto vertical_transform = vertical_point_text ? stored_text_transform(layer) : std::nullopt;
+  const bool turned_vertical_text =
+      vertical_transform.has_value() && !text_transform_only_moves(*vertical_transform) &&
+      place_turned_vertical_text(layer, text_bounds, *vertical_transform, vertical_factor, geometry);
+  if (vertical_point_text && !turned_vertical_text) {
     // Photoshop anchors vertical point text at the top CENTER of the first (rightmost) column
     // for top-aligned text, at the run's middle or bottom for centered/bottom-aligned text
     // (ps2026_vtext: 32 px type stores bounds x in [-16, 16] and y in [0, h], [-h/2, h/2] or
-    // [-h, 0]). Patchy's vertical raster is the cell union plus the fixed bleed on every side
+    // [-h, 0]). Patchy's upright vertical raster is the cell union plus the fixed bleed on every side
     // (vertical_text_bleed_for_size), so the anchor is recoverable from the raster rect alone.
     const auto bleed = vertical_text_bleed_for_size(layer_text_base_size(layer));
     const auto width = static_cast<double>(std::max(1, text_bounds.width));
     const auto height = static_cast<double>(std::max(1, text_bounds.height));
-    const auto factor = vertical_text_anchor_fraction(layer, *layer_metadata_value(layer, kLayerMetadataText));
-    const auto of_raster = vertical_text_anchor_of_raster(layer_text_base_size(layer), width, height, factor);
-    const auto [anchor_x, anchor_y] =
-        vertical_text_raster_anchor(layer, text_bounds, of_raster).value_or(of_raster);
-    geometry.transform = {1.0, 0.0, 0.0, 1.0, static_cast<double>(text_bounds.x) + anchor_x,
-                          static_cast<double>(text_bounds.y) + anchor_y};
-    geometry.bounds = PsdTextBoundsD{bleed - anchor_x, bleed - anchor_y, width - bleed - anchor_x,
-                                     height - bleed - anchor_y};
+    const auto of_raster = vertical_text_anchor_of_raster(layer_text_base_size(layer), width, height, vertical_factor);
+    const PsdTextBoundsD cells{bleed, bleed, width - bleed, height - bleed};
+    const auto place = vertical_text_raster_place(layer, text_bounds, of_raster, cells)
+                           .value_or(VerticalTextPlace{of_raster, cells});
+    geometry.transform = {1.0, 0.0, 0.0, 1.0, static_cast<double>(text_bounds.x) + place.anchor[0],
+                          static_cast<double>(text_bounds.y) + place.anchor[1]};
+    geometry.bounds = place.cells;
+    translate_text_bounds_local(geometry.bounds, place.anchor[0], place.anchor[1]);
     geometry.bounding_box = geometry.bounds;
     geometry.box_bounds = geometry.bounds;
     bounding_box_from_pixels = true;
   }
 
   if (const auto patchy_transform = layer_metadata_value(layer, kLayerMetadataTextTransform);
-      patchy_transform.has_value() && !(geometry.vertical && !boxed_text && warp == nullptr)) {
+      patchy_transform.has_value() && !vertical_point_text) {
     if (const auto parsed = parse_double_array6(*patchy_transform); parsed.has_value()) {
       geometry.transform = *parsed;
     }
   } else if (const auto psd_transform = layer_metadata_value(layer, kLayerMetadataPsdTextTransform);
-             psd_transform.has_value() && !(geometry.vertical && !boxed_text && warp == nullptr)) {
+             psd_transform.has_value() && !vertical_point_text) {
     if (const auto parsed = parse_double_array6(*psd_transform); parsed.has_value()) {
       geometry.transform = *parsed;
     }
@@ -2154,6 +2274,8 @@ PsdTextGeometry text_geometry_for_layer(const Layer& layer, const Rect& text_bou
                                       warp->baseline);
       }
     }
+  } else if (turned_vertical_text) {
+    bounding_box_from_pixels = true;
   } else if (const auto visible = visible_pixel_local_bounds(layer.pixels()); visible.has_value()) {
     if (const auto local_bounds = visible_text_local_bounds_from_layer_pixels(layer, *visible, geometry.transform);
         local_bounds.has_value()) {

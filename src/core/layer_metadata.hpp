@@ -107,6 +107,11 @@ inline constexpr const char* kLayerMetadataPsdTextIndex = "patchy.psd.text.index
 //   the layer's raster in document pixels. Such a letter changes the raster's width, so the writer
 //   and the next session cannot tell the anchor from the raster's size as they do for every other
 //   vertical point layer, which has no such key.
+// - vertical_place: "x y left top right bottom", every vertical point layer: the same anchor and the
+//   box of its letters' cells, as points of the text-local space the layer's transform
+//   (kLayerMetadataTextTransform, or its corner while it has none) maps. A scale, a turn, a slant or a
+//   flip leaves them alone, whether it draws the text again or only turns the pixels, so the writer
+//   maps them through the transform it saves.
 // The reader recovers box_baseline_inset from a Patchy-signed TySh; the others only exist on
 // layers Patchy rendered in this session (the writer falls back to its raster heuristics).
 inline constexpr const char* kLayerMetadataTextFirstBaseline = "patchy.text.first_baseline";
@@ -115,6 +120,7 @@ inline constexpr const char* kLayerMetadataTextAutoLeading = "patchy.text.auto_l
 inline constexpr const char* kLayerMetadataTextRasterTop = "patchy.text.raster_top";
 inline constexpr const char* kLayerMetadataTextAnchorX = "patchy.text.anchor_x";
 inline constexpr const char* kLayerMetadataTextVerticalAnchor = "patchy.text.vertical_anchor";
+inline constexpr const char* kLayerMetadataTextVerticalPlace = "patchy.text.vertical_place";
 // "x y": the anchor a point-text layer's FILE gave it (Photoshop's click point), as a point of
 // the text-local space the layer's transform (kLayerMetadataTextTransform) now maps, carried
 // through a re-render that kept the text where it was. A session commit records it for a layer

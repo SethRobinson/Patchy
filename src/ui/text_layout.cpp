@@ -1096,6 +1096,18 @@ bool VerticalTextLayoutPlan::has_shifted_letters() const {
   });
 }
 
+QRectF VerticalTextLayoutPlan::letters_rect() const {
+  auto rect = cell_rect;
+  for (const auto& column : columns) {
+    for (const auto& cell : column.cells) {
+      if (cell.shift != 0.0) {
+        rect = rect.united(QRectF(column.axis + cell.shift - cell.em / 2.0, cell.top, cell.em, cell.advance));
+      }
+    }
+  }
+  return rect;
+}
+
 namespace {
 
 struct BlockFormatRange {

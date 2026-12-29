@@ -454,9 +454,7 @@ void ui_reset_transform_restores_patchy_type() {
       CHECK(turn.flip < 0.0 || after.bounds() == original.bounds());
       const auto reread = save_and_reopen(window, "reset_transform_patchy_type.psd");
       const auto* saved = layer_named(reread, "Type");
-      // The PSD writer stores Patchy's vertical point type without its flip or turn.
-      const double saved_flip = std::string(kind) == "vertical" ? 1.0 : turn.expected_flip;
-      CHECK(saved != nullptr && upright(*saved, saved_flip, 1.0));
+      CHECK(saved != nullptr && upright(*saved, turn.expected_flip, 1.0));
       CHECK(run_script(window, QStringLiteral("app.activeDocument.activeLayer.remove();")));
       QApplication::processEvents();
     }

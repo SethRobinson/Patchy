@@ -4342,19 +4342,45 @@ std::optional<LayerAffineTransform> held_vertical_text_transform(QTextEdit& edit
   return delta.isNull() ? placed : vertical_text_transform_moved(*placed, delta);
 }
 
-// Where a PSD Patchy saved has vertical point text with a letter off its column, by the file's anchor.
-std::optional<LayerAffineTransform> patchy_saved_vertical_text_transform(const Layer& layer,
-                                                                         const RenderedTextPixels& rendered) {
+// The anchor of vertical point text Patchy drew through the layer's transform, in the space that
+// transform maps (kLayerMetadataTextVerticalPlace).
+std::optional<QPointF> vertical_text_drawn_anchor(const Layer& layer) {
+  const auto stored = layer.metadata().find(kLayerMetadataTextVerticalPlace);
+  if (stored == layer.metadata().end()) {
+    return std::nullopt;
+  }
+  const auto fields = QString::fromStdString(stored->second).split(QLatin1Char(' '));
+  bool x_ok = false;
+  bool y_ok = false;
+  const QPointF anchor(fields.value(0).toDouble(&x_ok), fields.value(1).toDouble(&y_ok));
+  return x_ok && y_ok && std::isfinite(anchor.x()) && std::isfinite(anchor.y()) ? std::optional(anchor) : std::nullopt;
+}
+
+// Vertical point text by its layer's own anchor: drawn through a scale, a turn, a slant or a flip, by
+// Patchy in this session or in a PSD it saved, and upright in such a file with a letter off its column.
+std::optional<LayerAffineTransform> vertical_text_transform_by_anchor(const Layer& layer,
+                                                                      const RenderedTextPixels& rendered) {
   const auto anchor = vertical_text_local_anchor(rendered);
+  const auto transform = canonical_text_affine_transform_for_layer(layer);
+  if (!anchor.has_value() || !transform.has_value()) {
+    return std::nullopt;
+  }
+  const auto turned = affine_transform_has_non_translation_linear_part(*transform);
+  if (const auto drawn = turned ? vertical_text_drawn_anchor(layer) : std::nullopt; drawn.has_value()) {
+    const auto placed = vertical_text_transform_moved(*transform, *drawn - *anchor);
+    const auto row = [](double value) { return snap_to_pixel_grid(value + 1e-6); };
+    // The drawing rounds the translation, so the same place can come back as other digits.
+    return row(placed[4]) == row((*transform)[4]) && row(placed[5]) == row((*transform)[5]) ? transform : placed;
+  }
   const auto status = layer.metadata().find(kLayerMetadataTextRasterStatus);
-  if (!anchor.has_value() || !rendered.metrics.vertical_letters_shifted ||
+  if ((!turned && !rendered.metrics.vertical_letters_shifted) ||
       !layer.metadata().contains(kLayerMetadataPsdTextTransform) || status == layer.metadata().end() ||
       status->second != "patchy_raster") {
     return std::nullopt;
   }
-  const auto transform = canonical_text_affine_transform_for_layer(layer);
-  if (!transform.has_value()) {
-    return std::nullopt;
+  if (const auto warp = turned ? text_warp_from_layer(layer) : std::nullopt;
+      warp.has_value() && !text_warp_is_identity(*warp)) {
+    return std::nullopt;  // its boxes are the bent text's
   }
   return vertical_text_transform_moved(*transform, -*anchor);
 }
@@ -4513,7 +4539,7 @@ bool update_text_editor_transform_from_source_anchor(QTextEdit& editor, double z
   if (!rendered.has_value()) {
     return false;
   }
-  if (const auto saved = source == nullptr ? std::nullopt : patchy_saved_vertical_text_transform(*source, *rendered);
+  if (const auto saved = source == nullptr ? std::nullopt : vertical_text_transform_by_anchor(*source, *rendered);
       saved.has_value()) {
     const auto level = render_text_editor_pixels_for_source_anchor(editor, zoom, fallback_color, false, true);
     if (level.has_value() && source_ink_shows_level_letters(editor, *rendered, *level)) {
@@ -4895,7 +4921,7 @@ std::optional<LayerAffineTransform> psd_point_text_local_bounds_transform_for_pi
       !layer.metadata().contains(kLayerMetadataPsdTextBoundingBox)) {
     return std::nullopt;
   }
-  if (const auto saved = patchy_saved_vertical_text_transform(layer, rendered);
+  if (const auto saved = vertical_text_transform_by_anchor(layer, rendered);
       saved.has_value() && affine_transform_has_non_translation_linear_part(*saved)) {
     return saved;
   }
@@ -5130,7 +5156,13 @@ bool hold_transformed_point_text_in_place(QTextEdit& editor, const Layer& layer,
     transform = held;
   }
   if (!transform.has_value()) {
-    transform = psd_point_text_local_bounds_transform_for_pixels(layer, rendered, boxed_text, alignment_factor);
+    if (const auto by_anchor = vertical_text_transform_by_anchor(layer, rendered);
+        by_anchor.has_value() && affine_transform_has_non_translation_linear_part(*by_anchor)) {
+      transform = by_anchor;
+    }
+    if (!transform.has_value()) {
+      transform = psd_point_text_local_bounds_transform_for_pixels(layer, rendered, boxed_text, alignment_factor);
+    }
     if (!transform.has_value()) {
       transform = psd_point_text_document_bounds_transform_for_pixels(layer, rendered, boxed_text, alignment_factor);
     }
@@ -5153,9 +5185,15 @@ bool hold_transformed_point_text_in_place(QTextEdit& editor, const Layer& layer,
     }
     if (!horizontal) {
       record_vertical_text_placement(editor, *transform, rendered);
+      editor.setProperty(kTextEditorVerticalPlacementHeldProperty, true);
     }
   }
   set_text_editor_transform_override(editor, *transform);
+  const auto status = layer.metadata().find(kLayerMetadataTextRasterStatus);
+  if (text_editor_is_vertical(editor) &&
+      (status == layer.metadata().end() || status->second != "psd_raster_preview")) {
+    return true;  // the frame of the whole layout: its edges stay clear of the letters
+  }
   if (const auto visible_bounds = visible_alpha_local_bounds(rendered.pixels); visible_bounds.has_value()) {
     set_text_editor_visible_local_rect(
         editor, Rect{visible_bounds->x + static_cast<std::int32_t>(std::floor(rendered.local_rect.left())),
@@ -5420,7 +5458,7 @@ std::optional<QTransform> imported_preview_text_plan_transform(const Layer& laye
   if (rendered.pixels.empty()) {
     return std::nullopt;
   }
-  if (const auto saved = patchy_saved_vertical_text_transform(layer, rendered); saved.has_value()) {
+  if (const auto saved = vertical_text_transform_by_anchor(layer, rendered); saved.has_value()) {
     return qtransform_from_affine(*saved);
   }
   const auto factor = layer_anchor_alignment_factor(layer);
@@ -5751,6 +5789,7 @@ std::optional<TransformedTextPixels> render_warped_text_pixels_for_layer(const L
   auto pixels = pixels_from_image_rgba(warped.image);
   auto metrics = base.metrics;
   metrics.vertical_anchor.reset();  // measured in the flat raster
+  metrics.vertical_place.reset();
   // Trim transparent margins so the layer bounds hug the warped ink.
   if (const auto visible = visible_alpha_local_bounds(pixels);
       visible.has_value() && (visible->x > 0 || visible->y > 0 || visible->width < pixels.width() ||
@@ -5890,6 +5929,7 @@ void store_patchy_text_metadata(Layer& layer, const TextToolSettings& settings, 
   layer.metadata().erase(kLayerMetadataTextRasterTop);
   layer.metadata().erase(kLayerMetadataTextAnchorX);
   layer.metadata().erase(kLayerMetadataTextVerticalAnchor);
+  layer.metadata().erase(kLayerMetadataTextVerticalPlace);
   layer.metadata().erase(kLayerMetadataTextFileAnchor);
   layer.metadata().erase(kLayerMetadataTextFileBox);
   clear_layer_psd_text_source(layer);
@@ -5917,6 +5957,16 @@ void store_text_layout_metrics(Layer& layer, const TextLayoutMetrics& metrics) {
         (QString::number(anchor->x(), 'g', 12) + QLatin1Char(' ') + QString::number(anchor->y(), 'g', 12)).toStdString();
   } else {
     layer.metadata().erase(kLayerMetadataTextVerticalAnchor);
+  }
+  if (const auto& place = metrics.vertical_place; place.has_value()) {
+    QStringList fields;
+    for (const auto value : {place->anchor.x(), place->anchor.y(), place->cells.left(), place->cells.top(),
+                             place->cells.right(), place->cells.bottom()}) {
+      fields.push_back(QString::number(value, 'g', 17));
+    }
+    layer.metadata()[kLayerMetadataTextVerticalPlace] = fields.join(QLatin1Char(' ')).toStdString();
+  } else {
+    layer.metadata().erase(kLayerMetadataTextVerticalPlace);
   }
   // The file's anchor belongs to the render that carried it over (commit_text_editor records it
   // again after this); any other render places the text itself.
@@ -6518,6 +6568,7 @@ bool rerender_text_layer_through_stored_transform(Layer& layer) {
     if (!rendered.has_value()) {
       return false;
     }
+    rendered->metrics.vertical_place.reset();  // the layer's transform has the file's anchor
     layer.set_pixels(std::move(rendered->pixels));
     layer.set_bounds(rendered->bounds);
     store_text_layout_metrics(layer, rendered->metrics);
@@ -10447,6 +10498,7 @@ std::optional<MainWindow::TextEditorCommitRender> MainWindow::render_text_editor
         crisp.has_value()) {
       committed_bounds = crisp->bounds;
       pixels = std::move(crisp->pixels);
+      rendered.metrics.vertical_place = crisp->metrics.vertical_place;
       used_crisp = true;
     }
     if (!used_crisp) {
@@ -10466,6 +10518,7 @@ std::optional<MainWindow::TextEditorCommitRender> MainWindow::render_text_editor
   }
   if (committed_warp_used.has_value()) {
     rendered.metrics.vertical_anchor.reset();  // the raster is the bent text
+    rendered.metrics.vertical_place.reset();
   }
   return TextEditorCommitRender{std::move(settings),
                                 text_color,
@@ -11425,9 +11478,13 @@ std::optional<QTransform> MainWindow::stand_text_layer_upright(Layer& layer, con
     }
     if (plan.has_value()) {
       const auto upright_plan = *plan * map;
-      return take(render_text_layer_pixels_through_transform(
+      auto rendered = render_text_layer_pixels_through_transform(
           target, upright_plan, true, metric_scale,
-          vertical && !boxed && !qtransform_has_non_translation_linear_part(upright_plan)));
+          vertical && !boxed && (whole_buffer || !qtransform_has_non_translation_linear_part(upright_plan)));
+      if (rendered.has_value()) {
+        rendered->metrics.vertical_place.reset();  // the layer's transform keeps the file's anchor
+      }
+      return take(std::move(rendered));
     }
     if (!imported && !contour && !boxed && !warped) {
       // The whole buffer a commit draws, not its ink: Free Transform turned the layer about its

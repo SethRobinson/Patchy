@@ -12,6 +12,13 @@
 #include <vector>
 class QPainter;
 namespace patchy::ui {
+// Vertical point text in the text-local space its transform maps: Photoshop's anchor and the box of
+// the letters' cells (kLayerMetadataTextVerticalPlace).
+struct VerticalTextPlace {
+  QPointF anchor;
+  QRectF cells;
+};
+
 // Layout metrics of a render, stored as kLayerMetadataTextFirstBaseline & co. so the Qt-free
 // PSD writer can place Photoshop's re-layout on this raster. An empty optional means "does not
 // apply" (vertical type; the inset and fraction on Photoshop-layout layers, whose plan already
@@ -30,6 +37,7 @@ struct TextLayoutMetrics {
   // (psd::vertical_text_anchor_of_raster), because of such a letter, or letters of another size or a
   // horizontal scale. The layer stores the anchor then (kLayerMetadataTextVerticalAnchor).
   std::optional<QPointF> vertical_anchor;
+  std::optional<VerticalTextPlace> vertical_place;
   bool vertical_letters_shifted{false};
   bool vertical_anchor_needed{false};
 };

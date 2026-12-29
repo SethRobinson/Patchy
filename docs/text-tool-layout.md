@@ -97,7 +97,7 @@ place the text: a session on Patchy's own layer is placed by its document point 
 too (`text_editor_placed_by_vertical_anchor`), one on an imported layer keeps the anchor from the first
 such letter on (`held_vertical_text_transform`), or from the start where its ink is a pixel off the
 file's own column (`photoshop_vertical_column_transform`), and a PSD Patchy saved with such letters is
-placed by the file's anchor (`patchy_saved_vertical_text_transform`). A picture from before Patchy drew the
+placed by the file's anchor (`vertical_text_transform_by_anchor`), as turned or scaled text always is. A picture from before Patchy drew the
 shift shows the letters in their column: it is matched to a render that has them there too
 (`source_ink_shows_level_letters`, for boxes `pin_vertical_box_to_level_letters`). Tests: `ui_vertical_baseline_shift_*`,
 `ui_vertical_text_without_baseline_shift_edits_as_before`.
