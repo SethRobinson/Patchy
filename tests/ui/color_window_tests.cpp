@@ -520,24 +520,18 @@ void ui_foreground_color_command_opens_and_closes_the_window() {
   CHECK(action->menuRole() == QAction::NoRole);
   CHECK(action->shortcuts() == QList<QKeySequence>{QKeySequence(Qt::Key_F9)});
 
-  // A key event for the native window, so it goes where the keyboard focus is and through the
-  // shortcut handling a real key press meets.
-  const auto press = [](QWidget& top_level, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
-    QTest::keyClick(top_level.windowHandle(), key, modifiers);
-    QApplication::processEvents();
-  };
   const auto press_on_canvas = [&](Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
     window.activateWindow();
     canvas->setFocus();
     QApplication::processEvents();
-    press(window, key, modifiers);
+    click_window_key(window, key, modifiers);
   };
   const auto press_in_window = [&](Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
     auto* dialog = showing_color_window();
     CHECK(dialog != nullptr);
     if (dialog != nullptr) {
       CHECK(QApplication::activeWindow() == dialog);
-      press(*dialog, key, modifiers);
+      click_window_key(*dialog, key, modifiers);
     }
   };
   const auto click = [&window](const char* button_name) {
@@ -664,11 +658,11 @@ void ui_foreground_color_command_opens_and_closes_the_window() {
   CHECK(MainWindowTestAccess::session_count(window) == 0);
   CHECK(opened());
   if (auto* dialog = showing_color_window(); dialog != nullptr) {
-    press(*dialog, Qt::Key_F9);
+    click_window_key(*dialog, Qt::Key_F9);
   }
   CHECK(closed());
   CHECK(!action->isEnabled());
-  press(window, Qt::Key_F9);
+  click_window_key(window, Qt::Key_F9);
   process_events_for(50);
   CHECK(showing_color_window() == nullptr && !action->isChecked());
   window.add_document_session(patchy::Document(64, 48, patchy::PixelFormat::rgba8()), QStringLiteral("Again"));

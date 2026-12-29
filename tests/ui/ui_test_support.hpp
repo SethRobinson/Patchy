@@ -498,6 +498,14 @@ void send_double_click(QWidget& widget, QPoint position, Qt::KeyboardModifiers m
 
 void send_key(QWidget& widget, int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
 
+// Presses and releases a key on a shown window's native window, so it goes where the keyboard focus
+// is and through the shortcut handling a real key press meets. The window may close and be deleted
+// on the press: each release (the key's, then one per modifier) goes to the window while it exists
+// and to the window with the focus after that, as the window system sends them. QTest::keyClick on
+// a QWindow checks for that before the key's release only and sends the modifiers' releases to the
+// deleted window.
+void click_window_key(QWidget& window, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
+
 void send_key_press(QWidget& widget, int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
 
 void send_key_release(QWidget& widget, int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier);

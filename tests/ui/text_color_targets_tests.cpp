@@ -23,7 +23,6 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QTextCursor>
-#include <QTest>
 #include <QTextEdit>
 #include <QToolButton>
 #include <cstdio>
@@ -350,8 +349,7 @@ void ui_foreground_color_command_keeps_the_text_session() {
     return QString();
   };
   const auto press = [](QWidget& top_level, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
-    QTest::keyClick(top_level.windowHandle(), key, modifiers);
-    QApplication::processEvents();
+    click_window_key(top_level, key, modifiers);
     process_events_for(30);
   };
   const auto type_in_editor = [&] {
