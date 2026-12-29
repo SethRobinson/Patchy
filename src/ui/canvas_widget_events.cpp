@@ -2553,8 +2553,7 @@ void CanvasWidget::mouseMoveEvent(QMouseEvent* event) {
     // drag threshold retires it, even if the pointer returns to its starting
     // point before release. The brush menu (GitHub issue 734 follow-up) keeps it: a
     // right-click made while the hand is still moving opens the brush settings anyway.
-    const bool brush_menu_tool = brush_context_rows_callback_ && tool_uses_brush_footprint_cursor(tool_);
-    if (context_press_pos_ && !brush_menu_tool &&
+    if (context_press_pos_ && !right_click_opens_brush_menu() &&
         (event->pos() - *context_press_pos_).manhattanLength() >= QApplication::startDragDistance()) {
       context_press_pos_.reset();
     }
@@ -3584,9 +3583,8 @@ void CanvasWidget::mouseReleaseEvent(QMouseEvent* event) {
     // at the release, under the pointer.
     const auto context_press = context_press_pos_;
     context_press_pos_.reset();
-    const bool brush_menu_tool = brush_context_rows_callback_ && tool_uses_brush_footprint_cursor(tool_);
     if (context_press.has_value() &&
-        (brush_menu_tool ||
+        (right_click_opens_brush_menu() ||
          (event->pos() - *context_press).manhattanLength() < QApplication::startDragDistance())) {
       show_canvas_context_menu(*context_press, event->globalPosition().toPoint());
     }
