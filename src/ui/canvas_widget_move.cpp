@@ -15,9 +15,9 @@
 #include "core/smart_object.hpp"
 #include "core/vector_shape.hpp"
 #include "ui/background_workers.hpp"
+#include "ui/canvas_brush_panel.hpp"
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
-#include "ui/brush_menu_cursor_guard.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/menu_action_gate.hpp"
 #include "ui/qt_geometry.hpp"
@@ -283,6 +283,25 @@ void CanvasWidget::close_canvas_context_menu() {
   }
 }
 
+CanvasBrushPanel* CanvasWidget::brush_panel() const {
+  return brush_panel_.data();
+}
+
+bool CanvasWidget::close_brush_panel() {
+  if (brush_panel_ == nullptr) {
+    return false;
+  }
+  // Clears brush_panel_ (its closed signal); the panel deletes itself.
+  brush_panel_->close();
+  return true;
+}
+
+void CanvasWidget::notify_brush_panel() {
+  if (brush_panel_ != nullptr) {
+    brush_panel_->schedule_brush_refresh();
+  }
+}
+
 void CanvasWidget::retire_canvas_context_menu(QMenu* menu) {
   if (menu == nullptr) {
     return;
@@ -314,8 +333,9 @@ void CanvasWidget::reap_retired_context_menus() {
 }
 
 // The canvas right-click menu (a right release within the drag distance of
-// its press; canvas_widget_events.cpp). A footprint painting tool's brush
-// settings rows lead (the host's, GitHub issue 734). One builder, these sections: the Move
+// its press; canvas_widget_events.cpp). With a footprint painting tool it is a panel instead
+// (CanvasBrushPanel): the host's brush settings rows lead (GitHub issue 734), and the sections
+// below follow as its commands. One builder, these sections: the Move
 // tool's layers-under-the-pointer entries, the Zoom tool's View zoom commands
 // anywhere on the canvas, the host's selection commands
 // (Remove Object, Fill, ...) when the click landed on the selection, or with a selection
@@ -340,6 +360,7 @@ void CanvasWidget::reap_retired_context_menus() {
 // menus are reaped by the next menu at the same loop level.
 bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_position) {
   close_canvas_context_menu();
+  close_brush_panel();
   reap_retired_context_menus();
   if (document_ == nullptr || pointer_gesture_active()) {
     return false;
@@ -358,36 +379,29 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
       show_path_context_menu(QPointF(widget_point), global_position)) {
     return true;
   }
-  auto* menu = new QMenu(this);
-  menu->setObjectName(QStringLiteral("canvasContextMenu"));
-  canvas_context_menu_ = menu;
-  connect(menu, &QMenu::aboutToHide, this, [this, menu] { retire_canvas_context_menu(menu); });
-  connect(menu, &QMenu::triggered, this, [this, menu](QAction*) {
-    std::erase_if(retired_context_menus_,
-                  [menu](const RetiredContextMenu& retired) { return retired.menu == menu; });
-    menu->deleteLater();
-  });
-  // A footprint painting tool leads with its brush settings (GitHub issue 734); the
-  // sections below still follow (the selection's commands on a selection). A transform
-  // session has its own commands only (desk card reset-rotation-skew).
+  // A footprint painting tool leads with its brush settings (GitHub issue 734), in a panel that
+  // stays open while the user paints; the sections below still follow (the selection's commands
+  // on a selection). A transform session has its own commands only (desk card
+  // reset-rotation-skew).
+  CanvasBrushPanel* panel = nullptr;
   if (right_click_opens_brush_menu()) {
-    brush_context_rows_callback_(*menu, tool_);
-    if (!menu->isEmpty()) {
-      // Off the menu, over the canvas, the pointer shows the brush where the next stroke
-      // lands (eventFilter, GitHub issue 734 follow-up), through an override cursor the guard
-      // holds. Whatever the menu set goes when it hides, by any path: the override is popped
-      // (and by the guard's destructor if the menu dies holding it), and the canvas takes the
-      // pointer back, or loses it if the pointer is elsewhere.
-      menu->setProperty("patchy.brushRowsMenu", true);
-      auto* cursor_guard = new BrushMenuCursorGuard(menu);
-      connect(menu, &QMenu::aboutToHide, this, [this, cursor_guard] {
-        cursor_guard->clear();
-        if (!rect().contains(mapFromGlobal(QCursor::pos()))) {
-          QEvent leave(QEvent::Leave);
-          leaveEvent(&leave);
-        }
-      });
+    panel = new CanvasBrushPanel(*this);
+    brush_context_rows_callback_(*panel, tool_);
+    if (!panel->has_rows()) {
+      delete std::exchange(panel, nullptr);
     }
+  }
+  // The panel's menu is never shown: it holds the commands the panel lists as rows.
+  auto* menu = new QMenu(panel != nullptr ? static_cast<QWidget*>(panel) : this);
+  if (panel == nullptr) {
+    menu->setObjectName(QStringLiteral("canvasContextMenu"));
+    canvas_context_menu_ = menu;
+    connect(menu, &QMenu::aboutToHide, this, [this, menu] { retire_canvas_context_menu(menu); });
+    connect(menu, &QMenu::triggered, this, [this, menu](QAction*) {
+      std::erase_if(retired_context_menus_,
+                    [menu](const RetiredContextMenu& retired) { return retired.menu == menu; });
+      menu->deleteLater();
+    });
   }
   const auto document_point = document_position(widget_point);
   // The host's QActions, so hotkeys and enable state stay in step; nullptr is
@@ -497,21 +511,37 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
   if (screen_mode_context_actions_callback_) {
     append_section(screen_mode_context_actions_callback_());
   }
+  // The host's selection commands keep their own enabled state whatever the selection (a
+  // hotkey must never be left disabled by a stale check), so the ones that would do nothing
+  // are grayed here for as long as the menu shows (desk card local-101).
+  const auto idle = [](const CanvasWidget& canvas, const QAction& action) {
+    return (!canvas.has_selection() && action.property(kActionNeedsSelectionProperty).toBool()) ||
+           (canvas.last_cleared_selection_.isEmpty() && action.property(kActionNeedsReselectProperty).toBool());
+  };
+  if (panel != nullptr) {
+    // Its rows gray themselves, and again whenever the selection changes: the shared actions
+    // stay as they are, since their hotkeys work while the panel is open.
+    const QPointer<CanvasWidget> canvas(this);
+    panel->set_commands(*menu, [canvas, idle](const QAction& action) {
+      return canvas != nullptr && !idle(*canvas, action);
+    });
+    connect(panel, &CanvasBrushPanel::closed, this, [this, panel] {
+      if (brush_panel_ == panel) {
+        brush_panel_.clear();
+      }
+    });
+    brush_panel_ = panel;
+    panel->open_at(global_position);
+    return true;
+  }
   if (menu->isEmpty()) {
     canvas_context_menu_.clear();
     menu->deleteLater();
     return false;
   }
-  // The host's selection commands keep their own enabled state whatever the selection (a
-  // hotkey must never be left disabled by a stale check), so the ones that would do nothing
-  // are grayed here for as long as the menu shows (desk card local-101).
-  const bool selection = has_selection();
-  const bool can_reselect = !last_cleared_selection_.isEmpty();
   MenuActionGate* gate = nullptr;
   for (auto* action : menu->actions()) {
-    const bool idle = (!selection && action->property(kActionNeedsSelectionProperty).toBool()) ||
-                      (!can_reselect && action->property(kActionNeedsReselectProperty).toBool());
-    if (idle && action->isEnabled()) {
+    if (idle(*this, *action) && action->isEnabled()) {
       if (gate == nullptr) {
         gate = new MenuActionGate(menu);
       }

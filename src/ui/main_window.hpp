@@ -225,6 +225,7 @@ struct ImageSequenceNaming;
 // create_actions() build-phase context (main_window_actions_internal.hpp).
 struct ActionBuildContext;
 class BrushDynamicsButton;
+class CanvasBrushPanel;
 class OptionsFlowContainer;
 class BrushTipLibrary;
 class BrushAutomationLibrary;
@@ -3391,7 +3392,7 @@ private:
   void set_brush_tip_base_shape(double angle_degrees, int roundness);
   // The canvas menu's brush settings rows for a footprint tool (GitHub issue 734): Size and
   // Soft, Roundness and Angle where its strokes take the tip shape, Smooth where it smooths.
-  void add_brush_context_rows(QMenu& menu, CanvasTool tool);
+  void add_brush_context_rows(CanvasBrushPanel& panel, CanvasTool tool);
   void import_brush_tips_from_abr();
   void open_brush_tip_manager(QWidget* parent = nullptr);
   // Edit > Presets and the Preferences Presets page (GitHub issue 485): the

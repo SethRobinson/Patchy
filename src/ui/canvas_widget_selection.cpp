@@ -16,6 +16,7 @@
 #include "core/pixel_tools.hpp"
 #include "core/selection_modify.hpp"
 #include "core/smart_object.hpp"
+#include "ui/canvas_brush_panel.hpp"
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/selection_mask_ops.hpp"
@@ -328,7 +329,7 @@ void CanvasWidget::reselect() {
   selection_mask_alpha_ = last_cleared_selection_mask_alpha_;
   marquee_shape_ = last_cleared_marquee_shape_;
   refresh_info_display();
-  refresh_selection_hover_cursor();
+  refresh_after_selection_change();
   if (status_callback_) {
     status_callback_(tr("Reselected previous selection"));
   }
@@ -1895,7 +1896,7 @@ void CanvasWidget::set_selection_from_region(QRegion selection) {
   marquee_shape_.reset();
   refresh_info_display();
   follow_selection_into_crop_session();
-  refresh_selection_hover_cursor();
+  refresh_after_selection_change();
 }
 
 void CanvasWidget::set_selection_from_mask(QRegion selection, QRect mask_bounds, QImage mask_alpha) {
@@ -1920,7 +1921,7 @@ void CanvasWidget::set_selection_from_mask(QRegion selection, QRect mask_bounds,
     selection_mask_alpha_ = QImage();
     refresh_info_display();
     follow_selection_into_crop_session();
-    refresh_selection_hover_cursor();
+    refresh_after_selection_change();
     return;
   }
   selection_mask_bounds_ = mask_bounds;
@@ -1931,7 +1932,7 @@ void CanvasWidget::set_selection_from_mask(QRegion selection, QRect mask_bounds,
   selection_mask_alpha_ = std::move(mask_alpha);
   refresh_info_display();
   follow_selection_into_crop_session();
-  refresh_selection_hover_cursor();
+  refresh_after_selection_change();
 }
 
 void CanvasWidget::update_selection_square_constraint(Qt::KeyboardModifiers modifiers) {
@@ -1990,7 +1991,10 @@ bool CanvasWidget::patch_press_drags_at(QPoint document_point, Qt::KeyboardModif
          selection_operation(modifiers) == SelectionMode::Replace && selection_.contains(document_point);
 }
 
-void CanvasWidget::refresh_selection_hover_cursor() {
+void CanvasWidget::refresh_after_selection_change() {
+  if (brush_panel_ != nullptr) {
+    brush_panel_->refresh_commands();
+  }
   // What a press does inside the old or the new selection changed, with no mouse move to say
   // so. Gestures set their own cursor, and their release refreshes it.
   if (pointer_inside_ && (tool_ == CanvasTool::Move || tool_has_selection_temporary_move(tool_)) &&
@@ -2175,7 +2179,7 @@ void CanvasWidget::apply_selection_snapshot(const SelectionSnapshot& snapshot) {
     apply_grayscale_to_selection(selection);
   }
   refresh_info_display();
-  refresh_selection_hover_cursor();
+  refresh_after_selection_change();
   update();
 }
 

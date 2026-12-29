@@ -13,6 +13,7 @@
 #include <QScrollBar>
 #include <QStatusBar>
 
+#include "ui/canvas_brush_panel.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/command_search.hpp"
 #include "ui/hotkey_registry.hpp"
@@ -3964,25 +3965,18 @@ void ui_screen_modes_escape_and_context_menu_return_to_standard() {
   send_key(*canvas, Qt::Key_Escape);
   CHECK(window.screen_mode() == MainWindow::ScreenMode::Standard);
 
-  const auto visible_context_menu = [&canvas]() -> QMenu* {
-    for (auto* menu : canvas->findChildren<QMenu*>(QStringLiteral("canvasContextMenu"))) {
-      if (menu->isVisible()) {
-        return menu;
-      }
-    }
-    return nullptr;
-  };
+  // The Brush's right-click opens its settings panel, with the canvas menu's commands below.
   const auto right_click = [&](QPoint point) {
     send_mouse(*canvas, QEvent::MouseButtonPress, point, Qt::RightButton, Qt::RightButton);
     send_mouse(*canvas, QEvent::MouseButtonRelease, point, Qt::RightButton, Qt::NoButton);
     QApplication::processEvents();
-    return visible_context_menu();
+    return canvas->brush_panel();
   };
-  const auto exit_entry = [](QMenu* menu) -> QAction* {
-    if (menu == nullptr) {
+  const auto exit_entry = [](const patchy::ui::CanvasBrushPanel* panel) -> QAction* {
+    if (panel == nullptr) {
       return nullptr;
     }
-    for (auto* action : menu->actions()) {
+    for (auto* action : panel->commands()) {
       if (action->objectName() == QStringLiteral("canvasExitFullScreenAction")) {
         return action;
       }
@@ -3993,30 +3987,32 @@ void ui_screen_modes_escape_and_context_menu_return_to_standard() {
   canvas->set_zoom_centered(0.25);
   QApplication::processEvents();
   // Standard offers no Exit Full Screen.
-  auto* menu = right_click(canvas->widget_position_for_document_point(QPoint(-300, -300)));
-  CHECK(menu != nullptr && exit_entry(menu) == nullptr);
-  if (menu != nullptr) {
-    menu->hide();
-    QApplication::processEvents();
-  }
+  CHECK(exit_entry(right_click(canvas->widget_position_for_document_point(QPoint(-300, -300)))) == nullptr);
+  CHECK(canvas->close_brush_panel());
   full->trigger();
   process_events_for(50);
   canvas->set_zoom_centered(0.25);
   QApplication::processEvents();
-  menu = right_click(canvas->widget_position_for_document_point(QPoint(-300, -300)));
-  CHECK(exit_entry(menu) != nullptr);
-  if (menu != nullptr) {
-    menu->hide();
-    QApplication::processEvents();
-  }
-  menu = right_click(canvas->widget_position_for_document_point(QPoint(200, 200)));
-  auto* exit_action = exit_entry(menu);
+  CHECK(exit_entry(right_click(canvas->widget_position_for_document_point(QPoint(-300, -300)))) != nullptr);
+  CHECK(canvas->close_brush_panel());
+  auto* panel = right_click(canvas->widget_position_for_document_point(QPoint(200, 200)));
+  auto* exit_action = exit_entry(panel);
   CHECK(exit_action != nullptr && exit_action->text() == QStringLiteral("Exit Full Screen"));
   if (exit_action != nullptr) {
-    menu->hide();
-    QApplication::processEvents();
-    exit_action->trigger();
-    QApplication::processEvents();
+    // Escape closes the panel first and leaves full screen with the next press.
+    canvas->setFocus();
+    send_key(*canvas, Qt::Key_Escape);
+    CHECK(canvas->brush_panel() == nullptr);
+    CHECK(window.screen_mode() == MainWindow::ScreenMode::FullScreen);
+    panel = right_click(canvas->widget_position_for_document_point(QPoint(200, 200)));
+    CHECK(panel != nullptr && panel->command_row(exit_action) != nullptr);
+    if (panel != nullptr && panel->command_row(exit_action) != nullptr) {
+      auto* row = panel->command_row(exit_action);
+      send_mouse(*row, QEvent::MouseButtonPress, row->rect().center(), Qt::LeftButton, Qt::LeftButton);
+      send_mouse(*row, QEvent::MouseButtonRelease, row->rect().center(), Qt::LeftButton, Qt::NoButton);
+      QApplication::processEvents();
+    }
+    CHECK(canvas->brush_panel() == nullptr);
   }
   CHECK(window.screen_mode() == MainWindow::ScreenMode::Standard);
   CHECK(!window.isFullScreen());

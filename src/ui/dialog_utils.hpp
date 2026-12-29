@@ -33,6 +33,7 @@ class QFormLayout;
 class QLabel;
 class QLineEdit;
 class QMenu;
+class QStyleOptionMenuItem;
 class QDialogButtonBox;
 class QPushButton;
 class QSlider;
@@ -161,6 +162,9 @@ void install_scrub_labels_in(QWidget* container);
 // item with and without its text and taking the first column the text changes, less the first
 // glyph's left bearing; 0 when nothing could be measured.
 [[nodiscard]] int menu_item_text_indent(QMenu& menu, QAction& reference);
+// What `menu` hands its style to draw `action`, for a widget that draws the item itself: fills
+// `option` but for the rects, which are the caller's.
+void init_menu_item_option(const QMenu& menu, const QAction& action, QStyleOptionMenuItem& option);
 void configure_dialog_spinbox(QSpinBox* spin, int width = 92);
 // Number fields never rewrite their own text while the user types in them
 // (docs/ui-conventions.md#number-fields): with keyboard tracking on, valueChanged fires

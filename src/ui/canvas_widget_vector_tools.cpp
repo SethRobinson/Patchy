@@ -4199,6 +4199,7 @@ bool CanvasWidget::begin_path_transform() {
     return false;
   }
   path_transform_active_ = true;
+  close_brush_panel();
   path_transform_original_ = *path;
   path_transform_subset_ = std::move(subset);
   path_transform_original_rect_ = QRectF(QPointF(min_x, min_y), QPointF(max_x, max_y));

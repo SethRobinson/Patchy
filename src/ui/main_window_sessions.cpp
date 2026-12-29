@@ -487,6 +487,9 @@ void MainWindow::activate_document_canvas(CanvasWidget* canvas, const std::funct
   if (canvas != canvas_) finish_pending_shape_appearance_edit();
   const auto canvas_changed = canvas != canvas_;
   if (canvas_changed) {
+    if (canvas_ != nullptr) {
+      canvas_->close_brush_panel();  // its rows edit the active document's brush
+    }
     // A status message is about the document that was active when it showed ("Created
     // 800 x 600 document", "Canvas 640 x 480"): it does not stay under another document
     // (GitHub issue 817). Cleared first, so whatever this activation or its caller shows

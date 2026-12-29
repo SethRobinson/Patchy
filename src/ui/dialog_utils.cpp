@@ -2197,10 +2197,14 @@ struct MenuStyleOptionAccess : QMenu {
 
 }  // namespace
 
+void init_menu_item_option(const QMenu& menu, const QAction& action, QStyleOptionMenuItem& option) {
+  (menu.*(&MenuStyleOptionAccess::initStyleOption))(&option, &action);
+}
+
 int menu_item_text_indent(QMenu& menu, QAction& reference) {
   menu.ensurePolished();
   QStyleOptionMenuItem option;
-  (menu.*(&MenuStyleOptionAccess::initStyleOption))(&option, &reference);
+  init_menu_item_option(menu, reference, option);
   const auto text = option.text.section(QLatin1Char('\t'), 0, 0);
   if (text.isEmpty()) {
     return 0;
