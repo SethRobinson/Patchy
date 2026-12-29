@@ -9,7 +9,11 @@
 #include <QTextBoundaryFinder>
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <map>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace patchy::ui {
 namespace {
@@ -262,6 +266,66 @@ PhotoshopTextLayoutPlan area_text_layout_plan(const QTextDocument& document, con
   }
   return plan;
 }
+namespace {
+
+// The parts of an area's columns inside its contour. `flow` is the area turned by 90 degrees, so a
+// column is one of its rows; the band of a column covers 90% of the cap height about the axis.
+class VerticalAreaColumns {
+public:
+  explicit VerticalAreaColumns(const TextAreaGeometry& flow) : flow_(flow), left_(-flow.bounds().bottom()) {}
+
+  [[nodiscard]] double left() const {
+    return left_;
+  }
+
+  [[nodiscard]] std::vector<std::pair<double, double>> spans(double axis, const VerticalColumnMeasure& measure) const {
+    const auto reach = std::max(1.0, measure.cap) * 0.45;
+    return flow_.spans(-axis - reach, -axis + reach);
+  }
+
+  // The longest span of the columns that would follow one at `axis`, all of them measured alike.
+  [[nodiscard]] double longest_after(double axis, const VerticalColumnMeasure& measure) {
+    if (!(measure_.holds(measure) && measure.holds(measure_)) || longest_.empty() || !index_of(axis)) {
+      axis_ = axis;
+      measure_ = measure;
+      longest_.clear();
+      for (auto at = axis - measure.leading;
+           !VerticalColumnFlow::hidden(at, measure, left_) && longest_.size() < static_cast<std::size_t>(kMaxRows);
+           at -= measure.leading) {
+        double longest = 0.0;
+        for (const auto& [top, bottom] : spans(at, measure)) {
+          longest = std::max(longest, bottom - top);
+        }
+        longest_.push_back(longest);
+      }
+      longest_.push_back(0.0);
+      for (auto index = longest_.size() - 1U; index-- > 0;) {
+        longest_[index] = std::max(longest_[index], longest_[index + 1U]);
+      }
+    }
+    return longest_[*index_of(axis)];
+  }
+
+private:
+  // Which of the measured columns stands at `axis`; the first one is not measured itself.
+  [[nodiscard]] std::optional<std::size_t> index_of(double axis) const {
+    const auto steps = (axis_ - axis) / std::max(0.01, measure_.leading);
+    const auto whole = std::round(steps);
+    if (whole < 0.0 || std::abs(steps - whole) > 1e-6 || whole >= static_cast<double>(longest_.size())) {
+      return std::nullopt;
+    }
+    return static_cast<std::size_t>(whole);
+  }
+
+  const TextAreaGeometry& flow_;
+  double left_{0.0};
+  double axis_{0.0};
+  VerticalColumnMeasure measure_;
+  std::vector<double> longest_;
+};
+
+}  // namespace
+
 VerticalTextLayoutPlan vertical_area_text_layout_plan(const QTextDocument& document,
                                                       const VectorPath& boundary, double scale) {
   // Shape graphemes once with the existing vertical composer. Rotate only the
@@ -275,84 +339,82 @@ VerticalTextLayoutPlan vertical_area_text_layout_plan(const QTextDocument& docum
     if(line.isValid()) {line.setLineWidth(100000000.0);line.setPosition({0,0});}
     layout->endLayout();
   }
-  auto shaped = vertical_text_layout_plan(document, false, 0.0, 0.0);
   auto rotated = boundary;
   transform_vector_path(rotated, {0.0, -scale, scale, 0.0, 0.0, 0.0});
   const TextAreaGeometry flow(rotated);
+  VerticalAreaColumns area(flow);
   VerticalTextLayoutPlan plan;
   plan.valid = true;
   plan.cell_rect = TextAreaGeometry(boundary, scale).bounds();
-  double axis = -flow.bounds().top();
-  bool first_column = true;
+  VerticalColumnFlow place;
+  place.side = -flow.bounds().top();
   int count = 0;
-  for (const auto& paragraph : shaped.columns) {
-    double cap = 0.0;
-    for (const auto& cell : paragraph.cells) cap = std::max(cap, QFontMetricsF(cell.format.font()).capHeight());
-    cap = std::max(1.0, cap);
-    const auto block = document.findBlock(paragraph.block_position);
-    QTextBoundaryFinder breaks(QTextBoundaryFinder::Line, block.text());
-    if(paragraph.cells.empty()) {
-      cap=std::max(1.0,QFontMetricsF(block.charFormat().font()).capHeight());
-      axis-=first_column?cap/2.0:std::max(.01,paragraph.leading);
-      first_column=false;
-      const auto spans=flow.spans(-axis-cap*.45,-axis+cap*.45);
-      if(!spans.empty()) {
-        auto empty=paragraph;empty.axis=axis;empty.top=spans.front().first;
-        plan.columns.push_back(std::move(empty));
-      }
-      continue;
-    }
+  for (const auto& paragraph : vertical_text_paragraphs(document)) {
     std::size_t index = 0;
-    while (index < paragraph.cells.size() && count++ < kMaxRows) {
-      const double em = paragraph.em;
-      axis -= first_column ? cap / 2.0 : std::max(0.01, paragraph.leading);
-      first_column = false;
-      if (axis - cap * 0.45 < -flow.bounds().bottom()) return plan;
-      const auto spans = flow.spans(-axis - cap * 0.45, -axis + cap * 0.45);
-      for (const auto& span : spans) {
-        // Preserve Unicode line-break opportunities, including CJK. A narrow
-        // early column can be skipped without consuming a word that fits later.
-        std::size_t end = index;
-        double measured = span.first;
-        for (auto candidate = index; candidate < paragraph.cells.size(); ++candidate) {
-          const auto& cell = paragraph.cells[candidate];
-          if (measured + cell.advance > span.second + 0.01) break;
-          measured += cell.advance + cell.gap;
-          breaks.setPosition(cell.position - paragraph.block_position + cell.length);
-          if (breaks.isAtBoundary() || candidate + 1 == paragraph.cells.size()) end = candidate + 1;
-        }
-        if (end == index) continue;
-        VerticalTextColumn column;
-        column.line = paragraph.line;
-        column.block_position = paragraph.block_position;
-        column.em = em;
-        column.leading = paragraph.leading;
-        column.axis = axis;
-        column.top = span.first;
-        column.start = paragraph.cells[index].position;
-        double y = span.first;
-        while (index < end) {
-          auto cell = paragraph.cells[index];
-          if (y + cell.advance > span.second + 0.01) break;
-          cell.baseline += y - cell.top;
-          cell.top = y;
-          y += cell.advance + cell.gap;
-          column.end = cell.position + cell.length;
-          column.cells.push_back(std::move(cell));
-          ++index;
-        }
-        if (column.cells.empty()) continue;
-        column.cells.back().gap = 0.0;
-        const auto alignment = document.findBlock(column.block_position).blockFormat().alignment();
-        const double fraction = alignment.testFlag(Qt::AlignHCenter) ? 0.5 : alignment.testFlag(Qt::AlignRight) ? 1.0 : 0.0;
-        const double offset = fraction * std::max(0.0, span.second - column.cells.back().top - column.cells.back().advance);
-        column.top += offset;
-        for (auto& cell : column.cells) { cell.top += offset; cell.baseline += offset; }
-        column.last_in_block = index == paragraph.cells.size();
-        plan.columns.push_back(std::move(column));
-        if (index == paragraph.cells.size()) break;
+    do {
+      // The column is measured by the word that comes next, and again when what it really takes has a
+      // larger letter. Measures only grow, so this ends.
+      auto measure = paragraph.blank;
+      if (index < paragraph.cells.size()) {
+        const auto word = paragraph.word_at(index, flow.bounds().width());
+        measure = word.has_value() ? word->measure : paragraph.cells[index].measure;
       }
-    }
+      std::vector<VerticalTextColumn> columns;
+      double axis = 0.0;
+      auto next = index;
+      while (true) {
+        axis = place.next_axis(measure);
+        if (count++ >= kMaxRows || VerticalColumnFlow::hidden(axis, measure, area.left())) {
+          plan.hidden_columns = true;
+          return plan;
+        }
+        columns.clear();
+        next = index;
+        auto seen = measure;
+        const auto spans = area.spans(axis, measure);
+        for (std::size_t span = 0; span < spans.size() && (next < paragraph.cells.size() || paragraph.cells.empty());
+             ++span) {
+          const auto room = spans[span].second - spans[span].first;
+          auto end = paragraph.column_end(next, room, false);
+          if (end == next && !paragraph.cells.empty()) {
+            // A word too long for this place waits for one further on that holds it. One longer than
+            // all of them is split, and starts in the first that takes a letter.
+            auto longest = area.longest_after(axis, measure);
+            for (auto later = span + 1U; later < spans.size(); ++later) {
+              longest = std::max(longest, spans[later].second - spans[later].first);
+            }
+            if (paragraph.word_at(next, longest).has_value()) {
+              continue;
+            }
+            end = paragraph.column_end(next, room, true);
+            if (end == next) {
+              continue;
+            }
+          }
+          auto column = paragraph.column(next, end, room);
+          seen.include(column.measure);
+          column.axis = axis;
+          column.top += spans[span].first;
+          for (auto& cell : column.cells) {
+            cell.top += spans[span].first;
+            cell.baseline += spans[span].first;
+          }
+          columns.push_back(std::move(column));
+          next = end;
+          if (paragraph.cells.empty()) {
+            break;
+          }
+        }
+        if (measure.holds(seen)) {
+          break;
+        }
+        measure = seen;
+      }
+      place.advance(axis, measure);
+      plan.columns.insert(plan.columns.end(), std::make_move_iterator(columns.begin()),
+                          std::make_move_iterator(columns.end()));
+      index = next;
+    } while (index < paragraph.cells.size());
   }
   return plan;
 }

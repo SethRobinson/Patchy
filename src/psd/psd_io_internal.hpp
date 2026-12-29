@@ -1065,6 +1065,13 @@ std::optional<std::vector<PsdTextStyleRun>> extract_engine_text_runs(std::span<c
                                                                      std::span<const TextParagraphFontSize> paragraph_font_sizes = {},
                                                                      std::span<const TextStyleRunFeatures> style_features = {},
                                                                      std::span<const TextStyleRunKerning> style_kerning = {});
+// The Character panel's scales for the runs of a vertical layer, which extract_engine_text_runs read as the
+// TySh `payload` has them: from the layer's 'Txt2' object, or exchanged back for letters that stand
+// upright. A block an earlier Patchy wrote keeps the look it had there.
+std::vector<PsdTextStyleRun> vertical_text_runs_with_panel_scales(std::vector<PsdTextStyleRun> runs,
+                                                                  std::string_view text,
+                                                                  std::span<const std::uint8_t> payload,
+                                                                  std::span<const TextStyleRunScales> object_scales);
 std::optional<std::vector<PsdTextParagraphRun>> extract_engine_paragraph_runs(std::span<const std::uint8_t> payload,
                                                                               std::string_view text);
 std::string serialize_paragraph_metric(double value);

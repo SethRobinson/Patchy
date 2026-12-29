@@ -377,31 +377,43 @@ void apply_word_space_justification_to_document(QTextDocument& document) {
   }
 }
 
+namespace {
+
+// The height of `letter`'s outline above the baseline as a fraction of the em, read at one unit per em
+// (an unhinted outline). 0 when the face has no such letter.
+double glyph_height_fraction(QRawFont raw_font, QChar letter) {
+  if (!raw_font.isValid() || raw_font.unitsPerEm() <= 0.0) {
+    return 0.0;
+  }
+  const auto upem = raw_font.unitsPerEm();
+  const auto glyphs = raw_font.glyphIndexesForString(QString(letter));
+  if (glyphs.isEmpty() || glyphs.front() == 0) {
+    return 0.0;
+  }
+  raw_font.setPixelSize(upem);
+  const auto bounds = raw_font.pathForGlyph(glyphs.front()).boundingRect();
+  return bounds.isValid() && bounds.top() < 0.0 ? -bounds.top() / upem : 0.0;
+}
+
+QString font_face_key(const QFont& font) {
+  return font.families().join(QLatin1Char('|')) + QLatin1Char('#') + font.styleName() + QLatin1Char('#') +
+         QString::number(font.weight()) + (font.italic() ? QLatin1String("i") : QLatin1String("r"));
+}
+
+}  // namespace
+
 double photoshop_ascender_fraction(const QFont& font) {
   static QHash<QString, double> cache;
   static QMutex cache_mutex;
-  const auto key = font.families().join(QLatin1Char('|')) + QLatin1Char('#') + font.styleName() +
-                   QLatin1Char('#') + QString::number(font.weight()) + (font.italic() ? QLatin1String("i") : QLatin1String("r"));
+  const auto key = font_face_key(font);
   {
     QMutexLocker lock(&cache_mutex);
     if (const auto found = cache.constFind(key); found != cache.constEnd()) {
       return found.value();
     }
   }
-  double fraction = 0.0;
-  auto raw_font = QRawFont::fromFont(font);
-  if (raw_font.isValid() && raw_font.unitsPerEm() > 0.0) {
-    // The top of the lowercase "d" outline, read at one unit per em (an unhinted outline).
-    const auto upem = raw_font.unitsPerEm();
-    if (const auto glyphs = raw_font.glyphIndexesForString(QStringLiteral("d"));
-        !glyphs.isEmpty() && glyphs.front() != 0) {
-      raw_font.setPixelSize(upem);
-      const auto bounds = raw_font.pathForGlyph(glyphs.front()).boundingRect();
-      if (bounds.isValid() && bounds.top() < 0.0) {
-        fraction = -bounds.top() / upem;
-      }
-    }
-  }
+  const auto raw_font = QRawFont::fromFont(font);
+  double fraction = glyph_height_fraction(raw_font, QLatin1Char('d'));
   if ((fraction <= 0.0 || fraction > 2.0) && raw_font.isValid()) {
     // No "d" (a symbol or CJK-only face): the OS/2 typographic ascender.
     const auto table = raw_font.fontTable("OS/2");
@@ -419,6 +431,27 @@ double photoshop_ascender_fraction(const QFont& font) {
     const auto pixel_size = font.pixelSize() > 0 ? static_cast<double>(font.pixelSize())
                                                  : std::max(1.0, metrics.height());
     fraction = std::clamp(metrics.ascent() / pixel_size, 0.5, 1.2);
+  }
+  QMutexLocker lock(&cache_mutex);
+  cache.insert(key, fraction);
+  return fraction;
+}
+
+double photoshop_cap_height_fraction(const QFont& font) {
+  static QHash<QString, double> cache;
+  static QMutex cache_mutex;
+  const auto key = font_face_key(font);
+  {
+    QMutexLocker lock(&cache_mutex);
+    if (const auto found = cache.constFind(key); found != cache.constEnd()) {
+      return found.value();
+    }
+  }
+  auto fraction = glyph_height_fraction(QRawFont::fromFont(font), QLatin1Char('H'));
+  if (fraction <= 0.0 || fraction > 2.0) {
+    // No "H" (a symbol or CJK-only face): what puts the middle of the em box half an em from a box's
+    // side (VerticalColumnMeasure::box_inset).
+    fraction = std::clamp(2.0 * (photoshop_ascender_fraction(font) - 0.5), 0.4, 1.0);
   }
   QMutexLocker lock(&cache_mutex);
   cache.insert(key, fraction);
@@ -1107,39 +1140,6 @@ double vertical_alignment_fraction(Qt::Alignment alignment) {
   return 0.0;
 }
 
-// Scripts whose glyphs stand upright in vertical text whatever the run says (Han, kana,
-// Hangul, bopomofo, CJK symbols and punctuation, full-width forms).
-bool cluster_stays_upright(const QString& text, int start, int end) {
-  for (int index = start; index < end && index < text.size(); ++index) {
-    const auto ch = text.at(index);
-    if (ch.isHighSurrogate() && index + 1 < text.size()) {
-      const auto code = QChar::surrogateToUcs4(ch, text.at(index + 1));
-      if (code >= 0x20000 && code <= 0x3FFFF) {
-        return true;
-      }
-      ++index;
-      continue;
-    }
-    switch (ch.script()) {
-      case QChar::Script_Han:
-      case QChar::Script_Hiragana:
-      case QChar::Script_Katakana:
-      case QChar::Script_Hangul:
-      case QChar::Script_Bopomofo:
-        return true;
-      default:
-        break;
-    }
-    const auto code = ch.unicode();
-    if ((code >= 0x3000 && code <= 0x30FF) || (code >= 0x3400 && code <= 0x9FFF) ||
-        (code >= 0xAC00 && code <= 0xD7AF) || (code >= 0xF900 && code <= 0xFAFF) ||
-        (code >= 0xFF00 && code <= 0xFFEF)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 bool cluster_is_whitespace(const QString& text, int start, int end) {
   for (int index = start; index < end && index < text.size(); ++index) {
     if (!text.at(index).isSpace()) {
@@ -1149,21 +1149,54 @@ bool cluster_is_whitespace(const QString& text, int start, int end) {
   return true;
 }
 
+double glyph_scale_property(const QTextCharFormat& format, int property) {
+  if (!format.hasProperty(property)) {
+    return 1.0;
+  }
+  const auto scale = format.property(property).toDouble();
+  return std::isfinite(scale) ? std::clamp(scale, 0.01, 100.0) : 1.0;
+}
+
+VerticalColumnMeasure vertical_measure_of(const QTextCharFormat& format, double paragraph_fraction) {
+  const auto size = std::max(1.0, photoshop_char_exact_size(format));
+  const auto font = format.font();
+  return VerticalColumnMeasure{size, std::max(0.01, photoshop_char_leading(format, paragraph_fraction)),
+                               photoshop_ascender_fraction(font) * size, photoshop_cap_height_fraction(font) * size};
+}
+
+constexpr double kVerticalFitTolerance = 0.01;
+
 }  // namespace
 
-VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, bool boxed, double box_width,
-                                                 double box_height) {
-  VerticalTextLayoutPlan plan;
-  const auto* layout = document.documentLayout();
-  if (layout == nullptr) {
-    return plan;
+bool vertical_cluster_stands(const QString& text, int start, int end) {
+  for (int index = start; index < end && index < text.size(); ++index) {
+    char32_t letter = text.at(index).unicode();
+    if (text.at(index).isHighSurrogate() && index + 1 < text.size()) {
+      letter = QChar::surrogateToUcs4(text.at(index), text.at(index + 1));
+      ++index;
+    }
+    if (psd::vertical_text_letter_stands(letter)) {
+      return true;
+    }
   }
-  constexpr double kWrapTolerance = 0.01;
-  // Columns are built with the first axis at x = 0 and every column's cells starting at y = 0;
-  // the alignment offset and the normalisation to a (0, 0) top-left corner are applied after.
-  double axis = 0.0;
-  double previous_space_after = 0.0;
-  bool first_column = true;
+  return false;
+}
+
+void VerticalColumnMeasure::include(const VerticalColumnMeasure& other) {
+  em = std::max(em, other.em);
+  leading = std::max(leading, other.leading);
+  ascent = std::max(ascent, other.ascent);
+  cap = std::max(cap, other.cap);
+}
+
+bool VerticalColumnMeasure::holds(const VerticalColumnMeasure& other) const {
+  constexpr double kSame = 1e-6;
+  return other.em <= em + kSame && other.leading <= leading + kSame && other.ascent <= ascent + kSame &&
+         other.cap <= cap + kSame;
+}
+
+std::vector<VerticalTextParagraph> vertical_text_paragraphs(const QTextDocument& document) {
+  std::vector<VerticalTextParagraph> paragraphs;
   for (auto block = document.begin(); block.isValid(); block = block.next()) {
     auto* text_layout = block.layout();
     if (text_layout == nullptr) {
@@ -1179,17 +1212,11 @@ VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, 
       }
       return 1.2;
     }();
-    const auto alignment_fraction = vertical_alignment_fraction(block_format.alignment());
     const auto text = block.text();
     const auto ranges = block_format_ranges(block);
     const auto fallback_format = block.charFormat();
-    const auto space_before = std::max(0.0, block_format.topMargin());
-    const auto space_after = std::max(0.0, block_format.bottomMargin());
-    bool first_column_of_block = true;
+    bool first_of_block = true;
     const auto line_count = text_layout->lineCount();
-    if (line_count <= 0) {
-      continue;
-    }
     for (int line_index = 0; line_index < line_count; ++line_index) {
       const auto line = text_layout->lineAt(line_index);
       if (!line.isValid()) {
@@ -1198,164 +1225,259 @@ VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, 
       const auto line_start = line.textStart();
       const auto line_end = std::min(static_cast<int>(text.size()), line_start + line.textLength());
 
+      VerticalTextParagraph paragraph;
+      paragraph.line = line;
+      paragraph.block_position = block.position();
+      paragraph.start = block.position() + line_start;
+      paragraph.blank = vertical_measure_of(fallback_format, paragraph_fraction);
+      paragraph.blank_across =
+          paragraph.blank.em * glyph_scale_property(fallback_format, kTextHorizontalScaleFormatProperty);
+      paragraph.alignment = vertical_alignment_fraction(block_format.alignment());
+      paragraph.space_before = first_of_block ? std::max(0.0, block_format.topMargin()) : 0.0;
+      paragraph.last_of_block = line_index + 1 == line_count;
+      paragraph.space_after = paragraph.last_of_block ? std::max(0.0, block_format.bottomMargin()) : 0.0;
+      first_of_block = false;
+
       // Grapheme clusters of the line: one cell each.
-      std::vector<std::pair<int, int>> clusters;
-      if (line_end > line_start) {
-        QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, text);
-        int cluster_start = line_start;
-        finder.setPosition(line_start);
-        while (cluster_start < line_end) {
-          int next = finder.toNextBoundary();
-          if (next < 0 || next > line_end) {
-            next = line_end;
-          }
-          if (next <= cluster_start) {
-            next = cluster_start + 1;
-            finder.setPosition(next);
-          }
-          clusters.emplace_back(cluster_start, next);
-          cluster_start = next;
+      QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, text);
+      finder.setPosition(line_start);
+      bool previous_is_space = false;
+      bool previous_stands = false;
+      for (int cluster_start = line_start; cluster_start < line_end;) {
+        int cluster_end = finder.toNextBoundary();
+        if (cluster_end < 0 || cluster_end > line_end) {
+          cluster_end = line_end;
         }
-      }
-
-      std::vector<VerticalTextColumn> line_columns;
-      const auto start_column = [&](int first_relative) {
-        VerticalTextColumn column;
-        column.line = line;
-        column.block_position = block.position();
-        column.start = block.position() + first_relative;
-        column.end = column.start;
-        return column;
-      };
-      const auto finish_column = [&](VerticalTextColumn&& column) {
-        if (!column.cells.empty()) {
-          column.cells.back().gap = 0.0;
+        if (cluster_end <= cluster_start) {
+          cluster_end = cluster_start + 1;
+          finder.setPosition(cluster_end);
         }
-        if (column.em <= 0.0) {
-          column.em = photoshop_char_exact_size(fallback_format);
-        }
-        if (column.leading <= 0.0) {
-          column.leading = photoshop_char_leading(fallback_format, paragraph_fraction);
-        }
-        line_columns.push_back(std::move(column));
-      };
-
-      auto column = start_column(line_start);
-      double y = 0.0;
-      for (const auto& [cluster_start, cluster_end] : clusters) {
         const auto& format = block_format_at(ranges, cluster_start, fallback_format);
         const auto exact_size = photoshop_char_exact_size(format);
-        const auto vertical_scale = format.hasProperty(kTextVerticalScaleFormatProperty)
-                                        ? std::clamp(format.property(kTextVerticalScaleFormatProperty).toDouble(),
-                                                     0.01, 100.0)
-                                        : 1.0;
-        const auto em = std::max(1.0, exact_size * vertical_scale);
+        const auto horizontal_scale = glyph_scale_property(format, kTextHorizontalScaleFormatProperty);
+        const auto vertical_scale = glyph_scale_property(format, kTextVerticalScaleFormatProperty);
         // apply_text_character_styles_to_document gave a script its smaller font and its shift.
         const auto script = format.property(kTextFontBaselineFormatProperty).toInt();
         const bool is_script = script == 1 || script == 2;
         const auto drawn_size = is_script ? psd::kTextScriptSizeFraction : 1.0;
-        const auto letter_em = is_script ? std::max(1.0, em * drawn_size) : em;
+        const auto along = std::max(1.0, exact_size * vertical_scale * drawn_size);
         const auto tracking = format.hasProperty(kTextTrackingFormatProperty)
                                   ? format.property(kTextTrackingFormatProperty).toDouble()
                                   : 0.0;
-        const auto gap = std::isfinite(tracking) ? tracking / 1000.0 * exact_size * drawn_size : 0.0;
         const auto font = format.font();
         const auto letter_spacing = font.letterSpacingType() == QFont::AbsoluteSpacing ? font.letterSpacing() : 0.0;
         const auto x0 = line.cursorToX(cluster_start);
         const auto x1 = line.cursorToX(cluster_end);
-        const auto glyph_start = std::min(x0, x1);
-        const auto glyph_end = std::max(glyph_start, std::max(x0, x1) - letter_spacing);
         const bool whitespace = cluster_is_whitespace(text, cluster_start, cluster_end);
-        const bool rotated = !whitespace && format.hasProperty(kTextRotatedRomanFormatProperty) &&
-                             format.property(kTextRotatedRomanFormatProperty).toBool() &&
-                             !cluster_stays_upright(text, cluster_start, cluster_end);
-        const auto advance = whitespace || rotated ? std::max(0.0, glyph_end - glyph_start) : letter_em;
-        auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
-        if (is_script && !rotated) {
-          const auto horizontal_scale = format.hasProperty(kTextHorizontalScaleFormatProperty)
-                                            ? format.property(kTextHorizontalScaleFormatProperty).toDouble()
-                                            : 1.0;
-          shift -= psd::kTextScriptPositionFraction / 2.0 * exact_size * horizontal_scale;
-        }
-        if (boxed && !column.cells.empty() && y + advance > box_height + kWrapTolerance) {
-          finish_column(std::move(column));
-          column = start_column(cluster_start);
-          y = 0.0;
-        }
-        const QFontMetricsF metrics(font);
+        const bool stands = vertical_cluster_stands(text, cluster_start, cluster_end);
+
         VerticalTextCell cell;
         cell.position = block.position() + cluster_start;
         cell.length = cluster_end - cluster_start;
-        cell.top = y;
-        cell.advance = advance;
-        cell.gap = gap;
-        cell.baseline = y + (letter_em - (metrics.ascent() + metrics.descent())) / 2.0 + metrics.ascent();
-        cell.glyph_start = glyph_start;
-        cell.glyph_end = glyph_end;
-        cell.rotated = rotated;
+        cell.gap = std::isfinite(tracking) ? tracking / 1000.0 * exact_size * drawn_size : 0.0;
+        cell.glyph_start = std::min(x0, x1);
+        cell.glyph_end = std::max(cell.glyph_start, std::max(x0, x1) - letter_spacing);
+        cell.rotated = !whitespace && !stands && format.property(kTextRotatedRomanFormatProperty).toBool();
+        cell.advance = whitespace || cell.rotated ? std::max(0.0, cell.glyph_end - cell.glyph_start) : along;
+        cell.em = std::max(1.0, exact_size * horizontal_scale * drawn_size);
+        // The spaces between such letters too.
+        if (font.pixelSize() > 0 && format.property(kTextScaledWhenDrawnFormatProperty).toBool()) {
+          cell.scale_along = along / font.pixelSize();
+          cell.scale_across = cell.em / font.pixelSize();
+          cell.advance *= cell.scale_along;
+        }
+        const QFontMetricsF metrics(font);
+        cell.baseline = (along - (metrics.ascent() + metrics.descent())) / 2.0 + metrics.ascent();
+        auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
+        if (is_script && !cell.rotated) {
+          shift -= psd::kTextScriptPositionFraction / 2.0 * exact_size * horizontal_scale;
+        }
         cell.shift = std::isfinite(shift) ? shift : 0.0;
-        cell.em = letter_em;
+        cell.measure = vertical_measure_of(format, paragraph_fraction);
+        // Neither a no-break space nor punctuation lets a new column start; a space does only after it.
+        const auto first = text.at(cluster_start);
+        cell.space = whitespace && first != QChar(0x00A0) && first != QChar(0x202F);
+        cell.starts_word = !cell.space && (previous_is_space || (!whitespace && (stands || previous_stands)));
+        previous_is_space = cell.space;
+        previous_stands = stands && !whitespace;
         cell.format = format;
-        column.cells.push_back(std::move(cell));
-        column.end = block.position() + cluster_end;
-        column.em = std::max(column.em, em);
-        column.leading = std::max(column.leading, photoshop_char_leading(format, paragraph_fraction));
-        y += advance + gap;
+        paragraph.cells.push_back(std::move(cell));
+        cluster_start = cluster_end;
       }
-      finish_column(std::move(column));
+      paragraphs.push_back(std::move(paragraph));
+    }
+  }
+  return paragraphs;
+}
 
-      for (auto& item : line_columns) {
-        if (first_column) {
-          axis = boxed ? box_width - item.em / 2.0 : 0.0;
-          first_column = false;
-        } else {
-          const auto block_space_before = first_column_of_block ? space_before : 0.0;
-          axis -= std::max(0.01, item.leading) + block_space_before + previous_space_after;
-        }
-        first_column_of_block = false;
-        previous_space_after = 0.0;
-        // Alignment along the column: the run's top, middle or bottom sits at the anchor
-        // (point) or the run is placed inside the frame height (box).
-        double run_height = 0.0;
-        if (!item.cells.empty()) {
-          run_height = item.cells.back().top + item.cells.back().advance;
-        }
-        const auto offset = boxed ? alignment_fraction * std::max(0.0, box_height - run_height)
-                                  : -alignment_fraction * run_height;
-        item.axis = axis;
-        item.top = offset;
-        for (auto& cell : item.cells) {
-          cell.top += offset;
-          cell.baseline += offset;
-        }
-        plan.columns.push_back(std::move(item));
+std::optional<VerticalTextParagraph::Word> VerticalTextParagraph::word_at(std::size_t index, double room) const {
+  Word word;
+  double y = 0.0;
+  for (; index < cells.size(); ++index) {
+    const auto& cell = cells[index];
+    if (word.end > 0 && cell.starts_word) {
+      break;
+    }
+    if (!cell.space) {
+      word.height = y + cell.advance;
+      if (word.height > room + kVerticalFitTolerance) {
+        return std::nullopt;
       }
     }
-    if (!plan.columns.empty()) {
-      plan.columns.back().last_in_block = true;
+    word.measure.include(cell.measure);
+    y += cell.advance + cell.gap;
+    word.pitch = y;
+    word.end = index + 1;
+  }
+  return word;
+}
+
+std::size_t VerticalTextParagraph::column_end(std::size_t index, double room, bool split) const {
+  auto end = index;
+  double y = 0.0;
+  while (end < cells.size()) {
+    const auto word = word_at(end, room - y);
+    if (!word.has_value()) {
+      break;
     }
-    previous_space_after = space_after;
+    end = word->end;
+    y += word->pitch;
+  }
+  if (end == index && split) {
+    while (end < cells.size() && y + cells[end].advance <= room + kVerticalFitTolerance) {
+      y += cells[end].advance + cells[end].gap;
+      ++end;
+    }
+  }
+  return end;
+}
+
+VerticalTextColumn VerticalTextParagraph::column(std::size_t first, std::size_t end, std::optional<double> room) const {
+  VerticalTextColumn column;
+  column.line = line;
+  column.block_position = block_position;
+  column.start = first < cells.size() ? cells[first].position : start;
+  column.end = column.start;
+  column.last_in_block = last_of_block && end >= cells.size();
+  column.cells.assign(cells.begin() + static_cast<std::ptrdiff_t>(first), cells.begin() + static_cast<std::ptrdiff_t>(end));
+  // Spaces the text wraps at hang: they take no room at the end of the column.
+  auto letters_end = column.cells.size();
+  if (room.has_value() && end < cells.size()) {
+    while (letters_end > 0 && column.cells[letters_end - 1U].space) {
+      --letters_end;
+    }
+  }
+  double y = 0.0;
+  double run_height = 0.0;
+  for (std::size_t index = 0; index < column.cells.size(); ++index) {
+    auto& cell = column.cells[index];
+    if (room.has_value() && cell.space) {
+      const auto left = std::max(0.0, *room - y);
+      cell.advance = std::min(cell.advance, left);
+      cell.gap = std::min(cell.gap, left - cell.advance);
+    }
+    if (index + 1U == column.cells.size()) {
+      cell.gap = 0.0;
+    }
+    cell.top = y;
+    cell.baseline += y;
+    if (index < letters_end) {
+      run_height = y + cell.advance;
+    }
+    y += cell.advance + cell.gap;
+    column.end = cell.position + cell.length;
+    column.across = std::max(column.across, cell.measure.em * glyph_scale_property(cell.format,
+                                                                                    kTextHorizontalScaleFormatProperty));
+    column.measure.include(cell.measure);
+  }
+  if (column.cells.empty()) {
+    column.measure = blank;
+    column.across = blank_across;
+  }
+  column.em = column.measure.em;
+  column.leading = column.measure.leading;
+  // The run's top, middle or bottom sits at the anchor (point text) or in its room.
+  column.top = room.has_value() ? alignment * std::max(0.0, *room - run_height) : -alignment * run_height;
+  for (auto& cell : column.cells) {
+    cell.top += column.top;
+    cell.baseline += column.top;
+    if (room.has_value() && cell.space && cell.top + cell.advance > *room) {  // hanging, aligned to the end
+      cell.top = std::min(cell.top, *room);
+      cell.advance = *room - cell.top;
+    }
+  }
+  return column;
+}
+
+double VerticalColumnFlow::next_axis(const VerticalColumnMeasure& measure) const {
+  return started ? axis + previous.em / 2.0 - previous.leading - measure.em / 2.0 : side - measure.box_inset();
+}
+
+bool VerticalColumnFlow::hidden(double at, const VerticalColumnMeasure& measure, double left) {
+  return at - measure.em / 2.0 < left - kVerticalFitTolerance;
+}
+
+void VerticalColumnFlow::advance(double at, const VerticalColumnMeasure& measure) {
+  axis = at;
+  previous = measure;
+  started = true;
+}
+
+VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, bool boxed, double box_width,
+                                                 double box_height) {
+  VerticalTextLayoutPlan plan;
+  if (document.documentLayout() == nullptr) {
+    return plan;
+  }
+  // Point text puts the first axis at x = 0 and every column's cells from y = 0; the normalisation to a
+  // (0, 0) top-left corner is applied after.
+  VerticalColumnFlow flow;
+  flow.side = box_width;
+  const auto room = boxed ? std::optional<double>(box_height) : std::nullopt;
+  double previous_space_after = 0.0;
+  const auto paragraphs = vertical_text_paragraphs(document);
+  if (!paragraphs.empty()) {
+    plan.alignment = paragraphs.front().alignment;
+  }
+  for (const auto& paragraph : paragraphs) {
+    std::size_t index = 0;
+    do {
+      auto end = paragraph.cells.size();
+      if (boxed && index < end) {
+        // A box shorter than a letter still takes one per column.
+        end = std::max(paragraph.column_end(index, box_height, true), index + 1U);
+      }
+      auto column = paragraph.column(index, end, room);
+      if (!flow.started) {
+        column.axis = boxed ? flow.next_axis(column.measure) : 0.0;
+      } else {
+        column.axis = flow.next_axis(column.measure) - previous_space_after - (index == 0 ? paragraph.space_before : 0.0);
+      }
+      // Photoshop hides a column that is not whole inside the box, and every one after it. The first
+      // one always shows, as the first line of a horizontal box does.
+      if (boxed && flow.started && VerticalColumnFlow::hidden(column.axis, column.measure, 0.0)) {
+        plan.hidden_columns = true;
+        break;
+      }
+      previous_space_after = 0.0;
+      flow.advance(column.axis, column.measure);
+      plan.columns.push_back(std::move(column));
+      index = end;
+    } while (index < paragraph.cells.size());
+    if (plan.hidden_columns) {
+      break;
+    }
+    previous_space_after = paragraph.space_after;
   }
   if (plan.columns.empty()) {
     return plan;
   }
-  if (boxed) {
-    // Whole columns past the frame's left edge stay hidden, the way overflowing lines do.
-    std::erase_if(plan.columns, [](const VerticalTextColumn& column) { return column.axis + column.em / 2.0 < 0.0; });
-    if (plan.columns.empty()) {
-      return plan;
-    }
-    for (std::size_t index = 0; index + 1 < plan.columns.size(); ++index) {
-      if (plan.columns[index].block_position != plan.columns[index + 1].block_position) {
-        plan.columns[index].last_in_block = true;
-      }
-    }
-    plan.columns.back().last_in_block = true;
-  }
+  plan.columns.back().last_in_block = true;
   QRectF cells;
   for (const auto& column : plan.columns) {
     const auto bottom = column.cells.empty() ? column.top + column.em : column.cells.back().top + column.cells.back().advance;
-    const QRectF rect(column.axis - column.em / 2.0, column.top, column.em, std::max(1.0, bottom - column.top));
+    const auto width = std::max(column.em, column.across);
+    const QRectF rect(column.axis - width / 2.0, column.top, width, std::max(1.0, bottom - column.top));
     cells = cells.isNull() ? rect : cells.united(rect);
   }
   if (boxed) {
@@ -1396,7 +1518,7 @@ TextLineGeometry TextLineGeometry::from_vertical_plan(const QTextDocument& docum
     const auto block = document.findBlock(column.block_position);
     if (column.cells.empty()) {  // a blank paragraph: its caret
       collect(column.start, column.start + 1,
-              block.charFormat().property(kTextBaselineShiftFormatProperty).toDouble(), column.em);
+              block.charFormat().property(kTextBaselineShiftFormatProperty).toDouble(), column.across);
     }
     for (const auto& cell : column.cells) {
       collect(cell.position, cell.position + cell.length, cell.shift, cell.em);
@@ -1429,7 +1551,8 @@ std::optional<double> TextLineGeometry::column_axis_at(int position) const {
 
 std::pair<double, double> TextLineGeometry::strip_of(const VerticalTextColumn& column, const ShiftedLetters* letters) {
   if (letters == nullptr) {
-    return {column.axis - column.em / 2.0, std::max(1.0, column.em)};
+    const auto width = std::max(1.0, column.across > 0.0 ? column.across : column.em);
+    return {column.axis - width / 2.0, width};
   }
   const auto em = std::max(1.0, letters->ascent + letters->descent);
   return {column.axis + letters->shift - em / 2.0, em};

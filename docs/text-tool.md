@@ -151,7 +151,7 @@ the session contract.
 - **The anchor moves the widget, not the text.** Vertical text grows LEFT (and UP when centred
   or bottom-aligned), so `relayout_text_editor` re-derives the widget origin from
   `kTextEditorVerticalAnchorProperty` (`vertical_text_layer_anchor` recovers a re-edit's from
-  the raster). Imported PSD vertical layers use ink anchoring until a letter shifts.
+  the raster). Imported PSD vertical layers use ink anchoring while it tells the anchor.
 - **Arrow keys follow the columns** (`InlineTextEdit::keyPressEvent`): Up/Down step along the
   column, Left/Right jump between columns.
 - **The IME is placed from the drawn caret.** `InlineTextEdit::inputMethodQuery` answers

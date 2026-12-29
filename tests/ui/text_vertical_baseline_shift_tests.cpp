@@ -329,13 +329,17 @@ void ui_vertical_text_without_baseline_shift_is_unchanged() {
     CHECK(point.local_rect == QRectF(0.0, 0.0, cells.right() + 15.0, cells.bottom() + 15.0));  // the bleed: 60 / 4
     CHECK(cells.left() == 15.0 && cells.top() == 15.0);
     const auto box = plan_of(story, Flow::Box);
-    CHECK(box.local_rect == QRectF(0.0, 0.0, kBoxWidth + 15.0, kBoxHeight + 15.0));
+    // The em box of a box's first column reaches past its side: Photoshop puts the middle nearer to it.
+    const auto inset = 60.0 * (kind == Kind::Japanese ? 0.4295 : 0.37354);
+    const auto right = box.vertical_plan.cell_rect.right();
+    CHECK(std::abs(right - (kBoxWidth - inset + 30.0)) < 0.05);
+    CHECK(box.local_rect == QRectF(0.0, 0.0, right + 15.0, kBoxHeight + 15.0));
   }
   MainWindow window;
   show_window(window);
   CHECK(run_script(window, QStringLiteral(R"JS(
     var d = app.newDocument(400, 400);
-    var t = d.addTextLayer('Dug\nScg', {font: 'Carlito', size: 60, x: 250, y: 40, orientation: 'vertical'});
+    var t = d.addTextLayer('Dug\nScg', {font: 'Carlito', x: 250, y: 40, orientation: 'vertical'});
     t.name = 'Title';
   )JS")));
   const auto* title = layer_named(std::as_const(MainWindowTestAccess::document(window)), "Title");

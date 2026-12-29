@@ -9,6 +9,8 @@
 
 #include "core/layer.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -223,6 +225,33 @@ void copy_paragraph_run_settings(const PsdTextParagraphRun& from, PsdTextParagra
 [[nodiscard]] inline double vertical_text_bleed_for_size(double size) {
   return std::ceil(0.25 * std::max(1.0, size));
 }
+
+// Where that puts the anchor in a raster of `width` x `height`: the axis of a first column of the layer's
+// base size, and the top (alignment 0), middle (0.5) or bottom (1) of the text. The raster of text with
+// letters of other sizes, off their column or wider than it is not made of that alone; the layer keeps the
+// renderer's own measure then (kLayerMetadataTextVerticalAnchor).
+[[nodiscard]] inline std::array<double, 2> vertical_text_anchor_of_raster(double size, double width, double height,
+                                                                          double alignment) {
+  size = std::max(1.0, size);
+  const auto bleed = vertical_text_bleed_for_size(size);
+  return {std::max(0.0, width - bleed - size / 2.0), bleed + alignment * std::max(0.0, height - 2.0 * bleed)};
+}
+
+// Whether a letter stands upright in vertical text whatever its run says (/BaselineDirection 2 lays
+// only the others on their side): Han, kana, Hangul, Bopomofo, CJK symbols and punctuation, full-width
+// forms.
+bool vertical_text_letter_stands(char32_t letter) noexcept;
+
+// One run of vertical text, or the part of one lying on its side (baseline_direction 2) whose letters all
+// stand or all lie. Only runs whose two scales differ are cut: a TySh block holds the scales of standing
+// letters exchanged, /HorizontalScale the Character panel's vertical one and /VerticalScale its
+// horizontal one.
+struct VerticalTextRunPiece {
+  PsdTextStyleRun run;
+  bool upright{true};
+};
+std::vector<VerticalTextRunPiece> vertical_text_run_pieces(std::span<const PsdTextStyleRun> runs,
+                                                           std::span<const std::uint16_t> utf16);
 
 // The Unicode bidi default of a stretch of UTF-16 text (rule P2): the direction of its first
 // strong character, "rtl" for Hebrew, Arabic, Syriac, Thaana, N'Ko and the other right-to-left

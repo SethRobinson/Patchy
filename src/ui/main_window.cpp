@@ -3914,7 +3914,8 @@ std::optional<double> calibrated_box_text_metric_scale(const Layer& source_layer
                                                        const QString& rich_text_runs,
                                                        std::optional<QRectF> render_local_rect,
                                                        double layout_scale = 1.0) {
-  if (!settings.boxed || source_layer.pixels().empty()) {
+  // Letters of vertical text stand a whole em apart whatever their width.
+  if (!settings.boxed || settings.vertical || source_layer.pixels().empty()) {
     return std::nullopt;
   }
   const auto source_bands = alpha_row_bands(source_layer.pixels());
@@ -4315,20 +4316,20 @@ void record_vertical_text_placement(QTextEdit& editor, const LayerAffineTransfor
   editor.setProperty(kTextEditorVerticalPlacementProperty,
                      QString::fromStdString(serialize_layer_affine_transform(transform)));
   editor.setProperty(kTextEditorVerticalPlacementAnchorProperty, *anchor);
-  if (rendered.metrics.vertical_letters_shifted) {
+  if (rendered.metrics.vertical_anchor_needed) {
     editor.setProperty(kTextEditorVerticalPlacementHeldProperty, true);
   }
 }
 
-// A letter off its column moves the ink's edges but not the column. From the first such letter on
-// the session keeps the anchor where the ink put it last, instead of pinning the ink again. nullopt
-// while the ink places the text.
+// A letter off its column, or one of another size or horizontal scale, moves the ink's edges but not the
+// column. From the first such letter on the session keeps the anchor where the ink put it last, instead
+// of pinning the ink again. nullopt while the ink places the text.
 std::optional<LayerAffineTransform> held_vertical_text_transform(QTextEdit& editor,
                                                                  const RenderedTextPixels& rendered) {
   const auto anchor = vertical_text_local_anchor(rendered);
   const auto stored = editor.property(kTextEditorVerticalPlacementProperty).toString();
   if (!anchor.has_value() || stored.isEmpty() ||
-      (!rendered.metrics.vertical_letters_shifted &&
+      (!rendered.metrics.vertical_anchor_needed &&
        !editor.property(kTextEditorVerticalPlacementHeldProperty).toBool())) {
     return std::nullopt;
   }
@@ -4356,6 +4357,31 @@ std::optional<LayerAffineTransform> patchy_saved_vertical_text_transform(const L
     return std::nullopt;
   }
   return vertical_text_transform_moved(*transform, -*anchor);
+}
+
+// Photoshop's vertical point text, `pinned` by its ink: the pin is a pixel off where a letter's edge falls
+// between two, so the file's anchor picks the pixel its column stands on. nullopt when that is the same.
+std::optional<LayerAffineTransform> photoshop_vertical_column_transform(const Layer& layer,
+                                                                        const LayerAffineTransform& pinned,
+                                                                        const RenderedTextPixels& rendered) {
+  constexpr double kFurthest = 1.5;
+  const auto anchor = vertical_text_local_anchor(rendered);
+  const auto status = layer.metadata().find(kLayerMetadataTextRasterStatus);
+  if (!anchor.has_value() || !layer.metadata().contains(kLayerMetadataPsdTextTransform) ||
+      status == layer.metadata().end() || status->second != "psd_raster_preview" ||
+      affine_transform_has_non_translation_linear_part(pinned)) {
+    return std::nullopt;
+  }
+  const auto file = canonical_text_affine_transform_for_layer(layer);
+  if (!file.has_value() || affine_transform_has_non_translation_linear_part(*file)) {
+    return std::nullopt;
+  }
+  const auto off = (*file)[4] - (pinned[4] + anchor->x());
+  if (std::abs(off) > kFurthest) {
+    return std::nullopt;
+  }
+  const auto placed = vertical_text_transform_moved(pinned, QPointF(off, 0.0));
+  return placed == pinned ? std::nullopt : std::optional(placed);
 }
 
 bool update_text_editor_transform_from_source_anchor(QTextEdit& editor, const RenderedTextPixels& rendered) {
@@ -4502,6 +4528,14 @@ bool update_text_editor_transform_from_source_anchor(QTextEdit& editor, double z
     record_vertical_text_placement(editor, *saved, *rendered);
   }
   capture_text_editor_source_ink_offset(editor, *rendered);
+  if (const auto pinned =
+          source == nullptr ? std::nullopt : anchored_text_transform_for_pixels(editor, *rendered);
+      pinned.has_value()) {
+    if (const auto placed = photoshop_vertical_column_transform(*source, *pinned, *rendered); placed.has_value()) {
+      record_vertical_text_placement(editor, *placed, *rendered);
+      editor.setProperty(kTextEditorVerticalPlacementHeldProperty, true);
+    }
+  }
   return update_text_editor_transform_from_source_anchor(editor, *rendered);
 }
 
@@ -5249,9 +5283,9 @@ std::optional<PixelBuffer> render_text_layer_pixels_from_metadata(const Layer& l
 }
 
 // Document-space Photoshop anchor of a vertical point layer: stored with the layer when a letter
-// stands off its column. Otherwise the layer raster is the plan's buffer placed at the layer bounds
-// (a commit), or that buffer ink-trimmed (a transform re-render), so a fresh identity render of the
-// layer's own text recovers the offset.
+// stands off its column or has another size or scale than the layer's. Otherwise the layer raster is
+// the plan's buffer placed at the layer bounds (a commit), or that buffer ink-trimmed (a transform
+// re-render), so a fresh identity render of the layer's own text recovers the offset.
 std::optional<QPointF> vertical_text_layer_anchor(const Layer& layer) {
   const auto inputs = text_render_inputs_from_layer(layer);
   if (!inputs.has_value() || !inputs->settings.vertical || inputs->settings.boxed) {
@@ -5877,7 +5911,7 @@ void store_text_layout_metrics(Layer& layer, const TextLayoutMetrics& metrics) {
   store(kLayerMetadataTextAutoLeading, metrics.auto_leading);
   store(kLayerMetadataTextRasterTop, metrics.raster_top);
   store(kLayerMetadataTextAnchorX, metrics.anchor_x);
-  if (const auto& anchor = metrics.vertical_anchor; metrics.vertical_letters_shifted && anchor.has_value() &&
+  if (const auto& anchor = metrics.vertical_anchor; metrics.vertical_anchor_needed && anchor.has_value() &&
                                                     std::isfinite(anchor->x()) && std::isfinite(anchor->y())) {
     layer.metadata()[kLayerMetadataTextVerticalAnchor] =
         (QString::number(anchor->x(), 'g', 12) + QLatin1Char(' ') + QString::number(anchor->y(), 'g', 12)).toStdString();
@@ -10721,12 +10755,13 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
           serialize_layer_affine_transform(committed_text_transform(document_point, text_affine_transform));
     } else if (text_affine_transform.has_value()) {
       layer.metadata()[kLayerMetadataTextTransform] = serialize_layer_affine_transform(*text_affine_transform);
-    } else if (!settings.vertical || rendered.metrics.vertical_letters_shifted) {
+    } else if (!settings.vertical || rendered.metrics.vertical_anchor_needed) {
       // Horizontal point text always records its pen: the raster may start left of or above
       // it (glyph ink overhanging the line start or top, grow_point_text_rect_to_glyph_ink),
       // so the layer corner no longer identifies the text origin for the next session or the
-      // PSD writer. So does vertical point text with a letter off its column, which can reach
-      // left of the origin; other vertical point text keeps recovering its anchor from the raster.
+      // PSD writer. So does vertical point text with a letter off its column or wider than it, which
+      // can reach left of the origin; other vertical point text keeps recovering its anchor from the
+      // raster.
       layer.metadata()[kLayerMetadataTextTransform] =
           serialize_layer_affine_transform(committed_text_transform(document_point, std::nullopt));
     }
@@ -10817,7 +10852,7 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
     if (editor->property(kTextEditorLineAwareBoxPreviewProperty).toBool()) {
       text_layer.metadata()[kLayerMetadataTextLineAwareBoxPreview] = "true";
     }
-    if (boxed_text || !settings.vertical || rendered.metrics.vertical_letters_shifted) {
+    if (boxed_text || !settings.vertical || rendered.metrics.vertical_anchor_needed) {
       // Point text records its pen too (see the existing-layer branch above). A box the
       // session turned keeps its turn (text_affine_transform is set only then).
       text_layer.metadata()[kLayerMetadataTextTransform] =
@@ -15646,6 +15681,7 @@ QString text_editor_hidden_lines_key(const QTextEdit& editor, double zoom) {
                     editor.property(kTextEditorPathRangeProperty).toString(),
                     editor.property(kTextEditorPreeditTextProperty).toString(),
                     editor.property("patchy.textLayoutMode").toString(),
+                    editor.property(kTextEditorOrientationProperty).toString(),
                     QString::number(editor.property("patchy.textSizeDisplayScale").toDouble(), 'g', 8),
                     QString::number(zoom, 'g', 8)};
   return parts.join(QLatin1Char('|'));
@@ -15708,7 +15744,7 @@ bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom) {
 // So does a line the layer's own picture does not show (Photoshop hid it too): the picture's ink
 // then ends most of a line above the frame's bottom instead of near it.
 bool grow_text_box_for_replaced_font(QTextEdit& editor, const Layer& source, double zoom) {
-  if (!text_editor_render_hides_lines(editor, zoom)) {
+  if (text_editor_is_vertical(editor) || !text_editor_render_hides_lines(editor, zoom)) {
     return false;
   }
   const auto ink = visible_alpha_local_bounds(source.pixels());

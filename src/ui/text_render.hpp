@@ -25,11 +25,13 @@ struct TextLayoutMetrics {
   // from the origin (kLayerMetadataTextAnchorX). Unset for left-aligned text.
   std::optional<double> anchor_x;
   // Vertical point text: Photoshop's anchor (VerticalTextLayoutPlan::anchor) from the raster's
-  // top-left corner, in the raster's pixels, and whether a letter is drawn off its column. A shifted
-  // letter can widen the raster on either side, so the anchor is stored with the layer then
-  // (kLayerMetadataTextVerticalAnchor); without one the raster's size alone places it.
+  // top-left corner, in the raster's pixels, and whether a letter is drawn off its column.
+  // `vertical_anchor_needed`: the raster's size and the layer's base size do not tell the anchor
+  // (psd::vertical_text_anchor_of_raster), because of such a letter, or letters of another size or a
+  // horizontal scale. The layer stores the anchor then (kLayerMetadataTextVerticalAnchor).
   std::optional<QPointF> vertical_anchor;
   bool vertical_letters_shifted{false};
+  bool vertical_anchor_needed{false};
 };
 
 
@@ -44,9 +46,10 @@ struct RenderedTextPixels {
 // The vertical layout plan a render pass draws, bleed included, so the caret geometry and the
 // glyphs come from one placement. `box_scale` scales the frame dims (a transform fold),
 // `size_scale` the bleed's size basis (the fold plus any PSD-frame layout scale).
-// `layout_rect` is the raster of the same text without baseline shifts: the editor's box and hit
-// area. `local_rect` is the raster drawn; it reaches further left or right, above all left of the
-// origin, where a shifted letter stands outside the other. Every placement adds its top-left.
+// `layout_rect` is the raster of the columns alone: the editor's box and hit area. `local_rect` is the
+// raster drawn; it reaches further left or right, above all left of the origin, where a letter a
+// baseline shift moved or a horizontal scale widened stands outside the other. Every placement adds its
+// top-left.
 struct VerticalRenderPlan {
   VerticalTextLayoutPlan plan;
   double bleed{0.0};

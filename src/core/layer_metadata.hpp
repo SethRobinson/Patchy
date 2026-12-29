@@ -102,10 +102,11 @@ inline constexpr const char* kLayerMetadataPsdTextIndex = "patchy.psd.text.index
 //   draws from is the line box's left edge; the writer moves the transform there together with
 //   the baseline. Absent for left-aligned text, where the two are the same column.
 // - vertical_anchor: "x y", vertical point text with a letter off its column (a baseline shift, a
-//   superscript or subscript): Photoshop's anchor, the first column's axis at the alignment point,
-//   from the top-left corner of the layer's raster in document pixels. Such a letter can widen the
-//   raster on either side, so the writer and the next session cannot tell the anchor from the
-//   raster's size as they do for every other vertical point layer, which has no such key.
+//   superscript or subscript), of another size than the layer's or with a horizontal scale:
+//   Photoshop's anchor, the first column's axis at the alignment point, from the top-left corner of
+//   the layer's raster in document pixels. Such a letter changes the raster's width, so the writer
+//   and the next session cannot tell the anchor from the raster's size as they do for every other
+//   vertical point layer, which has no such key.
 // The reader recovers box_baseline_inset from a Patchy-signed TySh; the others only exist on
 // layers Patchy rendered in this session (the writer falls back to its raster heuristics).
 inline constexpr const char* kLayerMetadataTextFirstBaseline = "patchy.text.first_baseline";

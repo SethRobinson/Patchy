@@ -28,6 +28,7 @@
 #include <QTextCharFormat>
 #include <QTextFormat>
 
+#include <cstddef>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -134,6 +135,9 @@ inline constexpr int kTextLanguageFormatProperty = QTextFormat::UserProperty + 6
 // absent when every one is at its default. Kept through edits like the language; nothing
 // renders from them (GitHub issue 683).
 inline constexpr int kTextMiddleEasternFormatProperty = QTextFormat::UserProperty + 61;
+// Render documents only: a letter on its side whose two scales differ. Its font has the size of the
+// scale across the column and no stretch; the plan scales the drawing along the column.
+inline constexpr int kTextScaledWhenDrawnFormatProperty = QTextFormat::UserProperty + 66;
 // Block property: the paragraph's kept Photoshop settings (Hyphenate, the hyphenation settings,
 // the Kashida width, the Every-line composer) as their paragraph runs v6 column 11 tokens
 // ("hyphenate,kashida:0,everyline"), absent
@@ -206,6 +210,10 @@ struct PhotoshopLineMetrics {
 // ascender and Segoe UI's above it, and both land on the "d"; docs/text-render-calibration.md).
 // Qt's ascent() is the much larger usWinAscent. Cached per face.
 [[nodiscard]] double photoshop_ascender_fraction(const QFont& font);
+
+// The top of the "H" outline, a fraction of the em: what Photoshop centres letters lying on their side
+// by, and half of what puts the first column of a box (VerticalColumnMeasure). Cached per face.
+[[nodiscard]] double photoshop_cap_height_fraction(const QFont& font);
 
 // The fractional font size a Photoshop-layout char format contributes to leading math.
 [[nodiscard]] double photoshop_char_exact_size(const QTextCharFormat& format);
@@ -295,8 +303,8 @@ struct PhotoshopLineMetrics {
 
 // ---- Vertical (tategaki) text ----
 //
-// Photoshop's Vertical Type model, calibrated against PS 2026 renders and DOM read-backs
-// (local-test-fixtures/psd/ps2026_vtext, September 2026):
+// Photoshop's Vertical Type model, calibrated against PS 2026 and 2027 renders and DOM read-backs
+// (docs/text-render-calibration-vertical-rtl.md):
 // - Every glyph stands UPRIGHT (Latin included: "Hello" stacks H, e, l, l, o) in a cell one em
 //   tall (FontSize x vertical glyph scale); whitespace advances by its horizontal width (a 32 px
 //   Arial space is 8.9 px of column). Tracking adds FontSize x tracking/1000 after every cell
@@ -304,11 +312,19 @@ struct PhotoshopLineMetrics {
 // - The glyph is centred on the column axis horizontally; vertically the font's ascent+descent
 //   box is centred in the cell (Arial's 1.117 em box hangs 0.06 em past both cell edges, MS
 //   Gothic's 1.0 em box fills it), i.e. baseline = cell top + (em - (asc + desc)) / 2 + asc.
-// - Columns advance LEFT by the entered column's max effective leading (auto = paragraph
-//   fraction x FontSize), with the same per-column rule horizontal lines use for baselines.
+//   A letter lying on its side is centred by its cap height: the baseline runs half an "H" left of
+//   the axis.
+// - The horizontal scale stretches a letter across the column and the vertical one along it, upright
+//   or on its side. Neither changes a column's place, its pitch or whether it fits its box.
+// - Columns advance LEFT by the max effective leading of the column just left behind (auto =
+//   paragraph fraction x FontSize), from its em box's right side to the next one's.
 // - Point text anchors the first column's axis at the transform translation, the column run's
-//   top / middle / bottom for left / center / right justification. Box text puts the first
-//   column against the frame's RIGHT edge and wraps by cell count at the frame height.
+//   top / middle / bottom for left / center / right justification. Box and area text puts it
+//   VerticalColumnMeasure::box_inset() from the RIGHT edge.
+// - Boxes and areas wrap whole words at the frame height. A column starts after a space, or between
+//   two letters when one of them stands upright in any vertical text (CJK); a hyphen or a slash is
+//   no place to break. A word longer than every column that is left is split. A column whose em box is
+//   not whole inside the frame is hidden with every one after it.
 // - A baseline shift moves a letter across its column: raised ones to the right, lowered ones to
 //   the left, pixel for pixel, whatever the letter's size and scales. Columns, their pitch, the
 //   other letters, wrapping and the anchor stay as without it, and a box or an area shows the
@@ -319,6 +335,24 @@ struct PhotoshopLineMetrics {
 // shaping and per-character formats; the plan below re-places each grapheme cluster into its
 // cell and the renderer draws the cluster's glyph runs there. Layout space: (0, 0) is the
 // top-left of the cell union for point text and the frame's top-left for box text.
+
+// What a letter asks of its column, from its FontSize alone, and the most any letter of a column asks.
+struct VerticalColumnMeasure {
+  double em{0.0};
+  double leading{0.0};
+  double ascent{0.0};  // the top of the "d", photoshop_ascender_fraction x size
+  double cap{0.0};     // the top of the "H", photoshop_cap_height_fraction x size
+
+  void include(const VerticalColumnMeasure& other);
+  [[nodiscard]] bool holds(const VerticalColumnMeasure& other) const;  // `other` would not change it
+  // From the right side of a box or an area to the axis of its first column: Photoshop hangs the
+  // baseline of letters lying on their side one ascender from the side, as it does with the first
+  // line of a horizontal box.
+  [[nodiscard]] double box_inset() const {
+    return ascent - cap / 2.0;
+  }
+};
+
 struct VerticalTextCell {
   int position{0};       // document position of the cell's first character
   int length{1};         // characters in the cell (one grapheme cluster)
@@ -331,8 +365,15 @@ struct VerticalTextCell {
   // Roman glyph lying rotated 90 degrees along the column (run flag, never a CJK cluster):
   // the cell advances by the glyph's HORIZONTAL width and the renderer rotates it.
   bool rotated{false};
+  // What a rotated letter whose two scales differ is drawn times: along the column (its advance, and that
+  // of a space beside it, has it already) and across it.
+  double scale_along{1.0};
+  double scale_across{1.0};
   double shift{0.0};    // how far right of the column's axis the letter is drawn (baseline shift, scripts)
-  double em{0.0};       // the letter's own em: a superscript's or subscript's drawn size
+  double em{0.0};       // how wide the letter stands across the column: its drawn size x horizontal scale
+  VerticalColumnMeasure measure;
+  bool space{false};        // white space a line may break after; it hangs past the end of a full column
+  bool starts_word{false};  // a new column may start with this cell
   QTextCharFormat format;
 };
 
@@ -340,13 +381,65 @@ struct VerticalTextColumn {
   QTextLine line;
   int block_position{0};
   double axis{0.0};     // column centre x in layout space
-  double em{0.0};       // column width: the largest cell em
-  double leading{0.0};  // the column's max effective leading (its pitch from the previous column)
+  double em{0.0};       // the largest FontSize: what the column's place and its fit go by
+  double across{0.0};   // the widest letter's size x horizontal scale: the caret and the highlight
+  double leading{0.0};  // the column's max effective leading (the pitch to the next column)
   double top{0.0};      // y of the first cell (or of the caret in an empty column)
   int start{0};         // document positions covered [start, end)
   int end{0};
   bool last_in_block{false};
+  VerticalColumnMeasure measure;
   std::vector<VerticalTextCell> cells;
+};
+
+// One shaped line of a story (a paragraph, or what a forced line break leaves of it) before it is cut
+// into columns: every cell at the top of its own, with no column's place in it.
+struct VerticalTextParagraph {
+  struct Word {
+    std::size_t end{0};  // the cell after the word and the spaces behind it
+    double height{0.0};  // to the bottom of its last letter
+    double pitch{0.0};   // to where the next word starts
+    VerticalColumnMeasure measure;
+  };
+
+  QTextLine line;
+  int block_position{0};
+  int start{0};
+  bool last_of_block{false};
+  double alignment{0.0};  // 0 top, 0.5 middle, 1 bottom
+  double space_before{0.0};
+  double space_after{0.0};
+  VerticalColumnMeasure blank;  // a line without cells
+  double blank_across{0.0};
+  std::vector<VerticalTextCell> cells;
+
+  // The word that starts at cell `index`, or what is left of it there; empty when its letters are
+  // longer than `room`.
+  [[nodiscard]] std::optional<Word> word_at(std::size_t index, double room) const;
+  // The end of the cells that fill `room` from `index` on: whole words, or with `split` the letters that
+  // fit of a first word that does not. `index` when nothing fits.
+  [[nodiscard]] std::size_t column_end(std::size_t index, double room, bool split) const;
+  // Cells [first, end) as a column at axis 0, aligned in `room`, or about y = 0 for point text.
+  [[nodiscard]] VerticalTextColumn column(std::size_t first, std::size_t end, std::optional<double> room) const;
+};
+
+[[nodiscard]] std::vector<VerticalTextParagraph> vertical_text_paragraphs(const QTextDocument& document);
+
+// Whether the letters [start, end) of a grapheme cluster stand upright whatever their run says
+// (psd::vertical_text_letter_stands).
+[[nodiscard]] bool vertical_cluster_stands(const QString& text, int start, int end);
+
+// Where each column stands, from the one before it.
+struct VerticalColumnFlow {
+  double side{0.0};  // the right side of the box or area
+  bool started{false};
+  double axis{0.0};
+  VerticalColumnMeasure previous;
+
+  [[nodiscard]] double next_axis(const VerticalColumnMeasure& measure) const;
+  void advance(double at, const VerticalColumnMeasure& measure);
+  // A column at `at` is not whole inside a frame that ends at `left`.
+  [[nodiscard]] static bool hidden(double at, const VerticalColumnMeasure& measure, double left);
 };
 
 struct VerticalTextLayoutPlan {
@@ -354,6 +447,8 @@ struct VerticalTextLayoutPlan {
   QRectF cell_rect;  // union of the cell boxes (box text: the frame united with them)
   QPointF anchor;    // Photoshop's transform anchor in layout space (see above)
   bool valid{false};
+  bool hidden_columns{false};  // the box or area hides part of the story
+  double alignment{0.0};       // of the first paragraph (VerticalTextParagraph::alignment)
 
   // Shift every coordinate (the renderer pads the cell union by a bleed on each side).
   void translate(double dx, double dy);
@@ -380,7 +475,7 @@ public:
   [[nodiscard]] static TextLineGeometry from_lines(const QTextDocument& document,
                                                    const std::vector<BoxTextLineRenderItem>& lines);
 
-  // Vertical text: caret bars run ACROSS the column (em wide, thin), selections are column
+  // Vertical text: caret bars run ACROSS the column (as wide as its letters, thin), selections are column
   // strips, and a click resolves to the nearest column by x and the nearest cell edge by y.
   // Letters off their column's axis are treated as horizontal text treats letters off their line.
   [[nodiscard]] static TextLineGeometry from_vertical_plan(const QTextDocument& document,

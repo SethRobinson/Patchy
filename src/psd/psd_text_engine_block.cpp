@@ -636,8 +636,8 @@ std::vector<TextParagraphComposer> TextEngineBlock::object_paragraph_composers(s
   return result;
 }
 
-std::vector<TextStyleRunKerning> TextEngineBlock::object_style_kerning(std::size_t index) const {
-  std::vector<TextStyleRunKerning> result;
+std::vector<TextEngineBlock::StyleRunSheets> TextEngineBlock::style_run_sheets(std::size_t index) const {
+  std::vector<StyleRunSheets> result;
   const auto* list = objects();
   const auto* object = list != nullptr && index < list->list.size() ? &list->list[index] : nullptr;
   const auto* runs = object != nullptr ? object->at_path({"0", "6", "0"}) : nullptr;
@@ -674,13 +674,9 @@ std::vector<TextStyleRunKerning> TextEngineBlock::object_style_kerning(std::size
     }
     return {nullptr, nullptr};
   };
-  bool any = false;
   int position = 0;
   for (const auto& run : runs->list) {
-    TextStyleRunKerning entry;
     const auto* length = run.at_path({"1"});
-    entry.length = static_cast<int>(std::clamp<long long>(length ? length->integer().value_or(0) : 0, 0, 1 << 30));
-    const auto* sheet = run.at_path({"0", "0", "6"});
     const EngineNode* parent_sheet = nullptr;
     if (style_sheets != nullptr && style_sheets->is_list()) {
       const auto* parent = run.at_path({"0", "0", "5"});
@@ -690,8 +686,28 @@ std::vector<TextStyleRunKerning> TextEngineBlock::object_style_kerning(std::size
       }
     }
     const auto [paragraph_own, paragraph_parent] = paragraph_styles_at(position);
-    for (const auto* candidate : {sheet, paragraph_own, paragraph_parent, parent_sheet, document_sheet}) {
-      const auto* node = candidate != nullptr && candidate->is_dict() ? candidate->find("11") : nullptr;
+    StyleRunSheets entry{
+        static_cast<int>(std::clamp<long long>(length ? length->integer().value_or(0) : 0, 0, 1 << 30)),
+        {run.at_path({"0", "0", "6"}), paragraph_own, paragraph_parent, parent_sheet, document_sheet}};
+    for (auto& sheet : entry.sheets) {
+      if (sheet != nullptr && !sheet->is_dict()) {
+        sheet = nullptr;
+      }
+    }
+    position += entry.length;
+    result.push_back(entry);
+  }
+  return result;
+}
+
+std::vector<TextStyleRunKerning> TextEngineBlock::object_style_kerning(std::size_t index) const {
+  std::vector<TextStyleRunKerning> result;
+  bool any = false;
+  for (const auto& run : style_run_sheets(index)) {
+    TextStyleRunKerning entry;
+    entry.length = run.length;
+    for (const auto* candidate : run.sheets) {
+      const auto* node = candidate != nullptr ? candidate->find("11") : nullptr;
       const auto mode = node != nullptr ? node->integer() : std::nullopt;
       if (!mode || *mode < kTextKerningManual || *mode > kTextKerningOptical) continue;
       entry.mode = static_cast<int>(*mode);
@@ -705,7 +721,25 @@ std::vector<TextStyleRunKerning> TextEngineBlock::object_style_kerning(std::size
     }
     any = any || entry.mode.has_value();
     result.push_back(entry);
-    position += entry.length;
+  }
+  if (!any) result.clear();
+  return result;
+}
+
+std::vector<TextStyleRunScales> TextEngineBlock::object_style_scales(std::size_t index) const {
+  std::vector<TextStyleRunScales> result;
+  bool any = false;
+  for (const auto& run : style_run_sheets(index)) {
+    const auto scale_of = [&run](std::string_view key) -> std::optional<double> {
+      for (const auto* candidate : run.sheets) {
+        const auto* node = candidate != nullptr ? candidate->find(key) : nullptr;
+        const auto value = node != nullptr ? node->number() : std::nullopt;
+        if (value && std::isfinite(*value) && *value > 0.01 && *value < 100.0) return value;
+      }
+      return std::nullopt;
+    };
+    result.push_back(TextStyleRunScales{run.length, scale_of("6"), scale_of("7")});
+    any = any || result.back().horizontal.has_value() || result.back().vertical.has_value();
   }
   if (!any) result.clear();
   return result;
@@ -721,6 +755,7 @@ std::vector<TextFrameGeometry> read_text_frame_geometries(std::span<const std::u
       geometry.style_features = engine->object_style_features(i);
       geometry.paragraph_composers = engine->object_paragraph_composers(i);
       geometry.style_kerning = engine->object_style_kerning(i);
+      geometry.style_scales = engine->object_style_scales(i);
       result.push_back(std::move(geometry));
     }
     return result;

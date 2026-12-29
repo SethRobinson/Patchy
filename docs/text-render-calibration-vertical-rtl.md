@@ -18,28 +18,34 @@ without MS Gothic) and `psd_vertical_*captures*` in tests/core.
   `/35` with the same values, which Photoshop 2027 goes by. Patchy: runs v7
   column 14 (`2` = rotated, written only then), `kTextRotatedRomanFormatProperty`, the
   Character panel's "Rotate Latin (vertical text)"; a rotated cell advances by the glyph's
-  horizontal width and is drawn turned 90 degrees clockwise with its ascent+descent box centred
-  on the axis; CJK clusters stay upright either way. Cell pitch = FontSize x
-  VerticalScale (MS Gothic and Arial both advance 32 px per glyph at 32 px); whitespace advances
-  by its horizontal width (a 32 px Arial space is 8.89 px of column, so "Hello World" spans
-  10 x 32 + 8.89). Tracking adds FontSize x tracking/1000 after every cell except a column's
-  last (three cells at +200 = 96 + 2 x 6.4).
+  horizontal width and is drawn turned 90 degrees clockwise with its cap height ("H") centred on
+  the axis, so the baseline runs half a capital left of it; CJK clusters stay upright either way
+  (`vertical_text_letter_stands`). Cell pitch = FontSize x vertical scale (MS Gothic and Arial both
+  advance 32 px per glyph at 32 px); whitespace advances by its horizontal width (a 32 px Arial
+  space is 8.89 px of column, so "Hello World" spans 10 x 32 + 8.89). Tracking adds FontSize x
+  tracking/1000 after every cell except a column's last (three cells at +200 = 96 + 2 x 6.4), whatever
+  the scales.
 - **Glyph placement in the cell**: centred on the column axis horizontally; the font's
   ascent + descent box centred vertically, baseline = cell top + (em - (asc + desc)) / 2 + asc.
   MS Gothic's box is exactly 1 em (ink 3 px inside the cell top), Arial's is 1.117 em (caps
   4-5 px below the cell top, ~0.84 em baseline).
-- **Columns advance left by the entered column's max effective leading** (auto 1.2 x 32 =
-  38.4: second column left edge at -54.4; fixed 48: at -64), the horizontal per-line rule
-  transposed.
+- **Columns advance left by the max effective leading of the column before**, from the right side of
+  its em box to the right side of the next one's: next axis = axis + em/2 - leading - next em/2
+  (auto 1.2 x 32 = 38.4: second column left edge at -54.4; fixed 48: at -64). A column's em and
+  leading are the largest FontSize and leading of its letters; the scales change neither.
 - **Anchors** (`bounds` in the TySh, transform = the click): point text x in [-em/2, em/2]
   around the first column's axis; y in [0, h] for left (top), [-h/2, h/2] for center,
-  [-h, 0] for right (bottom). Box text: transform at the frame's top-left, `/BoxBounds`
-  [0 0 w h], the first column against the frame's RIGHT edge, wrapping by whole cells at the
-  frame height (7 cells of 32 in a 250 px frame), overflow columns hidden.
+  [-h, 0] for right (bottom). The first column's axis is the anchor whatever the size of its first
+  letter. Box text: transform at the frame's top-left, `/BoxBounds` [0 0 w h]; its columns are in
+  "Boxes and areas" below.
 - **Patchy raster = cell union + bleed** `vertical_text_bleed_for_size(size)` = ceil(0.25 x
   base size) on every side (psd/psd_text_runs.hpp, shared by the renderer and the Qt-free PSD
-  writer), so `text_geometry_for_layer` recovers the anchor from the raster rect alone:
-  tx = right - bleed - em/2, ty = top + bleed + fraction x (height - 2 x bleed).
+  writer), so `text_geometry_for_layer` recovers the anchor from the raster rect alone
+  (`vertical_text_anchor_of_raster`): tx = right - bleed - em/2, ty = top + bleed + fraction x
+  (height - 2 x bleed). That holds only while the layer's size is the largest in the first column.
+  Otherwise, and for letters wider than their column or off it, the renderer's own measure goes with
+  the layer (`patchy.text.vertical_anchor`, "Letters off their column"); Photoshop moved the text 18
+  to 36 px on its next layout without it.
 - **TySh encoding**: descriptor `Ornt` enum `Vrtc`; engine data `/WritingDirection 2` in
   both the Shapes and Lines dictionaries and `/Procession 1` (horizontal: 0, 0). Nothing else
   in the engine data differs between a vertical and a horizontal save.
@@ -52,6 +58,57 @@ without MS Gothic) and `psd_vertical_*captures*` in tests/core.
   layer back as `orientation:vertical` with bounds [-54.4, -32, 16, 32] (its own convention for
   centred two-column text), and a forced type re-render landed the two columns within 4 px of
   Patchy's ink.
+
+### Scales
+
+Photoshop 2027 captures (COM, December 2026: upright, rotated and mixed runs, 25% to 200%, Arial and MS
+Gothic, point, box and area text):
+
+- **The Character panel's horizontal scale stretches a letter across the column, the vertical one along
+  it**, whether it stands or lies on its side. An upright cell is FontSize x vertical scale long, a
+  rotated one its glyph width x vertical scale. A space is its width x horizontal scale long, on its
+  side x vertical scale.
+- **The TySh holds the two exchanged for every letter drawn upright**: `/HorizontalScale` is the panel's
+  vertical scale and `/VerticalScale` its horizontal one, also for the CJK letters of a run on its side,
+  where Photoshop cuts the TySh run. Letters on their side have them as the panel shows them. The Txt2
+  style keys `/6` and `/7` are always the panel's, and Photoshop goes by those.
+- **Patchy** keeps the panel's values in its runs. The reader takes them from the Txt2 object, or
+  exchanges the TySh's back (`vertical_text_runs_with_panel_scales`); the writer exchanges and cuts like
+  Photoshop (`vertical_text_run_pieces`). A letter on its side gets its font's size from the horizontal
+  scale (`turn_scales_of_letters_on_their_side`) and is drawn scaled along the column
+  (`VerticalTextCell::scale_along`): a font stretch is not exact, a word came out 8% too long.
+- **Files from before Patchy did this** are known by Patchy's TySh signature with `/HorizontalScale`
+  written first, or alone; the writer now puts both keys in every such run, `/VerticalScale` first
+  (`engine_scales_are_photoshops`), so never reorder them. The old look stays: upright letters were
+  drawn right, and the pair of letters on their side is exchanged on reading.
+
+### Boxes and areas
+
+Photoshop 2027 captures (COM, December 2026, 18 fonts, 12 to 96 px). `VerticalColumnMeasure`,
+`VerticalColumnFlow` and `VerticalTextParagraph` (ui/text_layout.hpp) hold the rules; boxes and areas
+share them:
+
+- **The first column's axis is d - H/2 from the right side**: d and H are the heights of the letters
+  "d" and "H" (`photoshop_ascender_fraction`, `photoshop_cap_height_fraction`), each the largest in the
+  column. So the baseline of letters on their side is one "d" from the side, the rule of a horizontal
+  box's first line. In ems: Arial 0.358, Calibri 0.3605, Segoe UI 0.390, Georgia 0.4095, Times New Roman
+  0.3635, Verdana 0.3965, Impact 0.3955, Cambria 0.365, Consolas 0.371, MS Gothic 0.3848, MS Mincho
+  0.3731, Yu Gothic 0.3885, Meiryo 0.4006, Microsoft YaHei 0.4211, Comic Sans 0.4065, Courier New 0.3275.
+  Leading, tracking and the scales change nothing; an empty first paragraph counts with its own size.
+- **A column shows only when its em box is whole inside the frame**: axis - em/2 at or right of the
+  frame's left side, the em without its scales. The first one that does not fit is hidden with every
+  column after it. Patchy always shows the first column of a box, as it does a box's first line.
+- **Words**: a column starts after a space, or between two letters of which one is CJK. A hyphen, a
+  slash, a dash, "!" and a soft hyphen are no place to break, and there is no kinsoku. The spaces at the
+  end of a wrapped column take no room, in the alignment either.
+- **A word that does not fit** goes on whole to the next column, or the next part of a column cut in two
+  by the area, that holds it, passing by the ones that do not. One that none of the rest holds is split:
+  from the first that takes a letter on, each takes what fits, and what is left is a word again.
+- An area's column needs room for 90% of the cap height about its axis (`VerticalAreaColumns::spans`).
+- Unmeasured: spacing before and after paragraphs between columns (no effect in the captures made).
+
+Tests for both parts: `tests/ui/text_vertical_photoshop_tests.cpp`, `psd_vertical_*scales*`,
+`ui_text_area_concave_flow_alignment_and_vertical`; fixture `photoshop-text-vertical-scales.psd`.
 
 ### Letters off their column
 
@@ -69,10 +126,7 @@ CJK, sizes 40 to 80 px, both scales, tracking, a scaled and a turned layer):
   0.333 x FontSize x HorizontalScale to the right or left, and one that stands upright then 0.1665
   of the same further left: +0.1665 and -0.4995 net. A rotated Roman one has no such offset. The
   letter's own baseline shift adds to it.
-- **The scales above are the Character panel's.** For an upright letter the file stores the
-  horizontal one as `/VerticalScale` and the vertical one as `/HorizontalScale` (a rotated Roman's are
-  not exchanged). Patchy does not translate them: such a letter from a Photoshop file is stretched the
-  other way.
+- **The scales above are the Character panel's** ("Scales" above).
 - **`bounds` of point text** in the TySh is the union of the full em boxes, the shifted ones at
   their shifted place; box text unites that with the frame.
 - **Patchy**: `VerticalTextCell::shift` and `em` (ui/text_layout.hpp). The raster grows at its sides
@@ -80,7 +134,8 @@ CJK, sizes 40 to 80 px, both scales, tracking, a scaled and a turned layer):
   so its size no longer tells the anchor. The render measures it
   (`TextLayoutMetrics::vertical_anchor`), the layer keeps it as `patchy.text.vertical_anchor` ("x y"
   from the raster's corner) and `vertical_text_raster_anchor` (psd_text_write.cpp) reads it. Only
-  layers with a shifted letter have the key; the others write the same bytes as before.
+  layers whose raster does not tell the anchor have the key (`vertical_anchor_needed`); the others
+  write the same bytes as before.
 - Tests: `tests/ui/text_vertical_baseline_shift_tests.cpp`.
 
 ## Paragraph direction (right-to-left)
