@@ -15199,28 +15199,12 @@ Do you want to replace it?</source>
         <translation>本</translation>
     </message>
     <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation>糸かがり製本(折丁を折る)</translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation>裁断して積む(接着、コーム、ホチキス綴じ)</translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation>ミニジン(1枚で8ページ)</translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation>すべての紙を重ねて一度だけ折ります。約48ページまでに最適です。</translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
         <translation>重ねた紙の束をそれぞれ折り、縫うか接着します。ページ数の多い本向けです。</translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
-        <translation>1面に2ページを配置し、真ん中で切って積み重ね、1枚ずつの紙にします。</translation>
     </message>
     <message>
         <source>One side of one sheet folds into an eight-page booklet with a single cut.</source>
@@ -15233,10 +15217,6 @@ Do you want to replace it?</source>
     <message>
         <source>Left to right (binding on the left)</source>
         <translation>左から右(左とじ)</translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
-        <translation>右から左(右とじ)</translation>
     </message>
     <message>
         <source>Reading:</source>
@@ -15395,10 +15375,6 @@ Do you want to replace it?</source>
         <translation>裏面を印刷</translation>
     </message>
     <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>表面の印刷が終わったら、束全体を用紙トレイに戻して白い面に印刷し、「裏面を印刷」をクリックしてください。</translation>
-    </message>
-    <message>
         <source>Print Second Sides</source>
         <translation>裏面を印刷</translation>
     </message>
@@ -15411,10 +15387,6 @@ Do you want to replace it?</source>
     <message>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
         <translation>Patchyはまず全シートの1面目を印刷し、続いて束を用紙トレイに戻すよう案内します。</translation>
-    </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
-        <translation>まず1枚で試してください。白紙の上端に印を付けて印刷し、どちら向きで出てくるかを確かめれば、束の戻し方が分かります。</translation>
     </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on both sides</source>
@@ -15429,10 +15401,6 @@ Do you want to replace it?</source>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
         <translation>片面に%1と%2が並んでいます。</translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
-        <translation>もう片面には%1と%2があります。</translation>
     </message>
     <message>
         <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
@@ -15495,10 +15463,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>内側の紙が開き側の端から少しはみ出します。定規とカッターでまっすぐ切りそろえます。</translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>中とじ冊子は、普通紙で約12枚(48ページ)までがきれいに折れます。それより厚い本には「糸かがり製本」を選んでください。</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -15569,10 +15533,6 @@ Do you want to replace it?</source>
     <message>
         <source>Put the piles together</source>
         <translation>山を重ねる</translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
-        <translation>右側の山を左側の山の下に入れます。これでページが順番どおりに並びます。</translation>
     </message>
     <message>
         <source>Bind along the right edge</source>
@@ -15701,10 +15661,6 @@ Do you want to replace it?</source>
     <message>
         <source>The pages are wider than tall. If each holds two book pages, choose a Split option under Two-page spreads.</source>
         <translation>ページが横長です。各ページに本の2ページが含まれている場合は、[見開きページ] で分割の項目を選んでください。</translation>
-    </message>
-    <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
-        <translation>中とじ冊子(折ってホチキス留め)</translation>
     </message>
     <message>
         <source>Show Fill field</source>
@@ -17746,6 +17702,182 @@ Do you want to replace it?</source>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation>縮小されたり、端が切れたり、用紙待ちで止まったりすることがあります。</translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation>ここで切る</translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation>ここで折る</translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation>折丁ごとに折って糸かがり(厚い本向け)</translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation>半分に切って重ねる(折らない)</translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation>折って切るミニジン(1枚で8ページ)</translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation>折ってホチキス留めの冊子</translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation>束の順番は変えず、白い面がプリンターの印刷する側になるように入れます。</translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation>最後の用紙が最初に給紙されるようにします。</translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation>1枚目が最初に給紙されるようにします。</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation>最初にプリンターに入った辺が、もう一度最初に入るようにします。</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation>最初にプリンターに入った辺が、今度は最後に入るようにします。</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation>表表紙を手前に向けたとき、折り目は右側です。</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation>表表紙を手前に向けたとき、折り目は左側です。</translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation>束全体を半分に折ります。切らないでください。</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation>1枚目を一番上にし、表表紙を上に向けます。中心線をホチキスで留めてから、表紙が外側になるように折ります。</translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation>折丁ごとに半分に折ります。切らないでください。</translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation>折丁の最初のページが外側になるように折り、折った折丁を順番に重ねてから、折り目を糸でかがるか接着します。</translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation>束を半分に切ります。折らないでください。</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation>1枚目を一番上にし、表表紙を上に向けます。切ったあと、右側の山を左側の山の下に入れます。</translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation>1枚ずつ8つの面に折り、真ん中に1か所切り込みを入れます。</translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation>印刷面を外側にします。切り込みがあるので、1枚の紙が本の形に折りたためます。</translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation>まず、このPDFの奇数ページ(1から%1)を実際のサイズで印刷します。これが表面になります。</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation>束を用紙トレイに戻し、偶数ページ(2から%1)を印刷します。</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation>最後の用紙が最初に給紙されますか。偶数ページを逆順で印刷してください。</translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>1枚目が最初に給紙されますか。「裏面を最後の枚から順に印刷する」をオフにしてください。</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>最後の用紙が最初に給紙されますか。「裏面を最後の枚から順に印刷する」をオンにしてください。</translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation>まず2枚で試してください。1枚だけでは順番の間違いがわかりません。</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation>このPDFの1から%1ページを実際のサイズで、長辺とじの両面印刷にします。</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation>このPDFの1から%1ページを実際のサイズで、短辺とじの両面印刷にします。</translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation>本のページのようにめくると、%1と%2があります。</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation>裏面が上下逆ですか。束の向きを逆にして入れ、もう一度印刷してください。</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation>裏面が上下逆ですか。もう一方の辺でとじる設定にして、もう一度印刷してください。</translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation>裏面のページが違いますか。「裏面を最後の枚から順に印刷する」を切り替えて、もう一度印刷してください。</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation>このPDFの1から%1ページを実際のサイズで印刷します。</translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation>中とじ冊子は、普通紙で約12枚(48ページ)までがきれいに折れます。それより厚い本には「%1」を選んでください。</translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation>用紙は折らないでください。切って初めてページが順番どおりに並びます。</translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation>左側の山は%1から、右側の山は%2から始まります。</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation>どちらの山も裏返さずに、右側の山を左側の山の下に入れます。これでページが順番どおりに並びます。</translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation>1面に2ページを配置し、真ん中で切って積み重ね、1枚ずつの紙にします。1辺を接着、コーム、またはホチキスで綴じます。</translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation>右から左(マンガ、右とじ)</translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation>切る方式(折りません)。</translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation>折る方式(切り込み1か所)。</translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation>折る方式(切りません)。</translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation>表面の印刷が終わったら、束全体を用紙トレイに戻し、「裏面を印刷」をクリックしてください。</translation>
     </message>
 </context>
 <context>

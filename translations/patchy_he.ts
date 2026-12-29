@@ -13360,10 +13360,6 @@ RGB: %2, %3, %4</translation>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
         <translation>Patchy מדפיס את הצד הראשון של כל גיליון, ואז מבקש להחזיר את הערימה למגש הנייר.</translation>
     </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
-        <translation>נסו תחילה גיליון אחד: סמנו את הקצה העליון של גיליון ריק, הדפיסו ובדקו איך הוא יוצא, כדי לדעת איך לטעון מחדש את הערימה.</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on both sides</source>
         <translation>
@@ -13378,10 +13374,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
         <translation>בצד אחד מופיעים %1 ו-%2 זה לצד זה.</translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
-        <translation>בצד השני מופיעים %1 ו-%2.</translation>
     </message>
     <message>
         <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
@@ -13445,10 +13437,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>העמודים הפנימיים בולטים מעט בקצה הפתוח. קטמו אותו בקו ישר בעזרת סרגל וסכין יפנית.</translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>חוברת מתקפלת היטב עד כ-12 גיליונות (48 עמודים) של נייר רגיל. לספר עבה יותר, בחרו &quot;ספר תפור&quot;.</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -13524,10 +13512,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Put the piles together</source>
         <translation>איחוד הערימות</translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
-        <translation>הערימה הימנית מתחת לערימה השמאלית. כעת העמודים מסודרים לפי סדר הקריאה.</translation>
     </message>
     <message>
         <source>Bind along the right edge</source>
@@ -13637,32 +13621,12 @@ RGB: %2, %3, %4</translation>
         <translation>ספר</translation>
     </message>
     <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
-        <translation>חוברת בהידוק סיכות (קיפול והידוק)</translation>
-    </message>
-    <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation>ספר תפור (קונטרסים מקופלים)</translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation>חיתוך וערימה (כריכת דבק, מסרק או סיכות)</translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation>מיני-פנזין (8 עמודים מגיליון אחד)</translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation>כל הגיליונות מונחים זה בתוך זה ומקופלים פעם אחת. מתאים במיוחד עד כ-48 עמודים.</translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
         <translation>קבוצות של גיליונות המונחים זה בתוך זה, כל קבוצה מקופלת בנפרד, ואז נתפרות או מודבקות. לספרים ארוכים יותר.</translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
-        <translation>שני עמודים בכל צד, נחתכים באמצע ונערמים לדפים בודדים.</translation>
     </message>
     <message>
         <source>One side of one sheet folds into an eight-page booklet with a single cut.</source>
@@ -13675,10 +13639,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Left to right (binding on the left)</source>
         <translation>משמאל לימין (כריכה משמאל)</translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
-        <translation>מימין לשמאל (כריכה מימין)</translation>
     </message>
     <message>
         <source>Reading:</source>
@@ -13891,10 +13851,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Print the Second Sides</source>
         <translation>הדפסת הצדדים השניים</translation>
-    </message>
-    <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>לאחר הדפסת הצדדים הראשונים, יש להחזיר את כל הערימה למגש הנייר כדי להדפיס על הצד הריק, ואז ללחוץ על &quot;הדפסת הצדדים השניים&quot;.</translation>
     </message>
     <message>
         <source>Print Second Sides</source>
@@ -17810,6 +17766,182 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation>המדפסת עלולה להקטין את הגיליונות, לחתוך אותם או להמתין לנייר.</translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation>לחתוך כאן</translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation>לקפל כאן</translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation>קיפול בקונטרסים ותפירה (ספרים ארוכים)</translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation>חיתוך לשניים וערימה (ללא קיפול)</translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation>מיני-פנזין בקיפול וחיתוך (8 עמודים, גיליון אחד)</translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation>חוברת בקיפול והידוק</translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation>שמרו על סדר הערימה, כשהצדדים הריקים במקום שבו המדפסת מדפיסה.</translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation>הגיליון האחרון נכנס ראשון.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation>גיליון 1 נכנס ראשון.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation>הקצה שנכנס ראשון למדפסת נכנס שוב ראשון.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation>הקצה שנכנס ראשון למדפסת נכנס עכשיו אחרון.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation>כשהכריכה הקדמית פונה אליכם, הקפל נמצא מימין.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation>כשהכריכה הקדמית פונה אליכם, הקפל נמצא משמאל.</translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation>קפלו את כל הערימה לשניים. אין לחתוך אותה.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation>גיליון 1 למעלה, כשהכריכה הקדמית פונה כלפי מעלה. הדקו לאורך קו האמצע, ואז קפלו כשהכריכה בחוץ.</translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation>קפלו כל קבוצת גיליונות לשניים. אין לחתוך אותם.</translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation>קפלו כשהעמוד הראשון של הקבוצה בחוץ, ערמו את הקבוצות המקופלות לפי הסדר, ואז תפרו או הדביקו את הקפלים.</translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation>חתכו את הערימה לשניים. אין לקפל אותה.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation>גיליון 1 למעלה, כשהכריכה הקדמית פונה כלפי מעלה. אחרי החיתוך, הניחו את הערימה הימנית מתחת לערימה השמאלית.</translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation>קפלו כל גיליון לשמונה חלקים, עם חיתוך אחד באמצע.</translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation>הצד המודפס בחוץ. החיתוך מאפשר לקפל את הגיליון לספר.</translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation>הדפיסו קודם את העמודים האי-זוגיים של קובץ ה-PDF הזה, 1 עד %1, בגודל אמיתי: אלה הצדדים הראשונים.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation>החזירו את הערימה למגש הנייר והדפיסו את העמודים הזוגיים, 2 עד %1.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation>הגיליון האחרון נכנס ראשון? הדפיסו את העמודים הזוגיים בסדר הפוך.</translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>גיליון 1 נכנס ראשון? כבו את &quot;הדפסת הצדדים השניים מהגיליון האחרון לראשון&quot;.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>הגיליון האחרון נכנס ראשון? הפעילו את &quot;הדפסת הצדדים השניים מהגיליון האחרון לראשון&quot;.</translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation>נסו קודם עם שני גיליונות. גיליון אחד לבדו לא יכול להראות סדר שגוי.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation>הדפיסו את עמודים 1 עד %1 של קובץ ה-PDF הזה בגודל אמיתי, משני הצדדים, בהיפוך על הצד הארוך.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation>הדפיסו את עמודים 1 עד %1 של קובץ ה-PDF הזה בגודל אמיתי, משני הצדדים, בהיפוך על הצד הקצר.</translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation>כשהופכים אותו כמו דף בספר, מופיעים %1 ו-%2.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation>הצד השני הפוך? הכניסו את הערימה בכיוון ההפוך והדפיסו שוב.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation>הצד השני הפוך? הדפיסו שוב, בהיפוך על הצד האחר.</translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation>עמודים שגויים בצד השני? שנו את &quot;הדפסת הצדדים השניים מהגיליון האחרון לראשון&quot; והדפיסו שוב.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation>הדפיסו את עמודים 1 עד %1 של קובץ ה-PDF הזה בגודל אמיתי.</translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation>חוברת מתקפלת היטב עד כ-12 גיליונות (48 עמודים) של נייר רגיל. לספר עבה יותר, בחרו &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation>אין לקפל את הגיליונות: העמודים האלה מסודרים רק אחרי החיתוך.</translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation>הערימה השמאלית מתחילה ב%1, והערימה הימנית ב%2.</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation>הניחו את הערימה הימנית מתחת לערימה השמאלית, בלי להפוך אף אחת מהן. כעת העמודים מסודרים לפי סדר הקריאה.</translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation>שני עמודים בכל צד, נחתכים באמצע ונערמים לדפים בודדים לכריכה לאורך קצה אחד בדבק, במסרק או בסיכות.</translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation>מימין לשמאל (מנגה, כריכה מימין)</translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation>חיתוך, ללא קיפול.</translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation>קיפול, עם חיתוך אחד.</translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation>קיפול, ללא חיתוך.</translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation>לאחר הדפסת הצדדים הראשונים, יש להחזיר את כל הערימה למגש הנייר, ואז ללחוץ על &quot;הדפסת הצדדים השניים&quot;.</translation>
     </message>
 </context>
 <context>

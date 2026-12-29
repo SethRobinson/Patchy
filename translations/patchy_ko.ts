@@ -15199,28 +15199,12 @@ Do you want to replace it?</source>
         <translation>책</translation>
     </message>
     <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation>실제본 책(접은 접지)</translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation>잘라서 쌓기(접착, 링 또는 스테이플러 제본)</translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation>미니 진(한 장으로 8페이지)</translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation>모든 용지를 겹쳐 한 번 접습니다. 약 48페이지까지 적합합니다.</translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
         <translation>겹친 용지 묶음을 각각 접은 뒤 꿰매거나 풀로 붙입니다. 페이지가 많은 책에 적합합니다.</translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
-        <translation>한 면에 두 페이지를 배치해 가운데를 자르고 쌓아서 낱장으로 만듭니다.</translation>
     </message>
     <message>
         <source>One side of one sheet folds into an eight-page booklet with a single cut.</source>
@@ -15233,10 +15217,6 @@ Do you want to replace it?</source>
     <message>
         <source>Left to right (binding on the left)</source>
         <translation>왼쪽에서 오른쪽(왼쪽 제본)</translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
-        <translation>오른쪽에서 왼쪽(오른쪽 제본)</translation>
     </message>
     <message>
         <source>Reading:</source>
@@ -15395,10 +15375,6 @@ Do you want to replace it?</source>
         <translation>뒷면 인쇄</translation>
     </message>
     <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>첫 번째 면 인쇄가 끝나면 묶음 전체를 용지함에 다시 넣어 빈 면에 인쇄한 다음 뒷면 인쇄를 클릭하세요.</translation>
-    </message>
-    <message>
         <source>Print Second Sides</source>
         <translation>뒷면 인쇄</translation>
     </message>
@@ -15411,10 +15387,6 @@ Do you want to replace it?</source>
     <message>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
         <translation>Patchy가 모든 용지의 첫 번째 면을 먼저 인쇄한 다음, 묶음을 용지함에 다시 넣도록 안내합니다.</translation>
-    </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
-        <translation>먼저 한 장으로 시험해 보세요. 빈 용지의 윗부분에 표시하고 인쇄한 뒤 어느 방향으로 나오는지 확인하면 묶음을 어떻게 다시 넣어야 하는지 알 수 있습니다.</translation>
     </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on both sides</source>
@@ -15429,10 +15401,6 @@ Do you want to replace it?</source>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
         <translation>한 면에 %1과(와) %2이(가) 나란히 있습니다.</translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
-        <translation>다른 면에는 %1과(와) %2이(가) 있습니다.</translation>
     </message>
     <message>
         <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
@@ -15495,10 +15463,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>안쪽 용지가 열린 가장자리에서 조금 튀어나옵니다. 자와 커터칼로 반듯하게 자르세요.</translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>일반 용지로는 소책자를 약 12장(48페이지)까지 잘 접을 수 있습니다. 더 두꺼운 책은 &quot;실제본 책&quot;을 선택하세요.</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -15569,10 +15533,6 @@ Do you want to replace it?</source>
     <message>
         <source>Put the piles together</source>
         <translation>더미 합치기</translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
-        <translation>오른쪽 더미를 왼쪽 더미 아래에 넣습니다. 이제 페이지가 순서대로 이어집니다.</translation>
     </message>
     <message>
         <source>Bind along the right edge</source>
@@ -15701,10 +15661,6 @@ Do you want to replace it?</source>
     <message>
         <source>The pages are wider than tall. If each holds two book pages, choose a Split option under Two-page spreads.</source>
         <translation>페이지의 너비가 높이보다 큽니다. 각 페이지에 책 두 페이지가 있다면 두 페이지 펼침면에서 나누기 항목을 선택하세요.</translation>
-    </message>
-    <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
-        <translation>중철 소책자(접어서 스테이플러)</translation>
     </message>
     <message>
         <source>Show Fill field</source>
@@ -17746,6 +17702,182 @@ Do you want to replace it?</source>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation>프린터가 용지에 맞춰 축소하거나, 가장자리를 자르거나, 용지를 기다릴 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation>여기를 자르기</translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation>여기를 접기</translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation>접지로 접어서 실제본(두꺼운 책)</translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation>반으로 잘라서 쌓기(접지 않음)</translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation>접고 자르는 미니 진(8페이지, 한 장)</translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation>접어서 스테이플러로 묶는 소책자</translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation>묶음의 순서를 그대로 두고, 빈 면이 프린터가 인쇄하는 쪽에 오게 넣습니다.</translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation>마지막 용지가 먼저 들어가게 합니다.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation>1번 용지가 먼저 들어가게 합니다.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation>프린터에 먼저 들어간 가장자리가 다시 먼저 들어가게 합니다.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation>프린터에 먼저 들어간 가장자리가 이번에는 마지막에 들어가게 합니다.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation>앞표지가 나를 향할 때 접힌 부분이 오른쪽에 있습니다.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation>앞표지가 나를 향할 때 접힌 부분이 왼쪽에 있습니다.</translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation>묶음 전체를 반으로 접으세요. 자르지 마세요.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation>1번 용지를 맨 위에 두고 앞표지가 위를 향하게 합니다. 중심선에 스테이플러를 박은 다음 표지가 바깥으로 오게 접습니다.</translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation>각 접지를 반으로 접으세요. 자르지 마세요.</translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation>접지의 첫 페이지가 바깥으로 오게 접고, 접은 접지를 순서대로 쌓은 다음 접힌 부분을 꿰매거나 붙입니다.</translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation>묶음을 반으로 자르세요. 접지 마세요.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation>1번 용지를 맨 위에 두고 앞표지가 위를 향하게 합니다. 자른 다음 오른쪽 더미를 왼쪽 더미 아래에 넣습니다.</translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation>용지마다 여덟 칸으로 접고 가운데를 한 번 자르세요.</translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation>인쇄된 면이 바깥으로 오게 합니다. 자른 자리 덕분에 용지를 책 모양으로 접을 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation>먼저 이 PDF의 홀수 페이지(1~%1)를 실제 크기로 인쇄합니다. 이것이 첫 번째 면입니다.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation>묶음을 용지함에 다시 넣고 짝수 페이지(2~%1)를 인쇄합니다.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation>마지막 용지가 먼저 들어가나요? 짝수 페이지를 역순으로 인쇄하세요.</translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>1번 용지가 먼저 들어가나요? &quot;뒷면을 마지막 용지부터 인쇄&quot;를 끄세요.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>마지막 용지가 먼저 들어가나요? &quot;뒷면을 마지막 용지부터 인쇄&quot;를 켜세요.</translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation>먼저 용지 두 장으로 시험해 보세요. 한 장만으로는 순서가 틀린 것을 알 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation>이 PDF의 1~%1페이지를 실제 크기로, 긴 변 기준으로 뒤집어 양면 인쇄합니다.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation>이 PDF의 1~%1페이지를 실제 크기로, 짧은 변 기준으로 뒤집어 양면 인쇄합니다.</translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation>책장을 넘기듯 뒤집으면 %1과(와) %2이(가) 있습니다.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation>뒷면이 거꾸로 나왔나요? 묶음의 방향을 반대로 넣고 다시 인쇄하세요.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation>뒷면이 거꾸로 나왔나요? 다른 변 기준으로 뒤집어 다시 인쇄하세요.</translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation>뒷면의 페이지가 잘못되었나요? &quot;뒷면을 마지막 용지부터 인쇄&quot;를 바꾸고 다시 인쇄하세요.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation>이 PDF의 1~%1페이지를 실제 크기로 인쇄합니다.</translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation>일반 용지로는 소책자를 약 12장(48페이지)까지 잘 접을 수 있습니다. 더 두꺼운 책은 &quot;%1&quot;을(를) 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation>용지를 접지 마세요. 이 페이지들은 잘라야만 순서대로 이어집니다.</translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation>왼쪽 더미는 %1부터, 오른쪽 더미는 %2부터 시작합니다.</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation>어느 더미도 뒤집지 말고 오른쪽 더미를 왼쪽 더미 아래에 넣습니다. 이제 페이지가 순서대로 이어집니다.</translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation>한 면에 두 페이지를 배치해 가운데를 자르고 쌓아서 낱장으로 만든 다음, 한쪽 가장자리를 접착, 링 또는 스테이플러로 제본합니다.</translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation>오른쪽에서 왼쪽(만화, 오른쪽 제본)</translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation>자르는 방식, 접지 않음.</translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation>접는 방식, 한 번 자름.</translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation>접는 방식, 자르지 않음.</translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation>첫 번째 면 인쇄가 끝나면 묶음 전체를 용지함에 다시 넣은 다음 뒷면 인쇄를 클릭하세요.</translation>
     </message>
 </context>
 <context>

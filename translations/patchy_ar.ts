@@ -13500,10 +13500,6 @@ RGB: %2, %3, %4</translation>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
         <translation>يطبع Patchy الوجه الأول من كل ورقة، ثم يطلب منك إعادة الرزمة إلى درج الورق.</translation>
     </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
-        <translation>جرّب ورقة واحدة أولا: ضع علامة على الحافة العليا لورقة فارغة، واطبع، ولاحظ كيف تخرج، لتعرف كيف تعيد تحميل الرزمة.</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on both sides</source>
         <translation>
@@ -13522,10 +13518,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
         <translation>يظهر على أحد الوجهين %1 و %2 جنبا إلى جنب.</translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
-        <translation>ويظهر على الوجه الآخر %1 و %2.</translation>
     </message>
     <message>
         <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
@@ -13593,10 +13585,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>تبرز الصفحات الداخلية قليلا عند الحافة المفتوحة. شذّبها في خط مستقيم بمسطرة ومشرط.</translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>يطوى الكتيب جيدا حتى نحو 12 ورقة (48 صفحة) من الورق العادي. للكتاب الأسمك، اختر &quot;كتاب مخيط&quot;.</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -13676,10 +13664,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Put the piles together</source>
         <translation>جمع الكومتين</translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
-        <translation>الكومة اليمنى تحت الكومة اليسرى. الصفحات الآن مرتبة للقراءة.</translation>
     </message>
     <message>
         <source>Bind along the right edge</source>
@@ -13793,32 +13777,12 @@ RGB: %2, %3, %4</translation>
         <translation>كتاب</translation>
     </message>
     <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
-        <translation>كتيب مدبّس من الوسط (طي وتدبيس)</translation>
-    </message>
-    <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation>كتاب مخيط (ملازم مطوية)</translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation>قص ورص (تجليد بالغراء أو بالمشط أو بالدبابيس)</translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation>مجلة مصغرة (8 صفحات من ورقة واحدة)</translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation>تتداخل الأوراق كلها وتطوى مرة واحدة. الأنسب حتى 48 صفحة تقريبا.</translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
         <translation>مجموعات من الأوراق المتداخلة، تطوى كل منها على حدة، ثم تخاط أو تلصق. للكتب الأطول.</translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
-        <translation>صفحتان على كل وجه، تقص من المنتصف وترص أوراقا مفردة.</translation>
     </message>
     <message>
         <source>One side of one sheet folds into an eight-page booklet with a single cut.</source>
@@ -13831,10 +13795,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Left to right (binding on the left)</source>
         <translation>من اليسار إلى اليمين (التجليد على اليسار)</translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
-        <translation>من اليمين إلى اليسار (التجليد على اليمين)</translation>
     </message>
     <message>
         <source>Reading:</source>
@@ -14063,10 +14023,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Print the Second Sides</source>
         <translation>طباعة الأوجه الثانية</translation>
-    </message>
-    <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>بعد انتهاء طباعة الأوجه الأولى، أعد الرزمة كاملة إلى درج الورق للطباعة على الوجه الفارغ، ثم انقر على &quot;طباعة الأوجه الثانية&quot;.</translation>
     </message>
     <message>
         <source>Print Second Sides</source>
@@ -18066,6 +18022,182 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation>قد تصغّر الطابعة الأوراق أو تقص أطرافها أو تنتظر وضع الورق.</translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation>قص هنا</translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation>اطو هنا</translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation>طي في ملازم وخياطة (للكتب الأطول)</translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation>قص إلى نصفين ورص (بلا طي)</translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation>مجلة مصغرة بالطي والقص (8 صفحات، ورقة واحدة)</translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation>كتيب بالطي والتدبيس</translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation>أبق الرزمة بترتيبها، والأوجه الفارغة حيث تطبع الطابعة.</translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation>الورقة الأخيرة تدخل أولا.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation>الورقة 1 تدخل أولا.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation>الحافة التي دخلت الطابعة أولا تدخل أولا مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation>الحافة التي دخلت الطابعة أولا تدخل الآن أخيرا.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation>عندما يكون الغلاف الأمامي مواجها لك، تكون الطية على اليمين.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation>عندما يكون الغلاف الأمامي مواجها لك، تكون الطية على اليسار.</translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation>اطو الرزمة كلها من المنتصف. لا تقصها.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation>الورقة 1 في الأعلى والغلاف الأمامي إلى أعلى. دبّس على خط المنتصف، ثم اطو بحيث يكون الغلاف إلى الخارج.</translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation>اطو كل مجموعة أوراق من المنتصف. لا تقصها.</translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation>اطو بحيث تكون الصفحة الأولى للمجموعة إلى الخارج، ورص المجموعات المطوية بالترتيب، ثم خِط الطيات أو ألصقها.</translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation>قص الرزمة إلى نصفين. لا تطوها.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation>الورقة 1 في الأعلى والغلاف الأمامي إلى أعلى. بعد القص، ضع الكومة اليمنى تحت الكومة اليسرى.</translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation>اطو كل ورقة إلى ثمانية أقسام، مع قصة واحدة في الوسط.</translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation>الوجه المطبوع إلى الخارج. تتيح القصة طي الورقة على شكل كتاب.</translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation>اطبع أولا الصفحات الفردية من ملف PDF هذا، من 1 إلى %1، بالحجم الفعلي: وهي الأوجه الأولى.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation>أعد الرزمة إلى درج الورق واطبع الصفحات الزوجية، من 2 إلى %1.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation>هل تدخل الورقة الأخيرة أولا؟ اطبع الصفحات الزوجية بترتيب عكسي.</translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>هل تدخل الورقة 1 أولا؟ أوقف &quot;طباعة الأوجه الثانية بدءا من الورقة الأخيرة&quot;.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>هل تدخل الورقة الأخيرة أولا؟ فعّل &quot;طباعة الأوجه الثانية بدءا من الورقة الأخيرة&quot;.</translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation>جرب ورقتين أولا. ورقة واحدة لا تكشف الترتيب الخاطئ.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation>اطبع الصفحات من 1 إلى %1 من ملف PDF هذا بالحجم الفعلي على الوجهين، مع القلب على الحافة الطويلة.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation>اطبع الصفحات من 1 إلى %1 من ملف PDF هذا بالحجم الفعلي على الوجهين، مع القلب على الحافة القصيرة.</translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation>وعند قلبها مثل صفحة كتاب، تظهر %1 و %2.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation>الوجه الثاني مقلوب؟ ضع الرزمة بالاتجاه المعاكس واطبع مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation>الوجه الثاني مقلوب؟ اطبع مرة أخرى مع القلب على الحافة الأخرى.</translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation>صفحات خاطئة على الوجه الثاني؟ غيّر &quot;طباعة الأوجه الثانية بدءا من الورقة الأخيرة&quot; واطبع مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation>اطبع الصفحات من 1 إلى %1 من ملف PDF هذا بالحجم الفعلي.</translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation>يطوى الكتيب جيدا حتى نحو 12 ورقة (48 صفحة) من الورق العادي. للكتاب الأسمك، اختر &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation>لا تطو الأوراق: لا تصبح هذه الصفحات مرتبة إلا بعد قصها.</translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation>تبدأ الكومة اليسرى بـ %1 والكومة اليمنى بـ %2.</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation>ضع الكومة اليمنى تحت الكومة اليسرى دون قلب أي منهما. الصفحات الآن مرتبة للقراءة.</translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation>صفحتان على كل وجه، تقص من المنتصف وترص أوراقا مفردة لتجليد حافة واحدة بالغراء أو بالمشط أو بالدبابيس.</translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation>من اليمين إلى اليسار (مانغا، التجليد على اليمين)</translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation>قص بلا طي.</translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation>طي مع قصة واحدة.</translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation>طي بلا قص.</translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation>بعد انتهاء طباعة الأوجه الأولى، أعد الرزمة كاملة إلى درج الورق، ثم انقر على &quot;طباعة الأوجه الثانية&quot;.</translation>
     </message>
 </context>
 <context>

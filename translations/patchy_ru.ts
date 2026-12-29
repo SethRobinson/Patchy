@@ -15293,28 +15293,12 @@ Do you want to replace it?</source>
         <translation>Книга</translation>
     </message>
     <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation>Сшитая книга (сложенные тетради)</translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation>Разрезать и сложить стопкой (переплёт на клей, пружину или скобы)</translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation>Мини-зин (8 страниц из одного листа)</translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation>Все листы вложены друг в друга и сложены один раз. Лучше всего до 48 страниц.</translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
         <translation>Группы вложенных листов, каждая сложена отдельно, затем сшита или склеена. Для более длинных книг.</translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
-        <translation>Две страницы на стороне, разрезаются посередине и складываются в отдельные листы.</translation>
     </message>
     <message>
         <source>One side of one sheet folds into an eight-page booklet with a single cut.</source>
@@ -15327,10 +15311,6 @@ Do you want to replace it?</source>
     <message>
         <source>Left to right (binding on the left)</source>
         <translation>Слева направо (переплёт слева)</translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
-        <translation>Справа налево (переплёт справа)</translation>
     </message>
     <message>
         <source>Reading:</source>
@@ -15497,10 +15477,6 @@ Do you want to replace it?</source>
         <translation>Напечатайте вторые стороны</translation>
     </message>
     <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>Когда первые стороны напечатаны, верните всю стопку в лоток для бумаги, чтобы печатать на чистой стороне, затем нажмите Печать вторых сторон.</translation>
-    </message>
-    <message>
         <source>Print Second Sides</source>
         <translation>Печать вторых сторон</translation>
     </message>
@@ -15515,10 +15491,6 @@ Do you want to replace it?</source>
     <message>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
         <translation>Patchy печатает первую сторону каждого листа, а затем просит вернуть стопку в лоток для бумаги.</translation>
-    </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
-        <translation>Сначала попробуйте с одним листом: отметьте верхний край чистого листа, напечатайте и посмотрите, как он выходит, чтобы знать, как класть стопку обратно.</translation>
     </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on both sides</source>
@@ -15535,10 +15507,6 @@ Do you want to replace it?</source>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
         <translation>На одной стороне %1 и %2 рядом.</translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
-        <translation>На другой стороне %1 и %2.</translation>
     </message>
     <message>
         <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
@@ -15603,10 +15571,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Внутренние страницы немного выступают у открытого края. Ровно обрежьте его линейкой и канцелярским ножом.</translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>Брошюра хорошо складывается примерно до 12 листов (48 страниц) обычной бумаги. Для более толстой книги выберите Сшитая книга.</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -15679,10 +15643,6 @@ Do you want to replace it?</source>
     <message>
         <source>Put the piles together</source>
         <translation>Сложите стопки вместе</translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
-        <translation>Правую стопку под левую стопку. Теперь страницы идут по порядку.</translation>
     </message>
     <message>
         <source>Bind along the right edge</source>
@@ -15811,10 +15771,6 @@ Do you want to replace it?</source>
     <message>
         <source>The pages are wider than tall. If each holds two book pages, choose a Split option under Two-page spreads.</source>
         <translation>Ширина страниц больше высоты. Если на каждой две страницы книги, выберите вариант «Делить» в поле «Развороты».</translation>
-    </message>
-    <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
-        <translation>Брошюра на скобе (сложить и скрепить)</translation>
     </message>
     <message>
         <source>Show Fill field</source>
@@ -17874,6 +17830,182 @@ Do you want to replace it?</source>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation>Принтер может уменьшить листы, обрезать их или ждать бумагу.</translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation>Разрезать здесь</translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation>Сложить здесь</translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation>Сложить тетрадями и сшить (книги потолще)</translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation>Разрезать пополам и сложить стопкой (без сгиба)</translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation>Сложить и надрезать мини-зин (8 страниц, один лист)</translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation>Сложить и скрепить брошюру</translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation>Не меняйте порядок листов в стопке; чистые стороны должны быть там, где принтер печатает.</translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation>Последний лист подаётся первым.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation>Лист 1 подаётся первым.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation>Край, который вошёл в принтер первым, снова подаётся первым.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation>Край, который вошёл в принтер первым, теперь подаётся последним.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation>Когда передняя обложка обращена к вам, сгиб справа.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation>Когда передняя обложка обращена к вам, сгиб слева.</translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation>Сложите всю стопку пополам. Не разрезайте её.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation>Лист 1 сверху, передней обложкой вверх. Скрепите по центральной линии, затем сложите обложкой наружу.</translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation>Сложите каждую группу листов пополам. Не разрезайте их.</translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation>Складывайте первой страницей группы наружу, уложите сложенные группы по порядку, затем сшейте или склейте сгибы.</translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation>Разрежьте стопку пополам. Не складывайте её.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation>Лист 1 сверху, передней обложкой вверх. После разреза положите правую стопку под левую.</translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation>Сложите каждый лист на восемь частей, с одним разрезом посередине.</translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation>Печатной стороной наружу. Разрез позволяет сложить лист в книжку.</translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation>Сначала напечатайте нечётные страницы этого PDF, с 1 по %1, в реальном размере: это первые стороны.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation>Верните стопку в лоток для бумаги и напечатайте чётные страницы, с 2 по %1.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation>Последний лист подаётся первым? Напечатайте чётные страницы в обратном порядке.</translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>Лист 1 подаётся первым? Выключите &quot;Печатать вторые стороны начиная с последнего листа&quot;.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>Последний лист подаётся первым? Включите &quot;Печатать вторые стороны начиная с последнего листа&quot;.</translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation>Сначала попробуйте на двух листах. Один лист не покажет неверный порядок.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation>Напечатайте страницы с 1 по %1 этого PDF в реальном размере, с двух сторон, с переворотом по длинному краю.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation>Напечатайте страницы с 1 по %1 этого PDF в реальном размере, с двух сторон, с переворотом по короткому краю.</translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation>Если перевернуть его как страницу книги, видны %1 и %2.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation>Вторая сторона вверх ногами? Вложите стопку другим краем и напечатайте снова.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation>Вторая сторона вверх ногами? Напечатайте снова с переворотом по другому краю.</translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation>Не те страницы на второй стороне? Измените &quot;Печатать вторые стороны начиная с последнего листа&quot; и напечатайте снова.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation>Напечатайте страницы с 1 по %1 этого PDF в реальном размере.</translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation>Брошюра хорошо складывается примерно до 12 листов (48 страниц) обычной бумаги. Для более толстой книги выберите &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation>Не складывайте листы: эти страницы идут по порядку только после разреза.</translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation>Первой в левой стопке идёт %1, в правой %2.</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation>Положите правую стопку под левую, не переворачивая ни одну из них. Теперь страницы идут по порядку.</translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation>Две страницы на стороне, разрезаются посередине и складываются в отдельные листы для переплёта по одному краю: клей, пружина или скобы.</translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation>Справа налево (манга, переплёт справа)</translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation>Разрезается, не складывается.</translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation>Складывается, с одним разрезом.</translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation>Складывается, не разрезается.</translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation>Когда первые стороны напечатаны, верните всю стопку в лоток для бумаги, затем нажмите Печать вторых сторон.</translation>
     </message>
 </context>
 <context>

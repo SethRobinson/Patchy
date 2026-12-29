@@ -999,7 +999,7 @@ void ui_pdf_book_print_splits_spreads() {
     CHECK(spreads->currentData().toString() == QStringLiteral("none"));
     CHECK(summary->text().contains(QStringLiteral("Two-page spreads")));
     spreads->setCurrentIndex(spreads->findData(QStringLiteral("cover")));
-    CHECK(summary->text().startsWith(QStringLiteral("8 page(s)")) && !summary->text().contains(QStringLiteral("Two-page")));
+    CHECK(summary->text().contains(QStringLiteral("8 page(s)")) && !summary->text().contains(QStringLiteral("Two-page")));
     CHECK(!back_cover->isEnabled() && back_cover->isChecked());
     dialog.grab().save(QStringLiteral("test-artifacts/ui_pdf_book_spreads_dialog.png"));
     spreads->setCurrentIndex(spreads->findData(QStringLiteral("split")));
@@ -1250,33 +1250,6 @@ QByteArray book_sample_pdf_bytes() {
   return text_pdf_bytes(pages, 419.5, 595.3, 11.0, 50.0, 80.0);
 }
 
-}  // namespace patchy::test::ui::pdf_viewer_support
-
-namespace {
-
-using patchy::test::ui::pdf_viewer_support::book_sample_pdf_bytes;
-using patchy::test::ui::pdf_viewer_support::find_fixture_pdf_bytes;
-using patchy::test::ui::pdf_viewer_support::find_sample_pdf_bytes;
-using patchy::test::ui::pdf_viewer_support::kTextPageHeight;
-using patchy::test::ui::pdf_viewer_support::kTextPageWidth;
-using patchy::test::ui::pdf_viewer_support::text_pdf_bytes;
-
-// --- Print as Book: flipping through the sheets and zooming them (local-102) ---
-
-struct BookDialog {
-  QComboBox* style{nullptr};
-  QSpinBox* sheet{nullptr};
-  QPushButton* previous{nullptr};
-  QPushButton* next{nullptr};
-  QTextBrowser* steps{nullptr};
-  BookSheetView* front{nullptr};
-  BookSheetView* back{nullptr};
-  [[nodiscard]] bool complete() const {
-    return style != nullptr && sheet != nullptr && previous != nullptr && next != nullptr && steps != nullptr &&
-           front != nullptr && back != nullptr;
-  }
-};
-
 BookDialog book_dialog_parts(QDialog& dialog) {
   BookDialog parts;
   parts.style = dialog.findChild<QComboBox*>(QStringLiteral("pdfBookPrintStyleCombo"));
@@ -1290,12 +1263,10 @@ BookDialog book_dialog_parts(QDialog& dialog) {
   return parts;
 }
 
-// Opens Print as Book on `bytes` with a known style and margins, and runs `drive` in it. `saved`
-// replaces stored choices. Returns the choices the dialog stored when it closed.
 patchy::ui::PdfBookPrintOptions with_book_dialog(const QString& file, const QByteArray& bytes, const QString& style,
                                                  const std::function<void(QDialog&, const BookDialog&)>& drive,
-                                                 const patchy::ui::PdfBookPrintStart& start = {},
-                                                 const std::vector<std::pair<QString, QVariant>>& saved = {}) {
+                                                 const patchy::ui::PdfBookPrintStart& start,
+                                                 const std::vector<std::pair<QString, QVariant>>& saved) {
   std::vector<std::unique_ptr<SettingsValueRestorer>> restorers;
   std::vector<std::pair<QString, QVariant>> values{
       {QStringLiteral("pdfBookPrint/style"), style},
@@ -1337,6 +1308,21 @@ patchy::ui::PdfBookPrintOptions with_book_dialog(const QString& file, const QByt
   CHECK(saw_dialog);
   return patchy::ui::load_pdf_book_print_options();
 }
+
+}  // namespace patchy::test::ui::pdf_viewer_support
+
+namespace {
+
+using patchy::test::ui::pdf_viewer_support::book_sample_pdf_bytes;
+using patchy::test::ui::pdf_viewer_support::BookDialog;
+using patchy::test::ui::pdf_viewer_support::find_fixture_pdf_bytes;
+using patchy::test::ui::pdf_viewer_support::find_sample_pdf_bytes;
+using patchy::test::ui::pdf_viewer_support::kTextPageHeight;
+using patchy::test::ui::pdf_viewer_support::kTextPageWidth;
+using patchy::test::ui::pdf_viewer_support::text_pdf_bytes;
+using patchy::test::ui::pdf_viewer_support::with_book_dialog;
+
+// --- Print as Book: flipping through the sheets and zooming them (local-102) ---
 
 bool shows_sheet(const BookSheetView& view, int sheet) {
   return view.property("bookPreviewReady").toBool() && view.property("bookPreviewSheet").toInt() == sheet;

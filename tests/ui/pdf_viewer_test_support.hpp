@@ -3,9 +3,21 @@
 // PDF fixtures the PDF viewer's test files share (defined in pdf_viewer_tests.cpp, built
 // only with Qt PDF).
 
-#include <QByteArray>
+#include "ui/pdf_book_print_dialog.hpp"
+#include "ui/pdf_book_sheet_preview.hpp"
 
+#include <QByteArray>
+#include <QComboBox>
+#include <QDialog>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QString>
+#include <QTextBrowser>
+#include <QVariant>
+
+#include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace patchy::test::ui::pdf_viewer_support {
@@ -29,5 +41,28 @@ QByteArray find_sample_pdf_bytes();
 // Twelve A5 pages of short stories, each with its own title: three booklet sheets for Print
 // as Book (the desk's local-102-harbor-stories.pdf).
 QByteArray book_sample_pdf_bytes();
+
+// The parts of the Print as Book dialog its tests use.
+struct BookDialog {
+  QComboBox* style{nullptr};
+  QSpinBox* sheet{nullptr};
+  QPushButton* previous{nullptr};
+  QPushButton* next{nullptr};
+  QTextBrowser* steps{nullptr};
+  patchy::ui::BookSheetView* front{nullptr};
+  patchy::ui::BookSheetView* back{nullptr};
+  [[nodiscard]] bool complete() const {
+    return style != nullptr && sheet != nullptr && previous != nullptr && next != nullptr && steps != nullptr &&
+           front != nullptr && back != nullptr;
+  }
+};
+BookDialog book_dialog_parts(QDialog& dialog);
+
+// Opens Print as Book on `bytes` with a known style and margins, and runs `drive` in it. `saved`
+// replaces stored choices. Returns the choices the dialog stored when it closed.
+patchy::ui::PdfBookPrintOptions with_book_dialog(const QString& file, const QByteArray& bytes, const QString& style,
+                                                 const std::function<void(QDialog&, const BookDialog&)>& drive,
+                                                 const patchy::ui::PdfBookPrintStart& start = {},
+                                                 const std::vector<std::pair<QString, QVariant>>& saved = {});
 
 }  // namespace patchy::test::ui::pdf_viewer_support

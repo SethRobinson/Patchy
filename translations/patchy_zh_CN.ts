@@ -15199,28 +15199,12 @@ Do you want to replace it?</source>
         <translation>书册</translation>
     </message>
     <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation>线装书（折帖缝合）</translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation>切开叠放（胶装、梳式或订书钉装订）</translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation>迷你小册子（一张纸 8 页）</translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation>每张纸套叠后只折一次。最适合约 48 页以内。</translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
         <translation>若干套叠的纸张，各自折叠后再缝合或胶粘。适合页数较多的书。</translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
-        <translation>每面两页，从中间切开后叠成单页。</translation>
     </message>
     <message>
         <source>One side of one sheet folds into an eight-page booklet with a single cut.</source>
@@ -15233,10 +15217,6 @@ Do you want to replace it?</source>
     <message>
         <source>Left to right (binding on the left)</source>
         <translation>从左到右（左侧装订）</translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
-        <translation>从右到左（右侧装订）</translation>
     </message>
     <message>
         <source>Reading:</source>
@@ -15395,10 +15375,6 @@ Do you want to replace it?</source>
         <translation>打印第二面</translation>
     </message>
     <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>第一面打印完成后，把整叠纸放回纸盒，在空白面上打印，然后点击“打印第二面”。</translation>
-    </message>
-    <message>
         <source>Print Second Sides</source>
         <translation>打印第二面</translation>
     </message>
@@ -15411,10 +15387,6 @@ Do you want to replace it?</source>
     <message>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
         <translation>Patchy 会先打印每张纸的第一面，然后提示您把纸叠放回纸盒。</translation>
-    </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
-        <translation>建议先用一张纸试一下：在空白纸的上边做个记号，打印后看它从哪个方向出来，就知道该怎样放回纸叠。</translation>
     </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on both sides</source>
@@ -15429,10 +15401,6 @@ Do you want to replace it?</source>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
         <translation>一面并排显示 %1 和 %2。</translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
-        <translation>另一面显示 %1 和 %2。</translation>
     </message>
     <message>
         <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
@@ -15495,10 +15463,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>内层纸张会在开口边稍微凸出。用尺子和美工刀把这一边切齐。</translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>普通纸的骑马钉小册子最多可折约 12 张（48 页）。更厚的书请选择“线装书”。</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -15569,10 +15533,6 @@ Do you want to replace it?</source>
     <message>
         <source>Put the piles together</source>
         <translation>把两叠合在一起</translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
-        <translation>右边一叠放在左边一叠下面。现在页面按顺序排列。</translation>
     </message>
     <message>
         <source>Bind along the right edge</source>
@@ -15701,10 +15661,6 @@ Do you want to replace it?</source>
     <message>
         <source>The pages are wider than tall. If each holds two book pages, choose a Split option under Two-page spreads.</source>
         <translation>这些页面宽度大于高度。如果每页包含两页书页，请在“双页展开”中选择拆分选项。</translation>
-    </message>
-    <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
-        <translation>骑马钉小册子（对折订书钉装订）</translation>
     </message>
     <message>
         <source>Show Fill field</source>
@@ -17746,6 +17702,182 @@ Do you want to replace it?</source>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation>打印机可能会缩小或裁切页面，或者停下来等待纸张。</translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation>在此处切开</translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation>在此处对折</translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation>分帖对折并缝合（较厚的书）</translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation>对半切开并叠放（不折叠）</translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation>折叠并剪切迷你小册子（8 页，一张纸）</translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation>对折并装订小册子</translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation>保持整叠纸的顺序，让空白面朝向打印机打印的一侧。</translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation>最后一张纸先进纸。</translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation>第 1 张纸先进纸。</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation>上次先进入打印机的那条边，这次仍然先进。</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation>上次先进入打印机的那条边，这次最后进。</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation>封面朝向您时，折痕在右侧。</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation>封面朝向您时，折痕在左侧。</translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation>把整叠纸对折。不要切开。</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation>第 1 张放在最上面，封面朝上。沿中线装订，然后对折，封面朝外。</translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation>把每一帖纸对折。不要切开。</translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation>对折时让该帖的第一页朝外，把折好的各帖按顺序叠放，然后缝合或粘合折痕处。</translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation>把整叠纸对半切开。不要折叠。</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation>第 1 张放在最上面，封面朝上。切开后，把右边一叠放到左边一叠下面。</translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation>把每张纸折成八格，并在中间切一刀。</translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation>打印面朝外。中间的切口让纸能折成一本书。</translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation>先按实际大小打印此 PDF 的奇数页（1 到 %1），这些是第一面。</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation>把整叠纸放回纸盒，打印偶数页（2 到 %1）。</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation>最后一张纸先进纸？请按相反顺序打印偶数页。</translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>第 1 张纸先进纸？请关闭“从最后一张纸开始打印第二面”。</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>最后一张纸先进纸？请开启“从最后一张纸开始打印第二面”。</translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation>先用两张纸试印。只用一张纸看不出顺序错误。</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation>按实际大小双面打印此 PDF 的第 1 到 %1 页，沿长边翻转。</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation>按实际大小双面打印此 PDF 的第 1 到 %1 页，沿短边翻转。</translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation>像翻书页一样翻过来，显示 %1 和 %2。</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation>第二面是倒的？请把整叠纸调转方向放入，然后重新打印。</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation>第二面是倒的？请改为沿另一条边翻转，然后重新打印。</translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation>第二面的页面不对？请切换“从最后一张纸开始打印第二面”，然后重新打印。</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation>按实际大小打印此 PDF 的第 1 到 %1 页。</translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation>普通纸的骑马钉小册子最多可折约 12 张（48 页）。更厚的书请选择“%1”。</translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation>不要折叠纸张：这些页面只有切开后才会按顺序排列。</translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation>左边一叠从%1开始，右边一叠从%2开始。</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation>把右边一叠放到左边一叠下面，两叠都不要翻面。现在页面按顺序排列。</translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation>每面两页，从中间切开后叠成单页，再沿一边用胶装、梳式或订书钉装订。</translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation>从右到左（漫画，右侧装订）</translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation>切开，不折叠。</translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation>折叠，并切一刀。</translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation>折叠，不切开。</translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation>第一面打印完成后，把整叠纸放回纸盒，然后点击“打印第二面”。</translation>
     </message>
 </context>
 <context>

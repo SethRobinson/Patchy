@@ -6,6 +6,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/icon_theme.hpp"
 #include "ui/image_save_options_dialog.hpp"
+#include "ui/pdf_book_action_panel.hpp"
 #include "ui/pdf_book_printer.hpp"
 #include "ui/pdf_book_sheet_preview.hpp"
 #include "ui/pdf_export.hpp"
@@ -121,6 +122,21 @@ BookPageNumbers page_numbers_from_token(const QString& token) {
     return BookPageNumbers::SkipCovers;
   }
   return BookPageNumbers::None;
+}
+
+// The style list's names. Fold or cut comes first: sheets made to be cut do not fold into a book.
+QString style_name(BookPrintStyle style) {
+  switch (style) {
+    case BookPrintStyle::Signatures:
+      return QObject::tr("Fold in groups and sew (longer books)");
+    case BookPrintStyle::CutAndStack:
+      return QObject::tr("Cut in half and stack (no folding)");
+    case BookPrintStyle::MiniZine:
+      return QObject::tr("Fold and cut mini zine (8 pages, one sheet)");
+    case BookPrintStyle::Booklet:
+      break;
+  }
+  return QObject::tr("Fold and staple booklet");
 }
 
 bool nested_style(BookPrintStyle style) {
@@ -261,7 +277,8 @@ QImage render_steps_page(const PdfBookPrintOptions& options, const BookAssemblyG
   font.setPointSizeF(10.0);
   text.setDefaultFont(font);
   text.setHtml(QStringLiteral("<h3>") + QObject::tr("Putting the book together").toHtmlEscaped() +
-               QStringLiteral("</h3>") + book_assembly_html(guide));
+               QStringLiteral("</h3><p><b>") + guide.action.toHtmlEscaped() + QStringLiteral("</b></p>") +
+               book_assembly_html(guide));
   text.setTextWidth(image.width() - 2.0 * margin);
   painter.translate(margin, margin);
   QAbstractTextDocumentLayout::PaintContext context;
@@ -531,23 +548,99 @@ QImage render_book_sheet_area(QPdfDocument& document, const PdfBookPrintOptions&
   return render_sheet_pixels(document, options, imposition, source_pages, sheet, back, dpi, area);
 }
 
+namespace {
+
+// How the stack goes back into the paper tray. The order and the edge are what the sides are
+// made for; which side of the tray prints differs per printer, so that stays with the reader.
+QStringList reload_details(const PdfBookPrintOptions& options, BookGuideFor target) {
+  // A saved PDF holds its sides in order, whatever the option says.
+  const bool last_first = options.reverse_backs && target == BookGuideFor::Printing;
+  return {QObject::tr("Keep the stack in order, with the blank sides where the printer prints."),
+          last_first ? QObject::tr("The last sheet goes in first.") : QObject::tr("Sheet 1 goes in first."),
+          options.turn_backs ? QObject::tr("The edge that went into the printer first goes in first again.")
+                             : QObject::tr("The edge that went into the printer first now goes in last.")};
+}
+
+QString fold_side(bool right_to_left) {
+  return right_to_left ? QObject::tr("With the front cover facing you, the fold is on the right.")
+                       : QObject::tr("With the front cover facing you, the fold is on the left.");
+}
+
+QString binding_edge_title(bool right_to_left) {
+  return right_to_left ? QObject::tr("Bind along the right edge") : QObject::tr("Bind along the left edge");
+}
+
+void add_main_action(BookAssemblyGuide& guide, const PdfBookPrintOptions& options) {
+  switch (options.style) {
+    case BookPrintStyle::Booklet:
+      guide.action = QObject::tr("Fold the whole stack in half. Do not cut it.");
+      guide.action_details = {QObject::tr("Sheet 1 on top, front cover facing up. Staple the centre line, then fold "
+                                          "with the cover outside."),
+                              fold_side(options.right_to_left)};
+      break;
+    case BookPrintStyle::Signatures:
+      guide.action = QObject::tr("Fold each group of sheets in half. Do not cut them.");
+      guide.action_details = {QObject::tr("Fold with the group's first page outside, stack the folded groups in "
+                                          "order, then sew or glue the folds."),
+                              fold_side(options.right_to_left)};
+      break;
+    case BookPrintStyle::CutAndStack:
+      guide.action = QObject::tr("Cut the stack in half. Do not fold it.");
+      guide.action_details = {QObject::tr("Sheet 1 on top, front cover facing up. After the cut, put the right-hand "
+                                          "pile under the left-hand pile."),
+                              binding_edge_title(options.right_to_left)};
+      break;
+    case BookPrintStyle::MiniZine:
+      guide.action = QObject::tr("Fold each sheet into eight panels, with one cut in the middle.");
+      guide.action_details = {QObject::tr("Printed side outside. The cut lets the sheet fold up into a book."),
+                              fold_side(options.right_to_left)};
+      break;
+  }
+}
+
+}  // namespace
+
 BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options, const BookImposition& imposition,
-                                      const std::vector<BookSourcePage>& source_pages) {
+                                      const std::vector<BookSourcePage>& source_pages, BookGuideFor target) {
   BookAssemblyGuide guide;
   const int sheets = static_cast<int>(imposition.sheets.size());
   if (sheets == 0) {
     return guide;
   }
+  add_main_action(guide, options);
+  const bool saved_pdf = target == BookGuideFor::SavedPdf;
   const auto add = [&guide](QString title, QStringList details) {
     guide.steps.push_back({std::move(title), std::move(details)});
   };
   if (imposition.two_sided) {
     if (options.manual_duplex) {
-      add(QObject::tr("Print %n sheet(s), one side at a time", nullptr, sheets),
-          {QObject::tr("Patchy prints the first side of every sheet, then asks you to put the stack back in the "
-                       "paper tray."),
-           QObject::tr("Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes "
-                       "out, so you know how to reload the stack.")});
+      QStringList print;
+      if (saved_pdf) {
+        print << QObject::tr("First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.")
+                     .arg(2 * sheets - 1)
+              << QObject::tr("Put the stack back in the paper tray and print the even pages, 2 to %1.").arg(2 * sheets);
+      } else {
+        print << QObject::tr("Patchy prints the first side of every sheet, then asks you to put the stack back in the "
+                             "paper tray.");
+      }
+      print << reload_details(options, target);
+      if (sheets > 1) {
+        print << (saved_pdf
+                      ? QObject::tr("Does the last sheet go in first? Print the even pages in reverse order.")
+                  : options.reverse_backs
+                      ? QObject::tr("Does sheet 1 go in first? Turn off \"Print the second sides last sheet first\".")
+                      : QObject::tr("Does the last sheet go in first? Turn on \"Print the second sides last sheet first\"."))
+              << QObject::tr("Try two sheets first. One sheet alone cannot show a wrong order.");
+      }
+      add(QObject::tr("Print %n sheet(s), one side at a time", nullptr, sheets), print);
+    } else if (saved_pdf) {
+      // The program that prints the file decides how the paper turns, and most turn it over
+      // the long edge unless told otherwise.
+      add(QObject::tr("Print %n sheet(s) on both sides", nullptr, sheets),
+          {(options.turn_backs
+                ? QObject::tr("Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.")
+                : QObject::tr("Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge."))
+               .arg(2 * sheets)});
     } else {
       add(QObject::tr("Print %n sheet(s) on both sides", nullptr, sheets),
           {options.turn_backs
@@ -556,18 +649,30 @@ BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options, const 
            QObject::tr("Does your printer print one side only? Set \"Two-sided printing\" to \"By hand\".")});
     }
     const auto& first = imposition.sheets.front();
-    add(QObject::tr("Check sheet 1"),
-        {QObject::tr("One side shows %1 and %2 side by side.")
-             .arg(page_name(imposition, source_pages, slot_page(first.front, 0)),
-                  page_name(imposition, source_pages, slot_page(first.front, 1))),
-         QObject::tr("The other side shows %1 and %2.")
-             .arg(page_name(imposition, source_pages, slot_page(first.back, 0)),
-                  page_name(imposition, source_pages, slot_page(first.back, 1))),
-         options.turn_backs
-             ? QObject::tr("Second side upside down? Turn off \"Backs print upside down\" and print again.")
-             : QObject::tr("Second side upside down? Turn on \"Backs print upside down\" and print again.")});
+    QStringList check{QObject::tr("One side shows %1 and %2 side by side.")
+                          .arg(page_name(imposition, source_pages, slot_page(first.front, 0)),
+                               page_name(imposition, source_pages, slot_page(first.front, 1))),
+                      QObject::tr("Turned over like the page of a book, it shows %1 and %2.")
+                          .arg(page_name(imposition, source_pages, slot_page(first.back, 0)),
+                               page_name(imposition, source_pages, slot_page(first.back, 1)))};
+    if (saved_pdf) {
+      check << (options.manual_duplex
+                    ? QObject::tr("Second side upside down? Put the stack in the other way round and print again.")
+                    : QObject::tr("Second side upside down? Print again, flipped on the other edge."));
+    } else {
+      if (options.manual_duplex && sheets > 1) {
+        check << QObject::tr("Wrong pages on the second side? Change \"Print the second sides last sheet first\" and "
+                             "print again.");
+      }
+      check << (options.turn_backs
+                    ? QObject::tr("Second side upside down? Turn off \"Backs print upside down\" and print again.")
+                    : QObject::tr("Second side upside down? Turn on \"Backs print upside down\" and print again."));
+    }
+    add(QObject::tr("Check sheet 1"), check);
   } else {
-    add(QObject::tr("Print %n sheet(s) on one side only", nullptr, sheets), {});
+    add(QObject::tr("Print %n sheet(s) on one side only", nullptr, sheets),
+        saved_pdf ? QStringList{QObject::tr("Print pages 1 to %1 of this PDF at actual size.").arg(sheets)}
+                  : QStringList{});
   }
   switch (options.style) {
     case BookPrintStyle::Booklet: {
@@ -586,25 +691,29 @@ BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options, const 
       add(QObject::tr("Staple along the centre line"), staple);
       add(QObject::tr("Fold it in half"),
           {QObject::tr("Fold the whole stack at once along the staples, front cover outside."),
-           QObject::tr("Crease firmly with a ruler or the back of a spoon.")});
+           fold_side(options.right_to_left), QObject::tr("Crease firmly with a ruler or the back of a spoon.")});
       add(QObject::tr("Trim (optional)"),
           {QObject::tr("The inner pages stick out a little at the open edge. Trim it straight with a ruler and "
                        "craft knife.")});
       guide.notes << QObject::tr("A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a "
-                                 "thicker book, choose Sewn book.");
+                                 "thicker book, choose \"%1\".")
+                         .arg(style_name(BookPrintStyle::Signatures));
       break;
     }
     case BookPrintStyle::Signatures: {
-      add(QObject::tr("Split the stack into signatures"),
-          {QObject::tr("Make %n signature(s) of %1 sheet(s) each, in the order they printed.", nullptr,
-                       imposition.signatures)
-               .arg(std::clamp(options.sheets_per_signature, 1, 16)),
-           QObject::tr("The last one may have fewer sheets.")});
+      QStringList split{QObject::tr("Make %n signature(s) of %1 sheet(s) each, in the order they printed.", nullptr,
+                                    imposition.signatures)
+                            .arg(std::min(sheets, std::clamp(options.sheets_per_signature, 1, 16)))};
+      if (imposition.signatures > 1) {
+        split << QObject::tr("The last one may have fewer sheets.");
+      }
+      add(QObject::tr("Split the stack into signatures"), split);
       add(QObject::tr("Fold each signature"),
           {QObject::tr("Its first sheet on top, the side with its first page facing up."),
            QObject::tr("Fold it in half with its first page outside, and crease it.")});
       QStringList stack{QObject::tr("In order, folds together."),
-                        QObject::tr("Signature 1 on top when the book lies front cover up.")};
+                        QObject::tr("Signature 1 on top when the book lies front cover up."),
+                        fold_side(options.right_to_left)};
       if (options.marks && imposition.signatures > 1) {
         stack << QObject::tr("From the second signature on, each fold has a black mark one step lower than the "
                              "last. A mark out of line means a signature is out of order.");
@@ -621,14 +730,20 @@ BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options, const 
       add(QObject::tr("Stack the sheets"),
           {QObject::tr("Sheet 1, the one with the front cover, on top, then sheet 2, and so on."),
            QObject::tr("Every sheet the same way round, front cover side facing up.")});
-      QStringList cut{QObject::tr("Down the middle, with a paper trimmer or a ruler and craft knife.")};
+      QStringList cut{QObject::tr("Do not fold the sheets: these pages only read in order once they are cut."),
+                      QObject::tr("Down the middle, with a paper trimmer or a ruler and craft knife.")};
       if (options.marks) {
         cut << QObject::tr("The marks at the top and bottom edges show the line.");
       }
       add(QObject::tr("Cut the stack in half"), cut);
+      const auto& first = imposition.sheets.front();
       add(QObject::tr("Put the piles together"),
-          {QObject::tr("Right-hand pile under the left-hand pile. The pages now read in order.")});
-      add(options.right_to_left ? QObject::tr("Bind along the right edge") : QObject::tr("Bind along the left edge"),
+          {QObject::tr("The left-hand pile starts with %1, the right-hand pile with %2.")
+               .arg(page_name(imposition, source_pages, slot_page(first.front, 0)),
+                    page_name(imposition, source_pages, slot_page(first.front, 1))),
+           QObject::tr("Put the right-hand pile under the left-hand pile, without turning either over. The pages now "
+                       "read in order.")});
+      add(binding_edge_title(options.right_to_left),
           {QObject::tr("Glue: clamp the stack and brush two coats of white glue (PVA) on that edge."),
            QObject::tr("Or use comb or coil binding, or two or three staples close to the edge."),
            QObject::tr("For comb binding or staples, set a spine margin of at least 10 mm.")});
@@ -647,7 +762,8 @@ BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options, const 
           {QObject::tr("Unfold, then fold in half from top edge to bottom edge, printing outside."),
            QObject::tr("Push the two ends toward each other: the cut opens into a diamond, then a cross.")});
       add(QObject::tr("Fold the book"),
-          {QObject::tr("Fold the four flaps together, front cover outside, and crease the spine.")});
+          {QObject::tr("Fold the four flaps together, front cover outside, and crease the spine."),
+           fold_side(options.right_to_left)});
       if (sheets > 1) {
         guide.notes << QObject::tr("Each sheet makes its own eight-page zine: pages 1 to 8, 9 to 16, and so on.");
       }
@@ -735,7 +851,9 @@ PdfBookWriteResult write_pdf_book(QPdfDocument& document, const PdfBookPrintOpti
         return result;
       }
     }
-    if (options.steps_page && !add(render_steps_page(options, book_assembly_guide(options, imposition, source_pages),
+    if (options.steps_page && !add(render_steps_page(options,
+                                                     book_assembly_guide(options, imposition, source_pages,
+                                                                         BookGuideFor::SavedPdf),
                                                      std::min(dpi, 300.0)))) {
       writer.abort();
       result.cancelled = true;
@@ -806,6 +924,36 @@ void store_pdf_book_print_options(const PdfBookPrintOptions& options) {
 }
 
 namespace {
+
+// Sheet 1 for the main step's diagram: the numbers the steps use, or, when book pages are halves
+// of PDF pages, their places in the book.
+BookActionPicture book_action_picture(const PdfBookPrintOptions& options, const BookImposition& imposition,
+                                      const std::vector<BookSourcePage>& source_pages) {
+  BookActionPicture picture;
+  picture.style = options.style;
+  picture.right_to_left = options.right_to_left;
+  picture.columns = std::max(1, imposition.columns);
+  picture.cells.resize(static_cast<std::size_t>(picture.columns * std::max(1, imposition.rows)));
+  const QSizeF sheet = book_sheet_points(options);
+  picture.sheet_aspect = sheet.width() / std::max(1.0, sheet.height());
+  if (imposition.sheets.empty()) {
+    return picture;
+  }
+  const bool halves = std::any_of(source_pages.begin(), source_pages.end(),
+                                  [](const BookSourcePage& page) { return page.part != BookPagePart::Whole; });
+  for (const BookSheetSlot& slot : imposition.sheets.front().front) {
+    const int cell = slot.row * picture.columns + slot.column;
+    const int index = imposition.book_pages[static_cast<std::size_t>(slot.book_page)];
+    if (index >= 0) {
+      picture.cells[static_cast<std::size_t>(cell)] =
+          QString::number(halves ? slot.book_page + 1 : source_pages[static_cast<std::size_t>(index)].page + 1);
+    }
+    if (slot.book_page == 0) {
+      picture.cover_cell = cell;
+    }
+  }
+  return picture;
+}
 
 // Paints `sides` into one print job. False when the job could not start or was cancelled.
 bool print_sides(QWidget* parent, QPrinter& printer, QPdfDocument& document, const PdfBookPrintOptions& options,
@@ -924,17 +1072,17 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
   auto* book_form = new QFormLayout(book_group);
   auto* style = new QComboBox(book_group);
   style->setObjectName(QStringLiteral("pdfBookPrintStyleCombo"));
-  style->addItem(QObject::tr("Saddle-stitched booklet (fold and staple)"), style_token(BookPrintStyle::Booklet));
-  style->addItem(QObject::tr("Sewn book (folded signatures)"), style_token(BookPrintStyle::Signatures));
-  style->addItem(QObject::tr("Cut and stack (glue, comb or staple binding)"),
-                 style_token(BookPrintStyle::CutAndStack));
-  style->addItem(QObject::tr("Mini zine (8 pages from one sheet)"), style_token(BookPrintStyle::MiniZine));
+  for (const auto choice : {BookPrintStyle::Booklet, BookPrintStyle::Signatures, BookPrintStyle::CutAndStack,
+                            BookPrintStyle::MiniZine}) {
+    style->addItem(style_name(choice), style_token(choice));
+  }
   style->setItemData(0, QObject::tr("Every sheet nested and folded once. Best up to about 48 pages."),
                      Qt::ToolTipRole);
   style->setItemData(1, QObject::tr("Groups of nested sheets, each folded on its own, then sewn or glued. For "
                                     "longer books."),
                      Qt::ToolTipRole);
-  style->setItemData(2, QObject::tr("Two pages per side, cut down the middle and stacked into single leaves."),
+  style->setItemData(2, QObject::tr("Two pages per side, cut down the middle and stacked into single leaves for "
+                                    "glue, comb or staple binding along one edge."),
                      Qt::ToolTipRole);
   style->setItemData(3, QObject::tr("One side of one sheet folds into an eight-page booklet with a single cut."),
                      Qt::ToolTipRole);
@@ -949,7 +1097,7 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
   auto* direction = new QComboBox(book_group);
   direction->setObjectName(QStringLiteral("pdfBookPrintDirectionCombo"));
   direction->addItem(QObject::tr("Left to right (binding on the left)"), QStringLiteral("ltr"));
-  direction->addItem(QObject::tr("Right to left (binding on the right)"), QStringLiteral("rtl"));
+  direction->addItem(QObject::tr("Right to left (manga, binding on the right)"), QStringLiteral("rtl"));
   direction->setCurrentIndex(options.right_to_left ? 1 : 0);
   book_form->addRow(QObject::tr("Reading:"), direction);
   auto* back_cover = new QCheckBox(QObject::tr("Keep the last page as the back cover"), book_group);
@@ -1173,7 +1321,13 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
   steps_view->setOpenLinks(false);
   steps_view->setMinimumHeight(130);
   preview_column->addWidget(new QLabel(QObject::tr("Putting the book together"), &dialog));
-  preview_column->addWidget(steps_view, 2);
+  // What to do with the sheets stays in view beside the steps, which scroll.
+  auto* assembly = new QHBoxLayout();
+  auto* action_panel = new BookActionPanel(&dialog);
+  assembly->addWidget(action_panel);
+  assembly->addSpacing(8);
+  assembly->addWidget(steps_view, 1);
+  preview_column->addLayout(assembly, 2);
   auto* buttons = new QDialogButtonBox(&dialog);
   auto* print_button = buttons->addButton(QObject::tr("Print..."), QDialogButtonBox::AcceptRole);
   print_button->setObjectName(QStringLiteral("pdfBookPrintPrintButton"));
@@ -1263,7 +1417,10 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
       sheet_spin->setSuffix(sheet_suffix);
     }
     const int pages = static_cast<int>(source_pages.size());
-    QString text = QObject::tr("%n page(s) on %1 sheet(s)", nullptr, pages).arg(sheets);
+    QString text = (current.style == BookPrintStyle::CutAndStack ? QObject::tr("Cut, not folded.")
+                    : current.style == BookPrintStyle::MiniZine  ? QObject::tr("Folded, with one cut.")
+                                                                 : QObject::tr("Folded, not cut.")) +
+                   QLatin1Char(' ') + QObject::tr("%n page(s) on %1 sheet(s)", nullptr, pages).arg(sheets);
     if (current.style == BookPrintStyle::Signatures) {
       text += QStringLiteral(", ") + QObject::tr("%n signature(s)", nullptr, imposition.signatures);
     }
@@ -1281,8 +1438,10 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
     }
     summary->setText(text);
     // Set only when they change, so an option that leaves the steps alone keeps their place.
-    if (const QString html = book_assembly_html(book_assembly_guide(current, imposition, source_pages));
-        html != steps_html) {
+    const BookAssemblyGuide guide = book_assembly_guide(current, imposition, source_pages);
+    action_panel->set_action(guide.action, guide.action_details,
+                             book_action_picture(current, imposition, source_pages));
+    if (const QString html = book_assembly_html(guide); html != steps_html) {
       steps_html = html;
       steps_view->setHtml(html);
     }
@@ -1387,9 +1546,10 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
       return;
     }
     QMessageBox reload(QMessageBox::Information, QObject::tr("Print the Second Sides"),
-                       QObject::tr("When the first sides have printed, put the whole stack back in the paper tray "
-                                   "to print on the blank side, then click Print Second Sides."),
+                       QObject::tr("When the first sides have printed, put the whole stack back in the paper tray, "
+                                   "then click Print Second Sides."),
                        QMessageBox::NoButton, &dialog);
+    reload.setInformativeText(reload_details(current, BookGuideFor::Printing).join(QLatin1Char('\n')));
     reload.setObjectName(QStringLiteral("pdfBookPrintReloadMessageBox"));
     auto* go = reload.addButton(QObject::tr("Print Second Sides"), QMessageBox::AcceptRole);
     reload.addButton(QMessageBox::Cancel);
