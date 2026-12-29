@@ -6,6 +6,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/icon_theme.hpp"
 #include "ui/image_save_options_dialog.hpp"
+#include "ui/pdf_book_printer.hpp"
 #include "ui/pdf_book_sheet_preview.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/qt_paths.hpp"
@@ -549,9 +550,10 @@ BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options, const 
                        "out, so you know how to reload the stack.")});
     } else {
       add(QObject::tr("Print %n sheet(s) on both sides", nullptr, sheets),
-          {QObject::tr("Patchy asks the printer to flip on the short edge."),
-           QObject::tr("If the print dialog has a two-sided setting, choose short-edge binding (sometimes called "
-                       "\"flip up\").")});
+          {options.turn_backs
+               ? QObject::tr("\"Backs print upside down\" is on, so every second side prints turned round.")
+               : QObject::tr("Patchy asks the printer to flip on the short edge, whatever the print window shows."),
+           QObject::tr("Does your printer print one side only? Set \"Two-sided printing\" to \"By hand\".")});
     }
     const auto& first = imposition.sheets.front();
     add(QObject::tr("Check sheet 1"),
@@ -561,7 +563,9 @@ BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options, const 
          QObject::tr("The other side shows %1 and %2.")
              .arg(page_name(imposition, source_pages, slot_page(first.back, 0)),
                   page_name(imposition, source_pages, slot_page(first.back, 1))),
-         QObject::tr("Second side upside down? Turn on \"Backs print upside down\" and print again.")});
+         options.turn_backs
+             ? QObject::tr("Second side upside down? Turn off \"Backs print upside down\" and print again.")
+             : QObject::tr("Second side upside down? Turn on \"Backs print upside down\" and print again.")});
   } else {
     add(QObject::tr("Print %n sheet(s) on one side only", nullptr, sheets), {});
   }
@@ -853,6 +857,19 @@ bool print_sides(QWidget* parent, QPrinter& printer, QPdfDocument& document, con
   return true;
 }
 
+// The system print dialog, then what the printer picked in it reports.
+bool pick_book_printer(QWidget* parent, QPrinter& printer, BookPrinterFacts& facts) {
+  QPrintDialog system_print(&printer, parent);
+  system_print.setObjectName(QStringLiteral("pdfBookPrintSystemPrintDialog"));
+  // The sheets are the pages: a page range would split folded pairs.
+  system_print.setOption(QAbstractPrintDialog::PrintPageRange, false);
+  if (exec_dialog(system_print) != QDialog::Accepted) {
+    return false;
+  }
+  facts = read_book_printer_facts(printer);
+  return true;
+}
+
 // Page Up and Page Down as "previous sheet" and "next sheet" on the widgets it watches.
 class SheetFlipKeys final : public QObject {
  public:
@@ -1039,23 +1056,26 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
   marks->setObjectName(QStringLiteral("pdfBookPrintMarksCheck"));
   marks->setChecked(options.marks);
   print_form->addRow(marks);
+  // Who turns the paper. The data is PdfBookPrintOptions::manual_duplex.
+  auto* two_sided = new QComboBox(print_group);
+  two_sided->setObjectName(QStringLiteral("pdfBookPrintTwoSidedCombo"));
+  two_sided->addItem(QObject::tr("Automatic (printer turns the paper)"), false);
+  two_sided->addItem(QObject::tr("By hand (reload the stack)"), true);
+  two_sided->setToolTip(QObject::tr("Automatic is for printers that can print on both sides. By hand prints all "
+                                    "first sides, then you reload the stack for the second sides."));
+  two_sided->setCurrentIndex(options.manual_duplex ? 1 : 0);
+  print_form->addRow(QObject::tr("Two-sided printing:"), two_sided);
+  auto* reverse_backs = new QCheckBox(QObject::tr("Print the second sides last sheet first"), print_group);
+  reverse_backs->setObjectName(QStringLiteral("pdfBookPrintReverseBacksCheck"));
+  reverse_backs->setToolTip(QObject::tr("Turn on when the reloaded stack has the last sheet on top"));
+  reverse_backs->setChecked(options.reverse_backs);
+  print_form->addRow(reverse_backs);
   auto* turn_backs = new QCheckBox(QObject::tr("Backs print upside down"), print_group);
   turn_backs->setObjectName(QStringLiteral("pdfBookPrintTurnBacksCheck"));
   turn_backs->setToolTip(QObject::tr("Turn on when your printer flips on the long edge and the second side "
                                      "comes out upside down"));
   turn_backs->setChecked(options.turn_backs);
   print_form->addRow(turn_backs);
-  auto* manual = new QCheckBox(QObject::tr("Print the second side by hand"), print_group);
-  manual->setObjectName(QStringLiteral("pdfBookPrintManualDuplexCheck"));
-  manual->setToolTip(QObject::tr("For printers that cannot print both sides: all first sides, then you reload "
-                                 "the stack for the second sides"));
-  manual->setChecked(options.manual_duplex);
-  print_form->addRow(manual);
-  auto* reverse_backs = new QCheckBox(QObject::tr("Print the second sides last sheet first"), print_group);
-  reverse_backs->setObjectName(QStringLiteral("pdfBookPrintReverseBacksCheck"));
-  reverse_backs->setToolTip(QObject::tr("Turn on when the reloaded stack has the last sheet on top"));
-  reverse_backs->setChecked(options.reverse_backs);
-  print_form->addRow(reverse_backs);
   auto* resolution = new QComboBox(print_group);
   resolution->setObjectName(QStringLiteral("pdfBookPrintResolutionCombo"));
   for (const int dpi : kResolutions) {
@@ -1193,7 +1213,7 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
     read.paper_thickness_mm = thickness->value();
     read.marks = marks->isChecked();
     read.turn_backs = turn_backs->isChecked();
-    read.manual_duplex = manual->isChecked();
+    read.manual_duplex = two_sided->currentData().toBool();
     read.reverse_backs = reverse_backs->isChecked();
     read.dpi = resolution->currentData().toInt();
     read.steps_page = steps_page->isChecked();
@@ -1233,9 +1253,9 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
     }
     creep->setEnabled(nested);
     thickness->setEnabled(nested && creep->isChecked());
+    two_sided->setEnabled(imposition.two_sided);
+    reverse_backs->setEnabled(imposition.two_sided && current.manual_duplex);
     turn_backs->setEnabled(imposition.two_sided);
-    manual->setEnabled(imposition.two_sided);
-    reverse_backs->setEnabled(imposition.two_sided && manual->isChecked());
     back_side.column->setVisible(imposition.two_sided);
     const int sheets = static_cast<int>(imposition.sheets.size());
     const int shown_sheet = std::clamp(sheet_spin->value(), 1, std::max(1, sheets));
@@ -1274,7 +1294,7 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
   };
 
   QObject::connect(back_cover, &QCheckBox::toggled, &dialog, [&back_cover_choice](bool on) { back_cover_choice = on; });
-  for (auto* combo : {style, direction, paper, spreads, scaling, page_numbers, resolution, quality}) {
+  for (auto* combo : {style, direction, paper, spreads, scaling, page_numbers, two_sided, resolution, quality}) {
     QObject::connect(combo, &QComboBox::currentIndexChanged, &dialog, refresh);
   }
   for (auto* spin : {signature_sheets, first_page, last_page}) {
@@ -1293,7 +1313,7 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
   for (auto* spin : {outer_margin, spine_margin, thickness}) {
     QObject::connect(spin, &QDoubleSpinBox::valueChanged, &dialog, refresh);
   }
-  for (auto* check : {back_cover, creep, marks, turn_backs, manual, reverse_backs, steps_page}) {
+  for (auto* check : {back_cover, creep, marks, turn_backs, reverse_backs, steps_page}) {
     QObject::connect(check, &QCheckBox::toggled, &dialog, refresh);
   }
 
@@ -1326,29 +1346,37 @@ void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QS
     }
   });
   QObject::connect(print_button, &QPushButton::clicked, &dialog, [&] {
-    const PdfBookPrintOptions current = read_options();
+    PdfBookPrintOptions current = read_options();
     store_pdf_book_print_options(current);
     const std::vector<BookSourcePage> pages = book_source_pages(current, page_sizes);
     const BookImposition imposition = book_imposition_for(current, pages);
-    const BookAssemblyGuide guide = book_assembly_guide(current, imposition, pages);
-    const BookAssemblyGuide* steps = current.steps_page ? &guide : nullptr;
     QPrinter printer(QPrinter::HighResolution);
     printer.setDocName(QFileInfo(path).completeBaseName());
     printer.setCreator(QStringLiteral("Patchy"));
     printer.setPageSize(QPageSize(current.paper));
     printer.setPageOrientation(QPageLayout::Landscape);
     printer.setPageMargins(QMarginsF(0.0, 0.0, 0.0, 0.0));
-    const bool two_sided = imposition.two_sided && !current.manual_duplex;
-    printer.setDuplex(two_sided ? QPrinter::DuplexShortSide : QPrinter::DuplexNone);
-    QPrintDialog system_print(&printer, &dialog);
-    system_print.setObjectName(QStringLiteral("pdfBookPrintSystemPrintDialog"));
-    // The sheets are the pages: a page range would split folded pairs.
-    system_print.setOption(QAbstractPrintDialog::PrintPageRange, false);
-    if (exec_dialog(system_print) != QDialog::Accepted) {
+    printer.setDuplex(book_printer_duplex(current, imposition.two_sided, QPrinter::DuplexNone));
+    BookPrinterFacts facts;
+    if (!(start.pick_printer ? start.pick_printer : pick_book_printer)(&dialog, printer, facts)) {
       return;
     }
-    // A driver dialog can switch back to portrait; the sheets are always landscape.
-    printer.setPageOrientation(QPageLayout::Landscape);
+    if (const BookPrinterProblems problems = check_book_printer(facts, current, imposition.two_sided);
+        problems.any()) {
+      const BookPrinterAnswer answer = ask_about_book_printer(&dialog, facts, current, problems);
+      if (answer == BookPrinterAnswer::Cancel) {
+        return;
+      }
+      if (answer == BookPrinterAnswer::PrintByHand) {
+        // The choice itself changes, so the steps shown and printed are the by-hand ones.
+        two_sided->setCurrentIndex(two_sided->findData(true));
+        current = read_options();
+        store_pdf_book_print_options(current);
+      }
+    }
+    apply_book_printer_settings(printer, current, imposition.two_sided);
+    const BookAssemblyGuide guide = book_assembly_guide(current, imposition, pages);
+    const BookAssemblyGuide* steps = current.steps_page ? &guide : nullptr;
     if (!current.manual_duplex || !imposition.two_sided) {
       print_sides(&dialog, printer, document, current, imposition, pages, printed_sides(imposition, true, true),
                   steps);

@@ -24,6 +24,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/main_window.hpp"
 #include "ui/pdf_book_print_dialog.hpp"
+#include "ui/pdf_book_printer.hpp"
 #include "ui/pdf_book_sheet_preview.hpp"
 #include "ui/pdf_export.hpp"
 #include "ui/pdf_image_import.hpp"
@@ -65,6 +66,7 @@
 #include <QPdfDocument>
 #include <QPdfDocumentRenderOptions>
 #include <QPointer>
+#include <QPrinter>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScopeGuard>
@@ -1288,11 +1290,14 @@ BookDialog book_dialog_parts(QDialog& dialog) {
   return parts;
 }
 
-// Opens Print as Book on `bytes` with a known style and margins, and runs `drive` in it.
-void with_book_dialog(const QString& file, const QByteArray& bytes, const QString& style,
-                      const std::function<void(QDialog&, const BookDialog&)>& drive) {
+// Opens Print as Book on `bytes` with a known style and margins, and runs `drive` in it. `saved`
+// replaces stored choices. Returns the choices the dialog stored when it closed.
+patchy::ui::PdfBookPrintOptions with_book_dialog(const QString& file, const QByteArray& bytes, const QString& style,
+                                                 const std::function<void(QDialog&, const BookDialog&)>& drive,
+                                                 const patchy::ui::PdfBookPrintStart& start = {},
+                                                 const std::vector<std::pair<QString, QVariant>>& saved = {}) {
   std::vector<std::unique_ptr<SettingsValueRestorer>> restorers;
-  const std::vector<std::pair<QString, QVariant>> values{
+  std::vector<std::pair<QString, QVariant>> values{
       {QStringLiteral("pdfBookPrint/style"), style},
       {QStringLiteral("pdfBookPrint/sheetsPerSignature"), 4},
       {QStringLiteral("pdfBookPrint/paper"), QStringLiteral("Letter")},
@@ -1306,7 +1311,10 @@ void with_book_dialog(const QString& file, const QByteArray& bytes, const QStrin
       {QStringLiteral("pdfBookPrint/turnBacks"), false},
       {QStringLiteral("pdfBookPrint/manualDuplex"), false},
       {QStringLiteral("pdfBookPrint/reverseBacks"), false},
+      {QStringLiteral("pdfBookPrint/dpi"), 300},
+      {QStringLiteral("pdfBookPrint/stepsPage"), false},
       {QStringLiteral("pdfBookPrint/pageNumbers"), QStringLiteral("none")}};
+  values.insert(values.end(), saved.begin(), saved.end());
   for (const auto& [key, value] : values) {
     restorers.push_back(std::make_unique<SettingsValueRestorer>(key));
     patchy::ui::app_settings().setValue(key, value);
@@ -1325,8 +1333,9 @@ void with_book_dialog(const QString& file, const QByteArray& bytes, const QStrin
     }
     dialog.reject();
   });
-  patchy::ui::run_pdf_book_print_dialog(&window, document, path, {});
+  patchy::ui::run_pdf_book_print_dialog(&window, document, path, start);
   CHECK(saw_dialog);
+  return patchy::ui::load_pdf_book_print_options();
 }
 
 bool shows_sheet(const BookSheetView& view, int sheet) {
@@ -1837,6 +1846,306 @@ void ui_pdf_book_print_preview_zooms_and_pans() {
                     parts.steps->height());
         CHECK(parts.steps->height() >= 120 && front.height() >= 200);
       });
+}
+
+// --- Print as Book: who turns the paper, and the printer check (local-102) ---
+
+// The choice that replaced the "by hand" check box keeps its stored key, so what an earlier
+// version saved still loads, and the controls and steps that depend on it follow.
+void ui_pdf_book_print_two_sided_choice() {
+  const QString key = QStringLiteral("pdfBookPrint/manualDuplex");
+  {
+    SettingsValueRestorer restore(key);
+    for (const auto& [stored, by_hand] : std::vector<std::pair<QVariant, bool>>{
+             {QVariant(true), true}, {QVariant(QStringLiteral("true")), true},
+             {QVariant(false), false}, {QVariant(QStringLiteral("false")), false}}) {
+      patchy::ui::app_settings().setValue(key, stored);
+      CHECK(patchy::ui::load_pdf_book_print_options().manual_duplex == by_hand);
+    }
+    patchy::ui::app_settings().remove(key);
+    CHECK(!patchy::ui::load_pdf_book_print_options().manual_duplex);
+  }
+  const WindowsStyleScope windows_style;
+  for (const bool saved_by_hand : {false, true}) {
+    const auto stored = with_book_dialog(
+        QStringLiteral("Harbor Stories.pdf"), book_sample_pdf_bytes(), QStringLiteral("booklet"),
+        [saved_by_hand](QDialog& dialog, const BookDialog& parts) {
+          auto* choice = dialog.findChild<QComboBox*>(QStringLiteral("pdfBookPrintTwoSidedCombo"));
+          auto* reverse = dialog.findChild<QCheckBox*>(QStringLiteral("pdfBookPrintReverseBacksCheck"));
+          auto* turned = dialog.findChild<QCheckBox*>(QStringLiteral("pdfBookPrintTurnBacksCheck"));
+          CHECK(choice != nullptr && reverse != nullptr && turned != nullptr);
+          if (choice == nullptr || reverse == nullptr || turned == nullptr) {
+            return;
+          }
+          const auto steps = [&parts] { return parts.steps->toPlainText(); };
+          const auto check_automatic = [&] {
+            CHECK(choice->currentText() == QStringLiteral("Automatic (printer turns the paper)"));
+            CHECK(choice->isEnabled() && turned->isEnabled() && !reverse->isEnabled());
+            CHECK(steps().contains(QStringLiteral("on both sides")));
+            CHECK(steps().contains(QStringLiteral("flip on the short edge")));
+            // The steps call the controls by the names the dialog shows.
+            CHECK(steps().contains(QStringLiteral("Set \"Two-sided printing\" to \"By hand\"")));
+            CHECK(choice->itemText(1).startsWith(QStringLiteral("By hand")));
+            CHECK(steps().contains(QStringLiteral("Turn on \"%1\"").arg(turned->text())));
+          };
+          const auto check_by_hand = [&] {
+            CHECK(choice->currentText() == QStringLiteral("By hand (reload the stack)"));
+            CHECK(choice->isEnabled() && turned->isEnabled() && reverse->isEnabled());
+            CHECK(steps().contains(QStringLiteral("one side at a time")));
+            CHECK(!steps().contains(QStringLiteral("short edge")));
+          };
+          if (saved_by_hand) {
+            check_by_hand();
+            CHECK(wait_for_sheet(parts, 1));
+            patchy::test::ui::save_widget_artifact("ui_pdf_book_print_by_hand", dialog);
+          } else {
+            check_automatic();
+          }
+          // With the backs already turned, the advice is to turn that off, not on again.
+          turned->setChecked(true);
+          CHECK(steps().contains(QStringLiteral("Turn off \"%1\"").arg(turned->text())));
+          CHECK(!steps().contains(QStringLiteral("Turn on \"%1\"").arg(turned->text())));
+          turned->setChecked(false);
+          // The other way, through the one-sided zine, where nobody turns anything.
+          choice->setCurrentIndex(saved_by_hand ? 0 : 1);
+          saved_by_hand ? check_automatic() : check_by_hand();
+          parts.style->setCurrentIndex(parts.style->findData(QStringLiteral("zine")));
+          CHECK(!choice->isEnabled() && !reverse->isEnabled() && !turned->isEnabled());
+          CHECK(steps().contains(QStringLiteral("on one side only")));
+          parts.style->setCurrentIndex(parts.style->findData(QStringLiteral("booklet")));
+          saved_by_hand ? check_automatic() : check_by_hand();
+        },
+        {}, {{key, saved_by_hand}});
+    CHECK(stored.manual_duplex == !saved_by_hand);
+  }
+}
+
+patchy::ui::BookPrinterFacts printer_facts(const QString& name, bool two_sided,
+                                           const std::vector<QPageSize::PageSizeId>& papers) {
+  patchy::ui::BookPrinterFacts facts;
+  facts.name = name;
+  facts.duplex_modes = {QPrinter::DuplexNone};
+  if (two_sided) {
+    facts.duplex_modes << QPrinter::DuplexAuto << QPrinter::DuplexLongSide << QPrinter::DuplexShortSide;
+  }
+  for (const auto id : papers) {
+    facts.page_sizes << QPageSize(id);
+  }
+  return facts;
+}
+
+// What to warn about, from a printer's own report as plain data.
+void ui_pdf_book_print_checks_the_printer() {
+  using patchy::ui::BookPrinterProblems;
+  using patchy::ui::check_book_printer;
+  const BookPrinterProblems none;
+  const BookPrinterProblems one_sided{true, false};
+  const BookPrinterProblems paper{false, true};
+  const BookPrinterProblems both{true, true};
+  const QString name = QStringLiteral("Printer");
+  patchy::ui::PdfBookPrintOptions options;
+  options.paper = QPageSize::A3;
+  const auto office = printer_facts(name, true, {QPageSize::A4, QPageSize::A3});
+  const auto photo = printer_facts(name, false, {QPageSize::A4, QPageSize::A3});
+  CHECK(check_book_printer(office, options, true) == none);
+  CHECK(check_book_printer(photo, options, true) == one_sided);
+  CHECK(check_book_printer(printer_facts(name, true, {QPageSize::A4}), options, true) == paper);
+  CHECK(check_book_printer(printer_facts(name, false, {QPageSize::A4}), options, true) == both);
+  // By hand, or a one-sided style: nobody asks the printer to turn the paper.
+  CHECK(check_book_printer(photo, options, false) == none);
+  options.manual_duplex = true;
+  CHECK(check_book_printer(photo, options, true) == none);
+  CHECK(check_book_printer(printer_facts(name, false, {QPageSize::A4}), options, true) == paper);
+  options.manual_duplex = false;
+  // One of the two flips is enough: Patchy asks for the one it needs.
+  auto long_only = photo;
+  long_only.duplex_modes << QPrinter::DuplexLongSide;
+  CHECK(check_book_printer(long_only, options, true) == none);
+
+  // No guessing: a driver that did not answer, one that answered only in part, a PDF queue.
+  CHECK(check_book_printer({}, options, true) == none);
+  CHECK(check_book_printer(printer_facts(name, false, {}), options, true) == none);
+  auto silent_about_sides = printer_facts(name, false, {QPageSize::A3});
+  silent_about_sides.duplex_modes.clear();
+  CHECK(check_book_printer(silent_about_sides, options, true) == none);
+  auto pdf_queue = printer_facts(name, false, {QPageSize::A4});
+  pdf_queue.no_paper = true;
+  CHECK(check_book_printer(pdf_queue, options, true) == none);
+
+  // The same sheet by another name, lying down, or rounded by the driver. B5 is not JIS B5.
+  auto odd_names = printer_facts(name, true, {});
+  odd_names.page_sizes = {QPageSize(QSizeF(420.2, 296.8), QPageSize::Millimeter, QStringLiteral("A3 (borderless)"))};
+  CHECK(check_book_printer(odd_names, options, true) == none);
+  options.paper = QPageSize::Tabloid;
+  CHECK(check_book_printer(printer_facts(name, true, {QPageSize::Ledger}), options, true) == none);
+  options.paper = QPageSize::B5;
+  CHECK(check_book_printer(printer_facts(name, true, {QPageSize::JisB5}), options, true) == paper);
+
+  // The two-sided setting that goes to the printer, whatever the print dialog came back with.
+  using patchy::ui::book_printer_duplex;
+  options = {};
+  for (const auto chosen :
+       {QPrinter::DuplexNone, QPrinter::DuplexAuto, QPrinter::DuplexLongSide, QPrinter::DuplexShortSide}) {
+    options.manual_duplex = false;
+    options.turn_backs = false;
+    CHECK(book_printer_duplex(options, true, chosen) == QPrinter::DuplexShortSide);
+    // A two-sided default would print first sides on both sides of the paper.
+    CHECK(book_printer_duplex(options, false, chosen) == QPrinter::DuplexNone);
+    // Backs already turned for the long edge: that flip stays, or they would be turned twice.
+    options.turn_backs = true;
+    CHECK(book_printer_duplex(options, true, chosen) ==
+          (chosen == QPrinter::DuplexLongSide ? QPrinter::DuplexLongSide : QPrinter::DuplexShortSide));
+    options.manual_duplex = true;
+    CHECK(book_printer_duplex(options, true, chosen) == QPrinter::DuplexNone);
+  }
+}
+
+// Print... with a printer that writes a file and reports what the test says: the message, its
+// answers, and what each of them prints.
+void ui_pdf_book_print_warns_before_printing() {
+  const WindowsStyleScope windows_style;
+  const QString output = QStringLiteral("test-artifacts/ui_pdf_book_printed.pdf");
+  const auto photo = printer_facts(QStringLiteral("Photo Printer"), false, {QPageSize::A4, QPageSize::A3});
+  const auto small = printer_facts(QStringLiteral("Office Printer"), true, {QPageSize::A4, QPageSize::Letter});
+  const auto neither = printer_facts(QStringLiteral("Photo Printer"), false, {QPageSize::A4, QPageSize::Letter});
+  // Pages on the left and right half of every printed side.
+  using Sides = std::vector<std::pair<int, int>>;
+  const auto printed = [&output] {
+    Sides sides;
+    QPdfDocument book;
+    if (book.load(output) != QPdfDocument::Error::None) {
+      return sides;
+    }
+    for (int page = 0; page < book.pageCount(); ++page) {
+      const QSizeF size = book.pagePointSize(page);
+      // A3 on its side, though the printer came back set to Letter, upright.
+      CHECK(std::abs(size.width() - 1190.6) < 3.0 && std::abs(size.height() - 841.9) < 3.0);
+      const QImage image = book.render(page, QSize(420, 297));
+      sides.emplace_back(page_at(image, 105, 148), page_at(image, 315, 148));
+    }
+    return sides;
+  };
+  const Sides fronts{{-1, 0}, {5, 2}};
+  const Sides backs{{1, -1}, {3, 4}};
+  const Sides every_side{fronts[0], backs[0], fronts[1], backs[1]};
+
+  enum class Answer { Cancel, Escape, Anyway, ByHand };
+  struct Case {
+    patchy::ui::BookPrinterFacts facts;
+    Answer answer;
+    QStringList says;
+    QStringList leaves_out;
+    Sides expected;
+    const char* picture;
+  };
+  const QString no_duplex = QStringLiteral("Photo Printer reports that it cannot print on both sides by itself.");
+  const QString no_a3 = QStringLiteral("does not list A3 as a sheet size.");
+  const std::vector<Case> cases{
+      {photo, Answer::Cancel, {no_duplex}, {no_a3}, {}, "ui_pdf_book_printer_one_sided"},
+      {photo, Answer::Escape, {no_duplex}, {no_a3}, {}, nullptr},
+      {photo, Answer::Anyway, {no_duplex}, {no_a3}, every_side, nullptr},
+      {photo, Answer::ByHand, {no_duplex}, {no_a3}, fronts, nullptr},
+      {small, Answer::Cancel, {no_a3}, {no_duplex}, {}, "ui_pdf_book_printer_paper"},
+      {small, Answer::Anyway, {no_a3}, {no_duplex}, every_side, nullptr},
+      {neither, Answer::Cancel, {no_a3, no_duplex}, {}, {}, "ui_pdf_book_printer_both"},
+  };
+  int picked = 0;
+  std::size_t index = 0;
+  patchy::ui::PdfBookPrintStart start;
+  start.pick_printer = [&](QWidget*, QPrinter& printer, patchy::ui::BookPrinterFacts& facts) {
+    ++picked;
+    printer.setOutputFormat(QPrinter::PdfFormat);
+    printer.setOutputFileName(output);
+    printer.setPageSize(QPageSize(QPageSize::Letter));
+    printer.setPageOrientation(QPageLayout::Portrait);
+    facts = index < cases.size() ? cases[index].facts : printer_facts(QStringLiteral("Good Printer"), true, {QPageSize::A3});
+    return true;
+  };
+  with_book_dialog(
+      QStringLiteral("ui_pdf_book_printer.pdf"), numbered_pdf_bytes(6), QStringLiteral("booklet"),
+      [&](QDialog& dialog, const BookDialog& parts) {
+        auto* print = dialog.findChild<QPushButton*>(QStringLiteral("pdfBookPrintPrintButton"));
+        auto* choice = dialog.findChild<QComboBox*>(QStringLiteral("pdfBookPrintTwoSidedCombo"));
+        CHECK(print != nullptr && choice != nullptr);
+        if (print == nullptr || choice == nullptr) {
+          return;
+        }
+        for (; index < cases.size(); ++index) {
+          const Case& expected = cases[index];
+          choice->setCurrentIndex(0);
+          QFile::remove(output);
+          int messages = 0;
+          int reloads = 0;
+          when_dialog_visible(QStringLiteral("pdfBookPrintPrinterMessageBox"), [&](QDialog& shown) {
+            ++messages;
+            auto& box = dynamic_cast<QMessageBox&>(shown);
+            for (const QString& text : expected.says) {
+              CHECK(box.text().contains(text));
+            }
+            for (const QString& text : expected.leaves_out) {
+              CHECK(!box.text().contains(text));
+            }
+            auto* by_hand = box.findChild<QPushButton*>(QStringLiteral("pdfBookPrintByHandButton"));
+            auto* anyway = box.findChild<QPushButton*>(QStringLiteral("pdfBookPrintAnywayButton"));
+            auto* cancel = box.button(QMessageBox::Cancel);
+            CHECK(anyway != nullptr && cancel != nullptr);
+            // By hand is offered only where it helps, and is then what Enter does.
+            CHECK((by_hand != nullptr) == expected.says.contains(no_duplex));
+            CHECK(box.defaultButton() == (by_hand != nullptr ? by_hand : cancel));
+            // Nothing is on its way while the question is open.
+            CHECK(!QFile::exists(output));
+            if (expected.picture != nullptr) {
+              patchy::test::ui::save_widget_artifact(expected.picture, box);
+            }
+            switch (expected.answer) {
+              case Answer::Cancel:
+                cancel->click();
+                break;
+              case Answer::Escape:
+                box.reject();
+                break;
+              case Answer::Anyway:
+                anyway->click();
+                break;
+              case Answer::ByHand:
+                by_hand != nullptr ? by_hand->click() : cancel->click();
+                break;
+            }
+          });
+          if (expected.answer == Answer::ByHand) {
+            when_dialog_visible(QStringLiteral("pdfBookPrintReloadMessageBox"), [&](QDialog& shown) {
+              ++reloads;
+              CHECK(printed() == fronts);
+              // The dialog now shows by hand, with its steps.
+              CHECK(choice->currentData().toBool());
+              CHECK(parts.steps->toPlainText().contains(QStringLiteral("one side at a time")));
+              auto& box = dynamic_cast<QMessageBox&>(shown);
+              for (auto* button : box.buttons()) {
+                if (box.buttonRole(button) == QMessageBox::AcceptRole) {
+                  button->click();
+                  return;
+                }
+              }
+            }, 30000);
+          }
+          print->click();
+          CHECK(messages == 1);
+          CHECK(picked == static_cast<int>(index) + 1);
+          CHECK(reloads == (expected.answer == Answer::ByHand ? 1 : 0));
+          // By hand sent a second job, the backs, over the first one's file.
+          CHECK(printed() == (expected.answer == Answer::ByHand ? backs : expected.expected));
+          CHECK(QFile::exists(output) == !expected.expected.empty());
+          CHECK(choice->currentData().toBool() == (expected.answer == Answer::ByHand));
+          CHECK(dialog.isVisible());
+        }
+        // A printer that can do it all prints without a question.
+        choice->setCurrentIndex(0);
+        QFile::remove(output);
+        print->click();
+        CHECK(picked == static_cast<int>(cases.size()) + 1);
+        CHECK(printed() == every_side);
+      },
+      start, {{QStringLiteral("pdfBookPrint/paper"), QStringLiteral("A3")}, {QStringLiteral("pdfBookPrint/dpi"), 150}});
 }
 
 // The zoomed preview's part of a side is that part of the whole side, for every way a page
@@ -3970,6 +4279,9 @@ std::vector<patchy::test::TestCase> pdf_viewer_ui_tests() {
       {"ui_pdf_book_print_spin_buttons_work", ui_pdf_book_print_spin_buttons_work},
       {"ui_pdf_book_print_preview_zooms_and_pans", ui_pdf_book_print_preview_zooms_and_pans},
       {"ui_pdf_book_print_area_matches_whole_side", ui_pdf_book_print_area_matches_whole_side},
+      {"ui_pdf_book_print_two_sided_choice", ui_pdf_book_print_two_sided_choice},
+      {"ui_pdf_book_print_checks_the_printer", ui_pdf_book_print_checks_the_printer},
+      {"ui_pdf_book_print_warns_before_printing", ui_pdf_book_print_warns_before_printing},
   };
 }
 
