@@ -34,7 +34,14 @@ rem The argument line travels in PATCHY_THROTTLED_ARGS. PATCHY_ALLOW_CONCURRENT_
 rem skips the lock. `shift /1` keeps %0 (this script's path) for %~dp0, and %* is never
 rem affected by shift, so the command runs unchanged.
 rem
-rem No setlocal: %ERRORLEVEL% must survive. The two variables are cleared again here.
+rem The command itself is started by run-on-all-cores.ps1, inside the same start: without a
+rem visible console window (an ssh session, an agent's job) Windows would keep it and all its
+rem children on the efficiency cores of a processor that has both kinds. The priority stays
+rem below normal. The argument line travels in PATCHY_RUN_ARGS, set without quotes around the
+rem assignment so that an & or | inside a quoted argument stays quoted. -InputFormat None
+rem leaves stdin to the command.
+rem
+rem No setlocal: %ERRORLEVEL% must survive. The variables are cleared again here.
 if "%~1"=="" (
   echo usage: scripts\run-throttled.bat ^<command^> [args...]>&2
   exit /b 2
@@ -59,9 +66,12 @@ rem %ERRORLEVEL% expands when this line is read, before set runs.
 set "PATCHY_THROTTLED_ARGS=" & exit /b %ERRORLEVEL%
 
 :run
-start "" /b /wait /belownormal %*
-exit /b %ERRORLEVEL%
+set PATCHY_RUN_ARGS=%*
+goto launch
 
 :batch
-start "" /b /wait /belownormal cmd /s /c "%*"
-exit /b %ERRORLEVEL%
+set PATCHY_RUN_ARGS=cmd /s /c "%*"
+
+:launch
+start "" /b /wait /belownormal powershell -NoProfile -InputFormat None -ExecutionPolicy Bypass -File "%~dp0run-on-all-cores.ps1"
+set "PATCHY_RUN_ARGS=" & exit /b %ERRORLEVEL%
