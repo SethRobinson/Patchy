@@ -47,6 +47,9 @@ struct StyleMaskEntry {
   std::vector<float> primary;
   // BevelHeight keeps the alpha mask alongside the height mask.
   std::vector<float> secondary;
+  // BevelHeight with a Texture only: the strongest shading each pixel may take (0 to 1),
+  // which fades the pattern out where the bevel runs into flat ground. Empty otherwise.
+  std::vector<float> shading_limit;
   std::shared_ptr<const PixelBuffer> group_pixels{};
   // Stroke only, and only when the content has semi-transparent pixels inside its
   // contour (StrokeMaskPlanes): the part of the band that sits UNDER the content and

@@ -2,6 +2,8 @@
 // Photoshop 2027 (docs/layer-effects-render-stroke.md and docs/layer-effects-render.md, "Bevel
 // and Emboss").
 #include "core/document.hpp"
+#include "core/document_depth.hpp"
+#include "core/pixel_depth.hpp"
 #include "formats/bmp_document_io.hpp"
 #include "psd/psd_document_io.hpp"
 #include "render/compositor.hpp"
@@ -296,6 +298,169 @@ void photoshop_title_stroke_probes_match_if_available() {
   CHECK(compared == 15);
 }
 
+void psd_photoshop_bevel_curves_fixture_matches_render() {
+  // An Outer Bevel still shades the layer's share of a half-transparent pixel, where Photoshop
+  // shades the backdrop's alone; everywhere else those two cells are as close as the others.
+  compare_sheet("photoshop-bevel-curves",
+                {{"Size 1", 3},
+                 {"Size 2", 3},
+                 {"Size 5 Depth 10", 3},
+                 {"Size 6", 3},
+                 {"Size 1 texture", 3},
+                 {"Size 4 texture", 3},
+                 {"Size 1 with outside stroke", 3},
+                 {"Opacity 50 Multiply", 3},
+                 {"Outer Bevel 5 texture", 30},
+                 {"Emboss 6 texture", 3},
+                 {"Emboss 8 Depth 10", 4},
+                 {"Outer Bevel 3", 30}});
+}
+
+void layer_bevel_curves_render_alike_in_strips() { check_sheet_in_strips("photoshop-bevel-curves"); }
+
+patchy::Document beveled_document(patchy::LayerBevelEmboss bevel, patchy::RgbColor paper) {
+  constexpr std::int32_t kSide = 48;
+  patchy::Document document(kSide, kSide, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("Paper", solid_rgb(kSide, kSide, paper.red, paper.green, paper.blue));
+  // An anti-aliased disc beside a block at a third of full coverage.
+  patchy::PixelBuffer pixels(kSide, kSide, patchy::PixelFormat::rgba8());
+  for (std::int32_t y = 0; y < kSide; ++y) {
+    for (std::int32_t x = 0; x < kSide; ++x) {
+      auto* pixel = pixels.pixel(x, y);
+      const double inside = 14.3 - std::hypot(x - 18.2, y - 22.6) + 0.5;
+      pixel[0] = 226;
+      pixel[1] = 138;
+      pixel[2] = 34;
+      pixel[3] = static_cast<std::uint8_t>(std::lround(255.0 * std::clamp(inside, 0.0, 1.0)));
+      if (x >= 36 && x < 45 && y >= 8 && y < 40) {
+        pixel[3] = 85;
+      }
+    }
+  }
+  auto& layer = document.add_layer(patchy::Layer(document.allocate_layer_id(), "Shape", std::move(pixels)));
+  bevel.enabled = true;
+  bevel.angle_degrees = 120.0F;
+  bevel.altitude_degrees = 30.0F;
+  bevel.highlight_opacity = 1.0F;
+  bevel.shadow_opacity = 1.0F;
+  layer.layer_style().bevels.push_back(bevel);
+  return document;
+}
+
+// A Smooth surface is never shallower than one pixel in Photoshop: Size 1 shades like Size 2, and
+// below a Depth that depends on the size nothing gets flatter.
+void compositor_smooth_bevel_size_and_depth_have_a_floor() {
+  const auto render = [](patchy::BevelEmbossStyleKind style, float size, float depth) {
+    patchy::LayerBevelEmboss bevel;
+    bevel.style = style;
+    bevel.size = size;
+    bevel.depth = depth;
+    return patchy::Compositor{}.flatten_rgb8(beveled_document(bevel, patchy::RgbColor{214, 200, 171}));
+  };
+  const auto same = [](const patchy::PixelBuffer& a, const patchy::PixelBuffer& b) {
+    return std::equal(a.data().begin(), a.data().end(), b.data().begin(), b.data().end());
+  };
+  using Style = patchy::BevelEmbossStyleKind;
+  for (const auto style : {Style::InnerBevel, Style::OuterBevel, Style::Emboss, Style::PillowEmboss}) {
+    CHECK(same(render(style, 1.0F, 1.0F), render(style, 2.0F, 1.0F)));
+    CHECK(same(render(style, 1.0F, 0.01F), render(style, 1.0F, 0.5F)));
+    CHECK(!same(render(style, 1.0F, 0.5F), render(style, 1.0F, 0.75F)));
+  }
+  // Depth times the blur's reach is that depth in pixels (Emboss blurs by half its Size).
+  CHECK(same(render(Style::InnerBevel, 5.0F, 0.01F), render(Style::InnerBevel, 5.0F, 0.2F)));
+  CHECK(!same(render(Style::InnerBevel, 5.0F, 0.2F), render(Style::InnerBevel, 5.0F, 0.3F)));
+  CHECK(same(render(Style::Emboss, 8.0F, 0.01F), render(Style::Emboss, 8.0F, 0.25F)));
+  CHECK(!same(render(Style::Emboss, 8.0F, 0.25F), render(Style::Emboss, 8.0F, 0.4F)));
+}
+
+// An Inner Bevel shades the layer's own color, and that color meets the backdrop once: whatever
+// the shading, white and black paper show through a soft pixel by exactly its missing coverage.
+void compositor_inner_bevel_leaves_the_backdrop_share_alone() {
+  for (const float opacity : {1.0F, 0.5F}) {
+    const auto render = [opacity](std::uint8_t paper, bool shaded) {
+      patchy::LayerBevelEmboss bevel;
+      bevel.style = patchy::BevelEmbossStyleKind::InnerBevel;
+      bevel.size = 4.0F;
+      bevel.depth = shaded ? 2.0F : 1.0F;
+      auto document = beveled_document(bevel, patchy::RgbColor{paper, paper, paper});
+      auto& layer = document.layers().back();
+      layer.set_opacity(opacity);
+      layer.layer_style().bevels.front().enabled = shaded;
+      return patchy::Compositor{}.flatten_rgb8(document);
+    };
+    const auto on_white = render(255, true);
+    const auto on_black = render(0, true);
+    const auto plain_white = render(255, false);
+    const auto plain_black = render(0, false);
+    int worst = 0;
+    int shaded_soft_pixels = 0;
+    for (std::int32_t y = 0; y < on_white.height(); ++y) {
+      for (std::int32_t x = 0; x < on_white.width(); ++x) {
+        for (int channel = 0; channel < 3; ++channel) {
+          const int share = on_white.pixel(x, y)[channel] - on_black.pixel(x, y)[channel];
+          const int plain_share = plain_white.pixel(x, y)[channel] - plain_black.pixel(x, y)[channel];
+          worst = std::max(worst, std::abs(share - plain_share));
+          if (plain_share > 20 && plain_share < 235 &&
+              std::abs(on_white.pixel(x, y)[channel] - plain_white.pixel(x, y)[channel]) > 10) {
+            ++shaded_soft_pixels;
+          }
+        }
+      }
+    }
+    CHECK(worst <= 1);
+    CHECK(shaded_soft_pixels > 50);
+  }
+}
+
+void deep_compositor_bevel_curves_match_8_bit() {
+  auto document = patchy::psd::DocumentIo::read_file(
+      patchy::test::committed_psd_fixture_path("photoshop-bevel-curves.psd"));
+  const auto flat8 = patchy::Compositor{}.flatten_rgb8(document);
+  patchy::convert_document_depth(document, patchy::BitDepth::UInt16);
+  const auto narrowed = patchy::convert_pixel_buffer_depth(patchy::Compositor{}.flatten_rgba_deep(document),
+                                                           patchy::BitDepth::UInt8, patchy::SampleKind::Color);
+  const auto difference = difference_in(flat8, narrowed, patchy::Rect{0, 0, flat8.width(), flat8.height()});
+  std::cout << "  16-bit against 8-bit: worst " << difference.worst << "\n";
+  CHECK(difference.worst <= 2);
+}
+
+void photoshop_smooth_bevel_probes_match_if_available() {
+  const auto root = patchy::test::local_fixtures_root() / "stroke-light-dots";
+  patchy::test::skip_unless_exists(root / "smooth-bevels");
+  int compared = 0;
+  int worst = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(root / "smooth-bevels")) {
+    if (entry.path().extension() != ".psd") {
+      continue;
+    }
+    auto bmp = entry.path();
+    bmp.replace_extension(".bmp");
+    const auto difference = compare_with_photoshop(entry.path(), bmp);
+    if (difference.worst > 3) {
+      std::cout << "  " << entry.path().stem().string() << ": worst " << difference.worst << "\n";
+    }
+    CHECK(difference.worst <= 3);
+    worst = std::max(worst, difference.worst);
+    ++compared;
+  }
+  std::cout << "  " << compared << " sheets, worst " << worst << "\n";
+  CHECK(compared > 80);
+}
+
+// The whole title, all six effects on, over its painted map. Before the Stroke and bevel rules
+// 423 of its pixels were more than 60 levels lighter than Photoshop's: the light dots.
+void photoshop_dungeon_title_matches_if_available() {
+  const auto title = patchy::test::local_fixtures_root() / "stroke-light-dots" / "title" / "dungeon-scroll-title.psd";
+  patchy::test::skip_unless_exists(title);
+  auto bmp = title;
+  bmp.replace_extension(".bmp");
+  const auto difference = compare_with_photoshop(title, bmp, patchy::Rect{100, 10, 500, 240});
+  std::cout << "  title: worst " << difference.worst << ", " << difference.over_8 << " off by more than 8, "
+            << difference.over_30 << " off by more than 30\n";
+  CHECK(difference.over_30 == 0);
+  CHECK(difference.over_8 <= 3000);
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> stroke_bevel_curves_tests() {
@@ -307,5 +472,13 @@ std::vector<patchy::test::TestCase> stroke_bevel_curves_tests() {
       {"psd_photoshop_stroke_curves_fixture_matches_render", psd_photoshop_stroke_curves_fixture_matches_render},
       {"layer_stroke_curves_render_alike_in_strips", layer_stroke_curves_render_alike_in_strips},
       {"photoshop_title_stroke_probes_match_if_available", photoshop_title_stroke_probes_match_if_available},
+      {"psd_photoshop_bevel_curves_fixture_matches_render", psd_photoshop_bevel_curves_fixture_matches_render},
+      {"layer_bevel_curves_render_alike_in_strips", layer_bevel_curves_render_alike_in_strips},
+      {"compositor_smooth_bevel_size_and_depth_have_a_floor", compositor_smooth_bevel_size_and_depth_have_a_floor},
+      {"compositor_inner_bevel_leaves_the_backdrop_share_alone",
+       compositor_inner_bevel_leaves_the_backdrop_share_alone},
+      {"deep_compositor_bevel_curves_match_8_bit", deep_compositor_bevel_curves_match_8_bit},
+      {"photoshop_smooth_bevel_probes_match_if_available", photoshop_smooth_bevel_probes_match_if_available},
+      {"photoshop_dungeon_title_matches_if_available", photoshop_dungeon_title_matches_if_available},
   };
 }

@@ -619,7 +619,8 @@ private:
     if (value.entry == nullptr) {
       return 0;
     }
-    return (value.entry->primary.size() + value.entry->secondary.size()) * sizeof(float) +
+    return (value.entry->primary.size() + value.entry->secondary.size() + value.entry->shading_limit.size()) *
+               sizeof(float) +
            (value.entry->group_pixels == nullptr ? 0U : value.entry->group_pixels->data().size());
   }
 

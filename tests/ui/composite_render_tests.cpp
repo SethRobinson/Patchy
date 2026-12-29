@@ -44,6 +44,7 @@
 #include <map>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -133,6 +134,63 @@ patchy::PixelBuffer solid_rgb(std::int32_t width, std::int32_t height, std::uint
     data[index + 2] = blue;
   }
   return pixels;
+}
+
+// The app draws documents through the render templates instantiated for its QImage target,
+// where Qt's headers are in scope; the core tests reach the same templates without them. The
+// two must agree: a callback named `emit` (a Qt macro that expands to nothing) once left
+// every destination-pass bevel out of the app while the core tests passed.
+void ui_bevel_styles_match_the_core_compositor() {
+  const auto matches_core = [](const patchy::Document& document) {
+    const auto expected = patchy::Compositor{}.flatten_rgb8(document);
+    const auto actual = patchy::ui::qimage_from_document(document, false);
+    CHECK(actual.format() == QImage::Format_RGB888);
+    CHECK(actual.width() == expected.width() && actual.height() == expected.height());
+    const auto row_bytes = static_cast<std::size_t>(expected.width()) * 3U;
+    for (int y = 0; y < expected.height(); ++y) {
+      if (!std::equal(actual.constScanLine(y), actual.constScanLine(y) + row_bytes, expected.row(y).data())) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  for (const auto* name : {"photoshop-bevel-contour.psd", "photoshop-bevel-curves.psd", "photoshop-bevel-gloss.psd",
+                           "photoshop-bevel-soften.psd", "photoshop-bevel-subs.psd", "photoshop-emboss-styles.psd",
+                           "photoshop-pillow-emboss.psd"}) {
+    if (!matches_core(patchy::psd::DocumentIo::read_file(patchy::test::committed_psd_fixture_path(name)))) {
+      throw std::runtime_error(std::string("the app and the core compositor differ on ") + name);
+    }
+  }
+
+  for (const auto style : {patchy::BevelEmbossStyleKind::InnerBevel, patchy::BevelEmbossStyleKind::OuterBevel,
+                           patchy::BevelEmbossStyleKind::Emboss, patchy::BevelEmbossStyleKind::PillowEmboss,
+                           patchy::BevelEmbossStyleKind::StrokeEmboss}) {
+    for (const auto soften : {0.0F, 4.0F}) {
+      patchy::Document document(96, 96, patchy::PixelFormat::rgba8());
+      document.add_pixel_layer("Backdrop", solid_rgba(96, 96, 120, 150, 180, 255));
+      patchy::Layer layer(document.allocate_layer_id(), "Styled", solid_rgba(48, 48, 200, 120, 40, 255));
+      layer.set_bounds(patchy::Rect{24, 24, 48, 48});
+      // Over the layer's own pixels, so an Inner Bevel stays a destination pass too.
+      patchy::LayerStroke stroke;
+      stroke.enabled = true;
+      stroke.position = patchy::LayerStrokePosition::Center;
+      stroke.color = patchy::RgbColor{90, 90, 90};
+      stroke.size = 8.0F;
+      layer.layer_style().strokes.push_back(stroke);
+      document.add_layer(layer);
+      const auto plain = patchy::ui::qimage_from_document(document, false);
+
+      patchy::LayerBevelEmboss bevel;
+      bevel.enabled = true;
+      bevel.style = style;
+      bevel.size = 6.0F;
+      bevel.soften = soften;
+      document.layers().back().layer_style().bevels.push_back(bevel);
+      CHECK(patchy::ui::qimage_from_document(document, false) != plain);
+      CHECK(matches_core(document));
+    }
+  }
 }
 
 // Rendering with a LayerBoundsOverride (the move/transform preview path) must
@@ -1444,6 +1502,7 @@ std::vector<patchy::test::TestCase> composite_render_tests() {
       {"grayscale_smart_object_rerender_matches_photoshop", grayscale_smart_object_rerender_matches_photoshop},
       {"grayscale_smart_object_fallback_preserves_alpha_and_source", grayscale_smart_object_fallback_preserves_alpha_and_source},
       {"composite_corpus_render_digests_are_stable", composite_corpus_render_digests_are_stable},
+      {"ui_bevel_styles_match_the_core_compositor", ui_bevel_styles_match_the_core_compositor},
       {"group_isolation_override_bounds_match_actual_layer_move",
        group_isolation_override_bounds_match_actual_layer_move},
       {"ui_styled_brush_damage_matches_full_render", ui_styled_brush_damage_matches_full_render},

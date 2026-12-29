@@ -102,6 +102,11 @@ copies authoritative API references once. See [ai-control.md](ai-control.md).
 
 CMake runtime assets use shared copy-once targets: `patchy_translations` and `patchy_qt_base_translations` (one `qtbase_<code>.qm` per language in `PATCHY_TRANSLATED_LANGUAGES`), `patchy_qt_runtime`, `patchy_bundled_fonts`, `patchy_bundled_scripts`, `patchy_builtin_luts` ([builtin-luts.md](builtin-luts.md)) and `patchy_ai_runtime`, plus `patchy_gegl_bundle` (`cmake/patchy_gegl.cmake`), which `patchy_ui` depends on directly. Never attach per-target POST_BUILD copies into the shared output directory because parallel Ninja builds can race. New executables join them through the existing `patchy_copy_*` helpers, which add the dependency (`patchy_copy_ai_runtime` also links the web build's page-side host script).
 
+Headers under `src/core` and `src/render` are also compiled inside `patchy_ui`, where Qt defines
+`emit`, `signals`, `slots` and `foreach` as macros. Never use those words as names there: a call to
+a parameter named `emit` compiles to nothing in the app, without a warning, while the core tests
+pass (`ui_bevel_styles_match_the_core_compositor`).
+
 Strict warnings belong to Patchy targets. Do not weaken a target's warning level to
 accommodate bundled miniz, stb, zstd, or another third-party translation unit. If a
 vendored source emits an unavoidable diagnostic, attach the smallest toolchain-specific

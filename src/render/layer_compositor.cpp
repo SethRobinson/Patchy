@@ -403,6 +403,79 @@ float shape_burst_stroke_opacity(const LayerStyleGradient& gradient, float band_
   return color;
 }
 
+std::optional<PreparedInnerBevel> prepare_inner_bevel(const Layer& layer, const PixelBuffer& source, Rect clip,
+                                                      Rect bounds, const LayerBevelEmboss& bevel,
+                                                      std::optional<Rect> layer_mask_bounds,
+                                                      StyleMaskProvider* masks, std::uint32_t effect_index,
+                                                      const PatternStore* patterns) {
+  const auto rect = intersect_rect(clip, bounds);
+  if (!bevel.enabled || bevel.size <= 0.0F || rect.empty() ||
+      (bevel.highlight_opacity <= 0.0F && bevel.shadow_opacity <= 0.0F)) {
+    return std::nullopt;
+  }
+  PreparedInnerBevel prepared;
+  prepared.effect = &bevel;
+  prepared.rect = rect;
+  prepared.shading.assign(static_cast<std::size_t>(rect.width) * static_cast<std::size_t>(rect.height), 0.0F);
+  for_each_bevel_shading(layer, source, clip, bounds, bevel, layer_mask_bounds, masks, effect_index, patterns, nullptr,
+                         true, [&prepared, rect](std::int32_t x, std::int32_t y, float lighting, float weight) {
+                           prepared.shading[static_cast<std::size_t>(y - rect.y) * static_cast<std::size_t>(rect.width) +
+                                            static_cast<std::size_t>(x - rect.x)] =
+                               std::clamp(lighting, -1.0F, 1.0F) * weight;
+                         });
+  return prepared;
+}
+
+namespace {
+
+// fold(color, effect color, coverage, blend mode) per bevel that shades (x, y).
+template <typename Color, typename Fold>
+[[nodiscard]] Color fold_inner_bevels(Color color, const std::vector<PreparedInnerBevel>& bevels, std::int32_t x,
+                                      std::int32_t y, Fold&& fold) {
+  for (const auto& prepared : bevels) {
+    const auto& rect = prepared.rect;
+    if (x < rect.x || y < rect.y || x >= rect.x + rect.width || y >= rect.y + rect.height) {
+      continue;
+    }
+    const auto shading = prepared.shading[static_cast<std::size_t>(y - rect.y) * static_cast<std::size_t>(rect.width) +
+                                          static_cast<std::size_t>(x - rect.x)];
+    const auto& bevel = *prepared.effect;
+    if (shading > 0.0F && bevel.highlight_opacity > 0.0F) {
+      color = fold(color, bevel.highlight_color, clamp_unit(shading * bevel.highlight_opacity),
+                   bevel.highlight_blend_mode);
+    } else if (shading < 0.0F && bevel.shadow_opacity > 0.0F) {
+      color = fold(color, bevel.shadow_color, clamp_unit(-shading * bevel.shadow_opacity), bevel.shadow_blend_mode);
+    }
+  }
+  return color;
+}
+
+}  // namespace
+
+[[nodiscard]] std::array<std::uint8_t, 3> fold_prepared_inner_bevels(std::array<std::uint8_t, 3> color,
+                                                                     const std::vector<PreparedInnerBevel>& bevels,
+                                                                     std::int32_t x, std::int32_t y) {
+  return fold_inner_bevels(color, bevels, x, y,
+                           [x, y](std::array<std::uint8_t, 3> base, RgbColor effect, float coverage, BlendMode mode) {
+                             return fold_effect_color(base, effect, coverage, mode, x, y, DissolveField::Bevel);
+                           });
+}
+
+[[nodiscard]] DeepChannels fold_prepared_inner_bevels(DeepChannels color,
+                                                      const std::vector<PreparedInnerBevel>& bevels, std::int32_t x,
+                                                      std::int32_t y, DeepDomain domain) {
+  return fold_inner_bevels(color, bevels, x, y,
+                           [x, y, domain](DeepChannels base, RgbColor effect, float coverage, BlendMode mode) {
+                             return fold_effect_color(base, effect, coverage, mode, x, y, DissolveField::Bevel, domain);
+                           });
+}
+
+bool stroke_covers_content(const LayerStyle& style) noexcept {
+  return std::any_of(style.strokes.begin(), style.strokes.end(), [](const LayerStroke& stroke) {
+    return stroke.enabled && stroke.size > 0.0F && stroke.position != LayerStrokePosition::Outside;
+  });
+}
+
 std::optional<PreparedStroke> prepare_stroke_render(const Layer& layer, const PixelBuffer& source, Rect clip,
                                                     Rect bounds, const LayerStroke& stroke,
                                                     std::optional<Rect> layer_mask_bounds,
