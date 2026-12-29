@@ -15,7 +15,8 @@ patchy_ui_visual_tests each run only when named. A suite that was not built is r
 and skipped, never run from whatever older binary the build directory still holds.
 
 Everything heavy goes through scripts\run-throttled.bat (below-normal priority, real exit
-codes, crash codes included, and the machine-wide build lock), exactly like the dev box's
+codes, crash codes included, the machine-wide build lock, and every core although an ssh
+session has no window: run-on-all-cores.ps1), exactly like the dev box's
 release handoff, so the build machine stays usable for whatever else it does. -Jobs 8 suits
 a 12-thread / 16 GB box; drop it to 6 if the LTCG links run short of memory.
 
