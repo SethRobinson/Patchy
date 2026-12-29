@@ -2388,15 +2388,14 @@ void ui_brush_context_menu_gear_sets_auto_close() {
     CHECK(entry->isChecked() && panel->closes_on_draw());
     CHECK(!gear->toolTip().isEmpty() && gear->accessibleName() == gear->toolTip());
 
-    // Its menu opens from a real press and holds the pointer; the test drives it from outside.
-    const auto with_menu = [&](const std::function<void(QMenu&)>& body) {
-      bool ran = false;
+    // Its menu opens from a real press and holds the pointer; the test drives it from outside. The
+    // body runs in the menu's own event loop, where a failed CHECK would crash: it returns its result.
+    const auto with_menu = [&](const std::function<bool(QMenu&)>& body) {
+      bool as_expected = false;
       QTimer::singleShot(0, gear, [&] {
         auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
-        CHECK(menu == gear->menu());
         if (menu != nullptr) {
-          body(*menu);
-          ran = true;
+          as_expected = menu == gear->menu() && body(*menu);
           menu->close();
         }
       });
@@ -2405,7 +2404,7 @@ void ui_brush_context_menu_gear_sets_auto_close() {
       pointer.move(global_center(*gear) + QPoint(-60, 40));
       pointer.release(global_center(*gear) + QPoint(-60, 40));
       process_events_for(30);
-      CHECK(ran);
+      CHECK(as_expected);
       CHECK(QApplication::activePopupWidget() == nullptr);
       CHECK(still_open());
       CHECK(panel->pos() == start);
@@ -2414,23 +2413,30 @@ void ui_brush_context_menu_gear_sets_auto_close() {
     with_menu([](QMenu& menu) {
       save_widget_artifact("ui_brush_context_menu_gear_menu", menu);
       QTest::keyClick(&menu, Qt::Key_Escape);
-      CHECK(!menu.isVisible());
+      return !menu.isVisible();
     });
     CHECK(window.focusWidget() == canvas);
-    // So does a press outside it, and nothing hands that press on to the canvas or the panel.
+    // So does a press outside it, and nothing hands that press on to the canvas (which would paint
+    // and close the panel). Qt decides on that by WA_NoMouseReplay as the press left it; the
+    // offscreen platform, which grabs no mouse, never hands a press on.
     const auto depth = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
-    with_menu([](QMenu& menu) {
-      CHECK(menu.testAttribute(Qt::WA_NoMouseReplay));
-      const QPoint outside(-40, -40);
-      send_mouse(menu, QEvent::MouseButtonPress, outside, Qt::LeftButton, Qt::LeftButton);
-      send_mouse(menu, QEvent::MouseButtonRelease, outside, Qt::LeftButton, Qt::NoButton);
-      CHECK(!menu.isVisible());
+    const auto beside = canvas->mapToGlobal(canvas->widget_position_for_document_point(QPoint(20, 20)));
+    CHECK(!QRect(panel->mapToGlobal(QPoint()), panel->size()).contains(beside));
+    with_menu([&](QMenu& menu) {
+      pointer.press(beside);
+      return !menu.isVisible() && menu.testAttribute(Qt::WA_NoMouseReplay);
     });
+    pointer.release(beside);
+    QApplication::processEvents();
     CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == depth);
+    CHECK(still_open());
     CHECK(entry->isChecked() && !patchy::ui::app_settings().contains(key));
 
     // A click on the entry: saved at once, and the panel stays.
-    with_menu([&](QMenu& menu) { click_move_menu_action(menu, entry); });
+    with_menu([&](QMenu& menu) {
+      click_move_menu_action(menu, entry);
+      return !menu.isVisible();
+    });
     CHECK(!entry->isChecked() && !panel->closes_on_draw());
     CHECK(patchy::ui::app_settings().value(key) == QVariant(false) ||
           patchy::ui::app_settings().value(key).toString() == QStringLiteral("false"));

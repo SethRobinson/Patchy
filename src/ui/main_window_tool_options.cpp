@@ -1001,6 +1001,21 @@ namespace {
 // Permanent identifier: whether the brush settings panel closes when a stroke starts.
 constexpr auto kBrushPanelAutoCloseSettingsKey = "tools/brushPanelAutoClose";
 
+// Keeps Qt from handing the press that closes a popup on to what lies behind it. Qt clears the
+// attribute on every press it delivers, so it is set again just before the popup sees the press.
+class NoPressReplayFilter final : public QObject {
+public:
+  explicit NoPressReplayFilter(QWidget& popup) : QObject(&popup) { popup.installEventFilter(this); }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::MouseButtonPress && watched->isWidgetType()) {
+      static_cast<QWidget*>(watched)->setAttribute(Qt::WA_NoMouseReplay);
+    }
+    return QObject::eventFilter(watched, event);
+  }
+};
+
 // The brush settings panel's gear (desk card local-100): the Color and Layers panels' gear, with
 // the panel's one setting in its menu. The stored choice is the only copy, read each time a
 // panel opens, so every tool, document and window shares it.
@@ -1018,7 +1033,7 @@ QToolButton* make_brush_panel_settings_button(CanvasBrushPanel& brush_panel, QWi
   auto* menu = new QMenu(button);
   menu->setObjectName(QStringLiteral("canvasBrushPanelSettingsMenu"));
   // A press outside only closes this menu: it neither paints nor closes the panel.
-  menu->setAttribute(Qt::WA_NoMouseReplay);
+  new NoPressReplayFilter(*menu);
   auto* auto_close = menu->addAction(QCoreApplication::translate("patchy::ui::MainWindow", "Auto close when you draw"));
   auto_close->setObjectName(QStringLiteral("canvasBrushPanelAutoCloseAction"));
   auto_close->setCheckable(true);
