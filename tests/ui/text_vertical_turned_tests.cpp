@@ -410,7 +410,9 @@ void ui_vertical_text_turned_session_keeps_the_letters_in_place() {
       auto& canvas = *require_canvas(window);
       canvas.set_zoom(1.0);
       const auto shown = [&] {
-        (void)wait_for_text_editor_settled(canvas, 3000);
+        if (canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) != nullptr) {
+          (void)wait_for_text_editor_settled(canvas, 3000);
+        }
         CHECK(process_events_until([&] { return canvas.render_settled(); }, 20000));
         QApplication::processEvents();
         const auto page = QRect(canvas.widget_position_for_document_point(QPoint(0, 0)),
