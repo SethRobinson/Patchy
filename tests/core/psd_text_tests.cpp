@@ -3974,6 +3974,96 @@ void psd_vertical_text_with_mixed_sizes_keeps_its_anchor() {
   CHECK(is_near(anchor_of(patchy::psd::DocumentIo::write_layered_rgb8(read)), 128.0, 28.0));
 }
 
+// Vertical text drawn through a transform is saved with it. The translation and the box say where
+// Photoshop's anchor and the letters are: the renderer's record of them in the text's own space
+// (kLayerMetadataTextVerticalPlace), a file's anchor after a reopen, the letters shown without either.
+void psd_vertical_text_turned_keeps_its_transform() {
+  struct Block {
+    std::array<double, 6> transform{};
+    std::vector<std::uint8_t> payload;
+  };
+  const auto block_of = [](const patchy::Document& document) {
+    const auto payload =
+        psd_layer_block_payload(psd_layer_extra_data(patchy::psd::DocumentIo::write_layered_rgb8(document), 1), "TySh");
+    CHECK(payload.has_value());
+    Block block{{}, payload.value_or(std::vector<std::uint8_t>(64U))};
+    for (std::size_t index = 0; index < block.transform.size(); ++index) {
+      block.transform[index] = read_f64_be_at(block.payload, 2U + index * 8U);
+    }
+    return block;
+  };
+  const auto check = [](const std::array<double, 6>& actual, const std::array<double, 6>& wanted, double tolerance,
+                        const char* what) {
+    bool good = true;
+    for (std::size_t index = 0; index < actual.size(); ++index) {
+      good = good && std::abs(actual[index] - wanted[index]) <= tolerance;
+    }
+    if (!good) {
+      std::printf("  %s: %.4f %.4f %.4f %.4f %.4f %.4f\n", what, actual[0], actual[1], actual[2], actual[3], actual[4],
+                  actual[5]);
+    }
+    CHECK(good);
+  };
+  const auto bounds_of = [](const patchy::Document& document) {
+    const auto read = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document));
+    return read.layers().back().metadata().at(patchy::kLayerMetadataPsdTextBounds);
+  };
+  // A quarter turn clockwise of 32 px "Hello": the column's cells are 32 x 160 at 8, 8 of the text's own
+  // space, its axis at 24, and the letters are a solid bar in the middle of them.
+  patchy::Document document(320, 240, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("Background", solid_rgb(320, 240, 255, 255, 255));
+  auto& layer = add_vertical_text_layer_for_writer(document, patchy::Rect{40, 60, 160, 20}, "v1\n0\t5\tleft");
+  layer.set_pixels(solid_rgba(160, 20, 0, 0, 0, 255));
+  layer.set_bounds(patchy::Rect{40, 60, 160, 20});
+  layer.metadata()[patchy::kLayerMetadataTextOrientation] = patchy::kTextOrientationVertical;
+  // x' = 208 - y, y' = 46 + x: the anchor (24, 8) lands on (200, 70).
+  layer.metadata()[patchy::kLayerMetadataTextTransform] = "0 1 -1 0 208 46";
+  layer.metadata()[patchy::kLayerMetadataTextVerticalPlace] = "24 8 8 8 40 168";
+  const std::array<double, 6> wanted{0, 1, -1, 0, 200, 70};
+  const auto recorded = block_of(document);
+  check(recorded.transform, wanted, 1e-9, "recorded");
+  CHECK(bounds_of(document) == "-16 0 16 160");
+
+  // Opened again and saved again, unchanged and moved.
+  auto read = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document));
+  CHECK(!read.layers().back().metadata().contains(patchy::kLayerMetadataTextVerticalPlace));
+  check(block_of(read).transform, recorded.transform, 0.0, "reopened");
+  CHECK(bounds_of(read) == "-16 0 16 160");
+  auto& moved = read.layers().back();
+  moved.set_bounds(patchy::Rect{47, 55, 160, 20});
+  patchy::translate_moved_layer_metadata(moved, 7, -5, 320, 240);
+  check(block_of(read).transform, {0, 1, -1, 0, 207, 65}, 1e-9, "moved after a reopen");
+
+  // Without a record the letters shown say it, to a couple of pixels; so do unreadable ones.
+  for (const auto* broken : {"", "24 8", "24 8 8 8 40", "x 8 8 8 40 168", "24 8 40 8 8 168", "nan 8 8 8 40 168", "24 1e300 8 8 40 168"}) {
+    layer.metadata()[patchy::kLayerMetadataTextVerticalPlace] = broken;
+    check(block_of(document).transform, wanted, 6.0, "no record");
+  }
+  // A transform that cannot be undone is not written.
+  layer.metadata()[patchy::kLayerMetadataTextTransform] = "1 1 1 1 208 46";
+  check(block_of(document).transform, {1, 0, 0, 1, block_of(document).transform[4], block_of(document).transform[5]}, 1e-9,
+        "flat");
+
+  // Upright, the raster still says it, whatever the record: the same bytes as without one. Only a raster
+  // cut to its letters needs the record.
+  layer.set_pixels(solid_rgba(48, 176, 0, 0, 0, 0));
+  layer.set_bounds(patchy::Rect{100, 40, 48, 176});
+  layer.metadata()[patchy::kLayerMetadataTextTransform] = "1 0 0 1 100 40";
+  layer.metadata().erase(patchy::kLayerMetadataTextVerticalPlace);
+  const auto upright = block_of(document);
+  layer.metadata()[patchy::kLayerMetadataTextVerticalPlace] = "24 8.4 8 8 40 168";
+  CHECK(block_of(document).payload == upright.payload);
+  check(upright.transform, {1, 0, 0, 1, 124, 48}, 1e-9, "upright");
+  layer.set_pixels(solid_rgba(20, 150, 0, 0, 0, 255));
+  layer.set_bounds(patchy::Rect{114, 53, 20, 150});
+  layer.metadata()[patchy::kLayerMetadataTextVerticalPlace] = "24 8 8 8 40 168";
+  check(block_of(document).transform, {1, 0, 0, 1, 124, 48}, 1e-9, "upright and trimmed");
+  CHECK(bounds_of(document) == "-16 0 16 160");
+  layer.metadata()[patchy::kLayerMetadataTextVerticalAnchor] = "10 -5";
+  check(block_of(document).transform, {1, 0, 0, 1, 124, 48}, 1e-9, "upright, trimmed and measured");
+  CHECK(bounds_of(document) == "-16 0 16 160");
+}
+
 // photoshop-text-anchor-{whole,half}.psd: Photoshop 27.9 point text "Hg" (Arial 48 px, Sharp)
 // placed at x 100.0 and x 100.5. The TySh keeps the fractional anchor, and Photoshop's own
 // raster sits at the ROUNDED anchor: the half layer's record rect starts one column later
@@ -4043,6 +4133,7 @@ std::vector<patchy::test::TestCase> psd_text_tests() {
       {"psd_vertical_scales_of_an_earlier_patchy_keep_their_look",
        psd_vertical_scales_of_an_earlier_patchy_keep_their_look},
       {"psd_vertical_text_with_mixed_sizes_keeps_its_anchor", psd_vertical_text_with_mixed_sizes_keeps_its_anchor},
+      {"psd_vertical_text_turned_keeps_its_transform", psd_vertical_text_turned_keeps_its_transform},
       {"psd_paragraph_direction_round_trips_as_v4_column", psd_paragraph_direction_round_trips_as_v4_column},
       {"psd_issue_683_direction_reads_txt2_and_photoshop_default", psd_issue_683_direction_reads_txt2_and_photoshop_default},
       {"psd_issue_683_rtl_indents_are_photoshop_start_and_end_sides",

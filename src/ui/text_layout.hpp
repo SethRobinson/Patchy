@@ -455,6 +455,9 @@ struct VerticalTextLayoutPlan {
 
   // A letter stands off its column's axis (VerticalTextCell::shift).
   [[nodiscard]] bool has_shifted_letters() const;
+
+  // The cells with every shifted letter's where the letter is drawn (Photoshop's TySh `bounds`).
+  [[nodiscard]] QRectF letters_rect() const;
 };
 
 // `box_width`/`box_height` are the frame dims for box text (ignored for point text).

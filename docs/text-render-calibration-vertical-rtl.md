@@ -40,9 +40,10 @@ without MS Gothic) and `psd_vertical_*captures*` in tests/core.
   "Boxes and areas" below.
 - **Patchy raster = cell union + bleed** `vertical_text_bleed_for_size(size)` = ceil(0.25 x
   base size) on every side (psd/psd_text_runs.hpp, shared by the renderer and the Qt-free PSD
-  writer), so `text_geometry_for_layer` recovers the anchor from the raster rect alone
-  (`vertical_text_anchor_of_raster`): tx = right - bleed - em/2, ty = top + bleed + fraction x
-  (height - 2 x bleed). That holds only while the layer's size is the largest in the first column.
+  writer), so for upright text `text_geometry_for_layer` recovers the anchor from the raster rect
+  alone (`vertical_text_anchor_of_raster`): tx = right - bleed - em/2, ty = top + bleed + fraction x
+  (height - 2 x bleed). That holds only while the layer's size is the largest in the first column
+  and the raster is not cut to its ink ("Turned vertical text").
   Otherwise, and for letters wider than their column or off it, the renderer's own measure goes with
   the layer (`patchy.text.vertical_anchor`, "Letters off their column"); Photoshop moved the text 18
   to 36 px on its next layout without it.
@@ -133,10 +134,40 @@ CJK, sizes 40 to 80 px, both scales, tracking, a scaled and a turned layer):
   to hold such letters (`VerticalRenderPlan::local_rect`; `layout_rect` is the raster without them),
   so its size no longer tells the anchor. The render measures it
   (`TextLayoutMetrics::vertical_anchor`), the layer keeps it as `patchy.text.vertical_anchor` ("x y"
-  from the raster's corner) and `vertical_text_raster_anchor` (psd_text_write.cpp) reads it. Only
+  from the raster's corner) and `vertical_text_raster_place` (psd_text_write.cpp) reads it. Only
   layers whose raster does not tell the anchor have the key (`vertical_anchor_needed`); the others
   write the same bytes as before.
 - Tests: `tests/ui/text_vertical_baseline_shift_tests.cpp`.
+
+### Turned vertical text
+
+Point text that is turned, slanted, flipped or scaled (Photoshop 2027 captures,
+`photoshop-reset-transform.psd` and COM, December 2026):
+
+- **The TySh transform is the layer's whole matrix with the anchor as its translation.** `bounds` and
+  `boundingBox` stay those of the upright text around that anchor, whatever the matrix. The tail is
+  the raster's rectangle on the page, Patchy's convention for all text.
+- **The raster of such a layer is cut to its ink and turned, so it cannot tell the anchor.** Every
+  render of vertical point text records the anchor and the letters' cells in the text-local space that
+  `patchy.text.transform` maps (`patchy.text.vertical_place`, `TextLayoutMetrics::vertical_place`,
+  measured back through the transform with the whole-pixel rounding of the drawing). A Free Transform, a
+  layer or image flip and a quarter turn compose onto that transform and leave the record true, whether
+  or not they draw the text again. `place_turned_vertical_text` (psd_text_write.cpp) maps it.
+- **Without the record** a layer with the file's keys (`patchy.psd.text.transform`) has its anchor at
+  the origin of that space, so a render through another transform than the layer's own must reset the
+  record (`rerender_text_layer_through_stored_transform`, `stand_text_layer_upright`). A layer with
+  neither gets it from the letters it shows, good to a few pixels.
+- **Upright text keeps the raster rule** and its bytes. The record is used only where the raster is
+  smaller than the letters' cells or says another anchor by more than a pixel: text scaled evenly, whose
+  scale went into its size, was drawn again and cut to its ink.
+- **The session's frame** is that of the whole layout, not of the ink: the band that resizes it would lie
+  on the letters at its edge.
+- **Opened again**, turned text is placed by the file's anchor, not by its ink
+  (`vertical_text_transform_by_anchor`), and a session holds the first column there while columns are
+  added. Photoshop's own raster still pins the first render, as for upright text.
+- Files Patchy saved before December 2026 have an upright matrix for such text. The turn is not in the
+  file: they open as before, looking turned until the text is drawn again.
+- Tests: `tests/ui/text_vertical_turned_tests.cpp`, `psd_vertical_text_turned_keeps_its_transform`.
 
 ## Paragraph direction (right-to-left)
 

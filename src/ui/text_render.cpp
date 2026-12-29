@@ -1616,6 +1616,13 @@ RenderedTextPixels render_text_pixels_with_local_rect(const TextToolSettings& se
         metrics.vertical_letters_shifted || (!scaled_or_turned && local_rect.left() < 0.0) ||
         (!scaled_or_turned && (std::abs(metrics.vertical_anchor->x() - expected[0]) > 1.0 ||
                                std::abs(metrics.vertical_anchor->y() - expected[1]) > 1.0));
+    // Back through the transform as given, so that it maps them where the rounded one drew them.
+    bool invertible = false;
+    const auto to_local = document_transform * document_transform_in.inverted(&invertible);
+    if (invertible) {
+      metrics.vertical_place = VerticalTextPlace{to_local.map(plan.vertical_plan.anchor),
+                                                 to_local.mapRect(plan.vertical_plan.letters_rect())};
+    }
   }
   return RenderedTextPixels{pixels_from_image_rgba(image),
                             QRectF(static_cast<qreal>(image_left), static_cast<qreal>(image_top),

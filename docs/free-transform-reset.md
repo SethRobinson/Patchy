@@ -29,7 +29,7 @@ Code: `src/ui/main_window_reset_transform.cpp` (targets, Smart Objects, linked m
 - Patchy point text: drawn as a commit draws it, with its whole buffer, whose center Free Transform turned it about; turned, slanted or upside down, it comes back to the pixel. Patchy box and contour text: `rerender_text_layer_through_stored_transform`.
 - Imported unwarped text: the plan of `imported_preview_text_plan_transform` moved by the same map. Point text first draws that plan and compares its ink center with the layer's own: over 2 px apart, the layer's letters decide. The TySh `boundingBox` that the plan pins to is loose in files Patchy saved with turned point text (the mapped-back raster rectangle, not the glyphs), which would move the text by tens of pixels. Box text calibrates its advances against the file's raster turned upright, so lines wrap where they did.
 - Imported warped text still on the file's warp box: `apply_text_warp_to_layer`, then the file's own baseline anchor and box are stored again, because Photoshop checks that box when it opens the file ([warp-text.md](warp-text.md)). Once a warp edit has re-anchored it, `render_warped_text_pixels_for_layer`.
-- Vertical point text always keeps its untrimmed buffer when upright: the PSD writer finds the anchor from it.
+- Vertical point text always keeps its untrimmed buffer when upright: the PSD writer finds the anchor from it. Turned, it is saved with its transform and placed by its anchor after a reopen ([Turned vertical text](text-render-calibration-vertical-rtl.md#turned-vertical-text)).
 
 ## Inside a Free Transform
 
