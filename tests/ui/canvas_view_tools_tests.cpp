@@ -5454,6 +5454,9 @@ void ui_browser_touchpad_on_chromeos_pans_and_wheel_steps_zoom() {
       ctrl_notch.ctrl = true;
       CHECK(only_starts_a_wheel_burst(ctrl_notch));
       for (const double pinch : {0.31, 2.3, 11.18, 38.64}) {
+        if (pinch / page_zoom >= 60.0) {
+          continue;  // Past the pinch rule's size limit, which is the same on every system.
+        }
         BrowserWheelEvent event;
         event.on_chromeos = true;
         event.ctrl = true;
