@@ -44,8 +44,9 @@ are used once, and only when they round to the event's own (Qt 6.10 delivers a s
 `QWheelEvent` with no deltas for a DOM event that moved on both axes or rounded to nothing). Safari sends no
 wheel event for a pinch: the same hook listens for `gesturestart`, `gesturechange` and
 `gestureend`, prevents their default (the page zoom) and dispatches each scale step to
-the element under the gesture as the Ctrl wheel event Chromium would send. The
-classification rules, the per-engine table and their limits are in
+the element under the gesture as the Ctrl wheel event Chromium would send. On Android it
+also notes the empty wheel event that opens a touchpad's scroll, until a `pointermove` or
+`pointerdown`. The classification rules, the per-engine table and their limits are in
 [view-navigation-wheel.md](view-navigation-wheel.md#telling-a-trackpad-from-a-mouse-wheel).
 
 ## Animations: pace them by the window's update requests

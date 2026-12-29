@@ -5507,8 +5507,8 @@ void ui_browser_touchpad_on_chromeos_pans_and_wheel_steps_zoom() {
     }
   }
 
-  // Only ChromeOS has this ratio: elsewhere the same fields are a mouse wheel's. And Chrome
-  // for Android, which can call itself ChromeOS, keeps its own ratio (120 beside 64 px).
+  // Only ChromeOS has this ratio: elsewhere the same fields are a mouse wheel's. Chrome for
+  // Android, which can call itself ChromeOS, keeps its own ratio (120 beside 64 px) and rule.
   auto elsewhere = chromeos(0.0, 13.1, 1.0, 1.0);
   elsewhere.on_chromeos = false;
   CHECK(classify_browser_wheel_event(elsewhere).certain_mouse);
@@ -5516,11 +5516,158 @@ void ui_browser_touchpad_on_chromeos_pans_and_wheel_steps_zoom() {
   android.on_chromeos = true;
   android.delta_y = 64.0;
   android.wheel_delta_y = -120.0;
-  CHECK(classify_browser_wheel_event(android).certain_mouse);
+  CHECK(classify_browser_wheel_event(android).hint == WheelSourceHint::MouseWheel);
+  android.after_empty_event = true;
+  CHECK(classify_browser_wheel_event(android).hint == WheelSourceHint::Trackpad);
 
   using patchy::ui::is_chromeos_wheel_step;
   CHECK(is_chromeos_wheel_step(10.0) && is_chromeos_wheel_step(-10.0 / 1.1) && is_chromeos_wheel_step(1.0 / 3.0));
   CHECK(!is_chromeos_wheel_step(0.0) && !is_chromeos_wheel_step(13.0905) && !is_chromeos_wheel_step(10.003));
+}
+
+void ui_browser_touchpad_on_android_pans_and_mouse_wheel_zooms() {
+  // GitHub issue 805 follow-up: Chromium on Android 14 and later turns a touchpad's scroll
+  // into wheel events with a mouse wheel's fields. Its scroll opens with an event of no
+  // distance, a mouse wheel's does not. Built from the sources (EventForwarder.java,
+  // content_ui_event_handler.cc, web_input_event_builders_android.cc, wheel_event.cc), with
+  // their single-precision arithmetic; no Android device was measured.
+  using patchy::ui::BrowserWheelEvent;
+  using patchy::ui::ScrollDevicePreference;
+  using patchy::ui::WheelBurstClassifier;
+  using patchy::ui::classify_browser_wheel_event;
+  using namespace std::chrono_literals;
+  struct Device {
+    double display;      // physical pixels per dip
+    double scroll_dips;  // the system's scroll distance for one tick
+    double page_zoom;
+    bool calls_itself_chromeos;
+  };
+  // `ticks` as Chromium holds them: a mouse wheel's axis value, or a touchpad's physical
+  // pixels over the scroll distance.
+  const auto android = [](const Device& device, double ticks_x, double ticks_y) {
+    const auto scale = static_cast<float>(device.display);
+    const double ratio = static_cast<float>(device.display * device.page_zoom);
+    const float per_tick = static_cast<float>(device.scroll_dips * device.display) * (1.0F / scale);
+    const auto delta = [&](double ticks) {
+      const float scaled = static_cast<float>(ticks) * per_tick * scale;
+      return -(scaled / ratio);
+    };
+    const auto wheel_delta = [&](double ticks) {
+      const float scaled = static_cast<float>(ticks) * scale;
+      const float units = scaled * 120.0F;
+      return std::trunc(units / ratio);
+    };
+    BrowserWheelEvent event;
+    event.delta_x = delta(ticks_x);
+    event.delta_y = delta(ticks_y);
+    event.wheel_delta_x = wheel_delta(ticks_x);
+    event.wheel_delta_y = wheel_delta(ticks_y);
+    event.on_android = !device.calls_itself_chromeos;
+    event.on_chromeos = device.calls_itself_chromeos;
+    return event;
+  };
+  const auto touchpad_ticks = [](const Device& device, double dips) {
+    return static_cast<double>(static_cast<float>(dips * device.display) /
+                               static_cast<float>(device.scroll_dips * device.display));
+  };
+
+  std::vector<Device> devices;
+  for (const double display : {1.0, 1.5, 2.0, 2.625, 3.0}) {
+    for (const double scroll_dips : {48.0, 64.0, 80.0}) {
+      for (const double page_zoom : {0.5, 0.8, 1.0, 1.1, 1.265, 1.5, 3.0}) {
+        devices.push_back({display, scroll_dips, page_zoom, false});
+      }
+    }
+    devices.push_back({display, 64.0, 1.0, true});
+  }
+
+  auto now = WheelBurstClassifier::Clock::time_point{} + 10s;
+  for (const auto preference :
+       {ScrollDevicePreference::Automatic, ScrollDevicePreference::Trackpad, ScrollDevicePreference::MouseWheel}) {
+    const bool wheel_pans = preference == ScrollDevicePreference::Trackpad;
+    const bool touchpad_pans = preference != ScrollDevicePreference::MouseWheel;
+    for (const auto& device : devices) {
+      // What the page listener keeps between events.
+      bool after_empty_event = false;
+      WheelBurstClassifier burst;
+      const auto pans = [&](BrowserWheelEvent event, std::chrono::milliseconds after) {
+        event.after_empty_event = after_empty_event;
+        return patchy::ui::wheel_evidence_is_trackpad(burst, classify_browser_wheel_event(event), preference, false,
+                                                      now += after);
+      };
+      const auto touchpad = [&](double x, double y) {
+        return android(device, touchpad_ticks(device, x), touchpad_ticks(device, y));
+      };
+      // A mouse wheel: notches, several in one event, a fast one Android has accelerated, a
+      // high-resolution one's parts. It zooms, however often the touchpad was used before.
+      const auto check_mouse_wheel = [&] {
+        for (const double ticks : {1.0, -1.0, 3.0, 1.4285, -2.7133, 4.0, 0.125, -0.25}) {
+          CHECK(pans(android(device, 0.0, ticks), 2s) == wheel_pans);
+          CHECK(pans(android(device, 0.0, ticks), 16ms) == wheel_pans);
+          CHECK(pans(android(device, 0.0, 1.7 * ticks), 60ms) == wheel_pans);
+          CHECK(pans(android(device, ticks, 0.0), 700ms) == wheel_pans);
+        }
+      };
+      check_mouse_wheel();
+      for (const double speed : {5.3, 21.7, 64.0, 131.9}) {
+        // Two fingers come down 30 ms after the last wheel step.
+        now += 30ms;
+        after_empty_event = true;
+        CHECK(pans(touchpad(0.0, speed), 0ms) == touchpad_pans);
+        for (int step = 1; step <= 40; ++step) {
+          const double angle = 6.283185307179586 * step / 40.0;
+          CHECK(pans(touchpad(speed * std::sin(angle), speed * std::cos(angle)), 8ms) == touchpad_pans);
+        }
+        // They rest and go on, with a step of exactly one tick.
+        CHECK(pans(touchpad(-speed, 0.0), 600ms) == touchpad_pans);
+        CHECK(pans(touchpad(0.0, device.scroll_dips), 8ms) == touchpad_pans);
+        CHECK(pans(touchpad(0.0, device.scroll_dips), 5s) == touchpad_pans);
+        // They lift, and Chromium scrolls on without wheel ticks.
+        auto coasting = touchpad(0.0, speed);
+        coasting.wheel_delta_y = 0.0;
+        CHECK(pans(coasting, 16ms) == touchpad_pans);
+        // The pointer moves: the next wheel event is a mouse wheel's, at once.
+        after_empty_event = false;
+        CHECK(pans(android(device, 0.0, 1.0), 100ms) == wheel_pans);
+        check_mouse_wheel();
+      }
+      // A pinch that comes as a wheel event is one, whatever came before: Ctrl, 100 * ln(scale)
+      // and one whole tick.
+      for (const double pinch : {0.31, 2.3, 11.18, 28.4}) {
+        for (const bool after_empty : {false, true}) {
+          BrowserWheelEvent event = android(device, 0.0, 1.0);
+          event.delta_y = -pinch / device.page_zoom;
+          event.ctrl = true;
+          after_empty_event = after_empty;
+          CHECK(pans(event, 700ms) == touchpad_pans);
+        }
+      }
+    }
+  }
+
+  // The empty event names the device only on Android. Everywhere else it changes nothing:
+  // Chromium on macOS opens a trackpad's scroll with one too, and the fields say the rest.
+  const auto fields = [](double dx, double dy, double wx, double wy) {
+    BrowserWheelEvent event;
+    event.delta_x = dx;
+    event.delta_y = dy;
+    event.wheel_delta_x = wx;
+    event.wheel_delta_y = wy;
+    return event;
+  };
+  for (auto event : {fields(0.0, 100.0, 0.0, -120.0), fields(0.0, 120.0, 0.0, -120.0), fields(0.0, 14.5, 0.0, -14.0),
+                     fields(0.0, 120.0, 0.0, -360.0), fields(2.5, -6.5, -7.0, 19.0), fields(0.0, 10.0, 0.0, -22.0),
+                     fields(0.0, 13.1, 0.0, -29.0), fields(0.0, 0.0, 0.0, 0.0)}) {
+    for (const int system : {0, 1, 2, 3}) {
+      event.on_linux = system == 1;
+      event.on_windows = system == 2;
+      event.on_chromeos = system == 3 && std::abs(event.wheel_delta_y + event.delta_y * 120.0 / 53.0) <= 1.0;
+      event.after_empty_event = false;
+      const auto without = classify_browser_wheel_event(event);
+      event.after_empty_event = true;
+      CHECK(classify_browser_wheel_event(event) == without);
+    }
+  }
 }
 
 void ui_browser_large_straight_step_on_windows_is_a_touchpad() {
@@ -17442,6 +17589,8 @@ std::vector<patchy::test::TestCase> canvas_view_tools_tests() {
        ui_browser_touchpad_circles_pan_and_wheel_notches_zoom},
       {"ui_browser_touchpad_on_chromeos_pans_and_wheel_steps_zoom",
        ui_browser_touchpad_on_chromeos_pans_and_wheel_steps_zoom},
+      {"ui_browser_touchpad_on_android_pans_and_mouse_wheel_zooms",
+       ui_browser_touchpad_on_android_pans_and_mouse_wheel_zooms},
       {"ui_browser_large_straight_step_on_windows_is_a_touchpad",
        ui_browser_large_straight_step_on_windows_is_a_touchpad},
       {"ui_wheel_burst_classifier_keeps_a_burst_to_its_first_event",

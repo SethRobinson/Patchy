@@ -48,7 +48,7 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
   if (window.__patchyWheelSource) {
     return;
   }
-  const state = { mode: 0, x: 0, y: 0, wx: 0, wy: 0, legacy: 0, ctrl: 0, fresh: false, scale: 1, lines: 0, onLinux: 0, onChromeOs: 0, onWindows: 0, clock: 0, stamp: 0, seen: 0 };
+  const state = { mode: 0, x: 0, y: 0, wx: 0, wy: 0, legacy: 0, ctrl: 0, fresh: false, scale: 1, lines: 0, onLinux: 0, onChromeOs: 0, onAndroid: 0, onWindows: 0, afterEmpty: 0, clock: 0, stamp: 0, seen: 0 };
   window.__patchyWheelSource = state;
   // At an interface scale other than 100% the shell page runs Patchy in an iframe it
   // shrinks or enlarges (packaging/web/patchy.html.in, "embedded"): a finger's pixels on
@@ -59,10 +59,20 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
   }
   // Only Gecko has this property. It reports every mouse wheel in lines.
   state.lines = "mozInnerScreenX" in window ? 1 : 0;
-  // ChromeOS and Android report the platform "Linux ..." too; the user agent names them.
-  state.onChromeOs = /CrOS/.test(navigator.userAgent) ? 1 : 0;
-  state.onLinux = /Linux/.test(navigator.platform) && !/CrOS|Android/.test(navigator.userAgent) ? 1 : 0;
+  // ChromeOS and Android report the platform "Linux ..." too; the user agent names them,
+  // except on an Android tablet that asks for desktop sites (large ones do by default): its
+  // user agent is Linux's or ChromeOS's, and only the platform string Chromium keeps for
+  // Android is left.
+  state.onAndroid = /Android/.test(navigator.userAgent) || navigator.platform === "Linux armv81" ? 1 : 0;
+  state.onChromeOs = /CrOS/.test(navigator.userAgent) && !state.onAndroid ? 1 : 0;
+  state.onLinux = /Linux/.test(navigator.platform) && !state.onChromeOs && !state.onAndroid ? 1 : 0;
   state.onWindows = /^Win/.test(navigator.platform) ? 1 : 0;
+  if (state.onAndroid || state.onChromeOs) {
+    // The pointer moved: the two fingers that scrolled are off the touchpad.
+    const pointerMoved = () => { state.afterEmpty = 0; };
+    window.addEventListener("pointermove", pointerMoved, { capture: true, passive: true });
+    window.addEventListener("pointerdown", pointerMoved, { capture: true, passive: true });
+  }
   window.addEventListener("wheel", (ev) => {
     // The burst rule's clock moves by the smaller of two gaps: between the events' own times
     // and between their arrivals. A page that was busy gets the waiting event late, and then
@@ -75,6 +85,9 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
     state.mode = ev.deltaMode;
     state.x = ev.deltaX;
     state.y = ev.deltaY;
+    if (state.mode === 0 && state.x === 0 && state.y === 0) {
+      state.afterEmpty = 1;
+    }
     const wx = ev.wheelDeltaX;
     const wy = ev.wheelDeltaY;
     state.legacy = typeof wx === "number" && typeof wy === "number" ? 1 : 0;
@@ -119,7 +132,7 @@ EM_JS(void, patchy_js_install_wheel_source_hook, (), {
 
 // Field 0 deltaMode, 1 deltaX, 2 deltaY, 3 wheelDeltaX, 4 wheelDeltaY, 5 has wheelDelta,
 // 6 ctrlKey, 7 widget pixels per screen pixel, 8 mouse wheels come in lines, 9 on Linux,
-// 10 burst clock (ms), 11 on ChromeOS, 12 on Windows.
+// 10 burst clock (ms), 11 on ChromeOS, 12 on Windows, 13 on Android, 14 after an empty event.
 EM_JS(double, patchy_js_wheel_source_field, (int field), {
   const state = window.__patchyWheelSource;
   if (!state) {
@@ -138,6 +151,8 @@ EM_JS(double, patchy_js_wheel_source_field, (int field), {
     case 9: return state.onLinux;
     case 11: return state.onChromeOs;
     case 12: return state.onWindows;
+    case 13: return state.onAndroid;
+    case 14: return state.afterEmpty;
     default: return state.clock;
   }
 });
@@ -365,6 +380,8 @@ BrowserWheelEvent latest_browser_wheel_event() {
   browser.on_linux = patchy_js_wheel_source_field(9) != 0.0;
   browser.on_chromeos = patchy_js_wheel_source_field(11) != 0.0;
   browser.on_windows = patchy_js_wheel_source_field(12) != 0.0;
+  browser.on_android = patchy_js_wheel_source_field(13) != 0.0;
+  browser.after_empty_event = patchy_js_wheel_source_field(14) != 0.0;
   return browser;
 }
 
@@ -570,7 +587,7 @@ WheelEvidence classify_browser_wheel_event(const BrowserWheelEvent& event) noexc
       }
       return evidence;
     }
-    // Any other ratio is a pinch (below), or a browser that only calls itself ChromeOS.
+    // Any other ratio is a pinch, or Chrome on Android calling itself ChromeOS (both below).
   }
   enum class Ratio { None, One, Three, Other };
   const auto ratio = [](double delta, double wheel_delta) {
@@ -594,7 +611,20 @@ WheelEvidence classify_browser_wheel_event(const BrowserWheelEvent& event) noexc
     evidence.hint = WheelSourceHint::Trackpad;
     return evidence;
   }
-  if (x == Ratio::Other || y == Ratio::Other) {
+  const bool wheel_ticks = x == Ratio::Other || y == Ratio::Other;
+  if (event.on_android || (event.on_chromeos && wheel_ticks)) {
+    // Chromium on Android counts both devices in the system's scroll distance (120 beside 64
+    // px by default), and whole ticks do not name the wheel: Android accelerates a fast one,
+    // and since Android 16 a high-resolution one sends fractions. What differs is the start.
+    // A touchpad's scroll opens with an event of no distance (the fingers going down), and a
+    // mouse wheel sends none (EventForwarder.java, web_input_event_builders_android.cc). The
+    // wheel is not `certain_mouse`: with the Trackpad setting everything pans, the way out for
+    // a touchpad that poses as a mouse. Chrome on an Android desktop device can call itself
+    // ChromeOS, whose own two devices never get here.
+    evidence.hint = event.after_empty_event ? WheelSourceHint::Trackpad : WheelSourceHint::MouseWheel;
+    return evidence;
+  }
+  if (wheel_ticks) {
     evidence.hint = WheelSourceHint::MouseWheel;
     evidence.certain_mouse = true;
     evidence.whole_notch = true;
