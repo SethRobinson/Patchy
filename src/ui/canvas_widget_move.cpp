@@ -296,6 +296,12 @@ bool CanvasWidget::close_brush_panel() {
   return true;
 }
 
+void CanvasWidget::close_brush_panel_for_stroke() {
+  if (brush_panel_ != nullptr && brush_panel_->closes_on_draw()) {
+    close_brush_panel();
+  }
+}
+
 void CanvasWidget::notify_brush_panel() {
   if (brush_panel_ != nullptr) {
     brush_panel_->schedule_brush_refresh();
@@ -380,7 +386,7 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
     return true;
   }
   // A footprint painting tool leads with its brush settings (GitHub issue 734), in a panel that
-  // stays open while the user paints; the sections below still follow (the selection's commands
+  // can stay open while the user paints; the sections below still follow (the selection's commands
   // on a selection). A transform session has its own commands only (desk card
   // reset-rotation-skew).
   CanvasBrushPanel* panel = nullptr;

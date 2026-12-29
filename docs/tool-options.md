@@ -80,6 +80,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Brush | Airbrush (`brushAirbrushCheck`) | `brushAirbrush` | yes |
 | Brush, Mixer, Eraser | Smooth and its four options | `brushSmoothing`, `...PulledString`, `...CatchUp`, `...CatchUpEnd`, `...ZoomAdjust` | yes |
 | Brush | Show Outline, Show Overlay and Overlay Opacity (`brushOutlineAction`, `brushOverlayAction`, `brushOverlayOpacitySpin` in the Smoothing gear) | `brushOutline`, `brushOverlay`, `brushOverlayOpacity` | yes |
+| every brush-footprint tool | Auto close when you draw (`canvasBrushPanelAutoCloseAction`, the gear of the [brush settings panel](canvas-context-menu.md)) | `brushPanelAutoClose` (on when missing; written by the click) | yes |
 | Brush, Mixer, Pattern Stamp, Eraser, Color Replacement, Background Eraser | Tip (`BrushTipPicker`) | `brushTip` | yes |
 | Brush | Dynamics button | per-tip sidecar; Round/Square session | sidecar |
 | Eraser, Background Eraser | Size, Opacity, Soft (own set; the Background Eraser shows Size and Soft and shares them) | `eraserSize`, `eraserOpacity`, `eraserSoftness` | yes |

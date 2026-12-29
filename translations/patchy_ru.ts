@@ -40630,6 +40630,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Если включено, текст на холсте показывает шрифт или начертание, на которое вы наводите указатель в списках панели параметров или к которому переходите клавишами со стрелками. Если выключено, текст меняется только после выбора.</translation>
     </message>
+    <message>
+        <source>Auto close when you draw</source>
+        <translation>Закрывать автоматически при рисовании</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

@@ -23,6 +23,7 @@
 #include "ui/main_window.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
+#include "ui/localization.hpp"
 #include "ui/brush_context_preview.hpp"
 #include "psd/psd_document_io.hpp"
 #include "test_harness.hpp"
@@ -1241,6 +1242,7 @@ struct BrushToolSettingsRestorer {
   SettingsValueRestorer smoothing{QStringLiteral("tools/brushSmoothing")};
   SettingsValueRestorer eraser_size{QStringLiteral("tools/eraserSize")};
   SettingsValueRestorer eraser_softness{QStringLiteral("tools/eraserSoftness")};
+  SettingsValueRestorer panel_auto_close{QStringLiteral("tools/brushPanelAutoClose")};
 };
 
 // A right-click with a footprint painting tool opens the brush settings panel (GitHub issue
@@ -2077,6 +2079,7 @@ void ui_brush_context_menu_closes_on_a_right_click_on_itself() {
          auto* spin = size_field(panel);
          return spin->mapToGlobal(QPoint(spin->width() - 6, spin->height() / 2));
        }},
+      {"gear", center_of("canvasBrushPanelSettingsButton")},
       {"command", [&](Panel& panel) { return global_center(*panel.command_row(deselect)); }},
       {"grayed command",
        [&](Panel& panel) {
@@ -2195,13 +2198,31 @@ void ui_brush_context_menu_closes_on_a_right_click_on_itself() {
   CHECK(open() != nullptr);
 }
 
-// A left press on the canvas beside the open brush panel paints at once (desk card local-100,
-// Seth's decision of December 28, 2026; before it the press only closed the menu): the first
-// press starts the stroke, one undo step, the panel stays open before, during and after it, and
-// a size set in the panel between two strokes applies to the second. A stroke may run under
-// the panel and end there; undo leaves the panel open; a pen paints with its pressure.
+// How many pixels of the active layer's row `y`, between two document columns, have the ink.
+int inked_pixels(patchy::ui::MainWindow& window, const QColor& ink, int y, int left, int right) {
+  const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  const auto* layer = document.find_layer(*document.active_layer_id());
+  CHECK(layer != nullptr);
+  const auto bounds = layer->bounds();
+  int count = 0;
+  for (int x = left; x < right; ++x) {
+    if (!bounds.contains(x, y)) {
+      continue;
+    }
+    const auto pixel = layer->pixels().pixel(x - bounds.x, y - bounds.y);
+    count += pixel[0] == ink.red() && pixel[1] == ink.green() && pixel[2] == ink.blue() ? 1 : 0;
+  }
+  return count;
+}
+
+// With "Auto close when you draw" off, a left press on the canvas beside the open brush panel
+// paints at once and the panel stays (desk card local-100): the first press starts the stroke,
+// one undo step, the panel stays open before, during and after it, and a size set in the panel
+// between two strokes applies to the second. A stroke may run under the panel and end there;
+// undo leaves the panel open; a pen paints with its pressure.
 void ui_brush_context_menu_stays_open_while_painting() {
   const BrushToolSettingsRestorer restore_brush_settings;
+  patchy::ui::app_settings().setValue(QStringLiteral("tools/brushPanelAutoClose"), false);
   auto&& [window, canvas] = ShownWindowFixture{};
   canvas->set_rulers_visible(false);
   canvas->set_zoom(1.0);
@@ -2221,21 +2242,8 @@ void ui_brush_context_menu_stays_open_while_painting() {
   const auto undo_depth = [&window = window] {
     return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
   };
-  // How many pixels of the document's row `y`, between two columns, have the ink.
   const auto inked = [&, &window = window](int y, int left, int right) {
-    const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
-    const auto* layer = document.find_layer(*document.active_layer_id());
-    CHECK(layer != nullptr);
-    const auto bounds = layer->bounds();
-    int count = 0;
-    for (int x = left; x < right; ++x) {
-      if (!bounds.contains(x, y)) {
-        continue;
-      }
-      const auto pixel = layer->pixels().pixel(x - bounds.x, y - bounds.y);
-      count += pixel[0] == ink.red() && pixel[1] == ink.green() && pixel[2] == ink.blue() ? 1 : 0;
-    }
-    return count;
+    return inked_pixels(window, ink, y, left, right);
   };
   const auto depth = undo_depth();
   auto* panel = right_click_brush_panel(*canvas, QPoint(180, 30));
@@ -2338,6 +2346,317 @@ void ui_brush_context_menu_stays_open_while_painting() {
                      0.0F, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
   QApplication::sendEvent(qApp, &leave);
   CHECK(QApplication::overrideCursor() == nullptr);
+}
+
+// The brush panel's gear (desk card local-100, Seth's request of December 29, 2026): one checkable
+// entry, "Auto close when you draw", on by default. The gear stands in the panel's top right
+// corner beside the preview, in every language; a press on it drags nothing. The choice is
+// saved at once, leaves the open panel open, and holds for every tool, document and window. Its
+// menu is a popup of its own: Escape or a press outside closes it and leaves the panel.
+void ui_brush_context_menu_gear_sets_auto_close() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  const auto key = QStringLiteral("tools/brushPanelAutoClose");
+  patchy::ui::app_settings().remove(key);
+  const auto gear_of = [](patchy::ui::CanvasBrushPanel& panel) {
+    auto* gear = panel.findChild<QToolButton*>(QStringLiteral("canvasBrushPanelSettingsButton"));
+    CHECK(gear != nullptr && gear->isVisible() && gear->menu() != nullptr);
+    return gear;
+  };
+  const auto entry_of = [&](patchy::ui::CanvasBrushPanel& panel) {
+    const auto actions = gear_of(panel)->menu()->actions();
+    CHECK(actions.size() == 1 && actions.front()->isCheckable());
+    return actions.front();
+  };
+  {
+    auto&& [window, canvas] = ShownWindowFixture{};
+    canvas->set_rulers_visible(false);
+    canvas->set_zoom(1.0);
+    require_action(window, "toolBrushAction")->trigger();
+    canvas->setFocus();
+    QApplication::processEvents();
+    CHECK(window.windowHandle() != nullptr);
+    const WindowPointer pointer{*window.windowHandle()};
+    auto* panel = right_click_brush_panel(*canvas, QPoint(60, 40));
+    CHECK(panel != nullptr);
+    if (panel == nullptr) {
+      return;
+    }
+    const auto still_open = [&, &canvas = canvas] { return canvas->brush_panel() == panel && panel->isVisible(); };
+    auto* gear = gear_of(*panel);
+    auto* entry = entry_of(*panel);
+    CHECK(entry->text() == QStringLiteral("Auto close when you draw"));
+    CHECK(entry->isChecked() && panel->closes_on_draw());
+    CHECK(!gear->toolTip().isEmpty() && gear->accessibleName() == gear->toolTip());
+
+    // Its menu opens from a real press and holds the pointer; the test drives it from outside.
+    const auto with_menu = [&](const std::function<void(QMenu&)>& body) {
+      bool ran = false;
+      QTimer::singleShot(0, gear, [&] {
+        auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        CHECK(menu == gear->menu());
+        if (menu != nullptr) {
+          body(*menu);
+          ran = true;
+          menu->close();
+        }
+      });
+      const auto start = panel->pos();
+      pointer.press(global_center(*gear));
+      pointer.move(global_center(*gear) + QPoint(-60, 40));
+      pointer.release(global_center(*gear) + QPoint(-60, 40));
+      process_events_for(30);
+      CHECK(ran);
+      CHECK(QApplication::activePopupWidget() == nullptr);
+      CHECK(still_open());
+      CHECK(panel->pos() == start);
+    };
+    // Escape closes the menu only.
+    with_menu([](QMenu& menu) {
+      save_widget_artifact("ui_brush_context_menu_gear_menu", menu);
+      QTest::keyClick(&menu, Qt::Key_Escape);
+      CHECK(!menu.isVisible());
+    });
+    CHECK(window.focusWidget() == canvas);
+    // So does a press outside it, and nothing hands that press on to the canvas or the panel.
+    const auto depth = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+    with_menu([](QMenu& menu) {
+      CHECK(menu.testAttribute(Qt::WA_NoMouseReplay));
+      const QPoint outside(-40, -40);
+      send_mouse(menu, QEvent::MouseButtonPress, outside, Qt::LeftButton, Qt::LeftButton);
+      send_mouse(menu, QEvent::MouseButtonRelease, outside, Qt::LeftButton, Qt::NoButton);
+      CHECK(!menu.isVisible());
+    });
+    CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == depth);
+    CHECK(entry->isChecked() && !patchy::ui::app_settings().contains(key));
+
+    // A click on the entry: saved at once, and the panel stays.
+    with_menu([&](QMenu& menu) { click_move_menu_action(menu, entry); });
+    CHECK(!entry->isChecked() && !panel->closes_on_draw());
+    CHECK(patchy::ui::app_settings().value(key) == QVariant(false) ||
+          patchy::ui::app_settings().value(key).toString() == QStringLiteral("false"));
+
+    // Another tool and another document share it.
+    require_action(window, "toolEraserAction")->trigger();
+    QApplication::processEvents();
+    panel = right_click_brush_panel(*canvas, QPoint(60, 40));
+    CHECK(panel != nullptr && !panel->closes_on_draw() && !entry_of(*panel)->isChecked());
+    patchy::Document second_document(320, 240, patchy::PixelFormat::rgba8());
+    second_document.add_pixel_layer("Paper", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(Qt::white)));
+    window.add_document_session(std::move(second_document), QStringLiteral("Second"));
+    QApplication::processEvents();
+    auto* second = require_canvas(window);
+    CHECK(second != canvas);
+    second->set_rulers_visible(false);
+    panel = right_click_brush_panel(*second, QPoint(40, 40));
+    CHECK(panel != nullptr && !panel->closes_on_draw() && !entry_of(*panel)->isChecked());
+  }
+  // The next start, where every language keeps the gear in the corner, clear of the preview.
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  require_action(window, "toolBrushAction")->trigger();
+  QApplication::processEvents();
+  auto* panel = right_click_brush_panel(*canvas, QPoint(40, 40));
+  CHECK(panel != nullptr && !panel->closes_on_draw() && !entry_of(*panel)->isChecked());
+  if (panel == nullptr) {
+    return;
+  }
+  entry_of(*panel)->trigger();
+  CHECK(panel->closes_on_draw() && patchy::ui::app_settings().value(key).toBool());
+  const LanguageRestorer restore_language;
+  auto& manager = patchy::ui::LocalizationManager::instance();
+  for (const auto& language : manager.available_languages()) {
+    CHECK(manager.set_language(language.code, false));
+    QApplication::processEvents();
+    CHECK(canvas->brush_panel() == nullptr || language.code == QStringLiteral("en"));
+    panel = right_click_brush_panel(*canvas, QPoint(40, 40));
+    if (panel == nullptr) {
+      panel = right_click_brush_panel(*canvas, QPoint(40, 40));  // the first one closed an open panel
+    }
+    CHECK(panel != nullptr);
+    if (panel == nullptr) {
+      continue;
+    }
+    auto* gear = gear_of(*panel);
+    auto* preview = panel->findChild<QWidget*>(QStringLiteral("canvasBrushPreview"));
+    CHECK(preview != nullptr);
+    const QRect gear_rect(gear->mapTo(panel, QPoint()), gear->size());
+    const QRect preview_rect(preview->mapTo(panel, QPoint()), preview->size());
+    CHECK(gear->size() == QSize(20, 20));  // an 18 px square and its border
+    CHECK(panel->rect().contains(gear_rect));
+    CHECK(panel->width() - gear_rect.right() <= 14 && gear_rect.top() <= 14);
+    CHECK(!gear_rect.intersects(preview_rect));
+    CHECK(!entry_of(*panel)->text().isEmpty());
+    CHECK((entry_of(*panel)->text() == QStringLiteral("Auto close when you draw")) ==
+          (language.code == QStringLiteral("en")));
+    if (language.code == QStringLiteral("de") || language.code == QStringLiteral("ru")) {
+      save_widget_artifact("ui_brush_context_menu_gear_" + language.code.toStdString(), *panel);
+    }
+  }
+}
+
+// "Auto close when you draw" on, as it is by default: the first press beside the panel paints from
+// that press on, with the value just typed in a field, and closes the panel as the stroke starts.
+// The stroke goes on, one undo step, with a pen's pressure too, for every kind of stroke. What
+// paints nothing leaves the panel open: sampling a color, setting a Clone source, a locked layer.
+void ui_brush_context_menu_closes_when_a_stroke_starts() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  patchy::ui::app_settings().remove(QStringLiteral("tools/brushPanelAutoClose"));
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  window.activateWindow();
+  require_action(window, "toolBrushAction")->trigger();
+  auto* bar_size = window.findChild<QSpinBox*>(QStringLiteral("brushSizeSpin"));
+  CHECK(bar_size != nullptr);
+  bar_size->setValue(30);
+  canvas->set_brush_softness(0);
+  const QColor ink(200, 30, 40);
+  canvas->set_primary_color(ink);
+  canvas->setFocus();
+  QApplication::processEvents();
+  CHECK(window.windowHandle() != nullptr);
+  const WindowPointer pointer{*window.windowHandle()};
+  const auto global_at = [&canvas = canvas](QPoint document_point) {
+    return canvas->mapToGlobal(canvas->widget_position_for_document_point(document_point));
+  };
+  const auto undo_depth = [&window = window] {
+    return patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
+  };
+  const auto inked = [&, &window = window](int y, int left, int right) {
+    return inked_pixels(window, ink, y, left, right);
+  };
+  const auto open = [&, &canvas = canvas]() -> patchy::ui::CanvasBrushPanel* {
+    auto* panel = right_click_brush_panel(*canvas, QPoint(180, 30));
+    CHECK(panel != nullptr && panel->isVisible() && panel->closes_on_draw());
+    return panel;
+  };
+
+  // A size typed and not yet taken: the press takes it, paints with it and closes the panel.
+  auto depth = undo_depth();
+  auto* panel = open();
+  if (panel == nullptr) {
+    return;
+  }
+  const QPointer<patchy::ui::CanvasBrushPanel> guard(panel);
+  auto* size = panel->findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
+  CHECK(size != nullptr);
+  if (size == nullptr) {
+    return;
+  }
+  size->setFocus(Qt::MouseFocusReason);
+  size->selectAll();
+  QTest::keyClicks(size, QStringLiteral("12"));
+  const auto origin = canvas->widget_position_for_document_point(QPoint());
+  pointer.press(global_at(QPoint(30, 30)));
+  CHECK(canvas->brush_panel() == nullptr && (guard == nullptr || !guard->isVisible()));
+  CHECK(canvas->pointer_gesture_active());
+  CHECK(canvas->brush_size() == 12);
+  CHECK(window.focusWidget() == canvas);
+  CHECK(canvas->widget_position_for_document_point(QPoint()) == origin);
+  for (int y = 35; y <= 70; y += 5) {
+    pointer.move(global_at(QPoint(30, y)));
+  }
+  // On where the panel stood: the stroke is not interrupted.
+  pointer.move(global_at(QPoint(200, 70)));
+  QApplication::processEvents();
+  CHECK(canvas->pointer_gesture_active());
+  pointer.release(global_at(QPoint(200, 70)));
+  CHECK(!canvas->pointer_gesture_active());
+  CHECK(undo_depth() == depth + 1U);
+  CHECK(near_px(inked(31, 0, 60), 12));  // from the first press
+  CHECK(near_px(inked(50, 0, 60), 12));
+  CHECK(inked(70, 60, 190) == 130);
+  process_events_for(30);
+  CHECK(guard == nullptr);
+
+  // A pen, with its pressure.
+  depth = undo_depth();
+  bar_size->setValue(40);
+  patchy::ui::CanvasWidget::PenInputSettings pen_settings;
+  pen_settings.pressure_opacity = false;  // full ink, a narrower stroke
+  canvas->set_pen_input_settings(pen_settings);
+  if (open() == nullptr) {
+    return;
+  }
+  const auto pen_from = canvas->widget_position_for_document_point(QPoint(100, 110));
+  const auto pen_to = canvas->widget_position_for_document_point(QPoint(100, 150));
+  send_tablet(*canvas, QEvent::TabletPress, pen_from, 0.3, Qt::LeftButton, Qt::LeftButton);
+  CHECK(canvas->brush_panel() == nullptr && canvas->pointer_gesture_active());
+  send_tablet(*canvas, QEvent::TabletMove, (pen_from + pen_to) / 2, 0.3, Qt::NoButton, Qt::LeftButton);
+  send_tablet(*canvas, QEvent::TabletMove, pen_to, 0.3, Qt::NoButton, Qt::LeftButton);
+  send_tablet(*canvas, QEvent::TabletRelease, pen_to, 0.0, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  CHECK(undo_depth() == depth + 1U);
+  const auto pen_width = inked(130, 60, 150);
+  CHECK(pen_width > 0 && pen_width < 30);
+  // Ends the pen's cursor over the window (update_pen_cursor_override), which is the application's
+  // and would outlive this test.
+  const auto& pen = tablet_test_device(QPointingDevice::PointerType::Pen, QInputDevice::Capability::Pressure);
+  QTabletEvent leave(QEvent::TabletLeaveProximity, &pen, QPointF(pen_to), QPointF(pen_to), 0.0, 0.0F, 0.0F, 0.0F, 0.0,
+                     0.0F, Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+  QApplication::sendEvent(qApp, &leave);
+  CHECK(QApplication::overrideCursor() == nullptr);
+  // For half a second after a pen the right button is the pen's own (pen_recently_in_proximity).
+  process_events_for(600);
+
+  // What is no stroke leaves it open, with the setting on and off.
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  CHECK(document.active_layer_id().has_value());
+  const auto layer_id = *document.active_layer_id();
+  bar_size->setValue(12);
+  for (const bool closes : {true, false}) {
+    require_action(window, "toolBrushAction")->trigger();
+    QApplication::processEvents();
+    depth = undo_depth();
+    panel = open();
+    if (panel == nullptr) {
+      return;
+    }
+    panel->set_closes_on_draw(closes);
+    const auto still_open = [&, &canvas = canvas] { return canvas->brush_panel() == panel && panel->isVisible(); };
+    canvas->set_primary_color(Qt::black);
+    QTest::mouseClick(canvas, Qt::LeftButton, Qt::AltModifier, canvas->widget_position_for_document_point(QPoint(30, 50)));
+    CHECK(canvas->primary_color() == ink);
+    CHECK(still_open());
+    const auto locks = patchy::layer_lock_flags(*document.find_layer(layer_id));
+    patchy::set_layer_lock_flags(*document.find_layer(layer_id), locks | patchy::kLayerLockImagePixels);
+    pointer.click(global_at(QPoint(40, 100)));
+    CHECK(still_open());
+    patchy::set_layer_lock_flags(*document.find_layer(layer_id), locks);
+    CHECK(undo_depth() == depth);
+    canvas->close_brush_panel();
+    require_action(window, "toolCloneAction")->trigger();
+    QApplication::processEvents();
+    panel = open();
+    if (panel == nullptr) {
+      return;
+    }
+    panel->set_closes_on_draw(closes);
+    QTest::mouseClick(canvas, Qt::LeftButton, Qt::AltModifier, canvas->widget_position_for_document_point(QPoint(30, 50)));
+    CHECK(still_open());
+    CHECK(undo_depth() == depth);
+    // The source is set, so the next press is a stroke.
+    pointer.click(global_at(QPoint(60, 120)));
+    CHECK(still_open() == !closes);
+    CHECK(undo_depth() == depth + 1U);
+    canvas->close_brush_panel();
+    QApplication::processEvents();
+  }
+
+  // The other ways a stroke starts: a healing dab, a toning stroke, the Eraser.
+  for (const char* tool : {"toolSpotHealingAction", "toolDodgeAction", "toolEraserAction"}) {
+    require_action(window, tool)->trigger();
+    QApplication::processEvents();
+    if (open() == nullptr) {
+      return;
+    }
+    pointer.press(global_at(QPoint(60, 60)));
+    CHECK(canvas->brush_panel() == nullptr);
+    pointer.move(global_at(QPoint(80, 60)));
+    pointer.release(global_at(QPoint(80, 60)));
+    QApplication::processEvents();
+    CHECK(canvas->brush_panel() == nullptr && !canvas->pointer_gesture_active());
+  }
 }
 
 // The keyboard with the brush panel open (desk card local-100): it stays with the canvas, so
@@ -7718,6 +8037,8 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
       {"ui_brush_context_menu_closes_on_a_second_right_click", ui_brush_context_menu_closes_on_a_second_right_click},
       {"ui_brush_context_menu_closes_on_a_right_click_on_itself", ui_brush_context_menu_closes_on_a_right_click_on_itself},
       {"ui_brush_context_menu_stays_open_while_painting", ui_brush_context_menu_stays_open_while_painting},
+      {"ui_brush_context_menu_gear_sets_auto_close", ui_brush_context_menu_gear_sets_auto_close},
+      {"ui_brush_context_menu_closes_when_a_stroke_starts", ui_brush_context_menu_closes_when_a_stroke_starts},
       {"ui_brush_context_menu_keys_reach_canvas_and_fields", ui_brush_context_menu_keys_reach_canvas_and_fields},
       {"ui_brush_context_menu_commands_follow_the_selection", ui_brush_context_menu_commands_follow_the_selection},
       {"ui_brush_context_menu_closes_with_its_tool_and_document",

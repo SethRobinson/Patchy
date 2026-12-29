@@ -175,8 +175,9 @@ QString photoshop_style_template() {
       width: 0;
     }
     /* The Color and Layers panels' settings gears sit in their 18 px title rows
-       (GitHub issues 404 and 511). */
-    QToolButton#colorPanelSettingsButton, QToolButton#layersPanelSettingsButton {
+       (GitHub issues 404 and 511); the brush settings panel's is the same button. */
+    QToolButton#colorPanelSettingsButton, QToolButton#layersPanelSettingsButton,
+    QToolButton#canvasBrushPanelSettingsButton {
       padding: 0;
       min-width: 18px;
       max-width: 18px;
@@ -233,7 +234,8 @@ QString photoshop_style_template() {
       min-height: 0;
     }
     QToolButton#colorPanelSettingsButton::menu-indicator,
-    QToolButton#layersPanelSettingsButton::menu-indicator {
+    QToolButton#layersPanelSettingsButton::menu-indicator,
+    QToolButton#canvasBrushPanelSettingsButton::menu-indicator {
       width: 0;
       image: none;
     }

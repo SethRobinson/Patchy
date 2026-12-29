@@ -94,7 +94,7 @@ BrushContextPreview::BrushContextPreview(QWidget* parent) : QWidget(parent) {
 BrushContextPreview::~BrushContextPreview() = default;
 
 QSize BrushContextPreview::sizeHint() const {
-  return {kTile + kTileGap + 220, kTile + 2 * kTop};
+  return {kTile + kTileGap + 194, kTile + 2 * kTop};
 }
 
 QSize BrushContextPreview::minimumSizeHint() const {
