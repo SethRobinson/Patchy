@@ -2027,10 +2027,10 @@ void ui_about_dialog_site_link_opens_from_the_mark_the_address_and_the_keyboard(
 
 #if QT_CONFIG(accessibility)
 // Qt keeps the first accessible interface it makes for a widget, and the widget's own setters
-// ask for one (QAbstractButton::setText does, with no screen reader running). So only the first
-// About dialog of a process shows whether the link is registered in time; every later one
-// finds it registered. The order of the suite must not decide that: this test runs itself
-// alone in a new process and checks the dialog that process opens first.
+// ask for one (QAbstractButton::setText does). So only the first About dialog of a process
+// shows whether the link is registered in time; every later one finds it registered. The
+// order of the suite must not decide that: this test runs itself alone in a new process and
+// checks the dialog that process opens first.
 void ui_about_dialog_site_link_is_a_link_in_the_first_dialog_of_a_process() {
   if (!qEnvironmentVariableIsSet("PATCHY_FIRST_ABOUT_DIALOG_CHILD")) {
     // Its own working folder: the child must not rewrite this run's settings and reports.
@@ -2062,6 +2062,12 @@ void ui_about_dialog_site_link_is_a_link_in_the_first_dialog_of_a_process() {
     return;
   }
 
+  // As a screen reader does: Qt 6.11's setters ask only while accessibility is active (Qt
+  // 6.8's always do, and there this call leaves the offscreen platform inactive).
+  QAccessible::setActive(true);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0)
+  CHECK(QAccessible::isActive());
+#endif
   bool inspected = false;
   when_dialog_visible(QStringLiteral("patchySplashScreen"), [&](QDialog& dialog) {
     auto* site_link = dialog.findChild<QToolButton*>(QStringLiteral("splashSiteLink"));

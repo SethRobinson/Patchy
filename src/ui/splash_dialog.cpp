@@ -125,9 +125,9 @@ public:
 
   explicit SplashSiteLink(QWidget* parent) : QToolButton(parent) {
 #if QT_CONFIG(accessibility)
-    // Before any other setter: setText() already asks for the accessible interface, with or
-    // without a screen reader, and Qt keeps the first one it gets. The factory knows the
-    // button by its object name, so that comes right after it.
+    // Before any other setter: setText() already asks for the accessible interface (Qt 6.8
+    // even with no screen reader running), and Qt keeps the first one it gets. The factory
+    // knows the button by its object name, so that comes right after it.
     static const bool factory_installed = [] {
       QAccessible::installFactory(site_link_accessible_factory);
       return true;
