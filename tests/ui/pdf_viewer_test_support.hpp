@@ -5,6 +5,7 @@
 
 #include "ui/pdf_book_print_dialog.hpp"
 #include "ui/pdf_book_sheet_preview.hpp"
+#include "ui/pdf_book_steps_view.hpp"
 
 #include <QByteArray>
 #include <QComboBox>
@@ -12,7 +13,6 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QString>
-#include <QTextBrowser>
 #include <QVariant>
 
 #include <functional>
@@ -48,7 +48,7 @@ struct BookDialog {
   QSpinBox* sheet{nullptr};
   QPushButton* previous{nullptr};
   QPushButton* next{nullptr};
-  QTextBrowser* steps{nullptr};
+  patchy::ui::BookStepsView* steps{nullptr};
   patchy::ui::BookSheetView* front{nullptr};
   patchy::ui::BookSheetView* back{nullptr};
   [[nodiscard]] bool complete() const {
@@ -57,6 +57,9 @@ struct BookDialog {
   }
 };
 BookDialog book_dialog_parts(QDialog& dialog);
+// What the step cards say on screen, as a screen reader finds it: each card's name, then its
+// lines, then the tips.
+QString steps_text(const patchy::ui::BookStepsView& steps);
 
 // Opens Print as Book on `bytes` with a known style and margins, and runs `drive` in it. `saved`
 // replaces stored choices. Returns the choices the dialog stored when it closed.

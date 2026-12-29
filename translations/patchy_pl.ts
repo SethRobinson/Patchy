@@ -15521,10 +15521,6 @@ Czy chcesz go zastąpić?</translation>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>Ułóż arkusze w stos</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>Arkusz 1, ten z przednią okładką, na wierzchu, potem arkusz 2 i tak dalej.</translation>
     </message>
@@ -15553,10 +15549,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Zszyj wzdłuż linii środkowej</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>Złóż na pół</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>Złóż cały stos naraz wzdłuż zszywek, przednią okładką na zewnątrz.</translation>
     </message>
@@ -15571,10 +15563,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Wewnętrzne strony lekko wystają przy otwartej krawędzi. Równo przytnij ją linijką i nożykiem.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>Podziel stos na składki</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15617,10 +15605,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Ułóż składki w stos</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>Zwiąż</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>Zszyj: przeszyj każdą składkę przez zgięcie z sąsiednimi.</translation>
     </message>
@@ -15637,14 +15621,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Znaczniki na górnej i dolnej krawędzi pokazują linię.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>Przetnij stos na pół</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>Złóż stosy razem</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>Zwiąż wzdłuż prawej krawędzi</translation>
     </message>
@@ -15655,10 +15631,6 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>Klej: zaciśnij stos i posmaruj tę krawędź dwiema warstwami białego kleju (PVA).</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>Albo użyj oprawy grzebieniowej lub spiralnej, albo dwóch lub trzech zszywek blisko krawędzi.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17888,32 +17860,16 @@ Czy chcesz go zastąpić?</translation>
         <translation>Złóż cały stos na pół. Nie przecinaj go.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>Arkusz 1 na wierzchu, przednią okładką do góry. Zszyj wzdłuż linii środkowej, a potem złóż okładką na zewnątrz.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>Złóż każdą grupę arkuszy na pół. Nie przecinaj ich.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>Złóż pierwszą stroną grupy na zewnątrz, ułóż złożone grupy po kolei, a potem zszyj lub sklej zgięcia.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>Przetnij stos na pół. Nie składaj go.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>Arkusz 1 na wierzchu, przednią okładką do góry. Po przecięciu włóż prawy stos pod lewy stos.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>Złóż każdy arkusz na osiem pól, z jednym nacięciem pośrodku.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>Zadrukowaną stroną na zewnątrz. Nacięcie pozwala złożyć arkusz w książkę.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17980,10 +17936,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Na początku lewego stosu: %1. Na początku prawego stosu: %2.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>Włóż prawy stos pod lewy stos, nie odwracając żadnego z nich. Strony czytają się teraz po kolei.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>Dwie strony na stronie arkusza, przecięte przez środek i ułożone w pojedyncze kartki do oprawy klejonej, grzebieniowej lub zszywanej wzdłuż jednej krawędzi.</translation>
     </message>
@@ -18006,6 +17958,66 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>Gdy pierwsze strony zostaną wydrukowane, włóż cały stos z powrotem do podajnika papieru, a następnie kliknij Drukuj drugie strony.</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>Liczby na rysunkach to miejsca w książce, przednia okładka ma numer 1.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>Zapamiętaj, która krawędź wchodzi do drukarki pierwsza.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>Włóż stos z powrotem do podajnika papieru</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>Ułóż arkusze w stos, arkusz 1 na górze</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>Złóż na pół, przednia okładka na zewnątrz</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>Czarne znaczniki na zgięciach schodzą równo w dół.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>Zszyj lub sklej zgięcia ze sobą</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>Włóż prawy stos pod lewy stos</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>Nie odwracaj żadnego ze stosów.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>Klejem, grzebieniem lub zszywkami blisko krawędzi.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>Zegnij na każdej linii, potem rozłóż.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>Złóż z boku na bok. Tnij od zgięcia do pierwszego zagięcia.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>Złóż wzdłuż, drukiem na zewnątrz. Zsuń końce ku sobie.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>Przednia okładka</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>Podziel stos na grupy (składki)</translation>
     </message>
 </context>
 <context>

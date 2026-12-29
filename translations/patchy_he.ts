@@ -13387,10 +13387,6 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>סידור הגיליונות בערימה</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>גיליון 1, זה עם הכריכה הקדמית, למעלה, אחריו גיליון 2, וכן הלאה.</translation>
     </message>
@@ -13419,10 +13415,6 @@ RGB: %2, %3, %4</translation>
         <translation>הידוק לאורך קו האמצע</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>קיפול לשניים</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>קפלו את כל הערימה בבת אחת לאורך הסיכות, כשהכריכה הקדמית בחוץ.</translation>
     </message>
@@ -13437,10 +13429,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>העמודים הפנימיים בולטים מעט בקצה הפתוח. קטמו אותו בקו ישר בעזרת סרגל וסכין יפנית.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>חלוקת הערימה לקונטרסים</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -13482,10 +13470,6 @@ RGB: %2, %3, %4</translation>
         <translation>סידור הקונטרסים בערימה</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>כריכה</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>תפירה: תפרו כל קונטרס דרך הקיפול שלו אל שכניו.</translation>
     </message>
@@ -13506,14 +13490,6 @@ RGB: %2, %3, %4</translation>
         <translation>הסימנים בקצה העליון ובקצה התחתון מראים את הקו.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>חיתוך הערימה לשניים</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>איחוד הערימות</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>כריכה לאורך הקצה הימני</translation>
     </message>
@@ -13524,10 +13500,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>הדבקה: הדקו את הערימה במלחציים ומרחו שתי שכבות של דבק לבן (PVA) על הקצה הזה.</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>או השתמשו בכריכת מסרק או ספירלה, או בשתיים-שלוש סיכות סמוך לקצה.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17824,32 +17796,16 @@ Each item&apos;s own View setting still applies.</source>
         <translation>קפלו את כל הערימה לשניים. אין לחתוך אותה.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>גיליון 1 למעלה, כשהכריכה הקדמית פונה כלפי מעלה. הדקו לאורך קו האמצע, ואז קפלו כשהכריכה בחוץ.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>קפלו כל קבוצת גיליונות לשניים. אין לחתוך אותם.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>קפלו כשהעמוד הראשון של הקבוצה בחוץ, ערמו את הקבוצות המקופלות לפי הסדר, ואז תפרו או הדביקו את הקפלים.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>חתכו את הערימה לשניים. אין לקפל אותה.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>גיליון 1 למעלה, כשהכריכה הקדמית פונה כלפי מעלה. אחרי החיתוך, הניחו את הערימה הימנית מתחת לערימה השמאלית.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>קפלו כל גיליון לשמונה חלקים, עם חיתוך אחד באמצע.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>הצד המודפס בחוץ. החיתוך מאפשר לקפל את הגיליון לספר.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17916,10 +17872,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>הערימה השמאלית מתחילה ב%1, והערימה הימנית ב%2.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>הניחו את הערימה הימנית מתחת לערימה השמאלית, בלי להפוך אף אחת מהן. כעת העמודים מסודרים לפי סדר הקריאה.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>שני עמודים בכל צד, נחתכים באמצע ונערמים לדפים בודדים לכריכה לאורך קצה אחד בדבק, במסרק או בסיכות.</translation>
     </message>
@@ -17942,6 +17894,66 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>לאחר הדפסת הצדדים הראשונים, יש להחזיר את כל הערימה למגש הנייר, ואז ללחוץ על &quot;הדפסת הצדדים השניים&quot;.</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>המספרים בציורים הם המקומות בספר, והכריכה הקדמית היא 1.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>זכרו איזה קצה נכנס ראשון למדפסת.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>החזרת הערימה למגש הנייר</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>סידור הגיליונות בערימה, גיליון 1 למעלה</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>קיפול לשניים, הכריכה הקדמית בחוץ</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>הסימנים השחורים על הקיפולים יורדים בהדרגה שווה.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>תפירה או הדבקה של הקיפולים יחד</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>הנחת הערימה הימנית מתחת לערימה השמאלית</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>אין להפוך אף אחת מהערימות.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>בדבק, במסרק או בסיכות קרוב לקצה.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>קפלו לאורך כל קו, ואז פתחו.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>קפלו מצד לצד. חתכו מהקיפול עד קו הקיפול הראשון.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>קפלו לאורך, כשההדפסה בחוץ. דחפו את הקצוות זה אל זה.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>כריכה קדמית</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>חלוקת הערימה לקבוצות (קונטרסים)</translation>
     </message>
 </context>
 <context>

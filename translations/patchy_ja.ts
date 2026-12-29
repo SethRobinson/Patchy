@@ -15413,10 +15413,6 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>シートを重ねる</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>表表紙のある1枚目を一番上にし、その下に2枚目、以降も順に重ねます。</translation>
     </message>
@@ -15445,10 +15441,6 @@ Do you want to replace it?</source>
         <translation>中心線に沿ってホチキスで留める</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>半分に折る</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>束全体を、ホチキスの線に沿って一度に折ります。表表紙が外側です。</translation>
     </message>
@@ -15463,10 +15455,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>内側の紙が開き側の端から少しはみ出します。定規とカッターでまっすぐ切りそろえます。</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>束を折丁に分ける</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15507,10 +15495,6 @@ Do you want to replace it?</source>
         <translation>折丁を重ねる</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>綴じる</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>縫う: 各折丁を折り目で隣の折丁と糸で縫い合わせます。</translation>
     </message>
@@ -15527,14 +15511,6 @@ Do you want to replace it?</source>
         <translation>上下の端の印が切る線を示しています。</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>束を半分に切る</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>山を重ねる</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>右側を綴じる</translation>
     </message>
@@ -15545,10 +15521,6 @@ Do you want to replace it?</source>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>接着: 束を固定して、その端に白い木工用接着剤(PVA)を2回塗ります。</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>または、コームまたはコイルで綴じるか、端の近くを2〜3か所ホチキスで留めます。</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17760,32 +17732,16 @@ Do you want to replace it?</source>
         <translation>束全体を半分に折ります。切らないでください。</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>1枚目を一番上にし、表表紙を上に向けます。中心線をホチキスで留めてから、表紙が外側になるように折ります。</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>折丁ごとに半分に折ります。切らないでください。</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>折丁の最初のページが外側になるように折り、折った折丁を順番に重ねてから、折り目を糸でかがるか接着します。</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>束を半分に切ります。折らないでください。</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>1枚目を一番上にし、表表紙を上に向けます。切ったあと、右側の山を左側の山の下に入れます。</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>1枚ずつ8つの面に折り、真ん中に1か所切り込みを入れます。</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>印刷面を外側にします。切り込みがあるので、1枚の紙が本の形に折りたためます。</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17852,10 +17808,6 @@ Do you want to replace it?</source>
         <translation>左側の山は%1から、右側の山は%2から始まります。</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>どちらの山も裏返さずに、右側の山を左側の山の下に入れます。これでページが順番どおりに並びます。</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>1面に2ページを配置し、真ん中で切って積み重ね、1枚ずつの紙にします。1辺を接着、コーム、またはホチキスで綴じます。</translation>
     </message>
@@ -17878,6 +17830,66 @@ Do you want to replace it?</source>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>表面の印刷が終わったら、束全体を用紙トレイに戻し、「裏面を印刷」をクリックしてください。</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>図の番号は本の中での順番です。表表紙が1です。</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>どちらの辺が先にプリンターに入るか覚えておきます。</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>束を用紙トレイに戻す</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>用紙を重ねる(1枚目が一番上)</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>表表紙を外側にして半分に折る</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>折り目の黒い印が、一段ずつそろって下がります。</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>折り目どうしを縫うか接着する</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>右の束を左の束の下に入れる</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>どちらの束も裏返さないでください。</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>接着剤、コーム、または端の近くのホチキスでとじます。</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>すべての線で折ってから開きます。</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>左右で半分に折ります。折った側から最初の折り目まで切ります。</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>印刷面を外側にして横長に折ります。両端を押し寄せます。</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>表表紙</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>束をいくつかの組(折丁)に分ける</translation>
     </message>
 </context>
 <context>

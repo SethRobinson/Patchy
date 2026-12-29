@@ -15413,10 +15413,6 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>疊放紙張</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>帶封面的第 1 張放在最上面，然後是第 2 張，依此類推。</translation>
     </message>
@@ -15445,10 +15441,6 @@ Do you want to replace it?</source>
         <translation>沿中線裝訂</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>對摺</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>把整疊紙沿釘書針一次對摺，封面在外。</translation>
     </message>
@@ -15463,10 +15455,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>內層紙張會在開口邊稍微凸出。用尺和美工刀把這一邊裁齊。</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>把紙疊分成摺帖</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15507,10 +15495,6 @@ Do you want to replace it?</source>
         <translation>疊放摺帖</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>裝訂</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>縫合：把每個摺帖沿摺縫與相鄰摺帖縫在一起。</translation>
     </message>
@@ -15527,14 +15511,6 @@ Do you want to replace it?</source>
         <translation>上下邊緣的標記表示裁切線。</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>把紙疊裁成兩半</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>把兩疊合在一起</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>沿右邊裝訂</translation>
     </message>
@@ -15545,10 +15521,6 @@ Do you want to replace it?</source>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>膠黏：夾緊紙疊，在該邊刷兩層白膠（PVA）。</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>或使用梳式或線圈裝訂，或在靠近邊緣處釘兩到三根釘書針。</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17760,32 +17732,16 @@ Do you want to replace it?</source>
         <translation>把整疊紙對摺。不要裁開。</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>第 1 張放在最上面，封面朝上。沿中線裝訂，然後對摺，封面朝外。</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>把每一帖紙對摺。不要裁開。</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>對摺時讓該帖的第一頁朝外，把摺好的各帖依序疊放，然後縫合或黏合摺痕處。</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>把整疊紙對半裁開。不要摺疊。</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>第 1 張放在最上面，封面朝上。裁開後，把右邊一疊放到左邊一疊下面。</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>把每張紙摺成八格，並在中間剪一刀。</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>列印面朝外。中間的切口讓紙能摺成一本書。</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17852,10 +17808,6 @@ Do you want to replace it?</source>
         <translation>左邊一疊從%1開始，右邊一疊從%2開始。</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>把右邊一疊放到左邊一疊下面，兩疊都不要翻面。現在頁面依序排列。</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>每面兩頁，從中間裁開後疊成單頁，再沿一邊以膠裝、梳式或釘書針裝訂。</translation>
     </message>
@@ -17878,6 +17830,66 @@ Do you want to replace it?</source>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>第一面列印完成後，把整疊紙放回紙匣，然後按一下「列印第二面」。</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>圖中的數字是書中的位置，封面為 1。</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>記住哪一邊先進入印表機。</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>把紙疊放回紙匣</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>疊放紙張，第 1 張在最上面</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>對摺，封面朝外</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>摺縫上的黑色標記依序均勻下移。</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>把摺縫縫合或黏合在一起</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>把右邊的一疊放到左邊的一疊下面</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>兩疊都不要翻面。</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>用膠水、梳式裝訂或靠近邊緣的釘書針。</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>沿每條線對摺，然後展開。</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>左右對摺。從摺邊剪到第一條摺痕。</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>沿長邊對摺，印刷面朝外。把兩端向中間推。</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>封面</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>把紙疊分成幾組（摺帖）</translation>
     </message>
 </context>
 <context>
