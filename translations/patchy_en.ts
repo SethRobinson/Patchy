@@ -15230,27 +15230,11 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15263,10 +15247,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Left to right (binding on the left)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15430,10 +15410,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Print Second Sides</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15446,10 +15422,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -15465,10 +15437,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15532,10 +15500,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15607,10 +15571,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Put the piles together</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15739,10 +15699,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The pages are wider than tall. If each holds two book pages, choose a Split option under Two-page spreads.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17791,6 +17747,182 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

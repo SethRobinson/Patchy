@@ -1,10 +1,13 @@
 #include "core/book_imposition.hpp"
 #include "core/page_view_layout.hpp"
+#include "book_paper_model.hpp"
 #include "test_harness.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace {
@@ -230,6 +233,222 @@ void book_imposition_places_pages_against_the_binding() {
   CHECK(near(placed.page.x + placed.page.width / 2.0, 378.0 / 2.0));
 }
 
+// --- The printed sheets, put together on paper (tests/book_paper_model.hpp) ---
+
+namespace paper = patchy::test::paper;
+
+constexpr double kPaperOuter = 3.0;
+constexpr double kPaperSpine = 2.0;
+
+// One side of a sheet in pixels, drawn from the imposition alone: a landscape sheet whose cells
+// hold readable test pages numbered from 1.
+paper::Face paper_side(const BookImposition& imposition, const std::vector<BookSheetSlot>& slots, bool right_to_left) {
+  constexpr int kCellWidth = 42;
+  constexpr int kCellHeight = 58;
+  paper::Face face(imposition.columns * kCellWidth, imposition.rows * kCellHeight);
+  patchy::BookPagePlacementOptions placement;
+  placement.outer_margin = kPaperOuter;
+  placement.spine_margin = kPaperSpine;
+  for (const BookSheetSlot& slot : slots) {
+    const int page = source(imposition, slot);
+    if (page < 0) {
+      continue;
+    }
+    const auto placed = patchy::place_book_page({0.0, 0.0, kCellWidth, kCellHeight}, 200.0, 300.0,
+                                                patchy::book_binding_edge(slot.book_page, right_to_left), placement);
+    const auto in_cell = [&slot](const patchy::BookRect& rect) {
+      const double x = slot.upside_down ? kCellWidth - rect.x - rect.width : rect.x;
+      const double y = slot.upside_down ? kCellHeight - rect.y - rect.height : rect.y;
+      return paper::MarkRect{x + slot.column * kCellWidth, y + slot.row * kCellHeight, rect.width, rect.height};
+    };
+    paper::paint_mark_page(face, in_cell(placed.page), in_cell(placed.clip), page + 1, slot.upside_down);
+  }
+  return face;
+}
+
+struct PaperSides {
+  std::vector<paper::Face> fronts;
+  std::vector<paper::Face> backs;
+};
+
+PaperSides paper_sides(const BookImposition& imposition, bool right_to_left) {
+  PaperSides sides;
+  for (const auto& sheet : imposition.sheets) {
+    sides.fronts.push_back(paper_side(imposition, sheet.front, right_to_left));
+    if (imposition.two_sided) {
+      sides.backs.push_back(paper_side(imposition, sheet.back, right_to_left));
+    }
+  }
+  return sides;
+}
+
+paper::Recipe recipe_for(BookPrintStyle style) {
+  switch (style) {
+    case BookPrintStyle::Signatures:
+      return paper::Recipe::FoldInGroups;
+    case BookPrintStyle::CutAndStack:
+      return paper::Recipe::CutAndStack;
+    case BookPrintStyle::MiniZine:
+      return paper::Recipe::FoldAndCutZine;
+    case BookPrintStyle::Booklet:
+      break;
+  }
+  return paper::Recipe::FoldTogether;
+}
+
+std::string describe(const BookImpositionOptions& options) {
+  const char* names[] = {"booklet", "sewn book", "cut and stack", "zine"};
+  return std::string(names[static_cast<int>(options.style)]) + ", " + std::to_string(options.page_count) + " pages, " +
+         std::to_string(options.sheets_per_signature) + " sheets a signature" +
+         (options.right_to_left ? ", right to left" : "") +
+         (options.last_page_is_back_cover ? ", back cover kept" : "");
+}
+
+void check_paper_book(const BookImpositionOptions& options, const paper::Stack& sheets, const std::string& printed) {
+  paper::Promise promise;
+  promise.right_to_left = options.right_to_left;
+  promise.last_page_is_back_cover = options.last_page_is_back_cover;
+  for (int page = 1; page <= options.page_count; ++page) {
+    promise.pages.push_back(page);
+  }
+  std::string wrong;
+  try {
+    const auto books =
+        paper::assembled(recipe_for(options.style), sheets, options.sheets_per_signature,
+                         options.right_to_left ? paper::Edge::Right : paper::Edge::Left, promise);
+    wrong = paper::complaint(books, promise, options.style == BookPrintStyle::MiniZine ? 8 : 4);
+    if (wrong.empty()) {
+      wrong = paper::margin_complaint(books, kPaperOuter, kPaperSpine, 0.0, 1.01);
+    }
+  } catch (const std::runtime_error& error) {
+    wrong = error.what();
+  }
+  if (!wrong.empty()) {
+    throw std::runtime_error(describe(options) + ", " + printed + ": " + wrong);
+  }
+}
+
+// The paper model has to notice a wrong book before its word for a right one counts.
+void book_paper_model_notices_wrong_books() {
+  BookImpositionOptions options;
+  options.page_count = 8;
+  const auto imposition = patchy::impose_book(options);
+  const PaperSides sides = paper_sides(imposition, false);
+  paper::Promise promise;
+  promise.pages = {1, 2, 3, 4, 5, 6, 7, 8};
+  const auto wrong = [&promise](const paper::Stack& sheets, paper::Recipe recipe = paper::Recipe::FoldTogether) {
+    try {
+      return paper::complaint(paper::assembled(recipe, sheets, 4, paper::Edge::Left, promise), promise, 4);
+    } catch (const std::runtime_error& error) {
+      return std::string(error.what());
+    }
+  };
+  const std::vector<paper::Face> in_order{sides.fronts[0], sides.backs[0], sides.fronts[1], sides.backs[1]};
+  const paper::Stack sheets = paper::print_two_sided(in_order, paper::Flip::ShortEdge);
+  CHECK(wrong(sheets).empty());
+  // A long-edge flip prints the second sides upside down.
+  CHECK(wrong(paper::print_two_sided(in_order, paper::Flip::LongEdge)) ==
+        "it reads 1 7(upside down) 3 5(upside down) 4(upside down) 6 2(upside down) 8");
+  // The second sides on each other's sheets, the sheets nested the wrong way round, a stack
+  // folded with its first side inside.
+  CHECK(!wrong(paper::print_two_sided({in_order[0], in_order[3], in_order[2], in_order[1]}, paper::Flip::ShortEdge))
+             .empty());
+  CHECK(!wrong({sheets[1], sheets[0]}).empty());
+  CHECK(wrong({paper::moved(sheets[1], paper::Move::OverSideways), paper::moved(sheets[0], paper::Move::OverSideways)}) ==
+        "the front cover is not on the outside of the book");
+  promise.right_to_left = true;
+  CHECK(wrong(sheets) == "the book opens from the wrong side");
+  promise.right_to_left = false;
+
+  // Sheets made to be cut, folded instead (local-102): on a folded sheet 1 the front cover has
+  // the fold on its right, so the book opens backwards and still does not read in order.
+  options.style = BookPrintStyle::CutAndStack;
+  options.page_count = 9;
+  const PaperSides cut = paper_sides(patchy::impose_book(options), false);
+  promise.pages.push_back(9);
+  const paper::Stack cut_sheets = paper::print_two_sided(
+      {cut.fronts[0], cut.backs[0], cut.fronts[1], cut.backs[1], cut.fronts[2], cut.backs[2]}, paper::Flip::ShortEdge);
+  CHECK(wrong(cut_sheets, paper::Recipe::CutAndStack).empty());
+  CHECK(wrong(cut_sheets) == "the book opens from the wrong side");
+  promise.right_to_left = true;
+  CHECK(wrong(cut_sheets).rfind("it reads 1 ", 0) == 0);
+}
+
+// Every style, every remainder, both reading directions, printed by a printer that turns the
+// paper: short edge, or long edge with the second sides turned round.
+void book_imposition_makes_real_books() {
+  std::vector<BookImpositionOptions> books;
+  const auto add = [&books](BookPrintStyle style, int most_pages, int sheets_per_signature) {
+    for (int pages = 1; pages <= most_pages; ++pages) {
+      for (const bool right_to_left : {false, true}) {
+        for (const bool back_cover : {false, true}) {
+          books.push_back({style, pages, sheets_per_signature, right_to_left, back_cover});
+        }
+      }
+    }
+  };
+  add(BookPrintStyle::Booklet, 34, 4);
+  for (const int sheets : {1, 2, 3, 4}) {
+    add(BookPrintStyle::Signatures, 8 * sheets + 5, sheets);
+  }
+  add(BookPrintStyle::CutAndStack, 34, 4);
+  add(BookPrintStyle::MiniZine, 18, 4);
+  for (const BookImpositionOptions& options : books) {
+    const auto imposition = patchy::impose_book(options);
+    const PaperSides sides = paper_sides(imposition, options.right_to_left);
+    if (!imposition.two_sided) {
+      check_paper_book(options, paper::print_one_sided(sides.fronts), "one side");
+      continue;
+    }
+    std::vector<paper::Face> upright;
+    std::vector<paper::Face> turned_backs;
+    for (std::size_t sheet = 0; sheet < sides.fronts.size(); ++sheet) {
+      upright.push_back(sides.fronts[sheet]);
+      upright.push_back(sides.backs[sheet]);
+      turned_backs.push_back(sides.fronts[sheet]);
+      turned_backs.push_back(paper::turned(sides.backs[sheet]));
+    }
+    check_paper_book(options, paper::print_two_sided(upright, paper::Flip::ShortEdge), "short edge");
+    check_paper_book(options, paper::print_two_sided(turned_backs, paper::Flip::LongEdge), "long edge, backs turned");
+  }
+}
+
+// By hand, on every kind of printer: the pile goes back as one block, blank faces to the ink.
+// "Last sheet first" is right exactly when the last sheet then goes in first, and "Backs print
+// upside down" exactly when the same edge goes in first as before.
+void book_imposition_makes_real_books_by_hand() {
+  int last_first = 0;
+  int runs = 0;
+  for (const BookPrintStyle style :
+       {BookPrintStyle::Booklet, BookPrintStyle::Signatures, BookPrintStyle::CutAndStack}) {
+    for (const int pages : {1, 4, 5, 8, 9, 12, 13}) {
+      for (const bool right_to_left : {false, true}) {
+        const BookImpositionOptions options{style, pages, 2, right_to_left, false};
+        const PaperSides sides = paper_sides(patchy::impose_book(options), right_to_left);
+        for (int kind = 0; kind < 16; ++kind) {
+          const paper::HandPrinter printer{(kind & 1) != 0, (kind & 2) != 0, (kind & 4) != 0};
+          const auto reload = (kind & 8) != 0 ? paper::Reload::SameEdgeFirst : paper::Reload::OtherEdgeFirst;
+          const auto printed = paper::print_by_hand(printer, sides.fronts, reload, [&](bool last_sheet_on_top) {
+            std::vector<paper::Face> backs = sides.backs;
+            if (last_sheet_on_top) {
+              std::reverse(backs.begin(), backs.end());
+            }
+            if (reload == paper::Reload::SameEdgeFirst) {
+              std::transform(backs.begin(), backs.end(), backs.begin(), paper::turned);
+            }
+            return backs;
+          });
+          last_first += printed.last_sheet_went_first ? 1 : 0;
+          ++runs;
+          check_paper_book(options, printed.sheets, "by hand, kind " + std::to_string(kind));
+        }
+      }
+    }
+  }
+  // Both orders happen, whatever the printer's tray: the steps have to say which one is meant.
+  CHECK(last_first > 0 && last_first < runs);
+}
+
 void page_view_spreads_pair_pages() {
   using patchy::PageReadingDirection;
   using patchy::PageSpreadMode;
@@ -288,6 +507,9 @@ std::vector<patchy::test::TestCase> book_imposition_tests() {
       {"book_imposition_cut_and_stack_reads_in_order", book_imposition_cut_and_stack_reads_in_order},
       {"book_imposition_mini_zine_layout", book_imposition_mini_zine_layout},
       {"book_imposition_places_pages_against_the_binding", book_imposition_places_pages_against_the_binding},
+      {"book_paper_model_notices_wrong_books", book_paper_model_notices_wrong_books},
+      {"book_imposition_makes_real_books", book_imposition_makes_real_books},
+      {"book_imposition_makes_real_books_by_hand", book_imposition_makes_real_books_by_hand},
       {"page_view_spreads_pair_pages", page_view_spreads_pair_pages},
       {"page_view_layout_centres_rows_and_fits", page_view_layout_centres_rows_and_fits},
   };

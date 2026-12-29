@@ -15246,28 +15246,12 @@ Sostituirlo?</translation>
         <translation>Libro</translation>
     </message>
     <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation>Libro cucito (segnature piegate)</translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation>Taglia e impila (rilegatura incollata, a pettine o con punti)</translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation>Mini zine (8 pagine da un foglio)</translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation>Ogni foglio annidato e piegato una volta. Ideale fino a circa 48 pagine.</translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
         <translation>Gruppi di fogli annidati, ciascuno piegato separatamente, poi cuciti o incollati. Per libri più lunghi.</translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
-        <translation>Due pagine per lato, tagliate a metà e impilate in fogli singoli.</translation>
     </message>
     <message>
         <source>One side of one sheet folds into an eight-page booklet with a single cut.</source>
@@ -15280,10 +15264,6 @@ Sostituirlo?</translation>
     <message>
         <source>Left to right (binding on the left)</source>
         <translation>Da sinistra a destra (rilegatura a sinistra)</translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
-        <translation>Da destra a sinistra (rilegatura a destra)</translation>
     </message>
     <message>
         <source>Reading:</source>
@@ -15446,10 +15426,6 @@ Sostituirlo?</translation>
         <translation>Stampa i secondi lati</translation>
     </message>
     <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>Quando i primi lati sono stampati, rimetti l&apos;intera pila nel vassoio della carta per stampare sul lato bianco, poi fai clic su Stampa i secondi lati.</translation>
-    </message>
-    <message>
         <source>Print Second Sides</source>
         <translation>Stampa i secondi lati</translation>
     </message>
@@ -15463,10 +15439,6 @@ Sostituirlo?</translation>
     <message>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
         <translation>Patchy stampa il primo lato di ogni foglio, poi ti chiede di rimettere la pila nel vassoio della carta.</translation>
-    </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
-        <translation>Prova prima con un foglio: segna il bordo superiore di un foglio bianco, stampa e guarda come esce, così sai come ricaricare la pila.</translation>
     </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on both sides</source>
@@ -15482,10 +15454,6 @@ Sostituirlo?</translation>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
         <translation>Un lato mostra %1 e %2 affiancate.</translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
-        <translation>L&apos;altro lato mostra %1 e %2.</translation>
     </message>
     <message>
         <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
@@ -15549,10 +15517,6 @@ Sostituirlo?</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Le pagine interne sporgono un po&apos; dal bordo aperto. Rifila quel bordo dritto con un righello e un taglierino.</translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>Un fascicolo si piega bene fino a circa 12 fogli (48 pagine) di carta normale. Per un libro più spesso, scegli Libro cucito.</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -15624,10 +15588,6 @@ Sostituirlo?</translation>
     <message>
         <source>Put the piles together</source>
         <translation>Unisci le pile</translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
-        <translation>La pila di destra sotto la pila di sinistra. Ora le pagine sono in ordine.</translation>
     </message>
     <message>
         <source>Bind along the right edge</source>
@@ -15756,10 +15716,6 @@ Sostituirlo?</translation>
     <message>
         <source>The pages are wider than tall. If each holds two book pages, choose a Split option under Two-page spreads.</source>
         <translation>Le pagine sono più larghe che alte. Se ognuna contiene due pagine del libro, scegli un&apos;opzione Dividi in Pagine affiancate.</translation>
-    </message>
-    <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
-        <translation>Fascicolo con cucitura a sella (piega e pinza)</translation>
     </message>
     <message>
         <source>Show Fill field</source>
@@ -17810,6 +17766,182 @@ Sostituirlo?</translation>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation>La stampante può ridurre i fogli, tagliarli o restare in attesa della carta.</translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation>Taglia qui</translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation>Piega qui</translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation>Piega a gruppi e cuci (libri più lunghi)</translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation>Taglia a metà e impila (senza pieghe)</translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation>Piega e taglia un mini zine (8 pagine, un foglio)</translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation>Piega e pinza un fascicolo</translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation>Tieni la pila in ordine, con i lati bianchi dove stampa la stampante.</translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation>L&apos;ultimo foglio entra per primo.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation>Il foglio 1 entra per primo.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation>Il bordo entrato per primo nella stampante entra di nuovo per primo.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation>Il bordo entrato per primo nella stampante ora entra per ultimo.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation>Con la copertina rivolta verso di te, la piega è a destra.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation>Con la copertina rivolta verso di te, la piega è a sinistra.</translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation>Piega a metà l&apos;intera pila. Non tagliarla.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation>Il foglio 1 in alto, con la copertina rivolta verso l&apos;alto. Pinza lungo la linea centrale, poi piega con la copertina all&apos;esterno.</translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation>Piega a metà ogni gruppo di fogli. Non tagliarli.</translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation>Piega con la prima pagina del gruppo all&apos;esterno, impila in ordine i gruppi piegati, poi cuci o incolla le pieghe.</translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation>Taglia a metà la pila. Non piegarla.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation>Il foglio 1 in alto, con la copertina rivolta verso l&apos;alto. Dopo il taglio, metti la pila di destra sotto la pila di sinistra.</translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation>Piega ogni foglio in otto riquadri, con un taglio al centro.</translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation>Lato stampato all&apos;esterno. Il taglio permette di ripiegare il foglio in un libro.</translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation>Stampa prima le pagine dispari di questo PDF, da 1 a %1, a dimensione reale: sono i primi lati.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation>Rimetti la pila nel vassoio della carta e stampa le pagine pari, da 2 a %1.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation>L&apos;ultimo foglio entra per primo? Stampa le pagine pari in ordine inverso.</translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>Il foglio 1 entra per primo? Disattiva &quot;Stampa i secondi lati partendo dall&apos;ultimo foglio&quot;.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>L&apos;ultimo foglio entra per primo? Attiva &quot;Stampa i secondi lati partendo dall&apos;ultimo foglio&quot;.</translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation>Prova prima con due fogli. Un foglio solo non può mostrare un ordine sbagliato.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation>Stampa le pagine da 1 a %1 di questo PDF a dimensione reale, fronte e retro, girando sul lato lungo.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation>Stampa le pagine da 1 a %1 di questo PDF a dimensione reale, fronte e retro, girando sul lato corto.</translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation>Girato come la pagina di un libro, mostra %1 e %2.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation>Il secondo lato è capovolto? Rimetti la pila nell&apos;altro verso e stampa di nuovo.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation>Il secondo lato è capovolto? Stampa di nuovo girando sull&apos;altro lato.</translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation>Pagine sbagliate sul secondo lato? Cambia &quot;Stampa i secondi lati partendo dall&apos;ultimo foglio&quot; e stampa di nuovo.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation>Stampa le pagine da 1 a %1 di questo PDF a dimensione reale.</translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation>Un fascicolo si piega bene fino a circa 12 fogli (48 pagine) di carta normale. Per un libro più spesso, scegli &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation>Non piegare i fogli: queste pagine sono in ordine solo dopo il taglio.</translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation>La pila di sinistra inizia con %1, quella di destra con %2.</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation>Metti la pila di destra sotto la pila di sinistra, senza capovolgerne nessuna. Ora le pagine sono in ordine.</translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation>Due pagine per lato, tagliate a metà e impilate in fogli singoli da rilegare lungo un bordo con colla, pettine o punti.</translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation>Da destra a sinistra (manga, rilegatura a destra)</translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation>Tagliato, non piegato.</translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation>Piegato, con un taglio.</translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation>Piegato, non tagliato.</translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation>Quando i primi lati sono stampati, rimetti l&apos;intera pila nel vassoio della carta, poi fai clic su Stampa i secondi lati.</translation>
     </message>
 </context>
 <context>

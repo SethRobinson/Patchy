@@ -593,6 +593,7 @@ int main(int argc, char* argv[]) {
            ocr_ui_tests,
            font_match_ui_tests,
            pdf_viewer_ui_tests,
+           pdf_book_paper_ui_tests,
            pdf_viewer_links_ui_tests,
            pdf_viewer_select_ui_tests,
            folder_open_export_tests,

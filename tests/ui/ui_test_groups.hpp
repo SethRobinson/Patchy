@@ -105,6 +105,7 @@ std::vector<patchy::test::TestCase> book_scan_cover_margin_ui_tests();
 std::vector<patchy::test::TestCase> book_scan_tilt_typing_ui_tests();
 std::vector<patchy::test::TestCase> ocr_ui_tests();
 std::vector<patchy::test::TestCase> pdf_viewer_ui_tests();
+std::vector<patchy::test::TestCase> pdf_book_paper_ui_tests();
 std::vector<patchy::test::TestCase> pdf_viewer_links_ui_tests();
 std::vector<patchy::test::TestCase> pdf_viewer_select_ui_tests();
 std::vector<patchy::test::TestCase> folder_open_export_tests();

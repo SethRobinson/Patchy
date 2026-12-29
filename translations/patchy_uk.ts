@@ -15293,28 +15293,12 @@ Do you want to replace it?</source>
         <translation>Книга</translation>
     </message>
     <message>
-        <source>Sewn book (folded signatures)</source>
-        <translation>Шита книга (сфальцьовані зошити)</translation>
-    </message>
-    <message>
-        <source>Cut and stack (glue, comb or staple binding)</source>
-        <translation>Розрізання і складання в стос (клей, гребінка або скоби)</translation>
-    </message>
-    <message>
-        <source>Mini zine (8 pages from one sheet)</source>
-        <translation>Мінізін (8 сторінок з одного аркуша)</translation>
-    </message>
-    <message>
         <source>Every sheet nested and folded once. Best up to about 48 pages.</source>
         <translation>Усі аркуші вкладають один в один і згинають навпіл. Найкраще підходить приблизно до 48 сторінок.</translation>
     </message>
     <message>
         <source>Groups of nested sheets, each folded on its own, then sewn or glued. For longer books.</source>
         <translation>Аркуші вкладають один в один групами, кожну групу згинають окремо, а потім зшивають або склеюють. Для більших книг.</translation>
-    </message>
-    <message>
-        <source>Two pages per side, cut down the middle and stacked into single leaves.</source>
-        <translation>На кожному боці друкують дві сторінки, розрізають аркуші посередині й складають окремі аркуші в стос.</translation>
     </message>
     <message>
         <source>One side of one sheet folds into an eight-page booklet with a single cut.</source>
@@ -15327,10 +15311,6 @@ Do you want to replace it?</source>
     <message>
         <source>Left to right (binding on the left)</source>
         <translation>Зліва направо (палітурка ліворуч)</translation>
-    </message>
-    <message>
-        <source>Right to left (binding on the right)</source>
-        <translation>Справа наліво (палітурка праворуч)</translation>
     </message>
     <message>
         <source>Reading:</source>
@@ -15497,10 +15477,6 @@ Do you want to replace it?</source>
         <translation>Друк зворотних боків</translation>
     </message>
     <message>
-        <source>When the first sides have printed, put the whole stack back in the paper tray to print on the blank side, then click Print Second Sides.</source>
-        <translation>Коли друк лицьових боків завершиться, поверніть увесь стос до лотка для паперу так, щоб друк ішов на чистому боці, і натисніть «Друкувати зворотні боки».</translation>
-    </message>
-    <message>
         <source>Print Second Sides</source>
         <translation>Друкувати зворотні боки</translation>
     </message>
@@ -15515,10 +15491,6 @@ Do you want to replace it?</source>
     <message>
         <source>Patchy prints the first side of every sheet, then asks you to put the stack back in the paper tray.</source>
         <translation>Patchy надрукує лицьовий бік кожного аркуша, а потім попросить повернути стос у лоток для паперу.</translation>
-    </message>
-    <message>
-        <source>Try one sheet first: mark the top edge of a blank sheet, print, and see which way it comes out, so you know how to reload the stack.</source>
-        <translation>Спочатку спробуйте на одному аркуші. Позначте верхній край чистого аркуша, надрукуйте й подивіться, як він вийде з принтера. Так ви знатимете, як знову вставити стос.</translation>
     </message>
     <message numerus="yes">
         <source>Print %n sheet(s) on both sides</source>
@@ -15535,10 +15507,6 @@ Do you want to replace it?</source>
     <message>
         <source>One side shows %1 and %2 side by side.</source>
         <translation>На одному боці мають бути поруч %1 і %2.</translation>
-    </message>
-    <message>
-        <source>The other side shows %1 and %2.</source>
-        <translation>На іншому боці мають бути %1 і %2.</translation>
     </message>
     <message>
         <source>Second side upside down? Turn on &quot;Backs print upside down&quot; and print again.</source>
@@ -15603,10 +15571,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Внутрішні сторінки трохи виступають із відкритого боку. Рівно підріжте край за допомогою лінійки й макетного ножа.</translation>
-    </message>
-    <message>
-        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose Sewn book.</source>
-        <translation>Брошуру зі звичайного паперу легко згинати, якщо в ній до 12 аркушів (48 сторінок). Для товстішої книги виберіть «Шита книга».</translation>
     </message>
     <message>
         <source>Split the stack into signatures</source>
@@ -15679,10 +15643,6 @@ Do you want to replace it?</source>
     <message>
         <source>Put the piles together</source>
         <translation>Об’єднайте стоси</translation>
-    </message>
-    <message>
-        <source>Right-hand pile under the left-hand pile. The pages now read in order.</source>
-        <translation>Покладіть правий стос під лівий. Тепер сторінки розташовані в потрібному порядку.</translation>
     </message>
     <message>
         <source>Bind along the right edge</source>
@@ -15811,10 +15771,6 @@ Do you want to replace it?</source>
     <message>
         <source>The pages are wider than tall. If each holds two book pages, choose a Split option under Two-page spreads.</source>
         <translation>Ширина сторінок більша за висоту. Якщо кожна містить дві сторінки книги, виберіть варіант поділу в полі «Двосторінкові розвороти».</translation>
-    </message>
-    <message>
-        <source>Saddle-stitched booklet (fold and staple)</source>
-        <translation>Брошура зі скобами на згині (зігнути й скріпити)</translation>
     </message>
     <message>
         <source>Show Fill field</source>
@@ -17874,6 +17830,182 @@ Do you want to replace it?</source>
     <message>
         <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation>Принтер може зменшити аркуші, обрізати їх або чекати на папір.</translation>
+    </message>
+    <message>
+        <source>Cut here</source>
+        <translation>Розрізати тут</translation>
+    </message>
+    <message>
+        <source>Fold here</source>
+        <translation>Зігнути тут</translation>
+    </message>
+    <message>
+        <source>Fold in groups and sew (longer books)</source>
+        <translation>Скласти зошитами й зшити (товстіші книги)</translation>
+    </message>
+    <message>
+        <source>Cut in half and stack (no folding)</source>
+        <translation>Розрізати навпіл і скласти в стос (без згинання)</translation>
+    </message>
+    <message>
+        <source>Fold and cut mini zine (8 pages, one sheet)</source>
+        <translation>Зігнути й надрізати мінізін (8 сторінок, один аркуш)</translation>
+    </message>
+    <message>
+        <source>Fold and staple booklet</source>
+        <translation>Зігнути й скріпити брошуру</translation>
+    </message>
+    <message>
+        <source>Keep the stack in order, with the blank sides where the printer prints.</source>
+        <translation>Не змінюйте порядок аркушів у стосі; чисті боки мають бути там, де друкує принтер.</translation>
+    </message>
+    <message>
+        <source>The last sheet goes in first.</source>
+        <translation>Останній аркуш подається першим.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 goes in first.</source>
+        <translation>Аркуш 1 подається першим.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first goes in first again.</source>
+        <translation>Край, який увійшов у принтер першим, знову подається першим.</translation>
+    </message>
+    <message>
+        <source>The edge that went into the printer first now goes in last.</source>
+        <translation>Край, який увійшов у принтер першим, тепер подається останнім.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the right.</source>
+        <translation>Коли передня обкладинка повернута до вас, згин праворуч.</translation>
+    </message>
+    <message>
+        <source>With the front cover facing you, the fold is on the left.</source>
+        <translation>Коли передня обкладинка повернута до вас, згин ліворуч.</translation>
+    </message>
+    <message>
+        <source>Fold the whole stack in half. Do not cut it.</source>
+        <translation>Зігніть увесь стос навпіл. Не розрізайте його.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
+        <translation>Аркуш 1 згори, передньою обкладинкою догори. Скріпіть скобами вздовж центральної лінії, а потім зігніть обкладинкою назовні.</translation>
+    </message>
+    <message>
+        <source>Fold each group of sheets in half. Do not cut them.</source>
+        <translation>Зігніть кожну групу аркушів навпіл. Не розрізайте їх.</translation>
+    </message>
+    <message>
+        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
+        <translation>Згинайте першою сторінкою групи назовні, складіть зігнуті групи по порядку, а потім зшийте або склейте згини.</translation>
+    </message>
+    <message>
+        <source>Cut the stack in half. Do not fold it.</source>
+        <translation>Розріжте стос навпіл. Не згинайте його.</translation>
+    </message>
+    <message>
+        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
+        <translation>Аркуш 1 згори, передньою обкладинкою догори. Після розрізання покладіть правий стос під лівий.</translation>
+    </message>
+    <message>
+        <source>Fold each sheet into eight panels, with one cut in the middle.</source>
+        <translation>Зігніть кожен аркуш на вісім частин, з одним розрізом посередині.</translation>
+    </message>
+    <message>
+        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
+        <translation>Надрукованим боком назовні. Розріз дає змогу скласти аркуш у книжку.</translation>
+    </message>
+    <message>
+        <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
+        <translation>Спершу надрукуйте непарні сторінки цього PDF, з 1 по %1, у справжньому розмірі: це лицьові боки.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray and print the even pages, 2 to %1.</source>
+        <translation>Поверніть стос до лотка для паперу й надрукуйте парні сторінки, з 2 по %1.</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Print the even pages in reverse order.</source>
+        <translation>Останній аркуш подається першим? Надрукуйте парні сторінки у зворотному порядку.</translation>
+    </message>
+    <message>
+        <source>Does sheet 1 go in first? Turn off &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>Аркуш 1 подається першим? Вимкніть «Друкувати зворотні боки з останнього аркуша».</translation>
+    </message>
+    <message>
+        <source>Does the last sheet go in first? Turn on &quot;Print the second sides last sheet first&quot;.</source>
+        <translation>Останній аркуш подається першим? Увімкніть «Друкувати зворотні боки з останнього аркуша».</translation>
+    </message>
+    <message>
+        <source>Try two sheets first. One sheet alone cannot show a wrong order.</source>
+        <translation>Спершу спробуйте на двох аркушах. Один аркуш не покаже хибного порядку.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the long edge.</source>
+        <translation>Надрукуйте сторінки з 1 по %1 цього PDF у справжньому розмірі, з обох боків, з перевертанням уздовж довгого краю.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size, on both sides, flipped on the short edge.</source>
+        <translation>Надрукуйте сторінки з 1 по %1 цього PDF у справжньому розмірі, з обох боків, з перевертанням уздовж короткого краю.</translation>
+    </message>
+    <message>
+        <source>Turned over like the page of a book, it shows %1 and %2.</source>
+        <translation>Якщо перегорнути його, як сторінку книги, видно %1 і %2.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Put the stack in the other way round and print again.</source>
+        <translation>Зворотний бік надруковано догори дриґом? Покладіть стос іншим краєм і надрукуйте ще раз.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Print again, flipped on the other edge.</source>
+        <translation>Зворотний бік надруковано догори дриґом? Надрукуйте ще раз із перевертанням уздовж іншого краю.</translation>
+    </message>
+    <message>
+        <source>Wrong pages on the second side? Change &quot;Print the second sides last sheet first&quot; and print again.</source>
+        <translation>Не ті сторінки на зворотному боці? Змініть «Друкувати зворотні боки з останнього аркуша» і надрукуйте ще раз.</translation>
+    </message>
+    <message>
+        <source>Print pages 1 to %1 of this PDF at actual size.</source>
+        <translation>Надрукуйте сторінки з 1 по %1 цього PDF у справжньому розмірі.</translation>
+    </message>
+    <message>
+        <source>A booklet folds well up to about 12 sheets (48 pages) of ordinary paper. For a thicker book, choose &quot;%1&quot;.</source>
+        <translation>Брошуру зі звичайного паперу легко згинати, якщо в ній до 12 аркушів (48 сторінок). Для товстішої книги виберіть «%1».</translation>
+    </message>
+    <message>
+        <source>Do not fold the sheets: these pages only read in order once they are cut.</source>
+        <translation>Не згинайте аркуші: ці сторінки йдуть по порядку лише після розрізання.</translation>
+    </message>
+    <message>
+        <source>The left-hand pile starts with %1, the right-hand pile with %2.</source>
+        <translation>Першою в лівому стосі йде %1, у правому %2.</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
+        <translation>Покладіть правий стос під лівий, не перевертаючи жодного з них. Тепер сторінки розташовані в потрібному порядку.</translation>
+    </message>
+    <message>
+        <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
+        <translation>На кожному боці друкують дві сторінки, розрізають аркуші посередині й складають окремі аркуші в стос, щоб скріпити один край клеєм, гребінкою або скобами.</translation>
+    </message>
+    <message>
+        <source>Right to left (manga, binding on the right)</source>
+        <translation>Справа наліво (манґа, палітурка праворуч)</translation>
+    </message>
+    <message>
+        <source>Cut, not folded.</source>
+        <translation>Розрізається, не згинається.</translation>
+    </message>
+    <message>
+        <source>Folded, with one cut.</source>
+        <translation>Згинається, з одним розрізом.</translation>
+    </message>
+    <message>
+        <source>Folded, not cut.</source>
+        <translation>Згинається, не розрізається.</translation>
+    </message>
+    <message>
+        <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation>Коли друк лицьових боків завершиться, поверніть увесь стос до лотка для паперу й натисніть «Друкувати зворотні боки».</translation>
     </message>
 </context>
 <context>
