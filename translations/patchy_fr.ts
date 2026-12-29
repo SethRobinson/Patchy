@@ -15374,14 +15374,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>À activer quand votre imprimante retourne sur le grand côté et que le second côté sort à l&apos;envers</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>Imprimer le second côté à la main</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>Pour les imprimantes qui ne font pas le recto verso : d&apos;abord tous les premiers côtés, puis vous rechargez la pile pour les seconds côtés</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>Imprimer les seconds côtés en commençant par la dernière feuille</translation>
     </message>
@@ -15490,14 +15482,6 @@ Voulez-vous le remplacer ?</translation>
             <numerusform>Imprimer %n feuille recto verso</numerusform>
             <numerusform>Imprimer %n feuilles recto verso</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy demande à l&apos;imprimante de retourner sur le petit côté.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>Si la boîte de dialogue d&apos;impression propose un réglage recto verso, choisissez la reliure sur le petit côté (parfois appelée &quot;retournement vers le haut&quot;).</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17766,6 +17750,66 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Zoom à 100 % (la taille sur papier)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>&quot;Imprimer les versos à l&apos;envers&quot; est activé : chaque seconde face est donc imprimée retournée.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>Patchy demande à l&apos;imprimante de retourner sur le petit côté, quel que soit le réglage affiché dans la fenêtre d&apos;impression.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>Votre imprimante n&apos;imprime que sur une face ? Réglez &quot;Impression recto verso&quot; sur &quot;À la main&quot;.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>La seconde face est à l&apos;envers ? Désactivez &quot;Imprimer les versos à l&apos;envers&quot; et imprimez de nouveau.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>Automatique (l&apos;imprimante retourne le papier)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>À la main (recharger la pile)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>Automatique convient aux imprimantes qui font le recto verso. À la main imprime d&apos;abord tous les premiers côtés, puis vous rechargez la pile pour les seconds côtés.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>Impression recto verso :</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>%1 ne propose pas %2 comme taille de feuille.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>%1 indique ne pas pouvoir imprimer seule en recto verso.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>Imprimer à la main imprime la première face de chaque feuille, puis vous demande de recharger la pile pour les secondes faces. Si vous imprimez quand même, chaque face peut sortir sur une feuille séparée.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>Imprimer en livre</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>Imprimer à la main</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>Imprimer quand même</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>L&apos;imprimante peut réduire les feuilles, les rogner ou attendre du papier.</translation>
     </message>
 </context>
 <context>

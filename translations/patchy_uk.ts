@@ -15421,14 +15421,6 @@ Do you want to replace it?</source>
         <translation>Увімкніть, якщо принтер перевертає аркуші вздовж довгого краю і друкує зворотний бік догори дриґом</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>Друкувати зворотний бік вручну</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>Для принтерів без двобічного друку. Спочатку друкуються всі лицьові боки, а потім ви знову вставляєте стос для друку зворотних боків</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>Друкувати зворотні боки з останнього аркуша</translation>
     </message>
@@ -15543,14 +15535,6 @@ Do you want to replace it?</source>
             <numerusform>Надрукувати %n аркуші з обох боків</numerusform>
             <numerusform>Надрукувати %n аркушів з обох боків</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy передає принтеру команду перевертати аркуші вздовж короткого краю.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>Якщо у вікні друку є налаштування двобічного друку, виберіть скріплення по короткому краю (інша назва — «Перевертати вгору»).</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17830,6 +17814,66 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Установити масштаб 100% (розмір на папері)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>Параметр «Зворотні боки друкуються догори дриґом» увімкнено, тому кожен зворотний бік друкується перевернутим.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>Patchy передає принтеру команду перевертати аркуші вздовж короткого краю, хоч би що показувало вікно друку.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>Принтер друкує лише з одного боку? Для параметра «Двобічний друк» виберіть «Вручну».</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>Зворотний бік надруковано догори дриґом? Вимкніть «Зворотні боки друкуються догори дриґом» і надрукуйте ще раз.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>Автоматично (принтер перевертає папір)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>Вручну (знову вставити стос)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>Автоматичний режим призначено для принтерів із двобічним друком. У ручному режимі спочатку друкуються всі лицьові боки, а потім ви знову вставляєте стос для друку зворотних боків.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>Двобічний друк:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>У списку принтера %1 немає розміру аркуша %2.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>Принтер %1 повідомляє, що не вміє сам друкувати з обох боків.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>Під час друку вручну спочатку друкується лицьовий бік кожного аркуша, а потім Patchy попросить знову вставити стос для зворотних боків. Якщо все одно надрукувати, кожен бік може вийти на окремому аркуші.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>Друк книги</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>Друкувати вручну</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>Усе одно друкувати</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>Принтер може зменшити аркуші, обрізати їх або чекати на папір.</translation>
     </message>
 </context>
 <context>

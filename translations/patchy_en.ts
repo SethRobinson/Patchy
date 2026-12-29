@@ -15358,14 +15358,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15474,14 +15466,6 @@ Do you want to replace it?</source>
             <numerusform></numerusform>
             <numerusform></numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17747,6 +17731,66 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

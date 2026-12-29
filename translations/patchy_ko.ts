@@ -15327,14 +15327,6 @@ Do you want to replace it?</source>
         <translation>프린터가 긴 변 기준으로 뒤집어 뒷면이 거꾸로 나올 때 켭니다</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>뒷면을 수동으로 인쇄</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>양면 인쇄가 안 되는 프린터용: 모든 첫 번째 면을 먼저 인쇄한 뒤, 묶음을 다시 넣어 뒷면을 인쇄합니다</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>뒷면을 마지막 용지부터 인쇄</translation>
     </message>
@@ -15437,14 +15429,6 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>%n장을 양면에 인쇄하기</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy가 프린터에 짧은 변 기준으로 뒤집도록 요청합니다.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>인쇄 대화상자에 양면 인쇄 설정이 있으면 짧은 변 제본(&quot;위로 넘김&quot;이라고도 함)을 선택하세요.</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17702,6 +17686,66 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>100%로 확대(용지에 인쇄되는 크기)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>&quot;뒷면을 거꾸로 인쇄&quot;가 켜져 있어 모든 뒷면이 거꾸로 인쇄됩니다.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>인쇄 창에 어떤 설정이 표시되든 Patchy가 프린터에 짧은 변 기준으로 뒤집도록 요청합니다.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>프린터가 단면 인쇄만 되나요? &quot;양면 인쇄&quot;를 &quot;수동&quot;으로 설정하세요.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>뒷면이 거꾸로 나왔나요? &quot;뒷면을 거꾸로 인쇄&quot;를 끄고 다시 인쇄하세요.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>자동(프린터가 용지를 뒤집음)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>수동(묶음 다시 넣기)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>자동은 양면 인쇄가 되는 프린터용입니다. 수동은 모든 첫 번째 면을 먼저 인쇄한 뒤, 묶음을 다시 넣어 뒷면을 인쇄합니다.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>양면 인쇄:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>%1의 용지 크기 목록에 %2이(가) 없습니다.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>%1에서 자동 양면 인쇄를 할 수 없다고 보고합니다.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>수동으로 인쇄를 선택하면 모든 용지의 첫 번째 면을 인쇄한 다음, 뒷면을 위해 묶음을 다시 넣도록 안내합니다. 그대로 인쇄하면 각 면이 서로 다른 용지에 나올 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>책으로 인쇄</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>수동으로 인쇄</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>그대로 인쇄</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>프린터가 용지에 맞춰 축소하거나, 가장자리를 자르거나, 용지를 기다릴 수 있습니다.</translation>
     </message>
 </context>
 <context>

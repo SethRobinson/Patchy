@@ -13516,14 +13516,6 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>يطلب Patchy من الطابعة قلب الورق على الحافة القصيرة.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>إذا كان في مربع حوار الطباعة إعداد للطباعة على الوجهين، فاختر التجليد على الحافة القصيرة (ويسمى أحيانا &quot;القلب لأعلى&quot;).</translation>
-    </message>
-    <message>
         <source>Check sheet 1</source>
         <translation>فحص الورقة 1</translation>
     </message>
@@ -13967,14 +13959,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Turn on when your printer flips on the long edge and the second side comes out upside down</source>
         <translation>فعّل هذا الخيار إذا كانت طابعتك تقلب الورق على الحافة الطويلة ويخرج الوجه الثاني مقلوبا</translation>
-    </message>
-    <message>
-        <source>Print the second side by hand</source>
-        <translation>طباعة الوجه الثاني يدويا</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>للطابعات التي لا تطبع على الوجهين: تطبع كل الأوجه الأولى، ثم تعيد تحميل الرزمة لطباعة الأوجه الثانية</translation>
     </message>
     <message>
         <source>Print the second sides last sheet first</source>
@@ -18022,6 +18006,66 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>تكبير إلى 100% (الحجم على الورق)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>الخيار &quot;طباعة الأوجه الخلفية مقلوبة&quot; مفعّل، لذلك يُطبع كل وجه ثان مقلوبا.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>يطلب Patchy من الطابعة قلب الورق على الحافة القصيرة، مهما أظهرت نافذة الطباعة.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>هل تطبع طابعتك على وجه واحد فقط؟ اضبط &quot;الطباعة على الوجهين&quot; على &quot;يدويا&quot;.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>الوجه الثاني مقلوب؟ عطّل &quot;طباعة الأوجه الخلفية مقلوبة&quot; واطبع مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>تلقائي (الطابعة تقلب الورق)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>يدويا (إعادة تحميل الرزمة)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>الخيار التلقائي للطابعات التي تطبع على الوجهين. أما الخيار اليدوي فيطبع كل الأوجه الأولى، ثم تعيد تحميل الرزمة لطباعة الأوجه الثانية.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>الطباعة على الوجهين:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>لا تدرج %1 المقاس %2 ضمن مقاسات الورق.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>تفيد %1 بأنها لا تستطيع الطباعة على الوجهين بنفسها.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>يطبع خيار &quot;الطباعة يدويا&quot; الوجه الأول من كل ورقة، ثم يطلب منك إعادة تحميل الرزمة لطباعة الأوجه الثانية. إذا طبعت على أي حال، فقد يخرج كل وجه على ورقة مستقلة.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>طباعة ككتاب</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>الطباعة يدويا</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>الطباعة على أي حال</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>قد تصغّر الطابعة الأوراق أو تقص أطرافها أو تنتظر وضع الورق.</translation>
     </message>
 </context>
 <context>

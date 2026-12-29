@@ -15374,14 +15374,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Aktiviere dies, wenn dein Drucker an der langen Kante wendet und die zweite Seite auf dem Kopf steht</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>Zweite Seite von Hand drucken</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>Für Drucker ohne Duplexdruck: zuerst alle ersten Seiten, dann legst du den Stapel für die zweiten Seiten neu ein</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>Zweite Seiten mit dem letzten Blatt zuerst drucken</translation>
     </message>
@@ -15490,14 +15482,6 @@ Möchten Sie die Datei ersetzen?</translation>
             <numerusform>%n Blatt beidseitig drucken</numerusform>
             <numerusform>%n Blätter beidseitig drucken</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy bittet den Drucker, an der kurzen Kante zu wenden.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>Hat der Druckdialog eine Duplex-Einstellung, wähle Bindung an der kurzen Kante (manchmal &quot;Wenden nach oben&quot; genannt).</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17766,6 +17750,66 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Auf 100 % zoomen (Größe auf dem Papier)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>&quot;Rückseiten kopfüber drucken&quot; ist aktiviert, daher wird jede zweite Seite gedreht gedruckt.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>Patchy bittet den Drucker, an der kurzen Kante zu wenden, egal was das Druckfenster anzeigt.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>Druckt dein Drucker nur einseitig? Stelle &quot;Beidseitiger Druck&quot; auf &quot;Von Hand&quot;.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>Steht die zweite Seite auf dem Kopf? Deaktiviere &quot;Rückseiten kopfüber drucken&quot; und drucke erneut.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>Automatisch (Drucker wendet das Papier)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>Von Hand (Stapel neu einlegen)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>Automatisch ist für Drucker, die beidseitig drucken können. Von Hand druckt zuerst alle ersten Seiten, dann legst du den Stapel für die zweiten Seiten neu ein.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>Beidseitiger Druck:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>%1 führt %2 nicht als Blattgröße auf.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>%1 meldet, dass er nicht selbst beidseitig drucken kann.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>Von Hand drucken druckt die erste Seite jedes Blatts und bittet dich dann, den Stapel für die zweiten Seiten neu einzulegen. Wenn du trotzdem druckst, kommt vielleicht jede Seite auf ein eigenes Blatt.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>Als Buch drucken</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>Von Hand drucken</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>Trotzdem drucken</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>Der Drucker verkleinert die Blätter vielleicht, schneidet sie ab oder wartet auf Papier.</translation>
     </message>
 </context>
 <context>

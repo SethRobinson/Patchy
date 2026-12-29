@@ -15421,14 +15421,6 @@ Do you want to replace it?</source>
         <translation>Включите, если принтер переворачивает лист по длинному краю и вторая сторона выходит вверх ногами</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>Печатать вторую сторону вручную</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>Для принтеров без двусторонней печати: сначала все первые стороны, затем вы кладёте стопку обратно для вторых сторон</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>Печатать вторые стороны начиная с последнего листа</translation>
     </message>
@@ -15543,14 +15535,6 @@ Do you want to replace it?</source>
             <numerusform>Напечатайте %n листа с двух сторон</numerusform>
             <numerusform>Напечатайте %n листов с двух сторон</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy просит принтер переворачивать лист по короткому краю.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>Если в окне печати есть настройка двусторонней печати, выберите переплёт по короткому краю (иногда он называется &quot;переворот вверх&quot;).</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17830,6 +17814,66 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Масштаб 100 % (размер на бумаге)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>Параметр &quot;Обратные стороны печатаются вверх ногами&quot; включён, поэтому каждая вторая сторона печатается перевёрнутой.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>Patchy просит принтер переворачивать лист по короткому краю, что бы ни показывало окно печати.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>Принтер печатает только на одной стороне? Выберите для параметра &quot;Двусторонняя печать&quot; значение &quot;Вручную&quot;.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>Вторая сторона вверх ногами? Выключите &quot;Обратные стороны печатаются вверх ногами&quot; и напечатайте снова.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>Автоматически (принтер переворачивает бумагу)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>Вручную (положить стопку обратно)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>Автоматический режим подходит для принтеров с двусторонней печатью. Вручную: сначала печатаются все первые стороны, затем вы кладёте стопку обратно для вторых сторон.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>Двусторонняя печать:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>У принтера %1 в списке нет размера листа %2.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>Принтер %1 сообщает, что не умеет сам печатать с двух сторон.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>При печати вручную сначала печатается первая сторона каждого листа, затем вас попросят положить стопку обратно для вторых сторон. Если всё равно напечатать, каждая сторона может выйти на отдельном листе.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>Печать в виде книги</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>Печатать вручную</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>Всё равно печатать</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>Принтер может уменьшить листы, обрезать их или ждать бумагу.</translation>
     </message>
 </context>
 <context>

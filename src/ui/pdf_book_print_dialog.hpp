@@ -13,6 +13,7 @@
 #include <vector>
 
 class QPdfDocument;
+class QPrinter;
 class QWidget;
 
 namespace patchy::ui {
@@ -44,7 +45,9 @@ struct PdfBookPrintOptions {
   bool marks{true};
   // For printers that flip on the long edge: every back is turned 180 degrees.
   bool turn_backs{false};
+  // The user turns the paper: all first sides, then the reloaded stack.
   bool manual_duplex{false};
+  // Second sides last sheet first; only with manual_duplex.
   bool reverse_backs{false};
   int dpi{300};
   bool steps_page{false};
@@ -110,10 +113,17 @@ struct PdfBookWriteResult {
 [[nodiscard]] PdfBookPrintOptions load_pdf_book_print_options();
 void store_pdf_book_print_options(const PdfBookPrintOptions& options);
 
+struct BookPrinterFacts;  // ui/pdf_book_printer.hpp
+// Lets the user pick the printer and its settings, and fills in what that printer reports.
+// False when the user cancelled.
+using BookPrinterPicker = std::function<bool(QWidget* parent, QPrinter& printer, BookPrinterFacts& facts)>;
+
 struct PdfBookPrintStart {
   bool right_to_left{false};
   // The viewer showed the cover alone: a comic or book, so the last page is its back cover.
   bool cover_alone{false};
+  // Empty: the system print dialog. Tests print to a file as a printer of their own making.
+  BookPrinterPicker pick_printer;
 };
 
 void run_pdf_book_print_dialog(QWidget* parent, QPdfDocument& document, const QString& path,

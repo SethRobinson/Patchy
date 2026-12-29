@@ -15327,14 +15327,6 @@ Do you want to replace it?</source>
         <translation>当打印机按长边翻转、第二面出来是倒的时开启</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>手动打印第二面</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>适用于不能双面打印的打印机：先打印所有第一面，然后您把纸叠重新放入，再打印第二面</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>从最后一张纸开始打印第二面</translation>
     </message>
@@ -15437,14 +15429,6 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>在 %n 张纸的两面打印</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy 会请打印机按短边翻转。</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>如果打印对话框中有双面设置，请选择短边装订（有时称为“上翻”）。</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17702,6 +17686,66 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>缩放到 100%(纸上的实际大小)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>“背面倒置打印”已开启，因此每个第二面都会倒过来打印。</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>无论打印窗口显示什么设置，Patchy 都会请打印机按短边翻转。</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>您的打印机只能单面打印？请将“双面打印”设为“手动”。</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>第二面是倒的？请关闭“背面倒置打印”，然后重新打印。</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>自动（打印机翻转纸张）</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>手动（重新放入纸叠）</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>“自动”适用于能双面打印的打印机。“手动”会先打印所有第一面，然后您把纸叠重新放入，再打印第二面。</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>双面打印：</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>%1 的纸张尺寸列表中没有 %2。</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>%1 报告自身无法自动双面打印。</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>“手动打印”会先打印每张纸的第一面，然后提示您重新放入纸叠，再打印第二面。如果仍要打印，每一面可能会印在单独的纸上。</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>按书册打印</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>手动打印</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>仍要打印</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>打印机可能会缩小或裁切页面，或者停下来等待纸张。</translation>
     </message>
 </context>
 <context>

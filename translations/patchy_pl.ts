@@ -15421,14 +15421,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Włącz, gdy drukarka obraca względem dłuższej krawędzi i druga strona wychodzi do góry nogami</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>Drukuj drugą stronę ręcznie</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>Dla drukarek, które nie drukują dwustronnie: najpierw wszystkie pierwsze strony, potem ponownie wkładasz stos, aby wydrukować drugie strony</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>Drukuj drugie strony od ostatniego arkusza</translation>
     </message>
@@ -15543,14 +15535,6 @@ Czy chcesz go zastąpić?</translation>
             <numerusform>Wydrukuj %n arkusze dwustronnie</numerusform>
             <numerusform>Wydrukuj %n arkuszy dwustronnie</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy prosi drukarkę o obracanie względem krótszej krawędzi.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>Jeśli okno drukowania ma ustawienie druku dwustronnego, wybierz łączenie wzdłuż krótszej krawędzi (czasem nazywane &quot;obrót do góry&quot;).</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17830,6 +17814,66 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Powiększ do 100% (rozmiar na papierze)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>Opcja &quot;Rewersy drukują się do góry nogami&quot; jest włączona, więc każda druga strona drukuje się odwrócona.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>Patchy prosi drukarkę o obracanie względem krótszej krawędzi, bez względu na to, co pokazuje okno drukowania.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>Drukarka drukuje tylko jednostronnie? Ustaw &quot;Druk dwustronny&quot; na &quot;Ręcznie&quot;.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>Druga strona do góry nogami? Wyłącz &quot;Rewersy drukują się do góry nogami&quot; i wydrukuj ponownie.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>Automatycznie (drukarka obraca papier)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>Ręcznie (ponowne włożenie stosu)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>Tryb automatyczny jest dla drukarek, które drukują dwustronnie. Ręcznie: najpierw drukowane są wszystkie pierwsze strony, potem ponownie wkładasz stos, aby wydrukować drugie strony.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>Druk dwustronny:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>Drukarka %1 nie ma na liście rozmiaru arkusza %2.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>Drukarka %1 zgłasza, że nie potrafi sama drukować dwustronnie.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>Opcja Drukuj ręcznie drukuje pierwszą stronę każdego arkusza, a potem prosi o ponowne włożenie stosu, aby wydrukować drugie strony. Jeśli mimo to wydrukujesz, każda strona może wyjść na osobnym arkuszu.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>Drukuj jako książkę</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>Drukuj ręcznie</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>Drukuj mimo to</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>Drukarka może zmniejszyć arkusze, obciąć je albo czekać na papier.</translation>
     </message>
 </context>
 <context>

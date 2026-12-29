@@ -15327,14 +15327,6 @@ Do you want to replace it?</source>
         <translation>プリンターが長辺で反転し、裏面が上下逆に出る場合にオンにします</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>裏面を手動で印刷する</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>両面印刷ができないプリンター向け: 先にすべての表面を印刷し、その後で束を入れ直して裏面を印刷します</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>裏面を最後の枚から順に印刷する</translation>
     </message>
@@ -15437,14 +15429,6 @@ Do you want to replace it?</source>
         <translation>
             <numerusform>%n枚の両面に印刷する</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchyはプリンターに短辺で反転するよう指示します。</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>印刷ダイアログに両面印刷の設定がある場合は、短辺とじ(「上めくり」と呼ばれることもあります)を選んでください。</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17702,6 +17686,66 @@ Do you want to replace it?</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>100% 表示 (用紙上の実寸)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>「裏面を上下逆に印刷」がオンのため、裏面はすべて逆向きに印刷されます。</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>印刷ウィンドウの表示にかかわらず、Patchyはプリンターに短辺で反転するよう指示します。</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>プリンターが片面印刷だけの場合は、「両面印刷」を「手動」にしてください。</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>裏面が上下逆ですか。「裏面を上下逆に印刷」をオフにして、もう一度印刷してください。</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>自動（プリンターが用紙を反転）</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>手動（束を入れ直す）</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>「自動」は両面印刷ができるプリンター向けです。「手動」では先にすべての表面を印刷し、その後で束を入れ直して裏面を印刷します。</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>両面印刷:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>%1の用紙サイズに%2がありません。</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>%1は、自動で両面印刷ができないと報告しています。</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>「手動で印刷」では、全シートの1面目を印刷した後、裏面のために束を入れ直すよう案内します。このまま印刷すると、各面が別々の用紙に印刷されることがあります。</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>本として印刷</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>手動で印刷</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>このまま印刷</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>縮小されたり、端が切れたり、用紙待ちで止まったりすることがあります。</translation>
     </message>
 </context>
 <context>

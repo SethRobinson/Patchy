@@ -15374,14 +15374,6 @@ Sostituirlo?</translation>
         <translation>Attiva quando la stampante gira sul lato lungo e il secondo lato esce capovolto</translation>
     </message>
     <message>
-        <source>Print the second side by hand</source>
-        <translation>Stampa il secondo lato a mano</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>Per stampanti che non stampano su entrambi i lati: prima tutti i primi lati, poi ricarichi la pila per i secondi lati</translation>
-    </message>
-    <message>
         <source>Print the second sides last sheet first</source>
         <translation>Stampa i secondi lati partendo dall&apos;ultimo foglio</translation>
     </message>
@@ -15490,14 +15482,6 @@ Sostituirlo?</translation>
             <numerusform>Stampa %n foglio su entrambi i lati</numerusform>
             <numerusform>Stampa %n fogli su entrambi i lati</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy chiede alla stampante di girare sul lato corto.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>Se la finestra di stampa ha un&apos;impostazione fronte/retro, scegli la rilegatura sul lato corto (a volte chiamata &quot;capovolgi verso l&apos;alto&quot;).</translation>
     </message>
     <message>
         <source>Check sheet 1</source>
@@ -17766,6 +17750,66 @@ Sostituirlo?</translation>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>Zoom al 100% (la dimensione su carta)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>&quot;Stampa i retri capovolti&quot; è attiva, quindi ogni secondo lato viene stampato capovolto.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>Patchy chiede alla stampante di girare sul lato corto, qualunque cosa mostri la finestra di stampa.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>La tua stampante stampa su un solo lato? Imposta &quot;Stampa fronte retro&quot; su &quot;A mano&quot;.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>Il secondo lato è capovolto? Disattiva &quot;Stampa i retri capovolti&quot; e stampa di nuovo.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>Automatica (la stampante gira la carta)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>A mano (ricaricare la pila)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>Automatica è per le stampanti che stampano su entrambi i lati. A mano stampa prima tutti i primi lati, poi ricarichi la pila per i secondi lati.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>Stampa fronte retro:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>%1 non elenca %2 tra i formati del foglio.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>%1 segnala di non poter stampare da sola su entrambi i lati.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>Stampa a mano stampa il primo lato di ogni foglio, poi ti chiede di ricaricare la pila per i secondi lati. Se stampi comunque, ogni lato può uscire su un foglio separato.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>Stampa come libro</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>Stampa a mano</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>Stampa comunque</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>La stampante può ridurre i fogli, tagliarli o restare in attesa della carta.</translation>
     </message>
 </context>
 <context>

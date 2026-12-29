@@ -13372,14 +13372,6 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Patchy asks the printer to flip on the short edge.</source>
-        <translation>Patchy מבקש מהמדפסת להפוך על הצד הקצר.</translation>
-    </message>
-    <message>
-        <source>If the print dialog has a two-sided setting, choose short-edge binding (sometimes called &quot;flip up&quot;).</source>
-        <translation>אם בתיבת הדו-שיח של ההדפסה יש הגדרה להדפסה דו-צדדית, בחרו כריכה בצד הקצר (לפעמים נקראת &quot;היפוך כלפי מעלה&quot;).</translation>
-    </message>
-    <message>
         <source>Check sheet 1</source>
         <translation>בדיקת גיליון 1</translation>
     </message>
@@ -13811,14 +13803,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Turn on when your printer flips on the long edge and the second side comes out upside down</source>
         <translation>יש להפעיל כשהמדפסת הופכת את הדף על הצד הארוך והצד השני יוצא הפוך</translation>
-    </message>
-    <message>
-        <source>Print the second side by hand</source>
-        <translation>הדפסת הצד השני באופן ידני</translation>
-    </message>
-    <message>
-        <source>For printers that cannot print both sides: all first sides, then you reload the stack for the second sides</source>
-        <translation>למדפסות שאינן מדפיסות על שני הצדדים: תחילה כל הצדדים הראשונים, ולאחר מכן טוענים מחדש את הערימה לצדדים השניים</translation>
     </message>
     <message>
         <source>Print the second sides last sheet first</source>
@@ -17766,6 +17750,66 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Zoom to 100% (the size on paper)</source>
         <translation>זום ל-100% (הגודל על הנייר)</translation>
+    </message>
+    <message>
+        <source>&quot;Backs print upside down&quot; is on, so every second side prints turned round.</source>
+        <translation>האפשרות &quot;הצדדים האחוריים מודפסים הפוך&quot; פעילה, ולכן כל צד שני מודפס הפוך.</translation>
+    </message>
+    <message>
+        <source>Patchy asks the printer to flip on the short edge, whatever the print window shows.</source>
+        <translation>Patchy מבקש מהמדפסת להפוך על הצד הקצר, בלי קשר למה שמוצג בחלון ההדפסה.</translation>
+    </message>
+    <message>
+        <source>Does your printer print one side only? Set &quot;Two-sided printing&quot; to &quot;By hand&quot;.</source>
+        <translation>המדפסת מדפיסה על צד אחד בלבד? הגדירו את &quot;הדפסה דו-צדדית&quot; ל&quot;באופן ידני&quot;.</translation>
+    </message>
+    <message>
+        <source>Second side upside down? Turn off &quot;Backs print upside down&quot; and print again.</source>
+        <translation>הצד השני הפוך? כבו את &quot;הצדדים האחוריים מודפסים הפוך&quot; והדפיסו שוב.</translation>
+    </message>
+    <message>
+        <source>Automatic (printer turns the paper)</source>
+        <translation>אוטומטית (המדפסת הופכת את הנייר)</translation>
+    </message>
+    <message>
+        <source>By hand (reload the stack)</source>
+        <translation>באופן ידני (טעינה מחדש של הערימה)</translation>
+    </message>
+    <message>
+        <source>Automatic is for printers that can print on both sides. By hand prints all first sides, then you reload the stack for the second sides.</source>
+        <translation>האפשרות האוטומטית מיועדת למדפסות שמדפיסות על שני הצדדים. באופן ידני מודפסים תחילה כל הצדדים הראשונים, ולאחר מכן טוענים מחדש את הערימה לצדדים השניים.</translation>
+    </message>
+    <message>
+        <source>Two-sided printing:</source>
+        <translation>הדפסה דו-צדדית:</translation>
+    </message>
+    <message>
+        <source>%1 does not list %2 as a sheet size.</source>
+        <translation>המדפסת %1 אינה כוללת את %2 בין גודלי הגיליון שלה.</translation>
+    </message>
+    <message>
+        <source>%1 reports that it cannot print on both sides by itself.</source>
+        <translation>המדפסת %1 מדווחת שאינה יכולה להדפיס בעצמה על שני הצדדים.</translation>
+    </message>
+    <message>
+        <source>Print by Hand prints the first side of every sheet, then asks you to reload the stack for the second sides. If you print anyway, each side may come out on a sheet of its own.</source>
+        <translation>האפשרות &quot;הדפסה ידנית&quot; מדפיסה את הצד הראשון של כל גיליון, ואז מבקשת לטעון מחדש את הערימה לצדדים השניים. אם תדפיסו בכל זאת, כל צד עלול לצאת על גיליון נפרד.</translation>
+    </message>
+    <message>
+        <source>Print as Book</source>
+        <translation>הדפסה כספר</translation>
+    </message>
+    <message>
+        <source>Print by Hand</source>
+        <translation>הדפסה ידנית</translation>
+    </message>
+    <message>
+        <source>Print Anyway</source>
+        <translation>הדפסה בכל זאת</translation>
+    </message>
+    <message>
+        <source>The printer may shrink the sheets, cut them off or wait for paper.</source>
+        <translation>המדפסת עלולה להקטין את הגיליונות, לחתוך אותם או להמתין לנייר.</translation>
     </message>
 </context>
 <context>
