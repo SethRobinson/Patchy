@@ -2417,14 +2417,28 @@ void ui_brush_context_menu_gear_sets_auto_close() {
     });
     CHECK(window.focusWidget() == canvas);
     // So does a press outside it, and nothing hands that press on to the canvas (which would paint
-    // and close the panel). Qt decides on that by WA_NoMouseReplay as the press left it; the
-    // offscreen platform, which grabs no mouse, never hands a press on.
+    // and close the panel). Qt does that for a popup that closes during the press, so the menu
+    // closes just after it; the offscreen platform, which grabs no mouse, never hands one on.
     const auto depth = patchy::ui::MainWindowTestAccess::active_session_undo_depth(window);
-    const auto beside = canvas->mapToGlobal(canvas->widget_position_for_document_point(QPoint(20, 20)));
-    CHECK(!QRect(panel->mapToGlobal(QPoint()), panel->size()).contains(beside));
+    QPoint beside;
     with_menu([&](QMenu& menu) {
-      pointer.press(beside);
-      return !menu.isVisible() && menu.testAttribute(Qt::WA_NoMouseReplay);
+      // On the canvas, clear of the panel and of the menu, which opens wherever the screen has room.
+      const QRect panel_rect(panel->mapToGlobal(QPoint()), panel->size());
+      for (int y = 10; y < canvas->height() && beside.isNull(); y += 10) {
+        const auto point = canvas->mapToGlobal(QPoint(20, y));
+        if (!panel_rect.contains(point) && !menu.geometry().contains(point)) {
+          beside = point;
+        }
+      }
+      if (beside.isNull()) {
+        return false;
+      }
+      QMouseEvent press(QEvent::MouseButtonPress, menu.mapFromGlobal(beside), beside, Qt::LeftButton, Qt::LeftButton,
+                        Qt::NoModifier);
+      QApplication::sendEvent(&menu, &press);  // send_mouse would run the event loop too
+      const bool open_through_the_press = menu.isVisible();
+      QApplication::processEvents();
+      return open_through_the_press && !menu.isVisible();
     });
     pointer.release(beside);
     QApplication::processEvents();

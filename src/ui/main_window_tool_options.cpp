@@ -1001,19 +1001,27 @@ namespace {
 // Permanent identifier: whether the brush settings panel closes when a stroke starts.
 constexpr auto kBrushPanelAutoCloseSettingsKey = "tools/brushPanelAutoClose";
 
-// Keeps Qt from handing the press that closes a popup on to what lies behind it. Qt clears the
-// attribute on every press it delivers, so it is set again just before the popup sees the press.
-class NoPressReplayFilter final : public QObject {
+// A press outside a menu closes the menu and does nothing else. Qt hands such a press on to what
+// lies behind when the menu closes during it, and WA_NoMouseReplay does not reliably stop that:
+// Qt clears it on every press, and its own flag stays set after an earlier popup closed by
+// Escape. So this takes the press, and the menu closes right after it.
+class OutsidePressCloser final : public QObject {
 public:
-  explicit NoPressReplayFilter(QWidget& popup) : QObject(&popup) { popup.installEventFilter(this); }
+  explicit OutsidePressCloser(QMenu& menu) : QObject(&menu), menu_(menu) { menu.installEventFilter(this); }
 
 protected:
   bool eventFilter(QObject* watched, QEvent* event) override {
-    if (event->type() == QEvent::MouseButtonPress && watched->isWidgetType()) {
-      static_cast<QWidget*>(watched)->setAttribute(Qt::WA_NoMouseReplay);
+    if (watched == &menu_ &&
+        (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick) &&
+        !menu_.rect().contains(static_cast<const QMouseEvent*>(event)->position().toPoint())) {
+      QTimer::singleShot(0, &menu_, [&menu = menu_] { menu.close(); });
+      return true;
     }
     return QObject::eventFilter(watched, event);
   }
+
+private:
+  QMenu& menu_;
 };
 
 // The brush settings panel's gear (desk card local-100): the Color and Layers panels' gear, with
@@ -1032,8 +1040,7 @@ QToolButton* make_brush_panel_settings_button(CanvasBrushPanel& brush_panel, QWi
   button->setAccessibleName(button->toolTip());
   auto* menu = new QMenu(button);
   menu->setObjectName(QStringLiteral("canvasBrushPanelSettingsMenu"));
-  // A press outside only closes this menu: it neither paints nor closes the panel.
-  new NoPressReplayFilter(*menu);
+  new OutsidePressCloser(*menu);  // it neither paints nor closes the panel
   auto* auto_close = menu->addAction(QCoreApplication::translate("patchy::ui::MainWindow", "Auto close when you draw"));
   auto_close->setObjectName(QStringLiteral("canvasBrushPanelAutoCloseAction"));
   auto_close->setCheckable(true);
