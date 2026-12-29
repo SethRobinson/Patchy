@@ -739,6 +739,16 @@ double unphased_scroll_pan_scale() {
 #endif
 }
 
+bool unphased_scroll_is_pinch(const QWheelEvent& event) {
+#ifdef Q_OS_WASM
+  // Qt's wasm plugin swaps Ctrl and Meta when the browser runs on a Mac (qwasmevent.cpp).
+  if (patchy_js_wheel_source_field(6) != 0.0) {
+    return true;
+  }
+#endif
+  return event.modifiers().testFlag(Qt::ControlModifier);
+}
+
 double unphased_pinch_zoom_factor(const QWheelEvent& event, QPointF scroll_pixels) {
   const auto primary = [](QPointF delta) { return delta.y() != 0.0 ? delta.y() : delta.x(); };
 #ifdef Q_OS_WASM

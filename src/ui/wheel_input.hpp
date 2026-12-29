@@ -140,6 +140,10 @@ class WheelBurstClassifier {
 // interface scale other than 100%, where the page shows Patchy's pixels scaled.
 [[nodiscard]] double unphased_scroll_pan_scale();
 
+// Whether such an event zooms as a pinch: it carries Ctrl. In the web build on a Mac Qt
+// turns the browser's Ctrl into Meta, so the page hook's own field counts too.
+[[nodiscard]] bool unphased_scroll_is_pinch(const QWheelEvent& event);
+
 // The zoom factor for a pinch, which these platforms deliver as Ctrl plus such an event.
 // `scroll_pixels` is unphased_scroll_pixel_delta's answer for the same event.
 [[nodiscard]] double unphased_pinch_zoom_factor(const QWheelEvent& event, QPointF scroll_pixels);
