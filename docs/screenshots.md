@@ -193,8 +193,8 @@ Click any image to inspect it at full size. These are captures of the real edito
 </tr>
 <tr>
 <td align="center" valign="top" width="50%">
-      <a href="images/screenshots/pdf_viewer_book_print.png"><img src="images/screenshots/pdf_viewer_book_print.png" width="430" alt="Print as Book over the PDF viewer: a saddle-stitched booklet with the cover sheet preview, both sides, and step-by-step folding and stapling instructions"></a>
-      <br><sub>Print as Book turns a PDF into a booklet, sewn signatures or a zine, with a sheet-by-sheet preview and the steps to put it together</sub>
+      <a href="images/screenshots/pdf_viewer_book_print.png"><img src="images/screenshots/pdf_viewer_book_print.png" width="430" alt="Print as Book over the PDF viewer: a fold and staple booklet with both sides of the cover sheet and six numbered pictures that show how to print, stack, staple, fold and trim it"></a>
+      <br><sub>Print as Book turns a PDF into a booklet, a sewn book or a zine, with a preview of every sheet and numbered pictures that show how to put it together</sub>
     </td>
 <td width="50%"></td>
 </tr>
