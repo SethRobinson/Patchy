@@ -181,7 +181,8 @@ if ($winTarget) {
     while (-not $remote) {
       $anyReachable = $false
       foreach ($c in $candidates) {
-        $state = Get-PatchyRemoteBuildState $c.ssh $true
+        $closed = Get-PatchyHostBlock $c.ssh   # before the probe: a closed machine is left alone
+        $state = if ($closed) { "not used, $closed" } else { Get-PatchyRemoteBuildState $c.ssh $true }
         if ($state -eq 'idle') {
           $path = Get-PatchyLockPath $true $c
           $why = Enter-PatchyRemoteLock $c.ssh $true $path $lockOwner

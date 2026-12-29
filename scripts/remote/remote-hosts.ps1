@@ -27,6 +27,13 @@ for the release verification beside the linux host (scripts\release\appimage-sui
 
   $second = Get-PatchyOptionalRemoteHost linux-appimage-tests   # $null when there is none
 #>
+# Where the machine list may be: beside this script, else in the main checkout.
+function Get-PatchyHostsFiles {
+  Join-Path $PSScriptRoot 'hosts.local.json'
+  $commonDir = git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir 2>$null
+  if ($commonDir) { Join-Path (Split-Path $commonDir.Trim()) 'scripts\remote\hosts.local.json' }
+}
+
 function Get-PatchyHostsEntry {
   param(
     [Parameter(Mandatory = $true)][ValidateSet('mac', 'linux', 'linux-arm64', 'linux-appimage-tests', 'windows', 'windows-arm64', 'wasm', 'upload')][string]$Target,
@@ -34,11 +41,7 @@ function Get-PatchyHostsEntry {
     [switch]$Optional
   )
 
-  $candidates = @(Join-Path $PSScriptRoot 'hosts.local.json')
-  $commonDir = git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir 2>$null
-  if ($commonDir) {
-    $candidates += Join-Path (Split-Path $commonDir.Trim()) 'scripts\remote\hosts.local.json'
-  }
+  $candidates = @(Get-PatchyHostsFiles)
   foreach ($path in $candidates) {
     if (-not (Test-Path $path)) { continue }
     # @() keeps a single object and a list alike; ConvertFrom-Json unrolls one-element arrays.
@@ -66,6 +69,38 @@ function Get-PatchyHostsEntry {
   if ($Optional) { return $null }
   throw ("No hosts.local.json (looked in $($candidates -join ', ')). Copy " +
     'scripts\remote\hosts.example.json to hosts.local.json and fill in the machines this checkout can ssh into.')
+}
+
+# Why a new run may not use this machine, or $null when it may. hosts.local.json's optional
+# "blockedHostsCommand" is a program and its arguments that prints one line per machine closed to
+# new work: its ssh target, a tab, the reason. Enter-PatchyRemoteLock (remote-lock.ps1) asks here
+# before every run. A command that cannot say (it is missing, it fails) closes every machine: a
+# run nobody wanted is worse than one that waits for the check to be repaired.
+function Get-PatchyHostBlock {
+  param(
+    [Parameter(Mandatory = $true)][string]$RemoteHost,
+    [string[]]$Command = (Get-PatchyBlockedHostsCommand)   # given by the self-test
+  )
+  if (-not $Command) { return $null }
+  $program = $Command[0]
+  $arguments = @($Command | Select-Object -Skip 1)
+  $ErrorActionPreference = 'Continue'   # Windows PowerShell 5.1 makes redirected stderr an error
+  $global:LASTEXITCODE = -1
+  try { $lines = @(& $program @arguments) } catch { $lines = @() }
+  if ($LASTEXITCODE -ne 0) {
+    return "the check for machines closed to new work failed (exit $LASTEXITCODE): $($Command -join ' ')"
+  }
+  foreach ($line in $lines) {
+    $name, $reason = "$line" -split "`t", 2
+    if ($name -eq $RemoteHost) { return "$RemoteHost takes no new work: $reason" }
+  }
+  return $null
+}
+
+function Get-PatchyBlockedHostsCommand {
+  foreach ($path in Get-PatchyHostsFiles) {
+    if (Test-Path $path) { return @((Get-Content $path -Raw | ConvertFrom-Json).blockedHostsCommand | Where-Object { $_ }) }
+  }
 }
 
 function Get-PatchyRemoteHost {

@@ -39,6 +39,9 @@ $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'remote-hosts.ps1')
 $remoteHost = (Get-PatchyRemoteHost linux).ssh
 $armEntry = Get-PatchyRemoteHost linux-arm64
+# The VM build below takes no host lock, so it asks here (remote-build.ps1 asks for the others).
+$closed = Get-PatchyHostBlock $armEntry.ssh
+if ($closed) { Write-Host "== not starting: $closed =="; exit 75 }
 
 # Both Linux packages install packaging/linux/com.rtsoft.patchy.metainfo.xml, whose
 # screenshot URLs are pinned to a release tag. Refuse to package while that pin is behind

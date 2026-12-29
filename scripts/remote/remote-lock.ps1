@@ -17,6 +17,8 @@
 # beside it. Any other leftover lock needs -BreakLock after checking that its owner is really
 # gone.
 
+. "$PSScriptRoot\remote-hosts.ps1"   # Get-PatchyHostBlock
+
 function Get-PatchyLockOwner([string]$RepoRoot) {
   $tree = ($RepoRoot -replace '[^\w:/\\.\-]', '_')
   "machine=$env:COMPUTERNAME pid=$PID tree=$tree since=$(Get-Date -Format s)"
@@ -97,6 +99,9 @@ function Test-PatchyLockHolderGone([string]$Holder) {
 
 # Returns $null when the lock is ours, otherwise a one-line reason the host is taken.
 function Enter-PatchyRemoteLock([string]$RemoteHost, [bool]$Windows, [string]$LockPath, [string]$Owner, [switch]$BreakLock) {
+  # First, and never overridden by -BreakLock: a machine closed to new work is not touched at all.
+  $closed = Get-PatchyHostBlock $RemoteHost
+  if ($closed) { return $closed }
   if ($BreakLock) { Invoke-PatchyLockCommand $RemoteHost $Windows 'break' $LockPath $Owner | Out-Null }
   for ($attempt = 0; $attempt -lt 2; $attempt++) {
     $out = Invoke-PatchyLockCommand $RemoteHost $Windows 'acquire' $LockPath $Owner
