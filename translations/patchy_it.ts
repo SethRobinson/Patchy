@@ -40622,6 +40622,10 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Se attivo, il testo sul quadro mostra il font o lo stile indicato negli elenchi della barra delle opzioni, o raggiunto con i tasti freccia. Se disattivato, il testo cambia solo quando ne scegli uno.</translation>
     </message>
+    <message>
+        <source>Auto close when you draw</source>
+        <translation>Chiudi automaticamente quando dipingi</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

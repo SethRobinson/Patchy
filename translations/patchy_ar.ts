@@ -41230,6 +41230,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>عند التفعيل، يعرض النص على لوحة الرسم الخط أو النمط الذي تشير إليه في قوائم شريط الخيارات أو تنتقل إليه بمفاتيح الأسهم. عند الإيقاف، لا يتغير النص إلا عندما تختار خطا أو نمطا.</translation>
     </message>
+    <message>
+        <source>Auto close when you draw</source>
+        <translation>الإغلاق تلقائيًا عند الرسم</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

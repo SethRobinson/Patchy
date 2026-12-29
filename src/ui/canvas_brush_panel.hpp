@@ -16,8 +16,9 @@ namespace patchy::ui {
 
 // The brush settings a right-click on the canvas opens with a footprint painting tool (GitHub
 // issue 734, desk card local-100): the host's rows (MainWindow::add_brush_context_rows), then the
-// commands the canvas menu has for that spot, drawn as menu items. It stays open while the user
-// paints beside it, so it is no popup: a popup grabs the pointer and closes on any press outside.
+// commands the canvas menu has for that spot, drawn as menu items. The first press beside it
+// paints, and it can stay open for more strokes (closes_on_draw), so it is no popup: a popup
+// grabs the pointer and closes on any press outside.
 //
 // It is a plain child of the canvas's window, above everything in it, and not a tool window: a
 // child never takes the activation from the window, never floats over other programs, and the
@@ -50,6 +51,10 @@ public:
 
   // Shows the panel with a corner at the screen point, inside the window.
   void open_at(QPoint global_position);
+  // "Auto close when you draw", the host's setting: whether the canvas closes the panel when a
+  // stroke starts beside it. The press paints either way.
+  void set_closes_on_draw(bool closes) noexcept { closes_on_draw_ = closes; }
+  [[nodiscard]] bool closes_on_draw() const noexcept { return closes_on_draw_; }
   // Something the rows show changed on the canvas or the options bar: brush_changed follows
   // once the current event is done, so a tip pick or a preset is read as a whole.
   void schedule_brush_refresh();
@@ -96,6 +101,7 @@ private:
   bool right_press_by_pen_{false};
   Qt::MouseButtons pen_buttons_;    // what the pen last reported, wherever it was
   bool refresh_scheduled_{false};
+  bool closes_on_draw_{true};
 };
 
 }  // namespace patchy::ui

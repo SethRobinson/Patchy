@@ -40622,6 +40622,10 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Si está activado, el texto del lienzo muestra la fuente o el estilo que señala en las listas de la barra de opciones, o al que llega con las teclas de flecha. Si está desactivado, el texto solo cambia al elegir una opción.</translation>
     </message>
+    <message>
+        <source>Auto close when you draw</source>
+        <translation>Cerrar automáticamente al pintar</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

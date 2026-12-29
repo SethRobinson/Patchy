@@ -1439,6 +1439,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       }
       begin_axis_constrained_stroke(QPointF(document_point));
       painting_ = true;
+      close_brush_panel_for_stroke();
       begin_coalesced_mouse_tracking(*this, *event, coalesced_mouse_state_);
       sync_stroke_input_compression();
       last_document_position_ = document_point;
@@ -1474,6 +1475,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
     }
     begin_axis_constrained_stroke(QPointF(document_point));
     begin_spot_heal_stroke(document_point, connect_from);
+    close_brush_panel_for_stroke();
     emit_info_for_widget_position(event->pos());
     update();
     return;
@@ -1550,6 +1552,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       lap(timings.source_ms);
       begin_axis_constrained_stroke(QPointF(document_point));
       painting_ = true;
+      close_brush_panel_for_stroke();
       begin_coalesced_mouse_tracking(*this, *event, coalesced_mouse_state_);
       sync_stroke_input_compression();
       last_document_position_ = document_point;
@@ -2159,6 +2162,7 @@ void CanvasWidget::mousePressEvent(QMouseEvent* event) {
       const auto stroke_brush_size = effective_brush_input().size;
       begin_axis_constrained_stroke(stroke_brush_size == 1 ? QPointF(document_point) : document_point_f);
       painting_ = true;
+      close_brush_panel_for_stroke();
       invalidate_brush_overlay();  // the stroke shows the paint itself (GitHub issue 517)
       begin_coalesced_mouse_tracking(*this, *event, coalesced_mouse_state_);
       sync_stroke_input_compression();

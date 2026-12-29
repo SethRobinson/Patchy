@@ -3073,6 +3073,9 @@ private:
   void close_canvas_context_menu();
   // The brush panel's rows follow a brush setting that changed here.
   void notify_brush_panel();
+  // A stroke has started: closes the brush settings if they are set to ("Auto close when you
+  // draw"). A press that paints nothing (a locked layer, a sampled color) never gets here.
+  void close_brush_panel_for_stroke();
   // Canvas context menus are never deleted while the click that picked an entry is still
   // being dispatched (see show_canvas_context_menu). A hidden menu is retired here and
   // reaped later, once its pick has finished or at the next menu at the same loop level.

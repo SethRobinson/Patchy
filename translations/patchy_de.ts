@@ -40622,6 +40622,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <source>When on, the text on the canvas shows the font or style you point at in the options bar&apos;s lists, or step to with the arrow keys. When off, the text changes only when you pick one.</source>
         <translation>Wenn aktiviert, zeigt der Text auf der Arbeitsfläche die Schrift oder den Schriftschnitt, auf den Sie in den Listen der Optionsleiste zeigen oder den Sie mit den Pfeiltasten ansteuern. Wenn deaktiviert, ändert sich der Text erst, wenn Sie einen Eintrag auswählen.</translation>
     </message>
+    <message>
+        <source>Auto close when you draw</source>
+        <translation>Beim Malen automatisch schließen</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

@@ -996,6 +996,67 @@ void MainWindow::set_brush_tip_base_shape(double angle_degrees, int roundness) {
   }
 }
 
+namespace {
+
+// Permanent identifier: whether the brush settings panel closes when a stroke starts.
+constexpr auto kBrushPanelAutoCloseSettingsKey = "tools/brushPanelAutoClose";
+
+// A press outside a menu closes the menu and does nothing else. Qt hands such a press on to what
+// lies behind when the menu closes during it, and WA_NoMouseReplay does not reliably stop that:
+// Qt clears it on every press, and its own flag stays set after an earlier popup closed by
+// Escape. So this takes the press, and the menu closes right after it.
+class OutsidePressCloser final : public QObject {
+public:
+  explicit OutsidePressCloser(QMenu& menu) : QObject(&menu), menu_(menu) { menu.installEventFilter(this); }
+
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (watched == &menu_ &&
+        (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick) &&
+        !menu_.rect().contains(static_cast<const QMouseEvent*>(event)->position().toPoint())) {
+      QTimer::singleShot(0, &menu_, [&menu = menu_] { menu.close(); });
+      return true;
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  QMenu& menu_;
+};
+
+// The brush settings panel's gear (desk card local-100): the Color and Layers panels' gear, with
+// the panel's one setting in its menu. The stored choice is the only copy, read each time a
+// panel opens, so every tool, document and window shares it.
+QToolButton* make_brush_panel_settings_button(CanvasBrushPanel& brush_panel, QWidget& parent) {
+  auto* button = new QToolButton(&parent);
+  button->setObjectName(QStringLiteral("canvasBrushPanelSettingsButton"));
+  button->setIcon(simple_icon(QStringLiteral("gear")));
+  button->setIconSize(QSize(14, 14));
+  button->setFixedSize(18, 18);
+  button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  button->setPopupMode(QToolButton::InstantPopup);
+  button->setFocusPolicy(Qt::NoFocus);  // the keyboard stays with the canvas
+  button->setToolTip(QCoreApplication::translate("QObject", "Settings"));
+  button->setAccessibleName(button->toolTip());
+  auto* menu = new QMenu(button);
+  menu->setObjectName(QStringLiteral("canvasBrushPanelSettingsMenu"));
+  new OutsidePressCloser(*menu);  // it neither paints nor closes the panel
+  auto* auto_close = menu->addAction(QCoreApplication::translate("patchy::ui::MainWindow", "Auto close when you draw"));
+  auto_close->setObjectName(QStringLiteral("canvasBrushPanelAutoCloseAction"));
+  auto_close->setCheckable(true);
+  const auto key = QString::fromLatin1(kBrushPanelAutoCloseSettingsKey);
+  auto_close->setChecked(app_settings().value(key, true).toBool());
+  brush_panel.set_closes_on_draw(auto_close->isChecked());
+  QObject::connect(auto_close, &QAction::toggled, &brush_panel, [&brush_panel, key](bool on) {
+    brush_panel.set_closes_on_draw(on);
+    app_settings().setValue(key, on);
+  });
+  button->setMenu(menu);
+  return button;
+}
+
+}  // namespace
+
 void MainWindow::add_brush_context_rows(CanvasBrushPanel& brush_panel, CanvasTool tool) {
   if (canvas_ == nullptr || !tool_uses_brush_footprint_cursor(tool)) {
     return;
@@ -1009,8 +1070,13 @@ void MainWindow::add_brush_context_rows(CanvasBrushPanel& brush_panel, CanvasToo
   grid->setHorizontalSpacing(8);
   grid->setVerticalSpacing(4);
   // The live preview leads (GitHub issue 734 follow-up): the footprint and a sample stroke.
+  // Beside it, in the panel's top right corner, the panel's own settings.
   auto* preview = new BrushContextPreview(panel);
-  grid->addWidget(preview, 0, 0, 1, 4);
+  auto* header = new QHBoxLayout();
+  header->setSpacing(6);
+  header->addWidget(preview, 1);
+  header->addWidget(make_brush_panel_settings_button(brush_panel, *panel), 0, Qt::AlignTop);
+  grid->addLayout(header, 0, 0, 1, 4);
   grid->setRowMinimumHeight(1, 2);
   // A wider menu (long selection commands below) widens the sliders, not the gaps.
   grid->setColumnStretch(2, 1);
