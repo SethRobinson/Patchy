@@ -172,6 +172,13 @@ if(NOT MSVC)
     src/ui/default_brush_tips.cpp
     PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
   )
+  # Both compile the compositor's templates (render/layer_compositor.hpp) for the canvas, whose
+  # pixels must equal patchy_render's (ui_bevel_styles_match_the_core_compositor).
+  set_source_files_properties(
+    src/ui/image_document_io.cpp
+    src/ui/layer_compositor_qimage.cpp
+    PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
+  )
   set_source_files_properties(
     src/formats/bcdec/bcdec_impl.c
     PROPERTIES COMPILE_OPTIONS "-std=gnu2x"
@@ -357,6 +364,11 @@ add_library(patchy_render
 find_package(Threads REQUIRED)
 target_link_libraries(patchy_render PUBLIC patchy_core Threads::Threads PRIVATE patchy_color)
 patchy_configure_target(patchy_render)
+# The compositor and the layer effects light and blend in float: with contraction on, clang
+# on arm64 drew other 8-bit Bevel and Emboss pixels than MSVC (docs/platform.md).
+if(NOT MSVC)
+  target_compile_options(patchy_render PRIVATE -ffp-contract=off)
+endif()
 
 # Vendored Little CMS 2.17 core (MIT), used to convert CMYK PSDs through their embedded
 # ICC profile on import. Core library ONLY: the optional lcms2 speed plugins (fast_float,
