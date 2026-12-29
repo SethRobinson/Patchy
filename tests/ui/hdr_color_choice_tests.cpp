@@ -34,6 +34,7 @@
 #include <utility>
 #include <vector>
 #include "scripting_test_support.hpp"
+#include "spin_button_checks.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -224,7 +225,14 @@ void ui_hdr_color_window_columns_follow_the_picker() {
           continue;
         }
         CHECK(hdr->rect().contains(child->geometry()));
-        CHECK(child->width() >= child->minimumSizeHint().width());
+        if (const auto* spin = qobject_cast<const QDoubleSpinBox*>(child); spin != nullptr) {
+          // As wide as its numbers need, which is less than a style's size hint asks for.
+          const auto cut = spin_number_fit_problems(*spin);
+          print_spin_button_problems(cut);
+          CHECK(cut.isEmpty());
+        } else {
+          CHECK(child->width() >= child->minimumSizeHint().width());
+        }
         CHECK(child->height() >= child->minimumSizeHint().height());
       }
       CHECK(caption->height() >= caption->heightForWidth(caption->width()));

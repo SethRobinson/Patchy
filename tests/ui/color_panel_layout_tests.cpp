@@ -43,6 +43,7 @@
 #include <vector>
 
 #include "scripting_test_support.hpp"
+#include "spin_button_checks.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -242,14 +243,21 @@ QStringList layout_problems(const ColorDockPanel& panel, bool sizes_checked = tr
   const auto check = [&problems](bool good, const QWidget* widget, const char* what) {
     if (!good) {
       problems << QStringLiteral("%1 (%2x%3) %4")
-                      .arg(widget->objectName()).arg(widget->width()).arg(widget->height()).arg(QLatin1String(what));
+                      .arg(widget->objectName()).arg(widget->width()).arg(widget->height()).arg(QString::fromUtf8(what));
     }
   };
   const auto check_box = [&](const QSpinBox* spin) {
     if (!sizes_checked) {
       return;
     }
-    check(spin->width() >= spin->sizeHint().width(), spin, "is narrower than its number");
+    if (spin->buttonSymbols() == QAbstractSpinBox::NoButtons) {
+      check(spin->width() >= spin->sizeHint().width(), spin, "is narrower than its number");
+    } else {
+      // The panel gives a box with buttons what its numbers need: a style's size hint asks for more.
+      for (const auto& problem : spin_number_fit_problems(*spin)) {
+        check(false, spin, problem.toUtf8().constData());
+      }
+    }
     check(spin->height() >= spin->fontMetrics().height(), spin, "is lower than its number");
   };
 

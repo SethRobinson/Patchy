@@ -60,6 +60,31 @@ inline QString spin_text(const QDoubleSpinBox& spin, double value) {
   return spin.prefix() + spin.textFromValue(value) + spin.suffix();
 }
 
+// The numbers that do not fit in the room `spin` leaves beside its buttons: the one it shows, its
+// smallest and its largest. Empty when all three do.
+template <typename Spin>
+QStringList spin_number_fit_problems(const Spin& spin) {
+  const auto* edit = spin.template findChild<QLineEdit*>();
+  if (edit == nullptr) {
+    return {QStringLiteral("no text box")};
+  }
+  // The style may keep room inside the text box (Windows 11's does), and QLineEdit keeps 2 px
+  // free on each side of its text.
+  QStyleOptionFrame frame;
+  frame.initFrom(edit);
+  const QRect inside = edit->style()->subElementRect(QStyle::SE_LineEditContents, &frame, edit);
+  const SpinButtonRects rects = spin_button_rects(spin);
+  const int room =
+      std::min(inside.right() + 1, std::min(rects.up.left(), rects.down.left()) - edit->x()) - inside.left() - 4;
+  QStringList problems;
+  for (const QString& text : {spin.text(), spin_text(spin, spin.minimum()), spin_text(spin, spin.maximum())}) {
+    if (const int needs = edit->fontMetrics().horizontalAdvance(text); needs > room) {
+      problems << QStringLiteral("shows '%1' in %2 px of the %3 it needs").arg(text).arg(room).arg(needs);
+    }
+  }
+  return problems;
+}
+
 // One line per thing wrong with `spin` (shown in `window`, with room for a step up): the
 // buttons' size and place, a number that does not fit beside them, and a real click on + and
 // then on - that does not step the value there and back. `tolerance` is for a field that rounds
@@ -75,23 +100,8 @@ QStringList spin_button_click_problems(QWidget& window, Spin* spin, const QStrin
   if (const QString placed = spin_button_problem(*spin); !placed.isEmpty()) {
     add(placed);
   }
-  const auto* edit = spin->template findChild<QLineEdit*>();
-  if (edit == nullptr) {
-    add(QStringLiteral("no text box"));
-    return problems;
-  }
-  // The style may keep room inside the text box (Windows 11's does), and QLineEdit keeps 2 px
-  // free on each side of its text.
-  QStyleOptionFrame frame;
-  frame.initFrom(edit);
-  const QRect inside = edit->style()->subElementRect(QStyle::SE_LineEditContents, &frame, edit);
-  const int room =
-      std::min(inside.right() + 1, std::min(rects.up.left(), rects.down.left()) - edit->x()) - inside.left() - 4;
-  for (const QString& text :
-       {spin->text(), spin_text(*spin, spin->minimum()), spin_text(*spin, spin->maximum())}) {
-    if (const int needs = edit->fontMetrics().horizontalAdvance(text); needs > room) {
-      add(QStringLiteral("shows '%1' in %2 px of the %3 it needs").arg(text).arg(room).arg(needs));
-    }
+  for (const QString& problem : spin_number_fit_problems(*spin)) {
+    add(problem);
   }
   const double before = spin->value();
   const auto click = [&](const QRect& button, const char* label, double expected) {
