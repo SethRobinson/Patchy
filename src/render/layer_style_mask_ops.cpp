@@ -186,25 +186,61 @@ void exact_squared_distance_transform(std::vector<float>& field, int width, int 
   exact_squared_distance_transform(field, width, height, nullptr);
 }
 
-void stroke_distance_field_with_edge_alpha(const std::vector<float>& base, int width, int height,
-                                           bool sources_are_painted, std::vector<float>& distance,
-                                           std::vector<float>& edge_alpha) {
-  distance.assign(base.size(), kEdtUnreached);
-  for_each_mask_value(base.size(), [&](std::size_t index) {
-    const bool source = sources_are_painted ? base[index] > 0.0F : base[index] < 1.0F;
-    if (source) {
-      distance[index] = 0.0F;
+void stroke_edge_distance_in_place(std::vector<float>& field, int width, int height) {
+  if (width <= 0 || height <= 0) {
+    return;
+  }
+  constexpr float kSide = 1.0F;
+  constexpr float kDiagonal = 1.41421356F;
+  constexpr float kKnight = 2.23606798F;
+  for_each_mask_value(field.size(), [&field](std::size_t index) {
+    if (!(field[index] < 1.0F)) {
+      field[index] = kEdtUnreached;
     }
   });
-  std::vector<int> sources;
-  exact_squared_distance_transform(distance, width, height, &sources);
-  edge_alpha.assign(base.size(), sources_are_painted ? 0.0F : 1.0F);
-  for_each_mask_value(base.size(), [&](std::size_t index) {
-    distance[index] = std::sqrt(distance[index]);
-    if (sources[index] >= 0) {
-      edge_alpha[index] = base[static_cast<std::size_t>(sources[index])];
+  const auto stride = static_cast<std::ptrdiff_t>(width);
+  // One raster pass: every pixel takes the best of the half mask behind it. `step` is 1 for the
+  // pass that walks down and right, -1 for the one back up and left. Rows are padded by two
+  // pixels on each side, so the mask never needs a bounds test.
+  constexpr std::ptrdiff_t kPad = 2;
+  std::vector<float> rows(static_cast<std::size_t>(3 * (stride + 2 * kPad)), kEdtUnreached);
+  const auto padded_row = [&](int slot) {
+    return rows.data() + static_cast<std::ptrdiff_t>(slot) * (stride + 2 * kPad) + kPad;
+  };
+  const auto pass = [&](int step) {
+    std::fill(rows.begin(), rows.end(), kEdtUnreached);
+    auto* far_row = padded_row(0);
+    auto* near_row = padded_row(1);
+    auto* row = padded_row(2);
+    for (int line = 0; line < height; ++line) {
+      const auto y = step > 0 ? line : height - 1 - line;
+      auto* pixels = field.data() + static_cast<std::ptrdiff_t>(y) * stride;
+      // Plain comparisons, not std::min: the compiler turns these into vector minimums.
+      for (std::ptrdiff_t x = 0; x < stride; ++x) {
+        const auto diagonal = near_row[x - 1] < near_row[x + 1] ? near_row[x - 1] : near_row[x + 1];
+        const auto wide = near_row[x - 2] < near_row[x + 2] ? near_row[x - 2] : near_row[x + 2];
+        const auto tall = far_row[x - 1] < far_row[x + 1] ? far_row[x - 1] : far_row[x + 1];
+        const auto knight = (wide < tall ? wide : tall) + kKnight;
+        const auto slanted = diagonal + kDiagonal < knight ? diagonal + kDiagonal : knight;
+        const auto straight = near_row[x] + kSide < pixels[x] ? near_row[x] + kSide : pixels[x];
+        row[x] = slanted < straight ? slanted : straight;
+      }
+      auto along = kEdtUnreached;
+      for (std::ptrdiff_t i = 0; i < stride; ++i) {
+        const auto x = step > 0 ? i : stride - 1 - i;
+        along += kSide;
+        along = row[x] < along ? row[x] : along;
+        row[x] = along;
+      }
+      std::copy(row, row + stride, pixels);
+      auto* recycled = far_row;
+      far_row = near_row;
+      near_row = row;
+      row = recycled;
     }
-  });
+  };
+  pass(1);
+  pass(-1);
 }
 
 // Distance in pixels from every pixel to the nearest painted (`alpha > 0`) or
@@ -1679,10 +1715,15 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
   // feathered squares at feather 0/1/2/4/8 px with Outside 2/5/10, Inside 5 and
   // Center 6 strokes, local-test-fixtures/stroke-soft-probes, October 2026,
   // GitHub issue 261). The OUTER band measures from the pixel centers of every
-  // painted pixel (alpha > 0, a 1/255 fringe included) and its last ring reads
-  // that nearest pixel's alpha: coverage = clamp(band + e - d). The INNER band
-  // measures from the pixel centers of every pixel below full alpha and its last
-  // ring reads that pixel's missing alpha: coverage = clamp(band + (1 - e) - d).
+  // painted pixel (alpha > 0, a 1/255 fringe included), each set back by its missing
+  // alpha: coverage = clamp(band + 1 - D), D the smallest (1 - e) + d over the painted
+  // pixels. The INNER band measures from every pixel below full alpha, each set back
+  // by its own alpha: D is the smallest e + d. The nearest pixel alone is not the
+  // answer: on an anti-aliased curve a clear pixel often touches a faint pixel on one
+  // side and a solid one on the other, and reading the faint one left holes in a thin
+  // stroke. d is a 5x5 chamfer distance (stroke_edge_distance_in_place). Photoshop
+  // 2027 captures of an anti-aliased title at 1, 2, 3, 5 and 8 px in every position
+  // (December 2026) match within 1.3 levels.
   // A binary matte keeps the pinned "contour half a pixel past the pixel
   // center plus a 1 px ramp" (e is 1 outside, 0 inside). Every pixel in between
   // (0 < a < 1) is the two-paint case below whatever its distance from the
@@ -1691,14 +1732,15 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
   // The earlier half-coverage anchor read the ring from the opaque interior and
   // sat the band about a pixel inside Photoshop's on soft edges.
   std::vector<float> outside_distance;
-  std::vector<float> outside_edge_alpha;
   std::vector<float> inside_distance;
-  std::vector<float> inside_edge_alpha;
   if (band_out > 0.0F) {
-    stroke_distance_field_with_edge_alpha(base, width, height, true, outside_distance, outside_edge_alpha);
+    outside_distance.resize(base.size());
+    for_each_mask_value(base.size(), [&](std::size_t index) { outside_distance[index] = 1.0F - base[index]; });
+    stroke_edge_distance_in_place(outside_distance, width, height);
   }
   if (band_in > 0.0F) {
-    stroke_distance_field_with_edge_alpha(base, width, height, false, inside_distance, inside_edge_alpha);
+    inside_distance = base;
+    stroke_edge_distance_in_place(inside_distance, width, height);
   }
 
   std::vector<float> mask(base.size(), 0.0F);
@@ -1723,17 +1765,15 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
   std::atomic<bool> partial_content{false};
   for_each_mask_value(base.size(), [&](std::size_t index) {
     const auto center_alpha = base[index];
-    const auto outside_coverage =
-        outside_distance.empty()
-            ? 0.0F
-            : clamp_unit(band_out + outside_edge_alpha[index] - outside_distance[index]);
-    auto inside_coverage =
-        inside_distance.empty()
-            ? 0.0F
-            : clamp_unit(band_in + (1.0F - inside_edge_alpha[index]) - inside_distance[index]);
+    auto outside_coverage =
+        outside_distance.empty() ? 0.0F : stroke_band_coverage(outside_distance[index], band_out);
+    auto inside_coverage = inside_distance.empty() ? 0.0F : stroke_band_coverage(inside_distance[index], band_in);
     const bool partial = center_alpha > 0.0F && center_alpha < 1.0F;
-    if (split_planes && partial && !inside_distance.empty()) {
-      inside_coverage = 1.0F;
+    if (partial && !outside_distance.empty() && !inside_distance.empty()) {
+      // A Center stroke covers a soft pixel once, by the weaker of its two halves
+      // (Photoshop 2027: 1 - |a - 0.5| at 1 px, full from 2 px on).
+      outside_coverage = std::min(outside_coverage, inside_coverage);
+      inside_coverage = outside_coverage;
     }
     if (split_planes && partial) {
       // Both paints of such a pixel fold into the base pass as disjoint shares
@@ -1774,7 +1814,7 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
     // The ramp keeps its own anchor: the matte's bilinear half-coverage crossing
     // (stroke_subpixel_distance_fields), pinned by the photoshop-stroke-aa-matte
     // Shape Burst ellipse; a binary matte reads the same fields as the band.
-    // A binary matte reads the band's own pixel-center fields, bit for bit.
+    // A binary matte reads the exact Euclidean distance from its pixel centers.
     const bool has_fringe = std::any_of(base.begin(), base.end(), [](float a) { return a > 0.0F && a < 1.0F; });
     std::vector<float> ramp_outside;
     std::vector<float> ramp_inside;
@@ -1782,8 +1822,12 @@ std::vector<float> stroke_alpha_mask(const PixelBuffer& source, const Layer& lay
       stroke_subpixel_distance_fields(base, width, height, band_out > 0.0F, band_in > 0.0F, ramp_outside,
                                       ramp_inside);
     } else {
-      ramp_outside = outside_distance;
-      ramp_inside = inside_distance;
+      if (band_out > 0.0F) {
+        ramp_outside = stroke_distance_field(base, width, height, true);
+      }
+      if (band_in > 0.0F) {
+        ramp_inside = stroke_distance_field(base, width, height, false);
+      }
     }
     auto& positions = *shape_burst_positions;
     positions.assign(base.size(), 0.0F);

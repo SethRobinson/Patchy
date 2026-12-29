@@ -44,7 +44,7 @@ eed6fe7f2ba81d25 60373566b39eefe5 photoshop-curves-masked.psd
 ec96e6b7e9578fe9 6914430b2ce9f2cd photoshop-gradient-overlay-geometry.psd
 c28026cc2fe81a65 a68fd5b52acb9015 photoshop-group-fx-blend-fill.psd
 83df58503a181725 5d111fe381ab9de5 photoshop-group-fx-interior.psd
-e268a73f27623565 8a4caada1f9288cd photoshop-group-fx-mask-stroke.psd
+21b65eddffc24195 3397fa2154047455 photoshop-group-fx-mask-stroke.psd
 a78c10b046e840a5 8d75267d2e188e65 photoshop-group-fx-passthrough.psd
 9558534ece2e27a5 c72d85b7b64ac525 photoshop-group-opacity.psd
 7a750addc9c68bc5 53cdac53f272e785 photoshop-hue-saturation-bands.psd
@@ -56,7 +56,7 @@ d99856a645168525 53ef6c5588702b25 photoshop-hue-saturation-colorize.psd
 2f3783f2fbe6507d db8521b6d451c1b9 photoshop-interior-exterior-blending.psd
 7eb5eedb1f7162f5 c8926331038af20d photoshop-invert.psd
 443dc5dbd1d4b78d 06da65d32c1f1835 photoshop-layer-style-4a-roundtrip.psd
-5349f7623d164ebe b1dec0f0e70cf53e photoshop-lmfx-multi-stroke.psd
+005b111b59ee0fcf 9fd44b5ba9d8349b photoshop-lmfx-multi-stroke.psd
 c243e91d2d0ba284 13214ca379dcfee0 photoshop-mask-hides-effects.psd
 c5bdcfc8e6f9eede bba7929db0b2f2fc photoshop-outer-glow-range.psd
 d6a4d5530de5a729 4f1b4c4465ef0d85 photoshop-outer-glow.psd
@@ -146,12 +146,13 @@ e3330c6d08986f3e 554002ee9ac1fc0a photoshop-smart-filter-wave.psd
 eaae181ed02ec0fd 868ada3cb130324e photoshop-smart-filter-zigzag-around.psd
 53590f33a3b5a85e bc7a40ae546c955f photoshop-smart-filter-zigzag.psd
 d56d904272273a57 2ce6ac5740d2f862 photoshop-smart-filter-zoom.psd
-38146e6992291bd2 c39fa2aaba025338 photoshop-stroke-aa-matte.psd
-389082952c00905d 1aef2000219e220d photoshop-stroke-masked.psd
-312a96645d79f6fd cbf187aeb63bf625 photoshop-stroke-overprint.psd
-0bc2d51185b998d9 3f93f7c6bb41c9d9 photoshop-stroke-partial-alpha.psd
-bd09d2e4364e4f7d 86ca8a884788408d photoshop-stroke-positions.psd
-617a8e6ef090d264 17f41a2d949ef82e photoshop-stroke-shapeburst.psd
+10dac5cf23fbf998 42719526f42ad54a photoshop-stroke-aa-matte.psd
+a9eac205b2b0c3ee 5d15bb2950da491a photoshop-stroke-curves.psd
+1222c6f0d616d3dd be181df819007fed photoshop-stroke-masked.psd
+ec1253905b8dfce5 b942da2852f81ce1 photoshop-stroke-overprint.psd
+9c8504a244fd4da9 9349f50a77550d59 photoshop-stroke-partial-alpha.psd
+9537e8471a0543dd 7479fd7a17a9e4b5 photoshop-stroke-positions.psd
+cd94ce3d3f287ce0 c22016c3b946d058 photoshop-stroke-shapeburst.psd
 0aca6eb068b2c319 9d6ce1e6cb3c5e8b photoshop-text-anchor-center-third.psd
 f61dfac1073d01e9 7c975c5ebf7e2c95 photoshop-text-anchor-center-whole.psd
 5e363a662172164d 535d68f4439f7c79 photoshop-text-anchor-center90-third.psd
@@ -181,7 +182,7 @@ dfe519000d6a1f6b ca2850e3cb0c68c1 photoshop-text-vertical-point.psd
 ac2a72f72810f3ad c9ed9f931e26309d photoshop-unlinked-mask.psd
 d34011b52382a17a da91974395df9164 photoshop-user-mask-params.psd
 68896c5cf14806fa 171bf4c158a24080 photoshop-vector-mask-feather.psd
-edcd18b0c351fb2d ce9b7512bd9a35ab photoshop-vector-mask-hides-effects.psd
+ce50f76a12662cad 563b8647122eb09f photoshop-vector-mask-hides-effects.psd
 36325d34afbac47c e7e0a37d1a1cedd2 photoshop-vector-mask-on-pixel.psd
 ec52a2c756bc4025 0473efb4c7e4418f photoshop-warp-text.psd
 f14e640d617e9a8e 884a8fc8c58935b0 qual_rca_pinout.psd

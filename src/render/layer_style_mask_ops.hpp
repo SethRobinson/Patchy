@@ -87,16 +87,18 @@ void exact_squared_distance_transform(std::vector<float>& field, int width, int 
 std::vector<float> stroke_distance_field(const std::vector<float>& base, int width, int height,
                                          bool sources_are_painted);
 
-// Distance from every pixel center to the nearest painted (alpha > 0) or, with
-// `sources_are_painted` false, non-solid (alpha < 1) pixel center of `base`, plus that
-// pixel's alpha in `edge_alpha` (0 or 1 where no source exists). The Photoshop stroke
-// band's anchor and last-ring value (docs/layer-effects-render-stroke.md "Stroke").
-void stroke_distance_field_with_edge_alpha(const std::vector<float>& base, int width, int height,
-                                           bool sources_are_painted, std::vector<float>& distance,
-                                           std::vector<float>& edge_alpha);
+// The Stroke band's distance field (docs/layer-effects-render-stroke.md "Stroke"). On entry
+// `field` holds how far each edge pixel sits from the edge (0 to 1) and 1 or more on every pixel
+// that is no edge; on return every pixel holds the smallest "that offset plus the way to it" over
+// the edge pixels. The way is a chamfer distance with steps of 1, sqrt(2) and sqrt(5) (a knight's
+// move), which is how Photoshop measures it: along rows, columns, diagonals and knight's moves it
+// is the Euclidean distance, in between it runs up to 0.25 px long at 8 px. A shortest path stays
+// inside the rectangle its ends span, so a window holding everything within a radius gives the
+// same distances up to that radius as the whole layer.
+void stroke_edge_distance_in_place(std::vector<float>& field, int width, int height);
 
 // Shape Burst ramp distance fields anchored at the matte's SUBPIXEL half-coverage
-// crossing (the band itself uses stroke_distance_field_with_edge_alpha): the matte is supersampled
+// crossing (the band itself measures from pixel centers, stroke_alpha_mask): the matte is supersampled
 // 3x (bilinear; the odd scale keeps every coarse pixel center exactly on a
 // fine center), thresholded at 0.5 in the fine grid, EDT'd exactly, and read
 // back at the coarse centers with a +1/3 px compensation chosen so a BINARY

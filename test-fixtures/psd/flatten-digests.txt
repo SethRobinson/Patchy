@@ -44,7 +44,7 @@ e65b4c811755abd7 photoshop-global-light-shadow.psd
 6914430b2ce9f2cd photoshop-gradient-overlay-geometry.psd
 a68fd5b52acb9015 photoshop-group-fx-blend-fill.psd
 5d111fe381ab9de5 photoshop-group-fx-interior.psd
-8a4caada1f9288cd photoshop-group-fx-mask-stroke.psd
+3397fa2154047455 photoshop-group-fx-mask-stroke.psd
 8d75267d2e188e65 photoshop-group-fx-passthrough.psd
 c72d85b7b64ac525 photoshop-group-opacity.psd
 53cdac53f272e785 photoshop-hue-saturation-bands.psd
@@ -56,7 +56,7 @@ a0ae7107a8b4923d photoshop-inner-glow.psd
 db8521b6d451c1b9 photoshop-interior-exterior-blending.psd
 c8926331038af20d photoshop-invert.psd
 06da65d32c1f1835 photoshop-layer-style-4a-roundtrip.psd
-b1dec0f0e70cf53e photoshop-lmfx-multi-stroke.psd
+9fd44b5ba9d8349b photoshop-lmfx-multi-stroke.psd
 13214ca379dcfee0 photoshop-mask-hides-effects.psd
 bba7929db0b2f2fc photoshop-outer-glow-range.psd
 4f1b4c4465ef0d85 photoshop-outer-glow.psd
@@ -146,12 +146,13 @@ e9da7fae842c6b4d photoshop-smart-filter-trace-contour.psd
 83124c4815a60bfb photoshop-smart-filter-zigzag-around.psd
 b6058a877a8cd02e photoshop-smart-filter-zigzag.psd
 83f78cd4fa26795d photoshop-smart-filter-zoom.psd
-e1d3c595decc6ac4 photoshop-stroke-aa-matte.psd
-1aef2000219e220d photoshop-stroke-masked.psd
-7e5356278fda59d9 photoshop-stroke-overprint.psd
-3f93f7c6bb41c9d9 photoshop-stroke-partial-alpha.psd
-16835e195f6491ed photoshop-stroke-positions.psd
-17f41a2d949ef82e photoshop-stroke-shapeburst.psd
+42719526f42ad54a photoshop-stroke-aa-matte.psd
+5d15bb2950da491a photoshop-stroke-curves.psd
+be181df819007fed photoshop-stroke-masked.psd
+9b185c3fc4676a89 photoshop-stroke-overprint.psd
+9349f50a77550d59 photoshop-stroke-partial-alpha.psd
+3b90be63a4e49175 photoshop-stroke-positions.psd
+c22016c3b946d058 photoshop-stroke-shapeburst.psd
 9d6ce1e6cb3c5e8b photoshop-text-anchor-center-third.psd
 7c975c5ebf7e2c95 photoshop-text-anchor-center-whole.psd
 535d68f4439f7c79 photoshop-text-anchor-center90-third.psd
@@ -181,7 +182,7 @@ f84f7f9f950868f7 photoshop-unlinked-mask-shadow.psd
 c9ed9f931e26309d photoshop-unlinked-mask.psd
 da91974395df9164 photoshop-user-mask-params.psd
 171bf4c158a24080 photoshop-vector-mask-feather.psd
-ce9b7512bd9a35ab photoshop-vector-mask-hides-effects.psd
+563b8647122eb09f photoshop-vector-mask-hides-effects.psd
 e7e0a37d1a1cedd2 photoshop-vector-mask-on-pixel.psd
 d2caa64e76f47c25 photoshop-warp-text.psd
 884a8fc8c58935b0 qual_rca_pinout.psd
