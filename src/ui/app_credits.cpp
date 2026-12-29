@@ -29,14 +29,14 @@ QString contributors_link_html(const QString& link_color) {
       {"mcapogna", "https://github.com/mcapogna", 7},
       {"ifloppy", "https://github.com/ifloppy", 6},
       {"spgrhy-lab", "https://github.com/spgrhy-lab", 6},
-      {"sakurahomesay", "https://github.com/sakurahomesay", 5},
+      {"sakurahomesay", "https://github.com/sakurahomesay", 6},
+      {"aamacl", "https://github.com/aamacl", 5},
       {"jackpini", "https://github.com/jackpini", 4},
       {"fivetenth", "https://github.com/fivetenth", 4},
       {"mikeupton", "https://github.com/mikeupton", 4},
       {"heshmatagha", "https://github.com/heshmatagha", 4},
       {"revae", "https://github.com/revae", 3},
       {"c-sanchez", "https://github.com/c-sanchez", 3},
-      {"aamacl", "https://github.com/aamacl", 3},
       {"sysman2007", "https://github.com/sysman2007", 3},
       {"alexanderadam", "https://github.com/alexanderadam", 2},
       {"WinterTreat", "https://github.com/WinterTreat", 2},
@@ -67,6 +67,7 @@ QString contributors_link_html(const QString& link_color) {
       {"opsimathic", "https://github.com/opsimathic", 1},
       {"athaliasby", "https://github.com/athaliasby", 1},
       {"korshunov-olexiy", "https://github.com/korshunov-olexiy", 1},
+      {"riquisimo", "https://github.com/riquisimo", 1},
   };
 
   QStringList links;

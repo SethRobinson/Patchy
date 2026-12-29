@@ -335,27 +335,27 @@
          the release drivers fail when it is behind docs/images/screenshots (packaging/linux/README.md). -->
     <screenshot type="default">
       <caption>Adjustment layers, Smart Filters and editable text in a layered document</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.62/docs/images/screenshots/smart_filters.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.63/docs/images/screenshots/smart_filters.png</image>
     </screenshot>
     <screenshot>
       <caption>Layer styles with several effects and blending controls</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.62/docs/images/screenshots/layer_styles.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.63/docs/images/screenshots/layer_styles.png</image>
     </screenshot>
     <screenshot>
       <caption>Editable vector paths with gradient and pattern paint</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.62/docs/images/screenshots/vector_tools.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.63/docs/images/screenshots/vector_tools.png</image>
     </screenshot>
     <screenshot>
       <caption>Warped text, mixed fonts in one paragraph and vertical Japanese</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.62/docs/images/screenshots/warp_text.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.63/docs/images/screenshots/warp_text.png</image>
     </screenshot>
     <screenshot>
       <caption>Palette mode for indexed-color pixel art</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.62/docs/images/screenshots/palette_mode.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.63/docs/images/screenshots/palette_mode.png</image>
     </screenshot>
     <screenshot>
       <caption>Brush tips and dynamics</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.62/docs/images/screenshots/brush_tips.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/SethRobinson/Patchy/v1.63/docs/images/screenshots/brush_tips.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
@@ -365,6 +365,18 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.63" date="2026-12-29">
+      <description>
+        <ul>
+          <li>Point at a font or style in the lists and the text on the canvas shows it.</li>
+          <li>Right-clicking with a painting tool opens a brush settings panel that can stay open while you paint.</li>
+          <li>Reset Rotation and Skew stands turned or slanted text and Smart Objects upright again.</li>
+          <li>Ctrl+I inverts the mask you are editing, and a folder's masks move with the folder.</li>
+          <li>Vertical text and Bevel and Emboss look closer to Photoshop.</li>
+          <li>Print as Book shows how to put the book together in numbered pictures.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.62" date="2026-12-27">
       <description>
         <ul>

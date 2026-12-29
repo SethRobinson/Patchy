@@ -3,6 +3,15 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.62 - December 27, 2026
+
+- **Drawing tablets and dragging.** When a tablet or mouse sends moves faster than Patchy can draw them, Patchy catches up in one step instead of redrawing for each one. This covers every canvas tool, panning and zooming with a pen, and the sliders and handles you drag in panels and dialogs. Strokes keep every point, each with its own pressure, tilt and rotation. ([Discussion 883](https://github.com/SethRobinson/Patchy/discussions/883))
+- **Free Transform.** The box snaps its edges and center to the canvas, other layers, guides and the grid while you move it, and the alignment guides show while you move or resize it. ([Issue 878](https://github.com/SethRobinson/Patchy/issues/878))
+- **Recent files.** Turn off Preferences > Application > Remember recent files and folders and Patchy keeps none: the Home Screen and the File menu show no recent files, and the saved lists and thumbnails are deleted. ([Issue 877](https://github.com/SethRobinson/Patchy/issues/877))
+- **Window menu.** The open documents are in a Documents submenu, so the menu stays the same height however many are open. ([Issue 879](https://github.com/SethRobinson/Patchy/issues/879))
+- **Color windows and Color panel.** The hue bar is wider and runs red, purple, blue from the top. The Foreground Color and Background Color windows are shorter, without a Close button, and Enter in a field only applies its value. The Color panel remembers the height you drag it to for the cube and for the wheel. ([Issue 872](https://github.com/SethRobinson/Patchy/issues/872), [Issue 873](https://github.com/SethRobinson/Patchy/issues/873))
+- **Layers panel.** Right-clicking the panel's buttons shows Customize Layers Panel, the same as the gear menu. ([Issue 882](https://github.com/SethRobinson/Patchy/issues/882))
+
 ## 1.61 - December 24, 2026
 
 - **Ukrainian.** Patchy's interface, its Windows installer and the G'MIC filters are translated into Ukrainian ([@korshunov-olexiy](https://github.com/korshunov-olexiy)). ([Pull request 874](https://github.com/SethRobinson/Patchy/pull/874))
