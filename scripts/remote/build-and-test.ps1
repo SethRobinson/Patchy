@@ -77,7 +77,7 @@ if ($targets.Count) {
 New-Item -ItemType Directory -Force $buildDir | Out-Null
 $buildLog = Join-Path $buildDir 'remote-build.log'
 Write-Host "== configure ($Preset) =="
-cmd /s /c "$vsEnv && cmake --preset $Preset 2>&1" | Tee-Object -FilePath $buildLog
+cmd /s /c "$vsEnv && scripts\run-throttled.bat cmake --preset $Preset 2>&1" | Tee-Object -FilePath $buildLog
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "== build ($Preset, $targetNote, -j $Jobs, below-normal priority) =="
