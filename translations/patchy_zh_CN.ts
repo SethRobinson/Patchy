@@ -15413,10 +15413,6 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>叠放纸张</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>带封面的第 1 张放在最上面，然后是第 2 张，依此类推。</translation>
     </message>
@@ -15445,10 +15441,6 @@ Do you want to replace it?</source>
         <translation>沿中线装订</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>对折</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>把整叠纸沿订书钉一次对折，封面在外。</translation>
     </message>
@@ -15463,10 +15455,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>内层纸张会在开口边稍微凸出。用尺子和美工刀把这一边切齐。</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>把纸叠分成折帖</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15507,10 +15495,6 @@ Do you want to replace it?</source>
         <translation>叠放折帖</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>装订</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>缝合：把每个折帖沿折缝与相邻折帖缝在一起。</translation>
     </message>
@@ -15527,14 +15511,6 @@ Do you want to replace it?</source>
         <translation>上下边缘的标记表示切割线。</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>把纸叠切成两半</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>把两叠合在一起</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>沿右边装订</translation>
     </message>
@@ -15545,10 +15521,6 @@ Do you want to replace it?</source>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>胶粘：夹紧纸叠，在该边刷两遍白乳胶（PVA）。</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>或使用梳式或线圈装订，或在靠近边缘处订两到三枚订书钉。</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17760,32 +17732,16 @@ Do you want to replace it?</source>
         <translation>把整叠纸对折。不要切开。</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>第 1 张放在最上面，封面朝上。沿中线装订，然后对折，封面朝外。</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>把每一帖纸对折。不要切开。</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>对折时让该帖的第一页朝外，把折好的各帖按顺序叠放，然后缝合或粘合折痕处。</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>把整叠纸对半切开。不要折叠。</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>第 1 张放在最上面，封面朝上。切开后，把右边一叠放到左边一叠下面。</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>把每张纸折成八格，并在中间切一刀。</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>打印面朝外。中间的切口让纸能折成一本书。</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17852,10 +17808,6 @@ Do you want to replace it?</source>
         <translation>左边一叠从%1开始，右边一叠从%2开始。</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>把右边一叠放到左边一叠下面，两叠都不要翻面。现在页面按顺序排列。</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>每面两页，从中间切开后叠成单页，再沿一边用胶装、梳式或订书钉装订。</translation>
     </message>
@@ -17878,6 +17830,66 @@ Do you want to replace it?</source>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>第一面打印完成后，把整叠纸放回纸盒，然后点击“打印第二面”。</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>图中的数字是书中的位置，封面为 1。</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>记住哪条边先进入打印机。</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>把纸叠放回纸盒</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>叠放纸张，第 1 张在最上面</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>对折，封面朝外</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>折缝上的黑色标记依次均匀下移。</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>把折缝缝合或粘合在一起</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>把右边的一叠放到左边的一叠下面</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>两叠都不要翻面。</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>用胶水、梳式装订或靠近边缘的订书钉。</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>沿每条线对折，然后展开。</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>左右对折。从折边剪到第一条折痕。</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>沿长边对折，印刷面朝外。把两端向中间推。</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>封面</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>把纸叠分成几组（折帖）</translation>
     </message>
 </context>
 <context>

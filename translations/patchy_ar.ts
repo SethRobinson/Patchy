@@ -13535,10 +13535,6 @@ RGB: %2, %3, %4</translation>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>رص الأوراق</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>الورقة 1، التي عليها الغلاف الأمامي، في الأعلى، ثم الورقة 2، وهكذا.</translation>
     </message>
@@ -13567,10 +13563,6 @@ RGB: %2, %3, %4</translation>
         <translation>التدبيس على خط المنتصف</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>الطي من المنتصف</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>اطو الرزمة كلها دفعة واحدة على امتداد الدبابيس، والغلاف الأمامي إلى الخارج.</translation>
     </message>
@@ -13585,10 +13577,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>تبرز الصفحات الداخلية قليلا عند الحافة المفتوحة. شذّبها في خط مستقيم بمسطرة ومشرط.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>تقسيم الرزمة إلى ملازم</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -13634,10 +13622,6 @@ RGB: %2, %3, %4</translation>
         <translation>رص الملازم</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>التجليد</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>الخياطة: اربط كل ملزمة بالملازم المجاورة لها بغرز تمر عبر طيتها.</translation>
     </message>
@@ -13658,14 +13642,6 @@ RGB: %2, %3, %4</translation>
         <translation>العلامات عند الحافتين العليا والسفلى تبين الخط.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>قص الرزمة إلى نصفين</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>جمع الكومتين</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>التجليد على الحافة اليمنى</translation>
     </message>
@@ -13676,10 +13652,6 @@ RGB: %2, %3, %4</translation>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>اللصق: ثبّت الرزمة وادهن تلك الحافة بطبقتين من الغراء الأبيض (PVA).</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>أو استخدم التجليد بالمشط أو باللولب، أو دبوسين أو ثلاثة قرب الحافة.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -18080,32 +18052,16 @@ Each item&apos;s own View setting still applies.</source>
         <translation>اطو الرزمة كلها من المنتصف. لا تقصها.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>الورقة 1 في الأعلى والغلاف الأمامي إلى أعلى. دبّس على خط المنتصف، ثم اطو بحيث يكون الغلاف إلى الخارج.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>اطو كل مجموعة أوراق من المنتصف. لا تقصها.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>اطو بحيث تكون الصفحة الأولى للمجموعة إلى الخارج، ورص المجموعات المطوية بالترتيب، ثم خِط الطيات أو ألصقها.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>قص الرزمة إلى نصفين. لا تطوها.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>الورقة 1 في الأعلى والغلاف الأمامي إلى أعلى. بعد القص، ضع الكومة اليمنى تحت الكومة اليسرى.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>اطو كل ورقة إلى ثمانية أقسام، مع قصة واحدة في الوسط.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>الوجه المطبوع إلى الخارج. تتيح القصة طي الورقة على شكل كتاب.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -18172,10 +18128,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تبدأ الكومة اليسرى بـ %1 والكومة اليمنى بـ %2.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>ضع الكومة اليمنى تحت الكومة اليسرى دون قلب أي منهما. الصفحات الآن مرتبة للقراءة.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>صفحتان على كل وجه، تقص من المنتصف وترص أوراقا مفردة لتجليد حافة واحدة بالغراء أو بالمشط أو بالدبابيس.</translation>
     </message>
@@ -18198,6 +18150,66 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>بعد انتهاء طباعة الأوجه الأولى، أعد الرزمة كاملة إلى درج الورق، ثم انقر على &quot;طباعة الأوجه الثانية&quot;.</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>الأرقام في الصور هي مواضع الصفحات في الكتاب، والغلاف الأمامي رقمه 1.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>تذكّر أي حافة تدخل الطابعة أولا.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>أعد الرزمة إلى درج الورق</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>رص الأوراق، والورقة 1 في الأعلى</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>اطو من المنتصف، والغلاف الأمامي إلى الخارج</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>تنزل العلامات السوداء على الطيات درجة بعد درجة بانتظام.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>خِط الطيات معا أو ألصقها</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>ضع الرزمة اليمنى تحت الرزمة اليسرى</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>لا تقلب أيا من الرزمتين.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>بالغراء أو المشط أو الدبابيس قرب الحافة.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>اطو عند كل خط، ثم افتح الورقة.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>اطو من جانب إلى جانب. قص من الطية إلى أول ثنية.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>اطو بالطول والطباعة إلى الخارج. ادفع الطرفين أحدهما نحو الآخر.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>الغلاف الأمامي</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>تقسيم الرزمة إلى مجموعات (ملازم)</translation>
     </message>
 </context>
 <context>

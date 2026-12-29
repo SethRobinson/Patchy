@@ -7,7 +7,6 @@
 #include <QRect>
 #include <QSizeF>
 #include <QString>
-#include <QStringList>
 
 #include <functional>
 #include <vector>
@@ -77,32 +76,6 @@ struct PdfBookPrintOptions {
                                             const BookImposition& imposition,
                                             const std::vector<BookSourcePage>& source_pages, int sheet, bool back,
                                             double dpi, const QRect& area);
-
-// The assembly steps for these options, numbers filled in: short titled steps, each with a
-// few bullet points, then notes ("Good to know").
-struct BookAssemblyStep {
-  QString title;
-  QStringList details;
-};
-struct BookAssemblyGuide {
-  // The main step in one line (fold it, or cut it and do not fold it), with a line or two on how.
-  // The dialog keeps it in view beside the steps.
-  QString action;
-  QStringList action_details;
-  std::vector<BookAssemblyStep> steps;
-  QStringList notes;
-};
-// Who prints the sheets: Patchy, or whatever program opens the saved PDF, where Patchy's options
-// and questions are not at hand.
-enum class BookGuideFor { Printing, SavedPdf };
-[[nodiscard]] BookAssemblyGuide book_assembly_guide(const PdfBookPrintOptions& options,
-                                                    const BookImposition& imposition,
-                                                    const std::vector<BookSourcePage>& source_pages,
-                                                    BookGuideFor target = BookGuideFor::Printing);
-// The guide as rich text (numbered steps, bulleted details) for the dialog and the steps page.
-[[nodiscard]] QString book_assembly_html(const BookAssemblyGuide& guide);
-// The guide as plain text, one line per step and bullet.
-[[nodiscard]] QString book_assembly_text(const BookAssemblyGuide& guide);
 
 // Called after each page of the file is written; false cancels.
 using PdfBookProgress = std::function<bool(int done, int count)>;

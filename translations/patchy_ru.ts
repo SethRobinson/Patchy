@@ -15521,10 +15521,6 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>Сложите листы в стопку</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>Лист 1, с передней обложкой, сверху, затем лист 2 и так далее.</translation>
     </message>
@@ -15553,10 +15549,6 @@ Do you want to replace it?</source>
         <translation>Скрепите по центральной линии</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>Сложите пополам</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>Сложите всю стопку сразу по скобам, передней обложкой наружу.</translation>
     </message>
@@ -15571,10 +15563,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Внутренние страницы немного выступают у открытого края. Ровно обрежьте его линейкой и канцелярским ножом.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>Разделите стопку на тетради</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15617,10 +15605,6 @@ Do you want to replace it?</source>
         <translation>Сложите тетради в стопку</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>Переплетите</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>Сшейте: прошейте каждую тетрадь через сгиб с соседними.</translation>
     </message>
@@ -15637,14 +15621,6 @@ Do you want to replace it?</source>
         <translation>Метки на верхнем и нижнем краях показывают линию.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>Разрежьте стопку пополам</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>Сложите стопки вместе</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>Переплетите вдоль правого края</translation>
     </message>
@@ -15655,10 +15631,6 @@ Do you want to replace it?</source>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>Клей: зажмите стопку и нанесите на этот край два слоя белого клея (ПВА).</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>Или используйте переплёт на пластиковую или пружину, либо две-три скобы у края.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17888,32 +17860,16 @@ Do you want to replace it?</source>
         <translation>Сложите всю стопку пополам. Не разрезайте её.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>Лист 1 сверху, передней обложкой вверх. Скрепите по центральной линии, затем сложите обложкой наружу.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>Сложите каждую группу листов пополам. Не разрезайте их.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>Складывайте первой страницей группы наружу, уложите сложенные группы по порядку, затем сшейте или склейте сгибы.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>Разрежьте стопку пополам. Не складывайте её.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>Лист 1 сверху, передней обложкой вверх. После разреза положите правую стопку под левую.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>Сложите каждый лист на восемь частей, с одним разрезом посередине.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>Печатной стороной наружу. Разрез позволяет сложить лист в книжку.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17980,10 +17936,6 @@ Do you want to replace it?</source>
         <translation>Первой в левой стопке идёт %1, в правой %2.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>Положите правую стопку под левую, не переворачивая ни одну из них. Теперь страницы идут по порядку.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>Две страницы на стороне, разрезаются посередине и складываются в отдельные листы для переплёта по одному краю: клей, пружина или скобы.</translation>
     </message>
@@ -18006,6 +17958,66 @@ Do you want to replace it?</source>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>Когда первые стороны напечатаны, верните всю стопку в лоток для бумаги, затем нажмите Печать вторых сторон.</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>Числа на рисунках показывают места в книге, передняя обложка имеет номер 1.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>Запомните, какой край входит в принтер первым.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>Верните стопку в лоток для бумаги</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>Сложите листы в стопку, лист 1 сверху</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>Сложите пополам, передняя обложка снаружи</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>Чёрные метки на сгибах идут вниз ровными ступеньками.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>Сшейте или склейте сгибы вместе</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>Положите правую стопку под левую</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>Не переворачивайте ни одну из стопок.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>Клеем, пружиной или скобами у самого края.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>Согните по каждой линии и разверните.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>Сложите из стороны в сторону. Разрежьте от сгиба до первой складки.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>Сложите вдоль, печатью наружу. Сдвиньте концы друг к другу.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>Передняя обложка</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>Разделите стопку на группы (тетради)</translation>
     </message>
 </context>
 <context>

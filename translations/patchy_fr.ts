@@ -15467,10 +15467,6 @@ Voulez-vous le remplacer ?</translation>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>Empiler les feuilles</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>La feuille 1, celle avec la couverture, au-dessus, puis la feuille 2, et ainsi de suite.</translation>
     </message>
@@ -15499,10 +15495,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Agrafer le long de la ligne centrale</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>Plier la pile en deux</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>Pliez toute la pile d&apos;un seul coup le long des agrafes, couverture à l&apos;extérieur.</translation>
     </message>
@@ -15517,10 +15509,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Les pages intérieures dépassent un peu du côté ouvert. Rognez ce bord droit avec une règle et un cutter.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>Séparer la pile en cahiers</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15562,10 +15550,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Empiler les cahiers</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>Relier</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>Cousez : cousez chaque cahier à ses voisins à travers son pli.</translation>
     </message>
@@ -15582,14 +15566,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Les repères sur les bords supérieur et inférieur indiquent la ligne.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>Couper la pile en deux</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>Réunir les piles</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>Relier sur le bord droit</translation>
     </message>
@@ -15600,10 +15576,6 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>Collage : serrez la pile et étalez deux couches de colle blanche (PVA) sur ce bord.</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>Ou utilisez une reliure à peigne ou à spirale, ou deux ou trois agrafes près du bord.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17824,32 +17796,16 @@ Voulez-vous le remplacer ?</translation>
         <translation>Pliez toute la pile en deux. Ne la coupez pas.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>La feuille 1 au-dessus, couverture vers le haut. Agrafez le long de la ligne centrale, puis pliez avec la couverture à l&apos;extérieur.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>Pliez chaque cahier en deux. Ne coupez pas les feuilles.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>Pliez avec la première page du cahier à l&apos;extérieur, empilez les cahiers pliés dans l&apos;ordre, puis cousez ou collez les plis.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>Coupez la pile en deux. Ne la pliez pas.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>La feuille 1 au-dessus, couverture vers le haut. Après la coupe, placez la pile de droite sous la pile de gauche.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>Pliez chaque feuille en huit panneaux, avec une coupe au milieu.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>Côté imprimé à l&apos;extérieur. La coupe permet de replier la feuille en livre.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17916,10 +17872,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>La pile de gauche commence par %1, celle de droite par %2.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>Placez la pile de droite sous la pile de gauche, sans retourner aucune des deux. Les pages sont maintenant dans l&apos;ordre.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>Deux pages par côté, coupées au milieu et empilées en feuillets simples à relier sur un bord : colle, peigne ou agrafes.</translation>
     </message>
@@ -17942,6 +17894,66 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>Quand les premiers côtés sont imprimés, remettez toute la pile dans le bac à papier, puis cliquez sur Imprimer les seconds côtés.</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>Les numéros des images sont les places dans le livre, la couverture étant 1.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>Notez quel bord entre en premier dans l&apos;imprimante.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>Remettre la pile dans le bac à papier</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>Empiler les feuilles, feuille 1 au-dessus</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>Plier en deux, couverture à l&apos;extérieur</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>Les marques noires sur les plis descendent régulièrement.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>Coudre ou coller les plis ensemble</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>Mettre la pile de droite sous la pile de gauche</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>Ne retournez aucune des deux piles.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>Avec de la colle, un peigne ou des agrafes près du bord.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>Pliez sur chaque ligne, puis dépliez.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>Pliez d&apos;un côté à l&apos;autre. Coupez du pli jusqu&apos;au premier pli marqué.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>Pliez dans la longueur, impression à l&apos;extérieur. Rapprochez les extrémités.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>Première de couverture</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>Séparer la pile en groupes (cahiers)</translation>
     </message>
 </context>
 <context>

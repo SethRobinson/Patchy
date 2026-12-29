@@ -2184,14 +2184,18 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
         src/ui/pdf_page_ocr.cpp
         src/ui/pdf_viewer_window.hpp
         src/ui/pdf_viewer_window.cpp
-        src/ui/pdf_book_action_panel.hpp
-        src/ui/pdf_book_action_panel.cpp
+        src/ui/pdf_book_assembly.hpp
+        src/ui/pdf_book_assembly.cpp
         src/ui/pdf_book_print_dialog.hpp
         src/ui/pdf_book_print_dialog.cpp
         src/ui/pdf_book_printer.hpp
         src/ui/pdf_book_printer.cpp
         src/ui/pdf_book_sheet_preview.hpp
-        src/ui/pdf_book_sheet_preview.cpp)
+        src/ui/pdf_book_sheet_preview.cpp
+        src/ui/pdf_book_step_pictures.hpp
+        src/ui/pdf_book_step_pictures.cpp
+        src/ui/pdf_book_steps_view.hpp
+        src/ui/pdf_book_steps_view.cpp)
       target_link_libraries(patchy_ui PRIVATE Qt6::Pdf)
       target_compile_definitions(patchy_ui PUBLIC PATCHY_HAVE_QT_PDF=1)
     else()
@@ -3185,6 +3189,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/pdf_searchable_text_tests.cpp
       tests/ui/pdf_viewer_tests.cpp
       tests/ui/pdf_book_paper_tests.cpp
+      tests/ui/pdf_book_picture_tests.cpp
       tests/ui/pdf_viewer_links_tests.cpp
       tests/ui/pdf_viewer_select_tests.cpp
       tests/ui/pdf_viewer_ocr_tests.cpp

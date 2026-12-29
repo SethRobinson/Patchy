@@ -15521,10 +15521,6 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>Складіть аркуші в стос</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>Згори має бути аркуш 1 із передньою обкладинкою, під ним — аркуш 2 і так далі.</translation>
     </message>
@@ -15553,10 +15549,6 @@ Do you want to replace it?</source>
         <translation>Скріпіть скобами вздовж центральної лінії</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>Зігніть навпіл</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>Зігніть увесь стос одразу вздовж скоб передньою обкладинкою назовні.</translation>
     </message>
@@ -15571,10 +15563,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Внутрішні сторінки трохи виступають із відкритого боку. Рівно підріжте край за допомогою лінійки й макетного ножа.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>Розділіть стос на зошити</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15617,10 +15605,6 @@ Do you want to replace it?</source>
         <translation>Складіть зошити в стос</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>Скріпіть книгу</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>Щоб зшити книгу, пришийте кожен зошит до сусідніх крізь згин.</translation>
     </message>
@@ -15637,14 +15621,6 @@ Do you want to replace it?</source>
         <translation>Мітки на верхньому й нижньому краях показують лінію розрізу.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>Розріжте стос навпіл</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>Об’єднайте стоси</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>Скріпіть уздовж правого краю</translation>
     </message>
@@ -15655,10 +15631,6 @@ Do you want to replace it?</source>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>Щоб склеїти книгу, затисніть стос і пензлем нанесіть на цей край два шари клею ПВА.</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>Або скористайтеся гребінкою чи спіраллю для палітурки або поставте дві-три скоби біля краю.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17888,32 +17860,16 @@ Do you want to replace it?</source>
         <translation>Зігніть увесь стос навпіл. Не розрізайте його.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>Аркуш 1 згори, передньою обкладинкою догори. Скріпіть скобами вздовж центральної лінії, а потім зігніть обкладинкою назовні.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>Зігніть кожну групу аркушів навпіл. Не розрізайте їх.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>Згинайте першою сторінкою групи назовні, складіть зігнуті групи по порядку, а потім зшийте або склейте згини.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>Розріжте стос навпіл. Не згинайте його.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>Аркуш 1 згори, передньою обкладинкою догори. Після розрізання покладіть правий стос під лівий.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>Зігніть кожен аркуш на вісім частин, з одним розрізом посередині.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>Надрукованим боком назовні. Розріз дає змогу скласти аркуш у книжку.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17980,10 +17936,6 @@ Do you want to replace it?</source>
         <translation>Першою в лівому стосі йде %1, у правому %2.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>Покладіть правий стос під лівий, не перевертаючи жодного з них. Тепер сторінки розташовані в потрібному порядку.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>На кожному боці друкують дві сторінки, розрізають аркуші посередині й складають окремі аркуші в стос, щоб скріпити один край клеєм, гребінкою або скобами.</translation>
     </message>
@@ -18006,6 +17958,66 @@ Do you want to replace it?</source>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>Коли друк лицьових боків завершиться, поверніть увесь стос до лотка для паперу й натисніть «Друкувати зворотні боки».</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>Числа на малюнках показують місця в книзі, передня обкладинка має номер 1.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>Запам&apos;ятайте, який край входить у принтер першим.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>Поверніть стос до лотка для паперу</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>Складіть аркуші в стос, аркуш 1 зверху</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>Зігніть навпіл, передня обкладинка зовні</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>Чорні мітки на згинах рівномірно йдуть униз сходинками.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>Зшийте або склейте згини разом</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>Покладіть правий стос під лівий</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>Не перевертайте жодного зі стосів.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>Клеєм, гребінкою або скобами біля краю.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>Зігніть уздовж кожної лінії, потім розгорніть.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>Зігніть, сумістивши бічні краї. Розріжте від згину до першої складки.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>Зігніть уздовж, друком назовні. Зсуньте кінці один до одного.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>Передня обкладинка</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>Розділіть стос на групи (зошити)</translation>
     </message>
 </context>
 <context>

@@ -15413,10 +15413,6 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>용지 쌓기</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>앞표지가 있는 1번 용지를 맨 위에 두고, 그 아래에 2번 용지, 이어서 순서대로 쌓습니다.</translation>
     </message>
@@ -15445,10 +15441,6 @@ Do you want to replace it?</source>
         <translation>중심선을 따라 스테이플러 박기</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>반으로 접기</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>묶음 전체를 스테이플러 선을 따라 한 번에 접습니다. 앞표지가 바깥쪽에 옵니다.</translation>
     </message>
@@ -15463,10 +15455,6 @@ Do you want to replace it?</source>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>안쪽 용지가 열린 가장자리에서 조금 튀어나옵니다. 자와 커터칼로 반듯하게 자르세요.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>묶음을 접지로 나누기</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15507,10 +15495,6 @@ Do you want to replace it?</source>
         <translation>접지 쌓기</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>제본하기</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>꿰매기: 각 접지를 접힌 곳에서 이웃한 접지와 실로 꿰맵니다.</translation>
     </message>
@@ -15527,14 +15511,6 @@ Do you want to replace it?</source>
         <translation>위쪽과 아래쪽 가장자리의 표시가 자를 선을 나타냅니다.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>묶음을 반으로 자르기</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>더미 합치기</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>오른쪽 가장자리 제본하기</translation>
     </message>
@@ -15545,10 +15521,6 @@ Do you want to replace it?</source>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>풀 붙이기: 묶음을 고정하고 그 가장자리에 흰색 목공풀(PVA)을 두 번 바릅니다.</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>또는 링 제본이나 코일 제본을 하거나, 가장자리 가까이에 스테이플러를 두세 번 박습니다.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17760,32 +17732,16 @@ Do you want to replace it?</source>
         <translation>묶음 전체를 반으로 접으세요. 자르지 마세요.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>1번 용지를 맨 위에 두고 앞표지가 위를 향하게 합니다. 중심선에 스테이플러를 박은 다음 표지가 바깥으로 오게 접습니다.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>각 접지를 반으로 접으세요. 자르지 마세요.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>접지의 첫 페이지가 바깥으로 오게 접고, 접은 접지를 순서대로 쌓은 다음 접힌 부분을 꿰매거나 붙입니다.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>묶음을 반으로 자르세요. 접지 마세요.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>1번 용지를 맨 위에 두고 앞표지가 위를 향하게 합니다. 자른 다음 오른쪽 더미를 왼쪽 더미 아래에 넣습니다.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>용지마다 여덟 칸으로 접고 가운데를 한 번 자르세요.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>인쇄된 면이 바깥으로 오게 합니다. 자른 자리 덕분에 용지를 책 모양으로 접을 수 있습니다.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17852,10 +17808,6 @@ Do you want to replace it?</source>
         <translation>왼쪽 더미는 %1부터, 오른쪽 더미는 %2부터 시작합니다.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>어느 더미도 뒤집지 말고 오른쪽 더미를 왼쪽 더미 아래에 넣습니다. 이제 페이지가 순서대로 이어집니다.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>한 면에 두 페이지를 배치해 가운데를 자르고 쌓아서 낱장으로 만든 다음, 한쪽 가장자리를 접착, 링 또는 스테이플러로 제본합니다.</translation>
     </message>
@@ -17878,6 +17830,66 @@ Do you want to replace it?</source>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>첫 번째 면 인쇄가 끝나면 묶음 전체를 용지함에 다시 넣은 다음 뒷면 인쇄를 클릭하세요.</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>그림의 숫자는 책에서의 순서이며 앞표지가 1입니다.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>어느 가장자리가 프린터에 먼저 들어가는지 기억해 두세요.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>묶음을 용지함에 다시 넣기</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>용지 쌓기, 1번 용지가 맨 위</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>앞표지가 바깥으로 오게 반으로 접기</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>접힌 곳의 검은 표시가 한 칸씩 고르게 내려갑니다.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>접힌 곳끼리 꿰매거나 붙이기</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>오른쪽 묶음을 왼쪽 묶음 아래에 넣기</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>어느 묶음도 뒤집지 마세요.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>풀, 링 또는 가장자리 가까이에 박은 스테이플로 묶습니다.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>모든 선을 따라 접었다가 펼칩니다.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>좌우로 접습니다. 접힌 곳에서 첫 번째 접은 선까지 자릅니다.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>인쇄면이 바깥으로 오게 길게 접습니다. 양 끝을 서로 밀어 모읍니다.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>앞표지</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>종이 묶음을 그룹(접지)으로 나누기</translation>
     </message>
 </context>
 <context>

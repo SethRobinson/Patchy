@@ -15467,10 +15467,6 @@ Sostituirlo?</translation>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>Impila i fogli</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>Il foglio 1, quello con la copertina, in alto, poi il foglio 2 e così via.</translation>
     </message>
@@ -15499,10 +15495,6 @@ Sostituirlo?</translation>
         <translation>Pinza lungo la linea centrale</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>Piega la pila a metà</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>Piega tutta la pila in un colpo solo lungo i punti metallici, con la copertina all&apos;esterno.</translation>
     </message>
@@ -15517,10 +15509,6 @@ Sostituirlo?</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Le pagine interne sporgono un po&apos; dal bordo aperto. Rifila quel bordo dritto con un righello e un taglierino.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>Dividi la pila in segnature</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15562,10 +15550,6 @@ Sostituirlo?</translation>
         <translation>Impila le segnature</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>Rilega</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>Cuci: cuci ogni segnatura alle vicine attraverso la piega.</translation>
     </message>
@@ -15582,14 +15566,6 @@ Sostituirlo?</translation>
         <translation>I segni sui bordi superiore e inferiore indicano la linea.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>Taglia la pila a metà</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>Unisci le pile</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>Rilega lungo il bordo destro</translation>
     </message>
@@ -15600,10 +15576,6 @@ Sostituirlo?</translation>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>Incolla: blocca la pila e stendi due mani di colla vinilica (PVA) su quel bordo.</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>Oppure usa una rilegatura a pettine o a spirale, o due o tre punti metallici vicino al bordo.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17824,32 +17796,16 @@ Sostituirlo?</translation>
         <translation>Piega a metà l&apos;intera pila. Non tagliarla.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>Il foglio 1 in alto, con la copertina rivolta verso l&apos;alto. Pinza lungo la linea centrale, poi piega con la copertina all&apos;esterno.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>Piega a metà ogni gruppo di fogli. Non tagliarli.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>Piega con la prima pagina del gruppo all&apos;esterno, impila in ordine i gruppi piegati, poi cuci o incolla le pieghe.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>Taglia a metà la pila. Non piegarla.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>Il foglio 1 in alto, con la copertina rivolta verso l&apos;alto. Dopo il taglio, metti la pila di destra sotto la pila di sinistra.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>Piega ogni foglio in otto riquadri, con un taglio al centro.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>Lato stampato all&apos;esterno. Il taglio permette di ripiegare il foglio in un libro.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17916,10 +17872,6 @@ Sostituirlo?</translation>
         <translation>La pila di sinistra inizia con %1, quella di destra con %2.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>Metti la pila di destra sotto la pila di sinistra, senza capovolgerne nessuna. Ora le pagine sono in ordine.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>Due pagine per lato, tagliate a metà e impilate in fogli singoli da rilegare lungo un bordo con colla, pettine o punti.</translation>
     </message>
@@ -17942,6 +17894,66 @@ Sostituirlo?</translation>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>Quando i primi lati sono stampati, rimetti l&apos;intera pila nel vassoio della carta, poi fai clic su Stampa i secondi lati.</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>I numeri nelle figure sono le posizioni nel libro, con la copertina come 1.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>Ricorda quale bordo entra per primo nella stampante.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>Rimetti la pila nel vassoio della carta</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>Impila i fogli, foglio 1 in cima</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>Piega a metà, copertina all&apos;esterno</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>I segni neri sulle pieghe scendono in modo regolare.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>Cuci o incolla insieme le pieghe</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>Metti la pila di destra sotto la pila di sinistra</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>Non girare nessuna delle due pile.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>Con colla, un pettine o punti metallici vicino al bordo.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>Piega su ogni linea, poi riapri.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>Piega da lato a lato. Taglia dalla piega fino al primo segno di piega.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>Piega per il lungo, stampa all&apos;esterno. Spingi le estremità una verso l&apos;altra.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>Copertina anteriore</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>Dividi la pila in gruppi (segnature)</translation>
     </message>
 </context>
 <context>

@@ -15451,10 +15451,6 @@ Do you want to replace it?</source>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15483,10 +15479,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15500,10 +15492,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -15546,10 +15534,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15566,14 +15550,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15583,10 +15559,6 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17806,15 +17778,7 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17822,15 +17786,7 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17898,10 +17854,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17923,6 +17875,66 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

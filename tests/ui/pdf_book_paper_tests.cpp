@@ -9,10 +9,8 @@
 
 #include "book_paper_model.hpp"
 #include "core/book_imposition.hpp"
-#include "import_print_resolution_test_support.hpp"
+#include "pdf_book_paper_test_support.hpp"
 #include "pdf_viewer_test_support.hpp"
-#include "ui/localization.hpp"
-#include "ui/pdf_book_action_panel.hpp"
 #include "ui/pdf_book_print_dialog.hpp"
 #include "ui/pdf_book_printer.hpp"
 #include "ui_test_support.hpp"
@@ -22,17 +20,14 @@
 #include <QDialog>
 #include <QFile>
 #include <QImage>
-#include <QLabel>
 #include <QMessageBox>
 #include <QPdfDocument>
 #include <QPrinter>
 #include <QPushButton>
-#include <QTextBrowser>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -45,61 +40,17 @@ namespace paper = patchy::test::paper;
 using patchy::BookPrintStyle;
 using patchy::BookSpreads;
 using patchy::test::ui::when_dialog_visible;
-using patchy::test::ui::import_print_resolution_support::pdf_from_objects;
+using patchy::test::ui::book_paper_support::face_from;
+using patchy::test::ui::book_paper_support::mark_pdf_bytes;
+using patchy::test::ui::book_paper_support::promise_for;
+using patchy::test::ui::book_paper_support::single_pages;
+using patchy::test::ui::book_paper_support::write_pdf;
 using patchy::test::ui::pdf_viewer_support::BookDialog;
+using patchy::test::ui::pdf_viewer_support::steps_text;
 using patchy::test::ui::pdf_viewer_support::with_book_dialog;
 using patchy::ui::PdfBookPrintOptions;
 
 constexpr double kPointsPerMm = 72.0 / 25.4;
-
-std::string number(double value) { return QString::number(value, 'f', 3).toStdString(); }
-
-// A PDF of test pages 200 x 300 points; two numbers on one page make a 400 point wide spread.
-QByteArray mark_pdf_bytes(const std::vector<std::vector<int>>& pages) {
-  constexpr double kWidth = 200.0;
-  constexpr double kHeight = 300.0;
-  std::vector<std::string> objects;
-  objects.emplace_back("<</Type/Catalog/Pages 2 0 R>>");
-  std::string kids;
-  for (std::size_t page = 0; page < pages.size(); ++page) {
-    kids += std::to_string(3 + 2 * page) + " 0 R ";
-  }
-  objects.push_back("<</Type/Pages/Kids[" + kids + "]/Count " + std::to_string(pages.size()) + ">>");
-  for (std::size_t page = 0; page < pages.size(); ++page) {
-    std::string content;
-    for (std::size_t half = 0; half < pages[page].size(); ++half) {
-      const auto fill = [&content, half](const char* color, const paper::MarkRect& rect) {
-        content += std::string(color) + " rg " + number(kWidth * (static_cast<double>(half) + rect.x)) + " " +
-                   number(kHeight * (1.0 - rect.y - rect.height)) + " " + number(kWidth * rect.width) + " " +
-                   number(kHeight * rect.height) + " re f\n";
-      };
-      const double aspect = kHeight / kWidth;
-      fill("0 0 1", {0.0, 0.0, 1.0, 1.0});
-      fill("1 1 1", paper::mark_panel(aspect));
-      for (int row = 0; row < paper::kMarkRows; ++row) {
-        for (int column = 0; column < paper::kMarkColumns; ++column) {
-          if (paper::mark_is_black(pages[page][half], column, row)) {
-            fill("0 0 0", paper::mark_square(aspect, column, row));
-          }
-        }
-      }
-    }
-    objects.push_back("<</Type/Page/Parent 2 0 R/MediaBox[0 0 " +
-                      number(kWidth * static_cast<double>(pages[page].size())) + " " + number(kHeight) +
-                      "]/Contents " + std::to_string(4 + 2 * page) + " 0 R>>");
-    objects.push_back("<</Length " + std::to_string(content.size()) + ">>\nstream\n" + content + "\nendstream");
-  }
-  return pdf_from_objects(objects);
-}
-
-// Pages 1 to `count`, one to a PDF page.
-std::vector<std::vector<int>> single_pages(int count) {
-  std::vector<std::vector<int>> pages;
-  for (int page = 1; page <= count; ++page) {
-    pages.push_back({page});
-  }
-  return pages;
-}
 
 // A scanned booklet of `count` (even) pages laid flat, the outside of its cover first: the back
 // cover beside the front cover, then 2-3, 4-5, each as they lie in a book of that direction.
@@ -114,26 +65,6 @@ std::vector<std::vector<int>> scanned_spreads(int count, bool right_to_left) {
     }
   }
   return pages;
-}
-
-QString write_pdf(const QString& name, const QByteArray& bytes) {
-  const QString path = QStringLiteral("test-artifacts/") + name;
-  QFile file(path);
-  CHECK(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
-  file.write(bytes);
-  return path;
-}
-
-paper::Face face_from(const QImage& source) {
-  const QImage image = source.convertToFormat(QImage::Format_RGB32);
-  paper::Face face(image.width(), image.height());
-  for (int y = 0; y < image.height(); ++y) {
-    const auto* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
-    for (int x = 0; x < image.width(); ++x) {
-      face.at(x, y) = line[x] & 0xFFFFFFU;
-    }
-  }
-  return face;
 }
 
 // Every page of a printed or saved file at one pixel per point, as the printer gets it.
@@ -169,15 +100,6 @@ std::string describe(const PdfBookPrintOptions& options, int pages) {
          (options.right_to_left ? ", right to left" : "") + (options.last_page_is_back_cover ? ", back cover" : "") +
          (options.manual_duplex ? ", by hand" : "") + (options.reverse_backs ? ", last sheet first" : "") +
          (options.turn_backs ? ", backs turned" : "") + (options.spreads != BookSpreads::None ? ", spreads" : "");
-}
-
-paper::Promise promise_for(const PdfBookPrintOptions& options, int pages) {
-  paper::Promise promise;
-  promise.pages.resize(static_cast<std::size_t>(pages));
-  std::iota(promise.pages.begin(), promise.pages.end(), 1);
-  promise.right_to_left = options.right_to_left;
-  promise.last_page_is_back_cover = options.last_page_is_back_cover;
-  return promise;
 }
 
 // Makes the book the way `steps` say and reads it. `sheets` lie with sheet 1 on top.
@@ -475,7 +397,7 @@ void ui_pdf_book_print_printed_sheets_make_real_books() {
             two_sided->setCurrentIndex(two_sided->findData(options.manual_duplex));
             turned->setChecked(options.turn_backs);
             reverse->setChecked(options.reverse_backs);
-            const QString steps = parts.steps->toPlainText();
+            const QString steps = steps_text(*parts.steps);
             // The printer comes back set to the long edge, a duplex laser's usual default.
             chosen = QPrinter::DuplexLongSide;
             QFile::remove(output);
@@ -552,120 +474,6 @@ void ui_pdf_book_print_printed_sheets_make_real_books() {
   CHECK(books == 26);
 }
 
-// Fold or cut, said where nobody can miss it: the style's name, the summary, and the main step
-// with its diagram, which stays in view while the steps scroll.
-void ui_pdf_book_print_says_fold_or_cut() {
-  struct Style {
-    const char* token;
-    const char* name;
-    const char* summary;
-    const char* action;
-  };
-  with_book_dialog(
-      QStringLiteral("ui_pdf_book_paper.pdf"), mark_pdf_bytes(single_pages(9)), QStringLiteral("booklet"),
-      [](QDialog& dialog, const BookDialog& parts) {
-        auto* direction = dialog.findChild<QComboBox*>(QStringLiteral("pdfBookPrintDirectionCombo"));
-        auto* summary = dialog.findChild<QLabel*>(QStringLiteral("pdfBookPrintSummaryLabel"));
-        auto* panel = dialog.findChild<QWidget*>(QStringLiteral("pdfBookPrintActionPanel"));
-        auto* title = dialog.findChild<QLabel*>(QStringLiteral("pdfBookPrintActionTitle"));
-        auto* details = dialog.findChild<QLabel*>(QStringLiteral("pdfBookPrintActionDetails"));
-        auto* diagram = dynamic_cast<patchy::ui::BookActionDiagram*>(
-            dialog.findChild<QWidget*>(QStringLiteral("pdfBookPrintActionDiagram")));
-        CHECK(direction != nullptr && summary != nullptr && panel != nullptr && title != nullptr &&
-              details != nullptr && diagram != nullptr);
-        if (direction == nullptr || summary == nullptr || panel == nullptr || title == nullptr || details == nullptr ||
-            diagram == nullptr) {
-          return;
-        }
-        CHECK(direction->itemText(1).contains(QStringLiteral("manga")));
-        for (const Style& style :
-             {Style{"booklet", "Fold and staple", "Folded, not cut.", "Fold the whole stack in half. Do not cut it."},
-              Style{"signatures", "Fold in groups", "Folded, not cut.", "Fold each group of sheets in half."},
-              Style{"cut-stack", "Cut in half and stack (no folding)", "Cut, not folded.",
-                    "Cut the stack in half. Do not fold it."},
-              Style{"zine", "Fold and cut", "Folded, with one cut.", "Fold each sheet into eight panels"}}) {
-          for (const bool right_to_left : {false, true}) {
-            direction->setCurrentIndex(right_to_left ? 1 : 0);
-            parts.style->setCurrentIndex(parts.style->findData(QLatin1String(style.token)));
-            QApplication::processEvents();
-            CHECK(parts.style->currentText().startsWith(QLatin1String(style.name)));
-            CHECK(!parts.style->currentText().contains(QStringLiteral("staple")) ||
-                  QLatin1String(style.token) == QLatin1String("booklet"));
-            CHECK(summary->text().startsWith(QLatin1String(style.summary)));
-            CHECK(title->text().contains(QLatin1String(style.action)));
-            CHECK(details->text().contains(right_to_left ? QStringLiteral("right") : QStringLiteral("left")));
-            // All of it is on screen, whatever the steps show.
-            for (const QWidget* part : {static_cast<const QWidget*>(title), static_cast<const QWidget*>(diagram),
-                                        static_cast<const QWidget*>(details)}) {
-              CHECK(part->isVisible() && !part->visibleRegion().isEmpty());
-              CHECK(part->visibleRegion().boundingRect() == part->rect());
-              CHECK(!part->hasHeightForWidth() || part->height() >= part->heightForWidth(part->width()));
-            }
-            CHECK(!panel->geometry().intersects(parts.steps->geometry()));
-            // The diagram shows sheet 1 as it prints: 9 pages fill three sheets, or two zines.
-            const auto& picture = diagram->picture();
-            CHECK(picture.right_to_left == right_to_left);
-            const auto cells = [&picture] { return QStringList(picture.cells.begin(), picture.cells.end()); };
-            if (QLatin1String(style.token) == QLatin1String("cut-stack")) {
-              CHECK(cells() == QStringList({QStringLiteral("1"), QStringLiteral("7")}) && picture.cover_cell == 0);
-            } else if (QLatin1String(style.token) == QLatin1String("zine")) {
-              CHECK(picture.columns == 4 && picture.cells.size() == 8U);
-              CHECK(picture.cover_cell == (right_to_left ? 4 : 7));
-            } else {
-              CHECK(picture.cover_cell == (right_to_left ? 0 : 1));
-              CHECK(cells().at(picture.cover_cell) == QStringLiteral("1"));
-            }
-            patchy::test::ui::save_widget_artifact(
-                ("ui_pdf_book_print_action_" + std::string(style.token) + (right_to_left ? "_rtl" : "")),
-                dialog);
-          }
-        }
-      });
-}
-
-// The main step is the text a reader must not miss: whole in every language Patchy ships.
-void ui_pdf_book_print_main_step_fits_every_language() {
-  const patchy::test::ui::LanguageRestorer restore;
-  auto& localization = patchy::ui::LocalizationManager::instance();
-  const auto languages = localization.available_languages();
-  CHECK(languages.size() >= 15U);
-  for (const auto& language : languages) {
-    CHECK(localization.set_language(language.code, false));
-    QApplication::processEvents();  // Qt posts the LanguageChange
-    with_book_dialog(
-        QStringLiteral("ui_pdf_book_paper.pdf"), mark_pdf_bytes(single_pages(9)), QStringLiteral("booklet"),
-        [&language](QDialog& dialog, const BookDialog& parts) {
-          auto* direction = dialog.findChild<QComboBox*>(QStringLiteral("pdfBookPrintDirectionCombo"));
-          CHECK(direction != nullptr);
-          if (direction == nullptr) {
-            return;
-          }
-          for (const char* style : {"booklet", "signatures", "cut-stack", "zine"}) {
-            for (const int reading : {0, 1}) {
-              direction->setCurrentIndex(reading);
-              parts.style->setCurrentIndex(parts.style->findData(QLatin1String(style)));
-              QApplication::processEvents();
-              for (const char* name : {"pdfBookPrintSummaryLabel", "pdfBookPrintActionTitle", "pdfBookPrintActionDiagram",
-                                       "pdfBookPrintActionDetails"}) {
-                const auto* part = dialog.findChild<QWidget*>(QLatin1String(name));
-                CHECK(part != nullptr);
-                const bool whole = part != nullptr && part->visibleRegion().boundingRect() == part->rect() &&
-                                   (!part->hasHeightForWidth() || part->height() >= part->heightForWidth(part->width()));
-                if (!whole) {
-                  std::printf("[INFO] %s is cut off: %s, %s, reading %d\n", name,
-                              language.code.toUtf8().constData(), style, reading);
-                }
-                CHECK(whole);
-              }
-              for (const auto* combo : {parts.style, direction}) {
-                CHECK(combo->fontMetrics().horizontalAdvance(combo->currentText()) <= combo->width() - 26);
-              }
-            }
-          }
-        });
-  }
-}
-
 }  // namespace
 
 std::vector<patchy::test::TestCase> pdf_book_paper_ui_tests() {
@@ -674,8 +482,6 @@ std::vector<patchy::test::TestCase> pdf_book_paper_ui_tests() {
       {"ui_pdf_book_print_split_spreads_make_real_books", ui_pdf_book_print_split_spreads_make_real_books},
       {"ui_pdf_book_print_saved_pdf_makes_real_books", ui_pdf_book_print_saved_pdf_makes_real_books},
       {"ui_pdf_book_print_printed_sheets_make_real_books", ui_pdf_book_print_printed_sheets_make_real_books},
-      {"ui_pdf_book_print_says_fold_or_cut", ui_pdf_book_print_says_fold_or_cut},
-      {"ui_pdf_book_print_main_step_fits_every_language", ui_pdf_book_print_main_step_fits_every_language},
   };
 }
 

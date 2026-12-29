@@ -15467,10 +15467,6 @@ Möchten Sie die Datei ersetzen?</translation>
         </translation>
     </message>
     <message>
-        <source>Stack the sheets</source>
-        <translation>Die Blätter stapeln</translation>
-    </message>
-    <message>
         <source>Sheet 1, the one with the front cover, on top, then sheet 2, and so on.</source>
         <translation>Blatt 1, das mit dem Umschlag, liegt oben, dann Blatt 2 und so weiter.</translation>
     </message>
@@ -15499,10 +15495,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Entlang der Mittellinie heften</translation>
     </message>
     <message>
-        <source>Fold it in half</source>
-        <translation>Falte den Stapel in der Mitte</translation>
-    </message>
-    <message>
         <source>Fold the whole stack at once along the staples, front cover outside.</source>
         <translation>Falte den ganzen Stapel auf einmal entlang der Klammern, mit dem Umschlag außen.</translation>
     </message>
@@ -15517,10 +15509,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>The inner pages stick out a little at the open edge. Trim it straight with a ruler and craft knife.</source>
         <translation>Die inneren Seiten stehen an der offenen Kante etwas über. Beschneide sie gerade mit Lineal und Cuttermesser.</translation>
-    </message>
-    <message>
-        <source>Split the stack into signatures</source>
-        <translation>Den Stapel in Lagen teilen</translation>
     </message>
     <message numerus="yes">
         <source>Make %n signature(s) of %1 sheet(s) each, in the order they printed.</source>
@@ -15562,10 +15550,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Die Lagen stapeln</translation>
     </message>
     <message>
-        <source>Bind</source>
-        <translation>Binden</translation>
-    </message>
-    <message>
         <source>Sew: stitch each signature through its fold to its neighbours.</source>
         <translation>Nähen: Nähe jede Lage durch den Falz mit den Nachbarlagen zusammen.</translation>
     </message>
@@ -15582,14 +15566,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Die Markierungen am oberen und unteren Rand zeigen die Linie.</translation>
     </message>
     <message>
-        <source>Cut the stack in half</source>
-        <translation>Den Stapel in der Mitte durchschneiden</translation>
-    </message>
-    <message>
-        <source>Put the piles together</source>
-        <translation>Die Stapel zusammenlegen</translation>
-    </message>
-    <message>
         <source>Bind along the right edge</source>
         <translation>An der rechten Kante binden</translation>
     </message>
@@ -15600,10 +15576,6 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Glue: clamp the stack and brush two coats of white glue (PVA) on that edge.</source>
         <translation>Kleben: Spanne den Stapel ein und streiche zwei Schichten Weißleim (PVA) auf diese Kante.</translation>
-    </message>
-    <message>
-        <source>Or use comb or coil binding, or two or three staples close to the edge.</source>
-        <translation>Oder nutze Kamm- oder Spiralbindung oder zwei bis drei Klammern nahe der Kante.</translation>
     </message>
     <message>
         <source>For comb binding or staples, set a spine margin of at least 10 mm.</source>
@@ -17824,32 +17796,16 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Falte den ganzen Stapel in der Mitte. Nicht schneiden.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. Staple the centre line, then fold with the cover outside.</source>
-        <translation>Blatt 1 liegt oben, der vordere Umschlag zeigt nach oben. Hefte entlang der Mittellinie und falte dann mit dem Umschlag nach außen.</translation>
-    </message>
-    <message>
         <source>Fold each group of sheets in half. Do not cut them.</source>
         <translation>Falte jede Lage in der Mitte. Nicht schneiden.</translation>
-    </message>
-    <message>
-        <source>Fold with the group&apos;s first page outside, stack the folded groups in order, then sew or glue the folds.</source>
-        <translation>Falte so, dass die erste Seite der Lage außen ist, staple die gefalteten Lagen der Reihe nach und nähe oder klebe sie dann am Falz.</translation>
     </message>
     <message>
         <source>Cut the stack in half. Do not fold it.</source>
         <translation>Schneide den Stapel in der Mitte durch. Nicht falten.</translation>
     </message>
     <message>
-        <source>Sheet 1 on top, front cover facing up. After the cut, put the right-hand pile under the left-hand pile.</source>
-        <translation>Blatt 1 liegt oben, der vordere Umschlag zeigt nach oben. Lege nach dem Schnitt den rechten Stapel unter den linken.</translation>
-    </message>
-    <message>
         <source>Fold each sheet into eight panels, with one cut in the middle.</source>
         <translation>Falte jedes Blatt in acht Felder, mit einem Schnitt in der Mitte.</translation>
-    </message>
-    <message>
-        <source>Printed side outside. The cut lets the sheet fold up into a book.</source>
-        <translation>Die bedruckte Seite zeigt nach außen. Durch den Schnitt lässt sich das Blatt zu einem Buch falten.</translation>
     </message>
     <message>
         <source>First print the odd pages of this PDF, 1 to %1, at actual size: the first sides.</source>
@@ -17916,10 +17872,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Der linke Stapel beginnt mit: %1. Der rechte Stapel beginnt mit: %2.</translation>
     </message>
     <message>
-        <source>Put the right-hand pile under the left-hand pile, without turning either over. The pages now read in order.</source>
-        <translation>Lege den rechten Stapel unter den linken, ohne einen der beiden umzudrehen. Die Seiten stehen jetzt in der richtigen Reihenfolge.</translation>
-    </message>
-    <message>
         <source>Two pages per side, cut down the middle and stacked into single leaves for glue, comb or staple binding along one edge.</source>
         <translation>Zwei Seiten pro Blattseite, in der Mitte durchgeschnitten und zu einzelnen Blättern gestapelt, für Klebe-, Kamm- oder Klammerbindung an einer Kante.</translation>
     </message>
@@ -17942,6 +17894,66 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>When the first sides have printed, put the whole stack back in the paper tray, then click Print Second Sides.</source>
         <translation>Wenn die ersten Seiten gedruckt sind, lege den ganzen Stapel wieder in den Papierschacht und klicke dann auf Zweite Seiten drucken.</translation>
+    </message>
+    <message>
+        <source>The numbers in the pictures are places in the book, with the front cover as 1.</source>
+        <translation>Die Zahlen in den Bildern sind Plätze im Buch, der vordere Umschlag ist 1.</translation>
+    </message>
+    <message>
+        <source>Remember which edge goes into the printer first.</source>
+        <translation>Merke dir, welche Kante zuerst in den Drucker läuft.</translation>
+    </message>
+    <message>
+        <source>Put the stack back in the paper tray</source>
+        <translation>Den Stapel wieder in den Papierschacht legen</translation>
+    </message>
+    <message>
+        <source>Stack the sheets, sheet 1 on top</source>
+        <translation>Die Blätter stapeln, Blatt 1 oben</translation>
+    </message>
+    <message>
+        <source>Fold in half, front cover outside</source>
+        <translation>In der Mitte falten, Umschlag außen</translation>
+    </message>
+    <message>
+        <source>The black marks on the folds step down evenly.</source>
+        <translation>Die schwarzen Markierungen am Falz liegen gleichmäßig stufenweise tiefer.</translation>
+    </message>
+    <message>
+        <source>Sew or glue the folds together</source>
+        <translation>Die Lagen am Falz zusammennähen oder -kleben</translation>
+    </message>
+    <message>
+        <source>Put the right-hand pile under the left-hand pile</source>
+        <translation>Den rechten Stapel unter den linken legen</translation>
+    </message>
+    <message>
+        <source>Do not turn either pile over.</source>
+        <translation>Keinen der beiden Stapel umdrehen.</translation>
+    </message>
+    <message>
+        <source>With glue, a comb, or staples close to the edge.</source>
+        <translation>Mit Leim, Kammbindung oder Klammern nahe der Kante.</translation>
+    </message>
+    <message>
+        <source>Fold on every line, then unfold.</source>
+        <translation>Falte an jeder Linie und falte wieder auf.</translation>
+    </message>
+    <message>
+        <source>Fold side to side. Cut from the fold to the first crease.</source>
+        <translation>Falte von Seite zu Seite. Schneide vom Falz bis zur ersten Falzlinie.</translation>
+    </message>
+    <message>
+        <source>Fold lengthwise, printing outside. Push the ends together.</source>
+        <translation>Falte der Länge nach, Druck nach außen. Schiebe die Enden zusammen.</translation>
+    </message>
+    <message>
+        <source>Front cover</source>
+        <translation>Vorderer Umschlag</translation>
+    </message>
+    <message>
+        <source>Split the stack into groups (signatures)</source>
+        <translation>Den Stapel in Gruppen (Lagen) teilen</translation>
     </message>
 </context>
 <context>
