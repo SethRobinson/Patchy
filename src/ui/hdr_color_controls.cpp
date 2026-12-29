@@ -148,6 +148,7 @@ HdrColorControls::HdrColorControls(Form form, QWidget* parent) : QWidget(parent)
   intensity_spin_->setSingleStep(0.25);
   intensity_spin_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
   intensity_spin_->setKeyboardTracking(false);
+  show_panel_spin_step_buttons(intensity_spin_);
   stops_label_ = new QLabel(this);
   if (compact) {
     grid->addWidget(intensity_label_, row, 0);
@@ -193,6 +194,9 @@ HdrColorControls::HdrColorControls(Form form, QWidget* parent) : QWidget(parent)
       spin->setSingleStep(0.05);
       spin->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
       spin->setKeyboardTracking(false);
+      show_panel_spin_step_buttons(spin);
+      // The three share the column's width: the style's wider size hints would widen the window.
+      spin->setSizePolicy(QSizePolicy::Ignored, spin->sizePolicy().verticalPolicy());
       connect(spin, &QDoubleSpinBox::valueChanged, this, [this] { take_linear_fields(); });
       linear_spins_[c] = spin;
       fields->addWidget(linear_channel_labels_[c]);
@@ -203,6 +207,7 @@ HdrColorControls::HdrColorControls(Form form, QWidget* parent) : QWidget(parent)
     grid->setRowStretch(row, 1);
     fit_columns();
   }
+  fit_number_fields();
   connect(intensity_spin_, &QDoubleSpinBox::valueChanged, this, [this](double value) { take_intensity(value); });
   connect(strip_, &HdrStopPreviewStrip::offset_clicked, this,
           [this](int offset) { take_intensity(color_.stops + offset); });
@@ -310,8 +315,18 @@ void HdrColorControls::changeEvent(QEvent* event) {
     retranslate();
   } else if (event->type() == QEvent::LayoutDirectionChange) {
     fit_columns();
+  } else if (event->type() == QEvent::FontChange) {
+    fit_number_fields();
   }
   QWidget::changeEvent(event);
+}
+
+void HdrColorControls::fit_number_fields() {
+  for (auto* spin : {intensity_spin_, linear_spins_[0], linear_spins_[1], linear_spins_[2]}) {
+    if (spin != nullptr) {
+      spin->setMinimumWidth(spin_box_fitting_width(*spin));
+    }
+  }
 }
 
 void HdrColorControls::follow_columns(QWidget* left, QWidget* right) {

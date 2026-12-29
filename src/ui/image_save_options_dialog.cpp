@@ -1399,14 +1399,6 @@ QString pdf_searchable_text_tooltip() {
                      "A match inside a long line is highlighted approximately.");
 }
 
-void show_dialog_spin_step_buttons(QAbstractSpinBox* spin) {
-  spin->setButtonSymbols(QAbstractSpinBox::UpDownArrows);
-  // On the field itself, so the dialog's other fields keep their own look. The edit area
-  // already stops at the + button, so the right padding only clears the - button.
-  append_themed_style(*spin, dialog_spinbox_button_style() +
-                                 ThemedQss(QStringLiteral("QSpinBox, QDoubleSpinBox { padding-right: 30px; }")));
-}
-
 QToolButton* add_quality_presets_button(QSpinBox* quality, const QString& object_name) {
   std::vector<SpinPreset> presets;
   for (const auto& preset : web_export_quality_presets()) {

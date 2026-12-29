@@ -651,6 +651,7 @@ int main(int argc, char* argv[]) {
            gegl_filter_tests,
            gmic_ui_tests,
            combo_fit_tests,
+           spin_button_tests,
            history_panel_tests,
            color_dock_panel_tests,
            color_panel_layout_tests,

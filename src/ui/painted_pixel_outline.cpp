@@ -78,6 +78,7 @@ std::optional<PaintedPixelOutlineStyle> request_painted_pixel_outline_options(
   width_spin->setSuffix(QObject::tr(" px"));
   width_spin->setValue(style.width);
   width_spin->setToolTip(QObject::tr("Width on screen, the same at every zoom"));
+  show_dialog_spin_step_buttons(width_spin);
   form->addRow(QObject::tr("Width:"), width_spin);
   content->addLayout(form);
 

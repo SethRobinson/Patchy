@@ -394,6 +394,7 @@ void ColorDockPanel::build_channel_rows() {
   };
   for (std::size_t index = 0; index < full_rows_.size(); ++index) {
     full_rows_[index] = build(index, QStringLiteral("colorPanel"));
+    show_panel_spin_step_buttons(full_rows_[index].spin);
   }
   for (std::size_t index = 0; index < plain_rows_.size(); ++index) {
     plain_rows_[index] = build(index, QStringLiteral("colorPanelWheel"));
@@ -681,7 +682,8 @@ const ColorPanelMetrics& ColorDockPanel::metrics() const {
     for (int channel = kColorPanelSetFirst[set]; channel < kColorPanelSetFirst[set] + kColorPanelSetSize[set]; ++channel) {
       const auto index = static_cast<std::size_t>(channel);
       const auto label = hint(full_rows_[index].label).expandedTo(hint(plain_rows_[index].label));
-      const auto full = hint(full_rows_[index].spin);
+      // As wide as its numbers need: the track gets what a style's size hint would add.
+      const QSize full(spin_box_fitting_width(*full_rows_[index].spin), hint(full_rows_[index].spin).height());
       const auto plain = hint(plain_rows_[index].spin);
       m.label_widths[index] = label.width();
       m.letter_height = std::max(m.letter_height, label.height());

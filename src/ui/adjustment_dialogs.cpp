@@ -2598,6 +2598,7 @@ std::optional<ExposureSettings> request_exposure_settings(
           spin->setRange(minimum, maximum);
           spin->setSingleStep(step);
           spin->setValue(value);
+          show_dialog_spin_step_buttons(spin);
           form->addRow(label, spin);
           QObject::connect(spin, qOverload<double>(&QDoubleSpinBox::valueChanged), &dialog,
                            [flush_preview](double) { flush_preview(); });

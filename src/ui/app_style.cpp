@@ -167,8 +167,8 @@ void AppStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* optio
                       theme().menu_separator);
     return;
   }
-  // A spin box framed by the app stylesheet (the Color panel's number boxes) gets its step
-  // arrows from the base style. Fusion, the Linux desktop style and the style of every
+  // A spin box framed by the app stylesheet alone, without dialog_spinbox_button_style, gets its
+  // step arrows from the base style. Fusion, the Linux desktop style and the style of every
   // offscreen run (Qt's offscreen platform names no other), receives an arrow rect one frame
   // width too small and draws nothing in it, so the buttons came out blank (the internal
   // screenshots of GitHub issue 404). Hand it the frame back; the Windows style draws there

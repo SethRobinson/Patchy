@@ -7,6 +7,7 @@
 #include "ui/action_icons.hpp"
 #include "ui/icon_theme.hpp"
 #include "ui/localization.hpp"
+#include "ui/spin_box_edit_field_fix.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/ui_text_size.hpp"
 #include "ui/window_effects.hpp"
@@ -49,6 +50,7 @@
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
@@ -78,6 +80,7 @@
 #include <QStyle>
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
+#include <QStyleOptionFrame>
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionViewItem>
 #include <QStyledItemDelegate>
@@ -2898,6 +2901,80 @@ ThemedQss dialog_spinbox_button_style() {
       image: url(@icon(spin-minus-disabled));
     }
   )"));
+}
+
+namespace {
+
+// What a line edit keeps free beside its text: the style's own insets (the Windows 11 style has
+// some, Fusion none), the 2 px QLineEdit leaves on each side, and 1 for the caret.
+int line_edit_side_room(const QLineEdit& edit) {
+  constexpr QRect kProbe(0, 0, 200, 40);
+  QStyleOptionFrame option;
+  option.initFrom(&edit);
+  option.rect = kProbe;
+  option.lineWidth = edit.hasFrame() ? edit.style()->pixelMetric(QStyle::PM_DefaultFrameWidth, &option, &edit) : 0;
+  const auto contents = edit.style()->subElementRect(QStyle::SE_LineEditContents, &option, &edit);
+  const auto margins = edit.textMargins();
+  return kProbe.width() - contents.width() + margins.left() + margins.right() + 5;
+}
+
+}  // namespace
+
+int spin_box_fitting_width(QAbstractSpinBox& spin) {
+  spin.ensurePolished();
+  QStringList numbers;
+  if (const auto* whole = qobject_cast<const QSpinBox*>(&spin); whole != nullptr) {
+    auto locale = whole->locale();
+    locale.setNumberOptions(locale.numberOptions() | QLocale::OmitGroupSeparator);
+    for (const int value : {whole->minimum(), whole->maximum()}) {
+      numbers << whole->prefix() + locale.toString(value) + whole->suffix();
+    }
+  } else if (const auto* real = qobject_cast<const QDoubleSpinBox*>(&spin); real != nullptr) {
+    for (const double value : {real->minimum(), real->maximum()}) {
+      numbers << real->prefix() + real->textFromValue(value) + real->suffix();
+    }
+  }
+  int widest = 0;
+  for (const auto& number : numbers) {
+    widest = std::max(widest, spin.fontMetrics().horizontalAdvance(number));
+  }
+  const auto* edit = spin.findChild<QLineEdit*>();
+  const int beside_text = edit != nullptr ? line_edit_side_room(*edit) : 0;
+  constexpr QSize kProbe(200, 40);
+  return widest + beside_text + kProbe.width() - spin_box_edit_field(spin, kProbe).width();
+}
+
+void show_dialog_spin_step_buttons(QAbstractSpinBox* spin) {
+  spin->setButtonSymbols(QAbstractSpinBox::UpDownArrows);
+  // On the field itself, so the dialog's other fields keep their own look. The edit area
+  // already stops at the + button, so the right padding only clears the - button.
+  append_themed_style(*spin, dialog_spinbox_button_style() +
+                                 ThemedQss(QStringLiteral("QSpinBox, QDoubleSpinBox { padding-right: 30px; }")));
+  if (spin->minimumWidth() == 0) {
+    // Fusion's size hint can be a few pixels short of the longest number.
+    spin->setMinimumWidth(spin_box_fitting_width(*spin));
+  }
+}
+
+void show_panel_spin_step_buttons(QAbstractSpinBox* spin) {
+  spin->setButtonSymbols(QAbstractSpinBox::UpDownArrows);
+  // 20 px buttons, their 1 px frame included, in a field as high as the panel's others.
+  append_themed_style(*spin, dialog_spinbox_button_style() + ThemedQss(QStringLiteral(R"(
+    QSpinBox, QDoubleSpinBox {
+      min-height: 20px;
+      padding-left: 2px;
+      padding-right: 24px;
+    }
+    QSpinBox::up-button, QDoubleSpinBox::up-button {
+      width: 18px;
+      height: 18px;
+    }
+    QSpinBox::down-button, QDoubleSpinBox::down-button {
+      right: 21px;
+      width: 18px;
+      height: 18px;
+    }
+  )")));
 }
 
 QToolButton* make_spin_presets_button(QSpinBox* spin, QWidget* parent, const QString& button_object_name,

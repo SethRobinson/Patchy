@@ -2445,6 +2445,7 @@ void BookScanDialog::build_review_page() {
       spin->setDecimals(2);
       spin->setSuffix(tr(" in"));
     }
+    show_dialog_spin_step_buttons(spin);
   }
   custom_row->addWidget(custom_width_);
   custom_row->addWidget(new QLabel(QStringLiteral("x"), page));
@@ -4527,8 +4528,9 @@ QDoubleSpinBox* BookScanDialog::make_binding_margin_spin(QWidget* parent, const 
     spin->setSingleStep(0.02);
     spin->setSuffix(tr(" in"));
   }
-  // Typing applies when it is finished; the arrows apply at once.
+  // Typing applies when it is finished; the buttons apply at once.
   spin->setKeyboardTracking(false);
+  show_dialog_spin_step_buttons(spin);
   spin->setToolTip(cover ? tr("Leaves out a strip this wide next to each spine line, on the front cover and on the "
                               "back cover, so the edge of the spine stays off the cover pages. The pages have "
                               "their own binding margin.")
@@ -4564,9 +4566,10 @@ QDoubleSpinBox* BookScanDialog::make_tilt_spin(QWidget* parent, const QString& o
   spin->setRange(-90.0, 90.0);
   spin->setDecimals(1);
   spin->setSuffix(tr(" deg"));
-  // Typing applies when it is finished (Enter, leaving the box); the arrows apply at once.
+  // Typing applies when it is finished (Enter, leaving the box); the buttons apply at once.
   // Applied key by key, each key filled the box in again and the next keys were lost.
   spin->setKeyboardTracking(false);
+  show_dialog_spin_step_buttons(spin);
   return spin;
 }
 

@@ -12,7 +12,6 @@
 #include <optional>
 #include <vector>
 
-class QAbstractSpinBox;
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
@@ -127,10 +126,6 @@ QToolButton* add_quality_presets_button(QSpinBox* quality, const QString& object
 // a field without presets lines up with a Quality field above it (JPEG XL Effort, GitHub issue
 // 854).
 void reserve_quality_presets_room(QSpinBox* spin);
-// Shows a dialog spin box's own - and + buttons, styled on the field itself
-// (dialog_spinbox_button_style), so the dialog's other fields keep their look. Call it after
-// configure_dialog_spinbox, which hides them.
-void show_dialog_spin_step_buttons(QAbstractSpinBox* spin);
 
 // The JPEG XL Compression row of JPEG XL Options and File > Export for Web (GitHub issue 854):
 // "Lossy (smaller file)" (item data false) and "Lossless (larger file)" (true), sized to its

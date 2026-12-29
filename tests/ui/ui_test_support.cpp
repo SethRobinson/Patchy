@@ -64,6 +64,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
+#include <QStyleOptionSpinBox>
 #include <QStackedWidget>
 #include <QSpontaneKeyEvent>
 #include <QStringList>
@@ -413,12 +414,68 @@ QStringList dialog_button_row_problems(QWidget& root) {
   return problems;
 }
 
+SpinButtonRects spin_button_rects(const QAbstractSpinBox& spin) {
+  QStyleOptionSpinBox option;
+  option.initFrom(&spin);
+  if (!spin.testAttribute(Qt::WA_WState_Created) || spin.size().isEmpty()) {
+    option.rect = QRect(QPoint(0, 0), spin.sizeHint());  // not laid out yet
+  }
+  option.frame = spin.hasFrame();
+  option.buttonSymbols = spin.buttonSymbols();
+  option.stepEnabled = QAbstractSpinBox::StepUpEnabled | QAbstractSpinBox::StepDownEnabled;
+  option.subControls = QStyle::SC_All;
+  const auto* style = spin.style();
+  return {style->subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxUp, &spin),
+          style->subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxDown, &spin)};
+}
+
+QString spin_button_problem(QAbstractSpinBox& spin) {
+  if (spin.buttonSymbols() == QAbstractSpinBox::NoButtons) {
+    return {};
+  }
+  spin.ensurePolished();
+  const auto [up, down] = spin_button_rects(spin);
+  constexpr int kSmallest = 16;
+  const auto size = [](const QRect& rect) { return QStringLiteral("%1 x %2").arg(rect.width()).arg(rect.height()); };
+  if (std::min({up.width(), up.height(), down.width(), down.height()}) < kSmallest) {
+    return QStringLiteral("its buttons are %1 and %2 px").arg(size(down), size(up));
+  }
+  if (up.intersects(down)) {
+    return QStringLiteral("its buttons overlap");
+  }
+  if (!spin.isVisible()) {
+    return {};
+  }
+  if (!spin.rect().contains(up) || !spin.rect().contains(down)) {
+    return QStringLiteral("a button is cut off by the field's edge");
+  }
+  if (const auto* edit = spin.findChild<QLineEdit*>(); edit != nullptr && edit->isVisible()) {
+    if (edit->geometry().intersects(up) || edit->geometry().intersects(down)) {
+      return QStringLiteral("the text box covers a button");
+    }
+  }
+  return {};
+}
+
+QStringList spin_button_problems(QWidget& root) {
+  QStringList problems;
+  for (auto* spin : root.findChildren<QAbstractSpinBox*>()) {
+    if (const auto problem = spin_button_problem(*spin); !problem.isEmpty()) {
+      problems << QStringLiteral("%1 in %2: %3").arg(spin->objectName(), spin->window()->objectName(), problem);
+    }
+  }
+  return problems;
+}
+
 QImage capture_widget_artifact(const std::string& name, QWidget& widget) {
   ensure_artifact_dir();
   ThemedCaptureScope themed(widget);
   // Recorded, not thrown, and the picture is still saved: it shows the uneven row.
   for (const auto& problem : dialog_button_row_problems(widget)) {
     patchy::test::report_failure("capture '" + name + "' has an uneven button row: " + problem.toStdString());
+  }
+  for (const auto& problem : spin_button_problems(widget)) {
+    patchy::test::report_failure("capture '" + name + "' has number buttons that do not work: " + problem.toStdString());
   }
   const auto mismatch = capture_theme_mismatch(widget);
   if (!mismatch.isEmpty()) {
@@ -482,6 +539,9 @@ void save_window_popup_artifact(const std::string& name, QWidget& window, QWidge
       patchy::test::report_failure("capture '" + name + "' is not themed: " + mismatch.toStdString());
       return;
     }
+  }
+  for (const auto& problem : spin_button_problems(popup)) {
+    patchy::test::report_failure("capture '" + name + "' has number buttons that do not work: " + problem.toStdString());
   }
   auto shot = window.grab().toImage();
   const auto window_origin = window.mapToGlobal(QPoint(0, 0));
