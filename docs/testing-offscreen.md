@@ -18,6 +18,8 @@ A writing system that no registered face covers (Thai or Japanese text in the su
 
 Offscreen does not clear `QApplication::keyboardModifiers()` after synthetic key events, and the stuck bit persists in the shared QApplication. Assert behavior through code that reads the current event's folded modifiers. `ui_brush_alt_shows_eyedropper_cursor` is the order-independent reference. QTest input (spontaneous) leaves its modifiers there on every platform, and on macOS so does a plain sent Ctrl key; `cleanup_after_visual_test` resets the state between tests, so only a test's own earlier input can leak into its later checks.
 
+**A key that closes its window goes through `click_window_key`** (ui_test_support.hpp), never `QTest::keyClick(window.windowHandle(), ...)`. A window with `WA_DeleteOnClose` that a shortcut closes lives through the press and is deleted while the key's own release is processed; `QTest::keyClick` then sends the release of each modifier (Shift+Y) to the deleted `QWindow`. macOS crashed on it every time; Windows read the freed memory without a sign. The `QWidget` overload checks its widget and sends no event through the loop in between, so it is safe. To look for freed memory without a sanitizer build, run a filter on macOS with `MallocScribble=1`.
+
 On macOS a menu popped up with `QMenu::popup` leaves the window's shortcuts unmatched for the rest of the test: send shortcut keys before any menu capture.
 
 ## COM is held open on Windows

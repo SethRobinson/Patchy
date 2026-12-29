@@ -71,6 +71,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTabletEvent>
+#include <QTest>
 #include <QTextEdit>
 #include <QFileDialog>
 #include <QTimer>
@@ -678,6 +679,32 @@ void send_key(QWidget& widget, int key, Qt::KeyboardModifiers modifiers) {
   QApplication::processEvents();
 }
 
+void click_window_key(QWidget& window, Qt::Key key, Qt::KeyboardModifiers modifiers) {
+  const QPointer<QWindow> handle(window.windowHandle());
+  CHECK(handle != nullptr);
+  if (handle == nullptr) {
+    return;
+  }
+  QTest::keyPress(handle.data(), key, modifiers);
+  const auto release = [&handle](Qt::Key released, Qt::KeyboardModifiers held, const QString& text) {
+    auto* target = handle != nullptr ? handle.data() : QGuiApplication::focusWindow();
+    if (target != nullptr) {
+      QTest::simulateEvent(target, false, released, held, text, false);
+    }
+  };
+  const char typed = QTest::keyToAscii(key);
+  release(key, modifiers, typed != 0 ? QString(QChar::fromLatin1(typed)) : QString());
+  auto held = modifiers;
+  for (const auto& [modifier_key, modifier] :
+       {std::pair{Qt::Key_Meta, Qt::MetaModifier}, std::pair{Qt::Key_Alt, Qt::AltModifier},
+        std::pair{Qt::Key_Control, Qt::ControlModifier}, std::pair{Qt::Key_Shift, Qt::ShiftModifier}}) {
+    if (modifiers.testFlag(modifier)) {
+      release(modifier_key, held, QString());
+      held.setFlag(modifier, false);
+    }
+  }
+  QApplication::processEvents();
+}
 void send_key_press(QWidget& widget, int key, Qt::KeyboardModifiers modifiers) {
   QKeyEvent event(QEvent::KeyPress, key, modifiers);
   QApplication::sendEvent(&widget, &event);
