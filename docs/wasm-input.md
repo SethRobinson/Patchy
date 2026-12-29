@@ -36,7 +36,7 @@ the device to choose between panning and wheel zoom (GitHub issue 805), so
 constructor) registers a capture-phase, passive `wheel` listener on `window`. It runs
 before Qt's handler in the same dispatch, never prevents or stops the event, and keeps
 the newest event's fields (`deltaMode`, the deltas, the legacy `wheelDelta` pair,
-`ctrlKey`) in `window.__patchyWheelSource`, which the canvas reads when the
+`ctrlKey`) and the burst rule's clock in `window.__patchyWheelSource`, which the canvas reads when the
 `QWheelEvent` arrives and classifies in C++ (`classify_browser_wheel_event`). A queued
 event (busy main thread) reads the newest DOM event's fields, which within one gesture
 come from the same device; the exact deltas

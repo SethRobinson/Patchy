@@ -58,11 +58,20 @@ struct BrowserWheelEvent {
   double wheel_delta_x{0.0};
   double wheel_delta_y{0.0};
   bool ctrl{false};
+  // The browser reports every mouse wheel in lines (Firefox), so pixels are a touchpad's.
+  bool wheel_comes_in_lines{false};
+  // The browser runs on Linux, where Chromium's mouse wheel has a touchpad's ratio.
+  bool on_linux{false};
 };
 
 // What a browser's wheel event says about its device, from how each engine fills
-// wheelDelta beside the delta (docs/view-navigation.md has the table and its sources).
+// wheelDelta beside the delta (docs/view-navigation-wheel.md has the table and its sources).
 [[nodiscard]] WheelEvidence classify_browser_wheel_event(const BrowserWheelEvent& event) noexcept;
+
+// Whether a one-axis delta in CSS pixels is one or more whole mouse wheel notches of
+// Chromium on Linux: 120 px each (180 on some Wayland desktops), divided by the browser's
+// page zoom.
+[[nodiscard]] bool is_linux_chromium_wheel_notch(double css_pixels) noexcept;
 
 // The fallback rule where no platform hint exists. Wheel events that arrive close together
 // are one burst, and a burst keeps the kind of its first event: one that starts with whole
