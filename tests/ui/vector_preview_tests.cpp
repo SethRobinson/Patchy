@@ -1882,6 +1882,50 @@ void ui_vector_preview_pattern_matches_pixel_view_on_canvas() {
   canvas.set_vector_preview_enabled(false);
 }
 
+// A bevel's texture is placed by the view alone: its stored phase is not drawn, and the grain
+// stays on the document while the view pans.
+void ui_vector_preview_bevel_texture_ignores_stored_offset() {
+  const auto build = [](bool linked, bool textured, float phase_x, float phase_y) {
+    auto doc = pattern_document();
+    auto layer = pattern_shape_layer(doc, pattern_box(QRect(20, 14, 56, 48)));
+    LayerBevelEmboss bevel;
+    bevel.enabled = true;
+    bevel.size = 5.0F;
+    bevel.texture.enabled = textured;
+    bevel.texture.pattern_id = "holes";
+    bevel.texture.scale = 2.0F;
+    bevel.texture.link_with_layer = linked;
+    bevel.texture.phase_x = phase_x;
+    bevel.texture.phase_y = phase_y;
+    layer.layer_style().bevels.push_back(bevel);
+    doc.add_layer(std::move(layer));
+    return doc;
+  };
+  for (const bool linked : {false, true}) {
+    const auto unmoved = build(linked, true, 0.0F, 0.0F);
+    const auto moved = build(linked, true, 7.0F, 13.0F);
+    const auto plain = build(linked, false, 0.0F, 0.0F);
+    const auto unmoved_scene = build_vector_preview_scene(unmoved);
+    const auto moved_scene = build_vector_preview_scene(moved);
+    const auto plain_scene = build_vector_preview_scene(plain);
+    CHECK(unmoved_scene.fallback == VectorPreviewFallback::None && unmoved_scene.has_vectors);
+    for (const double scale : {4.0, 2.5}) {
+      const VectorPreviewView view{QSize(static_cast<int>(std::ceil(kPatternWidth * scale)) + 30,
+                                         static_cast<int>(std::ceil(kPatternHeight * scale)) + 26),
+                                   scale, {11, 9}};
+      const auto result = render_vector_preview(unmoved_scene, view);
+      CHECK(result.fallback == VectorPreviewFallback::None);
+      CHECK(render_vector_preview(moved_scene, view).image == result.image);
+      CHECK(render_vector_preview(plain_scene, view).image != result.image);
+      // Panned by a whole offset the texture moves with the document.
+      const auto crop =
+          render_vector_preview(unmoved_scene, {view.pixels - QSize(97, 61), scale, view.offset - QPointF(97, 61)});
+      CHECK(crop.fallback == VectorPreviewFallback::None);
+      CHECK(crop.image == result.image.copy(97, 61, view.pixels.width() - 97, view.pixels.height() - 61));
+    }
+  }
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> vector_preview_tests() {
@@ -1906,5 +1950,6 @@ std::vector<patchy::test::TestCase> vector_preview_tests() {
       {"ui_vector_preview_smooth_pixels_match_bilinear_composite", ui_vector_preview_smooth_pixels_match_bilinear_composite},
       {"ui_vector_preview_patterns_follow_display_smoothing_rule", ui_vector_preview_patterns_follow_display_smoothing_rule},
       {"ui_vector_preview_pattern_matches_pixel_view_on_canvas", ui_vector_preview_pattern_matches_pixel_view_on_canvas},
+      {"ui_vector_preview_bevel_texture_ignores_stored_offset", ui_vector_preview_bevel_texture_ignores_stored_offset},
   };
 }

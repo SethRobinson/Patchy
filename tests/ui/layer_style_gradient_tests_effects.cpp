@@ -2756,9 +2756,10 @@ void ui_layer_style_noise_controls_map_to_settings() {
   CHECK(previews >= 1);
 }
 
-// GitHub issue 742: Horizontal and Vertical Offset on Pattern Overlay and Bevel Texture edit
-// the effects' phase. A phase the fields cannot show exactly stays as it is until its field
-// changes, and Snap to Origin clears both.
+// GitHub issue 742: Horizontal and Vertical Offset on Pattern Overlay edit the effect's phase.
+// A phase the fields cannot show exactly stays as it is until its field changes, and Snap to
+// Origin clears both. The Bevel Texture page has none of the three, because its phase is not
+// drawn; the stored one survives every other edit there.
 void ui_layer_style_pattern_offsets_map_to_settings() {
   const auto make_layer = [](patchy::Document& document) {
     patchy::Layer layer(document.allocate_layer_id(), "Patterned",
@@ -2784,13 +2785,13 @@ void ui_layer_style_pattern_offsets_map_to_settings() {
     struct Fields {
       QSpinBox* overlay_x;
       QSpinBox* overlay_y;
-      QSpinBox* texture_x;
-      QSpinBox* texture_y;
     };
+    for (const auto* gone : {"layerStyleBevelTextureOffsetXSpin", "layerStyleBevelTextureOffsetYSpin",
+                             "layerStyleBevelTextureSnapOriginButton"}) {
+      CHECK(dialog->findChild<QWidget*>(QString::fromLatin1(gone)) == nullptr);
+    }
     return Fields{dialog->findChild<QSpinBox*>(QStringLiteral("layerStylePatternOverlayOffsetXSpin")),
-                  dialog->findChild<QSpinBox*>(QStringLiteral("layerStylePatternOverlayOffsetYSpin")),
-                  dialog->findChild<QSpinBox*>(QStringLiteral("layerStyleBevelTextureOffsetXSpin")),
-                  dialog->findChild<QSpinBox*>(QStringLiteral("layerStyleBevelTextureOffsetYSpin"))};
+                  dialog->findChild<QSpinBox*>(QStringLiteral("layerStylePatternOverlayOffsetYSpin"))};
   };
 
   {
@@ -2800,8 +2801,10 @@ void ui_layer_style_pattern_offsets_map_to_settings() {
       auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyLayerStyleDialog")));
       CHECK(dialog != nullptr);
       const auto fields = find_fields(dialog);
-      CHECK(fields.overlay_x != nullptr && fields.overlay_y != nullptr && fields.texture_x != nullptr &&
-            fields.texture_y != nullptr);
+      auto* texture_scale = dialog->findChild<QSpinBox*>(QStringLiteral("layerStyleBevelTextureScaleSpin"));
+      auto* texture_link = dialog->findChild<QCheckBox*>(QStringLiteral("layerStyleBevelTextureLinkCheck"));
+      CHECK(fields.overlay_x != nullptr && fields.overlay_y != nullptr && texture_scale != nullptr &&
+            texture_link != nullptr);
       auto* categories = dialog->findChild<QListWidget*>(QStringLiteral("layerStyleCategoryList"));
       CHECK(categories != nullptr);
       const auto overlay_items = categories->findItems(QStringLiteral("Pattern Overlay"), Qt::MatchExactly);
@@ -2818,12 +2821,11 @@ void ui_layer_style_pattern_offsets_map_to_settings() {
       CHECK(!texture_items.empty());
       categories->setCurrentItem(texture_items.front());
       QApplication::processEvents();
-      CHECK(fields.texture_x->isVisible() && fields.texture_y->isVisible());
-      CHECK(fields.texture_x->value() == 4);
-      CHECK(fields.texture_y->value() == 7);
-      fields.texture_y->setValue(-9);
+      CHECK(texture_scale->isVisible() && texture_link->isVisible());
+      texture_scale->setValue(150);
+      texture_link->setChecked(false);
       QApplication::processEvents();
-      save_widget_artifact("issue742_bevel_texture_offsets", *dialog);
+      save_widget_artifact("bevel_texture_page", *dialog);
       QTimer::singleShot(80, dialog, [dialog] { dialog->accept(); });
     }));
     const auto settings = patchy::ui::request_layer_style_settings(nullptr, layer, {});
@@ -2833,8 +2835,10 @@ void ui_layer_style_pattern_offsets_map_to_settings() {
     // Untouched fields keep the stored phase, out of range and fractional included.
     CHECK(settings->style.pattern_overlays.front().phase_y == -3000.0F);
     CHECK(settings->style.bevels.size() == 1);
+    CHECK(settings->style.bevels.front().texture.scale == 1.5F);
+    CHECK(!settings->style.bevels.front().texture.link_with_layer);
     CHECK(settings->style.bevels.front().texture.phase_x == 4.0F);
-    CHECK(settings->style.bevels.front().texture.phase_y == -9.0F);
+    CHECK(settings->style.bevels.front().texture.phase_y == 6.5F);
   }
   {
     patchy::Document document(96, 72, patchy::PixelFormat::rgba8());
@@ -2844,9 +2848,8 @@ void ui_layer_style_pattern_offsets_map_to_settings() {
       CHECK(dialog != nullptr);
       const auto fields = find_fields(dialog);
       auto* overlay_snap = dialog->findChild<QPushButton*>(QStringLiteral("layerStylePatternOverlaySnapOriginButton"));
-      auto* texture_snap = dialog->findChild<QPushButton*>(QStringLiteral("layerStyleBevelTextureSnapOriginButton"));
       auto* categories = dialog->findChild<QListWidget*>(QStringLiteral("layerStyleCategoryList"));
-      CHECK(overlay_snap != nullptr && texture_snap != nullptr && categories != nullptr);
+      CHECK(overlay_snap != nullptr && categories != nullptr);
       const auto overlay_items = categories->findItems(QStringLiteral("Pattern Overlay"), Qt::MatchExactly);
       const auto texture_items = categories->findItems(QStringLiteral("Texture"), Qt::MatchContains);
       CHECK(!overlay_items.empty() && !texture_items.empty());
@@ -2856,14 +2859,38 @@ void ui_layer_style_pattern_offsets_map_to_settings() {
       CHECK(fields.overlay_x->value() == 0 && fields.overlay_y->value() == 0);
       categories->setCurrentItem(texture_items.front());
       QApplication::processEvents();
-      texture_snap->click();
-      CHECK(fields.texture_x->value() == 0 && fields.texture_y->value() == 0);
       QTimer::singleShot(80, dialog, [dialog] { dialog->accept(); });
     }));
     const auto settings = patchy::ui::request_layer_style_settings(nullptr, layer, {});
     CHECK(settings.has_value());
     CHECK(settings->style.pattern_overlays.front().phase_x == 0.0F);
     CHECK(settings->style.pattern_overlays.front().phase_y == 0.0F);
+    // Pattern Overlay's Snap to Origin leaves the texture's stored phase alone.
+    CHECK(settings->style.bevels.front().texture.phase_x == 4.0F);
+    CHECK(settings->style.bevels.front().texture.phase_y == 6.5F);
+  }
+  {
+    // A texture turned on in the dialog stores no offset.
+    patchy::Document document(96, 72, patchy::PixelFormat::rgba8());
+    patchy::Layer layer(document.allocate_layer_id(), "Plain",
+                        solid_pixels(48, 36, patchy::PixelFormat::rgba8(), QColor(80, 140, 220, 255)));
+    QTimer::singleShot(0, guarded([&] {
+      auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyLayerStyleDialog")));
+      CHECK(dialog != nullptr);
+      auto* categories = dialog->findChild<QListWidget*>(QStringLiteral("layerStyleCategoryList"));
+      auto* texture_check = dialog->findChild<QCheckBox*>(QStringLiteral("layerStyleBevelTextureCategoryCheck"));
+      CHECK(categories != nullptr && texture_check != nullptr);
+      const auto texture_items = categories->findItems(QStringLiteral("Texture"), Qt::MatchContains);
+      CHECK(!texture_items.empty());
+      categories->setCurrentItem(texture_items.front());
+      QApplication::processEvents();
+      texture_check->setChecked(true);
+      QTimer::singleShot(80, dialog, [dialog] { dialog->accept(); });
+    }));
+    const auto settings = patchy::ui::request_layer_style_settings(nullptr, layer, {});
+    CHECK(settings.has_value());
+    CHECK(settings->style.bevels.size() == 1);
+    CHECK(settings->style.bevels.front().texture.enabled);
     CHECK(settings->style.bevels.front().texture.phase_x == 0.0F);
     CHECK(settings->style.bevels.front().texture.phase_y == 0.0F);
   }

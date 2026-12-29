@@ -240,21 +240,11 @@ BevelTexturePageControls build_bevel_texture_page(LayerStylePageContext& context
   bevel_texture_link->setToolTip(
       QObject::tr("Anchor the pattern to the layer so it follows when the layer moves"));
   bevel_texture_form->addRow(QString(), bevel_texture_link);
-  auto* bevel_texture_offset_x = add_slider_spin_row(
-      bevel_texture_form, bevel_texture_group, QObject::tr("Horizontal Offset:"),
-      QStringLiteral("layerStyleBevelTextureOffsetXSpin"), -kPatternOffsetMaximum, kPatternOffsetMaximum,
-      pattern_offset_field_value(bevel.texture.phase_x));
-  auto* bevel_texture_offset_y = add_slider_spin_row(
-      bevel_texture_form, bevel_texture_group, QObject::tr("Vertical Offset:"),
-      QStringLiteral("layerStyleBevelTextureOffsetYSpin"), -kPatternOffsetMaximum, kPatternOffsetMaximum,
-      pattern_offset_field_value(bevel.texture.phase_y));
-  auto* bevel_texture_snap = new QPushButton(QObject::tr("Snap to Origin"), bevel_texture_group);
-  bevel_texture_snap->setObjectName(QStringLiteral("layerStyleBevelTextureSnapOriginButton"));
-  bevel_texture_form->addRow(QString(), bevel_texture_snap);
+  // No offset fields: the stored phase is not drawn (LayerBevelTexture::phase_x).
   bevel_texture_layout->addWidget(bevel_texture_group);
   bevel_texture_layout->addStretch(1);
 
-  return {bevel_texture_pattern, bevel_texture_manage, bevel_texture_scale, bevel_texture_depth, bevel_texture_invert, bevel_texture_link, bevel_texture_snap, bevel_texture_offset_x, bevel_texture_offset_y, bevel_texture_save_pattern};
+  return {bevel_texture_pattern, bevel_texture_manage, bevel_texture_scale, bevel_texture_depth, bevel_texture_invert, bevel_texture_link, bevel_texture_save_pattern};
 }
 
 PatternOverlayPageControls build_pattern_overlay_page(LayerStylePageContext& context, QVBoxLayout* pattern_overlay_layout, const LayerPatternOverlay& pattern_overlay) {

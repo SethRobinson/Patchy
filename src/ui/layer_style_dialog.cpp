@@ -2406,7 +2406,6 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
   auto& bevel_texture_depth = bevel_texture_page.bevel_texture_depth;
   auto& bevel_texture_invert = bevel_texture_page.bevel_texture_invert;
   auto& bevel_texture_link = bevel_texture_page.bevel_texture_link;
-  auto& bevel_texture_snap = bevel_texture_page.bevel_texture_snap;
 
   auto pattern_overlay_page = build_pattern_overlay_page(page_context, pattern_overlay_layout, pattern_overlay);
   auto& pattern_overlay_blend = pattern_overlay_page.pattern_overlay_blend;
@@ -2810,8 +2809,9 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
         target.texture.depth = static_cast<float>(bevel_texture_depth->value()) / 100.0F;
         target.texture.invert = bevel_texture_invert->isChecked();
         target.texture.link_with_layer = bevel_texture_link->isChecked();
-        target.texture.phase_x = pattern_offset_value(bevel_texture_page.bevel_texture_offset_x, bevel.texture.phase_x);
-        target.texture.phase_y = pattern_offset_value(bevel_texture_page.bevel_texture_offset_y, bevel.texture.phase_y);
+        // No fields: the page carries the phase it loaded, so an edit or a preset keeps it.
+        target.texture.phase_x = bevel.texture.phase_x;
+        target.texture.phase_y = bevel.texture.phase_y;
         break;
       }
       case LayerStyleEffectKind::Stroke: {
@@ -3082,8 +3082,6 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
         bevel_texture_link->setChecked(value.texture.link_with_layer);
         bevel.texture.phase_x = value.texture.phase_x;
         bevel.texture.phase_y = value.texture.phase_y;
-        bevel_texture_page.bevel_texture_offset_x->setValue(static_cast<int>(std::lround(value.texture.phase_x)));
-        bevel_texture_page.bevel_texture_offset_y->setValue(static_cast<int>(std::lround(value.texture.phase_y)));
         break;
       }
       case LayerStyleEffectKind::Stroke: {
@@ -3784,7 +3782,6 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
                      shadow_green, shadow_blue, inner_shadow_opacity, inner_shadow_angle, inner_shadow_distance,
                      inner_shadow_size, inner_shadow_choke, inner_shadow_red, inner_shadow_green, inner_shadow_blue,
                      shadow_page.shadow_noise, inner_shadow_page.noise, outer_glow_page.noise, inner_glow_page.noise,
-                     bevel_texture_page.bevel_texture_offset_x, bevel_texture_page.bevel_texture_offset_y,
                      pattern_overlay_page.pattern_overlay_offset_x, pattern_overlay_page.pattern_overlay_offset_y}) {
     QObject::connect(spin, qOverload<int>(&QSpinBox::valueChanged), &dialog,
                      [&emit_preview](int) { emit_preview(false); });
@@ -4198,16 +4195,6 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
                    [&emit_preview](bool) { emit_preview(true); });
   QObject::connect(bevel_texture_link, &QCheckBox::toggled, &dialog,
                    [&emit_preview](bool) { emit_preview(true); });
-  QObject::connect(bevel_texture_snap, &QPushButton::clicked, &dialog, [&] {
-    bevel.texture.phase_x = 0.0F;
-    bevel.texture.phase_y = 0.0F;
-    for (auto* field : {bevel_texture_page.bevel_texture_offset_x, bevel_texture_page.bevel_texture_offset_y}) {
-      const QSignalBlocker blocker(field);
-      field->setValue(0);
-    }
-    if (batch) explicit_fields = {"bevels.0.texture.phase_x", "bevels.0.texture.phase_y"};
-    emit_preview(true);
-  });
   QObject::connect(pattern_overlay_blend, &QComboBox::currentIndexChanged, &dialog,
                    [&emit_preview](int) { emit_preview(true); });
   QObject::connect(pattern_overlay_pattern, &QComboBox::currentIndexChanged, &dialog,
@@ -4834,8 +4821,6 @@ std::optional<LayerStyleSettings> request_layer_style_settings(
     effect(inner_glow_page.noise, LayerStyleEffectKind::InnerGlow, "noise");
     effect(shadow_page.shadow_noise, LayerStyleEffectKind::DropShadow, "noise");
     effect(inner_shadow_page.noise, LayerStyleEffectKind::InnerShadow, "noise");
-    effect(bevel_texture_page.bevel_texture_offset_x, LayerStyleEffectKind::BevelTexture, "phase_x");
-    effect(bevel_texture_page.bevel_texture_offset_y, LayerStyleEffectKind::BevelTexture, "phase_y");
     effect(pattern_overlay_page.pattern_overlay_offset_x, LayerStyleEffectKind::PatternOverlay, "phase_x");
     effect(pattern_overlay_page.pattern_overlay_offset_y, LayerStyleEffectKind::PatternOverlay, "phase_y");
     // A glow's gradient is a single optional property: Fill and every editor field map to it.

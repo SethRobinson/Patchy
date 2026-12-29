@@ -581,8 +581,14 @@ struct LayerBevelTexture {
   float depth{1.0F};           // textureDepth percent / 100; signed, -10..10
   bool invert{false};          // InvT
   bool link_with_layer{true};  // Algn: anchor to the layer's fxrp reference point
-  float phase_x{0.0F};         // phase Pnt, document pixels
+  // phase Pnt, document pixels. Kept for the file and batch edits, never drawn: Photoshop
+  // ignores it (a Pattern Overlay's phase does move its pattern).
+  float phase_x{0.0F};
   float phase_y{0.0F};
+  // Render only, never stored: where a zoomed or panned view puts the pattern's anchor
+  // (the vector preview's transform_style).
+  float view_offset_x{0.0F};
+  float view_offset_y{0.0F};
 };
 
 // Append-only: combo item data and the PSD enum maps ride the existing order.

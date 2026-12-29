@@ -10,6 +10,7 @@
 #include "formats/ilbm_document_io.hpp"
 #include "formats/pcx_document_io.hpp"
 #include "formats/tga_document_io.hpp"
+#include "psd/asl_io.hpp"
 #include "psd/psd_binary.hpp"
 #include "psd/psd_descriptor.hpp"
 #include "psd/psd_patterns.hpp"
@@ -426,23 +427,37 @@ void psd_photoshop_bevel_subs_fixture_round_trips() {
   // Bevel whose curve climbs to the top by input 80, at Range 73 with
   // Anti-aliased, so a flat white band lies along the contour and the shading
   // sits further out (the ground-anchored Range window, GitHub issue 770).
-  // Capture-time mean 2.76; the rest is the outer rim of the shadow band.
+  // Mean 1.92; the rest is the outer rim of the shadow band.
+  // The right half is the textureSub square, whose stored offset of -3, 5
+  // Photoshop does not draw: mean 0.04 and worst 1 (7.63 and 127 with the offset drawn).
   {
     const auto reference = patchy::Compositor{}.flatten_rgb8(patchy::bmp::DocumentIo::read_file(
         patchy::test::committed_psd_fixture_path("photoshop-bevel-subs.bmp")));
     const auto flat = patchy::Compositor{}.flatten_rgb8(document);
     CHECK(reference.width() == flat.width());
     CHECK(reference.height() == flat.height());
-    std::uint64_t total = 0;
+    CHECK(reference.width() == 96);
+    std::array<std::uint64_t, 2> totals{};
+    std::array<int, 2> worst{};
     for (std::int32_t y = 0; y < reference.height(); ++y) {
-      for (std::int32_t x = 0; x < 48; ++x) {
+      for (std::int32_t x = 0; x < reference.width(); ++x) {
+        const auto half = static_cast<std::size_t>(x / 48);
         for (int channel = 0; channel < 3; ++channel) {
-          total += static_cast<std::uint64_t>(std::abs(static_cast<int>(reference.pixel(x, y)[channel]) -
-                                                       static_cast<int>(flat.pixel(x, y)[channel])));
+          const auto difference = std::abs(static_cast<int>(reference.pixel(x, y)[channel]) -
+                                           static_cast<int>(flat.pixel(x, y)[channel]));
+          totals[half] += static_cast<std::uint64_t>(difference);
+          worst[half] = std::max(worst[half], difference);
         }
       }
     }
-    CHECK(static_cast<double>(total) / (48.0 * static_cast<double>(reference.height()) * 3.0) <= 3.5);
+    const auto mean = [&](std::size_t half) {
+      return static_cast<double>(totals[half]) / (48.0 * static_cast<double>(reference.height()) * 3.0);
+    };
+    std::cout << "bevel subs against Photoshop: contour mean " << mean(0) << " worst " << worst[0]
+              << ", texture mean " << mean(1) << " worst " << worst[1] << '\n';
+    CHECK(mean(0) <= 2.5);
+    CHECK(mean(1) <= 0.2);
+    CHECK(worst[1] <= 3);
   }
 
   // Simulate an edit (drop the preserved style blocks) and require the
@@ -996,6 +1011,193 @@ void compositor_bevel_texture_responds_to_depth_and_invert() {
   const auto repeated = render_with(1.0F, false);
   CHECK(std::equal(textured.data().begin(), textured.data().end(), repeated.data().begin(),
                    repeated.data().end()));
+}
+
+// The texture's stored offset (`phase`) is kept but never drawn, as in Photoshop. What does
+// place the pattern: the layer's reference point when linked, and the vector preview's view
+// offset.
+void compositor_bevel_texture_ignores_stored_offset() {
+  struct Placement {
+    float phase_x{0.0F};
+    float phase_y{0.0F};
+    double reference_x{0.0};
+    double reference_y{0.0};
+    float view_x{0.0F};
+    float view_y{0.0F};
+  };
+  const auto render_with = [](patchy::BevelEmbossStyleKind style, bool linked, float scale, const Placement& placement) {
+    patchy::Document document(56, 48, patchy::PixelFormat::rgb8());
+    document.add_pixel_layer("Base", solid_rgb(56, 48, 160, 160, 160));
+    patchy::Layer styled_layer(document.allocate_layer_id(), "Textured", solid_rgba(32, 24, 120, 120, 120, 255));
+    auto& layer = document.add_layer(std::move(styled_layer));
+    layer.set_bounds(patchy::Rect{12, 12, 32, 24});
+    patchy::set_layer_effects_reference_point(layer, placement.reference_x, placement.reference_y);
+    const auto preset = patchy::builtin_pattern_presets()[8];  // Bumps
+    document.metadata().patterns.adopt(patchy::builtin_pattern_resource(preset.id));
+    patchy::LayerBevelEmboss bevel;
+    bevel.enabled = true;
+    bevel.style = style;
+    bevel.size = 6.0F;
+    bevel.texture.enabled = true;
+    bevel.texture.pattern_id = preset.id;
+    bevel.texture.pattern_name = preset.english_name;
+    bevel.texture.scale = scale;
+    bevel.texture.link_with_layer = linked;
+    bevel.texture.phase_x = placement.phase_x;
+    bevel.texture.phase_y = placement.phase_y;
+    bevel.texture.view_offset_x = placement.view_x;
+    bevel.texture.view_offset_y = placement.view_y;
+    layer.layer_style().bevels.push_back(bevel);
+    return patchy::Compositor{}.flatten_rgb8(document);
+  };
+  const auto same = [](const patchy::PixelBuffer& a, const patchy::PixelBuffer& b) {
+    return rgb_diff_metrics(a, b).differing_pixels == 0;
+  };
+  for (const auto style : {patchy::BevelEmbossStyleKind::InnerBevel, patchy::BevelEmbossStyleKind::OuterBevel,
+                           patchy::BevelEmbossStyleKind::Emboss, patchy::BevelEmbossStyleKind::PillowEmboss}) {
+    for (const bool linked : {false, true}) {
+      for (const float scale : {1.0F, 1.5F, 0.5F}) {
+        const auto unmoved = render_with(style, linked, scale, {});
+        CHECK(same(render_with(style, linked, scale, {.phase_x = 7.0F, .phase_y = 13.0F}), unmoved));
+        CHECK(same(render_with(style, linked, scale, {.phase_x = -3000.5F, .phase_y = 6.25F}), unmoved));
+        // The pattern shows and can move, so the comparisons above mean something.
+        CHECK(!same(render_with(style, linked, scale, {.view_x = 3.0F, .view_y = 5.0F}), unmoved));
+        // Link with Layer still follows the layer's reference point; unlinked still does not.
+        CHECK(same(render_with(style, linked, scale, {.reference_x = 3.0, .reference_y = 5.0}), unmoved) == !linked);
+      }
+    }
+  }
+}
+
+// The offset a file, a style or a preset carries stays in it through every save.
+void psd_bevel_texture_offset_survives_saves_and_presets() {
+  for (const bool linked : {false, true}) {
+    patchy::Document document(48, 40, patchy::PixelFormat::rgb8());
+    document.add_pixel_layer("Background", solid_rgb(48, 40, 255, 255, 255));
+    patchy::Layer styled_layer(document.allocate_layer_id(), "Textured", solid_rgba(24, 20, 120, 120, 120, 255));
+    auto& layer = document.add_layer(std::move(styled_layer));
+    layer.set_bounds(patchy::Rect{10, 10, 24, 20});
+    const auto preset = patchy::builtin_pattern_presets()[8];
+    document.metadata().patterns.adopt(patchy::builtin_pattern_resource(preset.id));
+    patchy::LayerBevelEmboss bevel;
+    bevel.enabled = true;
+    bevel.texture.enabled = true;
+    bevel.texture.pattern_id = preset.id;
+    bevel.texture.pattern_name = preset.english_name;
+    bevel.texture.link_with_layer = linked;
+    CHECK(bevel.texture.phase_x == 0.0F && bevel.texture.phase_y == 0.0F);  // what a new bevel writes
+    bevel.texture.phase_x = 12.25F;
+    bevel.texture.phase_y = -3000.0F;
+    // Render only: must never reach a file.
+    bevel.texture.view_offset_x = 4.0F;
+    bevel.texture.view_offset_y = 9.0F;
+    layer.layer_style().bevels.push_back(bevel);
+
+    const auto expect_kept = [&](const patchy::LayerStyle& style) {
+      CHECK(style.bevels.size() == 1U);
+      const auto& texture = style.bevels.front().texture;
+      CHECK(texture.enabled && texture.link_with_layer == linked);
+      CHECK(texture.phase_x == 12.25F && texture.phase_y == -3000.0F);
+      CHECK(texture.view_offset_x == 0.0F && texture.view_offset_y == 0.0F);
+    };
+    auto read = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document));
+    expect_kept(read.layers().back().layer_style());
+    // Another setting of the bevel is edited and the file is saved again. An edit drops the
+    // style block the file came with, so the descriptor is written anew.
+    std::erase_if(read.layers().back().unknown_psd_blocks(), [](const patchy::UnknownPsdBlock& block) {
+      return block.key == "lfx2" || block.key == "lrFX" || block.key == "plFX";
+    });
+    read.layers().back().layer_style().bevels.front().size = 9.0F;
+    const auto again = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(read));
+    expect_kept(again.layers().back().layer_style());
+    CHECK(again.layers().back().layer_style().bevels.front().size == 9.0F);
+
+    patchy::psd::AslStyle entry;
+    entry.id = "34620000-aaaa-bbbb-cccc-000000003462";
+    entry.name = "Moved texture";
+    entry.style = layer.layer_style();
+    const std::vector<patchy::psd::AslStyle> styles{entry};
+    std::string error;
+    const auto parsed = patchy::psd::read_asl(patchy::psd::write_asl(styles, {}), error);
+    CHECK(parsed.has_value() && parsed->styles.size() == 1U);
+    expect_kept(parsed->styles.front().style);
+  }
+}
+
+// The file Photoshop is asked to open (docs/layer-effects-render.md, Texture): four brick
+// plaques, the right one of each pair with a stored texture offset. Each pair is placed so the
+// pattern starts alike in both, so an offset that is not drawn leaves the two identical. Left
+// in test-artifacts as bevel-texture-offset.psd with Patchy's flatten beside it.
+void psd_bevel_texture_offset_exchange_file_draws_pairs_alike() {
+  constexpr std::int32_t kWidth = 120;
+  constexpr std::int32_t kHeight = 80;
+  constexpr std::int32_t kPairDistance = 192;  // three brick tiles
+  constexpr int kSamples = 8;
+  auto plaque = solid_rgba(kWidth, kHeight, 176, 98, 62, 255);
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      int inside = 0;
+      for (int sample = 0; sample < kSamples * kSamples; ++sample) {
+        // Distance to a rounded rectangle's corner circles, radius 14, in sixteenths of a pixel.
+        constexpr int kRadius = 14 * 16;
+        const int sx = x * 16 + 1 + 2 * (sample % kSamples);
+        const int sy = y * 16 + 1 + 2 * (sample / kSamples);
+        const int dx = std::max({kRadius - sx, sx - (kWidth * 16 - kRadius), 0});
+        const int dy = std::max({kRadius - sy, sy - (kHeight * 16 - kRadius), 0});
+        inside += dx * dx + dy * dy <= kRadius * kRadius ? 1 : 0;
+      }
+      plaque.pixel(x, y)[3] = static_cast<std::uint8_t>((inside * 255 + 32) / (kSamples * kSamples));
+    }
+  }
+  patchy::Document document(352, 208, patchy::PixelFormat::rgb8());
+  document.add_pixel_layer("Background", solid_rgb(352, 208, 236, 230, 220));
+  const auto preset = patchy::builtin_pattern_presets()[9];  // Bricks, 64 x 32
+  document.metadata().patterns.adopt(patchy::builtin_pattern_resource(preset.id));
+  const auto add = [&](const char* name, std::int32_t x, std::int32_t y, bool linked, float phase_x, float phase_y) {
+    patchy::Layer layer(document.allocate_layer_id(), name, plaque);
+    layer.set_bounds(patchy::Rect{x, y, kWidth, kHeight});
+    patchy::set_layer_effects_reference_point(layer, x, y);
+    patchy::LayerBevelEmboss bevel;
+    bevel.enabled = true;
+    bevel.size = 7.0F;
+    bevel.texture.enabled = true;
+    bevel.texture.pattern_id = preset.id;
+    bevel.texture.pattern_name = preset.english_name;
+    bevel.texture.link_with_layer = linked;
+    bevel.texture.phase_x = phase_x;
+    bevel.texture.phase_y = phase_y;
+    layer.layer_style().bevels.push_back(bevel);
+    document.add_layer(std::move(layer));
+  };
+  add("linked, no offset", 20, 16, true, 0.0F, 0.0F);
+  add("linked, offset 24, 10", 20 + kPairDistance, 16, true, 24.0F, 10.0F);
+  add("not linked, no offset", 20, 112, false, 0.0F, 0.0F);
+  add("not linked, offset 24, 10", 20 + kPairDistance, 112, false, 24.0F, 10.0F);
+
+  const auto saved = std::filesystem::path("test-artifacts") / "bevel-texture-offset.psd";
+  std::filesystem::create_directories(saved.parent_path());
+  patchy::psd::DocumentIo::write_layered_rgb8_file(document, saved);
+  const auto read = patchy::psd::DocumentIo::read_file(saved);
+  for (const auto* name : {"linked, offset 24, 10", "not linked, offset 24, 10"}) {
+    const auto* layer = find_layer_named(read.layers(), name);
+    CHECK(layer != nullptr);
+    const auto& texture = layer->layer_style().bevels.front().texture;
+    CHECK(texture.phase_x == 24.0F && texture.phase_y == 10.0F);
+  }
+  const auto flat = patchy::Compositor{}.flatten_rgb8(read);
+  write_rgb8_bmp_artifact("bevel-texture-offset", flat);
+  int differing = 0;
+  int textured = 0;
+  for (std::int32_t y = 0; y < flat.height(); ++y) {
+    for (std::int32_t x = 0; x < 160; ++x) {
+      const auto* left = flat.pixel(x, y);
+      const auto* right = flat.pixel(x + kPairDistance, y);
+      differing += std::equal(left, left + 3, right) ? 0 : 1;
+      textured += x >= 40 && x < 120 && y >= 36 && y < 76 && left[0] != 176 ? 1 : 0;
+    }
+  }
+  CHECK(textured > 300);  // the mortar lines cross the flat face
+  CHECK(differing == 0);
 }
 
 void psd_writer_uses_preserved_photoshop_style_blocks_without_private_duplicates() {
@@ -3141,6 +3343,11 @@ std::vector<patchy::test::TestCase> pattern_styles_fixtures_tests() {
        compositor_bevel_gloss_and_contour_subs_change_lighting},
       {"compositor_bevel_texture_responds_to_depth_and_invert",
        compositor_bevel_texture_responds_to_depth_and_invert},
+      {"compositor_bevel_texture_ignores_stored_offset", compositor_bevel_texture_ignores_stored_offset},
+      {"psd_bevel_texture_offset_survives_saves_and_presets",
+       psd_bevel_texture_offset_survives_saves_and_presets},
+      {"psd_bevel_texture_offset_exchange_file_draws_pairs_alike",
+       psd_bevel_texture_offset_exchange_file_draws_pairs_alike},
       {"psd_writer_uses_preserved_photoshop_style_blocks_without_private_duplicates",
        psd_writer_uses_preserved_photoshop_style_blocks_without_private_duplicates},
       {"psd_arrows_imports_photoshop_inner_effects",

@@ -1386,9 +1386,10 @@ void for_each_bevel_shading(const Layer& layer, const PixelBuffer& source, Rect 
             // sizes; within 1 level, where a pattern cut off at the bevel's rim missed by 63).
             // Inner Bevel and Stroke Emboss show no ground and take no limit.
             constexpr float kFullShadingHeight = 0.12F;
+            // The texture's stored phase stays out of the drawing, as in Photoshop.
             const PatternTileSampler sampler(resource->tile, layer, bevel.texture.scale, 0.0F,
-                                             bevel.texture.link_with_layer, bevel.texture.phase_x,
-                                             bevel.texture.phase_y);
+                                             bevel.texture.link_with_layer, bevel.texture.view_offset_x,
+                                             bevel.texture.view_offset_y);
             const auto shows_ground = bevel.style != BevelEmbossStyleKind::InnerBevel && !stroke_emboss;
             if (shows_ground) {
               computed.shading_limit.resize(computed.primary.size());
