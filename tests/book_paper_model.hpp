@@ -424,7 +424,9 @@ inline PageReading read_page(const Face& face) {
       }
     }
   }
-  if (right < 0) {
+  // A page that ends on the fold can round one pixel past it, onto the face beside it: a sliver
+  // that thin is no page (seen on Linux with Qt 6.11.3).
+  if (right - left < 1 || bottom - top < 1) {
     return reading;
   }
   reading.left = left;

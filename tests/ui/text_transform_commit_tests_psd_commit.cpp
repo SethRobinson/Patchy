@@ -2685,8 +2685,8 @@ void ui_psd_sheared_point_text_edit_lands_on_glyphs() {
   // so the offscreen FreeType database exposes it as a style of Arial rather than as an
   // "Arial Black" family; available_text_family_style_match() resolves that, so registering the
   // file is enough for the installed-font path (no substitution warning).  If the font is absent
-  // the substitution path runs instead -- the position assertions hold either way because the
-  // document-space pin keeps the block center and visible top exact for any face.
+  // the substitution path runs instead -- the first line's middle and the visible top hold either
+  // way, because they are where Photoshop's anchor puts them for any face.
   register_test_fonts(TestFontRole::ArialBlack);
   const bool arial_black_available =
       QFontDatabase::families().contains(QStringLiteral("Arial Black")) ||
@@ -2724,6 +2724,7 @@ void ui_psd_sheared_point_text_edit_lands_on_glyphs() {
   auto& live_document = patchy::ui::MainWindowTestAccess::document(window);
   auto* buttons_before = live_document.find_layer(buttons_id);
   CHECK(buttons_before != nullptr);
+  const auto source_pixels = std::as_const(*buttons_before).pixels();
   const auto source_visible =
       alpha_pixel_bounds_in_rows(buttons_before->pixels(), 0, buttons_before->pixels().height());
   CHECK(source_visible.has_value());
@@ -2774,15 +2775,32 @@ void ui_psd_sheared_point_text_edit_lands_on_glyphs() {
 
   // The live preview must land on the imported glyphs, not at the raw transform origin (which is
   // ~42px right of and ~26px below the visible glyph top for this layer).  The block is
-  // center-justified, so the pin keeps the visible center and top regardless of the face used.
+  // center-justified, so the first line's middle and top stay regardless of the face used. The
+  // block's own middle does not: the other lines start with 4 to 13 spaces, which are narrower in a
+  // substituted face and take their letters left (11 px without Arial Black).
+  const auto first_line_middle = [](const patchy::PixelBuffer& pixels, int left) -> std::optional<double> {
+    const auto bands = alpha_row_bands(pixels);
+    const auto ink = bands.size() != 5
+                         ? std::nullopt
+                         : alpha_pixel_bounds_in_rows(pixels, bands.front().top, bands.front().bottom);
+    return ink.has_value() ? std::optional(left + ink->left() + ink->width() / 2.0) : std::nullopt;
+  };
+  const auto source_middle = first_line_middle(source_pixels, text_bounds.x);
+  const auto keeps_first_line_middle = [&](const patchy::Layer& layer) {
+    const auto middle = first_line_middle(layer.pixels(), layer.bounds().x);
+    return source_middle.has_value() && middle.has_value() && std::abs(*middle - *source_middle) <= 2.0;
+  };
   if (auto* preview = preview_layer_for_editor(live_document, *editor); preview != nullptr) {
     const auto preview_visible =
         alpha_pixel_bounds_in_rows(preview->pixels(), 0, preview->pixels().height());
     CHECK(preview_visible.has_value());
     if (preview_visible.has_value()) {
-      const auto preview_center_x = preview->bounds().x + preview_visible->left() +
-                                    preview_visible->width() / 2.0;
-      CHECK(std::abs(preview_center_x - source_center_x) <= 10.0);
+      CHECK(keeps_first_line_middle(*preview));
+      if (arial_black_available) {
+        const auto preview_center_x = preview->bounds().x + preview_visible->left() +
+                                      preview_visible->width() / 2.0;
+        CHECK(std::abs(preview_center_x - source_center_x) <= 10.0);
+      }
       CHECK(std::abs(preview->bounds().y + preview_visible->top() - source_doc.top()) <= 8);
     }
   }
@@ -2816,9 +2834,11 @@ void ui_psd_sheared_point_text_edit_lands_on_glyphs() {
   const QRect committed_doc(buttons_after->bounds().x + committed_visible->left(),
                             buttons_after->bounds().y + committed_visible->top(),
                             committed_visible->width(), committed_visible->height());
-  // The committed glyph block stays pinned to the imported raster: centered horizontally (the
-  // layer is center-justified) and at the same visible top.
-  CHECK(std::abs(committed_doc.left() + committed_doc.width() / 2.0 - source_center_x) <= 10.0);
+  // The committed glyphs stay where the preview had them: the first line's middle and the visible top.
+  CHECK(keeps_first_line_middle(*buttons_after));
+  if (arial_black_available) {
+    CHECK(std::abs(committed_doc.left() + committed_doc.width() / 2.0 - source_center_x) <= 10.0);
+  }
   CHECK(std::abs(committed_doc.top() - source_doc.top()) <= 8);
 }
 

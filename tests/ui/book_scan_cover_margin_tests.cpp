@@ -16,6 +16,7 @@
 #include "ui/theme_manager.hpp"
 #include "ui/theme_qss.hpp"
 #include "scripting_test_support.hpp"
+#include "spin_button_checks.hpp"
 #include "test_harness.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -1409,8 +1410,13 @@ void ui_book_scan_cover_margin_row_fits_in_every_language() {
   }
   const auto row_fits = [](const patchy::ui::BookScanDialog& dialog, QDoubleSpinBox* spin) {
     QWidget* label = spin != nullptr ? row_label(dialog, spin) : nullptr;
-    return shown_inside(spin, dialog) && shown_inside(label, dialog) && label->width() >= label->sizeHint().width() &&
-           spin->width() >= spin->minimumSizeHint().width();
+    if (!shown_inside(spin, dialog) || !shown_inside(label, dialog)) {
+      return false;
+    }
+    // As wide as its numbers need: Qt 6.11.3's size hint asks 119 px for a box that holds them at 108.
+    const auto cut = patchy::test::ui::spin_number_fit_problems(*spin);
+    patchy::test::ui::print_spin_button_problems(cut);
+    return cut.isEmpty() && label->width() >= label->sizeHint().width();
   };
   int checked = 0;
   for (const auto& language : languages.languages()) {

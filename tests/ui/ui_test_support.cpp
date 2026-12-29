@@ -451,7 +451,10 @@ QString spin_button_problem(QAbstractSpinBox& spin) {
     return QStringLiteral("a button is cut off by the field's edge");
   }
   if (const auto* edit = spin.findChild<QLineEdit*>(); edit != nullptr && edit->isVisible()) {
-    if (edit->geometry().intersects(up) || edit->geometry().intersects(down)) {
+    // Qt 6.11.3 (the Flatpak's) ends a style sheet field on the first button's first pixel column
+    // instead of before it (docs/linux-testing.md). That one column hides no button.
+    const auto covered = [edit](const QRect& button) { return edit->geometry().intersected(button).width() > 1; };
+    if (covered(up) || covered(down)) {
       return QStringLiteral("the text box covers a button");
     }
   }

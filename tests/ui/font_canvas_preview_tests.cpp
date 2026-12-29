@@ -33,6 +33,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCursor>
 #include <QDialog>
 #include <QDir>
 #include <QFontDatabase>
@@ -190,6 +191,8 @@ struct Scene {
   // `script` makes the document; its last text layer ends up selected, saved and at 100%.
   explicit Scene(const QString& script) {
     show_window(window);
+    // An earlier test can leave the pointer where the list opens, and the list's sample follows it.
+    QCursor::setPos(window.geometry().topLeft() - QPoint(40, 40));
     CHECK(run_script(window, script));
     canvas = require_canvas(window);
     canvas->set_zoom(1.0);

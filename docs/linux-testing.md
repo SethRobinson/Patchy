@@ -114,7 +114,8 @@ Qt 6.11.3's `QStyleSheetStyle` (and 6.12.0, reported upstream as QTBUG-151308) c
 box's edit field at its buttons' rectangles, and a box without buttons gets empty ones at
 the origin: a style sheet box (a border or padding) with `NoButtons`, which is every Patchy
 field, got a 1 px line edit at x = 0 and showed no text. It also drops the left inset when
-buttons are shown; nothing fixes that (text starts on the border).
+buttons are shown and ends the field on the first button's first pixel column; nothing fixes
+that (text starts on the border, and `spin_button_problem` allows the one shared column).
 
 `install_spin_box_edit_field_fix` (`src/ui/spin_box_edit_field_fix.cpp`, installed by
 `main.cpp` and `tests/ui/main.cpp`) corrects the line edit on its every move or resize to
