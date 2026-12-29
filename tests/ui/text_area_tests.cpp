@@ -46,6 +46,8 @@
 #include "ui_test_support.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/text_area_layout.hpp"
+#include "ui/text_layout.hpp"
+#include "ui/text_path_layout.hpp"
 #include "ui/text_document.hpp"
 #include "ui/text_render.hpp"
 #include "core/text_area.hpp"
@@ -181,6 +183,81 @@ std::optional<std::pair<double, double>> last_line_ink_extent(const RenderedText
     }
   }
   return std::make_pair(rendered.local_rect.left() + left, rendered.local_rect.left() + right + 1);
+}
+
+// Spaces at the end of a centred or right-aligned line do not move its letters in a text box (with
+// Photoshop's layout and with Patchy's own), an area or on a path; spaces at its start do
+// (docs/text-render-calibration.md, "Spaces at a line's ends"). The caret stays on the letters.
+void ui_text_box_end_spaces_do_not_move_the_line() {
+  const auto area = polygon({{0, 0}, {300, 0}, {300, 100}, {0, 100}});
+  VectorPath path;
+  path.subpaths.push_back({});
+  path.subpaths.back().closed = false;
+  path.subpaths.back().anchors = {{0.0, 80.0, 0.0, 80.0, 0.0, 80.0}, {300.0, 80.0, 300.0, 80.0, 300.0, 80.0}};
+  enum class Flow { PhotoshopBox, PatchyBox, Area, Path };
+  const auto first_letter_x = [&](Flow flow, const QString& text, const QString& align) {
+    TextToolSettings settings;
+    settings.text = text;
+    settings.family = QStringLiteral("Arial");
+    settings.size = 20;
+    settings.photoshop_layout = flow != Flow::PatchyBox;
+    settings.boxed = true;
+    settings.box_width = 300;
+    settings.box_height = 100;
+    if (flow == Flow::Area) {
+      settings.area = area;
+    } else if (flow == Flow::Path) {
+      settings.path = path;
+      settings.path_range = {0.0, 1.0};
+    }
+    const auto built = build_text_render_document(
+        settings, QColor(Qt::black), 300, QStringLiteral("v1\n0\t%1\t%2").arg(text.size()).arg(align), QString(), 1.0);
+    std::vector<BoxTextLineRenderItem> lines;
+    switch (flow) {
+      case Flow::PhotoshopBox:
+        lines = photoshop_text_layout_plan(*built.document, true).lines;
+        break;
+      case Flow::PatchyBox:
+        lines = boxed_text_render_plan(*built.document, built.font, QRectF(0, 0, 300, 100), std::nullopt).lines;
+        break;
+      case Flow::Area:
+        lines = area_text_layout_plan(*built.document, area).lines;
+        break;
+      case Flow::Path:
+        lines = {text_path_line_plan(*built.document, path, settings.path_range).line};
+        break;
+    }
+    CHECK(lines.size() == 1U);
+    if (lines.size() != 1U) {
+      return 0.0;
+    }
+    int letter = 0;
+    while (text.at(letter).isSpace()) {
+      ++letter;
+    }
+    const auto x = lines.front().block_origin.x() + lines.front().line.cursorToX(letter);
+    if (flow == Flow::PhotoshopBox || flow == Flow::PatchyBox) {
+      const auto caret = TextLineGeometry::build(*built.document, true, settings.photoshop_layout).caret_rect(letter);
+      CHECK(std::abs(caret.left() - x) <= 1.0);
+    }
+    return x;
+  };
+  for (const auto& [flow, name] : {std::pair{Flow::PhotoshopBox, "Photoshop box"}, std::pair{Flow::PatchyBox, "Patchy box"},
+                                   std::pair{Flow::Area, "area"}, std::pair{Flow::Path, "path"}}) {
+    for (const auto* align : {"left", "center", "right", "justifyCenter", "justifyRight"}) {
+      const auto alignment = QString::fromLatin1(align);
+      const auto plain = first_letter_x(flow, QStringLiteral("HEH"), alignment);
+      const auto end_spaces = first_letter_x(flow, QStringLiteral("HEH   "), alignment);
+      const auto no_break = first_letter_x(flow, QStringLiteral("HEH\u00a0\u00a0"), alignment);
+      const auto start_spaces = first_letter_x(flow, QStringLiteral("   HEH"), alignment);
+      std::printf("  %-13s %-13s first letter at %.2f, with end spaces %.2f, no-break %.2f, start spaces %.2f\n", name,
+                  align, plain, end_spaces, no_break, start_spaces);
+      CHECK(std::abs(end_spaces - plain) <= 0.1);
+      CHECK(std::abs(no_break - plain) <= 0.1);
+      const bool right = std::string_view(align) == "right" || std::string_view(align) == "justifyRight";
+      CHECK(right ? std::abs(start_spaces - plain) <= 0.1 : start_spaces - plain > 5.0);
+    }
+  }
 }
 
 // Photoshop's justify modes (#672), calibrated with Photoshop 2026 COM probes: Arial 20 px in a
@@ -1845,6 +1922,7 @@ std::vector<patchy::test::TestCase> text_area_tests() {
   return {{"ui_text_area_full_band_spans",ui_text_area_full_band_spans},
           {"ui_text_area_concave_flow_alignment_and_vertical",ui_text_area_concave_flow_alignment_and_vertical},
           {"ui_text_area_photoshop_triangle_line_breaks_and_caret",ui_text_area_photoshop_triangle_line_breaks_and_caret},
+          {"ui_text_box_end_spaces_do_not_move_the_line", ui_text_box_end_spaces_do_not_move_the_line},
           {"ui_text_justify_last_line_modes_match_photoshop_if_available",
            ui_text_justify_last_line_modes_match_photoshop_if_available},
           {"ui_text_paragraph_alignment_names_round_trip", ui_text_paragraph_alignment_names_round_trip},

@@ -1175,6 +1175,11 @@ protected:
         caret = text_editor_viewport_caret_rect(*this);
         apply_text_caret_thickness(caret, text_editor_caret_width(*this), text_editor_is_vertical(*this));
       }
+      if (!text_editor_is_vertical(*this)) {
+        // Spaces at the end of a right-aligned box line hang past the frame, and the caret with
+        // them: it waits at the edge, where this widget can still draw it.
+        caret.moveLeft(std::clamp(caret.left(), 0, std::max(0, viewport()->width() - caret.width())));
+      }
       painter.fillRect(caret.intersected(viewport()->rect()), palette().color(QPalette::Text));
     }
   }
@@ -14251,7 +14256,11 @@ void MainWindow::lay_out_raster_less_imported_text(Document& target) {
       return std::nullopt;
     }
     const auto& first = plan.line_render_items.front();
-    const auto line_rect = first.line.naturalTextRect().translated(first.block_origin);
+    auto line_rect = first.line.naturalTextRect().translated(first.block_origin);
+    if (const auto block = plan.built.document->findBlock(first.block_position);
+        inputs->settings.photoshop_layout && block.textDirection() == Qt::LeftToRight) {
+      line_rect.setWidth(line_rect.width() - photoshop_line_width_excess(block, first.line, false));
+    }
     const double baseline = first.block_origin.y() + first.line.y() + first.line.ascent();
     const QPointF anchor(line_rect.left() + layer_anchor_alignment_factor(layer) * line_rect.width(), baseline);
     if (!std::isfinite(anchor.x()) || !std::isfinite(anchor.y())) {

@@ -154,13 +154,22 @@ enum class TextJustifyLastLine { Left = 0, Center = 1, Right = 2, All = 3 };
 // positions. The render pass ignores it.
 [[nodiscard]] TextJustifyLastLine text_justify_last_line(const QTextBlockFormat& format);
 
-// Photoshop's justify modes in a text box or area (PS 2026 renders of issue 672's file and
-// single-line probes, docs/text-tool-alignment.md "Justify modes"): Qt lays out the last line of a
-// justified paragraph flush left; Justify Last Centered and Right move it by half or all of
-// its line's slack, which is what this returns for that line (0 for every other line; mirrored
-// in a right-to-left paragraph, whose last line Qt sets flush right). Point text sets every
-// justify mode flush left, so callers apply it to box and area lines only.
-[[nodiscard]] double justified_last_line_shift(const QTextBlock& block, const QTextLine& line);
+// How far Photoshop places a line of a text box, an area or a path from where Qt laid it out:
+// - Justify modes (PS 2026 renders of issue 672's file and single-line probes,
+//   docs/text-tool-alignment.md "Justify modes"): Qt lays out the last line of a justified
+//   paragraph flush left; Justify Last Centered and Right move it by half or all of its line's
+//   slack (mirrored in a right-to-left paragraph, whose last line Qt sets flush right).
+// - Spaces at the end of a centred or right-aligned line (PS 2027 captures,
+//   docs/text-render-calibration.md "Spaces at a line's ends"): Qt counts them on a paragraph's
+//   last line and before a forced break, Photoshop nowhere in a box. Left-to-right lines only.
+// 0 for every other line. Point text sets every justify mode flush left and counts the spaces, so
+// callers apply this to box, area and path lines only.
+[[nodiscard]] double box_line_alignment_shift(const QTextBlock& block, const QTextLine& line);
+
+// What Qt counts in a line's width and Photoshop leaves out when it aligns the line: the tracking
+// after its last letter (point text: and after each space at the line's end), less the World-Ready
+// composer's paragraph-end kern. A box line's end spaces are box_line_alignment_shift's.
+[[nodiscard]] double photoshop_line_width_excess(const QTextBlock& block, const QTextLine& line, bool boxed);
 
 // Justify All spreads the last line too, a lone word letter by letter: QTextLayout's forced
 // justification on each such block. Box and area documents only (point text stays flush left).
@@ -275,9 +284,8 @@ struct PhotoshopLineMetrics {
 // sits the ascender below the box top for box text; every following baseline advances by the
 // *entered* line's max leading (auto = paragraph fraction x size) plus paragraph spacing.
 // Line x positions are Qt's own (alignment against the layout width) less each centred or
-// right-aligned line's share of the tracking Qt adds after its last glyph, plus, for a paragraph's
-// last line under the World-Ready composer, its share of the kern between its last glyph and a
-// space.
+// right-aligned line's share of what Qt counts and Photoshop does not (photoshop_line_width_excess,
+// and in a box box_line_alignment_shift).
 [[nodiscard]] PhotoshopTextLayoutPlan photoshop_text_layout_plan(const QTextDocument& document, bool boxed);
 
 // Union of the INK boxes of every glyph a line draws (QRawFont::boundingRect per glyph, the

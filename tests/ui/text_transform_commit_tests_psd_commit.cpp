@@ -1356,6 +1356,168 @@ void ui_psd_tracked_text_sweep_matches_photoshop_if_available() {
   CHECK(mismatches == 0);
 }
 
+// The half-alpha ink columns of each line of a text layer in document space, top to bottom. Lines
+// are the runs of rows with ink, so the text must leave an empty row between them; a run under
+// `min_rows` rows (an i's dot, an accent) is not a line.
+std::vector<std::pair<int, int>> line_ink_columns(const patchy::Layer& layer, int min_rows = 6) {
+  std::vector<std::pair<int, int>> lines;
+  const auto& pixels = layer.pixels();
+  const auto channels = pixels.format().channels;
+  if (pixels.empty() || (channels != 1U && channels < 4U)) {
+    return lines;
+  }
+  const auto alpha_channel = channels == 1U ? 0U : 3U;
+  int left = -1;
+  int right = -1;
+  int rows = 0;
+  for (std::int32_t y = 0; y <= pixels.height(); ++y) {
+    bool inked = false;
+    for (std::int32_t x = 0; y < pixels.height() && x < pixels.width(); ++x) {
+      if (pixels.pixel(x, y)[alpha_channel] >= 128) {
+        left = rows == 0 && !inked ? x : std::min(left, x);
+        right = rows == 0 && !inked ? x : std::max(right, x);
+        inked = true;
+      }
+    }
+    if (inked) {
+      ++rows;
+    } else {
+      if (rows >= min_rows) {
+        lines.emplace_back(layer.bounds().x + left, layer.bounds().x + right);
+      }
+      rows = 0;
+    }
+  }
+  return lines;
+}
+
+double ink_middle(const std::pair<int, int>& columns) {
+  return (columns.first + columns.second) / 2.0;
+}
+
+// Every line's ink middle of one re-rendered capture against Photoshop's, printed. Returns how
+// many lines are further off than `tolerance`, or -1 when the line counts differ.
+int count_misplaced_lines(const PhotoshopTextCommitProbe& probe, const std::string& name, double tolerance) {
+  const auto photoshop = line_ink_columns(*probe.original_layer);
+  const auto patchy = line_ink_columns(*probe.committed_layer);
+  std::printf("  %-26s", name.c_str());
+  if (photoshop.size() != patchy.size() || photoshop.empty()) {
+    std::printf(" %zu lines in Photoshop, %zu in Patchy\n", photoshop.size(), patchy.size());
+    std::fflush(stdout);
+    return -1;
+  }
+  int misplaced = 0;
+  for (std::size_t i = 0; i < photoshop.size(); ++i) {
+    const auto offset = ink_middle(patchy[i]) - ink_middle(photoshop[i]);
+    std::printf("  %.1f%+.1f", ink_middle(photoshop[i]), offset);
+    misplaced += std::abs(offset) <= tolerance ? 0 : 1;
+  }
+  std::printf("%s\n", misplaced == 0 ? "" : "  MISPLACED");
+  std::fflush(stdout);
+  return misplaced;
+}
+
+// The whole sweep of lines that start or end in spaces
+// (local-test-fixtures/psd/ps2027_text_trailing_space/, scripts/dev/text-tracking/
+// capture-trailing-space.jsx): upright, slanted and box text, centred and right-aligned, tracked
+// and wrapped (docs/text-render-calibration.md, "Spaces at a line's ends").
+void ui_psd_trailing_space_sweep_matches_photoshop_if_available() {
+  const auto folder = patchy::test::local_psd_fixture_path("ps2027_text_trailing_space");
+  patchy::test::skip_unless_exists(folder / "manifest.jsonl");
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  std::vector<std::filesystem::path> files;
+  for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+    if (entry.path().extension() == ".psd") {
+      files.push_back(entry.path());
+    }
+  }
+  std::sort(files.begin(), files.end());
+  CHECK(!files.empty());
+  int misplaced = 0;
+  for (const auto& file : files) {
+    const auto probe = run_photoshop_text_commit_probe(file, "H", 1.0, nullptr, "Arial", 1, /*edit_and_restore*/ true);
+    if (!probe.has_value()) {
+      patchy::test::skip("Arial is not available for the sweep's type");
+    }
+    misplaced += count_misplaced_lines(*probe, patchy::path_to_utf8(file.stem()), 1.0) == 0 ? 0 : 1;
+  }
+  // Every capture is printed before the verdict, so one run shows the whole sweep.
+  CHECK(misplaced == 0);
+}
+
+// Three captures of that sweep, committed: lines that start and end in spaces, centred, as point text
+// (Photoshop counts the end spaces) and in a box (it does not; leading ones count in both), and
+// right-aligned tracked point text (the end spaces count, their tracking does not).
+void ui_psd_end_spaces_align_like_photoshop() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  struct Case {
+    const char* fixture;
+    const char* artifact;
+    std::vector<double> photoshop_middles;
+  };
+  const std::array<Case, 3> cases{{
+      {"photoshop-text-end-spaces-point-center.psd", "ui_psd_end_spaces_point_center", {249.5, 249.5, 263.0}},
+      {"photoshop-text-end-spaces-box-center.psd", "ui_psd_end_spaces_box_center", {249.5, 269.5, 269.5}},
+      {"photoshop-text-end-spaces-point-right-tracked.psd", "ui_psd_end_spaces_point_right_tracked",
+       {121.5, 149.0, 189.0}},
+  }};
+  int misplaced = 0;
+  for (const auto& entry : cases) {
+    const auto probe = run_photoshop_text_commit_probe(patchy::test::committed_psd_fixture_path(entry.fixture), "H",
+                                                       1.0, entry.artifact, "Arial", 1, /*edit_and_restore*/ true);
+    if (!probe.has_value()) {
+      patchy::test::skip("Arial is not available for the fixtures' type");
+    }
+    const auto photoshop = line_ink_columns(*probe->original_layer);
+    CHECK(photoshop.size() == entry.photoshop_middles.size());
+    for (std::size_t i = 0; i < std::min(photoshop.size(), entry.photoshop_middles.size()); ++i) {
+      CHECK(ink_middle(photoshop[i]) == entry.photoshop_middles[i]);
+    }
+    // CoreText's Arial advances run a little wider than these Windows captures.
+#ifdef Q_OS_MACOS
+    constexpr double kTolerance = 2.0;
+#else
+    constexpr double kTolerance = 1.0;
+#endif
+    misplaced += count_misplaced_lines(*probe, entry.fixture, kTolerance) == 0 ? 0 : 1;
+  }
+  CHECK(misplaced == 0);
+}
+
+// mow_master.psd's "buttons" layer (slanted, centred point text, Arial Black, the Latin composer):
+// two of its five lines, "          Options " and "             Website ", end in a space. The pixels
+// stored in the file come from an older Photoshop that left that space out of the width. Photoshop
+// 2027 counts it: its own redraw of the layer moves just those two lines, 6 and 7 px left. Patchy
+// follows the current one (docs/text-render-calibration.md, "Spaces at a line's ends").
+void ui_psd_slanted_lines_ending_in_a_space_match_photoshop_if_available() {
+  const auto path = patchy::test::local_psd_fixture_path("mow_master.psd");
+  patchy::test::skip_unless_exists(path);
+  register_test_fonts(TestFontRole::ArialBlack);
+  const auto probe = run_photoshop_text_commit_probe(path, "Options", 1.0, "ui_mow_master_buttons_line_middles",
+                                                     "Arial Black", 1, /*edit_and_restore*/ true);
+  if (!probe.has_value()) {
+    patchy::test::skip("Arial Black is not available for the fixture's type");
+  }
+  const std::array<double, 5> stored{591.5, 619.5, 661.0, 684.5, 669.5};
+  const std::array<double, 5> photoshop_2027{591.5, 619.5, 655.0, 677.5, 669.5};
+  const auto original = line_ink_columns(*probe->original_layer);
+  const auto committed = line_ink_columns(*probe->committed_layer);
+  CHECK(original.size() == stored.size());
+  CHECK(committed.size() == photoshop_2027.size());
+  if (original.size() != stored.size() || committed.size() != photoshop_2027.size()) {
+    return;
+  }
+  for (std::size_t i = 0; i < committed.size(); ++i) {
+    std::printf("  line %zu: stored %.1f, Photoshop 2027 %.1f, Patchy %.1f\n", i + 1, ink_middle(original[i]),
+                photoshop_2027[i], ink_middle(committed[i]));
+  }
+  std::fflush(stdout);
+  for (std::size_t i = 0; i < committed.size(); ++i) {
+    CHECK(ink_middle(original[i]) == stored[i]);
+    CHECK(std::abs(ink_middle(committed[i]) - photoshop_2027[i]) <= 2.0);
+  }
+}
+
 // The psd-tools corpus layers behind the Testy text standing: effect-stroke-gradient.psd's two
 // Arial Bold 48 px box layers (centred, tracking -80, fixed leading, baseline shift -8, box top
 // y 3.896) and adjustment-fillers.psd's "TEXT" (Arial 43.75 px, centred, tracking +75, baseline
@@ -4582,6 +4744,11 @@ std::vector<patchy::test::TestCase> text_transform_commit_tests_part2() {
        ui_psd_left_text_commit_rounds_each_glyph_like_photoshop},
       {"ui_psd_tracked_text_sweep_matches_photoshop_if_available",
        ui_psd_tracked_text_sweep_matches_photoshop_if_available},
+      {"ui_psd_trailing_space_sweep_matches_photoshop_if_available",
+       ui_psd_trailing_space_sweep_matches_photoshop_if_available},
+      {"ui_psd_end_spaces_align_like_photoshop", ui_psd_end_spaces_align_like_photoshop},
+      {"ui_psd_slanted_lines_ending_in_a_space_match_photoshop_if_available",
+       ui_psd_slanted_lines_ending_in_a_space_match_photoshop_if_available},
       {"ui_psd_tools_tracked_box_text_matches_photoshop_if_available",
        ui_psd_tools_tracked_box_text_matches_photoshop_if_available},
       {"ui_psd_tools_small_tracking_centred_glyph_matches_photoshop_if_available",
