@@ -56,6 +56,9 @@ public:
 
 signals:
   void brush_changed();
+  // A right-click on the panel or anything in it, once its button is up. Nothing else sees the
+  // click. `pen_button` when a pen's side button made it. The canvas decides whether it closes.
+  void right_clicked(bool pen_button);
   // Closed by its own doing (Escape in a field, a command) or by the canvas.
   void closed();
 
@@ -65,7 +68,6 @@ protected:
   bool focusNextPrevChild(bool next) override;
   void changeEvent(QEvent* event) override;
   void closeEvent(QCloseEvent* event) override;
-  void contextMenuEvent(QContextMenuEvent* event) override;
   void keyPressEvent(QKeyEvent* event) override;
   void mousePressEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
@@ -77,6 +79,8 @@ private:
   [[nodiscard]] QRect allowed_area() const;
   [[nodiscard]] QPoint clamped(QPoint position) const;
   void refresh_command(QWidget& row);
+  // Takes every right-button event of the panel and its controls, whatever they are.
+  bool take_right_click(QEvent& event);
   // Gives the keyboard back to the canvas when a control in the panel has it.
   void return_keyboard();
 
@@ -88,6 +92,9 @@ private:
   std::optional<QPoint> press_global_;
   QPoint press_position_;
   bool moving_{false};
+  bool right_pressed_{false};       // a right-click is under way, pressed here on its own
+  bool right_press_by_pen_{false};
+  Qt::MouseButtons pen_buttons_;    // what the pen last reported, wherever it was
   bool refresh_scheduled_{false};
 };
 

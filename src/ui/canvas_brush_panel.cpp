@@ -18,6 +18,7 @@
 #include <QPalette>
 #include <QStyle>
 #include <QStyleOptionMenuItem>
+#include <QTabletEvent>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -229,7 +230,7 @@ void CanvasBrushPanel::open_at(QPoint global_position) {
   position.setX(std::max(position.x(), area.left()));
   position.setY(std::max(position.y(), area.top()));
   move(position);
-  parentWidget()->installEventFilter(this);
+  qApp->installEventFilter(this);
   show();
   raise();
 }
@@ -266,10 +267,55 @@ bool CanvasBrushPanel::event(QEvent* event) {
 }
 
 bool CanvasBrushPanel::eventFilter(QObject* watched, QEvent* event) {
-  if (watched == parentWidget() && event->type() == QEvent::Resize) {
-    move(clamped(pos()));  // a window made smaller never strands it outside
+  // On the application, so a control in the panel needs no filter of its own, whenever it came.
+  switch (event->type()) {
+    case QEvent::Resize:
+      if (watched == parentWidget()) {
+        move(clamped(pos()));  // a window made smaller never strands it outside
+      }
+      break;
+    case QEvent::TabletPress:
+    case QEvent::TabletMove:
+    case QEvent::TabletRelease:
+    case QEvent::TabletLeaveProximity:
+      pen_buttons_ = static_cast<QTabletEvent*>(event)->buttons();
+      break;
+    case QEvent::MouseButtonPress:
+    case QEvent::MouseButtonDblClick:
+    case QEvent::MouseButtonRelease:
+    case QEvent::ContextMenu:
+      // A field's open slider popup and a menu are windows of their own, so not in here.
+      if (const auto* widget = qobject_cast<QWidget*>(watched);
+          widget != nullptr && (widget == this || isAncestorOf(widget)) && take_right_click(*event)) {
+        event->accept();
+        return true;
+      }
+      break;
+    default:
+      break;
   }
   return QWidget::eventFilter(watched, event);
+}
+
+bool CanvasBrushPanel::take_right_click(QEvent& event) {
+  if (event.type() == QEvent::ContextMenu) {
+    // The mouse's comes with the press or, on Windows, after the release. The keyboard's menu
+    // key still opens a field's own menu.
+    return static_cast<QContextMenuEvent&>(event).reason() != QContextMenuEvent::Keyboard;
+  }
+  const auto& mouse = static_cast<QMouseEvent&>(event);
+  if (event.type() != QEvent::MouseButtonRelease) {
+    // Only a press with no other button down starts a click; one made during a drag of the
+    // panel or a control does nothing, and another button ends one.
+    right_pressed_ = mouse.buttons() == Qt::RightButton;
+    right_press_by_pen_ = (pen_buttons_ & Qt::RightButton) != 0;
+  } else if (mouse.button() == Qt::RightButton && std::exchange(right_pressed_, false)) {
+    // Once the whole click has been handled: a panel closed at the press, or before Windows sends
+    // the context-menu event, would leave the rest of the click to what lies behind it.
+    QMetaObject::invokeMethod(
+        this, [this, by_pen = right_press_by_pen_] { emit right_clicked(by_pen); }, Qt::QueuedConnection);
+  }
+  return mouse.button() == Qt::RightButton;
 }
 
 bool CanvasBrushPanel::focusNextPrevChild(bool next) {
@@ -302,10 +348,6 @@ void CanvasBrushPanel::closeEvent(QCloseEvent* event) {
   return_keyboard();
   QWidget::closeEvent(event);
   emit closed();
-}
-
-void CanvasBrushPanel::contextMenuEvent(QContextMenuEvent* event) {
-  event->accept();
 }
 
 void CanvasBrushPanel::keyPressEvent(QKeyEvent* event) {

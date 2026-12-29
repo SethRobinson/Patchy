@@ -525,6 +525,13 @@ bool CanvasWidget::show_canvas_context_menu(QPoint widget_point, QPoint global_p
     panel->set_commands(*menu, [canvas, idle](const QAction& action) {
       return canvas != nullptr && !idle(*canvas, action);
     });
+    connect(panel, &CanvasBrushPanel::right_clicked, this, [this, panel](bool pen_button) {
+      // A pen's side button does what Preferences says, on the canvas; it is a right-click only
+      // with pen input off, as there (mousePressEvent).
+      if (brush_panel_ == panel && !(pen_button && pen_input_settings_.enabled)) {
+        close_brush_panel();
+      }
+    });
     connect(panel, &CanvasBrushPanel::closed, this, [this, panel] {
       if (brush_panel_ == panel) {
         brush_panel_.clear();

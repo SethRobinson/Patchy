@@ -16,6 +16,7 @@
 #include "ui/gradient_stops_editor.hpp"
 #include "formats/acv_curves_io.hpp"
 #include "formats/bmp_document_io.hpp"
+#include "formats/document_flatten.hpp"
 #include "formats/aseprite_document_io.hpp"
 #include "formats/ico_document_io.hpp"
 #include "formats/tga_document_io.hpp"
@@ -59,6 +60,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStringList>
+#include <QStyleOptionSlider>
 #include <QSlider>
 #include <QTabBar>
 #include <QTabWidget>
@@ -92,6 +94,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include "ui_test_access.hpp"
@@ -1929,8 +1932,8 @@ void ui_brush_context_menu_drags_by_its_panel() {
 }
 
 // A right press on the canvas with the brush panel open only closes it (desk card local-100):
-// its release opens nothing, and the next right-click opens the panel where it lands. A right
-// press on the panel itself, or anywhere outside the canvas, leaves it open.
+// its release opens nothing, and the next right-click opens the panel where it lands. A click
+// outside the canvas leaves it open.
 void ui_brush_context_menu_closes_on_a_second_right_click() {
   const BrushToolSettingsRestorer restore_brush_settings;
   auto&& [window, canvas] = ShownWindowFixture{};
@@ -1950,10 +1953,6 @@ void ui_brush_context_menu_closes_on_a_second_right_click() {
     return;
   }
   CHECK((panel->mapToGlobal(QPoint()) - global_at(QPoint(60, 60))).manhattanLength() <= 2);
-  // On the panel: still open, and no other menu.
-  pointer.click(global_center(*panel), Qt::RightButton);
-  CHECK(canvas->brush_panel() == panel && panel->isVisible());
-  CHECK(QApplication::activePopupWidget() == nullptr);
   // On the canvas clear of it: closed at the press, nothing at the release.
   const auto second = global_at(QPoint(20, 20));
   pointer.press(second, Qt::RightButton);
@@ -1971,6 +1970,229 @@ void ui_brush_context_menu_closes_on_a_second_right_click() {
     pointer.click(global_center(*window.statusBar()));
     CHECK(canvas->brush_panel() == panel && panel->isVisible());
   }
+}
+
+// A right-click on the brush panel itself closes it as one on the canvas does (Seth, December 29,
+// 2026), wherever it lands: preview, background, frame, separator, glyph, label, slider, field,
+// command row, grayed ones included. It opens nothing (a field's own menu neither), changes
+// nothing and runs nothing, and the next right-click on the canvas opens the panel again. A
+// right-click made while the left button drags something is ignored, and so is a pen's side
+// button while Preferences gives it an action.
+void ui_brush_context_menu_closes_on_a_right_click_on_itself() {
+  const BrushToolSettingsRestorer restore_brush_settings;
+  auto&& [window, canvas] = ShownWindowFixture{};
+  canvas->set_rulers_visible(false);
+  canvas->set_zoom(1.0);
+  require_action(window, "toolMarqueeAction")->trigger();
+  drag(*canvas, canvas->widget_position_for_document_point(QPoint(20, 20)),
+       canvas->widget_position_for_document_point(QPoint(80, 80)));
+  require_action(window, "toolBrushAction")->trigger();
+  window.activateWindow();
+  canvas->setFocus();
+  QApplication::processEvents();
+  CHECK(canvas->has_selection());
+  CHECK(window.windowHandle() != nullptr);
+  const WindowPointer pointer{*window.windowHandle()};
+  const auto global_at = [&canvas = canvas](QPoint document_point) {
+    return canvas->mapToGlobal(canvas->widget_position_for_document_point(document_point));
+  };
+  auto* deselect = require_action(window, "editDeselectAction");
+  auto* reselect = require_action(window, "selectReselectAction");
+
+  // What a right-click on the panel must leave alone.
+  const auto state = [&, &window = window, &canvas = canvas] {
+    const auto flat = patchy::flatten_document_rgba8(
+        std::as_const(patchy::ui::MainWindowTestAccess::document(window)));
+    return std::tuple(std::vector<std::uint8_t>(flat.data().begin(), flat.data().end()),
+                      patchy::ui::MainWindowTestAccess::active_session_undo_depth(window), canvas->has_selection(),
+                      canvas->brush_size(), canvas->brush_softness(), canvas->brush_smoothing(),
+                      canvas->brush_base_roundness(), canvas->brush_base_angle_degrees());
+  };
+  const auto before = state();
+  const auto size_before = canvas->brush_size();
+  // The panel a right-click on the selection opens, commands included.
+  const auto open = [&, &canvas = canvas]() -> patchy::ui::CanvasBrushPanel* {
+    pointer.click(global_at(QPoint(50, 50)), Qt::RightButton);
+    auto* panel = canvas->brush_panel();
+    CHECK(panel != nullptr && panel->isVisible() && panel->command_row(deselect) != nullptr);
+    return panel;
+  };
+  const auto closed_quietly = [&, &window = window, &canvas = canvas] {
+    process_events_for(30);
+    CHECK(canvas->brush_panel() == nullptr);
+    CHECK(QApplication::activePopupWidget() == nullptr);
+    CHECK(move_layer_menu(*canvas) == nullptr);
+    CHECK(window.focusWidget() == canvas);
+    CHECK(state() == before);
+  };
+
+  using Panel = patchy::ui::CanvasBrushPanel;
+  const auto center_of = [](const char* name) {
+    return [name](Panel& panel) {
+      auto* widget = panel.findChild<QWidget*>(QString::fromLatin1(name));
+      CHECK(widget != nullptr);
+      return global_center(*widget);
+    };
+  };
+  const auto size_field = [](Panel& panel) {
+    auto* spin = panel.findChild<QSpinBox*>(QStringLiteral("canvasBrushSizeSpin"));
+    CHECK(spin != nullptr);
+    return spin;
+  };
+  const std::vector<std::pair<const char*, std::function<QPoint(Panel&)>>> spots = {
+      {"preview", center_of("canvasBrushPreview")},
+      {"background",
+       [](Panel& panel) { return panel.findChild<QWidget*>("canvasBrushSettingsPanel")->mapToGlobal(QPoint(3, 3)); }},
+      {"frame", [](Panel& panel) { return panel.mapToGlobal(QPoint(panel.width() - 1, 20)); }},
+      {"separator",
+       [](Panel& panel) {
+         auto* rows = panel.findChild<QWidget*>("canvasBrushSettingsPanel");
+         return rows->mapToGlobal(QPoint(rows->width() / 2, rows->height() + 3));
+       }},
+      {"glyph", center_of("canvasBrushSizeSpinGlyph")},
+      {"label",
+       [&](Panel& panel) {
+         for (auto* label : panel.findChildren<QLabel*>()) {
+           if (label->buddy() == size_field(panel)) {
+             return global_center(*label);
+           }
+         }
+         CHECK(false);
+         return QPoint();
+       }},
+      // Far from the handle, where a press that got through would change the value.
+      {"slider",
+       [](Panel& panel) {
+         auto* slider = panel.findChild<QSlider*>("canvasBrushSizeSpinSlider");
+         return slider->mapToGlobal(QPoint(slider->width() - 6, slider->height() / 2));
+       }},
+      {"field",
+       [&](Panel& panel) {
+         auto* edit = size_field(panel)->findChild<QLineEdit*>();
+         CHECK(edit != nullptr);
+         return edit->mapToGlobal(QPoint(6, edit->height() / 2));
+       }},
+      {"field arrow",
+       [&](Panel& panel) {
+         auto* spin = size_field(panel);
+         return spin->mapToGlobal(QPoint(spin->width() - 6, spin->height() / 2));
+       }},
+      {"command", [&](Panel& panel) { return global_center(*panel.command_row(deselect)); }},
+      {"grayed command",
+       [&](Panel& panel) {
+         auto* row = panel.command_row(reselect);
+         CHECK(row != nullptr && !row->isEnabled());
+         return global_center(*row);
+       }},
+  };
+  for (const auto& [name, spot] : spots) {
+    auto* panel = open();
+    if (panel == nullptr) {
+      return;
+    }
+    const auto point = spot(*panel);
+    CHECK(QRect(panel->mapToGlobal(QPoint()), panel->size()).contains(point));
+    pointer.click(point, Qt::RightButton);
+    if (canvas->brush_panel() != nullptr) {
+      std::printf("[INFO] still open after a right-click on its %s\n", name);
+    }
+    closed_quietly();
+  }
+
+  // Windows sends the context-menu event after the release, the other systems with the press
+  // (above, offscreen). The panel is still there to take it, so it never reaches the window behind.
+  if (auto* panel = open(); panel != nullptr) {
+    const QPointer<Panel> guard(panel);
+    auto* edit = size_field(*panel)->findChild<QLineEdit*>();
+    CHECK(edit != nullptr);
+    const auto local = edit->rect().center();
+    const auto global = edit->mapToGlobal(local);
+    QMouseEvent press(QEvent::MouseButtonPress, QPointF(local), QPointF(global), Qt::RightButton, Qt::RightButton,
+                      Qt::NoModifier);
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(local), QPointF(global), Qt::RightButton, Qt::NoButton,
+                        Qt::NoModifier);
+    QContextMenuEvent context(QContextMenuEvent::Mouse, local, global, Qt::NoModifier);
+    QApplication::sendEvent(edit, &press);
+    CHECK(press.isAccepted());
+    QApplication::sendEvent(edit, &release);
+    CHECK(release.isAccepted());
+    CHECK(guard != nullptr && guard->isVisible());
+    QApplication::sendEvent(edit, &context);
+    CHECK(context.isAccepted());
+    CHECK(QApplication::activePopupWidget() == nullptr);
+    closed_quietly();
+  }
+
+  // Two quick right-clicks on one canvas spot: the first opens the panel with its corner there,
+  // the second lands on that corner as a double-click and closes it.
+  QTest::mouseDClick(window.windowHandle(), Qt::RightButton, Qt::NoModifier,
+                     window.windowHandle()->mapFromGlobal(global_at(QPoint(50, 50))));
+  closed_quietly();
+
+  // While the left button drags the panel or a slider, a right-click does nothing.
+  if (auto* panel = open(); panel != nullptr) {
+    auto* preview = panel->findChild<QWidget*>(QStringLiteral("canvasBrushPreview"));
+    auto* slider = panel->findChild<QSlider*>(QStringLiteral("canvasBrushSizeSpinSlider"));
+    CHECK(preview != nullptr && slider != nullptr);
+    const auto from = global_center(*preview);
+    const auto start = panel->pos();
+    pointer.press(from);
+    pointer.move(from + QPoint(20, 10));
+    pointer.click(from + QPoint(20, 10), Qt::RightButton);
+    CHECK(canvas->brush_panel() == panel && panel->isVisible());
+    pointer.move(from + QPoint(40, 20));
+    QApplication::processEvents();
+    CHECK(panel->pos() == start + QPoint(40, 20));
+    pointer.release(from + QPoint(40, 20));
+    process_events_for(30);
+    CHECK(canvas->brush_panel() == panel);
+
+    QStyleOptionSlider option;
+    option.initFrom(slider);
+    option.orientation = Qt::Horizontal;
+    option.minimum = slider->minimum();
+    option.maximum = slider->maximum();
+    option.sliderPosition = slider->sliderPosition();
+    option.sliderValue = slider->value();
+    const auto handle = slider->mapToGlobal(
+        slider->style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, slider).center());
+    pointer.press(handle);
+    CHECK(slider->isSliderDown());
+    const auto held = state();  // the left press itself may move the handle, by the style
+    pointer.click(handle, Qt::RightButton);
+    CHECK(slider->isSliderDown());
+    CHECK(canvas->brush_panel() == panel && panel->isVisible());
+    CHECK(state() == held);
+    pointer.release(handle);
+    process_events_for(30);
+    CHECK(canvas->brush_panel() == panel && QApplication::activePopupWidget() == nullptr);
+    size_field(*panel)->setValue(size_before);
+    QApplication::processEvents();
+    CHECK(state() == before);
+
+    // A pen's side button has the action Preferences gives it, on the canvas, and is no
+    // right-click: the mouse press the system makes of it leaves the panel open. With pen input
+    // off it is one.
+    const auto pen_side_click = [&] {
+      const auto local = preview->rect().center();
+      send_tablet(*preview, QEvent::TabletPress, local, 0.0, Qt::RightButton, Qt::RightButton);
+      pointer.press(global_center(*preview), Qt::RightButton);
+      send_tablet(*preview, QEvent::TabletRelease, local, 0.0, Qt::RightButton, Qt::NoButton);
+      pointer.release(global_center(*preview), Qt::RightButton);
+      process_events_for(30);
+    };
+    auto pen_settings = canvas->pen_input_settings();
+    pen_settings.enabled = true;
+    canvas->set_pen_input_settings(pen_settings);
+    pen_side_click();
+    CHECK(canvas->brush_panel() == panel && panel->isVisible());
+    pen_settings.enabled = false;
+    canvas->set_pen_input_settings(pen_settings);
+    pen_side_click();
+    closed_quietly();
+  }
+  // And once more, to end where it began.
+  CHECK(open() != nullptr);
 }
 
 // A left press on the canvas beside the open brush panel paints at once (desk card local-100,
@@ -7494,6 +7716,7 @@ std::vector<patchy::test::TestCase> layer_context_lifecycle_tests() {
       {"ui_brush_context_menu_opens_on_a_moving_right_click", ui_brush_context_menu_opens_on_a_moving_right_click},
       {"ui_brush_context_menu_drags_by_its_panel", ui_brush_context_menu_drags_by_its_panel},
       {"ui_brush_context_menu_closes_on_a_second_right_click", ui_brush_context_menu_closes_on_a_second_right_click},
+      {"ui_brush_context_menu_closes_on_a_right_click_on_itself", ui_brush_context_menu_closes_on_a_right_click_on_itself},
       {"ui_brush_context_menu_stays_open_while_painting", ui_brush_context_menu_stays_open_while_painting},
       {"ui_brush_context_menu_keys_reach_canvas_and_fields", ui_brush_context_menu_keys_reach_canvas_and_fields},
       {"ui_brush_context_menu_commands_follow_the_selection", ui_brush_context_menu_commands_follow_the_selection},
