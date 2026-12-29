@@ -147,3 +147,36 @@ Arial "TEXT" and "A", point/box, left/centre/right, tracking -80 to +200.
   (`psd_vertical_tracking_bug_file_resaves_with_integer_tracking_if_available`).
 - Gap: a fractional box top can land a row off. Pinned by
   `ui_psd_centered_text_commit_rounds_line_start_like_photoshop` and `_if_available` tests.
+
+## Spaces at a line's ends
+
+Photoshop 2027 over COM (`scripts/dev/text-tracking/capture-trailing-space.jsx`: Arial 48 px, centred
+and right-aligned, upright and skewed point text, box text). Which spaces count in the width a line
+is aligned by:
+
+| | Point text | Box text |
+|---|---|---|
+| Spaces at the start | count | count |
+| Space, no-break space at the end | count: one moves a centred line half a space left, a right-aligned one a whole space | do not count |
+| Ideographic space (U+3000) at the end | counts | counts |
+| Tracking of the spaces at the end | does not count | does not count |
+
+- A slant changes nothing. A soft return ends a line as a paragraph does, and Justify (last line
+  centered) and (last line right) follow the box column. Text on a path follows it too
+  ([path-text.md](path-text.md)).
+- **Older Photoshop left the end spaces out of point text as well**, and a file keeps those pixels
+  until its text is drawn again. `mow_master.psd`'s "buttons" lines "Options " and "Website " are stored
+  6 and 7 px right of where Photoshop 2027 redraws them; the three lines without an end space stay
+  put. Patchy draws what Photoshop draws now, so that difference from the stored pixels is right.
+- Qt counts end spaces on a paragraph's last line and before a forced break, and leaves them out only
+  where a line wraps. `box_line_alignment_shift` takes them out for every box, area and path line,
+  in both of Patchy's layouts; `photoshop_line_width_excess` takes out the tracking for point text,
+  and `TextLayoutMetrics::anchor_x` measures by the same width.
+- The caret after such spaces in a right-aligned box is past the frame; the editor draws it at the edge.
+- Not captured: right-to-left lines (left as Qt places them), a tab at the end, area text.
+
+Tests: `ui_psd_end_spaces_align_like_photoshop` (`test-fixtures/psd/photoshop-text-end-spaces-*.psd`),
+`ui_psd_trailing_space_sweep_matches_photoshop_if_available` (all 52 captures,
+`local-test-fixtures/psd/ps2027_text_trailing_space/`),
+`ui_psd_slanted_lines_ending_in_a_space_match_photoshop_if_available`,
+`ui_text_box_end_spaces_do_not_move_the_line`, `ui_text_caret_stays_visible_after_spaces_at_a_right_edge`.

@@ -37,6 +37,7 @@
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPolygonF>
+#include <QPushButton>
 #include <QRegion>
 #include <QScopeGuard>
 #include <QScrollBar>
@@ -689,6 +690,64 @@ QTextEdit* open_new_text_session(SessionWindow& session, const QString& title) {
   QApplication::processEvents();
   (void)wait_for_text_editor_settled(*session.canvas, 1000);
   return live_editor(*session.canvas);
+}
+
+// Spaces typed at the end of a right-aligned box line hang past the frame, where the editor cannot
+// draw: the caret after them waits at the frame's edge instead of vanishing.
+void ui_text_caret_stays_visible_after_spaces_at_a_right_edge() {
+  register_test_fonts(TestFontRole::UiDefault);
+  SessionWindow session;
+  open_document(session,
+                patchy::psd::DocumentIo::read_file(
+                    patchy::test::committed_psd_fixture_path("photoshop-text-end-spaces-box-center.psd")),
+                QStringLiteral("Right edge caret"));
+  auto& document = patchy::ui::MainWindowTestAccess::document(session.window);
+  for (const auto& layer : std::as_const(document).layers()) {
+    if (layer.metadata().contains(patchy::kLayerMetadataText)) {
+      document.set_active_layer(layer.id());
+    }
+  }
+  const auto flash_time = QApplication::cursorFlashTime();
+  QApplication::setCursorFlashTime(0);  // a steady caret
+  require_action_by_text(session.window, QStringLiteral("Type"))->trigger();
+  accept_missing_psd_text_font_warning_if_present();
+  const auto click = session.canvas->widget_position_for_document_point(QPoint(250, 50));
+  send_mouse(*session.canvas, QEvent::MouseButtonPress, click, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*session.canvas, QEvent::MouseButtonRelease, click, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  auto* editor = session.canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  QRect caret;
+  QRect viewport;
+  bool drawn = false;
+  if (editor != nullptr) {
+    editor->selectAll();
+    session.window.findChild<QPushButton*>(QStringLiteral("textAlignRightButton"))->click();
+    auto cursor = editor->textCursor();
+    cursor.movePosition(QTextCursor::End);
+    editor->setTextCursor(cursor);
+    cursor.insertText(QStringLiteral("      "));
+    editor->setFocus();
+    QApplication::processEvents();
+    (void)wait_for_text_editor_settled(*session.canvas, 2000);
+    caret = editor->property("patchy.previewCaretRect").toRect();
+    viewport = editor->viewport()->rect();
+    const auto shot = editor->viewport()->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+    const auto text = editor->palette().color(QPalette::Text).rgb();
+    const auto y = std::clamp(caret.center().y(), 0, std::max(0, shot.height() - 1));
+    for (int x = std::max(0, shot.width() - 6); x < shot.width(); ++x) {
+      drawn = drawn || shot.pixel(x, y) == text;
+    }
+    // The caret, not a background of its colour.
+    drawn = drawn && shot.pixel(shot.width() / 2, y) != text;
+  }
+  require_action_by_text(session.window, QStringLiteral("Move"))->trigger();
+  QApplication::processEvents();
+  QApplication::setCursorFlashTime(flash_time);
+  std::printf("  caret x %d in a viewport %d wide, drawn at the edge: %s\n", caret.x(), viewport.width(),
+              drawn ? "yes" : "no");
+  CHECK(editor != nullptr);
+  CHECK(caret.left() >= viewport.width());  // the case under test
+  CHECK(drawn);
 }
 
 // GitHub #778 follow-up 2: ending a text session on an existing layer (a commit, a commit that
@@ -2094,6 +2153,8 @@ std::vector<patchy::test::TestCase> text_canvas_session_tests() {
       {"ui_text_size_scrub_during_edit_follows_the_latest_move",
        ui_text_size_scrub_during_edit_follows_the_latest_move},
       {"ui_text_held_enter_relayouts_each_repeat", ui_text_held_enter_relayouts_each_repeat},
+      {"ui_text_caret_stays_visible_after_spaces_at_a_right_edge",
+       ui_text_caret_stays_visible_after_spaces_at_a_right_edge},
       {"ui_text_session_end_rebuilds_only_the_edited_row", ui_text_session_end_rebuilds_only_the_edited_row},
       {"ui_text_wheel_over_the_editor_moves_the_canvas", ui_text_wheel_over_the_editor_moves_the_canvas},
       {"ui_text_escape_drops_the_untouched_placeholder", ui_text_escape_drops_the_untouched_placeholder},

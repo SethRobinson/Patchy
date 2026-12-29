@@ -257,8 +257,8 @@ PhotoshopTextLayoutPlan area_text_layout_plan(const QTextDocument& document, con
     previous_after = std::max(0.0, format.bottomMargin());
   }
   for (auto& item : plan.lines) {
-    // Justify Last Centered / Right: the paragraph's last line sits in its own span's slack.
-    const auto shift = justified_last_line_shift(document.findBlock(item.block_position), item.line);
+    // Justify Last Centered / Right sits in its own span's slack; spaces at a line's end do not count.
+    const auto shift = box_line_alignment_shift(document.findBlock(item.block_position), item.line);
     item.block_origin.rx() += shift;
     item.clip_rect.translate(shift, 0.0);
     const auto rect = item.line.rect().translated(item.block_origin);

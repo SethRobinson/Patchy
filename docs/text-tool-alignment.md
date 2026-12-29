@@ -48,7 +48,7 @@ entries and the script API's `justify`, `justifyCenter`, `justifyRight`, `justif
   `textAlign`) and `apply_text_alignment_to_editor` keep the stored names. Tests:
   `ui_rtl_alignment_controls_show_and_set_sides`,
   `ui_text_path_justify_modes_draw_like_photoshop_and_show_plain_alignment`.
-- **Placement**: Qt leaves the last line flush left; `justified_last_line_shift` moves it by half
+- **Placement**: Qt leaves the last line flush left; `box_line_alignment_shift` moves it by half
   or all of its slack in every box and area line plan (`photoshop_text_layout_plan`,
   `boxed_text_line_render_items`, `area_text_layout_plan`, the caret geometry fallback).
   Justify all is QTextLayout's forced justification (`apply_justify_all_to_document`, set by

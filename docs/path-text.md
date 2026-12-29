@@ -238,7 +238,7 @@ render's ink within a pixel of the other's, ink bounds within 2 px.
 
 **Justify modes and indents** follow the captures above. The document is laid out as a box
 as wide as the range, so Qt applies the indents and spreads a line that hides words;
-`text_path_line_plan` adds `justified_last_line_shift` for a line that fits (last line
+`text_path_line_plan` adds `box_line_alignment_shift` for a line that fits (last line
 centered or right), and `build_text_render_document` forces Justify all on path documents as on
 boxes. The controls do not offer justify here and show a stored mode as its plain alignment
 (`TextAlignmentFlow::Path`: last line left and Justify all show Left, centered Center, right

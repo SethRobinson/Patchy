@@ -92,29 +92,89 @@ double photoshop_alignment_fraction(const QTextBlock& block, const QTextLine& li
   return 0.0;
 }
 
-// The Photoshop tracking Qt's absolute letter spacing adds after the line's last glyph (the
+// The spaces at a line's end, as positions in its block: [start, end), empty when it ends in
+// anything else. A space and a no-break space only: Photoshop treats an ideographic space (U+3000)
+// as a letter there (PS 2027 captures, docs/text-render-calibration.md, "Spaces at a line's ends").
+// A line of nothing but spaces has none, as no letter is placed by them.
+struct LineEndSpaces {
+  int start{0};
+  int end{0};
+};
+
+LineEndSpaces line_end_spaces(const QTextBlock& block, const QTextLine& line) {
+  const auto text = block.text();
+  auto end = std::min<int>(line.textStart() + line.textLength(), static_cast<int>(text.size()));
+  if (end > line.textStart() && text.at(end - 1) == QChar::LineSeparator) {
+    --end;
+  }
+  auto start = end;
+  while (start > line.textStart() && (text.at(start - 1) == QLatin1Char(' ') || text.at(start - 1) == QChar::Nbsp)) {
+    --start;
+  }
+  return start > line.textStart() ? LineEndSpaces{start, end} : LineEndSpaces{end, end};
+}
+
+// The Photoshop tracking Qt's absolute letter spacing adds after one letter of `format` (the
 // run's tracking/1000 x size x horizontal scale, as the document applies it), 0 for an
 // untracked run. Faux-bold or feature spacing in the same letter spacing is real advance and
 // stays.
-double photoshop_line_trailing_tracking(const QTextBlock& block, const QTextLine& line) {
-  const auto last = line_last_char_format(block, line);
-  if (!last.has_value() || !last->hasProperty(kTextTrackingFormatProperty) ||
-      last->font().letterSpacingType() != QFont::AbsoluteSpacing) {
+double photoshop_tracking_gap(const QTextCharFormat& format) {
+  if (!format.hasProperty(kTextTrackingFormatProperty) ||
+      format.font().letterSpacingType() != QFont::AbsoluteSpacing) {
     return 0.0;
   }
-  const auto tracking = last->property(kTextTrackingFormatProperty).toDouble();
+  const auto tracking = format.property(kTextTrackingFormatProperty).toDouble();
   if (!std::isfinite(tracking) || std::abs(tracking) <= 0.0001) {
     return 0.0;
   }
   auto horizontal_scale = 1.0;
-  if (last->hasProperty(kTextHorizontalScaleFormatProperty)) {
-    const auto value = last->property(kTextHorizontalScaleFormatProperty).toDouble();
+  if (format.hasProperty(kTextHorizontalScaleFormatProperty)) {
+    const auto value = format.property(kTextHorizontalScaleFormatProperty).toDouble();
     if (std::isfinite(value) && value > 0.01 && value < 100.0) {
       horizontal_scale = value;
     }
   }
-  const auto gap = tracking / 1000.0 * photoshop_char_exact_size(*last) * horizontal_scale;
+  const auto gap = tracking / 1000.0 * photoshop_char_exact_size(format) * horizontal_scale;
   return std::isfinite(gap) ? gap : 0.0;
+}
+
+// The tracking after the line's last letter, which Photoshop leaves out of its width. Point text
+// counts the spaces at the line's end, but not their tracking, so theirs is added; a box leaves
+// those spaces out whole (box_line_end_space_advance).
+double photoshop_line_trailing_tracking(const QTextBlock& block, const QTextLine& line, bool boxed) {
+  const auto last = line_last_char_format(block, line);
+  auto tracking = last.has_value() ? photoshop_tracking_gap(*last) : 0.0;
+  const auto spaces = line_end_spaces(block, line);
+  if (boxed || spaces.start >= spaces.end) {
+    return tracking;
+  }
+  for (auto it = block.begin(); !it.atEnd(); ++it) {
+    const auto fragment = it.fragment();
+    if (!fragment.isValid()) {
+      continue;
+    }
+    const auto start = std::max(spaces.start, fragment.position() - block.position());
+    const auto end = std::min(spaces.end, fragment.position() + fragment.length() - block.position());
+    if (start < end) {
+      tracking += (end - start) * photoshop_tracking_gap(fragment.charFormat());
+    }
+  }
+  return tracking;
+}
+
+// How much of a box line's width is the spaces at its end, which Photoshop leaves out when it
+// centres or right-aligns the line. Qt leaves them out only where the line wraps; a paragraph's
+// last line and a line before a forced break count them. 0 for right-to-left blocks, whose
+// line-end spaces no capture covers.
+double box_line_end_space_advance(const QTextBlock& block, const QTextLine& line) {
+  const auto spaces = line_end_spaces(block, line);
+  if (spaces.start >= spaces.end || block.textDirection() != Qt::LeftToRight) {
+    return 0.0;
+  }
+  const auto advance =
+      line.horizontalAdvance() - (line.cursorToX(spaces.start) - line.naturalTextRect().left());
+  // Qt's fixed point leaves up to a 1/64 px on a line that wraps, where nothing was counted.
+  return std::isfinite(advance) && advance > 1.0 / 32.0 ? advance : 0.0;
 }
 
 // Photoshop's World-Ready composer (Txt2 paragraph composer 1, Photoshop 2026's default) aligns a
@@ -155,6 +215,10 @@ double photoshop_paragraph_end_kern(const QTextBlock& block, const QTextLine& li
 
 }  // namespace
 
+double photoshop_line_width_excess(const QTextBlock& block, const QTextLine& line, bool boxed) {
+  return photoshop_line_trailing_tracking(block, line, boxed) - photoshop_paragraph_end_kern(block, line);
+}
+
 TextJustifyLastLine text_justify_last_line(const QTextBlockFormat& format) {
   if ((format.alignment() & Qt::AlignJustify) == 0 || !format.hasProperty(kTextBlockJustifyLastLineProperty)) {
     return TextJustifyLastLine::Left;
@@ -171,13 +235,20 @@ TextJustifyLastLine text_justify_last_line(const QTextBlockFormat& format) {
   }
 }
 
-double justified_last_line_shift(const QTextBlock& block, const QTextLine& line) {
+double box_line_alignment_shift(const QTextBlock& block, const QTextLine& line) {
+  if (!line.isValid()) {
+    return 0.0;
+  }
+  if ((block.blockFormat().alignment() & Qt::AlignJustify) == 0) {
+    const auto fraction = photoshop_alignment_fraction(block, line, true);
+    return fraction > 0.0 ? fraction * box_line_end_space_advance(block, line) : 0.0;
+  }
   const auto mode = text_justify_last_line(block.blockFormat());
-  if ((mode != TextJustifyLastLine::Center && mode != TextJustifyLastLine::Right) || !line.isValid() ||
+  if ((mode != TextJustifyLastLine::Center && mode != TextJustifyLastLine::Right) ||
       !is_last_line_of_block(block, line)) {
     return 0.0;
   }
-  const auto slack = line.width() - line.naturalTextWidth();
+  const auto slack = line.width() - line.naturalTextWidth() + box_line_end_space_advance(block, line);
   if (!std::isfinite(slack) || slack <= 0.0) {
     return 0.0;
   }
@@ -592,7 +663,7 @@ std::vector<BoxTextLineRenderItem> boxed_text_line_render_items(const QTextDocum
         continue;
       }
       items.push_back(BoxTextLineRenderItem{
-          line, block_rect.topLeft() + QPointF(justified_last_line_shift(block, line), 0.0),
+          line, block_rect.topLeft() + QPointF(box_line_alignment_shift(block, line), 0.0),
           boxed_text_line_clip_rect(block, line, block_rect.topLeft(), gate_rect, top_bleed, bottom_bleed,
                                     horizontal_bleed),
           block.position()});
@@ -641,8 +712,7 @@ PhotoshopTextLayoutPlan photoshop_text_layout_plan(const QTextDocument& document
 
   struct LineWidths {
     double natural{0.0};   // Qt's width, trailing letter spacing included
-    double trailing{0.0};  // what Qt counts and Photoshop does not: the tracking after the last
-                           // glyph, less any paragraph-end kern
+    double trailing{0.0};  // what Qt counts and Photoshop does not (photoshop_line_width_excess)
     double fraction{0.0};  // 0.5 centred, 1 right, 0 otherwise (or nothing to remove)
   };
   std::vector<LineWidths> widths;
@@ -691,9 +761,9 @@ PhotoshopTextLayoutPlan photoshop_text_layout_plan(const QTextDocument& document
       const auto target_top = baseline - line.ascent();
       const auto offset_y = target_top - natural_rect.top();
       const auto block_origin =
-          block_rect.topLeft() + QPointF(boxed ? justified_last_line_shift(block, line) : 0.0, offset_y);
+          block_rect.topLeft() + QPointF(boxed ? box_line_alignment_shift(block, line) : 0.0, offset_y);
       plan.lines.push_back(BoxTextLineRenderItem{line, block_origin, QRectF(), block.position()});
-      const auto trailing = photoshop_line_trailing_tracking(block, line) - photoshop_paragraph_end_kern(block, line);
+      const auto trailing = photoshop_line_width_excess(block, line, boxed);
       widths.push_back(LineWidths{line.naturalTextWidth(), trailing,
                                   trailing != 0.0 ? photoshop_alignment_fraction(block, line, boxed) : 0.0});
     }
@@ -1800,8 +1870,8 @@ TextLineGeometry TextLineGeometry::build(const QTextDocument& document, bool box
       if (!line.isValid()) {
         continue;
       }
-      // Box text draws through the boxed plan, which places a Justify Last line itself.
-      const auto shift = boxed ? justified_last_line_shift(block, line) : 0.0;
+      // Box text draws through the boxed plan, which moves such a line itself.
+      const auto shift = boxed ? box_line_alignment_shift(block, line) : 0.0;
       natural.push_back(BoxTextLineRenderItem{line, block_origin + QPointF(shift, 0.0), QRectF(), block.position()});
     }
   }

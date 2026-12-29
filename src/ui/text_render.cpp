@@ -1459,6 +1459,10 @@ TextLayoutMetrics text_layout_metrics_for_plan(const TextRenderPlan& plan, const
         const auto& item = plan.line_render_items.front();
         line_rect = item.line.naturalTextRect().translated(item.block_origin);
       }
+      if (settings.photoshop_layout && direction == Qt::LeftToRight) {
+        // The plan aligned the line without what Qt counts too much; its middle and its end lie there.
+        line_rect.setWidth(line_rect.width() - photoshop_line_width_excess(first.block, first.line, false));
+      }
       const auto anchor_x = line_rect.left() + factor * line_rect.width();
       if (std::isfinite(anchor_x)) {
         metrics.anchor_x = anchor_x;
