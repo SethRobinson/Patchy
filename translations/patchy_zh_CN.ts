@@ -39959,10 +39959,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>滚动设备:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>在系统不说明滚动来自哪种设备的环境 (Windows、X11 和网页版) 中如何解读滚动。触控板可向任意方向平移，双指捏合可缩放。鼠标滚轮遵循上面的选项。如果自动检测有误，请选择您的设备。选择触控板时，鼠标滚轮的每一格仍按滚轮处理。</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>每次笔画的选取强度</translation>
     </message>
@@ -40473,6 +40469,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Auto close when you draw</source>
         <translation>绘画时自动关闭</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>在系统不说明滚动来自哪种设备的环境 (Windows、X11 和网页版) 中如何解读滚动。触控板可向任意方向平移，双指捏合可缩放。鼠标滚轮遵循上面的选项。如果自动检测有误，请选择您的设备。选择触控板时，鼠标滚轮的每一格仍按滚轮处理 (ChromeOS 和 Android 除外)。</translation>
     </message>
 </context>
 <context>

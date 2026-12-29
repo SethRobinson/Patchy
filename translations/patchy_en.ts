@@ -40029,10 +40029,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation type="unfinished"></translation>
     </message>
@@ -40534,6 +40530,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Auto close when you draw</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

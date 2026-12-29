@@ -39959,10 +39959,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>スクロールデバイス:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>どのデバイスからのスクロールかをシステムが伝えない環境 (Windows、X11、Web 版) でのスクロールの扱い方です。トラックパッドは任意の方向にパンし、ピンチでズームします。マウスホイールは上のオプションに従います。自動検出が正しくない場合は、使用するデバイスを選択してください。「トラックパッド」を選んでも、マウスホイールのノッチはホイールとして動作します。</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>ストロークごとの選択の強さ</translation>
     </message>
@@ -40473,6 +40469,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Auto close when you draw</source>
         <translation>描画時に自動で閉じる</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>どのデバイスからのスクロールかをシステムが伝えない環境 (Windows、X11、Web 版) でのスクロールの扱い方です。トラックパッドは任意の方向にパンし、ピンチでズームします。マウスホイールは上のオプションに従います。自動検出が正しくない場合は、使用するデバイスを選択してください。「トラックパッド」を選んでも、マウスホイールのノッチはホイールとして動作します (ChromeOS と Android を除く)。</translation>
     </message>
 </context>
 <context>

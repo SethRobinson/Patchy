@@ -65,6 +65,11 @@ struct BrowserWheelEvent {
   bool on_linux{false};
   // Chrome on ChromeOS, where a touchpad and a mouse wheel share a ratio of their own.
   bool on_chromeos{false};
+  // A browser on Android, where Chromium gives a touchpad's scroll a mouse wheel's fields.
+  bool on_android{false};
+  // An event with no distance arrived and the pointer has not moved since: Chromium on
+  // Android opens every touchpad scroll with one, and never a mouse wheel's.
+  bool after_empty_event{false};
   // The browser runs on Windows, where only a touchpad has a wheelDelta equal to the delta.
   bool on_windows{false};
 };

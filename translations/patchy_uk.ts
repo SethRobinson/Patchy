@@ -40263,10 +40263,6 @@ This cannot be undone. The files themselves are not deleted.</source>
         <translation>Пристрій прокручування:</translation>
     </message>
     <message>
-        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel.</source>
-        <translation>Як обробляти прокручування, коли система не вказує його джерело (Windows, X11 і вебверсія). Сенсорна панель дає змогу переміщувати подання в будь-якому напрямку й змінювати масштаб зведенням або розведенням пальців. Коліщатко миші діє відповідно до параметра вище. Якщо автоматичне визначення помиляється, виберіть свій пристрій. У режимі «Сенсорна панель» крокові рухи коліщатка миші й далі обробляються як рухи коліщатка.</translation>
-    </message>
-    <message>
         <source>Selection strength of each stroke</source>
         <translation>Сила виділення кожним мазком</translation>
     </message>
@@ -40777,6 +40773,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Auto close when you draw</source>
         <translation>Закривати автоматично під час малювання</translation>
+    </message>
+    <message>
+        <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
+        <translation>Як обробляти прокручування, коли система не вказує його джерело (Windows, X11 і вебверсія). Сенсорна панель дає змогу переміщувати подання в будь-якому напрямку й змінювати масштаб зведенням або розведенням пальців. Коліщатко миші діє відповідно до параметра вище. Якщо автоматичне визначення помиляється, виберіть свій пристрій. У режимі «Сенсорна панель» крокові рухи коліщатка миші й далі обробляються як рухи коліщатка, крім ChromeOS і Android.</translation>
     </message>
 </context>
 <context>
