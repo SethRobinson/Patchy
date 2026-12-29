@@ -66,6 +66,8 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QIODevice>
+#include <QProcess>
+#include <QProcessEnvironment>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScreen>
@@ -2023,6 +2025,60 @@ void ui_about_dialog_site_link_opens_from_the_mark_the_address_and_the_keyboard(
   CHECK(inspected);
 }
 
+#if QT_CONFIG(accessibility)
+// Qt keeps the first accessible interface it makes for a widget, and the widget's own setters
+// ask for one (QAbstractButton::setText does, with no screen reader running). So only the first
+// About dialog of a process shows whether the link is registered in time; every later one
+// finds it registered. The order of the suite must not decide that: this test runs itself
+// alone in a new process and checks the dialog that process opens first.
+void ui_about_dialog_site_link_is_a_link_in_the_first_dialog_of_a_process() {
+  if (!qEnvironmentVariableIsSet("PATCHY_FIRST_ABOUT_DIALOG_CHILD")) {
+    // Its own working folder: the child must not rewrite this run's settings and reports.
+    QTemporaryDir folder;
+    CHECK(folder.isValid());
+    QProcess child;
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("PATCHY_FIRST_ABOUT_DIALOG_CHILD"), QStringLiteral("1"));
+    environment.remove(QStringLiteral("PATCHY_UI_TEST_FILTER"));
+    child.setProcessEnvironment(environment);
+    child.setWorkingDirectory(folder.path());
+    child.setProcessChannelMode(QProcess::MergedChannels);
+    child.setProgram(QCoreApplication::applicationFilePath());
+    child.setArguments({QStringLiteral("--exact"),
+                        QStringLiteral("ui_about_dialog_site_link_is_a_link_in_the_first_dialog_of_a_process")});
+    child.start();
+    CHECK(child.waitForStarted(30000));
+    CHECK(child.waitForFinished(180000));
+    const auto output = QString::fromUtf8(child.readAll());
+    const bool passed =
+        child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0 &&
+        output.contains(
+            QStringLiteral("[PASS] ui_about_dialog_site_link_is_a_link_in_the_first_dialog_of_a_process")) &&
+        output.contains(QStringLiteral("executed 1, passed 1"));
+    if (!passed) {
+      std::cerr << "first About dialog child run:\n" << output.toStdString() << '\n';
+    }
+    CHECK(passed);
+    return;
+  }
+
+  bool inspected = false;
+  when_dialog_visible(QStringLiteral("patchySplashScreen"), [&](QDialog& dialog) {
+    auto* site_link = dialog.findChild<QToolButton*>(QStringLiteral("splashSiteLink"));
+    CHECK(site_link != nullptr);
+    auto* accessible = QAccessible::queryAccessibleInterface(site_link);
+    CHECK(accessible != nullptr);
+    CHECK(accessible->role() == QAccessible::Link);
+    CHECK(accessible->text(QAccessible::Name) == QStringLiteral("RTsoft, rtsoft.com"));
+    CHECK(accessible->text(QAccessible::Description) == QStringLiteral("https://rtsoft.com"));
+    inspected = true;
+    dialog.accept();
+  });
+  patchy::ui::show_about_splash();
+  CHECK(inspected);
+}
+#endif
+
 // In every shipped language the credit's one link is the creator's name, leading to his
 // GitHub profile with no "(GitHub)" beside it, and the website link beside the credit reads
 // "rtsoft.com" (GitHub issue 740).
@@ -3552,6 +3608,10 @@ std::vector<patchy::test::TestCase> app_shell_tests_part3() {
       {"ui_about_dialog_shows_labeled_external_links", ui_about_dialog_shows_labeled_external_links},
       {"ui_about_dialog_site_link_opens_from_the_mark_the_address_and_the_keyboard",
        ui_about_dialog_site_link_opens_from_the_mark_the_address_and_the_keyboard},
+#if QT_CONFIG(accessibility)
+      {"ui_about_dialog_site_link_is_a_link_in_the_first_dialog_of_a_process",
+       ui_about_dialog_site_link_is_a_link_in_the_first_dialog_of_a_process},
+#endif
       {"ui_about_dialog_creator_links_show_the_site_address_in_every_language",
        ui_about_dialog_creator_links_show_the_site_address_in_every_language},
       {"ui_about_dialog_lists_shared_settings_and_data_folder_once",

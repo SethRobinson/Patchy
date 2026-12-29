@@ -124,6 +124,16 @@ public:
   static constexpr int kMarkHeight = 44;
 
   explicit SplashSiteLink(QWidget* parent) : QToolButton(parent) {
+#if QT_CONFIG(accessibility)
+    // Before any other setter: setText() already asks for the accessible interface, with or
+    // without a screen reader, and Qt keeps the first one it gets. The factory knows the
+    // button by its object name, so that comes right after it.
+    static const bool factory_installed = [] {
+      QAccessible::installFactory(site_link_accessible_factory);
+      return true;
+    }();
+    (void)factory_installed;
+#endif
     setObjectName(QLatin1String(kSiteLinkObjectName));
     // packaging/branding/rtsoft-mark.png (its README records the source).
     const QIcon mark(QStringLiteral(":/patchy/branding/rtsoft-mark.png"));
@@ -139,13 +149,6 @@ public:
     setAccessibleName(QStringLiteral("RTsoft, rtsoft.com"));
     setAccessibleDescription(creator_site_url().toString());
     connect(this, &QToolButton::clicked, this, [] { open_creator_site(); });
-#if QT_CONFIG(accessibility)
-    static const bool factory_installed = [] {
-      QAccessible::installFactory(site_link_accessible_factory);
-      return true;
-    }();
-    (void)factory_installed;
-#endif
   }
 
 protected:
