@@ -1,6 +1,7 @@
 #include "ui/shape_pixel_options.hpp"
 
 #include "ui/canvas_widget.hpp"
+#include "ui/opacity_spin_box.hpp"
 
 #include <QAbstractButton>
 #include <QButtonGroup>
@@ -244,7 +245,10 @@ void ShapePixelOptions::sync_brush_fields(const CanvasWidget& canvas) const {
       spin->setValue(value);
     }
   };
-  put(opacity_spin, canvas.brush_opacity());
+  if (opacity_spin != nullptr) {
+    const QSignalBlocker blocker(opacity_spin);
+    opacity_spin->set_opacity(canvas.brush_opacity_value());
+  }
   put(softness_spin, canvas.brush_softness());
 }
 

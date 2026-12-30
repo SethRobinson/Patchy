@@ -38095,10 +38095,6 @@ Bloccato: %1</translation>
         <translation>Questa build di Patchy non ha filtri GEGL.</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>Opacità pennello, da 0% a 100%: premi i tasti numerici (5 = 50%, 0 = 100%, 00 = 0%)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>&amp;Ripristina</translation>
     </message>
@@ -40625,6 +40621,28 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>Come viene interpretato lo scorrimento quando il sistema non indica da quale dispositivo proviene: Windows, X11 e la versione web. Un trackpad sposta la vista in qualsiasi direzione ed esegue lo zoom con un pizzico. La rotellina del mouse segue l&apos;opzione qui sopra. Scegli il tuo dispositivo se il rilevamento automatico sbaglia. Con Trackpad selezionato, gli scatti della rotellina del mouse continuano a funzionare come rotellina, tranne su ChromeOS e Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Opacità pennello, da 0% a 100%: premi i tasti numerici (5 = 50%, 0 = 100%, 00 = 0%). Per un valore alfa esatto, digitalo in esadecimale: #FE è 254 su 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Opacità. Per un valore alfa esatto, digitalo in esadecimale: #FE è 254 su 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 di opacità%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>Livello: %1 | %2 | Metodo: %3 | Opacità: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>Opacità: %1</translation>
     </message>
 </context>
 <context>

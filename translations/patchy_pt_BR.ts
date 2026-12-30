@@ -38095,10 +38095,6 @@ Bloqueado: %1</translation>
         <translation>Esta versão do Patchy não tem filtros GEGL.</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>Opacidade do pincel, 0% a 100%: pressione as teclas numéricas (5 = 50%, 0 = 100%, 00 = 0%)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>Re&amp;verter</translation>
     </message>
@@ -40625,6 +40621,28 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>Como a rolagem é interpretada quando o sistema não informa de qual dispositivo ela veio: Windows, X11 e a versão web. Um trackpad desloca a visualização em qualquer direção e ajusta o zoom com o gesto de pinça. A roda do mouse segue a opção acima. Escolha seu dispositivo se a detecção automática errar. Com Trackpad escolhido, os cliques da roda do mouse continuam funcionando como roda, exceto no ChromeOS e no Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Opacidade do pincel, 0% a 100%: pressione as teclas numéricas (5 = 50%, 0 = 100%, 00 = 0%). Para um valor alfa exato, digite-o em hexadecimal: #FE é 254 de 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Opacidade. Para um valor alfa exato, digite-o em hexadecimal: #FE é 254 de 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 opacidade %3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>Camada: %1 | %2 | Modo: %3 | Opacidade: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>Opacidade: %1</translation>
     </message>
 </context>
 <context>

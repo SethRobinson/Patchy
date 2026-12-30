@@ -1310,7 +1310,7 @@ private:
   }
 
   void set_layer_opacity_percent(int value) {
-    w.set_active_layer_opacity(value);
+    w.set_active_layer_opacity(OpacityValue::from_percent(value));
     w.finish_pending_layer_opacity_edit();
   }
 

@@ -22,7 +22,7 @@ ScriptStroke CanvasWidget::current_script_brush() const {
   ScriptStroke s;
   s.erase = tool_ == CanvasTool::Eraser; s.mixer = tool_ == CanvasTool::MixerBrush;
   s.color = primary_color_; s.background = secondary_color_;
-  s.size = brush_size_; s.opacity = s.mixer ? 100 : brush_opacity_;
+  s.size = brush_size_; s.opacity = s.mixer ? 100 : brush_opacity_.percent();
   s.flow = s.mixer ? mixer_flow_ : brush_flow_; s.softness = brush_softness_;
   s.tip = brush_tip_; s.tip_id = brush_tip_id_; s.dynamics = brush_dynamics_;
   if (!brush_tip_ && brush_shape_ == patchy::BrushShape::Square) s.tip_id = builtin_square_brush_tip_id();
@@ -46,7 +46,7 @@ ScriptStroke CanvasWidget::current_script_brush() const {
 void CanvasWidget::apply_script_brush(const ScriptStroke& s) {
   tool_ = s.mixer ? CanvasTool::MixerBrush : s.erase ? CanvasTool::Eraser : CanvasTool::Brush;
   primary_color_ = s.color; secondary_color_ = s.background;
-  brush_size_ = s.size; brush_opacity_ = s.opacity; brush_flow_ = s.flow;
+  brush_size_ = s.size; brush_opacity_ = OpacityValue::from_percent(s.opacity); brush_flow_ = s.flow;
   brush_softness_ = s.softness; brush_build_up_ = s.airbrush;
   set_brush_paint_mode(s.mode);
   set_brush_tip(s.tip, s.tip_id); script_brush_spacing_ = s.spacing;

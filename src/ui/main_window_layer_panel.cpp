@@ -56,6 +56,7 @@
 #include "ui/layer_menu_icons.hpp"
 #include "ui/layer_thumbnail_size.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/opacity_spin_box.hpp"
 #include "ui/paths_panel.hpp"
 #include "ui/scanner_import.hpp"
 #include "ui/smart_filter_table_ui.hpp"
@@ -2071,9 +2072,8 @@ QString layer_content_thumbnail_tooltip(const Layer& layer, bool report_font_pro
 constexpr char kLayerRowDetailsClippedProperty[] = "layerRowDetailsClipped";
 
 QString layer_row_details_text(const Layer& layer, bool clipped) {
-  auto detail_text = QStringLiteral("%1  %2%")
-                         .arg(blend_mode_name(layer.blend_mode()))
-                         .arg(static_cast<int>(std::round(layer.opacity() * 100.0F)));
+  auto detail_text = QStringLiteral("%1  %2")
+                         .arg(blend_mode_name(layer.blend_mode()), opacity_text(OpacityValue::from_unit(layer.opacity())));
   if (layer.mask().has_value()) {
     detail_text += QStringLiteral("  %1").arg(QObject::tr("mask"));
   }
@@ -5733,9 +5733,10 @@ QString MainWindow::layer_list_item_tooltip(const LayerListRowSpec& row) const {
                 .arg(layer_descendant_count(layer))
                 .arg(row.group_expanded ? QString() : tr("\nCollapsed"))
           : QString();
-  return tr("%1\n%2% opacity%3%4%5%6%7")
+  const auto opacity = OpacityValue::from_unit(layer.opacity());
+  return (opacity.is_exact() ? tr("%1\n%2 opacity%3%4%5%6%7") : tr("%1\n%2% opacity%3%4%5%6%7"))
       .arg(QString::fromStdString(layer.name()))
-      .arg(std::round(layer.opacity() * 100.0F))
+      .arg(opacity.is_exact() ? opacity_text(opacity) : QString::number(opacity.percent()))
       .arg(!row.ancestors_visible ? tr("\nHidden by parent folder") : QString())
       .arg(lock_line)
       .arg(layer.mask().has_value() ? tr("\nLayer mask") : QString())
@@ -6452,7 +6453,7 @@ void MainWindow::refresh_layer_controls() {
       visible_check_->setChecked(true);
     }
     if (opacity_spin_ != nullptr) {
-      opacity_spin_->setValue(100);
+      opacity_spin_->set_opacity(OpacityValue{});
     }
     if (fill_opacity_spin_ != nullptr) {
       fill_opacity_spin_->setValue(100);
@@ -6548,7 +6549,7 @@ void MainWindow::refresh_layer_controls() {
   }
 
   if (opacity_spin_ != nullptr) {
-    opacity_spin_->setValue(static_cast<int>(std::round(layer->opacity() * 100.0F)));
+    opacity_spin_->set_opacity(OpacityValue::from_unit(layer->opacity()));
   }
   const bool fill_enabled = layer->kind() != LayerKind::Group;
   if (fill_opacity_spin_ != nullptr) {
@@ -6936,8 +6937,10 @@ void MainWindow::refresh_document_info() {
       lock_parts << tr("position");
     }
     const auto lock_state = lock_parts.isEmpty() ? QString() : tr(" | Locks: %1").arg(lock_parts.join(QStringLiteral(", ")));
+    const auto opacity = OpacityValue::from_unit(layer->opacity());
     set_property_label_text(active_layer_info_label_,
-                            tr("Layer: %1 | %2 | Mode: %3 | Opacity: %4% | %5%6")
+                            (opacity.is_exact() ? tr("Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6")
+                                                : tr("Layer: %1 | %2 | Mode: %3 | Opacity: %4% | %5%6"))
                                 .arg(QString::fromStdString(layer->name()))
                                 .arg(layer_is_artboard(*layer)       ? QObject::tr("Artboard")
                                      : layer_is_smart_object(*layer) ? layer_kind_name(LayerKind::SmartObject)
@@ -6945,7 +6948,7 @@ void MainWindow::refresh_document_info() {
                                      : layer_is_vector_shape(*layer) ? layer_kind_name(LayerKind::Vector)
                                                                      : layer_kind_name(layer->kind()))
                                 .arg(blend_mode_name(layer->blend_mode()))
-                                .arg(static_cast<int>(std::round(layer->opacity() * 100.0F)))
+                                .arg(opacity.is_exact() ? opacity_text(opacity) : QString::number(opacity.percent()))
                                 .arg(layer->visible() ? tr("Visible") : tr("Hidden"))
                                 .arg(lock_state));
     QString geometry = tr("Geometry: Bounds: %1").arg(rect_summary(properties_layer_bounds(*layer)));
@@ -7041,7 +7044,9 @@ void MainWindow::refresh_document_info() {
       } else if (current_tool_ == CanvasTool::Smudge) {
         lines << tr("Strength: %1%").arg(canvas_->smudge_strength());  // GitHub issue 675
       } else {
-        lines << tr("Opacity: %1%").arg(canvas_->brush_opacity());
+        const auto opacity = canvas_->brush_opacity_value();
+        lines << (opacity.is_exact() ? tr("Opacity: %1").arg(opacity_text(opacity))
+                                     : tr("Opacity: %1%").arg(opacity.percent()));
       }
       lines << tr("Softness: %1%").arg(canvas_->brush_softness());
       if ((current_tool_ == CanvasTool::Brush || current_tool_ == CanvasTool::MixerBrush ||

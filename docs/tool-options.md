@@ -74,7 +74,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Brush family | Preset (`brushPresetCombo`, built-in presets) | `brushPreset` | yes |
 | Brush family | Size (`brushSizeSpin`, slider) | `brushSize` | yes |
 | Brush | Mode (`brushModeCombo`) | `brushMode` | yes |
-| Brush family | Opacity (`brushOpacitySpin`) | `brushOpacity` | yes |
+| Brush family | Opacity (`brushOpacitySpin`; [exact alpha](#exact-alpha-in-opacity)) | `brushOpacity`, `brushOpacityAlpha` | yes |
 | Brush family | Soft (`brushSoftnessSpin`) | `brushSoftness` | yes |
 | Brush, Pattern Stamp | Flow (`brushFlowSpin`) | `brushFlow` | yes |
 | Brush | Airbrush (`brushAirbrushCheck`) | `brushAirbrush` | yes |
@@ -83,7 +83,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | every brush-footprint tool | Auto close when you draw (`canvasBrushPanelAutoCloseAction`, the gear of the [brush settings panel](canvas-context-menu.md)) | `brushPanelAutoClose` (on when missing; written by the click) | yes |
 | Brush, Mixer, Pattern Stamp, Eraser, Color Replacement, Background Eraser | Tip (`BrushTipPicker`) | `brushTip` | yes |
 | Brush | Dynamics button | per-tip sidecar; Round/Square session | sidecar |
-| Eraser, Background Eraser | Size, Opacity, Soft (own set; the Background Eraser shows Size and Soft and shares them) | `eraserSize`, `eraserOpacity`, `eraserSoftness` | yes |
+| Eraser, Background Eraser | Size, Opacity, Soft (own set; the Background Eraser shows Size and Soft and shares them) | `eraserSize`, `eraserOpacity`, `eraserOpacityAlpha`, `eraserSoftness` | yes |
 | Mixer Brush | Wet, Load, Mix, Flow, Sample All Layers | `mixerWet`, `mixerLoad`, `mixerMix`, `mixerFlow`, `mixerSampleAllLayers` | yes |
 | Pattern Stamp | Pattern (by pattern id), Aligned | `patternStampPatternId`, `patternStampAligned` | yes |
 | Clone | Aligned | `cloneAligned` | yes |
@@ -112,7 +112,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Line | arrowheads (`lineArrow*Button`) | `lineArrowStart`, `lineArrowEnd` | yes |
 | Rect, Ellipse, Polygon, Custom Shape | Fill only / Stroke only / Both (`shapeDraw*Button`; GitHub issue 716) | none of their own: they are the fill's none and the stroke's switch (`vectorFillKind`, `vectorStrokeEnabled`). `shapeFill` is still written (true while a fill is drawn) | yes |
 | same | stroke alignment (`vectorStrokeAlignCombo`) | `vectorStrokeAlign` (token: `inside`, `center`, `outside`; absent is Inside). `vectorFillFollowsForeground` and `vectorStrokeFollowsForeground` belong to one unreleased build: read once (a part that painted in the foreground color becomes that color) and written false | yes |
-| same (Pixels) | Opacity, Soft (`shapePixelOpacitySpin`, `shapePixelSoftSpin`) | the brush family's `brushOpacity`, `brushSoftness` (mirrors of those fields) | yes |
+| same (Pixels) | Opacity, Soft (`shapePixelOpacitySpin`, `shapePixelSoftSpin`) | the brush family's `brushOpacity`, `brushOpacityAlpha`, `brushSoftness` (mirrors of those fields) | yes |
 | Rectangle | Radius (`shapeCornerRadiusSpin`) | `shapeCornerRadius` | yes |
 | Rect, Ellipse, Custom Shape (every mode) | Style, its ratio pair and its pixel pair (`shapeStyleCombo`, `shapeRatio*`, `shapeFixed*`); the pixel pair also edits the selected or pending shape's size, on the Polygon too | none | no (session) |
 | Pen | Auto Add/Delete | `penAutoAddDelete` | yes |
@@ -126,3 +126,14 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Zoom | Zoom In/Out, Scrubby | `zoomToolZoomsOut`, `zoomScrubby` | yes |
 
 The keys the May 2026 brush reset retired (`brushSize`, `brushOpacity`, `brushSoftness`, `brushTip`, `brushPreset`, `eraserOpacity`, `eraserSoftness`) carry their old meaning and are back in use; `brushBuildUp` stays retired, `brushAirbrush` replaces it.
+
+## Exact alpha in Opacity
+
+A whole percentage reaches only 101 of the 256 alpha values: 99% is 252 and 100% is 255. The painting tools' Opacity, the shape tools' Pixels-mode copy and the Layers panel's Opacity therefore also take an exact alpha in hex, `#` and one or two digits: `#FE` is 254 (GitHub issue 891). Flow, a layer's Fill, the Gradient, Fill, Magic Eraser and Selection Brush opacities and the dialogs take percentages only.
+
+- **`OpacityValue`** (src/ui/opacity_value.hpp) is the setting: a percentage, or an alpha no percentage gives. It is always canonical (`#80` is 50%, `#FF` is 100%), so equal settings compare equal and `is_exact()` alone decides what a field shows. A percentage computes what the integer did before the type existed: `unit()` stays percent / 100, `alpha()` rounds half up. Test `is_zero()` and `is_opaque()`, never `percent()`: `#FE` rounds to 100.
+- **`OpacitySpinBox`** (src/ui/opacity_spin_box.hpp) is the field. Read `opacity()`, write `set_opacity()`, listen to `opacity_changed`; `value()` and `setValue()` keep working for percentages, but `setValue(100)` on a field holding `#FE` changes nothing, because QSpinBox compares the rounded numbers. Shared field code (the popup slider and quick values, scrubbing, the Esc revert in dialog_utils.cpp) goes through `set_opacity`. The percent sign is the box's suffix and is dropped while the value is exact.
+- The slider, scrubs, arrow keys, wheel, number keys and presets set whole percentages and replace an exact value; the first step goes to the percentage beside it. A visit, Tab or Enter without a change keeps it, and refreshing the Layers panel never writes a value back.
+- **Settings:** `brushOpacity` and `eraserOpacity` keep a valid percentage (rounded) for older builds. `brushOpacityAlpha` and `eraserOpacityAlpha` hold the exact alpha and are absent for a percentage. An alpha that does not round to the stored percentage is stale (an older build changed the percentage) and is ignored.
+- One stroke paints the exact alpha; a second one over it adds to the first, as at any opacity, and `#FE` reaches 255. Scripts and brush presets take whole percentages.
+- Tests: `ui_exact_opacity_*` (tests/ui/exact_opacity_tests.cpp).

@@ -38224,10 +38224,6 @@ Zablokowano: %1</translation>
         <translation>Ta kompilacja Patchy nie ma filtrów GEGL.</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>Krycie pędzla, 0%-100%: naciśnij klawisze numeryczne (5 = 50%, 0 = 100%, 00 = 0%)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>&amp;Przywróć</translation>
     </message>
@@ -40777,6 +40773,28 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>Określa, jak odczytywane jest przewijanie, gdy system nie podaje, z jakiego urządzenia pochodzi: w systemie Windows, w X11 i w wersji internetowej. Gładzik przesuwa widok w dowolnym kierunku i powiększa po uszczypnięciu. Kółko myszy działa zgodnie z opcją powyżej. Wybierz swoje urządzenie, jeśli automatyczne wykrywanie się myli. Po wybraniu gładzika skoki kółka myszy nadal działają jak kółko, z wyjątkiem systemów ChromeOS i Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Krycie pędzla, 0%-100%: naciśnij klawisze numeryczne (5 = 50%, 0 = 100%, 00 = 0%). Dokładną wartość alfa wpisz szesnastkowo: #FE to 254 z 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Krycie. Dokładną wartość alfa wpisz szesnastkowo: #FE to 254 z 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 krycie%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>Warstwa: %1 | %2 | Tryb: %3 | Krycie: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>Krycie: %1</translation>
     </message>
 </context>
 <context>

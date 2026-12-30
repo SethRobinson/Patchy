@@ -29165,10 +29165,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מצב ריפוי: החלפה שומרת על מרקם המקור כפי שנדגם; מצבי המיזוג משלבים את הצבע שעבר ריפוי עם הפיקסלים שמתחתיו</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>אטימות המברשת, 0% עד 100%: יש להקיש על מקשי הספרות (5 = 50%, 0 = 100%, 00 = 0%)</translation>
-    </message>
-    <message>
         <source>Strength:</source>
         <translation>עוצמה:</translation>
     </message>
@@ -40625,6 +40621,28 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>כיצד מתפרשת גלילה כשהמערכת אינה מציינת מאיזה התקן היא הגיעה: Windows, X11 וגרסת האינטרנט. משטח מגע מזיז את התצוגה לכל כיוון ומשנה את הזום בצביטה. גלגל העכבר פועל לפי האפשרות שמעל. בחרו את ההתקן שלכם אם הזיהוי האוטומטי טועה. כשנבחר משטח מגע, צעדי גלגל העכבר ממשיכים לפעול כגלגל, מלבד ב-ChromeOS וב-Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>אטימות המברשת, 0% עד 100%: יש להקיש על מקשי הספרות (5 = 50%, 0 = 100%, 00 = 0%). לערך אלפא מדויק, יש להקליד אותו בהקסדצימלי: #FE הוא 254 מתוך 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>אטימות. לערך אלפא מדויק, יש להקליד אותו בהקסדצימלי: #FE הוא 254 מתוך 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 אטימות%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>שכבה: %1 | %2 | מצב: %3 | אטימות: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>אטימות: %1</translation>
     </message>
 </context>
 <context>

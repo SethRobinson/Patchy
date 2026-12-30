@@ -46,6 +46,7 @@
 #include "ui/layer_menu_icons.hpp"
 #include "ui/localization.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/opacity_spin_box.hpp"
 #include "ui/palette_panel.hpp"
 #include "ui/panel_column.hpp"
 #include "ui/scanner_import.hpp"
@@ -2165,15 +2166,14 @@ void MainWindow::create_docks() {
   connect(blend_combo_, &QComboBox::highlighted, this, [this](int index) { preview_layer_blend(index); });
   register_document_widget(blend_combo_);
 
-  opacity_spin_ = new QSpinBox(layers_panel);
+  opacity_spin_ = new OpacitySpinBox(layers_panel);  // also takes an exact alpha, #FE (GitHub issue 891)
   opacity_spin_->setObjectName(QStringLiteral("layerOpacitySpin"));
-  opacity_spin_->setRange(0, 100);
-  opacity_spin_->setValue(100);
   // The prefix is the field's label. The row drops it, with Fill's, before it would wrap
   // (GitHub issue 693 follow-up); the tooltip names the field either way.
   set_toolbar_spinbox_prefix(opacity_spin_, tr("Opacity: "));
-  bind_tooltip(opacity_spin_, QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Opacity"));
-  opacity_spin_->setSuffix(percent_suffix());
+  bind_tooltip(opacity_spin_,
+               QT_TRANSLATE_NOOP("patchy::ui::MainWindow",
+                                 "Opacity. For an exact alpha, type it in hex: #FE is 254 of 255"));
   // Opacity and Fill share the line's spare width, so the row ends at the panel's right
   // edge (issue 680 follow-up): their measured width is a minimum here, not fixed.
   opacity_spin_->setProperty(kToolbarSpinboxStretchProperty, true);
@@ -2181,7 +2181,8 @@ void MainWindow::create_docks() {
   install_prefix_scrub(opacity_spin_);  // drag "Opacity:" to scrub (GitHub issue 46)
   blend_opacity_row->addWidget(opacity_spin_);
   blend_opacity_row->add_grow_widget(opacity_spin_);
-  connect(opacity_spin_, &QSpinBox::valueChanged, this, [this](int value) { set_active_layer_opacity(value); });
+  connect(opacity_spin_, &OpacitySpinBox::opacity_changed, this,
+          [this](OpacityValue value) { set_active_layer_opacity(value); });
   connect(opacity_spin_, &QSpinBox::editingFinished, this, [this] { finish_pending_layer_opacity_edit(); });
   register_document_widget(opacity_spin_);
 

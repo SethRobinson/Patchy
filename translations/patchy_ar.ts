@@ -29533,10 +29533,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>وضع المعالجة: &quot;استبدال&quot; يُبقي خامة المصدر كما أُخذت عينتها؛ وأوضاع المزج تدمج اللون المعالَج مع البكسلات التي تحته</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>عتامة الفرشاة، من 0% إلى 100%: اضغط مفاتيح الأرقام (5 = 50%، 0 = 100%، 00 = 0%)</translation>
-    </message>
-    <message>
         <source>Strength:</source>
         <translation>الشدة:</translation>
     </message>
@@ -41233,6 +41229,28 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>كيفية تفسير التمرير عندما لا يحدد النظام الجهاز الذي صدر عنه: Windows و X11 ونسخة الويب. لوحة اللمس تحرك العرض في أي اتجاه وتكبّر وتصغّر بالقرص بإصبعين. عجلة الفأرة تتبع الخيار أعلاه. اختر جهازك إذا أخطأ الاكتشاف التلقائي. عند اختيار لوحة اللمس، تبقى نقرات عجلة الفأرة تعمل كعجلة، إلا على ChromeOS و Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>عتامة الفرشاة، من 0% إلى 100%: اضغط مفاتيح الأرقام (5 = 50%، 0 = 100%، 00 = 0%). لإدخال قيمة ألفا دقيقة، اكتبها بالنظام الست عشري: #FE تعني 254 من 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>العتامة. لإدخال قيمة ألفا دقيقة، اكتبها بالنظام الست عشري: #FE تعني 254 من 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+العتامة: %2%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>الطبقة: %1 | %2 | الوضع: %3 | العتامة: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>العتامة: %1</translation>
     </message>
 </context>
 <context>

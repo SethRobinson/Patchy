@@ -37966,10 +37966,6 @@ Locked: %1</source>
         <translation>この Patchy のビルドには GEGL フィルターがありません。</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>ブラシの不透明度、0% から 100%: 数字キーで設定 (5 = 50%、0 = 100%、00 = 0%)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>復帰(&amp;V)</translation>
     </message>
@@ -40473,6 +40469,28 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>どのデバイスからのスクロールかをシステムが伝えない環境 (Windows、X11、Web 版) でのスクロールの扱い方です。トラックパッドは任意の方向にパンし、ピンチでズームします。マウスホイールは上のオプションに従います。自動検出が正しくない場合は、使用するデバイスを選択してください。「トラックパッド」を選んでも、マウスホイールのノッチはホイールとして動作します (ChromeOS と Android を除く)。</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>ブラシの不透明度、0% から 100%: 数字キーで設定 (5 = 50%、0 = 100%、00 = 0%)。正確なアルファ値は 16 進数で入力します: #FE は 255 中の 254</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>不透明度。正確なアルファ値は 16 進数で入力します: #FE は 255 中の 254</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+不透明度 %2%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>レイヤー: %1 | %2 | モード: %3 | 不透明度: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>不透明度: %1</translation>
     </message>
 </context>
 <context>

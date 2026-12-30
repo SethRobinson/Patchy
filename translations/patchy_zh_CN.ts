@@ -37966,10 +37966,6 @@ Locked: %1</source>
         <translation>此 Patchy 版本没有 GEGL 滤镜。</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>画笔不透明度，0% 到 100%：按数字键 (5 = 50%，0 = 100%，00 = 0%)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>恢复(&amp;V)</translation>
     </message>
@@ -40473,6 +40469,28 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>在系统不说明滚动来自哪种设备的环境 (Windows、X11 和网页版) 中如何解读滚动。触控板可向任意方向平移，双指捏合可缩放。鼠标滚轮遵循上面的选项。如果自动检测有误，请选择您的设备。选择触控板时，鼠标滚轮的每一格仍按滚轮处理 (ChromeOS 和 Android 除外)。</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>画笔不透明度，0% 到 100%：按数字键 (5 = 50%，0 = 100%，00 = 0%)。如需精确的 Alpha 值，请输入十六进制：#FE 表示 255 中的 254</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>不透明度。如需精确的 Alpha 值，请输入十六进制：#FE 表示 255 中的 254</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+不透明度 %2%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>图层: %1 | %2 | 模式: %3 | 不透明度: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>不透明度: %1</translation>
     </message>
 </context>
 <context>

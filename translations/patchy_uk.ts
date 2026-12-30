@@ -38224,10 +38224,6 @@ Locked: %1</source>
         <translation>Ця збірка Patchy не містить фільтрів GEGL.</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>Непрозорість пензля від 0% до 100%: натискайте цифрові клавіші (5 = 50%, 0 = 100%, 00 = 0%)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>Відновити збережену версію (&amp;V)</translation>
     </message>
@@ -40777,6 +40773,28 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>Як обробляти прокручування, коли система не вказує його джерело (Windows, X11 і вебверсія). Сенсорна панель дає змогу переміщувати подання в будь-якому напрямку й змінювати масштаб зведенням або розведенням пальців. Коліщатко миші діє відповідно до параметра вище. Якщо автоматичне визначення помиляється, виберіть свій пристрій. У режимі «Сенсорна панель» крокові рухи коліщатка миші й далі обробляються як рухи коліщатка, крім ChromeOS і Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Непрозорість пензля від 0% до 100%: натискайте цифрові клавіші (5 = 50%, 0 = 100%, 00 = 0%). Точне значення альфа-каналу введіть у шістнадцятковому вигляді: #FE означає 254 з 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Непрозорість. Точне значення альфа-каналу введіть у шістнадцятковому вигляді: #FE означає 254 з 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+Непрозорість %2%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>Шар: %1 | %2 | Режим: %3 | Непрозорість: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>Непрозорість: %1</translation>
     </message>
 </context>
 <context>

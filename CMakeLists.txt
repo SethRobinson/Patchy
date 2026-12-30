@@ -1841,6 +1841,9 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/measurement_units.cpp
       src/ui/unit_spin_box.hpp
       src/ui/unit_spin_box.cpp
+      src/ui/opacity_value.hpp
+      src/ui/opacity_spin_box.hpp
+      src/ui/opacity_spin_box.cpp
       src/ui/new_document_dialog.hpp
       src/ui/new_document_dialog.cpp
       src/ui/new_layer_dialog.hpp
@@ -3129,6 +3132,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/layer_row_options_tests.cpp
       tests/ui/layer_eye_icon_tests.cpp
       tests/ui/unit_spin_box_tests.cpp
+      tests/ui/exact_opacity_tests.cpp
       tests/ui/clipboard_free_transform_tests.cpp
       tests/ui/deep_operation_audit_tests.cpp
       tests/ui/group_transform_tests.cpp

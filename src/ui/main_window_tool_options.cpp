@@ -46,6 +46,7 @@
 #include "ui/canvas_brush_panel.hpp"
 #include "ui/canvas_widget_shared.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/opacity_spin_box.hpp"
 #include "ui/brush_tool_window.hpp"
 #include "ui/brush_presets.hpp"
 #include "ui/background_workers.hpp"
@@ -1725,7 +1726,7 @@ void MainWindow::set_active_layer_from_selection() {
   }
 }
 
-void MainWindow::set_active_layer_opacity(int value) {
+void MainWindow::set_active_layer_opacity(OpacityValue value) {
   if (updating_layer_controls_) {
     return;
   }
@@ -1746,12 +1747,19 @@ void MainWindow::set_active_layer_opacity(int value) {
     if (ids.empty()) {
       return;
     }
+    // Enter in the field reports its value again: layers that have it stay as they are, with no
+    // undo entry (an opacity between two bytes would otherwise move to the shown one).
+    if (std::all_of(ids.begin(), ids.end(), [&doc, value](LayerId id) {
+          return OpacityValue::from_unit(std::as_const(doc).find_layer(id)->opacity()) == value;
+        })) {
+      return;
+    }
     push_undo_snapshot(tr("Opacity"));
     pending_layer_opacity_ids_ = std::move(ids);
     pending_layer_opacity_edit_active_ = true;
   }
 
-  pending_layer_opacity_value_ = std::clamp(value, 0, 100);
+  pending_layer_opacity_value_ = value;
   if (layer_opacity_apply_timer_ != nullptr) {
     layer_opacity_apply_timer_->start();
   } else {
@@ -1779,7 +1787,7 @@ void MainWindow::apply_pending_layer_opacity() {
     if (layer == nullptr) {
       continue;
     }
-    layer->set_opacity(static_cast<float>(value) / 100.0F);
+    layer->set_opacity(value.unit());
     changed = true;
   }
   if (changed && canvas_ != nullptr) {
@@ -1902,17 +1910,17 @@ void MainWindow::set_layer_opacity_from_digit_keys(int percent) {
     show_preview_dialog_edit_lock_message();
     return;
   }
-  const auto value = std::clamp(percent, 0, 100);
+  const auto value = OpacityValue::from_percent(percent);
   const auto ids = selected_or_active_layer_ids();
   const auto& doc = std::as_const(document());
   const bool unchanged = std::all_of(ids.begin(), ids.end(), [&doc, value](LayerId id) {
     const auto* layer = doc.find_layer(id);
-    return layer == nullptr || static_cast<int>(std::lround(layer->opacity() * 100.0F)) == value;
+    return layer == nullptr || OpacityValue::from_unit(layer->opacity()) == value;
   });
   if (!unchanged) {
     // The field's own path: the panel shows the value and a run is one undo entry.
-    if (opacity_spin_->value() != value) {
-      opacity_spin_->setValue(value);
+    if (opacity_spin_->opacity() != value) {
+      opacity_spin_->set_opacity(value);
     } else {
       set_active_layer_opacity(value);  // the active layer has it; other selected layers do not
     }
@@ -1924,7 +1932,7 @@ void MainWindow::set_layer_opacity_from_digit_keys(int percent) {
       layer_opacity_digit_finish_timer_->start();
     }
   }
-  statusBar()->showMessage(tr("Layer opacity: %1%").arg(value));
+  statusBar()->showMessage(tr("Layer opacity: %1%").arg(value.percent()));
 }
 
 void MainWindow::set_active_layer_fill_opacity(int value) {
@@ -3025,6 +3033,27 @@ int stored_int(const QSettings& settings, const char* key, int fallback, int min
   return ok ? std::clamp(number, minimum, maximum) : fallback;
 }
 
+// A tool's Opacity (GitHub issue 891): the percentage key holds what it always has, rounded for
+// an exact alpha, so an older build still reads a valid number; the alpha has a key of its own,
+// absent for a whole percentage. An alpha the percentage no longer agrees with is stale: an
+// older build changed the percentage and knows nothing of the other key.
+OpacityValue stored_opacity(const QSettings& settings, const char* percent_key, const char* alpha_key,
+                            OpacityValue fallback) {
+  const auto percent = OpacityValue::from_percent(stored_int(settings, percent_key, fallback.percent(), 0, 100));
+  const int alpha = stored_int(settings, alpha_key, -1, 0, 255);
+  const auto exact = OpacityValue::from_alpha(alpha);
+  return alpha >= 0 && exact.percent() == percent.percent() ? exact : percent;
+}
+
+void store_opacity(QSettings& settings, const char* percent_key, const char* alpha_key, OpacityValue value) {
+  settings.setValue(QLatin1String(percent_key), value.percent());
+  if (value.is_exact()) {
+    settings.setValue(QLatin1String(alpha_key), value.alpha());
+  } else {
+    settings.remove(QLatin1String(alpha_key));
+  }
+}
+
 // A stored flag; only the forms QSettings writes (true/false, 1/0) count, anything else
 // reads as the default.
 bool stored_bool(const QSettings& settings, const char* key, bool fallback) {
@@ -3108,17 +3137,19 @@ void MainWindow::load_tool_settings() {
   // are not re-applied over the stored values.
   BrushToolSettings defaults{};
   if (const auto* preset = find_brush_preset(default_startup_brush_preset_id()); preset != nullptr) {
-    defaults = BrushToolSettings{preset->size, preset->opacity, preset->flow, preset->softness, preset->build_up};
+    defaults = BrushToolSettings{preset->size, OpacityValue::from_percent(preset->opacity), preset->flow,
+                                 preset->softness, preset->build_up};
   }
   stored_paint_brush_settings_ = BrushToolSettings{
       stored_int(settings, "tools/brushSize", defaults.size, 1, kMaxBrushSize),
-      stored_int(settings, "tools/brushOpacity", defaults.opacity, 0, 100),
+      stored_opacity(settings, "tools/brushOpacity", "tools/brushOpacityAlpha", defaults.opacity),
       stored_int(settings, "tools/brushFlow", defaults.flow, 0, 100),
       stored_int(settings, "tools/brushSoftness", defaults.softness, 0, 100),
       stored_bool(settings, "tools/brushAirbrush", defaults.airbrush)};
   stored_eraser_brush_settings_ = defaults;
   stored_eraser_brush_settings_.size = stored_int(settings, "tools/eraserSize", defaults.size, 1, kMaxBrushSize);
-  stored_eraser_brush_settings_.opacity = stored_int(settings, "tools/eraserOpacity", defaults.opacity, 0, 100);
+  stored_eraser_brush_settings_.opacity =
+      stored_opacity(settings, "tools/eraserOpacity", "tools/eraserOpacityAlpha", defaults.opacity);
   stored_eraser_brush_settings_.softness =
       stored_int(settings, "tools/eraserSoftness", defaults.softness, 0, 100);
   set_active_brush_tip(settings.value(QStringLiteral("tools/brushTip")).toString(), false,
@@ -4215,17 +4246,17 @@ void MainWindow::save_tool_settings() const {
   auto settings = app_settings();
   settings.setValue(QLatin1String(kActiveToolSettingsKey), tool_hotkey_id(current_tool_));
   // The canvas holds the set the active tool uses; the other set is the stashed one.
-  const BrushToolSettings live{canvas_->brush_size(), canvas_->brush_opacity(), canvas_->brush_flow(),
+  const BrushToolSettings live{canvas_->brush_size(), canvas_->brush_opacity_value(), canvas_->brush_flow(),
                                canvas_->brush_softness(), canvas_->brush_build_up()};
   const auto& paint = eraser_brush_settings_active_ ? stored_paint_brush_settings_ : live;
   const auto& eraser = eraser_brush_settings_active_ ? live : stored_eraser_brush_settings_;
   settings.setValue(QStringLiteral("tools/brushSize"), paint.size);
-  settings.setValue(QStringLiteral("tools/brushOpacity"), paint.opacity);
+  store_opacity(settings, "tools/brushOpacity", "tools/brushOpacityAlpha", paint.opacity);
   settings.setValue(QStringLiteral("tools/brushFlow"), paint.flow);
   settings.setValue(QStringLiteral("tools/brushSoftness"), paint.softness);
   settings.setValue(QStringLiteral("tools/brushAirbrush"), paint.airbrush);
   settings.setValue(QStringLiteral("tools/eraserSize"), eraser.size);
-  settings.setValue(QStringLiteral("tools/eraserOpacity"), eraser.opacity);
+  store_opacity(settings, "tools/eraserOpacity", "tools/eraserOpacityAlpha", eraser.opacity);
   settings.setValue(QStringLiteral("tools/eraserSoftness"), eraser.softness);
   settings.setValue(QStringLiteral("tools/brushTip"), active_brush_tip_id_);
   if (brush_preset_combo_ != nullptr) {
@@ -4493,7 +4524,7 @@ void MainWindow::stash_active_brush_settings() {
   current_polygon_left_curve_ = canvas_->polygon_left_curve();
   current_polygon_right_curve_ = canvas_->polygon_right_curve();
   active_stored_brush_settings() =
-      BrushToolSettings{canvas_->brush_size(), canvas_->brush_opacity(), canvas_->brush_flow(),
+      BrushToolSettings{canvas_->brush_size(), canvas_->brush_opacity_value(), canvas_->brush_flow(),
                         canvas_->brush_softness(), canvas_->brush_build_up()};
 }
 
@@ -4514,12 +4545,13 @@ void MainWindow::apply_active_brush_settings_to_canvas() {
     auto settings = *active_automation_brush_;
     const auto tool = canvas_->tool();
     settings.color = canvas_->primary_color(); settings.background = canvas_->secondary_color();
-    settings.size = values.size; settings.opacity = values.opacity;
+    settings.size = values.size; settings.opacity = values.opacity.percent();
     settings.flow = settings.mixer ? current_mixer_flow_ : values.flow;
     settings.softness = values.softness; settings.airbrush = values.airbrush && !settings.mixer && !settings.erase;
     settings.mode = current_brush_paint_mode_;
     settings.dynamics = round_brush_dynamics_;
     canvas_->apply_script_brush(settings); canvas_->set_tool(tool);
+    canvas_->set_brush_opacity(values.opacity);  // a script brush holds a whole percentage
   }
 }
 
@@ -5718,11 +5750,11 @@ void MainWindow::sync_brush_controls_from_canvas() {
   }
   // And on the Selection Brush, where the gesture also sets Hardness (GitHub issue 801).
   sync_selection_brush_controls();
-  if (auto* brush_opacity = find_options_bar_child<QSpinBox*>(options_flow_container_, *this,
-                                                              QStringLiteral("brushOpacitySpin"));
+  if (auto* brush_opacity = find_options_bar_child<OpacitySpinBox*>(options_flow_container_, *this,
+                                                                    QStringLiteral("brushOpacitySpin"));
       brush_opacity != nullptr) {
     QSignalBlocker blocker(brush_opacity);
-    brush_opacity->setValue(canvas_->brush_opacity());
+    brush_opacity->set_opacity(canvas_->brush_opacity_value());
   }
   if (auto* brush_flow = find_options_bar_child<QSpinBox*>(options_flow_container_, *this,
                                                            QStringLiteral("brushFlowSpin"));

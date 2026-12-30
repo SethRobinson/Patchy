@@ -35,6 +35,7 @@
 #include "ui/multipage_pdf_export_dialog.hpp"
 #include "ui/preferences_themes_page.hpp"
 #include "ui/script_stroke.hpp"
+#include "ui/opacity_value.hpp"
 #include "ui/painted_pixel_outline.hpp"
 #include "ui/quick_mask_options.hpp"
 #include "ui/view_extras.hpp"
@@ -226,6 +227,7 @@ struct ImageSequenceNaming;
 struct ActionBuildContext;
 class BrushDynamicsButton;
 class CanvasBrushPanel;
+class OpacitySpinBox;
 class OptionsFlowContainer;
 class BrushTipLibrary;
 class BrushAutomationLibrary;
@@ -768,7 +770,7 @@ private:
   // restores the stored values over them (GitHub issue 254, docs/tool-options.md).
   struct BrushToolSettings {
     int size{12};
-    int opacity{100};
+    OpacityValue opacity;
     int flow{100};
     int softness{20};
     bool airbrush{false};
@@ -3477,7 +3479,7 @@ private:
   [[nodiscard]] std::vector<LayerId> selected_or_active_layer_ids() const;
   [[nodiscard]] std::vector<LayerId> rasterize_target_layer_ids(std::vector<LayerId> selected_ids) const;
   void set_active_layer_from_selection();
-  void set_active_layer_opacity(int value);
+  void set_active_layer_opacity(OpacityValue value);
   void apply_pending_layer_opacity();
   void finish_pending_layer_opacity_edit();
   void reset_pending_layer_opacity_edit();
@@ -4641,7 +4643,7 @@ private:
   QAction* path_duplicate_action_{nullptr};
   QAction* path_clipping_action_{nullptr};
   QAction* path_delete_action_{nullptr};
-  QSpinBox* opacity_spin_{nullptr};
+  OpacitySpinBox* opacity_spin_{nullptr};
   QSpinBox* fill_opacity_spin_{nullptr};
   QTimer* layer_opacity_apply_timer_{nullptr};
   QTimer* layer_opacity_idle_timer_{nullptr};
@@ -5541,7 +5543,7 @@ private:
   QElapsedTimer recent_check_clock_;
   bool recent_check_in_flight_{false};
   bool recent_check_pending_{false};
-  std::optional<int> pending_layer_opacity_value_;
+  std::optional<OpacityValue> pending_layer_opacity_value_;
   std::optional<int> pending_layer_fill_opacity_value_;
   CanvasTool current_tool_{CanvasTool::Brush};
   CanvasTool tool_before_eraser_toggle_{CanvasTool::Brush};

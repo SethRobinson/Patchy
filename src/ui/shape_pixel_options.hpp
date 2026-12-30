@@ -23,6 +23,7 @@ class QWidget;
 namespace patchy::ui {
 
 class CanvasWidget;
+class OpacitySpinBox;
 
 // The shape tools' draw options that every mode shares beside MainWindow's fill and stroke
 // mirrors (GitHub issues 716 and 697): the Fill only / Stroke only / Both buttons, the stroke
@@ -85,7 +86,7 @@ struct ShapePixelOptions {
   std::array<QAbstractButton*, 3> mode_buttons{};  // indexed by ShapeDrawMode
   QComboBox* align_combo{nullptr};
   // Opacity and Soft (Pixels mode) are the brush's opacity and softness, mirrored.
-  QSpinBox* opacity_spin{nullptr};
+  OpacitySpinBox* opacity_spin{nullptr};
   QSpinBox* softness_spin{nullptr};
 
   // False for the size pair the Style does not use (Normal shows neither, unless a shape's

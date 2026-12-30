@@ -38095,10 +38095,6 @@ Verrouillé : %1</translation>
         <translation>Cette version de Patchy n&apos;a pas de filtres GEGL.</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>Opacité du pinceau, 0 % à 100 % : appuyez sur les touches numériques (5 = 50 %, 0 = 100 %, 00 = 0 %)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>&amp;Version précédente</translation>
     </message>
@@ -40625,6 +40621,28 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>Façon d&apos;interpréter le défilement lorsque le système n&apos;indique pas de quel périphérique il provient : Windows, X11 et la version web. Un trackpad déplace la vue dans toutes les directions et zoome par pincement. La molette de la souris suit l&apos;option ci-dessus. Choisissez votre périphérique si la détection automatique se trompe. Avec Trackpad choisi, les crans d&apos;une molette de souris fonctionnent toujours comme une molette, sauf sous ChromeOS et Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Opacité du pinceau, 0 % à 100 % : appuyez sur les touches numériques (5 = 50 %, 0 = 100 %, 00 = 0 %). Pour une valeur alpha exacte, saisissez-la en hexadécimal : #FE correspond à 254 sur 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Opacité. Pour une valeur alpha exacte, saisissez-la en hexadécimal : #FE correspond à 254 sur 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 d&apos;opacité%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>Calque : %1 | %2 | Mode : %3 | Opacité : %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>Opacité : %1</translation>
     </message>
 </context>
 <context>

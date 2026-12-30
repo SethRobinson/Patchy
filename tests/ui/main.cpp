@@ -550,6 +550,7 @@ int main(int argc, char* argv[]) {
            layer_row_options_tests,
            layer_eye_icon_tests,
            unit_spin_box_tests,
+           exact_opacity_tests,
            clipboard_free_transform_tests,
            deep_operation_audit_tests,
            group_transform_tests,

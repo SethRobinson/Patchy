@@ -30,6 +30,7 @@
 #include "ui/drag_edge_scroll.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/opacity_value.hpp"
 #include "ui/painted_pixel_outline.hpp"
 #include "ui/pointer_lock.hpp"
 #include "ui/ruler_tool.hpp"
@@ -481,8 +482,12 @@ public:
   [[nodiscard]] ScriptStroke current_script_brush() const;
   void apply_script_brush(const ScriptStroke& settings);
   [[nodiscard]] int brush_size() const noexcept;
-  void set_brush_opacity(int opacity);
+  // A whole percentage, or an exact alpha (GitHub issue 891). brush_opacity() is the percentage
+  // alone, rounded for an exact alpha: anything that copies the setting reads the value.
+  void set_brush_opacity(int percent);
+  void set_brush_opacity(OpacityValue opacity);
   [[nodiscard]] int brush_opacity() const noexcept;
+  [[nodiscard]] OpacityValue brush_opacity_value() const noexcept;
   void set_brush_flow(int flow);
   [[nodiscard]] int brush_flow() const noexcept;
   void set_brush_softness(int softness);
@@ -2536,7 +2541,7 @@ private:
 
   struct EffectiveBrushInput {
     int size{12};
-    int opacity{100};
+    OpacityValue opacity;
     int softness{75};
     int roundness{100};
     double angle_degrees{0.0};
@@ -5095,7 +5100,7 @@ private:
   mutable PaletteSnapContext palette_snap_context_{};
   mutable std::uint64_t palette_lut_revision_{std::numeric_limits<std::uint64_t>::max()};
   int brush_size_{12};
-  int brush_opacity_{100};
+  OpacityValue brush_opacity_;
   int brush_flow_{100};
   int brush_softness_{75};
   std::optional<BrushCursorCache> brush_cursor_cache_;
@@ -6123,7 +6128,7 @@ private:
     QPoint point;
     int radius{0};
     int softness{0};
-    int opacity{0};
+    OpacityValue opacity;
   };
   std::optional<CloneSegmentEnd> clone_stroke_segment_end_;
   bool clone_stamp_skip_enabled_{true};
@@ -6134,7 +6139,7 @@ private:
     QPointF point;
     int radius{0};
     int softness{0};
-    int opacity{0};
+    OpacityValue opacity;
   };
   std::optional<MaskSegmentEnd> mask_stroke_segment_end_;
   bool mask_brush_fast_walk_enabled_{true};

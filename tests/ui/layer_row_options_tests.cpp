@@ -814,7 +814,7 @@ void ui_layer_blend_row_drops_labels_before_wrapping() {
   const auto opacity_label = QStringLiteral("Opacity: ");
   const auto fill_label = QStringLiteral("Fill: ");
   // The tooltips name the fields at every width, labels shown or not.
-  CHECK(row.opacity->toolTip() == QStringLiteral("Opacity"));
+  CHECK(row.opacity->toolTip().startsWith(QStringLiteral("Opacity")));
   CHECK(row.fill->toolTip() == QStringLiteral("Fill"));
   CHECK(patchy::ui::toolbar_spinbox_width_with_prefix(row.opacity, false) <
         patchy::ui::toolbar_spinbox_width_with_prefix(row.opacity, true));
@@ -858,7 +858,7 @@ void ui_layer_blend_row_drops_labels_before_wrapping() {
     CHECK(row.opacity->prefix().isEmpty() && row.fill->prefix().isEmpty());
     CHECK(row.opacity->text() == row.opacity->locale().toString(row.opacity->value()) + row.opacity->suffix());
     CHECK(row.opacity->width() >= patchy::ui::toolbar_spinbox_width_with_prefix(row.opacity, false));
-    CHECK(row.opacity->toolTip() == QStringLiteral("Opacity"));
+    CHECK(row.opacity->toolTip().startsWith(QStringLiteral("Opacity")));
     CHECK(row.fill->toolTip() == QStringLiteral("Fill"));
     // The whole value shows in the narrower field, clear of the popup chevron.
     const auto margins = opacity_editor->textMargins();
@@ -940,7 +940,7 @@ void ui_layer_blend_row_drops_labels_before_wrapping() {
     set_column_width(window, column_for_room(labelled - 1));
     CHECK(row.labels_dropped() && row.labels_agree());
     CHECK(row.opacity->prefix().isEmpty() && row.fill->prefix().isEmpty());
-    CHECK(row.opacity->toolTip() == QStringLiteral("Deckkraft"));
+    CHECK(row.opacity->toolTip().startsWith(QStringLiteral("Deckkraft")));
     CHECK(row.fill->toolTip() == QString::fromUtf8("Fl\xc3\xa4" "che"));
     check_one_line(true);
     set_column_width(window, kWideColumn);

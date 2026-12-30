@@ -37966,10 +37966,6 @@ Locked: %1</source>
         <translation>이 Patchy 빌드에는 GEGL 필터가 없습니다.</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>브러시 불투명도, 0%-100%: 숫자 키 누르기(5 = 50%, 0 = 100%, 00 = 0%)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>되돌리기(&amp;V)</translation>
     </message>
@@ -40473,6 +40469,28 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>어떤 장치에서 스크롤했는지 시스템이 알려 주지 않는 환경(Windows, X11, 웹 버전)에서 스크롤을 해석하는 방식입니다. 트랙패드는 모든 방향으로 이동하고 핀치하면 확대/축소합니다. 마우스 휠은 위의 옵션을 따릅니다. 자동 감지가 맞지 않으면 사용하는 장치를 선택하세요. 트랙패드를 선택해도 마우스 휠을 한 칸씩 돌리면 계속 휠로 작동합니다(ChromeOS와 Android 제외).</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>브러시 불투명도, 0%-100%: 숫자 키 누르기(5 = 50%, 0 = 100%, 00 = 0%). 정확한 알파 값은 16진수로 입력하세요: #FE는 255 중 254</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>불투명도. 정확한 알파 값은 16진수로 입력하세요: #FE는 255 중 254</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 불투명도 %3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>레이어: %1 | %2 | 모드: %3 | 불투명도: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>불투명도: %1</translation>
     </message>
 </context>
 <context>
