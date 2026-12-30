@@ -38095,10 +38095,6 @@ Fixiert: %1</translation>
         <translation>Dieser Patchy-Build hat keine GEGL-Filter.</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>Pinseldeckkraft, 0 % bis 100 %: Drücken Sie die Zifferntasten (5 = 50 %, 0 = 100 %, 00 = 0 %)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>&amp;Zurück zur letzten Version</translation>
     </message>
@@ -40625,6 +40621,28 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>Legt fest, wie Scrollen gedeutet wird, wenn das System nicht meldet, von welchem Gerät es stammt: unter Windows, X11 und in der Webversion. Ein Trackpad verschiebt die Ansicht in jede Richtung und zoomt beim Auf- oder Zuziehen der Finger. Ein Mausrad folgt der Option darüber. Wählen Sie Ihr Gerät, wenn die automatische Erkennung falsch liegt. Auch wenn Trackpad gewählt ist, arbeiten die Rasterschritte eines Mausrads weiter als Mausrad, außer unter ChromeOS und Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Pinseldeckkraft, 0 % bis 100 %: Drücken Sie die Zifferntasten (5 = 50 %, 0 = 100 %, 00 = 0 %). Für einen genauen Alphawert geben Sie ihn hexadezimal ein: #FE ist 254 von 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Deckkraft. Für einen genauen Alphawert geben Sie ihn hexadezimal ein: #FE ist 254 von 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 Deckkraft%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>Ebene: %1 | %2 | Modus: %3 | Deckkraft: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>Deckkraft: %1</translation>
     </message>
 </context>
 <context>

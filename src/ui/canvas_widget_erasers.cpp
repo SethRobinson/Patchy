@@ -163,7 +163,8 @@ QRect CanvasWidget::magic_erase_pixels(QPoint document_point, const MagicEraserO
   }
   // The Eraser's own options: Opacity rides primary.a, the transparency lock picks between
   // transparency and the background color, and the selection limits the region.
-  auto edit = edit_options(primary_color_, background, brush_size_, std::clamp(options.opacity, 1, 100),
+  auto edit = edit_options(primary_color_, background, brush_size_,
+                           OpacityValue::from_percent(std::max(options.opacity, 1)),
                            brush_softness_, false, active_layer_locks_transparent_pixels(), *this);
   edit.flood_tolerance = std::clamp(options.tolerance, 0, 255);
   edit.flood_contiguous = options.contiguous;

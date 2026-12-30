@@ -7,6 +7,8 @@
 #include "ui/action_icons.hpp"
 #include "ui/icon_theme.hpp"
 #include "ui/localization.hpp"
+#include "ui/measurement_units.hpp"
+#include "ui/opacity_spin_box.hpp"
 #include "ui/spin_box_edit_field_fix.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/ui_text_size.hpp"
@@ -112,6 +114,24 @@ constexpr auto kDialogPositionMemoryIdProperty = "patchy.dialogPositionMemoryId"
 constexpr auto kDialogAlwaysCenteredProperty = "patchy.dialogAlwaysCentered";
 
 constexpr int kChevronAreaWidth = 14;
+
+// The unit a field is measured and labelled with. An Opacity field drops its percent sign while
+// it holds an exact alpha (OpacitySpinBox), but stays a percentage field in size and quick values.
+template <typename SpinBox>
+QString field_suffix(const SpinBox* spin) {
+  return qobject_cast<const OpacitySpinBox*>(spin) != nullptr ? percent_suffix() : spin->suffix();
+}
+
+// What the popup slider and its quick values set. A percentage replaces an exact alpha even when
+// it is the one the alpha rounds to, which a plain setValue() would take for no change.
+void set_field_value(QSpinBox* spin, int value) {
+  if (auto* opacity = qobject_cast<OpacitySpinBox*>(spin); opacity != nullptr) {
+    opacity->set_opacity(OpacityValue::from_percent(value));
+  } else {
+    spin->setValue(value);
+  }
+}
+
 constexpr char kNumericPopupInstalledProperty[] = "patchy.numericPopupInstalled";
 
 QIcon dialog_close_icon() {
@@ -305,7 +325,7 @@ private:
     const double minimum = spin_->minimum();
     const double maximum = spin_->maximum();
     std::vector<double> candidates;
-    if (spin_->suffix().trimmed() == QStringLiteral("%") && minimum >= 0.0 &&
+    if (field_suffix(spin_).trimmed() == QStringLiteral("%") && minimum >= 0.0 &&
         maximum <= 100.0) {
       candidates = minimum <= 0.0
                        ? std::vector<double>{0, 10, 25, 50, 75, 100}
@@ -356,7 +376,7 @@ private:
         number.chop(1);
       }
     }
-    return number + spin_->suffix();
+    return number + field_suffix(spin_);
   }
 
   QString quick_object_token(double value) const {
@@ -432,7 +452,16 @@ private:
         slider->setPageStep(std::max(1, (maximum - spin_->minimum()) / 20));
         slider->setValue(spin_->value());
         QObject::connect(slider, &QSlider::valueChanged, spin_,
-                         &QSpinBox::setValue);
+                         [spin = spin_](int new_value) { set_field_value(spin, new_value); });
+        if (qobject_cast<OpacitySpinBox*>(spin_) != nullptr) {
+          // The slider of a field on #FE already stands at 100, so End or Right moves nothing;
+          // it still asks for 100% (GitHub issue 891).
+          QObject::connect(slider, &QSlider::actionTriggered, spin_, [spin = spin_, slider](int action) {
+            if (action != QAbstractSlider::SliderNoAction) {
+              set_field_value(spin, slider->sliderPosition());
+            }
+          });
+        }
         QObject::connect(spin_, &QSpinBox::valueChanged, popup,
                          [slider](int new_value) {
                            const QSignalBlocker blocker(slider);
@@ -482,7 +511,11 @@ private:
         quick_row->addWidget(button);
         QObject::connect(button, &QPushButton::clicked, spin_,
                          [spin = spin_, quick_value] {
-                           spin->setValue(quick_value);
+                           if constexpr (std::is_same_v<SpinBox, QSpinBox>) {
+                             set_field_value(spin, static_cast<int>(std::lround(quick_value)));
+                           } else {
+                             spin->setValue(quick_value);
+                           }
                          });
       }
       layout->addLayout(quick_row);
@@ -507,6 +540,9 @@ private:
 // Scrub handles (dialog_utils.hpp). The value math works on any QSpinBox or
 // QDoubleSpinBox; one ScrubGesture is one press-to-release drag.
 double scrub_value(const QAbstractSpinBox* spin) {
+  if (const auto* opacity = qobject_cast<const OpacitySpinBox*>(spin); opacity != nullptr) {
+    return opacity->opacity().fractional_percent();
+  }
   if (const auto* int_spin = qobject_cast<const QSpinBox*>(spin); int_spin != nullptr) {
     return int_spin->value();
   }
@@ -520,6 +556,13 @@ double scrub_value(const QAbstractSpinBox* spin) {
 // truncated toward zero, so a fine (Alt) drag changes the value every ten pixels in
 // either direction.
 void set_scrub_value(QAbstractSpinBox* spin, double anchor, double steps) {
+  if (auto* opacity = qobject_cast<OpacitySpinBox*>(spin); opacity != nullptr) {
+    // From an exact alpha (GitHub issue 891) to the percentages beside it, and back to it where
+    // the drag began.
+    opacity->set_opacity(OpacityValue::from_fractional_percent(anchor).stepped(
+        static_cast<int>(std::clamp(std::trunc(steps), -100.0, 100.0))));
+    return;
+  }
   if (auto* int_spin = qobject_cast<QSpinBox*>(spin); int_spin != nullptr) {
     // A field whose arrows step by a tenth of the value's size (the arrowhead percents,
     // 10 to 100000) scrubs by the step its starting value has, so a drag is useful at both
@@ -2007,7 +2050,7 @@ int toolbar_spinbox_width(int width, const QFontMetrics& metrics, const QString&
 }
 
 QString spinbox_value_text(const QSpinBox* spin, int value) {
-  return spin->prefix() + spin->locale().toString(value) + spin->suffix();
+  return spin->prefix() + spin->locale().toString(value) + field_suffix(spin);
 }
 
 QString spinbox_value_text(const QDoubleSpinBox* spin, double value) {
@@ -2097,7 +2140,11 @@ protected:
         // Claim the key from window shortcuts first, then revert on the press itself.
         key_event->accept();
         if (event->type() == QEvent::KeyPress) {
-          spin_->setValue(value_);
+          if (auto* field = qobject_cast<OpacitySpinBox*>(spin_); field != nullptr) {
+            field->restore_opacity(opacity_);
+          } else {
+            spin_->setValue(value_);
+          }
           spin_->selectAll();
         }
         return true;
@@ -2110,11 +2157,15 @@ private:
   void remember() {
     value_ = spin_->value();
     text_ = spin_->text();
+    if (const auto* field = qobject_cast<const OpacitySpinBox*>(spin_); field != nullptr) {
+      opacity_ = field->opacity();
+    }
   }
   bool edited() const { return spin_->text() != text_ || spin_->value() != value_; }
 
   SpinBox* spin_;
   decltype(std::declval<SpinBox&>().value()) value_{};
+  OpacityValue opacity_;  // of an Opacity field, whose value() rounds an exact alpha
   QString text_;
 };
 
@@ -2333,7 +2384,7 @@ int toolbar_spinbox_width_with_prefix(const QSpinBox* spin, bool with_prefix) {
   // The label when one was recorded (it may be dropped right now), else the box's own prefix.
   const auto label = spin->property(kToolbarSpinboxLabelPrefixProperty);
   const auto prefix = !with_prefix ? QString() : label.isValid() ? label.toString() : spin->prefix();
-  const auto text = [spin, &prefix](int value) { return prefix + spin->locale().toString(value) + spin->suffix(); };
+  const auto text = [spin, &prefix](int value) { return prefix + spin->locale().toString(value) + field_suffix(spin); };
   return toolbar_spinbox_width(spin->property(kToolbarSpinboxMinWidthProperty).toInt(), spin->fontMetrics(),
                                text(spin->minimum()), text(spin->maximum()));
 }

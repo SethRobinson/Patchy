@@ -11,6 +11,7 @@
 #include "core/layer.hpp"
 #include "core/pixel_tools.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/opacity_value.hpp"
 #include "ui/transparency_checkerboard.hpp"
 
 #include <QColor>
@@ -202,7 +203,7 @@ void apply_canvas_edit_state(EditOptions& options, const CanvasWidget& canvas);
 // Baseline EditOptions for the pixel-editing paths: bakes the brush settings and
 // apply_canvas_edit_state into the options. Shared by the brush TU and the
 // shape/fill/line members still in canvas_widget.cpp.
-EditOptions edit_options(QColor primary, QColor secondary, int brush_size, int brush_opacity, int brush_softness,
+EditOptions edit_options(QColor primary, QColor secondary, int brush_size, OpacityValue brush_opacity, int brush_softness,
                          bool fill_shapes, bool lock_transparent_pixels, const CanvasWidget& canvas,
                          int brush_roundness = 100, double brush_angle_degrees = 0.0);
 

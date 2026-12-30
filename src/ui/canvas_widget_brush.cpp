@@ -704,13 +704,21 @@ int CanvasWidget::brush_size() const noexcept {
   return brush_size_;
 }
 
-void CanvasWidget::set_brush_opacity(int opacity) {
+void CanvasWidget::set_brush_opacity(int percent) {
+  set_brush_opacity(OpacityValue::from_percent(percent));
+}
+
+void CanvasWidget::set_brush_opacity(OpacityValue opacity) {
   // 0 is a valid options-bar value (issue 253): the stroke paints nothing.
-  brush_opacity_ = std::clamp(opacity, 0, 100);
+  brush_opacity_ = opacity;
   pending_pixel_shape_inputs_changed();
 }
 
 int CanvasWidget::brush_opacity() const noexcept {
+  return brush_opacity_.percent();
+}
+
+OpacityValue CanvasWidget::brush_opacity_value() const noexcept {
   return brush_opacity_;
 }
 
@@ -3346,7 +3354,7 @@ void CanvasWidget::install_brush_stroke_compositor(EditOptions& options, bool er
   // 1/255 for the core writers. The stroke still runs (snapshot, accumulators, undo entry) but
   // no pixel is gated in or written, so pressure, Flow, Airbrush and dynamics cannot leak paint.
   // The Mixer Brush has no Opacity field (current_brush_edit_options forces 100).
-  if (brush_opacity_ <= 0 && tool_ != CanvasTool::MixerBrush) {
+  if (brush_opacity_.is_zero() && tool_ != CanvasTool::MixerBrush) {
     options.stroke_pixel_gate = [](std::int32_t, std::int32_t) { return false; };
     options.stroke_pixel_writer = [](std::int32_t, std::int32_t, std::uint8_t*, std::uint16_t, float,
                                      const EditColor&) { return false; };
@@ -3466,8 +3474,7 @@ CanvasWidget::EffectiveBrushInput CanvasWidget::effective_brush_input() const no
         static_cast<double>(std::clamp(pen_input_settings_.pressure_opacity_min_percent, 1, 100)) / 100.0;
     const auto scale = minimum + static_cast<double>(pressure) * (1.0 - minimum);
     // A non-zero Opacity keeps its 1% floor under light pressure; 0% stays 0 (issue 253).
-    brush.opacity = std::clamp(static_cast<int>(std::lround(static_cast<double>(brush_opacity_) * scale)),
-                               brush_opacity_ > 0 ? 1 : 0, 100);
+    brush.opacity = brush_opacity_.scaled(scale);
   }
   if (pen_input_settings_.tilt_shape && sample.tilt_available) {
     const auto tilt = std::clamp(std::hypot(static_cast<double>(sample.x_tilt), static_cast<double>(sample.y_tilt)) /
@@ -3506,7 +3513,7 @@ patchy::BrushShape CanvasWidget::dab_stroke_brush_shape() const noexcept {
 }
 
 EditOptions CanvasWidget::current_brush_edit_options(const EffectiveBrushInput& brush) const {
-  const auto opacity = tool_ == CanvasTool::MixerBrush ? 100 : brush.opacity;
+  const auto opacity = tool_ == CanvasTool::MixerBrush ? OpacityValue{} : brush.opacity;
   return edit_options(primary_color_, secondary_color_, brush.size, opacity, brush.softness, fill_shapes(),
                       active_layer_locks_transparent_pixels(), *this, brush.roundness, brush.angle_degrees);
 }
@@ -3557,7 +3564,7 @@ QRect CanvasWidget::draw_brush_segment(QPointF from, QPointF to, bool erase, boo
   // pixels change again (another color or opacity, a feathered selection, per-pixel observers)
   // breaks the chain.
   const auto chains = hard_round_skip_enabled_ && (tool_ == CanvasTool::Brush || tool_ == CanvasTool::Eraser) &&
-                      brush_opacity_ > 0 &&
+                      !brush_opacity_.is_zero() &&
                       options.brush_tip == nullptr && options.brush_shape == patchy::BrushShape::Round &&
                       std::clamp(options.brush_roundness, 1, 100) >= 99 && options.brush_softness <= 0 &&
                       options.brush_size > 1 && options.stroke_pixel_gate && !options.selection_coverage &&
@@ -3723,7 +3730,7 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
 
     const auto bounds = target->bounds;
     const auto paint_value = erase ? std::uint8_t{0} : mask_value_from_color(primary_color_);
-    const auto opacity = static_cast<float>(brush.opacity) / 100.0F;
+    const auto opacity = brush.opacity.unit();
     QRect dirty;
     visit_pixel_line(start, end, [&](QPoint document_point) {
       if (!QRect(0, 0, document_->width(), document_->height()).contains(document_point) ||
@@ -3782,7 +3789,7 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
   const auto dy = to.y() - from.y();
   const auto segment_length_squared = dx * dx + dy * dy;
   const auto paint_value = erase ? std::uint8_t{0} : mask_value_from_color(primary_color_);
-  const auto opacity = static_cast<float>(brush.opacity) / 100.0F;
+  const auto opacity = brush.opacity.unit();
   const auto flow = static_cast<float>(brush_flow_) / 100.0F;
   // Reduced Flow and Build-up add every segment's coverage; otherwise the stroke's alpha cap
   // lets each pixel take only what a segment adds to the most it has had.
@@ -3812,7 +3819,7 @@ QRect CanvasWidget::draw_mask_brush_segment(QPointF from, QPointF to, bool erase
   if (round) {
     mask_stroke_segment_end_ = MaskSegmentEnd{to, radius, brush.softness, brush.opacity};
   }
-  if (segment_rows.empty() || brush.opacity <= 0) {
+  if (segment_rows.empty() || brush.opacity.is_zero()) {
     return {};  // nothing can change (Opacity 0 paints nothing, issue 253): the bytes stay shared
   }
 
@@ -4553,7 +4560,7 @@ QRect CanvasWidget::local_adjustment_brush_segment(QPoint from, QPoint to) {
   const auto dy = static_cast<double>(to.y() - from.y());
   const auto segment_length_squared = dx * dx + dy * dy;
   auto chain_brush = brush;
-  chain_brush.opacity = local_adjustment_strength_;
+  chain_brush.opacity = OpacityValue::from_percent(local_adjustment_strength_);
   clone_stroke_segment_end_ = std::move(continued_from_end);
   const CloneSegmentRows rows(from, to, radius, clone_stamp_skip_enabled_,
                               clone_stamp_continues_previous_segment(from, radius, chain_brush),
@@ -4713,7 +4720,7 @@ QRect CanvasWidget::local_adjustment_brush_segment_deep(QPoint from, QPoint to) 
   const auto dy = static_cast<double>(to.y() - from.y());
   const auto segment_length_squared = dx * dx + dy * dy;
   auto chain_brush = brush;
-  chain_brush.opacity = local_adjustment_strength_;
+  chain_brush.opacity = OpacityValue::from_percent(local_adjustment_strength_);
   clone_stroke_segment_end_ = std::move(continued_from_end);
   const CloneSegmentRows rows(from, to, radius, clone_stamp_skip_enabled_,
                               clone_stamp_continues_previous_segment(from, radius, chain_brush),
@@ -5464,7 +5471,7 @@ QRect CanvasWidget::clone_brush_stamp_segment(QPoint from, QPoint to) {
     auto& pixels = layer->pixels();
     const auto bounds = layer->bounds();
     const auto channels = pixels.format().channels;
-    const auto opacity = static_cast<float>(brush.opacity) / 100.0F;
+    const auto opacity = brush.opacity.unit();
     QRect dirty;
     visit_pixel_line(from, to, [&](QPoint document_point) {
       if (!QRect(0, 0, document_->width(), document_->height()).contains(document_point) ||
@@ -5556,7 +5563,7 @@ QRect CanvasWidget::clone_brush_stamp_segment(QPoint from, QPoint to) {
   const auto dy = to.y() - from.y();
   const auto segment_length_squared = static_cast<double>(dx) * static_cast<double>(dx) +
                                       static_cast<double>(dy) * static_cast<double>(dy);
-  const auto opacity = static_cast<float>(brush.opacity) / 100.0F;
+  const auto opacity = brush.opacity.unit();
   clone_stroke_segment_end_ = std::move(continued_from_end);
   const CloneSegmentRows rows(from, to, radius, clone_stamp_skip_enabled_,
                               clone_stamp_continues_previous_segment(from, radius, brush),
@@ -5814,7 +5821,7 @@ QRect CanvasWidget::clone_brush_segment_deep(QPoint from, QPoint to) {
     }
     return out;
   };
-  const auto opacity = static_cast<float>(brush.opacity) / 100.0F;
+  const auto opacity = brush.opacity.unit();
   const auto dx = static_cast<double>(to.x() - from.x());
   const auto dy = static_cast<double>(to.y() - from.y());
   const auto segment_length_squared = dx * dx + dy * dy;

@@ -49,6 +49,7 @@
 #include "ui/layer_list_widget.hpp"
 #include "ui/localization.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/opacity_spin_box.hpp"
 #include "ui/pattern_library.hpp"
 #include "ui/pattern_manager_dialog.hpp"
 #include "ui/scanner_import.hpp"
@@ -3132,20 +3133,20 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       QT_TR_NOOP("Opacity:"),
       {CanvasTool::Brush, CanvasTool::PatternStamp, CanvasTool::Clone, CanvasTool::Healing,
        CanvasTool::Eraser, CanvasTool::Line}));
-  auto* brush_opacity = new QSpinBox(toolbar);
+  // Also takes an exact alpha, #FE (GitHub issue 891).
+  auto* brush_opacity = new OpacitySpinBox(toolbar);
   brush_opacity->setObjectName(QStringLiteral("brushOpacitySpin"));
   // 0..100 like Soft and Smooth (issue 253): a 0% stroke paints nothing. Photoshop stops
   // both Opacity and Flow at 1%; Patchy keeps one range for every options-bar percentage.
-  brush_opacity->setRange(0, 100);
-  brush_opacity->setValue(canvas_defaults->brush_opacity());
-  brush_opacity->setSuffix(percent_suffix());
+  brush_opacity->set_opacity(canvas_defaults->brush_opacity_value());
   configure_toolbar_spinbox(brush_opacity, 52);
   add_option_widget(brush_opacity,
                     {CanvasTool::Brush, CanvasTool::PatternStamp, CanvasTool::Clone, CanvasTool::Healing,
                      CanvasTool::Eraser, CanvasTool::Line});
   // Opacity and Soft have no inline slider (Flow and Smooth never did): the field's
   // popup slider, a drag on its label or inside the field, and the number keys set them.
-  bind_tooltip(brush_opacity, QT_TR_NOOP("Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)"));
+  bind_tooltip(brush_opacity, QT_TR_NOOP("Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). "
+                                          "For an exact alpha, type it in hex: #FE is 254 of 255"));
   // Smudge's Strength (GitHub issue 675): how much of the carried color each dab lays down
   // and keeps. Before, Smudge read the shared Opacity, whose default 100% dragged the press
   // color along the whole stroke.
@@ -3208,7 +3209,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
       refresh_document_info();
     }
   });
-  connect(brush_opacity, &QSpinBox::valueChanged, this, [this](int value) {
+  connect(brush_opacity, &OpacitySpinBox::opacity_changed, this, [this](OpacityValue value) {
     if (canvas_ != nullptr) {
       canvas_->set_brush_opacity(value);
       schedule_save_tool_settings();
@@ -3552,7 +3553,7 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     }
     apply_brush_preset(*canvas_, *preset);
     brush_size->setValue(preset->size);
-    brush_opacity->setValue(preset->opacity);
+    brush_opacity->set_opacity(OpacityValue::from_percent(preset->opacity));
     brush_flow->setValue(preset->flow);
     brush_softness->setValue(preset->softness);
     brush_airbrush->setChecked(preset->build_up);
@@ -5612,13 +5613,12 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   // the number keys and the hardness keys still set them.
   add_shape_pixel_separator({CanvasTool::Ellipse, CanvasTool::CustomShape});
   add_shape_pixel_label(QT_TR_NOOP("Opacity:"), shape_draw_tools);
-  auto* shape_opacity = new QSpinBox(toolbar);
+  auto* shape_opacity = new OpacitySpinBox(toolbar);
   shape_opacity->setObjectName(QStringLiteral("shapePixelOpacitySpin"));
-  shape_opacity->setRange(0, 100);
-  shape_opacity->setValue(brush_opacity->value());
-  shape_opacity->setSuffix(percent_suffix());
+  shape_opacity->set_opacity(brush_opacity->opacity());
   configure_toolbar_spinbox(shape_opacity, 46);
-  bind_tooltip(shape_opacity, QT_TR_NOOP("Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)"));
+  bind_tooltip(shape_opacity, QT_TR_NOOP("Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). "
+                                          "For an exact alpha, type it in hex: #FE is 254 of 255"));
   add_shape_pixel_widget(shape_opacity, shape_draw_tools);
   shape_pixel.opacity_spin = shape_opacity;
   add_shape_pixel_label(QT_TR_NOOP("Soft:"), shape_draw_tools);
@@ -5633,16 +5633,18 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   });
   add_shape_pixel_widget(shape_softness, shape_draw_tools);
   shape_pixel.softness_spin = shape_softness;
-  for (const auto& [mirror, source] : {std::pair<QSpinBox*, QSpinBox*>{shape_opacity, brush_opacity},
-                                       std::pair<QSpinBox*, QSpinBox*>{shape_softness, brush_softness}}) {
-    // The brush field keeps applying the value; a blocked set there is caught by
-    // sync_brush_controls_from_canvas.
-    connect(mirror, &QSpinBox::valueChanged, source, [source = source](int value) { source->setValue(value); });
-    connect(source, &QSpinBox::valueChanged, mirror, [mirror = mirror](int value) {
-      const QSignalBlocker blocker(mirror);
-      mirror->setValue(value);
-    });
-  }
+  // The brush field keeps applying the value; a blocked set there is caught by
+  // sync_brush_controls_from_canvas.
+  connect(shape_opacity, &OpacitySpinBox::opacity_changed, brush_opacity, &OpacitySpinBox::set_opacity);
+  connect(brush_opacity, &OpacitySpinBox::opacity_changed, shape_opacity, [shape_opacity](OpacityValue value) {
+    const QSignalBlocker blocker(shape_opacity);
+    shape_opacity->set_opacity(value);
+  });
+  connect(shape_softness, &QSpinBox::valueChanged, brush_softness, &QSpinBox::setValue);
+  connect(brush_softness, &QSpinBox::valueChanged, shape_softness, [shape_softness](int value) {
+    const QSignalBlocker blocker(shape_softness);
+    shape_softness->setValue(value);
+  });
 
   // Style for the shape draw tools, as on the marquee bar (GitHub issue 602): Normal shows no
   // size fields, Fixed Ratio its own unitless pair and Fixed Size the pixel pair, each with

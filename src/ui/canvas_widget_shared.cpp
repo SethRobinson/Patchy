@@ -491,11 +491,11 @@ void apply_canvas_edit_state(EditOptions& options, const CanvasWidget& canvas) {
   }
 }
 
-EditOptions edit_options(QColor primary, QColor secondary, int brush_size, int brush_opacity, int brush_softness,
+EditOptions edit_options(QColor primary, QColor secondary, int brush_size, OpacityValue brush_opacity, int brush_softness,
                          bool fill_shapes, bool lock_transparent_pixels, const CanvasWidget& canvas,
                          int brush_roundness, double brush_angle_degrees) {
   EditOptions options;
-  primary.setAlpha(std::clamp(static_cast<int>(std::round(255.0 * static_cast<double>(brush_opacity) / 100.0)), 1, 255));
+  primary.setAlpha(std::max(brush_opacity.alpha(), 1));
   options.primary = edit_color(primary);
   options.secondary = edit_color(secondary);
   options.brush_size = brush_size;

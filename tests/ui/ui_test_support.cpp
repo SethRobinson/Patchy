@@ -1746,6 +1746,7 @@ void cleanup_after_visual_test() {
         "tools/activeTool", "tools/brushSize", "tools/brushOpacity", "tools/brushFlow", "tools/brushSoftness",
         "tools/brushMode",
         "tools/brushAirbrush", "tools/brushTip", "tools/brushPreset", "tools/eraserSize", "tools/eraserOpacity",
+        "tools/brushOpacityAlpha", "tools/eraserOpacityAlpha",  // GitHub issue 891
         "tools/eraserSoftness", "tools/marqueeCornerRadius", "tools/shapeFill",
         // The Rectangle and Ellipse Pixels row (GitHub issue 716): a test that picked a draw
         // mode, a color, dashes or an alignment must not start the next test's window with it.

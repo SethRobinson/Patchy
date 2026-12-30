@@ -38224,10 +38224,6 @@ Locked: %1</source>
         <translation>В этой сборке Patchy нет фильтров GEGL.</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>Непрозрачность кисти, 0–100 %: нажмите цифровые клавиши (5 = 50%, 0 = 100%, 00 = 0%).</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>&amp;Восстановить</translation>
     </message>
@@ -40777,6 +40773,28 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>Как понимать прокрутку там, где система не сообщает, с какого устройства она пришла: Windows, X11 и веб-версия. Трекпад перемещает холст в любом направлении и изменяет масштаб сведением и разведением пальцев. Колесо мыши подчиняется параметру выше. Выберите своё устройство, если автоматическое определение ошибается. Если выбран трекпад, щелчки колеса мыши по-прежнему работают как колесо, кроме ChromeOS и Android.</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Непрозрачность кисти, 0–100 %: нажмите цифровые клавиши (5 = 50%, 0 = 100%, 00 = 0%). Точное значение альфа-канала введите в шестнадцатеричном виде: #FE означает 254 из 255</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>Непрозрачность. Точное значение альфа-канала введите в шестнадцатеричном виде: #FE означает 254 из 255</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 непрозрачность%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>Слой: %1 | %2 | Режим: %3 | Непрозрачность: %4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>Непрозрачность: %1</translation>
     </message>
 </context>
 <context>

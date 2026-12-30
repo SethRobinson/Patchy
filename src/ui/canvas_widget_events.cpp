@@ -5908,7 +5908,7 @@ bool CanvasWidget::handle_opacity_digit_key(int key, Qt::KeyboardModifiers modif
   } else {
     set_brush_opacity(value);
     if (status_callback_) {
-      status_callback_(tr("Brush opacity: %1%").arg(brush_opacity_));
+      status_callback_(tr("Brush opacity: %1%").arg(brush_opacity_.percent()));
     }
   }
   notify_brush_settings_changed();
@@ -5934,9 +5934,9 @@ bool CanvasWidget::step_tool_opacity(int delta) {
       status_callback_(tr("Smudge strength: %1%").arg(smudge_strength_));
     }
   } else {
-    set_brush_opacity(brush_opacity_ + delta);
+    set_brush_opacity(brush_opacity_.stepped(delta));
     if (status_callback_) {
-      status_callback_(tr("Brush opacity: %1%").arg(brush_opacity_));
+      status_callback_(tr("Brush opacity: %1%").arg(brush_opacity_.percent()));
     }
   }
   notify_brush_settings_changed();

@@ -37966,10 +37966,6 @@ Locked: %1</source>
         <translation>此 Patchy 版本沒有 GEGL 濾鏡。</translation>
     </message>
     <message>
-        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%)</source>
-        <translation>筆刷不透明度，0% 到 100%:按數字鍵 (5 表示 50%, 0 表示 100%, 00 表示 0%)</translation>
-    </message>
-    <message>
         <source>Re&amp;vert</source>
         <translation>回復(&amp;V)</translation>
     </message>
@@ -40473,6 +40469,28 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>How scrolling is read where the system does not say which device it came from: Windows, X11 and the web version. A trackpad pans in any direction and zooms on a pinch. A mouse wheel follows the option above. Choose your device if automatic detection gets it wrong. With Trackpad chosen, a mouse wheel&apos;s notches still work as a wheel, except on ChromeOS and Android.</source>
         <translation>在系統未說明捲動來自哪種裝置的環境 (Windows、X11 和網頁版) 中如何解讀捲動。觸控式軌跡板可朝任意方向平移，兩指開合可縮放。滑鼠滾輪依循上方的選項。如果自動偵測有誤，請選擇您的裝置。選擇觸控式軌跡板時，滑鼠滾輪的每一格仍以滾輪處理 (ChromeOS 和 Android 除外)。</translation>
+    </message>
+    <message>
+        <source>Brush opacity, 0% to 100%: press number keys (5 = 50%, 0 = 100%, 00 = 0%). For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>筆刷不透明度，0% 到 100%:按數字鍵 (5 表示 50%, 0 表示 100%, 00 表示 0%)。如需精確的 Alpha 值，請輸入十六進位：#FE 表示 255 中的 254</translation>
+    </message>
+    <message>
+        <source>Opacity. For an exact alpha, type it in hex: #FE is 254 of 255</source>
+        <translation>不透明度。如需精確的 Alpha 值，請輸入十六進位：#FE 表示 255 中的 254</translation>
+    </message>
+    <message>
+        <source>%1
+%2 opacity%3%4%5%6%7</source>
+        <translation>%1
+%2 不透明度%3%4%5%6%7</translation>
+    </message>
+    <message>
+        <source>Layer: %1 | %2 | Mode: %3 | Opacity: %4 | %5%6</source>
+        <translation>圖層：%1 | %2 | 模式：%3 | 不透明度：%4 | %5%6</translation>
+    </message>
+    <message>
+        <source>Opacity: %1</source>
+        <translation>不透明度：%1</translation>
     </message>
 </context>
 <context>

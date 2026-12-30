@@ -290,7 +290,7 @@ struct CanvasWidget::PendingPixelShape {
     ShapePixelStyle style;
     QRgb foreground{0};
     int brush_size{0};
-    int opacity{0};
+    OpacityValue opacity;
     int softness{0};
     int corner_radius{0};
     int sides{0};
@@ -644,8 +644,7 @@ void CanvasWidget::draw_shape_preview(QPainter& painter, QRect exposed_rect) {
           source_painter.fillRect(target_rect, QBrush(*gradient));
         } else {
           const auto value = mask_value_from_color(primary_color_);
-          const auto alpha = static_cast<int>(
-              std::clamp(std::lround(255.0 * static_cast<double>(brush_opacity_) / 100.0), 0L, 255L));
+          const auto alpha = brush_opacity_.alpha();
           const QColor gray(value, value, value, alpha);
           if (tool_ == CanvasTool::Line) {
             QPen pen(gray);
@@ -770,7 +769,7 @@ void CanvasWidget::draw_shape_preview(QPainter& painter, QRect exposed_rect) {
     paint_pixel_shape_preview(
         painter, tool_ == CanvasTool::Ellipse, normalized_rect(a, b),
         tool_ == CanvasTool::Rectangle ? static_cast<double>(shape_corner_radius_) * zoom_ : 0.0, core,
-        QColor(fill.red(), fill.green(), fill.blue(), std::clamp(brush_opacity_ * 2, 60, 180)),
+        QColor(fill.red(), fill.green(), fill.blue(), std::clamp(brush_opacity_.percent() * 2, 60, 180)),
         shape_paint_preview_color(core.stroke.content, primary_color_), zoom_);
   }
 }
@@ -1405,14 +1404,14 @@ QRect CanvasWidget::draw_line(QPoint from, QPoint to, bool erase) {
   if (document_ == nullptr || !document_->active_layer_id().has_value()) {
     return {};
   }
-  if (brush_opacity_ <= 0) {
+  if (brush_opacity_.is_zero()) {
     return {};  // Opacity 0 draws nothing (issue 253); edit_options floors the core alpha at 1/255
   }
 
   auto options = edit_options(primary_color_, secondary_color_, brush_size_, brush_opacity_, brush_softness_,
                               fill_shapes(),
                               active_layer_locks_transparent_pixels(), *this);
-  if (brush_opacity_ < 100) {
+  if (!brush_opacity_.is_opaque()) {
     options.stroke_pixel_gate = [this](std::int32_t x, std::int32_t y) {
       return brush_stroke_pixels_.insert(x, y);
     };
@@ -1466,7 +1465,7 @@ QRect CanvasWidget::draw_pixel_shape(QRect rect, patchy::ShapeKind kind, bool er
   if (document_ == nullptr || !document_->active_layer_id().has_value()) {
     return {};
   }
-  if (brush_opacity_ <= 0) {
+  if (brush_opacity_.is_zero()) {
     return {};  // Opacity 0 draws nothing (issue 253)
   }
   const auto& style = shape_pixel_style_;
@@ -1494,7 +1493,7 @@ QRect CanvasWidget::draw_pixel_shape(QRect rect, patchy::ShapeKind kind, bool er
   }
   // Single-pass shape rendering composites each pixel once, so no buildup gate is needed; the gate
   // only matters for the crisp 1px-outline legacy path, which paints overlapping line segments.
-  if (brush_opacity_ < 100) {
+  if (!brush_opacity_.is_opaque()) {
     options.stroke_pixel_gate = [this](std::int32_t x, std::int32_t y) {
       return brush_stroke_pixels_.insert(x, y);
     };
@@ -1506,7 +1505,7 @@ QRect CanvasWidget::draw_pixel_shape(QRect rect, patchy::ShapeKind kind, bool er
 }
 
 QRect CanvasWidget::draw_shape_path_pixels(const patchy::VectorPath& path, bool erase) {
-  if (document_ == nullptr || path.empty() || brush_opacity_ <= 0) {
+  if (document_ == nullptr || path.empty() || brush_opacity_.is_zero()) {
     return {};
   }
   const auto& style = shape_pixel_style_;
@@ -1529,7 +1528,7 @@ QRect CanvasWidget::draw_shape_path_pixels(const patchy::VectorPath& path, bool 
       return {};
     }
     const auto bounds = target->bounds;
-    const auto opacity = static_cast<float>(brush_opacity_) / 100.0F;
+    const auto opacity = brush_opacity_.unit();
     QRect dirty;
     for (int y = covered.top(); y <= covered.bottom(); ++y) {
       for (int x = covered.left(); x <= covered.right(); ++x) {
@@ -1578,7 +1577,7 @@ QRect CanvasWidget::flood_fill(QPoint start) {
 
   // The Fill tool has its own Opacity/Soft/Tol/Contiguous (options bar), independent of the
   // brush: build the options at full brush opacity and let apply_fill_settings scale them.
-  auto options = edit_options(primary_color_, secondary_color_, brush_size_, 100, brush_softness_, fill_shapes(),
+  auto options = edit_options(primary_color_, secondary_color_, brush_size_, OpacityValue{}, brush_softness_, fill_shapes(),
                               active_layer_locks_transparent_pixels(), *this);
   apply_fill_settings(options, *this);
   return to_qrect(patchy::flood_fill(*document_, *document_->active_layer_id(), start.x(), start.y(), options));
@@ -1729,7 +1728,7 @@ QRect CanvasWidget::render_mask_shape(QRect rect, bool erase, patchy::ShapeKind 
   const auto value =
       erase ? std::uint8_t{0}
             : mask_value_from_color(shape_paint_preview_color(fill ? core.fill : core.stroke.content, primary_color_));
-  const auto opacity = static_cast<float>(brush_opacity_) / 100.0F;
+  const auto opacity = brush_opacity_.unit();
   QRect dirty;
   for (int y = affected.top(); y <= affected.bottom(); ++y) {
     for (int x = affected.left(); x <= affected.right(); ++x) {
@@ -2544,7 +2543,7 @@ void CanvasWidget::refresh_pending_pixel_shape_preview(PendingPixelShape& shape)
   shape.preview_inputs = inputs;
   shape.preview = QImage();
   shape.preview_origin = QPoint();
-  if (document_ == nullptr || brush_opacity_ <= 0) {
+  if (document_ == nullptr || brush_opacity_.is_zero()) {
     return;
   }
   const auto path = pending_pixel_shape_path(shape);
@@ -2566,7 +2565,7 @@ void CanvasWidget::refresh_pending_pixel_shape_preview(PendingPixelShape& shape)
   }
   QImage image(bounds.size(), QImage::Format_ARGB32_Premultiplied);
   image.fill(Qt::transparent);
-  const int opacity = brush_opacity_;
+  const auto opacity = brush_opacity_;
   const bool grayscale = inputs.grayscale;
   // The selection clips the paint as it clips the commit (a mask or a channel only when the
   // selection clips grayscale edits).
@@ -2578,7 +2577,7 @@ void CanvasWidget::refresh_pending_pixel_shape_preview(PendingPixelShape& shape)
       if (source[3] == 0) {
         continue;
       }
-      int alpha = (static_cast<int>(source[3]) * opacity + 50) / 100;
+      int alpha = opacity.apply_to_byte(source[3]);
       if (clipped) {
         const QPoint point(x, y);
         if (!selection_allows(point)) {
