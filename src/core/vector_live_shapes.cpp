@@ -727,7 +727,7 @@ double snap_polygon_drag_angle(double radians, int sides) noexcept {
   return std::abs(flat - radians) < std::abs(stepped - radians) ? flat : stepped;
 }
 
-bool set_live_polygon_first_vertex(LiveShapeParams& params, double x, double y) noexcept {
+bool set_live_polygon_first_vertex(LiveShapeParams& params, double x, double y, bool snap_angle) noexcept {
   const auto center = live_polygon_center(params);
   const double dx = x - center.x;
   const double dy = y - center.y;
@@ -740,7 +740,8 @@ bool set_live_polygon_first_vertex(LiveShapeParams& params, double x, double y) 
   params.top = center.y - radius;
   params.right = center.x + radius;
   params.bottom = center.y + radius;
-  params.polygon_angle = std::atan2(dy, dx);
+  const double angle = std::atan2(dy, dx);
+  params.polygon_angle = snap_angle ? snap_polygon_drag_angle(angle, params.polygon_sides) : angle;
   populate_live_shape_box_corners(params);
   return true;
 }

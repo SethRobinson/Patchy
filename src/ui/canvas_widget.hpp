@@ -4094,7 +4094,7 @@ private:
   [[nodiscard]] std::optional<ShapeLivePoints> shape_live_points_of(const Layer& layer) const;
   [[nodiscard]] ShapePoint shape_point_at(QPointF widget_point) const;
   bool press_shape_point(QMouseEvent* event);
-  void update_shape_point_drag(QPointF widget_point);
+  void update_shape_point_drag(QPointF widget_point, Qt::KeyboardModifiers modifiers);
   void release_shape_point(QMouseEvent* event);
   void cancel_shape_point_drag();
   bool apply_shape_point_cursor(QPointF widget_point);
@@ -5693,6 +5693,7 @@ private:
     patchy::LiveShapeParams current;  // the component now
     QPointF press_widget;
     QPointF press_document;
+    QPointF pointer_widget;  // where the pointer is now, for Shift pressed or let go there
     QPointF grab_offset;  // document offset from the press to the grabbed point
     // A polygon's center drag: the polygon's bounds at the press, the snap scan's source.
     std::vector<QRectF> snap_sources;
@@ -5706,6 +5707,11 @@ private:
   [[nodiscard]] bool shape_center_drag_active() const noexcept {
     return shape_point_drag_.has_value() && shape_point_drag_->kind == ShapePointsKind::Polygon &&
            shape_point_drag_->point == ShapePoint::First;
+  }
+  // A drag of a live polygon's vertex point: the only drag point Shift changes (GitHub #815).
+  [[nodiscard]] bool shape_vertex_drag_active() const noexcept {
+    return shape_point_drag_.has_value() && shape_point_drag_->kind == ShapePointsKind::Polygon &&
+           shape_point_drag_->point == ShapePoint::Second;
   }
   // A drag of a live line's end (GitHub issue 864): its snapped end shows the guide.
   [[nodiscard]] bool shape_line_end_drag_active() const noexcept {

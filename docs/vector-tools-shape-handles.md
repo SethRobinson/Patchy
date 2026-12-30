@@ -133,8 +133,8 @@ drawing points are corners it already has.
 
 - **Polygon** (a star too): its center and its first vertex. Dragging the vertex
   sets the radius and `polygon_angle` exactly as the Polygon tool's center-out drag
-  does without Shift (`set_live_polygon_first_vertex`, the math of `commit_polygon_drag`), so the
-  polygon turns and resizes about its center. Dragging the center moves it by the
+  does (`set_live_polygon_first_vertex`, the math of `commit_polygon_drag`), so the
+  polygon turns and resizes about its center; Shift snaps the angle (below). Dragging the center moves it by the
   pointer's travel on whole pixels and snaps it like a whole-shape drag (below).
   Sides, Star inset, both radii and a star's curves never change
   ([vector-tools-polygons.md](vector-tools-polygons.md#a-stars-inner-radius-and-curved-sides)).
@@ -158,15 +158,16 @@ line's end go through `snapped_document_point_f` like the second point of the
 drawing drag (whole pixels, the snap targets, their own layer's edges excluded);
 a line's end that snaps shows the Move tool's alignment guide, the vertex shows none
 ([alignment.md](alignment.md#snapped-shape-points), GitHub #864).
-Shift and Alt do nothing on the points. The Polygon drawing drag snaps its first
-vertex to 15 degree steps and to a flat bottom side with Shift
-([vector-tools-polygons.md](vector-tools-polygons.md#the-drawing-drag), GitHub
-#754 and #815); the vertex point does not repeat that, since any further behaviour of the points
-waits for the watch item of [legal](legal-constraints.md#shape-drag-points)
-(`ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat` pins that
-Shift leaves the vertex point alone). Line has
-no modifier rule. A point dropped under a pixel from the other one is ignored and the
-shape stays as it last was.
+Shift on the vertex point snaps its angle to the stops of the Polygon drawing drag
+([vector-tools-polygons.md](vector-tools-polygons.md#the-drawing-drag), GitHub #815): 15
+degree steps and the directions that lay the bottom side flat (`snap_polygon_drag_angle`),
+for the dragged polygon's own Sides, whatever the options bar's tool setting is, and under
+every shape tool. The radius stays the pointer's distance. Shift is folded from the drag's
+own move, release and key events (`shape_vertex_drag_active`), so pressing or letting go of
+it with the pointer still moves the preview. No guide or readout shows the angle, and no stop
+comes from another object's sides ([legal](legal-constraints.md#shape-drag-points)). Alt does
+nothing on the points, and Shift does nothing on the center point and a line's ends. A point
+dropped under a pixel from the other one is ignored and the shape stays as it last was.
 
 The center point moves the whole polygon, so it snaps as a
 [whole-shape drag](alignment.md#whole-shape-drags) does (GitHub #695, follow-up of
@@ -200,7 +201,8 @@ recognizes at any angle (`recognize_live_polygon`, GitHub #643); a re-aimed line
 writes its Line origination like one whose ends were typed into Shape Appearance.
 
 Tests: tests/ui/shape_resize_handles_tests.cpp (`ui_shape_tool_`) for the box and
-the points, `ui_shape_tool_path_mode_box_resizes_the_drawn_path`,
+the points, `ui_shape_tool_polygon_vertex_point_shift_snaps_to_the_drawing_drags_stops`,
+`ui_shape_tool_path_mode_box_resizes_the_drawn_path`,
 `ui_shape_stretch_keeps_rounded_and_curved_stars_live` (W / H, Properties and a side handle on a
 rounded and a curved star) and `ui_shape_tool_rotate_band_turns_*` among them;
 `ui_pending_pixel_shape_turns_by_the_band_outside_a_corner` and

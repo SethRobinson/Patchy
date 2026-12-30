@@ -13,6 +13,7 @@ Related documents:
 
 - [patent-research-shape-handles-values.md](patent-research-shape-handles-values.md): the values a polygon takes in fields, never on the canvas (Corner radius, GitHub #798; a star's Inner radius and curved sides, GitHub #820)
 - [patent-research-shape-handles-guides.md](patent-research-shape-handles-guides.md): the Move tool's alignment guide for snapped shape points and line ends (GitHub #864) and for the Free Transform box (GitHub #878), with US 9442623 read in full
+- [patent-research-shape-handles-vertex-angle.md](patent-research-shape-handles-vertex-angle.md): Shift on the polygon's vertex point (GitHub #815), with the class queries read to the end
 
 Question: may a shape tool show, in place of the eight-handle box, (a) a live Polygon's center
 and first vertex as two drag points, the vertex setting radius and angle exactly as the
@@ -25,7 +26,9 @@ for these two forms and no others.
 - A regular polygon or star: one disc on its center (a drag moves the shape on whole pixels;
   since 2026-11-13 it snaps as a whole-shape drag, [below](#center-point-snapping-github-695-follow-up))
   and one on its first vertex (a drag sets the radius and the angle about the unchanged
-  center). Side count and star inset are never changed by a point.
+  center; since 2026-12-30 Shift snaps that angle to the drawing drag's stops,
+  [record](patent-research-shape-handles-vertex-angle.md)). Side count and star inset are never
+  changed by a point.
 - A straight line with a weight and optional arrowheads: one disc on each end. A drag moves
   that end; the other end, the weight and the arrowheads stay.
 - Two discs are all that is drawn. The shape is regenerated from its parameters on every move.
@@ -240,19 +243,14 @@ Moved, with the star values of GitHub #820, to
   handle, vertex and center; line with end point handle) were not completed on 2026-11-10.
   They were repeated on 2026-11-13 for the first result page of each
   ([above](#center-point-snapping-github-695-follow-up)), and every US result named there was
-  then read through the USPTO service. The later result pages are still open, and the USPTO
-  service did not answer class or claim-text queries in the forms tried. Read them before the
-  points gain any further behaviour. Held by this item on 2026-11-27 (GitHub #754): a Shift
-  step of 15 degrees on the polygon's vertex point. The Polygon drawing drag got that step;
-  it is a modifier on the tool's own drag and adds nothing to the points. Still held on
-  2026-12-12 (GitHub #815): the same request for the vertex point, now with a stop where the
-  bottom side lies flat. The drawing drag got that stop too, and while a new polygon is
-  dragged out in Shape mode it shows the path outline every shape layer shows under the
-  shape tools (the outline Path mode's drag already previewed). Both are parts of the
-  drawing drag: the points are not shown during it and gained nothing.
+  then read through the USPTO service. Finished on 2026-12-30: the full lists of both classes
+  were read by title, with new queries for a key that snaps a handle's angle
+  ([record](patent-research-shape-handles-vertex-angle.md)). This item had held a Shift step on
+  the polygon's vertex point since 2026-11-27 (GitHub #754, #815); it is now built. What stays
+  open of the search is listed in that record.
 - Adobe filings from 2019 to 2021 around Photoshop 22's shape controls (October 2020: a line
   defined by two control points with two end handles, on-canvas controls for polygons) were
-  searched by keyword only.
+  searched by keyword and, on 2026-12-30, by class; no full list of them was read.
 - No assignee sweep for Apple, Microsoft, Corel, Serif, Figma or Canva.
 - Adobe US 9229636 ("Drawing support tool", priority 2010-10-22, estimated expiry 2033-10-03)
   turned up for "drag points": its description is about a virtual straight edge positioned by

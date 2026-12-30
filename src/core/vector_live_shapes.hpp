@@ -199,16 +199,19 @@ struct LiveShapePoint {
 inline constexpr double kPolygonAngleSnapDegrees = 15.0;
 // `radians` at the nearest whole step of kPolygonAngleSnapDegrees (a tie goes away from 0).
 [[nodiscard]] double snap_polygon_angle(double radians) noexcept;
-// What Shift snaps the first vertex direction of a Polygon drawing drag to (GitHub #815): the
-// nearest of the kPolygonAngleSnapDegrees steps and the directions that lay the bottom side of
-// a polygon of `sides` flat (a star's two lowest points level), which are 90 - 180 / sides
-// degrees plus whole turns of 360 / sides. Eight and ten sides have no flat-bottom direction
-// on a 15 degree step. A tie goes to the 15 degree step.
+// What Shift snaps the first vertex direction to, in a Polygon drawing drag and in a drag of a
+// finished polygon's vertex point (GitHub #815): the nearest of the kPolygonAngleSnapDegrees
+// steps and the directions that lay the bottom side of a polygon of `sides` flat (a star's two
+// lowest points level), which are 90 - 180 / sides degrees plus whole turns of 360 / sides.
+// Eight and ten sides have no flat-bottom direction on a 15 degree step. A tie goes to the 15
+// degree step.
 [[nodiscard]] double snap_polygon_drag_angle(double radians, int sides) noexcept;
 // Puts the first vertex at (x, y) about the unchanged center: the radius and polygon_angle
-// follow exactly as in the Polygon tool's center-out drag without Shift; Sides and Star inset
-// stay. False (params untouched) when the point is under a pixel from the center.
-bool set_live_polygon_first_vertex(LiveShapeParams& params, double x, double y) noexcept;
+// follow exactly as in the Polygon tool's center-out drag; Sides and Star inset stay. With
+// `snap_angle` (Shift) the angle is snap_polygon_drag_angle's for the polygon's own sides and
+// the radius still the distance to (x, y). False (params untouched) when the point is under a
+// pixel from the center.
+bool set_live_polygon_first_vertex(LiveShapeParams& params, double x, double y, bool snap_angle = false) noexcept;
 // Moves one end of a live line (`end`: the end point, else the start); the other end, the
 // weight and the arrowheads stay, and the box is refitted to the line the parameters
 // generate. False (params untouched) when the line would be under a pixel long.

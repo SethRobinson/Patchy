@@ -5195,6 +5195,14 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
     return;
   }
 
+  // And for the vertex point of a finished polygon, where Shift snaps the angle (GitHub #815).
+  // The other drag points have no modifier rule.
+  if (shape_vertex_drag_active() && event->key() == Qt::Key_Shift && !event->isAutoRepeat()) {
+    update_shape_point_drag(shape_point_drag_->pointer_widget, event->modifiers() | Qt::ShiftModifier);
+    event->accept();
+    return;
+  }
+
   // Shift/Alt toggled mid-shape-drag arrives as a key event, not a mouse move; update
   // the square/from-center constraints so a stationary cursor still snaps. A Polygon drag
   // takes Shift only (its first vertex in 15 degree steps, GitHub #754).
@@ -5789,6 +5797,11 @@ void CanvasWidget::keyReleaseEvent(QKeyEvent* event) {
       !event->isAutoRepeat()) {
     const auto bit = event->key() == Qt::Key_Shift ? Qt::ShiftModifier : Qt::AltModifier;
     update_shape_resize_drag(shape_resize_drag_->pointer_widget, event->modifiers() & ~bit);
+    event->accept();
+    return;
+  }
+  if (shape_vertex_drag_active() && event->key() == Qt::Key_Shift && !event->isAutoRepeat()) {
+    update_shape_point_drag(shape_point_drag_->pointer_widget, event->modifiers() & ~Qt::ShiftModifier);
     event->accept();
     return;
   }

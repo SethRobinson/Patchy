@@ -539,7 +539,7 @@ bool CanvasWidget::move_shape_resize_handle(QMouseEvent* event) {
       cancel_shape_point_drag();  // the release never arrived
       return true;
     }
-    update_shape_point_drag(event->position());
+    update_shape_point_drag(event->position(), event->modifiers());
     return true;
   }
   if (shape_resize_drag_.has_value()) {

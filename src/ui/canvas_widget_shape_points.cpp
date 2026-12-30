@@ -3,18 +3,21 @@
 // in Shape mode, a shape layer whose one component is a live polygon with a square box, or
 // a live line, shows the two points of the drag that drew it in place of the eight-handle
 // box (canvas_widget_shape_resize.cpp): a polygon's center and first vertex, a line's two
-// ends. Dragging the vertex sets the polygon's size and angle as the drawing drag does,
-// dragging the center moves it, dragging a line's end re-aims the line about the other end.
-// The shape is regenerated from its parameters on every move, so it stays live. The points
-// share the box's entry points: a press anywhere else still draws a new shape, Esc cancels,
-// and a drag previews through MainWindow and lands as one undo step.
+// ends. Dragging the vertex sets the polygon's size and angle as the drawing drag does (Shift
+// snaps the angle to that drag's stops, GitHub #815), dragging the center moves it, dragging a
+// line's end re-aims the line about the other end. The shape is regenerated from its
+// parameters on every move, so it stays live. The points share the box's entry points: a press
+// anywhere else still draws a new shape, Esc cancels, and a drag previews through MainWindow
+// and lands as one undo step.
 //
 // Legal boundary (docs/legal-constraints.md, "Shape drag points"): these are the two points
 // of the creation drag and nothing else. No point edits a corner radius, a side count or a
-// star inset, and nothing is drawn with the points but the two discs. The center point
-// moves the whole shape, so it snaps as every whole-shape drag does (GitHub issue 695):
-// the Move tool's scan of the polygon's bounds, both edges and the center on each axis,
-// never a feature chosen from where the drag was grabbed.
+// star inset, and nothing is drawn with the points but the two discs: no angle guide or
+// readout, and the stops come from a fixed step and the polygon's side count, never from the
+// directions of other objects' sides. The center point moves the whole shape, so it snaps as
+// every whole-shape drag does (GitHub issue 695): the Move tool's scan of the polygon's bounds,
+// both edges and the center on each axis, never a feature chosen from where the drag was
+// grabbed.
 
 #include "ui/canvas_widget.hpp"
 
@@ -166,6 +169,7 @@ bool CanvasWidget::press_shape_point(QMouseEvent* event) {
   drag.current = points->params;
   drag.press_widget = event->position();
   drag.press_document = document_position_f(event->position());
+  drag.pointer_widget = drag.press_widget;
   drag.grab_offset = (point == ShapePoint::First ? points->first : points->second) - drag.press_document;
   if (points->kind == ShapePointsKind::Polygon && point == ShapePoint::First) {
     // The center moves the whole polygon: its bounds, as they are at the press, are what
@@ -186,11 +190,12 @@ bool CanvasWidget::press_shape_point(QMouseEvent* event) {
   return true;
 }
 
-void CanvasWidget::update_shape_point_drag(QPointF widget_point) {
+void CanvasWidget::update_shape_point_drag(QPointF widget_point, Qt::KeyboardModifiers modifiers) {
   if (!shape_point_drag_.has_value()) {
     return;
   }
   auto& drag = *shape_point_drag_;
+  drag.pointer_widget = widget_point;
   if (!drag.moved) {
     // A click on a point changes nothing.
     if ((widget_point - drag.press_widget).manhattanLength() < QApplication::startDragDistance()) {
@@ -212,9 +217,10 @@ void CanvasWidget::update_shape_point_drag(QPointF widget_point) {
     translate_live_shape_params(edited, total.x(), total.y());
   } else {
     // The vertex or the line's end follows the pointer through the snap targets on whole
-    // pixels, as the second point of the drawing drag does. No modifier changes it: the
-    // drawing drag's Shift step (GitHub #754) is not repeated on the vertex point until the
-    // watch item of docs/legal-constraints.md, "Shape drag points", is read.
+    // pixels, as the second point of the drawing drag does. Shift on the vertex snaps its
+    // angle to the drawing drag's stops for this polygon's sides, under every shape tool, the
+    // radius staying the pointer's distance (GitHub #815); no other modifier or point has a
+    // rule.
     const auto held = pointer + drag.grab_offset;
     const bool line_end = drag.kind == ShapePointsKind::Line;
     const QPoint held_point(static_cast<int>(std::lround(held.x())), static_cast<int>(std::lround(held.y())));
@@ -226,7 +232,8 @@ void CanvasWidget::update_shape_point_drag(QPointF widget_point) {
                                : snapped_document_point_with_matches(held_point);
     const auto target = QPointF(snap.point);
     const bool placed = line_end ? set_live_line_point(edited, drag.point == ShapePoint::Second, target.x(), target.y())
-                                 : set_live_polygon_first_vertex(edited, target.x(), target.y());
+                                 : set_live_polygon_first_vertex(edited, target.x(), target.y(),
+                                                                 (modifiers & Qt::ShiftModifier) != 0);
     if (!placed) {
       edited = drag.current;  // on top of the other point: the shape stays as it last was
     }
@@ -254,7 +261,7 @@ void CanvasWidget::update_shape_point_drag(QPointF widget_point) {
 }
 
 void CanvasWidget::release_shape_point(QMouseEvent* event) {
-  update_shape_point_drag(event->position());
+  update_shape_point_drag(event->position(), event->modifiers());
   if (!shape_point_drag_.has_value()) {
     return;  // the preview callback ended the drag (the document was swapped)
   }
