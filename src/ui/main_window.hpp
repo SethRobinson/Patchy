@@ -3849,7 +3849,12 @@ private:
   // event filter: Enter in a field commits it and Esc drops the edit, then the keyboard goes
   // back to the canvas (or a live text session) so tool keys work again; a control reached
   // with Tab carries kOptionsBarKeyboardFocusProperty, which its QSS focus outline keys on.
+  // A click on an empty part of the bar, the tool palette or the document tab strip hands the
+  // keyboard back too, and so does the Font list when it closes (GitHub issue 890).
   bool handle_options_bar_focus_event(QObject* watched, QEvent* event);
+  // Queued, so the press or popup that asks for it is over first; dropped when `control`, the
+  // bar control that has the keyboard, has given it up by then or a popup or question is open.
+  void queue_keyboard_return_from_options_bar(QWidget* control);
   void return_keyboard_from_options_bar();
   // The text color panel is live; with no session each change would commit every selected
   // layer, so the layer edit waits for the picker to settle on `color`.

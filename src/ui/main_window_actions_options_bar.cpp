@@ -115,6 +115,8 @@
 #include <QString>
 #include <QStyle>
 #include <QStringLiteral>
+#include <QTabBar>
+#include <QTabWidget>
 #include <QTextEdit>
 #include <QToolBar>
 #include <QTimer>
@@ -660,13 +662,48 @@ std::vector<QWidget*> options_bar_tab_stops(QWidget* container) {
   return widgets;
 }
 
-// A live inline text session keeps the keyboard (GitHub issue 175).
-bool text_session_is_live(const CanvasWidget* canvas) {
+// The editor of a live inline text session, which keeps the keyboard (GitHub issue 175); null
+// without one.
+QTextEdit* live_text_session_editor(const CanvasWidget* canvas) {
   if (canvas == nullptr) {
+    return nullptr;
+  }
+  auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  if (editor == nullptr || editor->property(kTextEditorFinishedProperty).toBool() || !editor->isVisible()) {
+    return nullptr;
+  }
+  return editor;
+}
+
+// Whether a press at `position` on `widget` lands on an empty part of the options bar, the tool
+// palette or the document tab strip: the space between and beside their controls, a separator, or
+// a label that is no scrub handle. A press that a control let through (a disabled button) comes
+// by again on the control's parent: that is still the control's, so it does not count.
+bool press_is_on_empty_strip(const QWidget& widget, QPoint position, const QWidget& options_content,
+                             const QTabWidget* document_tabs) {
+  if (!widget.rect().contains(position) || widget.childAt(position) != nullptr) {
     return false;
   }
-  const auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
-  return editor != nullptr && !editor->property(kTextEditorFinishedProperty).toBool() && editor->isVisible();
+  if (&widget == &options_content || &widget == options_content.parentWidget()) {
+    return !scrub_handle_at(widget, position);
+  }
+  if (options_content.isAncestorOf(&widget)) {
+    return dynamic_cast<const OptionsBarSeparator*>(&widget) != nullptr ||
+           (qobject_cast<const QLabel*>(&widget) != nullptr && !scrub_handle_at(widget, position));
+  }
+  if (document_tabs != nullptr && document_tabs->isAncestorOf(&widget)) {
+    const auto* tabs = document_tabs->tabBar();
+    return &widget == tabs && tabs->tabAt(position) < 0;
+  }
+  // The palette's own surface, its color cell, a two-column row and the lines between groups.
+  const auto name = widget.objectName();
+  if (name == QLatin1String("toolPalette")) {
+    return true;
+  }
+  const auto* parent = widget.parentWidget();
+  return parent != nullptr && parent->objectName() == QLatin1String("toolPalette") &&
+         (name == QLatin1String("toolPaletteFooter") || name == QLatin1String("toolPaletteRow") ||
+          widget.inherits("QToolBarSeparator"));
 }
 
 }  // namespace
@@ -679,6 +716,19 @@ bool MainWindow::handle_options_bar_focus_event(QObject* watched, QEvent* event)
     return false;
   }
   auto* widget = static_cast<QWidget*>(watched);
+  if (type == QEvent::MouseButtonPress) {
+    // Nothing takes the keyboard on an empty part of the bar, the tool palette or the tab strip,
+    // so a click there left it in the field. It counts as a click away, like one on the canvas:
+    // the field keeps its typed value (GitHub issue 890). The press itself goes on, for the
+    // palette's grip.
+    const auto* mouse = static_cast<QMouseEvent*>(event);
+    if (auto* focus = QApplication::focusWidget();
+        mouse->button() == Qt::LeftButton && focus != nullptr && options_flow_container_->isAncestorOf(focus) &&
+        press_is_on_empty_strip(*widget, mouse->position().toPoint(), *options_flow_container_, document_tabs_)) {
+      queue_keyboard_return_from_options_bar(focus);
+      return false;
+    }
+  }
   if (!options_flow_container_->isAncestorOf(widget)) {
     return false;
   }
@@ -689,7 +739,7 @@ bool MainWindow::handle_options_bar_focus_event(QObject* watched, QEvent* event)
     // still pans the canvas. A live text session keeps the keyboard instead (issue 175).
     if (static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton && control->isEnabled() &&
         options_bar_takes_tab_focus(control) && (control->focusPolicy() & Qt::ClickFocus) == 0 &&
-        !control->hasFocus() && !text_session_is_live(canvas_)) {
+        !control->hasFocus() && live_text_session_editor(canvas_) == nullptr) {
       control->setFocus(Qt::MouseFocusReason);
     }
     return false;
@@ -813,12 +863,19 @@ bool MainWindow::handle_options_bar_focus_event(QObject* watched, QEvent* event)
   // The control handles the key first (a field commits on Enter), then the keyboard goes back to
   // the canvas, after this press, so the canvas never sees it (an Esc there would cancel a
   // transform or drop the selection). A control that lost the keyboard meanwhile keeps its place.
+  queue_keyboard_return_from_options_bar(control);
+  return false;
+}
+
+void MainWindow::queue_keyboard_return_from_options_bar(QWidget* control) {
   QTimer::singleShot(0, this, [this, control = QPointer<QWidget>(control)] {
-    if (control != nullptr && control->hasFocus() && QApplication::activePopupWidget() == nullptr) {
+    // The window's own focus widget, not the application's: a list can close because another
+    // window took over, and the control would have the keyboard again on the way back.
+    if (control != nullptr && control->window()->focusWidget() == control &&
+        QApplication::activePopupWidget() == nullptr && QApplication::activeModalWidget() == nullptr) {
       return_keyboard_from_options_bar();
     }
   });
-  return false;
 }
 
 void MainWindow::return_keyboard_from_options_bar() {
@@ -829,8 +886,20 @@ void MainWindow::return_keyboard_from_options_bar() {
     }
     return;
   }
-  if (const auto* editor = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
-      editor != nullptr && !editor->property(kTextEditorFinishedProperty).toBool() && editor->isVisible()) {
+  auto* editor = live_text_session_editor(canvas_);
+  if (const auto* bar_window = options_flow_container_ != nullptr ? options_flow_container_->window() : nullptr;
+      bar_window != nullptr && !bar_window->isActiveWindow()) {
+    // Another window has the keyboard and keeps it; only this window's remembered focus moves.
+    // A canvas in a float window has a window of its own to remember it.
+    if (auto* target = editor != nullptr ? static_cast<QWidget*>(editor) : canvas_; target->window() == bar_window) {
+      target->setFocus(Qt::OtherFocusReason);
+    } else if (auto* focus = bar_window->focusWidget();
+               focus != nullptr && options_flow_container_->isAncestorOf(focus)) {
+      focus->clearFocus();
+    }
+    return;
+  }
+  if (editor != nullptr) {
     return_keyboard_to_text_editor();
     return;
   }
@@ -6286,6 +6355,12 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
   // the field still holds focus, and an active popup tells the two apart.
   for (QComboBox* combo : {static_cast<QComboBox*>(text_font_combo_), text_style_combo_}) {
     connect(combo, QOverload<int>::of(&QComboBox::activated), this, [this](int) { return_keyboard_to_text_editor(); });
+  }
+  if (auto* fonts = qobject_cast<FontPickerCombo*>(text_font_combo_); fonts != nullptr) {
+    // With or without a pick, and with no session too: the box is a text field, so a letter key
+    // would go into the font's name (GitHub issue 890).
+    connect(fonts, &FontPickerCombo::list_closed, this,
+            [this, fonts] { queue_keyboard_return_from_options_bar(fonts); });
   }
   connect(text_size_spin_, &QAbstractSpinBox::editingFinished, this, [this] {
     if (text_size_spin_->hasFocus() && QApplication::activePopupWidget() == nullptr) {

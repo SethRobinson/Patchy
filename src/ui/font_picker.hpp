@@ -203,6 +203,10 @@ signals:
   void entry_previewed(const QString& family);
   // The popup closed; a pick reports itself right after, through currentFontChanged and activated.
   void entry_preview_ended();
+  // The popup is gone, whatever closed it, and a pick has gone through, with any question it asked
+  // answered. The control has the keyboard then; the options bar hands it on (GitHub issue 890).
+  // Also sent for the click that closed the popup when it reaches the control afterwards.
+  void list_closed();
 
 protected:
   void focusOutEvent(QFocusEvent* event) override;
@@ -233,6 +237,7 @@ private:
   QString previewed_entry_;  // what entry_previewed last reported to the open popup's owner
 
   QPointer<QFrame> popup_;
+  bool committing_pick_{false};  // the popup is hidden, the pick still going through
   // Toggle guard: the click that dismisses the Qt::Popup is replayed onto the combo (or lands
   // while the popup is still closing), which would instantly reopen it. Same machinery as
   // BrushTipPicker::show_popup().

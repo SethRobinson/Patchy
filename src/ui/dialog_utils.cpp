@@ -816,6 +816,8 @@ public:
     label->setCursor(Qt::SizeHorCursor);
   }
 
+  [[nodiscard]] bool scrubs() const { return scrub_target_enabled(spin_); }
+
 protected:
   bool eventFilter(QObject* watched, QEvent* event) override {
     if (watched != label_ || spin_.isNull()) {
@@ -1050,15 +1052,20 @@ public:
     if (parent == nullptr) {
       return;
     }
-    // One zone set per parent, reached through a property (no Q_OBJECT for findChild).
-    constexpr auto kZonesProperty = "patchy.scrubGapZones";
-    auto* zones = static_cast<ScrubGapZones*>(parent->property(kZonesProperty).value<QObject*>());
+    auto* zones = zones_of(*parent);
     if (zones == nullptr) {
       zones = new ScrubGapZones(parent);
       parent->setProperty(kZonesProperty, QVariant::fromValue<QObject*>(zones));
     }
     zones->pairs_.push_back({label, spin});
   }
+
+  // One zone set per parent, reached through a property (no Q_OBJECT for findChild).
+  static ScrubGapZones* zones_of(const QWidget& parent) {
+    return static_cast<ScrubGapZones*>(parent.property(kZonesProperty).value<QObject*>());
+  }
+
+  [[nodiscard]] bool scrubs_at(QPoint position) const { return scrub_target_enabled(spin_at(position)); }
 
 protected:
   bool eventFilter(QObject* watched, QEvent* event) override {
@@ -1108,6 +1115,7 @@ private:
   // The widest gap that still reads as "label, field": layout spacing, never a slider
   // or another control sitting between them.
   static constexpr int kMaxGap = 24;
+  static constexpr char kZonesProperty[] = "patchy.scrubGapZones";
 
   explicit ScrubGapZones(QWidget* parent)
       : QObject(parent), parent_(parent), parent_had_cursor_(parent->testAttribute(Qt::WA_SetCursor)) {
@@ -2181,6 +2189,16 @@ void install_prefix_scrub(QSpinBox* spin) {
 
 bool spin_box_scrub_active(const QAbstractSpinBox* spin) {
   return spin != nullptr && spin->property(kScrubActiveProperty).toBool();
+}
+
+bool scrub_handle_at(const QWidget& widget, QPoint position) {
+  for (const auto* child : widget.children()) {
+    if (const auto* handle = dynamic_cast<const ScrubLabelHandle*>(child); handle != nullptr && handle->scrubs()) {
+      return true;
+    }
+  }
+  const auto* zones = ScrubGapZones::zones_of(widget);
+  return zones != nullptr && zones->scrubs_at(position);
 }
 
 bool scrub_in_progress() {

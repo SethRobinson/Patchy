@@ -147,6 +147,10 @@ inline constexpr char kScrubLabelExemptProperty[] = "patchy.scrubLabelExempt";
 // X/Y/W/H fields); typed values and arrow steps arrive with it false.
 inline constexpr char kScrubActiveProperty[] = "patchy.scrubActive";
 [[nodiscard]] bool spin_box_scrub_active(const QAbstractSpinBox* spin);
+// Whether a left press at `position` on `widget` is a scrub gesture's: `widget` is a label with a
+// scrub handle, or the parent of one and `position` lies in the gap beside it. False while the
+// field is disabled or read-only. The field itself is not asked about here.
+[[nodiscard]] bool scrub_handle_at(const QWidget& widget, QPoint position);
 // True while a scrub of any field is changing its value: from the move that passed the drag
 // distance until just before the scrub's editingFinished. An edit that groups a field's
 // values into one undo step by a pause between them (the shape bars' fields) does not end

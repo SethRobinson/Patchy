@@ -11,6 +11,8 @@
 #include "ui/color_panel.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/eyedropper_sample_overlay.hpp"
+#include "ui/font_family_filters.hpp"
+#include "ui/font_picker.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/theme_palette.hpp"
 #include "ui/compatibility_report.hpp"
@@ -20,6 +22,7 @@
 #include "formats/tga_document_io.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/measurement_units.hpp"
+#include "ui/options_flow_layout.hpp"
 #include "ui/main_window.hpp"
 #include "ui/tool_cursors.hpp"
 #include "ui/script_folders.hpp"
@@ -46,6 +49,7 @@
 #include <QDoubleSpinBox>
 #include <QFileInfo>
 #include <QFrame>
+#include <QFontDatabase>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QHelpEvent>
@@ -54,6 +58,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QList>
+#include <QListView>
 #include <QTemporaryDir>
 #include <QMetaObject>
 #include <QPainter>
@@ -68,9 +73,13 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSpinBox>
+#include <QScopeGuard>
 #include <QStringList>
 #include <QSlider>
 #include <QTabWidget>
+#include <QTabBar>
+#include <QTextCursor>
+#include <QTextEdit>
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidget>
@@ -3805,6 +3814,457 @@ void ui_options_bar_enter_and_esc_return_the_keyboard_to_the_canvas() {
   canvas->removeEventFilter(&canvas_escapes);
 }
 
+// The Type tool's options bar for the tests of GitHub issue 890: a wide, tall window (room on
+// every strip that has empty space) and on request an open text session. A check that does not
+// hold is printed and counted, so one run on unmodified code lists every case.
+struct OptionsBarKeyboardWindow {
+  patchy::ui::MainWindow window;
+  patchy::ui::CanvasWidget* canvas{nullptr};
+  patchy::ui::FontPickerCombo* font{nullptr};
+  QDoubleSpinBox* size{nullptr};
+  QPointer<QTextEdit> editor;
+  QString session_text;
+  int problems{0};
+
+  explicit OptionsBarKeyboardWindow(bool live) {
+    show_window(window);
+    window.resize(1700, 1100);
+    require_action(window, "toolTypeAction")->trigger();
+    QApplication::processEvents();
+    canvas = require_canvas(window);
+    font = window.findChild<patchy::ui::FontPickerCombo*>(QStringLiteral("textFontCombo"));
+    size = window.findChild<QDoubleSpinBox*>(QStringLiteral("textSizeSpin"));
+    CHECK(font != nullptr && size != nullptr);
+    if (live) {
+      patchy::ui::MainWindowTestAccess::add_text_at(window, QPoint(60, 60));
+      QApplication::processEvents();
+      (void)wait_for_text_editor_settled(*canvas, 1000);
+      editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+      CHECK(editor != nullptr);
+      session_text = QStringLiteral("Keep");
+      editor->textCursor().insertText(session_text);  // replaces the placeholder
+      QApplication::processEvents();
+      (void)wait_for_text_editor_settled(*canvas, 1000);
+    }
+  }
+
+  void expect(bool held, const QString& what) {
+    if (!held) {
+      ++problems;
+      auto* focus = QApplication::focusWidget();
+      std::printf("    did not hold: %s (keyboard: %s %s)\n", qPrintable(what),
+                  focus != nullptr ? focus->metaObject()->className() : "nowhere",
+                  focus != nullptr ? qPrintable(focus->objectName()) : "");
+    }
+  }
+
+  // The keyboard is on the canvas and a letter switches tools, or it is in the session, which is
+  // still open with its text, and a letter types.
+  void expect_keyboard_returned(const QString& after) {
+    if (session_text.isEmpty()) {
+      expect(canvas->hasFocus(), after + QStringLiteral(": the canvas has the keyboard"));
+      QTest::keyClick(QApplication::focusWidget() != nullptr ? QApplication::focusWidget() : &window, Qt::Key_B);
+      QApplication::processEvents();
+      expect(canvas->tool() == patchy::ui::CanvasTool::Brush, after + QStringLiteral(": B picks the Brush"));
+      require_action(window, "toolTypeAction")->trigger();
+    } else {
+      auto* open = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+      expect(editor != nullptr && open == editor && editor->isVisible(),
+             after + QStringLiteral(": the text session is open"));
+      if (editor == nullptr) {
+        return;
+      }
+      expect(editor->toPlainText() == session_text, after + QStringLiteral(": the text is unchanged"));
+      const bool returned = editor->hasFocus();
+      expect(returned, after + QStringLiteral(": the text has the keyboard"));
+      if (returned) {
+        QTest::keyClick(editor, Qt::Key_X);
+        QApplication::processEvents();
+        session_text += QLatin1Char('x');
+        expect(editor->toPlainText() == session_text, after + QStringLiteral(": the next letter types"));
+      }
+    }
+    settle();
+  }
+
+  // Out of the bar again whatever the case before it left.
+  void settle() {
+    if (font->hasFocus() || size->hasFocus()) {
+      QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape);
+    }
+    QApplication::processEvents();
+    if (editor != nullptr) {
+      (void)wait_for_text_editor_settled(*canvas, 1000);
+    }
+  }
+
+  // The list as a click on the control's arrow opens it.
+  QWidget* open_font_list() {
+    click_widget_like_a_user(window, font->mapTo(&window, QPoint(font->width() - 8, font->height() / 2)));
+    QApplication::processEvents();
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      if (widget->objectName() == QLatin1String(patchy::ui::kFontPickerPopupObjectName) && widget->isVisible()) {
+        return widget;
+      }
+    }
+    return nullptr;
+  }
+};
+
+struct FontListSettingsRestorer {
+  SettingsValueRestorer recent{QString::fromLatin1(patchy::ui::kFontPickerRecentFamiliesKey)};
+  SettingsValueRestorer family{QStringLiteral("tools/textFontFamily")};
+  SettingsValueRestorer style{QStringLiteral("tools/textFontStyle")};
+};
+
+// The Font list opened from the options bar hands the keyboard back when it closes, whatever
+// closes it, to the canvas or to the text being edited (GitHub issue 890): it used to stay in the
+// Font box, where the next letter went into the font's name.
+void ui_options_bar_font_list_closing_returns_the_keyboard() {
+  register_test_fonts(TestFontRole::UiDefault);
+  register_test_fonts(TestFontRole::Verdana);
+  if (QFontDatabase::families().size() < 2) {
+    patchy::test::skip("fewer than two font families on this machine");
+  }
+  const FontListSettingsRestorer restore_settings;
+  const auto restore_pointer = qScopeGuard([pointer = QCursor::pos()] { QCursor::setPos(pointer); });
+  const auto flash_time = QApplication::cursorFlashTime();
+  const auto restore_flash = qScopeGuard([flash_time] { QApplication::setCursorFlashTime(flash_time); });
+  QApplication::setCursorFlashTime(0);  // a steady caret for the captures
+  int problems = 0;
+  for (const bool live : {false, true}) {
+    OptionsBarKeyboardWindow bar(live);
+    auto& window = bar.window;
+    const QString where = live ? QStringLiteral("text session, ") : QStringLiteral("no session, ");
+    // Off the control: a list that closes under the pointer ignores a quick reopening click.
+    QCursor::setPos(window.mapToGlobal(window.rect().center()));
+
+    const auto search_of = [](QWidget& popup) {
+      return popup.findChild<QLineEdit*>(QStringLiteral("textFontPickerSearchEdit"));
+    };
+    const auto pick_other_family = [&bar](QWidget& popup, bool click) {
+      auto* list = popup.findChild<QListView*>(QStringLiteral("textFontPickerList"));
+      const auto current = bar.font->row_family();
+      for (int row = 0; row < list->model()->rowCount(); ++row) {
+        const auto index = list->model()->index(row, 0);
+        if (index.data(patchy::ui::kFontPickerRowKindRole).toInt() !=
+                static_cast<int>(patchy::ui::FontPickerRowKind::family) ||
+            index.data(patchy::ui::kFontPickerRecentRowRole).toBool() ||  // in the pane above
+            index.data(Qt::DisplayRole).toString() == current) {
+          continue;
+        }
+        const auto family = index.data(Qt::DisplayRole).toString();
+        list->scrollTo(index);
+        if (click) {
+          QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, list->visualRect(index).center());
+        } else {
+          list->setCurrentIndex(index);
+          QTest::keyClick(popup.findChild<QLineEdit*>(QStringLiteral("textFontPickerSearchEdit")), Qt::Key_Return);
+        }
+        return family;
+      }
+      return QString();
+    };
+    QString picked;
+    struct Close {
+      const char* name;
+      std::function<void(QWidget&)> run;
+    };
+    const std::vector<Close> ways = {
+        {"Esc", [&](QWidget& popup) { QTest::keyClick(search_of(popup), Qt::Key_Escape); }},
+        {"a click outside",
+         [&](QWidget& popup) {
+           send_mouse(popup, QEvent::MouseButtonPress, QPoint(-30, 40), Qt::LeftButton, Qt::LeftButton);
+         }},
+        {"a second click on the arrow",
+         [&](QWidget&) {
+           click_widget_like_a_user(window,
+                                    bar.font->mapTo(&window, QPoint(bar.font->width() - 8, bar.font->height() / 2)));
+         }},
+        {"a click on a font", [&](QWidget& popup) { picked = pick_other_family(popup, true); }},
+        {"Enter in Search", [&](QWidget& popup) { picked = pick_other_family(popup, false); }},
+    };
+    for (const auto& way : ways) {
+      const auto name = where + QString::fromLatin1(way.name);
+      picked.clear();
+      const auto before = bar.font->row_family();
+      QPointer<QWidget> popup = bar.open_font_list();
+      CHECK(popup != nullptr);
+      way.run(*popup);
+      QApplication::processEvents();
+      bar.expect(popup == nullptr || !popup->isVisible(), name + QStringLiteral(": the list closed"));
+      bar.expect(bar.font->row_family() == (picked.isEmpty() ? before : picked),
+                 name + QStringLiteral(": the font is the pick"));
+      if (way.name == std::string_view("Esc")) {
+        save_widget_artifact(live ? "issue_890_font_list_closed_session" : "issue_890_font_list_closed", window);
+      }
+      bar.expect_keyboard_returned(name);
+    }
+
+    // The press that closed the list is replayed onto the arrow under it: the list stays closed
+    // and the control must not keep the keyboard that press gave it.
+    {
+      const QPoint arrow(bar.font->width() - 8, bar.font->height() / 2);
+      QPointer<QWidget> popup = bar.open_font_list();
+      CHECK(popup != nullptr);
+      QCursor::setPos(bar.font->mapToGlobal(arrow));
+      popup->close();
+      QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+      bar.font->setFocus(Qt::MouseFocusReason);
+      QMouseEvent press(QEvent::MouseButtonPress, QPointF(arrow), QPointF(bar.font->mapToGlobal(arrow)), Qt::LeftButton,
+                        Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(bar.font, &press);
+      QCursor::setPos(window.mapToGlobal(window.rect().center()));
+      QApplication::processEvents();
+      bar.expect(QApplication::activePopupWidget() == nullptr, where + QStringLiteral("replayed click: the list is closed"));
+      bar.expect_keyboard_returned(where + QStringLiteral("a replayed click on the arrow"));
+    }
+
+    // A pick that asks first: the question keeps the keyboard until it is answered.
+    {
+      bool question_kept_the_keyboard = false;
+      int asked = 0;
+      const auto connection = QObject::connect(bar.font, &QFontComboBox::currentFontChanged, bar.font, [&] {
+        if (asked++ > 0) {
+          return;
+        }
+        QDialog question(&window);
+        auto* answer = new QLineEdit(&question);
+        QTimer::singleShot(0, &question, [answer] { answer->setFocus(); });
+        QTimer::singleShot(150, &question, [&] {
+          question_kept_the_keyboard = question.isActiveWindow() && answer->hasFocus();
+          question.accept();
+        });
+        question.exec();
+      });
+      QPointer<QWidget> popup = bar.open_font_list();
+      CHECK(popup != nullptr);
+      (void)pick_other_family(*popup, true);
+      window.activateWindow();  // as a desktop does when the question closes; offscreen does not
+      QApplication::processEvents();
+      QObject::disconnect(connection);
+      bar.expect(asked == 1 && question_kept_the_keyboard, where + QStringLiteral("the question kept the keyboard"));
+      bar.expect_keyboard_returned(where + QStringLiteral("a pick that asked first"));
+    }
+
+    // The list closed because another window took over: that one keeps the activation, and the
+    // keyboard is in the right place when the user is back. The offscreen platform keeps the old
+    // window active while a popup is open, so the report is sent by hand once it is not.
+    {
+      QWidget other;
+      other.resize(200, 100);
+      other.show();
+      window.activateWindow();
+      QApplication::processEvents();
+      bar.font->setFocus(Qt::MouseFocusReason);
+      other.activateWindow();
+      QApplication::processEvents();
+      CHECK(QApplication::activeWindow() == &other && window.focusWidget() == bar.font);
+      Q_EMIT bar.font->list_closed();
+      QApplication::processEvents();
+      bar.expect(QApplication::activeWindow() == &other, where + QStringLiteral("the other window stays active"));
+      bar.expect(window.focusWidget() != bar.font, where + QStringLiteral("the Font box is not next in line"));
+      window.activateWindow();
+      QApplication::processEvents();
+      bar.expect_keyboard_returned(where + QStringLiteral("back from another window"));
+    }
+
+    // A click into the Font box is for typing a name: the keyboard stays, also with the list just
+    // closed by that click.
+    {
+      QPointer<QWidget> popup = bar.open_font_list();
+      CHECK(popup != nullptr);
+      popup->close();
+      QApplication::processEvents();  // Qt posts the replayed press after the popup is gone
+      auto* edit = bar.font->lineEdit();
+      click_widget_like_a_user(window, edit->mapTo(&window, edit->rect().center()));
+      QApplication::processEvents();
+      bar.expect(bar.font->hasFocus(), where + QStringLiteral("a click into the Font box keeps the keyboard there"));
+      bar.settle();
+    }
+
+    // The same control in a dialog keeps the keyboard in the dialog.
+    if (!live) {
+      QDialog dialog(&window);
+      auto* picker = new patchy::ui::FontPickerCombo(&dialog);
+      dialog.resize(300, 80);
+      dialog.show();
+      dialog.activateWindow();
+      picker->setFocus();
+      QApplication::processEvents();
+      picker->showPopup();
+      QApplication::processEvents();
+      picker->hidePopup();
+      QApplication::processEvents();
+      bar.expect(picker->hasFocus(), QStringLiteral("a dialog's font control keeps the keyboard"));
+    }
+    problems += bar.problems;
+  }
+  CHECK(problems == 0);
+}
+
+// A click on an empty part of the options bar, the tool palette or the document tab strip takes
+// the keyboard out of an options bar field like a click on the canvas: the typed value stays, and
+// a text session stays open (GitHub issue 890). Real controls keep their own click.
+void ui_options_bar_empty_area_clicks_return_the_keyboard() {
+  register_test_fonts(TestFontRole::UiDefault);
+  register_test_fonts(TestFontRole::Verdana);
+  const FontListSettingsRestorer restore_settings;
+  const auto flash_time = QApplication::cursorFlashTime();
+  const auto restore_flash = qScopeGuard([flash_time] { QApplication::setCursorFlashTime(flash_time); });
+  QApplication::setCursorFlashTime(0);
+  int problems = 0;
+  for (const bool live : {false, true}) {
+    OptionsBarKeyboardWindow bar(live);
+    auto& window = bar.window;
+    const QString where = live ? QStringLiteral("text session, ") : QStringLiteral("no session, ");
+    auto* content = window.findChild<QWidget*>(QStringLiteral("OptionsContent"));
+    auto* palette = window.findChild<QToolBar*>(QStringLiteral("toolPalette"));
+    auto* tabs = window.findChild<QTabBar*>(QStringLiteral("documentTabBar"));
+    CHECK(content != nullptr && palette != nullptr && tabs != nullptr);
+    if (content == nullptr || palette == nullptr || tabs == nullptr) {
+      return;
+    }
+    struct Spot {
+      QString name;
+      QPoint point;  // in the window
+    };
+    std::vector<Spot> spots;
+    const auto add_spot = [&](const QString& name, QWidget& strip, QPoint local) {
+      spots.push_back({name, strip.mapTo(&window, local)});
+    };
+    // The right end of the bar, a plain label (Font's box is no scrub field) and a separator.
+    const QPoint bar_end(content->width() - 20, content->height() / 2);
+    CHECK(content->childAt(bar_end) == nullptr);
+    add_spot(QStringLiteral("the end of the options bar"), *content, bar_end);
+    QWidget* font_label = nullptr;
+    QWidget* separator = nullptr;
+    QWidget* size_label = nullptr;
+    for (auto* child : content->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly)) {
+      if (!child->isVisible()) {
+        continue;
+      }
+      if (auto* label = qobject_cast<QLabel*>(child); label != nullptr) {
+        font_label = label->text().startsWith(QStringLiteral("Font")) ? label : font_label;
+        size_label = label->text().startsWith(QStringLiteral("Size")) ? label : size_label;
+      } else if (dynamic_cast<patchy::ui::OptionsBarSeparator*>(child) != nullptr) {
+        separator = child;
+      }
+    }
+    CHECK(font_label != nullptr && separator != nullptr && size_label != nullptr);
+    add_spot(QStringLiteral("the Font label"), *font_label, font_label->rect().center());
+    add_spot(QStringLiteral("an options bar separator"), *separator, separator->rect().center());
+    // The palette's free space under its tools, clear of the grip at the top.
+    QPoint palette_free(-1, -1);
+    for (int y = palette->height() - 1; y > palette->height() / 2; --y) {
+      const QPoint point(palette->width() / 2, y);
+      if (palette->childAt(point) == nullptr && palette->childAt(point - QPoint(0, 6)) == nullptr) {
+        palette_free = point - QPoint(0, 3);
+        break;
+      }
+    }
+    CHECK(palette_free.y() > 0);
+    add_spot(QStringLiteral("the tool palette"), *palette, palette_free);
+    const QPoint strip_free(tabs->width() - 40, tabs->height() / 2);
+    CHECK(tabs->count() > 0 && tabs->tabAt(strip_free) < 0);
+    add_spot(QStringLiteral("the tab strip"), *tabs, strip_free);
+
+    const auto click = [&window](QPoint point) {
+      click_widget_like_a_user(window, point);
+      QApplication::processEvents();
+    };
+    const auto focus_field = [&click, &window](QWidget& field) {
+      click(field.mapTo(&window, QPoint(field.width() / 3, field.height() / 2)));
+    };
+    int typed = 30;
+    for (const auto& spot : spots) {
+      const auto name = where + spot.name;
+      focus_field(*bar.font);
+      bar.expect(bar.font->hasFocus(), name + QStringLiteral(": the Font box took the keyboard"));
+      click(spot.point);
+      bar.expect_keyboard_returned(name + QStringLiteral(" from Font"));
+
+      ++typed;
+      focus_field(*bar.size);
+      bar.expect(bar.size->hasFocus(), name + QStringLiteral(": Size took the keyboard"));
+      bar.size->selectAll();
+      QTest::keyClicks(QApplication::focusWidget(), QString::number(typed));
+      if (!live && spot.point == spots.back().point) {
+        click(spot.point);
+        save_widget_artifact("issue_890_size_after_tab_strip_click", window);
+      } else {
+        click(spot.point);
+      }
+      bar.expect(std::abs(bar.size->value() - typed) < 0.01, name + QStringLiteral(": the typed size is kept"));
+      bar.expect_keyboard_returned(name + QStringLiteral(" from Size"));
+      bar.expect(std::abs(bar.size->value() - typed) < 0.01, name + QStringLiteral(": the typed size is still there"));
+    }
+
+    // A whole family name typed by hand is kept the same way.
+    if (const auto families = QFontDatabase::families(); families.contains(QStringLiteral("Verdana"))) {
+      focus_field(*bar.font);
+      bar.font->lineEdit()->selectAll();
+      bar.font->lineEdit()->insert(QStringLiteral("Verdana"));
+      click(spots.front().point);
+      bar.expect(bar.font->row_family() == QStringLiteral("Verdana"), where + QStringLiteral("the typed font is kept"));
+      bar.expect_keyboard_returned(where + QStringLiteral("after a typed font"));
+    }
+
+    if (live) {
+      problems += bar.problems;
+      continue;
+    }
+    // Real controls: the current tab, a scrub label and its gap, and a button that takes no focus
+    // leave Size with the keyboard and its typed text; another field takes the keyboard.
+    const auto gap = QPoint(size_label->geometry().right() + 2, size_label->geometry().center().y());
+    CHECK(content->childAt(gap) == nullptr);
+    auto* underline = window.findChild<QWidget*>(QStringLiteral("textUnderlineButton"));
+    CHECK(underline != nullptr);
+    const std::vector<Spot> controls = {
+        {QStringLiteral("the current tab"), tabs->mapTo(&window, tabs->tabRect(0).center() - QPoint(10, 0))},
+        {QStringLiteral("the Size label"), size_label->mapTo(&window, size_label->rect().center())},
+        {QStringLiteral("the gap beside the Size label"), content->mapTo(&window, gap)},
+        {QStringLiteral("Underline"), underline->mapTo(&window, underline->rect().center())},
+        {QStringLiteral("Underline again"), underline->mapTo(&window, underline->rect().center())},
+    };
+    for (const auto& control : controls) {
+      focus_field(*bar.size);
+      click(control.point);
+      bar.expect(bar.size->hasFocus(), control.name + QStringLiteral(" leaves the keyboard in Size"));
+      bar.settle();
+    }
+    focus_field(*bar.size);
+    focus_field(*bar.font);
+    bar.expect(bar.font->hasFocus(), QStringLiteral("a click into another field moves the keyboard there"));
+    // A right click on an empty part opens menus and moves nothing.
+    send_mouse(*content, QEvent::MouseButtonPress, bar_end, Qt::RightButton, Qt::RightButton);
+    QApplication::processEvents();
+    bar.expect(bar.font->hasFocus(), QStringLiteral("a right click moves nothing"));
+    bar.settle();
+
+    // Any tool's fields: the Brush's Size.
+    require_action_by_text(window, QStringLiteral("Brush"))->trigger();
+    QApplication::processEvents();
+    auto* brush_size = window.findChild<QSpinBox*>(QStringLiteral("brushSizeSpin"));
+    CHECK(brush_size != nullptr);
+    if (brush_size != nullptr) {
+      const auto old_size = brush_size->value();
+      for (const auto& spot : {spots.front(), spots[spots.size() - 2], spots.back()}) {
+        ++typed;
+        focus_field(*brush_size);
+        brush_size->selectAll();
+        QTest::keyClicks(QApplication::focusWidget(), QString::number(typed));
+        click(spot.point);
+        bar.expect(bar.canvas->hasFocus() && brush_size->value() == typed && bar.canvas->brush_size() == typed,
+                   QStringLiteral("Brush, ") + spot.name + QStringLiteral(": the typed size is kept, the canvas has the keyboard"));
+      }
+      brush_size->setValue(old_size);
+    }
+    problems += bar.problems;
+  }
+  CHECK(problems == 0);
+}
+
 // Tab onto a slider, a checkbox or a dropdown in the options bar shows the accent outline in
 // both schemes; a click gives focus without it, and the outline never changes a control's
 // size (GitHub issue 440). The shots are the issue's screenshots.
@@ -6290,6 +6750,8 @@ std::vector<patchy::test::TestCase> pickers_notices_hotkeys_tests() {
       {"ui_options_bar_field_escape_reverts_the_edit", ui_options_bar_field_escape_reverts_the_edit},
       {"ui_options_bar_enter_and_esc_return_the_keyboard_to_the_canvas",
        ui_options_bar_enter_and_esc_return_the_keyboard_to_the_canvas},
+      {"ui_options_bar_font_list_closing_returns_the_keyboard", ui_options_bar_font_list_closing_returns_the_keyboard},
+      {"ui_options_bar_empty_area_clicks_return_the_keyboard", ui_options_bar_empty_area_clicks_return_the_keyboard},
       {"ui_options_bar_tab_focus_shows_a_themed_outline", ui_options_bar_tab_focus_shows_a_themed_outline},
       {"ui_options_bar_tab_wraps_within_the_bar", ui_options_bar_tab_wraps_within_the_bar},
       {"ui_options_bar_button_groups_are_one_tab_stop", ui_options_bar_button_groups_are_one_tab_stop},

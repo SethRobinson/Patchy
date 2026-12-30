@@ -2343,12 +2343,15 @@ void FontPickerCombo::showPopup() {
   // closes the Qt::Popup is replayed onto the combo, so by the time showPopup runs again the
   // popup is either still closing (pointer alive) or was just destroyed (timestamp) -- both
   // mean this click was the dismissal. Same machinery as BrushTipPicker::show_popup.
+  // Either way the click gave this control the keyboard again, after the popup's own list_closed.
   if (popup_ != nullptr) {
     popup_->close();
+    emit list_closed();
     return;
   }
   if (popup_dismissed_ms_ >= 0 && popup_clock_.elapsed() - popup_dismissed_ms_ < 300) {
     popup_dismissed_ms_ = -1;
+    emit list_closed();
     return;
   }
   auto* popup = new SizePersistingPopupFrame(this, Qt::Popup);
@@ -2363,6 +2366,13 @@ void FontPickerCombo::showPopup() {
       popup_dismissed_ms_ = popup_clock_.elapsed();
     }
   });
+  popup->installEventFilter(new PopupHideWatcher(
+      [combo = QPointer<FontPickerCombo>(this)] {
+        if (combo != nullptr && !combo->committing_pick_) {
+          emit combo->list_closed();
+        }
+      },
+      popup));
   // The app stylesheet reaches the popup through the parent chain, but has no QListView
   // rules (only QListWidget), so the popup carries its own scoped additions.
   set_themed_style(*popup, QStringLiteral(R"(
@@ -2615,6 +2625,7 @@ void FontPickerCombo::showPopup() {
     // prompt's event loop runs the popup's deferred delete: the search field or list emitting this
     // signal, and this slot, were freed under it (a crash on Return in the search field).
     const QPointer<QWidget> alive(popup);
+    committing_pick_ = true;
     popup->hide();
     setCurrentIndex(source_row);  // fires currentFontChanged through the stock combo path
     // ... unless the control was ALREADY parked on that row while its current font named a
@@ -2633,6 +2644,8 @@ void FontPickerCombo::showPopup() {
     if (alive != nullptr) {
       alive->close();
     }
+    committing_pick_ = false;
+    emit list_closed();
   };
   const auto commit = [commit_family](const QModelIndex& index) {
     if (is_family_row(index)) {
