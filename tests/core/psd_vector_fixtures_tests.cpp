@@ -1915,6 +1915,22 @@ void live_shape_drag_points_edit_polygon_and_line_parameters() {
         std::fabs(first_anchor(turned).anchor_y - 100.0) < 1e-9);
   CHECK(patchy::generate_live_shape_subpaths(turned).front().anchors.size() == 10);
   CHECK(patchy::live_polygon_is_regular(turned));
+  // With the angle snapped (Shift, GitHub #815) the vertex goes to the stops of the drawing drag
+  // for the polygon's own sides, at the point's distance: 52.5 degrees below the right is a
+  // flat bottom at 54 for five sides, and a 15 degree step at 60 for four.
+  auto snapped = polygon;
+  CHECK(patchy::set_live_polygon_first_vertex(snapped, 172.0, 194.0, true));
+  CHECK(std::fabs(snapped.polygon_angle - (54.0 * std::numbers::pi / 180.0)) < 1e-12);
+  CHECK(std::fabs((snapped.right - snapped.left) / 2.0 - std::hypot(72.0, 94.0)) < 1e-9);
+  CHECK(snapped.polygon_sides == 5 && snapped.polygon_star_inset == 30 && patchy::live_polygon_is_regular(snapped));
+  auto square = polygon;
+  square.polygon_sides = 4;
+  CHECK(patchy::set_live_polygon_first_vertex(square, 172.0, 194.0, true));
+  CHECK(std::fabs(square.polygon_angle - patchy::snap_polygon_drag_angle(std::atan2(94.0, 72.0), 4)) < 1e-12);
+  CHECK(std::fabs(square.polygon_angle - snapped.polygon_angle) > 0.05);
+  auto snapped_near = polygon;
+  CHECK(!patchy::set_live_polygon_first_vertex(snapped_near, 100.5, 100.0, true));
+  CHECK(snapped_near == polygon);
   // A point under a pixel from the center leaves the polygon alone.
   auto untouched = polygon;
   CHECK(!patchy::set_live_polygon_first_vertex(untouched, 100.5, 100.0));

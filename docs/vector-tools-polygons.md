@@ -25,7 +25,9 @@ over the previewed fill (`shape_drag_fill_shows_outline`, #815), the outline it 
 drawn; it hides with View > Show > Target Path and View > Extras. The other shape tools
 preview the fill alone.
 Shift is folded from the drag's own press, move, release and key events, as for the
-Rectangle's square; Shift at the press also adds to the active shape layer (#313).
+Rectangle's square; Shift at the press also adds to the active shape layer (#313). The vertex
+point of a finished polygon has the same stops with Shift
+([drag points](vector-tools-shape-handles.md#drag-points-on-a-live-polygon-and-line)).
 Tests: `ui_shape_tool_polygon_shift_snaps_the_first_vertex_angle`,
 `ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat`,
 `polygon_drag_angle_snaps_to_fifteen_degree_steps` and

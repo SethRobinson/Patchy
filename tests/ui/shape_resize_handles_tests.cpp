@@ -22,6 +22,7 @@
 #include <QImage>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPen>
 #include <QPixmap>
 #include <QPoint>
 #include <QPointF>
@@ -1022,8 +1023,9 @@ void ui_shape_tool_polygon_drag_previews_the_rounded_outline_it_commits() {
 // out, as it does once drawn and while its vertex point is dragged; the outline hides with
 // View > Extras and View > Show > Target Path. And Shift reaches the direction that lays the
 // bottom side flat: an octagon dragged 70 degrees above the right went to -75 degrees (a
-// corner at the bottom) and now stops at -67.5. The vertex point of a finished polygon is
-// unchanged: Shift does nothing there.
+// corner at the bottom) and now stops at -67.5. Shift on the vertex point of the finished
+// polygon has the same stops
+// (ui_shape_tool_polygon_vertex_point_shift_snaps_to_the_drawing_drags_stops).
 void ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat() {
   VectorSettingsGuard settings_guard;
   SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
@@ -1100,17 +1102,17 @@ void ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_f
     CHECK(false);
   }
 
-  // The vertex point of the finished octagon takes no Shift step (held back, docs/
-  // vector-tools-shape-handles.md): it goes where the pointer is.
+  // Shift on the vertex point of the finished octagon stops at a flat bottom too: 21.4
+  // degrees above the right goes to 22.5.
   const auto vertex = canvas->shape_live_points();
   CHECK(vertex.has_value());
   if (vertex.has_value()) {
     const QPoint from(static_cast<int>(std::lround(vertex->second.x())), static_cast<int>(std::lround(vertex->second.y())));
     send_mouse(*canvas, QEvent::MouseButtonPress, widget(from.x(), from.y()), Qt::LeftButton, Qt::LeftButton);
-    move(410, 270, Qt::ShiftModifier);
-    release(410, 270, Qt::ShiftModifier);
+    move(410, 257, Qt::ShiftModifier);
+    release(410, 257, Qt::ShiftModifier);
     live = live_shape(document, octagon_id);
-    CHECK(live.has_value() && std::abs(live->polygon_angle - std::atan2(-30.0, 110.0)) < 1e-9);
+    CHECK(live.has_value() && std::abs(live->polygon_angle + (22.5 * pi / 180.0)) < 1e-9);
     undo();
   }
   undo();
@@ -1174,6 +1176,242 @@ void ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_f
   release(341, 187);
   undo();
   use_vector_mode(window, 0);
+}
+
+// A canvas crop with an arrow where the pointer is: a grab shows no pointer, and these shots are
+// about the vertex leaving it for a stop.
+void save_canvas_crop_with_pointer(const std::string& name, patchy::ui::CanvasWidget& canvas, QRect document_rect,
+                                   QPoint document_pointer) {
+  auto image = capture_widget_artifact(name, canvas);
+  if (image.isNull()) {
+    return;
+  }
+  const QPointF tip(canvas.widget_position_for_document_point(document_pointer));
+  QPainterPath arrow(tip);
+  for (const auto& step : {QPointF(0, 17), QPointF(4, 13), QPointF(7, 19), QPointF(9.5, 18), QPointF(7, 12),
+                           QPointF(12, 12)}) {
+    arrow.lineTo(tip + step);
+  }
+  arrow.closeSubpath();
+  QPainter painter(&image);
+  painter.setRenderHint(QPainter::Antialiasing, true);
+  painter.setPen(QPen(Qt::black, 1.25));
+  painter.setBrush(Qt::white);
+  painter.drawPath(arrow);
+  painter.end();
+  const QRect rect(canvas.widget_position_for_document_point(document_rect.topLeft()),
+                   canvas.widget_position_for_document_point(document_rect.bottomRight() + QPoint(1, 1)));
+  save_image_artifact(name, image.copy(rect));
+}
+
+// GitHub #815 follow-up: Shift held while the vertex point of a finished polygon or star is
+// dragged snaps its angle to the drawing drag's stops: 15 degree steps and the directions that
+// lay the bottom side flat. The size stays the pointer's distance, the sides are the dragged
+// shape's own, every shape tool does it, and Shift pressed or let go with the pointer still
+// moves the preview. Without Shift nothing snaps; Alt, the center point and a line's ends have
+// no rule.
+void ui_shape_tool_polygon_vertex_point_shift_snaps_to_the_drawing_drags_stops() {
+  VectorSettingsGuard settings_guard;
+  SettingsValueRestorer saved_sides(QStringLiteral("tools/polygonSides"));
+  SettingsValueRestorer saved_inset(QStringLiteral("tools/polygonStarInset"));
+  store_orange_shape_fill();
+  auto&& [window, canvas] = ShownWindowFixture{};
+  using patchy::ui::MainWindowTestAccess;
+  auto& document = MainWindowTestAccess::document(window);
+  const auto initial_layers = document.layers().size();
+  const auto pixel_layer = *document.active_layer_id();
+  const double degree = 3.14159265358979323846 / 180.0;
+  const auto widget = [&canvas](QPoint point) { return canvas->widget_position_for_document_point(point); };
+  const auto press = [&](QPoint at, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    send_mouse(*canvas, QEvent::MouseButtonPress, widget(at), Qt::LeftButton, Qt::LeftButton, modifiers);
+  };
+  const auto move = [&](QPoint to, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    send_mouse(*canvas, QEvent::MouseMove, widget(to), Qt::NoButton, Qt::LeftButton, modifiers);
+    QApplication::processEvents();
+  };
+  const auto release = [&](QPoint at, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    send_mouse(*canvas, QEvent::MouseButtonRelease, widget(at), Qt::LeftButton, Qt::NoButton, modifiers);
+    QApplication::processEvents();
+  };
+  const auto undo = [&] {
+    MainWindowTestAccess::undo(window);
+    QApplication::processEvents();
+  };
+  const auto select = [&](patchy::LayerId id) {
+    MainWindowTestAccess::select_layers(window, {id}, id);
+    QApplication::processEvents();
+    process_events_for(20);
+  };
+  if (auto* radius_spin = window.findChild<QSpinBox*>(QStringLiteral("polygonCornerRadiusSpin"))) {
+    radius_spin->setValue(0);
+  }
+  // Every polygon here is centered on (300, 300): the angle of its first vertex, in degrees,
+  // and its radius.
+  const QPoint center(300, 300);
+  const auto angle_of = [&](patchy::LayerId id) {
+    const auto live = live_shape(document, id);
+    return live.has_value() ? live->polygon_angle / degree : 1000.0;
+  };
+  const auto radius_of = [&](patchy::LayerId id) {
+    const auto live = live_shape(document, id);
+    return live.has_value() ? (live->right - live->left) / 2.0 : -1.0;
+  };
+  const auto pointer_angle = [&](QPoint at) {
+    return std::atan2(at.y() - center.y(), at.x() - center.x()) / degree;
+  };
+  const auto pointer_radius = [&](QPoint at) { return std::hypot(at.x() - center.x(), at.y() - center.y()); };
+  const auto near = [](double value, double want) { return std::abs(value - want) < 1e-9; };
+  const QRect around(150, 150, 300, 300);
+
+  // An octagon with a corner straight up and a five-pointed star at a slant, each with Shift
+  // held while its vertex point is dragged to about upright.
+  const QPoint top(300, 180);
+  const QPoint near_flat(341, 182);  // 70.8 degrees above the right
+  use_polygon_tool(window, *canvas, 5, 50);
+  const QPoint slant(400, 250);
+  shape_drag(*canvas, center, slant);
+  const auto star = *document.active_layer_id();
+  const QPoint near_upright(313, 181);  // 83.8 degrees above the right
+  press(slant);
+  move(near_upright, Qt::ShiftModifier);
+  save_canvas_crop_with_pointer("issue_815_vertex_shift_star", *canvas, around, near_upright);
+  const double star_angle = angle_of(star);
+  const double star_radius = radius_of(star);
+  release(near_upright, Qt::ShiftModifier);
+  const double star_committed = angle_of(star);
+  undo();
+  undo();
+  CHECK(document.layers().size() == initial_layers);
+  use_polygon_tool(window, *canvas, 8, 0);
+  shape_drag(*canvas, center, top);
+  const auto octagon = *document.active_layer_id();
+  const auto drawn = live_shape(document, octagon);
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  press(top);
+  move(near_flat, Qt::ShiftModifier);
+  save_canvas_crop_with_pointer("issue_815_vertex_shift_octagon", *canvas, around, near_flat);
+  CHECK(document.layers().size() == initial_layers + 1);
+  CHECK(drawn.has_value() && drawn->polygon_sides == 8);
+
+  // The star is upright and the octagon lies on a side, a direction on no 15 degree step; each
+  // is as large as the pointer is far.
+  CHECK(near(star_angle, -90.0) && near(star_committed, -90.0));
+  CHECK(near(star_radius, pointer_radius(near_upright)));
+  CHECK(near(angle_of(octagon), -67.5) && near(radius_of(octagon), pointer_radius(near_flat)));
+  // A 15 degree step, in the same drag.
+  const QPoint near_step(390, 215);  // 43.4 degrees above the right
+  move(near_step, Qt::ShiftModifier);
+  CHECK(near(angle_of(octagon), -45.0) && near(radius_of(octagon), pointer_radius(near_step)));
+  move(near_flat, Qt::ShiftModifier);
+  release(near_flat, Qt::ShiftModifier);
+  CHECK(near(angle_of(octagon), -67.5) && near(radius_of(octagon), pointer_radius(near_flat)));
+  if (const auto* outline = first_subpath(document, octagon); outline != nullptr && outline->anchors.size() == 8) {
+    std::vector<double> ys;
+    for (const auto& anchor : outline->anchors) {
+      ys.push_back(anchor.anchor_y);
+    }
+    std::sort(ys.begin(), ys.end());
+    CHECK(std::abs(ys[7] - ys[6]) < 1e-9 && ys[6] - ys[5] > 10.0);  // the bottom side is level
+  } else {
+    CHECK(false);
+  }
+  // One undo step, back to the polygon as it was drawn, still live.
+  CHECK(document.layers().size() == initial_layers + 1);
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+  undo();
+  CHECK(live_shape(document, octagon) == drawn);
+
+  // Without Shift, and with Alt, the vertex is at the pointer.
+  for (const auto modifiers : {Qt::KeyboardModifiers(Qt::NoModifier), Qt::KeyboardModifiers(Qt::AltModifier)}) {
+    press(top);
+    move(near_flat, modifiers);
+    CHECK(near(angle_of(octagon), pointer_angle(near_flat)));
+    release(near_flat, modifiers);
+    CHECK(near(angle_of(octagon), pointer_angle(near_flat)) && near(radius_of(octagon), pointer_radius(near_flat)));
+    undo();
+  }
+
+  // Shift pressed and let go with the pointer still: the preview follows the key, and the
+  // release takes what is held then.
+  press(top);
+  send_key_press(*canvas, Qt::Key_Shift);  // before any travel: still a click
+  CHECK(live_shape(document, octagon) == drawn);
+  send_key_release(*canvas, Qt::Key_Shift, Qt::ShiftModifier);
+  move(near_flat);
+  CHECK(near(angle_of(octagon), pointer_angle(near_flat)));
+  send_key_press(*canvas, Qt::Key_Shift);
+  QApplication::processEvents();
+  CHECK(near(angle_of(octagon), -67.5));
+  send_key_release(*canvas, Qt::Key_Shift, Qt::ShiftModifier);
+  QApplication::processEvents();
+  CHECK(near(angle_of(octagon), pointer_angle(near_flat)));
+  send_key_press(*canvas, Qt::Key_Shift);
+  release(near_flat, Qt::ShiftModifier);
+  CHECK(near(angle_of(octagon), -67.5));
+  undo();
+  press(top);
+  move(near_flat, Qt::ShiftModifier);
+  release(near_flat);
+  CHECK(near(angle_of(octagon), pointer_angle(near_flat)));
+  undo();
+  // Esc puts the polygon back.
+  press(top);
+  move(near_flat, Qt::ShiftModifier);
+  send_key(*canvas, Qt::Key_Escape, Qt::ShiftModifier);
+  QApplication::processEvents();
+  CHECK(live_shape(document, octagon) == drawn);
+  release(near_flat, Qt::ShiftModifier);
+  CHECK(live_shape(document, octagon) == drawn);
+
+  // The stops are the dragged polygon's, not those of the Sides the tool is set to (five sides
+  // would stop at 75 here), and Shift held at the press takes the point too.
+  select(pixel_layer);
+  auto* sides_spin = window.findChild<QSpinBox*>(QStringLiteral("polygonSidesSpin"));
+  CHECK(sides_spin != nullptr);
+  if (sides_spin != nullptr) {
+    sides_spin->setValue(5);
+  }
+  select(octagon);
+  CHECK(canvas->polygon_sides() == 5);
+  CHECK(live_shape(document, octagon) == drawn);
+  press(top, Qt::ShiftModifier);
+  move(near_flat, Qt::ShiftModifier);
+  release(near_flat, Qt::ShiftModifier);
+  CHECK(document.layers().size() == initial_layers + 1);
+  CHECK(near(angle_of(octagon), -67.5));
+  undo();
+
+  // The point works the same under another shape tool.
+  use_rectangle_tool(window, *canvas);
+  press(top);
+  move(near_flat, Qt::ShiftModifier);
+  release(near_flat, Qt::ShiftModifier);
+  CHECK(document.layers().size() == initial_layers + 1);
+  CHECK(near(angle_of(octagon), -67.5));
+  undo();
+
+  // Shift does nothing on the center point: the polygon moves by the pointer's travel.
+  press(center);
+  move(QPoint(341, 318), Qt::ShiftModifier);
+  release(QPoint(341, 318), Qt::ShiftModifier);
+  const auto moved = live_shape(document, octagon);
+  CHECK(moved.has_value() && near(moved->polygon_angle, drawn->polygon_angle));
+  CHECK(moved.has_value() && near(moved->left - drawn->left, 41.0) && near(moved->top - drawn->top, 18.0));
+  undo();
+
+  // Nor on a line's end.
+  require_action_by_text(window, QStringLiteral("Line"))->trigger();
+  QApplication::processEvents();
+  canvas->set_snap_enabled(false);
+  shape_drag(*canvas, QPoint(480, 420), QPoint(600, 420));
+  const auto line = *document.active_layer_id();
+  CHECK(line != octagon);
+  press(QPoint(600, 420));
+  move(QPoint(590, 387), Qt::ShiftModifier);
+  release(QPoint(590, 387), Qt::ShiftModifier);
+  const auto aimed = live_shape(document, line);
+  CHECK(aimed.has_value() && aimed->kind == patchy::LiveShapeKind::Line);
+  CHECK(aimed.has_value() && near(aimed->line_end_x, 590.0) && near(aimed->line_end_y, 387.0));
 }
 
 // GitHub #810: with a live polygon selected, the Polygon bar's Sides, Star inset and Radius
@@ -2299,6 +2537,8 @@ std::vector<patchy::test::TestCase> shape_resize_handles_tests() {
        ui_shape_tool_polygon_drag_previews_the_rounded_outline_it_commits},
       {"ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat",
        ui_shape_tool_polygon_drawing_shows_its_outline_and_shift_lays_the_bottom_flat},
+      {"ui_shape_tool_polygon_vertex_point_shift_snaps_to_the_drawing_drags_stops",
+       ui_shape_tool_polygon_vertex_point_shift_snaps_to_the_drawing_drags_stops},
       {"ui_polygon_options_bar_shows_the_selected_polygon", ui_polygon_options_bar_shows_the_selected_polygon},
       {"ui_shape_tool_polygon_center_point_moves_and_escape_cancels",
        ui_shape_tool_polygon_center_point_moves_and_escape_cancels},
