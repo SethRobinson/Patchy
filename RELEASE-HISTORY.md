@@ -3,6 +3,23 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.63 - December 30, 2026
+
+- **Browsing fonts.** Point at a font or style in the options bar's lists, or step through with the arrow keys, and the text on the canvas shows it. A click or Enter keeps it and Esc puts the text back; Preferences > Tools can turn this off. The sample under the font list shows the start of your own text. ([Issue 887](https://github.com/SethRobinson/Patchy/issues/887))
+- **Type tool.** It starts with the font and style you last used, also after a restart. ([Issue 884](https://github.com/SethRobinson/Patchy/issues/884))
+- **Brush settings.** Right-clicking the canvas with a painting tool opens a panel instead of a menu. It closes when you start to draw; untick Auto close when you draw in its gear menu and it stays open while you paint. A right-click or Esc closes it.
+- **Reset Rotation and Skew.** Edit > Transform > Reset Rotation and Skew stands a turned or slanted text layer or Smart Object upright again, sharp and still editable, at the same size and center. It works on several layers at once and inside an open Free Transform.
+- **Masks.** Ctrl+I inverts the mask or saved channel you are editing instead of the layer's pixels. A folder's linked masks move with the folder, and rotating, flipping or cropping the image takes them along. ([Issue 889](https://github.com/SethRobinson/Patchy/issues/889))
+- **Gradients.** A gradient dragged on a mask shows the masked picture as you drag, and Esc cancels a gradient, line or shape while you draw it. ([Issue 762](https://github.com/SethRobinson/Patchy/issues/762))
+- **Vertical text.** Letter scales, mixed sizes, text boxes, superscripts and long words are laid out as in Photoshop, and turned, slanted or scaled vertical text keeps its angle in a saved PSD.
+- **Editing text.** Letters with a baseline shift are drawn whole, and the highlight, caret and clicks follow them. Typing over text and changing one Character or Paragraph setting leave the other formatting alone.
+- **Layer styles.** Bevel and Emboss matches Photoshop more closely at small sizes, with a Texture and on soft edges, and a thin Stroke no longer shows light dots on curves. Bevel Texture's offset fields are gone because Photoshop does not draw that offset; a saved one stays in the file.
+- **Style folders.** They start closed in the Style Manager and on the Style Presets page, and Patchy remembers which ones you open. Right-click for Collapse All and Expand All, and search the Style Manager by name. ([Issue 888](https://github.com/SethRobinson/Patchy/issues/888))
+- **Print as Book.** Numbered pictures show where to fold, staple, cut and bind, with your book's own page numbers. You can flip through the sheets and zoom them, and Patchy warns before printing when the printer cannot turn the paper or does not list the sheet size.
+- **Foreground Color window.** Window > Foreground Color opens and closes it, so you can give it a key in Edit > Keyboard Shortcuts. ([Issue 886](https://github.com/SethRobinson/Patchy/issues/886))
+- **Number fields.** The - and + buttons show and work in the fields that lacked them, such as the Color panel's.
+- **Web version.** Patchy tells a touchpad from a mouse wheel better in Chrome on Windows, Linux, ChromeOS and Android, so a two-finger scroll pans instead of zooming. A trackpad pinch zooms on a Mac. ([Issue 805](https://github.com/SethRobinson/Patchy/issues/805))
+
 ## 1.62 - December 27, 2026
 
 - **Drawing tablets and dragging.** When a tablet or mouse sends moves faster than Patchy can draw them, Patchy catches up in one step instead of redrawing for each one. This covers every canvas tool, panning and zooming with a pen, and the sliders and handles you drag in panels and dialogs. Strokes keep every point, each with its own pressure, tilt and rotation. ([Discussion 883](https://github.com/SethRobinson/Patchy/discussions/883))

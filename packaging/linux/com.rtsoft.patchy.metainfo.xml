@@ -365,6 +365,18 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.64" date="2027-01-01">
+      <description>
+        <ul>
+          <li>With a layer mask selected, Paste puts the copied picture into the mask.</li>
+          <li>Drag a layer onto another layer's mask thumbnail to fill that mask.</li>
+          <li>Opacity takes an exact alpha in hex, such as #FE for 254.</li>
+          <li>Pick Opacity sets the brush's Opacity to the alpha of the pixel you pick.</li>
+          <li>Shift snaps the angle of a finished polygon or star.</li>
+          <li>Text lines that end in spaces line up as they do in Photoshop.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.63" date="2026-12-30">
       <description>
         <ul>
