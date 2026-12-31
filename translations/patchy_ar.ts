@@ -41260,6 +41260,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
         <translation>التقاط لون المقدمة يضبط أيضا عتامة أدوات الرسم على قيمة ألفا للبكسل الملتقط، هنا ومع %PICK_KEY%+نقر في أداة رسم. تحتفظ الممحاوات بعتامتها الخاصة</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>لا يوجد شيء مرئي لتعبئة قناع الطبقة به</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>لصق في قناع الطبقة</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>تم اللصق في قناع الطبقة على &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>تعبئة قناع الطبقة من طبقة</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>تمت تعبئة قناع الطبقة على &quot;%1&quot; من &quot;%2&quot;</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

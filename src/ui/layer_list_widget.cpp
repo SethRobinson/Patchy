@@ -132,6 +132,40 @@ bool layer_row_button_owns_clicks(const QString& object_name) {
          object_name == QLatin1String("layerEffectEditButton");
 }
 
+// The mask thumbnail a dropped layer would fill (GitHub issue 893): a heavy frame around it and
+// a wash over it, so it cannot be mistaken for the line or folder outline of an ordinary drop,
+// nor for the thin border of the mask being edited.
+class MaskDropHighlight : public QWidget {
+public:
+  explicit MaskDropHighlight(QWidget* parent) : QWidget(parent) {
+    setObjectName(QStringLiteral("layerDropMaskHighlightIndicator"));
+    setAttribute(Qt::WA_TransparentForMouseEvents);
+  }
+
+  [[nodiscard]] static QRect geometry_around(QRect thumbnail) {
+    return thumbnail.adjusted(-kMargin, -kMargin, kMargin, kMargin);
+  }
+
+protected:
+  void paintEvent(QPaintEvent* /*event*/) override {
+    const auto& colors = theme();
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const auto outline = [this](double inset) { return QRectF(rect()).adjusted(inset, inset, -inset, -inset); };
+    auto wash = colors.drop_indicator_bg;
+    wash.setAlpha(90);
+    painter.setPen(QPen(colors.drop_indicator_border, 1.0));
+    painter.setBrush(wash);
+    painter.drawRoundedRect(outline(0.5), 3.0, 3.0);
+    painter.setPen(QPen(colors.drop_indicator_bg, 3.0));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(outline(2.5), 2.0, 2.0);
+  }
+
+private:
+  static constexpr int kMargin = 4;
+};
+
 // Watches the Ctrl key application-wide while the pointer is over the list (the key goes to
 // whichever widget has focus, usually the canvas) and hands each press and release on.
 }  // namespace
@@ -721,6 +755,12 @@ void LayerListWidget::keyPressEvent(QKeyEvent* event) {
 std::optional<LayerDropRequest> LayerListWidget::take_drop_request() {
   auto request = std::move(pending_drop_request_);
   pending_drop_request_.reset();
+  return request;
+}
+
+std::optional<LayerListWidget::LayerMaskDropRequest> LayerListWidget::take_mask_drop_request() {
+  auto request = std::move(pending_mask_drop_request_);
+  pending_mask_drop_request_.reset();
   return request;
 }
 
@@ -1700,6 +1740,7 @@ void LayerListWidget::startDrag(Qt::DropActions supported_actions) {
   qApp->removeEventFilter(this);
   stop_auto_scroll();
   clear_drop_preview();
+  mask_drop_source_.reset();
   set_layer_row_buttons_drag_active(false);
   dragged_layer_ids_.clear();
   drag_anchor_layer_id_.reset();
@@ -1719,18 +1760,21 @@ void LayerListWidget::dragEnterEvent(QDragEnterEvent* event) {
       event->ignore();
       return;
     }
+    mask_drop_source_.reset();
     update_drop_preview(event->position().toPoint());
     update_auto_scroll(event->position().toPoint());
     accept_file_drag(event);
     return;
   }
   keep_drag_anchor_selected();
+  track_mask_drop_source(*event);
   update_drop_preview(event->position().toPoint());
   update_auto_scroll(event->position().toPoint());
   // Alt turns the reorder into a duplicate (Photoshop's Alt-drag); the copy
-  // badge on the cursor says so. Modifiers come from the event, never the
-  // global keyboard state.
-  event->setDropAction((event->modifiers() & Qt::AltModifier) != 0 ? Qt::CopyAction : Qt::MoveAction);
+  // badge on the cursor says so, and over a mask it says the layer stays put.
+  // Modifiers come from the event, never the global keyboard state.
+  event->setDropAction((event->modifiers() & Qt::AltModifier) != 0 || drop_preview_->on_mask ? Qt::CopyAction
+                                                                                              : Qt::MoveAction);
   event->accept();
 }
 
@@ -1750,17 +1794,18 @@ void LayerListWidget::dragMoveEvent(QDragMoveEvent* event) {
     return;
   }
   keep_drag_anchor_selected();
+  track_mask_drop_source(*event);
   update_drop_preview(event->position().toPoint());
   update_auto_scroll(event->position().toPoint());
-  // Alt turns the reorder into a duplicate (Photoshop's Alt-drag); the copy
-  // badge on the cursor says so. Modifiers come from the event, never the
-  // global keyboard state.
-  event->setDropAction((event->modifiers() & Qt::AltModifier) != 0 ? Qt::CopyAction : Qt::MoveAction);
+  // The cursor's badge, as in dragEnterEvent.
+  event->setDropAction((event->modifiers() & Qt::AltModifier) != 0 || drop_preview_->on_mask ? Qt::CopyAction
+                                                                                              : Qt::MoveAction);
   event->accept();
 }
 
 void LayerListWidget::dragLeaveEvent(QDragLeaveEvent* event) {
   file_drag_paths_.clear();
+  mask_drop_source_.reset();
   keep_drag_anchor_selected();
   stop_auto_scroll();
   clear_drop_preview();
@@ -1784,6 +1829,7 @@ void LayerListWidget::dropEvent(QDropEvent* event) {
       paths = file_drop_paths_callback_(event->mimeData());
     }
     file_drag_paths_.clear();
+    mask_drop_source_.reset();
     if (paths.isEmpty()) {
       event->ignore();
       return;
@@ -1804,7 +1850,14 @@ void LayerListWidget::dropEvent(QDropEvent* event) {
   if (ids.empty()) {
     ids = selected_layer_ids_top_to_bottom();
   }
-  if (!ids.empty()) {
+  track_mask_drop_source(*event);
+  const auto mask_source = std::exchange(mask_drop_source_, std::nullopt);
+  if (const auto mask_target = mask_drop_target_at(drop_viewport_position(*event), mask_source);
+      mask_target.has_value()) {
+    pending_mask_drop_request_ = LayerMaskDropRequest{*mask_source, *mask_target};
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
+  } else if (!ids.empty()) {
     const auto target = drop_target_at(drop_viewport_position(*event));
     const bool copy = (event->modifiers() & Qt::AltModifier) != 0;
     pending_drop_request_ = LayerDropRequest{
@@ -1869,9 +1922,36 @@ QListWidgetItem* LayerListWidget::parent_item_for(QListWidgetItem* item) const {
   return nullptr;
 }
 
+void LayerListWidget::track_mask_drop_source(const QDropEvent& event) {
+  mask_drop_source_.reset();
+  // Layer ids restart per document: only a drag of the listed document names a layer here.
+  if ((event.modifiers() & Qt::AltModifier) != 0 || drag_source_session_id_ <= 0 ||
+      layer_drag_source_session_from_mime_data(event.mimeData()) != drag_source_session_id_) {
+    return;
+  }
+  const auto ids = !dragged_layer_ids_.empty() ? dragged_layer_ids_ : layer_ids_from_mime_data(event.mimeData());
+  if (ids.size() == 1U) {
+    mask_drop_source_ = ids.front();
+  }
+}
+
+std::optional<LayerId> LayerListWidget::mask_drop_target_at(QPoint viewport_position,
+                                                            std::optional<LayerId> source) const {
+  auto* target_item = source.has_value() ? itemAt(viewport_position) : nullptr;
+  if (target_item == nullptr || ctrl_click_target(target_item, viewport_position) != LayerCtrlClickTarget::MaskThumbnail) {
+    return std::nullopt;
+  }
+  const auto id = static_cast<LayerId>(target_item->data(kLayerIdRole).toULongLong());
+  // A press on a mask thumbnail that slips into a small drag must not overwrite that mask.
+  return id != *source ? std::optional<LayerId>(id) : std::nullopt;
+}
+
 LayerListWidget::DropTarget LayerListWidget::drop_target_at(QPoint viewport_position) const {
   if (count() <= 0) {
     return DropTarget{std::nullopt, LayerDropPosition::OnViewport};
+  }
+  if (const auto mask_layer = mask_drop_target_at(viewport_position, mask_drop_source_); mask_layer.has_value()) {
+    return DropTarget{mask_layer, LayerDropPosition::OnItem, true};
   }
 
   auto* target_item = itemAt(viewport_position);
@@ -1957,8 +2037,7 @@ bool LayerListWidget::item_accepts_on_drop(QListWidgetItem* item) const {
 void LayerListWidget::update_drop_preview(QPoint viewport_position) {
   last_drag_viewport_position_ = viewport_position;
   const auto target = drop_target_at(viewport_position);
-  if (drop_preview_.has_value() && drop_preview_->layer_id == target.layer_id &&
-      drop_preview_->position == target.position) {
+  if (drop_preview_ == target) {
     return;
   }
   drop_preview_ = target;
@@ -2001,11 +2080,24 @@ QWidget* LayerListWidget::ensure_folder_highlight_indicator() {
   return folder_highlight_indicator_;
 }
 
+QWidget* LayerListWidget::ensure_mask_highlight_indicator() {
+  if (mask_highlight_indicator_ == nullptr) {
+    mask_highlight_indicator_ = new MaskDropHighlight(viewport());
+    // The application sheet would paint a panel background over the mask it frames.
+    set_themed_style(*mask_highlight_indicator_, QStringLiteral(
+        "QWidget#layerDropMaskHighlightIndicator { background: transparent; border: none; }"));
+    mask_highlight_indicator_->hide();
+  }
+  return mask_highlight_indicator_;
+}
+
 void LayerListWidget::update_drop_preview_widgets() {
   auto* insertion = ensure_insertion_indicator();
   auto* folder_highlight = ensure_folder_highlight_indicator();
+  auto* mask_highlight = ensure_mask_highlight_indicator();
   insertion->hide();
   folder_highlight->hide();
+  mask_highlight->hide();
 
   if (!drop_preview_.has_value() || !drop_preview_->layer_id.has_value()) {
     return;
@@ -2019,6 +2111,18 @@ void LayerListWidget::update_drop_preview_widgets() {
     return;
   }
 
+  if (drop_preview_->on_mask) {
+    auto* row_widget = itemWidget(target_item);
+    const auto* thumbnail =
+        row_widget != nullptr ? row_widget->findChild<QWidget*>(QStringLiteral("layerMaskThumbnail")) : nullptr;
+    if (thumbnail != nullptr) {
+      mask_highlight->setGeometry(MaskDropHighlight::geometry_around(
+          QRect(thumbnail->mapTo(viewport(), QPoint(0, 0)), thumbnail->size())));
+      mask_highlight->raise();
+      mask_highlight->show();
+    }
+    return;
+  }
   if (drop_preview_->position == LayerDropPosition::OnItem && item_accepts_on_drop(target_item)) {
     folder_highlight->setGeometry(rect.adjusted(2, 2, -3, -3));
     folder_highlight->raise();
@@ -2465,7 +2569,7 @@ void LayerListWidget::finish_inline_rename(bool commit) {
 
 void LayerListWidget::paintEvent(QPaintEvent* event) {
   QListWidget::paintEvent(event);
-  if (!drop_preview_.has_value() || !drop_preview_->layer_id.has_value()) {
+  if (!drop_preview_.has_value() || !drop_preview_->layer_id.has_value() || drop_preview_->on_mask) {
     return;
   }
 

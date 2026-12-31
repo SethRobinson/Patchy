@@ -59,6 +59,8 @@ would reach a Wayland compositor as `set_selection(nil)` and leave a paste in an
 program empty. Paste inside Patchy prefers the layer payload because
 `set_system_clipboard_image` records the image's signature as Patchy's own; an image copied
 elsewhere afterwards wins (`ui_external_clipboard_image_paste_overrides_internal_payload`).
+With a layer mask selected either one fills the mask instead of adding a layer
+([layer-mask-fill.md](layer-mask-fill.md)).
 Copy Image to Clipboard (Edit, and a document tab's menu for the clicked document:
 [document-tabs.md](document-tabs.md#copy-image-to-clipboard)) is Copy Merged of the whole
 canvas whatever is selected; both end in `copy_composite_to_clipboard`.

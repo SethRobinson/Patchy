@@ -1923,6 +1923,38 @@ private:
   // warning box, or a status error when unattended.
   void report_empty_copy_area(const QString& title, const QString& text);
   void paste_clipboard(bool in_place = false);
+  // Where copied pixels of `size` land in the document, and the row they go above
+  // (docs/tools.md, "Clipboard pixel placement").
+  struct ClipboardPlacement {
+    QPoint origin;
+    std::optional<LayerId> anchor_id;
+    // Set: the root, right above that artboard, whatever `anchor_id` says.
+    std::optional<LayerId> root_anchor;
+  };
+  [[nodiscard]] ClipboardPlacement place_clipboard_pixels(QSize size, std::optional<QPoint> source_origin,
+                                                          std::optional<LayerId> anchor_id, bool in_place);
+  // A picture that fills a layer mask (main_window_layer_mask_fill.cpp, GitHub issue 893,
+  // docs/layer-mask-fill.md): color pixels with their top-left in document coordinates.
+  struct MaskPicture {
+    PixelBuffer pixels;
+    QPoint origin;
+  };
+  // The layer whose raster mask is the edit target, which Paste then fills.
+  [[nodiscard]] std::optional<LayerId> paste_layer_mask_target() const;
+  // An empty document like the open one (size, depth, light, and the stores its layers
+  // refer to) to draw layers by themselves on.
+  [[nodiscard]] Document mask_picture_scratch() const;
+  // The layers by themselves as they look on `scratch`; hidden ones too when none is shown.
+  // Nothing when they paint nothing inside the canvas (an adjustment or an empty layer).
+  [[nodiscard]] static std::optional<MaskPicture> render_mask_picture(Document scratch,
+                                                                      const std::vector<Layer>& layers_top_to_bottom);
+  // Fills the layer's raster mask as one undo step, within the selection when asked. False,
+  // with the reason shown and nothing changed, for a locked layer or a picture that is absent.
+  bool fill_layer_mask(LayerId mask_layer_id, const std::optional<MaskPicture>& picture, bool within_selection,
+                       const QString& undo_label);
+  void paste_into_layer_mask(LayerId mask_layer_id, const std::optional<MaskPicture>& picture);
+  // A layer dropped on another layer's mask thumbnail.
+  void fill_layer_mask_from_layer(LayerId source_layer_id, LayerId mask_layer_id);
   void clear_system_clipboard();
   void set_system_clipboard_image(const QImage& image);
   // The copied layers composited by themselves and cropped to their painted

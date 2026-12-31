@@ -40804,6 +40804,26 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
         <translation>Pobranie koloru pierwszego planu ustawia też krycie narzędzi malarskich na wartość alfa pobranego piksela, tutaj i przez %PICK_KEY%+kliknięcie w narzędziu malarskim. Gumki zachowują własne krycie</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>Nie ma nic widocznego do wypełnienia maski warstwy</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>Wklej do maski warstwy</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>Wklejono do maski warstwy na &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>Wypełnij maskę warstwy z warstwy</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>Wypełniono maskę warstwy na &quot;%1&quot; z &quot;%2&quot;</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

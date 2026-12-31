@@ -40500,6 +40500,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
         <translation>전경색을 추출하면 페인트 도구의 불투명도도 추출한 픽셀의 알파 값으로 설정합니다. 여기에서 추출할 때와 페인트 도구에서 %PICK_KEY%+클릭할 때 모두 적용됩니다. 지우개의 불투명도는 바뀌지 않습니다</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>레이어 마스크를 채울 보이는 내용이 없습니다</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>레이어 마스크에 붙여넣기</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>&quot;%1&quot;의 레이어 마스크에 붙여넣었습니다</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>레이어로 레이어 마스크 채우기</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>&quot;%1&quot;의 레이어 마스크를 &quot;%2&quot;의 내용으로 채웠습니다</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

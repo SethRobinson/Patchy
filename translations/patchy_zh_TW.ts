@@ -40500,6 +40500,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
         <translation>選取前景色時，也會將繪畫工具的不透明度設為所選取像素的 Alpha 值；在此處選取以及在繪畫工具中%PICK_KEY%+點按時皆適用。橡皮擦保留各自的不透明度</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>沒有可見內容能填滿圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>貼到圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>已貼到 &quot;%1&quot; 上的圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>以圖層填滿圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>已用 &quot;%2&quot; 填滿 &quot;%1&quot; 上的圖層遮色片</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

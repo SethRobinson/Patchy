@@ -155,6 +155,15 @@ public:
   // already the selection, which changes nothing the selection signal would report.
   void set_row_pick_callback(std::function<void()> callback);
   [[nodiscard]] std::optional<LayerDropRequest> take_drop_request();
+  // One layer (a folder counts as one) dropped on another layer's raster mask thumbnail: its
+  // picture fills that mask and it stays where it is (GitHub issue 893,
+  // docs/layer-mask-fill.md). Never the layer's own mask; Alt-drops, drops of several
+  // layers and drags from elsewhere are ordinary drops on the row.
+  struct LayerMaskDropRequest {
+    LayerId source_layer_id{0};
+    LayerId mask_layer_id{0};
+  };
+  [[nodiscard]] std::optional<LayerMaskDropRequest> take_mask_drop_request();
   // OS file drops (Files as Layers, docs/import.md): the owner maps a drag's
   // mime data to the local files that could become layers; an empty list
   // refuses the drag, so text and other foreign drags never reach the reorder
@@ -198,6 +207,8 @@ private:
   struct DropTarget {
     std::optional<LayerId> layer_id;
     LayerDropPosition position{LayerDropPosition::OnViewport};
+    bool on_mask{false};  // the raster mask thumbnail of `layer_id` (a LayerMaskDropRequest)
+    bool operator==(const DropTarget&) const = default;
   };
 
   struct ClipBoundaryHit {
@@ -232,6 +243,9 @@ private:
   void finish_inline_rename(bool commit);
   [[nodiscard]] QListWidgetItem* parent_item_for(QListWidgetItem* item) const;
   [[nodiscard]] DropTarget drop_target_at(QPoint viewport_position) const;
+  // The layer whose raster mask thumbnail lies there, when `source` may fill it.
+  [[nodiscard]] std::optional<LayerId> mask_drop_target_at(QPoint viewport_position,
+                                                           std::optional<LayerId> source) const;
   // A drop's position in viewport coordinates whether it arrived at the list or
   // its viewport (drop_event_uses_viewport_coordinates_).
   [[nodiscard]] QPoint drop_viewport_position(const QDropEvent& event) const;
@@ -243,10 +257,13 @@ private:
                                                          QPoint viewport_position) const;
   [[nodiscard]] int row_content_left(QListWidgetItem* item) const;
   [[nodiscard]] bool item_accepts_on_drop(QListWidgetItem* item) const;
+  // Remembers which layer the drag would put into a mask under the pointer, if it may.
+  void track_mask_drop_source(const QDropEvent& event);
   void update_drop_preview(QPoint viewport_position);
   void clear_drop_preview();
   QWidget* ensure_insertion_indicator();
   QWidget* ensure_folder_highlight_indicator();
+  QWidget* ensure_mask_highlight_indicator();
   void update_drop_preview_widgets();
   void update_auto_scroll(QPoint viewport_position);
   void stop_auto_scroll();
@@ -321,9 +338,12 @@ private:
   std::vector<LayerId> dragged_layer_ids_;
   std::int64_t drag_source_session_id_{0};
   std::optional<DropTarget> drop_preview_;
+  std::optional<LayerId> mask_drop_source_;
   QWidget* insertion_indicator_{nullptr};
   QWidget* folder_highlight_indicator_{nullptr};
+  QWidget* mask_highlight_indicator_{nullptr};
   std::optional<LayerDropRequest> pending_drop_request_;
+  std::optional<LayerMaskDropRequest> pending_mask_drop_request_;
   std::function<QStringList(const QMimeData*)> file_drop_paths_callback_;
   // The current external drag's usable files, computed once at enter (the
   // check may open files) and cleared at leave or drop.

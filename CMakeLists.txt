@@ -238,6 +238,7 @@ add_library(patchy_core
   src/core/smart_filter_schema.cpp
   src/core/guide_layout.cpp
   src/core/layer_alignment.cpp
+  src/core/layer_mask_fill.cpp
   src/core/layer_metadata.cpp
   src/core/layer_render_utils.cpp
   src/core/layer_tree.cpp
@@ -1733,6 +1734,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/spin_box_edit_field_fix.cpp
       src/ui/main_window_history.cpp
       src/ui/main_window_layer_ops.cpp
+      src/ui/main_window_layer_mask_fill.cpp
       src/ui/main_window_reset_transform.cpp
       src/ui/selection_modify_dialogs.hpp
       src/ui/selection_modify_dialogs.cpp
@@ -2931,6 +2933,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/pipl_tests.cpp
     tests/core/guide_layout_tests.cpp
     tests/core/layer_alignment_tests.cpp
+    tests/core/layer_mask_fill_tests.cpp
     tests/core/layer_metadata_tests.cpp
     tests/core/file_info_metadata_tests.cpp
     tests/core/invisible_watermark_tests.cpp
@@ -3142,6 +3145,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/camera_raw_filter_tests.cpp
       tests/ui/camera_raw_heif_tests.cpp
       tests/ui/layer_mask_tests.cpp
+      tests/ui/layer_mask_fill_tests.cpp
       tests/ui/pen_tablet_input_tests.cpp
       tests/ui/brush_engine_stroke_tests.cpp
       tests/ui/brush_engine_stroke_tests_healing_patch.cpp

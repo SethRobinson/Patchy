@@ -40652,6 +40652,26 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
         <translation>Prélever une couleur de premier plan règle aussi l&apos;opacité des outils de peinture sur la valeur alpha du pixel prélevé, ici et avec %PICK_KEY%+clic dans un outil de peinture. Les gommes conservent leur propre opacité</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>Rien de visible pour remplir le masque de fusion</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>Coller dans le masque de fusion</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>Collé dans le masque de fusion de &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>Remplir le masque de fusion depuis un calque</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>Masque de fusion de &quot;%1&quot; rempli depuis &quot;%2&quot;</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
