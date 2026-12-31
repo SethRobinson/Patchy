@@ -726,6 +726,9 @@ void ui_text_caret_stays_visible_after_spaces_at_a_right_edge() {
     cursor.movePosition(QTextCursor::End);
     editor->setTextCursor(cursor);
     cursor.insertText(QStringLiteral("      "));
+    // Where the fixture's font is missing, its closed question leaves no active window on the
+    // offscreen platform, and an editor without the focus draws no caret.
+    session.window.activateWindow();
     editor->setFocus();
     QApplication::processEvents();
     (void)wait_for_text_editor_settled(*session.canvas, 2000);
