@@ -1,30 +1,30 @@
 {
   "platforms": {
     "windows": {
-      "version": "1.63",
+      "version": "1.64",
       "download_url": "https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyWindowsInstaller.exe",
-      "installer_url": "https://github.com/SethRobinson/Patchy/releases/download/v1.63/PatchyWindowsInstaller.exe",
-      "installer_size": 146918928,
-      "installer_sha256": "d8a96b6e716755709917a78a80aad6ea4f2ea19f790b2a521cf36d47128e62a8"
+      "installer_url": "https://github.com/SethRobinson/Patchy/releases/download/v1.64/PatchyWindowsInstaller.exe",
+      "installer_size": 147025424,
+      "installer_sha256": "9e57666d31f5e5cd34c47c99766a6f06e385ee147da0382cee66c65dd3e32448"
     },
     "windows-arm64": {
-      "version": "1.63",
+      "version": "1.64",
       "download_url": "https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyWindowsArm64Installer.exe",
-      "installer_url": "https://github.com/SethRobinson/Patchy/releases/download/v1.63/PatchyWindowsArm64Installer.exe",
-      "installer_size": 136695312,
-      "installer_sha256": "3bbea89bf3f1306719d42ade1a8d9d3cb708f785dc190d47e78a2cce61784d20"
+      "installer_url": "https://github.com/SethRobinson/Patchy/releases/download/v1.64/PatchyWindowsArm64Installer.exe",
+      "installer_size": 136883728,
+      "installer_sha256": "273870f59f836639b178f3d25e5fda15758af64c5a1d91d9e629d8d551be277a"
     },
     "macos": {
-      "version": "1.63",
+      "version": "1.64",
       "download_url": "https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyMacOS.dmg"
     },
     "linux": {
-      "version": "1.63",
+      "version": "1.64",
       "download_url": "https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyLinux.flatpak",
       "appimage_url": "https://github.com/SethRobinson/Patchy/releases/latest/download/PatchyLinux.AppImage",
-      "appimage_install_url": "https://github.com/SethRobinson/Patchy/releases/download/v1.63/PatchyLinux.AppImage",
-      "appimage_install_size": 119335416,
-      "appimage_install_sha256": "2fefa220d427a391e854e79902956c7ae22072de1b9540678ebecc1d33b98d52"
+      "appimage_install_url": "https://github.com/SethRobinson/Patchy/releases/download/v1.64/PatchyLinux.AppImage",
+      "appimage_install_size": 119437816,
+      "appimage_install_sha256": "fd5c9abfc8f864f32d5ccbb939ff7d5965d4b98e7c96df5e7e0fa91848afae83"
     }
   }
 }
