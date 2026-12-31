@@ -40796,6 +40796,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Opacity: %1</source>
         <translation>Непрозорість: %1</translation>
     </message>
+    <message>
+        <source>Pick Opacity</source>
+        <translation>Брати непрозорість</translation>
+    </message>
+    <message>
+        <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
+        <translation>Вибір кольору переднього плану також задає непрозорість інструментів малювання за значенням альфа-каналу вибраного пікселя, тут і через %PICK_KEY%+клацання в інструменті малювання. Гумки зберігають власну непрозорість</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40963,6 +40971,13 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Alt</source>
         <translation>Alt</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::OpacitySpinBox</name>
+    <message>
+        <source>Alpha: %1 (%2)</source>
+        <translation>Альфа: %1 (%2)</translation>
     </message>
 </context>
 <context>

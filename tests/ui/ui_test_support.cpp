@@ -1757,6 +1757,7 @@ void cleanup_after_visual_test() {
         // options bar tests open and step every list) made the next test's pick miss.
         "tools/eyedropperPicksBackground", "tools/eyedropperSampleAllLayers", "tools/eyedropperSampleLayers",
         "tools/eyedropperSampleSize", "tools/eyedropperShowSampleRing",
+        "tools/eyedropperPicksOpacity",  // GitHub issue 891
         // The foreground/background pair (GitHub issue 339): a test that picked a color must
         // not start the next test's window painting in it.
         "tools/foregroundColor", "tools/backgroundColor",

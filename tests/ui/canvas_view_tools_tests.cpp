@@ -2936,7 +2936,8 @@ void ui_retouch_options_bars_show_sample_and_mode() {
 // GitHub issue 322: the Pick bar leads with its Foreground/Background pair (no "Sets:" label),
 // then a separator and the Size and Layer fields (labels shortened in GitHub issue 409), and the
 // Show Sample Ring checkbox
-// (GitHub issue 320) after another separator, on one row at 1366 px. The Foreground and
+// (GitHub issue 320) and Pick Opacity (issue 891) after another separator, on one row at 1366 px.
+// The Foreground and
 // Background buttons are as tall as the combos, with the same font and text line (issue 409).
 void ui_pick_options_bar_groups_its_controls() {
   for (const auto scheme : {patchy::ui::ColorSchemePreference::Dark, patchy::ui::ColorSchemePreference::Light}) {
@@ -2967,7 +2968,8 @@ void ui_pick_options_bar_groups_its_controls() {
                                         QStringLiteral("Layer"),
                                         QStringLiteral("eyedropperSampleLayersCombo"),
                                         QStringLiteral("|"),
-                                        QStringLiteral("eyedropperShowSampleRingCheck")};
+                                        QStringLiteral("eyedropperShowSampleRingCheck"),
+                                        QStringLiteral("eyedropperPicksOpacityCheck")};
     CHECK(tokens == expected);
     CHECK(std::find(tokens.begin(), tokens.end(), QStringLiteral("Sets")) == tokens.end());
     CHECK(options_row_extent(*options).second == 1);

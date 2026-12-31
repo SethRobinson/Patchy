@@ -65,6 +65,7 @@ std::vector<patchy::test::TestCase> layer_row_options_tests();
 std::vector<patchy::test::TestCase> layer_eye_icon_tests();
 std::vector<patchy::test::TestCase> unit_spin_box_tests();
 std::vector<patchy::test::TestCase> exact_opacity_tests();
+std::vector<patchy::test::TestCase> pick_opacity_tests();
 std::vector<patchy::test::TestCase> clipboard_free_transform_tests();
 std::vector<patchy::test::TestCase> deep_operation_audit_tests();
 std::vector<patchy::test::TestCase> group_transform_tests();

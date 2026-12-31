@@ -3133,6 +3133,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/layer_eye_icon_tests.cpp
       tests/ui/unit_spin_box_tests.cpp
       tests/ui/exact_opacity_tests.cpp
+      tests/ui/pick_opacity_tests.cpp
       tests/ui/clipboard_free_transform_tests.cpp
       tests/ui/deep_operation_audit_tests.cpp
       tests/ui/group_transform_tests.cpp

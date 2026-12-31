@@ -241,10 +241,21 @@ struct CanvasInfoState {
   bool inside_document{false};
   QPoint document_point{};
   QColor color{Qt::transparent};
+  // The composite's alpha under the pointer, 0 to 255, as a pick reads it (GitHub issue 891).
+  int alpha{0};
   // 32-bit documents: the composite's linear-light RGB (1.0 = full), unclamped.
   std::optional<std::array<float, 3>> linear_color{};
   std::optional<QRect> active_rect{};
   QString active_rect_label{};
+};
+
+// What a color pick read (GitHub issue 891). The picked color itself is always opaque.
+struct PickedSample {
+  QColor color;
+  // The plain mean alpha over the sample square, 0 to 255. Nothing for a pick from the
+  // screen outside the document.
+  std::optional<int> alpha{};
+  bool background{false};
 };
 
 enum class CanvasReadPhase {

@@ -6883,6 +6883,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
   refresh_crop_key_hints();  // the Overlay tooltip names the O key only while a tool still holds it
   // The shortcut set's tool modifiers (GitHub issue 302): Alt, or Ctrl for GIMP-style and Krita-style.
   set_active_tool_modifier_style(load_active_tool_modifier_style());
+  refresh_pick_opacity_tooltip();  // names the key those modifiers give a pick
   hotkeys_phase.end();
   // Script hotkeys must work from the first keypress, before File > Scripts was ever
   // opened: register every script's command now (docs/scripting.md "Script hotkeys").
@@ -8612,32 +8613,20 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
     }
     apply_picked_color_to_selected_shapes(color);
     refresh_color_buttons();
-    auto message = tr("Picked color %1, %2, %3 (%4)")
-                                 .arg(color.red())
-                                 .arg(color.green())
-                                 .arg(color.blue())
-                                 .arg(color.name(QColor::HexRgb).toUpper());
-    if (has_active_document()) {
-      const auto name = palette_color_name(std::as_const(document()),
-          {static_cast<std::uint8_t>(color.red()), static_cast<std::uint8_t>(color.green()), static_cast<std::uint8_t>(color.blue())});
-      if (!name.empty()) { message += QStringLiteral(" | ") + QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size())); }
-    }
-    statusBar()->showMessage(message);
   });
   // The pick's colors were reported per move; they are saved once it ends (GitHub #478).
   canvas->set_color_pick_finished_callback([this] { finish_color_panel_drag(); });
   // The Eyedropper's Alt+click (GitHub issue 150): the canvas already holds the
-  // new background color; mirror it into the color well and say so.
-  canvas->set_background_color_picked_callback([this, canvas](QColor color) {
-    if (canvas != canvas_) {
-      return;
+  // new background color; mirror it into the color well.
+  canvas->set_background_color_picked_callback([this, canvas](QColor) {
+    if (canvas == canvas_) {
+      refresh_color_buttons();
     }
-    refresh_color_buttons();
-    statusBar()->showMessage(tr("Picked background color %1, %2, %3 (%4)")
-                                 .arg(color.red())
-                                 .arg(color.green())
-                                 .arg(color.blue())
-                                 .arg(color.name(QColor::HexRgb).toUpper()));
+  });
+  canvas->set_sample_picked_callback([this, canvas](const PickedSample& sample) {
+    if (canvas == canvas_) {
+      take_picked_sample(sample);
+    }
   });
   canvas->set_pen_button_action_callback(
       [this](PenButtonAction action) { handle_pen_button_action(action); });

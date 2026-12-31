@@ -40796,6 +40796,14 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Opacity: %1</source>
         <translation>Krycie: %1</translation>
     </message>
+    <message>
+        <source>Pick Opacity</source>
+        <translation>Pobierz krycie</translation>
+    </message>
+    <message>
+        <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
+        <translation>Pobranie koloru pierwszego planu ustawia też krycie narzędzi malarskich na wartość alfa pobranego piksela, tutaj i przez %PICK_KEY%+kliknięcie w narzędziu malarskim. Gumki zachowują własne krycie</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40963,6 +40971,13 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>Alt</source>
         <translation>Alt</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::OpacitySpinBox</name>
+    <message>
+        <source>Alpha: %1 (%2)</source>
+        <translation>Alfa: %1 (%2)</translation>
     </message>
 </context>
 <context>

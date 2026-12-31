@@ -3381,6 +3381,11 @@ void MainWindow::finish_color_panel_drag() {
     refresh_gradient_controls_from_canvas();
     sync_shape_appearance_panel();  // held back with it while the drag ran
   }
+  if (picked_opacity_save_pending_) {
+    picked_opacity_save_pending_ = false;
+    schedule_save_tool_settings();
+    refresh_document_info();  // the Properties panel's tool line names the Opacity
+  }
 }
 
 void MainWindow::create_palette_dock(std::vector<PanelSpec>& specs) {

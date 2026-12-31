@@ -11,6 +11,9 @@ namespace patchy::ui {
 
 // "#FE" for an exact alpha, "50%" for a percentage: what an Opacity field shows.
 [[nodiscard]] QString opacity_text(OpacityValue value);
+// "Alpha: 254 (#FE)", what the Info panel and a pick's status message say of a pixel. The hex is
+// what the Opacity fields take.
+[[nodiscard]] QString alpha_readout_text(int alpha);
 
 // The Opacity fields of the painting tools, the shape tools' Pixels mode and the Layers panel
 // (GitHub issue 891). A percentage field, 0 to 100, that also takes an exact alpha in hex: "#"

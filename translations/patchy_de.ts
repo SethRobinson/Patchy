@@ -40644,6 +40644,14 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <source>Opacity: %1</source>
         <translation>Deckkraft: %1</translation>
     </message>
+    <message>
+        <source>Pick Opacity</source>
+        <translation>Deckkraft aufnehmen</translation>
+    </message>
+    <message>
+        <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
+        <translation>Beim Aufnehmen einer Vordergrundfarbe wird auch die Deckkraft der Malwerkzeuge auf den Alphawert des aufgenommenen Pixels gesetzt, hier und mit %PICK_KEY%+Klick in einem Malwerkzeug. Die Radiergummis behalten ihre eigene Deckkraft</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40811,6 +40819,13 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Alt</source>
         <translation>Alt</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::OpacitySpinBox</name>
+    <message>
+        <source>Alpha: %1 (%2)</source>
+        <translation>Alpha: %1 (%2)</translation>
     </message>
 </context>
 <context>

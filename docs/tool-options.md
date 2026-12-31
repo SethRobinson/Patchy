@@ -122,7 +122,7 @@ Every options-bar control, in bar order, and whether the next launch restores it
 | Type, Type Mask | Font, Style (`textFontCombo`, `textStyleCombo`) | `textFontFamily`, `textFontStyle` (empty: Regular) | yes (issue 884; [rules](#the-type-tools-font)) |
 | Type | Size, Color, alignment, orientation | none | no (layer state) |
 | Type | Smoothing (`textSmoothingCombo`) | `textSmoothing` | yes |
-| Pick | Size, Layer, Sets, Show Sample Ring | `eyedropperSampleSize`, `eyedropperSampleLayers` (five-way token; the older bool `eyedropperSampleAllLayers` is still written and maps on first read), `eyedropperPicksBackground`, `eyedropperShowSampleRing` | yes |
+| Pick | Size, Layer, Sets, Show Sample Ring, Pick Opacity | `eyedropperSampleSize`, `eyedropperSampleLayers` (five-way token; the older bool `eyedropperSampleAllLayers` is still written and maps on first read), `eyedropperPicksBackground`, `eyedropperShowSampleRing`, `eyedropperPicksOpacity` (off when missing) | yes |
 | Zoom | Zoom In/Out, Scrubby | `zoomToolZoomsOut`, `zoomScrubby` | yes |
 
 The keys the May 2026 brush reset retired (`brushSize`, `brushOpacity`, `brushSoftness`, `brushTip`, `brushPreset`, `eraserOpacity`, `eraserSoftness`) carry their old meaning and are back in use; `brushBuildUp` stays retired, `brushAirbrush` replaces it.
@@ -135,5 +135,6 @@ A whole percentage reaches only 101 of the 256 alpha values: 99% is 252 and 100%
 - **`OpacitySpinBox`** (src/ui/opacity_spin_box.hpp) is the field. Read `opacity()`, write `set_opacity()`, listen to `opacity_changed`; `value()` and `setValue()` keep working for percentages, but `setValue(100)` on a field holding `#FE` changes nothing, because QSpinBox compares the rounded numbers. Shared field code (the popup slider and quick values, scrubbing, the Esc revert in dialog_utils.cpp) goes through `set_opacity`. The percent sign is the box's suffix and is dropped while the value is exact.
 - The slider, scrubs, arrow keys, wheel, number keys and presets set whole percentages and replace an exact value; the first step goes to the percentage beside it. A visit, Tab or Enter without a change keeps it, and refreshing the Layers panel never writes a value back.
 - **Settings:** `brushOpacity` and `eraserOpacity` keep a valid percentage (rounded) for older builds. `brushOpacityAlpha` and `eraserOpacityAlpha` hold the exact alpha and are absent for a percentage. An alpha that does not round to the stored percentage is stale (an older build changed the percentage) and is ignored.
+- With Pick Opacity on, a color pick sets the brush family's Opacity to the alpha it read ([pick-tool.md](pick-tool.md#alpha-and-pick-opacity)).
 - One stroke paints the exact alpha; a second one over it adds to the first, as at any opacity, and `#FE` reaches 255. Scripts and brush presets take whole percentages.
 - Tests: `ui_exact_opacity_*` (tests/ui/exact_opacity_tests.cpp).

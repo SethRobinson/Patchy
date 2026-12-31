@@ -2677,6 +2677,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     }
     if (hotkey_editor != nullptr) {
       hotkey_editor->commit();
+      refresh_pick_opacity_tooltip();  // the set may move the painting tools' pick to Ctrl
     }
     themes_page.commit();
     const auto new_grid_spacing_32 =

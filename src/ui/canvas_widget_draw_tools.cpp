@@ -1849,9 +1849,18 @@ QRect CanvasWidget::flood_fill_mask(QPoint start) {
 
 namespace {
 
-// The alpha-weighted mean color of a sample square, or nothing when every pixel
-// is fully transparent.
-std::optional<QColor> average_sample_color(const QImage& image) {
+// A sample square's color (alpha-weighted mean) and alpha (plain mean, 0 to 255).
+struct SquareSample {
+  QColor color;
+  int alpha{0};
+};
+
+int mean_alpha(double sum, qint64 pixels) {
+  return pixels > 0 ? alpha_to_byte(sum / static_cast<double>(pixels)) : 0;
+}
+
+// Nothing when every pixel is fully transparent.
+std::optional<SquareSample> average_sample(const QImage& image) {
   double red = 0.0;
   double green = 0.0;
   double blue = 0.0;
@@ -1872,13 +1881,24 @@ std::optional<QColor> average_sample_color(const QImage& image) {
   const auto channel = [weight](double sum) {
     return static_cast<int>(std::clamp(std::lround(sum / weight * 255.0), 0L, 255L));
   };
-  return QColor(channel(red), channel(green), channel(blue));
+  return SquareSample{QColor(channel(red), channel(green), channel(blue)),
+                      mean_alpha(weight, qint64{image.width()} * image.height())};
 }
+
+// A merged sample: fully transparent reads black with alpha 0.
+SquareSample average_merged_sample(const QImage& image) {
+  return average_sample(image).value_or(SquareSample{QColor(Qt::transparent), 0});
+}
+
+struct LinearSample {
+  LinearRgb color{};
+  int alpha{0};
+};
 
 // A 32-bit document's pick (docs/high-bit-depth-color.md, "Color choice at 32 bits"): the
 // alpha-weighted mean of a depth render's linear floats, values above 1.0 kept; nothing
 // for another format or a fully transparent square.
-std::optional<LinearRgb> average_linear_sample(const QImage& image) {
+std::optional<LinearSample> average_linear_sample(const QImage& image) {
   const bool premultiplied = image.format() == QImage::Format_RGBA32FPx4_Premultiplied;
   if (image.format() != QImage::Format_RGBA32FPx4 && !premultiplied) {
     return std::nullopt;
@@ -1902,7 +1922,8 @@ std::optional<LinearRgb> average_linear_sample(const QImage& image) {
   if (weight <= 0.0) {
     return std::nullopt;
   }
-  return LinearRgb{sum[0] / weight, sum[1] / weight, sum[2] / weight};
+  return LinearSample{LinearRgb{sum[0] / weight, sum[1] / weight, sum[2] / weight},
+                      mean_alpha(weight, qint64{image.width()} * image.height())};
 }
 
 // The Current Layer pick of a 32-bit layer: its own linear values, weighted like
@@ -1958,7 +1979,7 @@ void CanvasWidget::update_color_pick(QPoint widget_position, QPoint global_posit
 
   clear_sample_loupe();  // off the document a pick reads the screen; no loupe there
   if (const auto picked = screen_color_at_global_position(global_position); picked.has_value()) {
-    set_picked_color(*picked);
+    set_picked_color(*picked, std::nullopt);  // a screen pixel has no alpha of the image
   }
 }
 
@@ -1978,7 +1999,7 @@ void CanvasWidget::end_color_pick() {
   }
 }
 
-void CanvasWidget::set_picked_color(QColor picked, double intensity_stops) {
+void CanvasWidget::set_picked_color(QColor picked, std::optional<int> alpha, double intensity_stops) {
   if (!picked.isValid()) {
     return;
   }
@@ -1987,7 +2008,16 @@ void CanvasWidget::set_picked_color(QColor picked, double intensity_stops) {
   // the gesture always goes out, repeats of the color it already set do not (GitHub #478).
   const auto current = color_pick_to_background_ ? secondary_color_ : primary_color_;
   auto& intensity = color_pick_to_background_ ? paint_intensity_.background : paint_intensity_.foreground;
+  const auto report_sample = [&] {
+    color_pick_reported_alpha_ = alpha;
+    if (sample_picked_callback_) {
+      sample_picked_callback_(PickedSample{picked, alpha, color_pick_to_background_});
+    }
+  };
   if (color_picking_ && color_pick_reported_ && picked == current && intensity_stops == intensity) {
+    if (alpha != color_pick_reported_alpha_) {
+      report_sample();  // the color panels already show the color
+    }
     return;
   }
   color_pick_reported_ = true;
@@ -1999,12 +2029,13 @@ void CanvasWidget::set_picked_color(QColor picked, double intensity_stops) {
     if (background_color_picked_callback_) {
       background_color_picked_callback_(picked);
     }
-    return;
+  } else {
+    primary_color_ = picked;
+    if (color_picked_callback_) {
+      color_picked_callback_(picked);
+    }
   }
-  primary_color_ = picked;
-  if (color_picked_callback_) {
-    color_picked_callback_(picked);
-  }
+  report_sample();
 }
 
 void CanvasWidget::pick_color(QPoint point) {
@@ -2017,13 +2048,9 @@ void CanvasWidget::pick_color(QPoint point) {
   // A 32-bit document picks its linear values, not the display (which the preview exposure
   // scales): a color above 1.0 comes back as its base color and Intensity.
   const bool linear_document = std::as_const(*document_).color_state().bit_depth == BitDepth::Float32;
-  const auto set_linear_or_display_pick = [this](QColor display, std::optional<LinearRgb> linear) {
-    if (!linear.has_value()) {
-      set_picked_color(display);
-      return;
-    }
-    const auto hdr = hdr_color_from_linear(*linear);
-    set_picked_color(QColor(hdr.base[0], hdr.base[1], hdr.base[2]), hdr.stops);
+  const auto set_linear_pick = [this](const LinearRgb& linear, int alpha) {
+    const auto hdr = hdr_color_from_linear(linear);
+    set_picked_color(QColor(hdr.base[0], hdr.base[1], hdr.base[2]), alpha, hdr.stops);
   };
   if (eyedropper_sample_layers_ == SampleLayers::CurrentLayer) {
     // Current Layer: the active layer's own pixels (mask and opacity folded into
@@ -2036,8 +2063,13 @@ void CanvasWidget::pick_color(QPoint point) {
       }
       return;
     }
-    if (const auto color = average_sample_color(active_layer_sample_region(*layer, area)); color.has_value()) {
-      set_linear_or_display_pick(*color, linear_document ? average_linear_layer_sample(*layer, area) : std::nullopt);
+    if (const auto sample = average_sample(active_layer_sample_region(*layer, area)); sample.has_value()) {
+      const auto linear = linear_document ? average_linear_layer_sample(*layer, area) : std::nullopt;
+      if (linear.has_value()) {
+        set_linear_pick(*linear, sample->alpha);
+      } else {
+        set_picked_color(sample->color, sample->alpha);
+      }
     }
     return;
   }
@@ -2059,27 +2091,30 @@ void CanvasWidget::pick_color(QPoint point) {
       const ScopedDocumentDepthRender depth_render;
       if (const auto linear =
               average_linear_sample(qimage_from_document_rect_with_hidden_layers(document, area, true, *excluded))) {
-        set_linear_or_display_pick(QColor(), linear);
+        set_linear_pick(linear->color, linear->alpha);
         return;
       }
     }
-    const auto image = qimage_from_document_rect_with_hidden_layers(document, area, true, *excluded);
-    set_picked_color(average_sample_color(image).value_or(QColor(Qt::transparent)));
+    const auto sample =
+        average_merged_sample(qimage_from_document_rect_with_hidden_layers(document, area, true, *excluded));
+    set_picked_color(sample.color, sample.alpha);
     return;
   }
   if (linear_document) {
     const ScopedDocumentDepthRender depth_render;
     if (const auto linear = average_linear_sample(qimage_from_document_rect(std::as_const(*document_), area, true))) {
-      set_linear_or_display_pick(QColor(), linear);
+      set_linear_pick(linear->color, linear->alpha);
       return;
     }
   }
   if (area.width() == 1 && area.height() == 1) {
-    set_picked_color(compose_document_pixel(point.x(), point.y()));
+    const auto color = compose_document_pixel(point.x(), point.y());
+    set_picked_color(color, alpha_to_byte(color.alphaF()));
     return;
   }
   // Merged and fully transparent reads like the point sample there (black).
-  set_picked_color(average_sample_color(compose_document_rect(area)).value_or(QColor(Qt::transparent)));
+  const auto sample = average_merged_sample(compose_document_rect(area));
+  set_picked_color(sample.color, sample.alpha);
 }
 
 // The sample square's outline (GitHub issue 319): the pixels a click averages,

@@ -4928,6 +4928,18 @@ void MainWindow::build_options_bar(ActionBuildContext& ctx) {
     }
     save_tool_settings();
   });
+  // Pick Opacity (GitHub issue 891): a foreground pick also sets the painting tools' Opacity,
+  // for the Pick tool and the paint tools' Alt eyedropper alike (take_picked_opacity).
+  eyedropper_picks_opacity_check_ = new CheckGlyphBox(tr("Pick Opacity"), toolbar);
+  eyedropper_picks_opacity_check_->setObjectName(QStringLiteral("eyedropperPicksOpacityCheck"));
+  eyedropper_picks_opacity_check_->setChecked(current_eyedropper_picks_opacity_);
+  refresh_pick_opacity_tooltip();
+  register_retranslation([this] { refresh_pick_opacity_tooltip(); });
+  add_option_widget(eyedropper_picks_opacity_check_, {CanvasTool::Eyedropper});
+  connect(eyedropper_picks_opacity_check_, &QCheckBox::toggled, this, [this](bool checked) {
+    current_eyedropper_picks_opacity_ = checked;
+    save_tool_settings();
+  });
   QPointer<QComboBox> eyedropper_size_combo(eyedropper_sample_size_combo_);
   QPointer<QComboBox> eyedropper_layers_combo(eyedropper_sample_layers_combo_);
   QPointer<QComboBox> wand_size_combo(wand_sample_size_combo_);

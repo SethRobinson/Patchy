@@ -40644,6 +40644,14 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
         <source>Opacity: %1</source>
         <translation>Opacidade: %1</translation>
     </message>
+    <message>
+        <source>Pick Opacity</source>
+        <translation>Coletar opacidade</translation>
+    </message>
+    <message>
+        <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
+        <translation>Coletar uma cor de primeiro plano também define a opacidade das ferramentas de pintura como o valor alfa do pixel coletado, aqui e com %PICK_KEY%+clique em uma ferramenta de pintura. As borrachas mantêm a própria opacidade</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40811,6 +40819,13 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>Alt</source>
         <translation>Alt</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::OpacitySpinBox</name>
+    <message>
+        <source>Alpha: %1 (%2)</source>
+        <translation>Alfa: %1 (%2)</translation>
     </message>
 </context>
 <context>

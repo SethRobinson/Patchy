@@ -1176,6 +1176,10 @@ bool tool_uses_alt_left_for_color_pick(CanvasTool tool) noexcept {
   }
 }
 
+int alpha_to_byte(double alpha) noexcept {
+  return static_cast<int>(std::lround(std::clamp(alpha, 0.0, 1.0) * 255.0));
+}
+
 CanvasTool alt_swapped_toning_tool(CanvasTool tool) noexcept {
   switch (tool) {
     case CanvasTool::Dodge:

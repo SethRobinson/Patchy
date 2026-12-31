@@ -12,12 +12,14 @@
 #include "ui/hotkey_sets.hpp"
 #include "ui/localization.hpp"
 #include "ui/main_window.hpp"
+#include "ui/modifier_names.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/tool_modifier_style.hpp"
 #include "test_harness.hpp"
 #include "unicode_path_names.hpp"
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QFile>
@@ -805,6 +807,13 @@ void ui_hotkey_editor_set_applies_tool_modifiers() {
   CHECK(patchy::ui::app_settings().value(QStringLiteral("hotkeySets/toolModifiers")).toString() ==
         QStringLiteral("gimp"));
   CHECK(patchy::ui::load_active_tool_modifier_style() == ToolModifierStyle::Gimp);
+  // The Pick tool's Pick Opacity names the painting tools' pick key (GitHub issue 891).
+  auto* picks_opacity = window.findChild<QCheckBox*>(QStringLiteral("eyedropperPicksOpacityCheck"));
+  CHECK(picks_opacity != nullptr);
+  const auto names_key = [&](const QString& key) {
+    return picks_opacity != nullptr && picks_opacity->toolTip().contains(key + QStringLiteral("+click"));
+  };
+  CHECK(names_key(patchy::ui::ctrl_key_name()) && !names_key(patchy::ui::alt_key_name()));
   const auto stored = patchy::ui::load_user_hotkey_sets(window.hotkey_registry().commands());
   CHECK(stored.size() == 1 && stored.front().tool_modifiers == ToolModifierStyle::Gimp);
 
@@ -838,6 +847,7 @@ void ui_hotkey_editor_set_applies_tool_modifiers() {
   QApplication::processEvents();
   CHECK(drove);
   CHECK(patchy::ui::active_tool_modifier_style() == ToolModifierStyle::Patchy);
+  CHECK(names_key(patchy::ui::alt_key_name()) && !names_key(patchy::ui::ctrl_key_name()));
   CHECK(patchy::ui::app_settings().value(QStringLiteral("hotkeySets/toolModifiers")).toString() ==
         QStringLiteral("patchy"));
 }

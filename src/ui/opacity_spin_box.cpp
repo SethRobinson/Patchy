@@ -22,11 +22,18 @@ bool is_hex_digit(QChar character) {
   return (code >= u'0' && code <= u'9') || (code >= u'a' && code <= u'f') || (code >= u'A' && code <= u'F');
 }
 
+QString alpha_hex(int alpha) {
+  return kHexMark + QStringLiteral("%1").arg(alpha, 2, 16, QLatin1Char('0')).toUpper();
+}
+
 }  // namespace
 
 QString opacity_text(OpacityValue value) {
-  return value.is_exact() ? kHexMark + QStringLiteral("%1").arg(value.alpha(), 2, 16, QLatin1Char('0')).toUpper()
-                          : QString::number(value.percent()) + percent_suffix();
+  return value.is_exact() ? alpha_hex(value.alpha()) : QString::number(value.percent()) + percent_suffix();
+}
+
+QString alpha_readout_text(int alpha) {
+  return OpacitySpinBox::tr("Alpha: %1 (%2)").arg(alpha).arg(alpha_hex(alpha));
 }
 
 OpacitySpinBox::OpacitySpinBox(QWidget* parent) : QSpinBox(parent) {

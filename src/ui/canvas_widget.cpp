@@ -2698,12 +2698,14 @@ void CanvasWidget::emit_info_for_widget_position(QPoint widget_position) const {
   info.inside_document = document_contains(document_point);
   if (info.inside_document) {
     info.color = compose_document_pixel(document_point.x(), document_point.y());
+    info.alpha = alpha_to_byte(info.color.alphaF());
     if (document_ != nullptr && document_->color_state().bit_depth == BitDepth::Float32) {
       const ScopedDocumentDepthRender at_depth;
       const auto image = qimage_from_document_rect(*document_, QRect(document_point, QSize(1, 1)), true);
       if (image.format() == QImage::Format_RGBA32FPx4) {
         const auto* px = reinterpret_cast<const float*>(image.constScanLine(0));
         info.linear_color = std::array<float, 3>{px[0], px[1], px[2]};
+        info.alpha = alpha_to_byte(px[3]);
       }
     }
   }

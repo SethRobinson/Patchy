@@ -2606,6 +2606,12 @@ private:
   // appearance controls are live. Alt-picks from painting tools only set the
   // foreground.
   void apply_picked_color_to_selected_shapes(QColor color);
+  // What a pick read (GitHub issue 891): the status bar message, and with Pick Opacity on the
+  // painting tools' Opacity (docs/pick-tool.md, "Alpha and Pick Opacity").
+  void take_picked_sample(const PickedSample& sample);
+  void take_picked_opacity(const PickedSample& sample);
+  // Names the key the active shortcut set gives the painting tools' pick.
+  void refresh_pick_opacity_tooltip();
   // The Foreground color panel while the shape controls are live: the swatch
   // rule, one undo step a drag through queue_shape_appearance_edit (GitHub issue 67).
   void apply_foreground_color_to_shape_paint(QColor color);
@@ -4890,6 +4896,7 @@ private:
   QPushButton* eyedropper_sets_foreground_button_{nullptr};
   QPushButton* eyedropper_sets_background_button_{nullptr};
   QCheckBox* eyedropper_show_sample_ring_check_{nullptr};
+  QCheckBox* eyedropper_picks_opacity_check_{nullptr};
   QCheckBox* sponge_vibrance_check_{nullptr};
   QCheckBox* wand_contiguous_check_{nullptr};
   QCheckBox* fill_contiguous_check_{nullptr};
@@ -5811,6 +5818,8 @@ private:
   SampleLayers current_eyedropper_sample_layers_{SampleLayers::AllLayers};
   bool current_eyedropper_picks_background_{false};
   bool current_eyedropper_show_sample_ring_{true};
+  bool current_eyedropper_picks_opacity_{false};
+  bool picked_opacity_save_pending_{false};  // a held pick set Opacity: saved when it ends
   bool view_rulers_visible_{false};
   MeasurementUnit ruler_unit_{MeasurementUnit::Pixels};
   std::vector<QPointer<UnitSpinBox>> ruler_unit_fields_;

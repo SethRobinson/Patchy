@@ -320,6 +320,9 @@ void paint_selection_mode_badge(QPainter& painter, CanvasWidget::SelectionMode m
 // Whether Alt+Left temporarily turns the tool into the color picker; shared by
 // the event code in canvas_widget.cpp and update_tool_cursor in the cursors TU.
 bool tool_uses_alt_left_for_color_pick(CanvasTool tool) noexcept;
+// 0..1 alpha as the 0 to 255 the Info panel and a pick report. Rounded: QColor::alpha() drops
+// the low byte of a 16-bit value, so a deep pixel could read one lower.
+int alpha_to_byte(double alpha) noexcept;
 // The tool an Alt stroke of `tool` paints as (GitHub #662): Dodge and Burn, Blur and
 // Sharpen swap; every other tool is itself.
 [[nodiscard]] CanvasTool alt_swapped_toning_tool(CanvasTool tool) noexcept;

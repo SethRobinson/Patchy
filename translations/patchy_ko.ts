@@ -40492,6 +40492,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Opacity: %1</source>
         <translation>불투명도: %1</translation>
     </message>
+    <message>
+        <source>Pick Opacity</source>
+        <translation>불투명도 추출</translation>
+    </message>
+    <message>
+        <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
+        <translation>전경색을 추출하면 페인트 도구의 불투명도도 추출한 픽셀의 알파 값으로 설정합니다. 여기에서 추출할 때와 페인트 도구에서 %PICK_KEY%+클릭할 때 모두 적용됩니다. 지우개의 불투명도는 바뀌지 않습니다</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40659,6 +40667,13 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Alt</source>
         <translation>Alt</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::OpacitySpinBox</name>
+    <message>
+        <source>Alpha: %1 (%2)</source>
+        <translation>알파: %1 (%2)</translation>
     </message>
 </context>
 <context>

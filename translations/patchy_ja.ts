@@ -40492,6 +40492,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Opacity: %1</source>
         <translation>不透明度: %1</translation>
     </message>
+    <message>
+        <source>Pick Opacity</source>
+        <translation>不透明度を取得</translation>
+    </message>
+    <message>
+        <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
+        <translation>描画色を取得すると、ペイントツールの不透明度も取得したピクセルのアルファ値に設定します。ここでの取得と、ペイントツールでの %PICK_KEY%+クリックの両方に適用されます。消しゴムの不透明度は変わりません</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40659,6 +40667,13 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Option</source>
         <translation>Option</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::OpacitySpinBox</name>
+    <message>
+        <source>Alpha: %1 (%2)</source>
+        <translation>アルファ: %1 (%2)</translation>
     </message>
 </context>
 <context>

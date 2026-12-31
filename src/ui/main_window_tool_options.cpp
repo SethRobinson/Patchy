@@ -88,6 +88,7 @@
 #include "ui/warp_text_dialog.hpp"
 #include "ui/qt_geometry.hpp"
 #include "ui/update_checker.hpp"
+#include "ui/tool_modifier_style.hpp"
 #include "ui/tool_palette_footer.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -3530,6 +3531,7 @@ void MainWindow::load_tool_settings() {
   current_eyedropper_show_sample_ring_ =
       settings.value(QStringLiteral("tools/eyedropperShowSampleRing"), current_eyedropper_show_sample_ring_).toBool();
   canvas_->set_eyedropper_show_sample_ring(current_eyedropper_show_sample_ring_);
+  current_eyedropper_picks_opacity_ = stored_bool(settings, "tools/eyedropperPicksOpacity", false);
   canvas_->set_shape_corner_radius(
       settings.value(QStringLiteral("tools/shapeCornerRadius"), canvas_->shape_corner_radius()).toInt());
   // The spin resync below is signal-blocked, so mirror the loaded value by hand.
@@ -4410,6 +4412,7 @@ void MainWindow::save_tool_settings() const {
                     current_eyedropper_sample_layers_ != SampleLayers::CurrentLayer);
   settings.setValue(QStringLiteral("tools/eyedropperPicksBackground"), current_eyedropper_picks_background_);
   settings.setValue(QStringLiteral("tools/eyedropperShowSampleRing"), current_eyedropper_show_sample_ring_);
+  settings.setValue(QStringLiteral("tools/eyedropperPicksOpacity"), current_eyedropper_picks_opacity_);
   settings.setValue(QStringLiteral("tools/shapeCornerRadius"), canvas_->shape_corner_radius());
   settings.setValue(QStringLiteral("tools/vectorToolMode"),
                     current_vector_tool_mode_ == VectorToolMode::Path     ? QStringLiteral("path")
@@ -4623,6 +4626,78 @@ bool MainWindow::color_drag_in_progress() const {
   // and the gradient refresh wait for its end (finish_color_panel_drag).
   return (color_dock_panel_ != nullptr && color_dock_panel_->picking()) || color_window_drag_active_ ||
          (canvas_ != nullptr && canvas_->color_pick_active());
+}
+
+void MainWindow::take_picked_sample(const PickedSample& sample) {
+  const auto& color = sample.color;
+  auto message = (sample.background ? tr("Picked background color %1, %2, %3 (%4)") : tr("Picked color %1, %2, %3 (%4)"))
+                     .arg(color.red())
+                     .arg(color.green())
+                     .arg(color.blue())
+                     .arg(color.name(QColor::HexRgb).toUpper());
+  if (sample.alpha.has_value()) {
+    message += QStringLiteral(" | ") + alpha_readout_text(*sample.alpha);
+  }
+  if (!sample.background && has_active_document()) {
+    const auto name = palette_color_name(std::as_const(document()), {static_cast<std::uint8_t>(color.red()),
+                                                                     static_cast<std::uint8_t>(color.green()),
+                                                                     static_cast<std::uint8_t>(color.blue())});
+    if (!name.empty()) {
+      message += QStringLiteral(" | ") + QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size()));
+    }
+  }
+  statusBar()->showMessage(message);
+  take_picked_opacity(sample);
+}
+
+void MainWindow::take_picked_opacity(const PickedSample& sample) {
+  // Nothing to take from a fully transparent spot or the screen outside the document.
+  if (!current_eyedropper_picks_opacity_ || sample.background || sample.alpha.value_or(0) <= 0 ||
+      canvas_ == nullptr) {
+    return;
+  }
+  // Only tools that paint with the Brush's Opacity and show it, and Pick, which holds the
+  // Brush's set. The erasers keep their own; the others would change a value they do not show.
+  switch (canvas_->tool()) {
+    case CanvasTool::Eyedropper:
+    case CanvasTool::Brush:
+    case CanvasTool::PatternStamp:
+      break;
+    case CanvasTool::Line:
+      if (canvas_->vector_tool_mode() != VectorToolMode::Pixels) {
+        return;
+      }
+      break;
+    default:
+      return;
+  }
+  const auto opacity = OpacityValue::from_alpha(*sample.alpha);
+  if (opacity == canvas_->brush_opacity_value()) {
+    return;
+  }
+  canvas_->set_brush_opacity(opacity);
+  if (auto* field = find_options_bar_child<OpacitySpinBox*>(options_flow_container_, *this,
+                                                            QStringLiteral("brushOpacitySpin"));
+      field != nullptr) {
+    const QSignalBlocker blocker(field);  // its handler saves and refreshes the panels per change
+    field->set_opacity(opacity);
+  }
+  if (shape_pixel_options_ != nullptr) {
+    shape_pixel_options_->sync_brush_fields(*canvas_);
+  }
+  picked_opacity_save_pending_ = true;
+  if (!color_drag_in_progress()) {
+    finish_color_panel_drag();  // a pen button's pick has no drag to wait for
+  }
+}
+
+void MainWindow::refresh_pick_opacity_tooltip() {
+  if (eyedropper_picks_opacity_check_ != nullptr) {
+    eyedropper_picks_opacity_check_->setToolTip(resolve_tool_modifier_names(
+        tr("Picking a foreground color also sets the painting tools' Opacity to the alpha of the picked pixel, "
+           "here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity"),
+        CanvasTool::Brush));
+  }
 }
 
 void MainWindow::track_color_window_drag(QDialog& dialog) {
@@ -5537,6 +5612,10 @@ void MainWindow::refresh_options_bar() {
   if (eyedropper_show_sample_ring_check_ != nullptr) {
     QSignalBlocker blocker(eyedropper_show_sample_ring_check_);
     eyedropper_show_sample_ring_check_->setChecked(current_eyedropper_show_sample_ring_);
+  }
+  if (eyedropper_picks_opacity_check_ != nullptr) {
+    QSignalBlocker blocker(eyedropper_picks_opacity_check_);
+    eyedropper_picks_opacity_check_->setChecked(current_eyedropper_picks_opacity_);
   }
   if (sponge_vibrance_check_ != nullptr) {
     QSignalBlocker blocker(sponge_vibrance_check_);

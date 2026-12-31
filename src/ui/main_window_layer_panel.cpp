@@ -7181,6 +7181,7 @@ void MainWindow::update_canvas_info(CanvasInfoState info) {
     const auto ink = working_cmyk_space()->cmyk_from_rgb({static_cast<std::uint8_t>(color.red()),
                                                           static_cast<std::uint8_t>(color.green()),
                                                           static_cast<std::uint8_t>(color.blue())});
+    color_line += QLatin1Char('\n') + alpha_readout_text(info.alpha);
     color_line += QLatin1Char('\n') + tr("CMYK: %1, %2, %3, %4")
                                           .arg(format_percent(ink.cyan, 0), format_percent(ink.magenta, 0),
                                                format_percent(ink.yellow, 0), format_percent(ink.black, 0));

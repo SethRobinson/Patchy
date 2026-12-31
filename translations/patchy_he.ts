@@ -40644,6 +40644,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Opacity: %1</source>
         <translation>אטימות: %1</translation>
     </message>
+    <message>
+        <source>Pick Opacity</source>
+        <translation>דגימת אטימות</translation>
+    </message>
+    <message>
+        <source>Picking a foreground color also sets the painting tools&apos; Opacity to the alpha of the picked pixel, here and with %PICK_KEY%+click in a painting tool. The erasers keep their own Opacity</source>
+        <translation>דגימת צבע קדמה קובעת גם את האטימות של כלי הציור לפי ערך האלפא של הפיקסל שנדגם, כאן ועם %PICK_KEY%+לחיצה בכלי ציור. המחקים שומרים על האטימות שלהם</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -40811,6 +40819,13 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Alt</source>
         <translation>Alt</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::OpacitySpinBox</name>
+    <message>
+        <source>Alpha: %1 (%2)</source>
+        <translation>אלפא: %1 (%2)</translation>
     </message>
 </context>
 <context>

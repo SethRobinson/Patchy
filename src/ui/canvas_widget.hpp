@@ -2155,6 +2155,11 @@ public:
   void set_background_color_picked_callback(std::function<void(QColor)> callback) {
     background_color_picked_callback_ = std::move(callback);
   }
+  // Runs after either color callback, and alone when a held pick moves to a pixel of the same
+  // color with another alpha (GitHub issue 891).
+  void set_sample_picked_callback(std::function<void(const PickedSample&)> callback) {
+    sample_picked_callback_ = std::move(callback);
+  }
   void set_transient_read_interaction(std::function<void(const CanvasReadGesture&)> callback,
                                       QCursor cursor = Qt::CrossCursor);
   void clear_transient_read_interaction();
@@ -3771,7 +3776,7 @@ private:
   void begin_color_pick(QPoint widget_position, QPoint global_position);
   void update_color_pick(QPoint widget_position, QPoint global_position);
   void end_color_pick();
-  void set_picked_color(QColor color, double intensity_stops = 0.0);
+  void set_picked_color(QColor color, std::optional<int> alpha, double intensity_stops = 0.0);
   void pick_color(QPoint point);
   void magic_wand_select(QPoint start);
   // Quick Select stroke lifecycle. The drag only accumulates the brush footprint (seed mask +
@@ -6731,6 +6736,7 @@ private:
   std::function<void(SelectionMode)> selection_mode_changed_callback_;
   std::function<void(QColor)> color_picked_callback_;
   std::function<void(QColor)> background_color_picked_callback_;
+  std::function<void(const PickedSample&)> sample_picked_callback_;
   std::function<void()> color_pick_finished_callback_;
   // The Eyedropper tool's own Alt+click picks the background color; the paint
   // tools' temporary Alt eyedropper always picks the foreground (issue 150).
@@ -6740,6 +6746,8 @@ private:
   // Set once a pick gesture has reported a color: later drag steps that sample the same
   // color skip the callbacks (color panels, status bar; GitHub #478).
   bool color_pick_reported_{false};
+  // The alpha that report carried: the same color with another alpha is a new sample.
+  std::optional<int> color_pick_reported_alpha_{};
   std::function<void(const CanvasReadGesture&)> transient_read_callback_;
   QCursor transient_read_cursor_{Qt::CrossCursor};
   bool transient_read_dragging_{false};
