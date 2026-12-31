@@ -12,6 +12,7 @@ Related documents:
 - [layer-panel-blend-row.md](layer-panel-blend-row.md): the blend mode, Opacity and Fill row above the list: prefix scrubs, the blend box's #693 narrowing, the Opacity and Fill labels dropped before the row wraps, both fields reaching the panel edge, the blend preview while the list is open.
 - [layer-panel-menu-icons.md](layer-panel-menu-icons.md): the icons in the New Fill or Adjustment Layer and Layer Styles menus (issue 803): where each comes from, which menus show them, and the effect marks on the Layer Style dialog's page headings and the effect rows.
 - [layer-drag-duplicate.md](layer-drag-duplicate.md): drags to another document, Duplicate Layer, and layer export (Quick Export as PNG, Export As...).
+- [layer-mask-fill.md](layer-mask-fill.md): a layer dropped on another layer's mask thumbnail, or a picture pasted with the mask selected, becomes that mask (issue 893).
 
 ## Row styling
 

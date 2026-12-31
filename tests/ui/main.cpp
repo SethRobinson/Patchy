@@ -559,6 +559,7 @@ int main(int argc, char* argv[]) {
            camera_raw_filter_tests,
            camera_raw_heif_tests,
            layer_mask_tests,
+           layer_mask_fill_tests,
            pen_tablet_input_tests,
            brush_engine_stroke_tests,
            text_editor_font_picker_tests,

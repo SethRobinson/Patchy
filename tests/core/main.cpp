@@ -171,6 +171,7 @@ int main(int argc, char** argv) {
            psd_legacy_text_tests,
            text_engine_block_tests,
            text_path_tests,
+           layer_mask_fill_tests,
            layer_metadata_tests,
            guide_layout_tests,
            layer_alignment_tests,

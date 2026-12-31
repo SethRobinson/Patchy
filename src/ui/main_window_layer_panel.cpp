@@ -3758,13 +3758,15 @@ bool MainWindow::handle_cross_document_layer_drag_event(QObject* watched, QEvent
 
 void MainWindow::handle_layer_drop() {
   auto* list = dynamic_cast<LayerListWidget*>(layer_list_);
-  // Both requests leave the list up front, so the lock branch cannot leave a
+  // Every request leaves the list up front, so the lock branch cannot leave a
   // stale one behind for the next drop.
   std::optional<LayerListWidget::LayerFileDropRequest> file_request;
   std::optional<LayerDropRequest> request;
+  std::optional<LayerListWidget::LayerMaskDropRequest> mask_request;
   if (list != nullptr) {
     file_request = list->take_file_drop_request();
     request = list->take_drop_request();
+    mask_request = list->take_mask_drop_request();
   }
   if (preview_dialog_edit_locked()) {
     show_preview_dialog_edit_lock_message();
@@ -3793,6 +3795,10 @@ void MainWindow::handle_layer_drop() {
   }
   if (list == nullptr) {
     reorder_layers_from_list();
+    return;
+  }
+  if (mask_request.has_value()) {
+    fill_layer_mask_from_layer(mask_request->source_layer_id, mask_request->mask_layer_id);
     return;
   }
 

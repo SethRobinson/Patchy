@@ -1304,6 +1304,74 @@ bool MainWindow::paste_svg_from_clipboard() {
   return true;
 }
 
+MainWindow::ClipboardPlacement MainWindow::place_clipboard_pixels(QSize size, std::optional<QPoint> source_origin,
+                                                                  std::optional<LayerId> anchor_id, bool in_place) {
+  const auto view_point = [this](double x, double y) {
+    return canvas_->document_point_for_widget_position(QPointF(x, y));
+  };
+  // The view is the canvas less its rulers and scroll bars, where Fit and Fill center the
+  // document (docs/view-navigation.md, "View area").
+  const auto view_area = canvas_->view_content_rect();
+  const auto view_center = view_point(view_area.center().x(), view_area.center().y());
+  const auto place_axis = [](double desired, int content_size, int canvas_size) {
+    // Keep pixels at their original size. Oversized content cannot fit, so
+    // center its overflow; otherwise keep the entire pasted rectangle inside.
+    if (content_size > canvas_size) {
+      return static_cast<int>(std::floor((canvas_size - content_size) / 2.0));
+    }
+    return static_cast<int>(std::lround(std::clamp(desired, 0.0, static_cast<double>(canvas_size - content_size))));
+  };
+  // Placement (docs/tools.md, "Clipboard pixel placement"). A marquee left active centers Paste on
+  // itself, on the artboard under its center or at the root (Photoshop 2026), so the marquee
+  // that made a copy brings it back in place. Without one, on an artboard (the selected
+  // layer's, or the selected artboard) Photoshop centers the paste on that artboard, and Paste
+  // in Place keeps the pixels' place on their artboard; the view center or the document
+  // position could land them where the artboard clips them away. Elsewhere, pixels copied
+  // from this document go back to their place while it is in view (GitHub issue 193), and
+  // to the view center otherwise.
+  const auto& doc = std::as_const(document());
+  const auto selection_rect = in_place ? QRect() : canvas_->selected_document_rect().value_or(QRect());
+  const auto* target = anchor_id.has_value() ? artboard_owning_layer(doc, *anchor_id) : nullptr;
+  QPointF center = view_center;
+  bool source_place_in_view = false;
+  // A marquee outside every artboard with a layer on one selected: the root, right above
+  // that artboard (insert_layer_after_anchor would put it inside an artboard anchor).
+  std::optional<LayerId> root_anchor;
+  if (!selection_rect.isEmpty()) {
+    center = QPointF(selection_rect.x() + selection_rect.width() / 2.0,
+                     selection_rect.y() + selection_rect.height() / 2.0);
+    const auto* under = artboard_at(doc, static_cast<std::int32_t>(std::floor(center.x())),
+                                    static_cast<std::int32_t>(std::floor(center.y())));
+    if (under != nullptr && under != target) {
+      anchor_id = under->id();
+    } else if (under == nullptr && target != nullptr) {
+      root_anchor = target->id();
+    }
+  } else if (target != nullptr) {
+    const auto rect = target->artboard()->rect;
+    center = QPointF(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    if (in_place && source_origin.has_value() && clipboard_.has_value() &&
+        clipboard_->source_artboard_origin.has_value()) {
+      *source_origin += QPoint(rect.x, rect.y) - *clipboard_->source_artboard_origin;
+    }
+  } else if (!in_place && source_origin.has_value() && clipboard_.has_value() &&
+             clipboard_->source_session_id == session().session_id) {
+    const QPolygonF view{view_point(view_area.left(), view_area.top()), view_point(view_area.right(), view_area.top()),
+                         view_point(view_area.right(), view_area.bottom()),
+                         view_point(view_area.left(), view_area.bottom())};
+    source_place_in_view = view.containsPoint(
+        QPointF(source_origin->x() + size.width() / 2.0, source_origin->y() + size.height() / 2.0),
+        Qt::OddEvenFill);
+  }
+  const bool use_source_origin = source_origin.has_value() && (in_place || source_place_in_view);
+  const QPoint origin(
+      place_axis(use_source_origin ? source_origin->x() : center.x() - size.width() / 2.0,
+                 size.width(), document().width()),
+      place_axis(use_source_origin ? source_origin->y() : center.y() - size.height() / 2.0,
+                 size.height(), document().height()));
+  return ClipboardPlacement{origin, anchor_id, root_anchor};
+}
+
 void MainWindow::paste_clipboard(bool in_place) {
   // See copy_selection: focus inside a color picker routes the paste to it (a
   // clipboard color becomes the picker's current color).
@@ -1340,8 +1408,22 @@ void MainWindow::paste_clipboard(bool in_place) {
   // anything, then advance the anchor to preserve the pasted stack's order.
   const auto selected_ids = selected_layer_ids();
   auto anchor_id = selected_ids.empty() ? std::nullopt : std::optional<LayerId>{selected_ids.front()};
+  // With a layer mask selected the copied picture fills it instead of making a layer.
+  const auto mask_layer_id = paste_layer_mask_target();
   if (clipboard_.has_value() && !clipboard_->layers_top_to_bottom.empty()) {
     auto& doc = document();
+    if (mask_layer_id.has_value()) {
+      auto scratch = mask_picture_scratch();
+      for (const auto& source : clipboard_->smart_object_sources) {
+        scratch.metadata().smart_objects.adopt(source);
+      }
+      for (const auto& resource : clipboard_->pattern_resources) {
+        scratch.metadata().patterns.adopt(resource);
+      }
+      paste_into_layer_mask(*mask_layer_id,
+                            render_mask_picture(std::move(scratch), clipboard_->layers_top_to_bottom));
+      return;
+    }
     const auto caches_available = std::all_of(
         clipboard_->layers_top_to_bottom.begin(), clipboard_->layers_top_to_bottom.end(),
         [&](const Layer& layer) {
@@ -1437,90 +1519,35 @@ void MainWindow::paste_clipboard(bool in_place) {
     }
     pixels = pixels_from_image_rgba(image);
   }
+  if (mask_layer_id.has_value()) {
+    const auto origin =
+        place_clipboard_pixels(QSize(pixels.width(), pixels.height()), source_origin, mask_layer_id, in_place).origin;
+    paste_into_layer_mask(*mask_layer_id, MaskPicture{std::move(pixels), origin});
+    return;
+  }
   // Pixels from another document or another app join this document at its depth.
   if (const auto depth = std::as_const(document()).color_state().bit_depth; pixels.format().bit_depth != depth) {
     pixels = convert_pixel_buffer_depth(pixels, depth, SampleKind::Color);
   }
 
-  const auto view_point = [this](double x, double y) {
-    return canvas_->document_point_for_widget_position(QPointF(x, y));
-  };
-  // The view is the canvas less its rulers and scroll bars, where Fit and Fill center the
-  // document (docs/view-navigation.md, "View area").
-  const auto view_area = canvas_->view_content_rect();
-  const auto view_center = view_point(view_area.center().x(), view_area.center().y());
-  const auto place_axis = [](double desired, int content_size, int canvas_size) {
-    // Keep pixels at their original size. Oversized content cannot fit, so
-    // center its overflow; otherwise keep the entire pasted rectangle inside.
-    if (content_size > canvas_size) {
-      return static_cast<int>(std::floor((canvas_size - content_size) / 2.0));
-    }
-    return static_cast<int>(std::lround(std::clamp(desired, 0.0, static_cast<double>(canvas_size - content_size))));
-  };
-  // Placement (docs/tools.md, "Clipboard pixel placement"). A marquee left active centers Paste on
-  // itself, on the artboard under its center or at the root (Photoshop 2026), so the marquee
-  // that made a copy brings it back in place. Without one, on an artboard (the selected
-  // layer's, or the selected artboard) Photoshop centers the paste on that artboard, and Paste
-  // in Place keeps the pixels' place on their artboard; the view center or the document
-  // position could land them where the artboard clips them away. Elsewhere, pixels copied
-  // from this document go back to their place while it is in view (GitHub issue 193), and
-  // to the view center otherwise.
-  const auto& doc = std::as_const(document());
-  const auto selection_rect = in_place ? QRect() : canvas_->selected_document_rect().value_or(QRect());
-  const auto* target = anchor_id.has_value() ? artboard_owning_layer(doc, *anchor_id) : nullptr;
-  QPointF center = view_center;
-  bool source_place_in_view = false;
-  // A marquee outside every artboard with a layer on one selected: the root, right above
-  // that artboard (insert_layer_after_anchor would put it inside an artboard anchor).
-  std::optional<LayerId> root_anchor;
-  if (!selection_rect.isEmpty()) {
-    center = QPointF(selection_rect.x() + selection_rect.width() / 2.0,
-                     selection_rect.y() + selection_rect.height() / 2.0);
-    const auto* under = artboard_at(doc, static_cast<std::int32_t>(std::floor(center.x())),
-                                    static_cast<std::int32_t>(std::floor(center.y())));
-    if (under != nullptr && under != target) {
-      anchor_id = under->id();
-    } else if (under == nullptr && target != nullptr) {
-      root_anchor = target->id();
-    }
-  } else if (target != nullptr) {
-    const auto rect = target->artboard()->rect;
-    center = QPointF(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-    if (in_place && source_origin.has_value() && clipboard_.has_value() &&
-        clipboard_->source_artboard_origin.has_value()) {
-      *source_origin += QPoint(rect.x, rect.y) - *clipboard_->source_artboard_origin;
-    }
-  } else if (!in_place && source_origin.has_value() && clipboard_.has_value() &&
-             clipboard_->source_session_id == session().session_id) {
-    const QPolygonF view{view_point(view_area.left(), view_area.top()), view_point(view_area.right(), view_area.top()),
-                         view_point(view_area.right(), view_area.bottom()),
-                         view_point(view_area.left(), view_area.bottom())};
-    source_place_in_view = view.containsPoint(
-        QPointF(source_origin->x() + pixels.width() / 2.0, source_origin->y() + pixels.height() / 2.0),
-        Qt::OddEvenFill);
-  }
-  const bool use_source_origin = source_origin.has_value() && (in_place || source_place_in_view);
-  const QPoint origin(
-      place_axis(use_source_origin ? source_origin->x() : center.x() - pixels.width() / 2.0,
-                 pixels.width(), document().width()),
-      place_axis(use_source_origin ? source_origin->y() : center.y() - pixels.height() / 2.0,
-                 pixels.height(), document().height()));
+  const auto placement =
+      place_clipboard_pixels(QSize(pixels.width(), pixels.height()), source_origin, anchor_id, in_place);
 
   push_undo_snapshot(in_place ? tr("Paste in Place") : tr("Paste"));
   // The marquee that produced the copy must not stay live over the new layer
   // (Photoshop parity); Undo of the paste brings it back.
   canvas_->clear_selection();
   Layer pasted(document().allocate_layer_id(), plain_utf8(tr("Pasted Layer")), std::move(pixels));
-  pasted.set_bounds(Rect{origin.x(), origin.y(), std::as_const(pasted).pixels().width(),
+  pasted.set_bounds(Rect{placement.origin.x(), placement.origin.y(), std::as_const(pasted).pixels().width(),
                          std::as_const(pasted).pixels().height()});
   const auto pasted_id = pasted.id();
   auto& top_level = document().layers();
   if (const auto above = std::find_if(top_level.begin(), top_level.end(),
-                                      [&](const Layer& layer) { return root_anchor == layer.id(); });
+                                      [&](const Layer& layer) { return placement.root_anchor == layer.id(); });
       above != top_level.end()) {
     top_level.insert(std::next(above), std::move(pasted));
   } else {
-    insert_layer_after_anchor(document(), std::move(pasted), anchor_id);
+    insert_layer_after_anchor(document(), std::move(pasted), placement.anchor_id);
   }
   document().set_active_layer(pasted_id);
   if (move_tool_action_ != nullptr) {

@@ -40796,6 +40796,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Opacity: %1</source>
         <translation>Непрозрачность: %1</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>Нет видимого содержимого для заполнения маски слоя</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>Вставить в маску слоя</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>Вставлено в маску слоя на &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>Заполнить маску слоя из слоя</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>Маска слоя на &quot;%1&quot; заполнена из &quot;%2&quot;</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

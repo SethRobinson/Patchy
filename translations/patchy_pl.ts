@@ -40796,6 +40796,26 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Opacity: %1</source>
         <translation>Krycie: %1</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>Nie ma nic widocznego do wypełnienia maski warstwy</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>Wklej do maski warstwy</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>Wklejono do maski warstwy na &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>Wypełnij maskę warstwy z warstwy</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>Wypełniono maskę warstwy na &quot;%1&quot; z &quot;%2&quot;</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

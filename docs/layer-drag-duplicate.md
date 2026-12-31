@@ -56,6 +56,8 @@ An Alt-drop in the panel duplicates instead of moving: `LayerListWidget::dropEve
 (enter/move report CopyAction for the badge), and `MainWindow::duplicate_layers_for_drop` clones each dragged root above its source, then
 runs `move_layers_for_drop` on the CLONES, so the originals never move; the copies become
 the selection under one snapshot. `ui_layer_alt_drag_duplicates_in_panel` pins it.
+A plain drop of one layer on another layer's mask thumbnail fills that mask and moves nothing
+([layer-mask-fill.md](layer-mask-fill.md)).
 
 The same core backs Duplicate Layer to Document... (`layerDuplicateToDocumentAction`, hotkey
 id `layer.duplicate_to_document`, in the layer context menu's Export submenu, Layer > Export (#627) and on

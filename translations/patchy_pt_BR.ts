@@ -40644,6 +40644,26 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
         <source>Opacity: %1</source>
         <translation>Opacidade: %1</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>Nada visível para preencher a máscara de camada</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>Colar na máscara de camada</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>Colado na máscara de camada em &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>Preencher máscara de camada a partir de camada</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>Máscara de camada em &quot;%1&quot; preenchida a partir de &quot;%2&quot;</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

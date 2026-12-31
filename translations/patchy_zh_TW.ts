@@ -40492,6 +40492,26 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Opacity: %1</source>
         <translation>不透明度：%1</translation>
     </message>
+    <message>
+        <source>There is nothing visible to fill the layer mask with</source>
+        <translation>沒有可見內容能填滿圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Paste into layer mask</source>
+        <translation>貼到圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Pasted into the layer mask on &quot;%1&quot;</source>
+        <translation>已貼到 &quot;%1&quot; 上的圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Fill layer mask from layer</source>
+        <translation>以圖層填滿圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation>已用 &quot;%2&quot; 填滿 &quot;%1&quot; 上的圖層遮色片</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
