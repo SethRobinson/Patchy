@@ -5580,6 +5580,17 @@ int unlabelled_item_width(const QSpinBox& spin) {
   return patchy::ui::toolbar_spinbox_width_with_prefix(&spin, false);
 }
 
+// Lets the Layers panel rows take their new width. Qt resizes a combo box whose entries changed
+// to its natural width from a 20 ms timer, past the layout, and only the layout request posted
+// with it narrows the box again. Without the flush, that timer in the last of the passes leaves
+// the blend mode box measured over Opacity.
+void settle_panel_rows(int passes) {
+  for (int pass = 0; pass < passes; ++pass) {
+    QApplication::processEvents();
+  }
+  QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+}
+
 // GitHub issue 96: until the user picks a width, the right column opens at
 // the narrowest width its panels fit without scrolling, so a long translated
 // row leaves no gap beside the footer buttons. Polish wrapped the blend row
@@ -5591,8 +5602,7 @@ void ui_right_dock_opens_at_content_width_without_gap() {
   const auto restore_language = qScopeGuard([&manager] { manager.set_language(QStringLiteral("en"), false); });
   CHECK(manager.set_language(QStringLiteral("pl"), false));
   auto&& [window, canvas] = ShownWindowFixture{};
-  QApplication::processEvents();
-  QApplication::processEvents();
+  settle_panel_rows(2);
   QWidget* dock = patchy::ui::MainWindowTestAccess::panel_column(window);
   auto* palette_dock = patchy::ui::MainWindowTestAccess::panel_section(window, QStringLiteral("paletteDock"));
   auto* combo = window.findChild<QComboBox*>(QStringLiteral("layerBlendModeCombo"));
@@ -5670,8 +5680,7 @@ void ui_layer_blend_row_wraps_in_narrow_panel() {
 
     const auto content_minimum = patchy::ui::MainWindowTestAccess::right_dock_content_minimum_width(window);
     patchy::ui::MainWindowTestAccess::set_right_dock_stack_width(window, content_minimum);
-    QApplication::processEvents();
-    QApplication::processEvents();
+    settle_panel_rows(2);
     CHECK(dock->width() == content_minimum);
     // The name filter row (the field and the filter menu button after it)
     // stretches to the panel's right inset, the edge every row must stay inside.
@@ -5681,7 +5690,9 @@ void ui_layer_blend_row_wraps_in_narrow_panel() {
     const auto wrapped = unlabelled_minimum > content_width;
     std::cout << "[INFO] " << code.toStdString() << ": blend row " << one_line_width << " px, narrowest "
               << one_line_minimum << " px, without prefixes " << unlabelled_minimum << " px, room " << content_width
-              << " px at the opening width\n";
+              << " px at the opening width; blend mode box " << combo->x() << " to " << combo->geometry().right()
+              << " (minimum " << combo->minimumSizeHint().width() << "), Opacity " << opacity->x() << " to "
+              << opacity->geometry().right() << ", Fill " << fill->x() << " to " << fill->geometry().right() << '\n';
 #ifdef Q_OS_WIN
     // Russian misses one line with its prefixes by a few pixels: pinned where the release fonts are.
     if (code == QStringLiteral("ru")) {
@@ -5711,9 +5722,7 @@ void ui_layer_blend_row_wraps_in_narrow_panel() {
     // did not fit, Opacity under the blend mode box at its full width.
     const auto compact = patchy::ui::MainWindowTestAccess::right_dock_compact_width(window);
     patchy::ui::MainWindowTestAccess::set_right_dock_stack_width(window, compact);
-    for (int pass = 0; pass < 3; ++pass) {
-      QApplication::processEvents();
-    }
+    settle_panel_rows(3);
     const auto compact_right = filter_button->geometry().right();
     const auto compact_room = compact_right + 1 - combo->x();
     const auto compact_wrapped = unlabelled_minimum > compact_room;
@@ -5744,8 +5753,7 @@ void ui_layer_blend_row_wraps_in_narrow_panel() {
     // Wide enough for the whole row: one line with the prefixes back.
     patchy::ui::MainWindowTestAccess::set_right_dock_stack_width(
         window, content_minimum + std::max(0, one_line_width - content_width) + 40);
-    QApplication::processEvents();
-    QApplication::processEvents();
+    settle_panel_rows(2);
     const auto wide_right = filter_button->geometry().right();
     CHECK(!prefixes_dropped());
     CHECK(std::abs(opacity->geometry().center().y() - combo->geometry().center().y()) <= 1);
@@ -5761,9 +5769,7 @@ void ui_layer_blend_row_wraps_in_narrow_panel() {
     patchy::ui::configure_toolbar_spinbox(fill, 180);
     opacity->updateGeometry();
     patchy::ui::MainWindowTestAccess::set_right_dock_stack_width(window, compact);
-    for (int pass = 0; pass < 4; ++pass) {
-      QApplication::processEvents();
-    }
+    settle_panel_rows(4);
     const auto wrapped_right = filter_button->geometry().right();
     CHECK(combo->minimumSizeHint().width() + unlabelled_item_width(*opacity) + unlabelled_item_width(*fill) + 12 >
           wrapped_right + 1 - combo->x());
@@ -5820,9 +5826,7 @@ void ui_layer_panel_compact_width_keeps_controls_whole() {
     patchy::ui::MainWindowTestAccess::set_right_dock_stack_width(window, compact);
     // Three passes: each wrapped row re-requests the layout once after the pass
     // that wrapped it.
-    for (int pass = 0; pass < 3; ++pass) {
-      QApplication::processEvents();
-    }
+    settle_panel_rows(3);
     CHECK(column->width() == compact);
     CHECK(!overflow->horizontalScrollBar()->isVisible());
     CHECK(panel->width() == overflow->viewport()->width());
@@ -5891,16 +5895,12 @@ void ui_layer_panel_compact_width_keeps_controls_whole() {
 
     // Narrower than the compact width the panel keeps it and scrolls sideways.
     patchy::ui::MainWindowTestAccess::set_right_dock_stack_width(window, compact - 20);
-    for (int pass = 0; pass < 3; ++pass) {
-      QApplication::processEvents();
-    }
+    settle_panel_rows(3);
     CHECK(overflow->horizontalScrollBar()->isVisible());
 
     // Back at the opening width, the footer is one row of full-width buttons.
     patchy::ui::MainWindowTestAccess::set_right_dock_stack_width(window, opening);
-    for (int pass = 0; pass < 3; ++pass) {
-      QApplication::processEvents();
-    }
+    settle_panel_rows(3);
     CHECK(!overflow->horizontalScrollBar()->isVisible());
     CHECK(delete_button->y() == new_button->y());
     CHECK(delete_button->width() == delete_button->maximumWidth());
@@ -5944,11 +5944,7 @@ void ui_layer_blend_row_stays_on_one_line_in_narrow_panel() {
     auto* filter_button = window.findChild<QToolButton*>(QStringLiteral("layerFilterButton"));
     CHECK(panel != nullptr && overflow != nullptr && combo != nullptr && opacity != nullptr && fill != nullptr);
     CHECK(filter != nullptr && filter_button != nullptr);
-    const auto settle = [] {
-      for (int pass = 0; pass < 3; ++pass) {
-        QApplication::processEvents();
-      }
-    };
+    const auto settle = [] { settle_panel_rows(3); };
     const auto normal_name = patchy::ui::blend_mode_name(patchy::BlendMode::Normal);
     const auto long_name = patchy::ui::blend_mode_name(patchy::BlendMode::LinearDodge);
 
