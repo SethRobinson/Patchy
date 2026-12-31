@@ -3858,9 +3858,21 @@ struct OptionsBarKeyboardWindow {
     }
   }
 
+  // macOS offscreen has no active window right after a popup closes, where a desktop gives the
+  // window its activation back. The focus widget the window remembered is then the one checked.
+  static void reactivate_after_popup([[maybe_unused]] QWidget& popup_owner) {
+#if defined(Q_OS_MACOS)
+    if (QApplication::activeWindow() == nullptr) {
+      popup_owner.activateWindow();
+      QApplication::processEvents();
+    }
+#endif
+  }
+
   // The keyboard is on the canvas and a letter switches tools, or it is in the session, which is
   // still open with its text, and a letter types.
   void expect_keyboard_returned(const QString& after) {
+    reactivate_after_popup(window);
     if (session_text.isEmpty()) {
       expect(canvas->hasFocus(), after + QStringLiteral(": the canvas has the keyboard"));
       QTest::keyClick(QApplication::focusWidget() != nullptr ? QApplication::focusWidget() : &window, Qt::Key_B);
@@ -4076,6 +4088,7 @@ void ui_options_bar_font_list_closing_returns_the_keyboard() {
       CHECK(popup != nullptr);
       popup->close();
       QApplication::processEvents();  // Qt posts the replayed press after the popup is gone
+      bar.reactivate_after_popup(window);
       auto* edit = bar.font->lineEdit();
       click_widget_like_a_user(window, edit->mapTo(&window, edit->rect().center()));
       QApplication::processEvents();
@@ -4096,6 +4109,7 @@ void ui_options_bar_font_list_closing_returns_the_keyboard() {
       QApplication::processEvents();
       picker->hidePopup();
       QApplication::processEvents();
+      bar.reactivate_after_popup(dialog);
       bar.expect(picker->hasFocus(), QStringLiteral("a dialog's font control keeps the keyboard"));
     }
     problems += bar.problems;

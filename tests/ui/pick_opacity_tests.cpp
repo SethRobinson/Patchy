@@ -26,8 +26,10 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLabel>
+#include <QPointingDevice>
 #include <QPushButton>
 #include <QStatusBar>
+#include <QTabletEvent>
 #include <QToolBar>
 #include <QWidget>
 
@@ -459,6 +461,14 @@ void ui_pick_opacity_applies_to_the_pen_button_pick() {
   f.set_percent(40);
   pen_pick(k254);
   check_opacity(f, OpacityValue::from_percent(40), "pen, Eraser");
+  // The pen's cursor over the window is the application's (update_pen_cursor_override): end it, or
+  // every later test finds an override cursor.
+  const auto& pen = tablet_test_device(QPointingDevice::PointerType::Pen, QInputDevice::Capability::Pressure);
+  const QPointF position(f.at(k254));
+  QTabletEvent leave(QEvent::TabletLeaveProximity, &pen, position, position, 0.0, 0.0F, 0.0F, 0.0F, 0.0, 0.0F,
+                     Qt::NoModifier, Qt::NoButton, Qt::NoButton);
+  QApplication::sendEvent(qApp, &leave);
+  CHECK(QApplication::overrideCursor() == nullptr);
 }
 
 void ui_pick_opacity_setting_restores_on_the_next_launch() {
