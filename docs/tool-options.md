@@ -21,7 +21,8 @@ The next launch starts the Type and Type Mask tools with the font family and sty
 - **Never stored:** what the bar mirrors (a selected layer, an opened file, the caret), new words in an existing layer, a family that is not installed, scripts and unattended runs (`automation_is_editing`; a paused script's manual edits are the user's), the stress test (`type_font_memory_paused_`).
 - **Restored when the options bar is built** (`show_startup_type_font`), not in `load_tool_settings`: that runs with the first document, whose text layer the bar may already mirror. No layer is touched. A family that is not installed gives the default font and style without a missing-font mark; a style the family lacks gives its Regular. The stored pair stays, so it is back when the font is.
 - An unattended launch starts on the default font, so a script's or export's result does not depend on the user's last pick (`set_cli_automation_mode`).
-- Within a session nothing changes: a new document takes the font the bar last showed (GitHub issue 816).
+- Within a session the bar follows the selected text layer and otherwise keeps what it last showed: opening a file whose active layer is text switches it, and a new document's text starts in that font and size, as in Photoshop (GitHub issue 816, Seth's decision).
+- A command that edits text layers the user did not select never changes the bar: Resolve Missing Fonts, Replace All Missing Fonts, Update All Text Layers and Find and Replace Text leave the font, style, size, smoothing and an armed Vertical toggle alone unless a text layer is selected, which the bar then shows ([font-resolution-missing-fonts-passes.md](font-resolution-missing-fonts-passes.md#the-options-bar)).
 - Tests: `ui_type_font_*` (tests/ui/type_font_memory_tests.cpp). `cleanup_after_visual_test` clears both keys.
 
 ## Deliberately not restored

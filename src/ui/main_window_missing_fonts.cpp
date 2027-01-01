@@ -740,6 +740,11 @@ int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>
   }
   applying_text_options_to_layers_ = true;
   text_commit_snapshot_suppressed_ = true;
+  // The bar is the user's: with no text layer selected nothing would put its font, style, size
+  // and smoothing back, and new text would start in the last layer's (GitHub issue 816). Opening
+  // a session also spends the armed Vertical toggle.
+  text_sessions_leave_options_bar_ = true;
+  const bool vertical_next = text_vertical_next_;
   // Each commit would rebuild the Layers panel, the layer controls and the options bar; the
   // pass refreshes them once at the end instead (GitHub issue 686: the per-commit rebuilds,
   // and the old rows they left for the event loop to delete, made the pass quadratic).
@@ -748,7 +753,9 @@ int MainWindow::commit_text_layers_in_hidden_sessions(const std::vector<LayerId>
   // back: a committed layer's name, thumbnail and font badge, and a session that ended
   // without a commit still asked for its row again.
   std::vector<LayerId> session_layers;
-  const auto cleanup = qScopeGuard([this, original_active, original_selection, &session_layers] {
+  const auto cleanup = qScopeGuard([this, original_active, original_selection, vertical_next, &session_layers] {
+    text_sessions_leave_options_bar_ = false;
+    text_vertical_next_ = vertical_next;
     // The active layer goes back BEFORE the one Layers panel refresh, so that refresh draws the
     // rows as they end up. Refreshing first and then again for the restored layer rebuilt a
     // 375-row panel twice, 0.87 s of a 1.0 s Replace All (GitHub issue 804).

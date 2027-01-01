@@ -9531,10 +9531,10 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
         family = substituted_text_family(family, initial_text);
       }
       base_font_replaced = family.compare(stored_family, Qt::CaseInsensitive) != 0;
-      if (!copying_text_layer_session_) {
+      if (!text_sessions_leave_options_bar_) {
         show_text_family_in_options_bar(family);
       }
-      if (text_size_spin_ != nullptr && !copying_text_layer_session_) {
+      if (text_size_spin_ != nullptr && !text_sessions_leave_options_bar_) {
         // Blocked like the family combo: an unblocked write fires the size slot, which with no
         // live editor yet would start a layer edit from inside this session's setup.
         QSignalBlocker blocker(text_size_spin_);
@@ -9545,7 +9545,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       // The first run's face, so the picker opens on what the layer actually uses rather than
       // on whatever the last session left behind; the layer's flags describe the face when no
       // style is recorded.
-      if (!copying_text_layer_session_) {
+      if (!text_sessions_leave_options_bar_) {
         refresh_text_style_combo(family, first_text_run_style_name(initial_rich_text_runs), text_bold,
                                  text_italic);
         show_text_anti_alias(text_anti_alias);
@@ -16909,13 +16909,13 @@ std::unique_ptr<QTextEdit> MainWindow::copy_text_layer_session(LayerId id, QHash
   auto& live = document();
   Document untouched = std::move(live);
   live = Document(std::as_const(untouched));
-  copying_text_layer_session_ = true;
+  text_sessions_leave_options_bar_ = true;
   const bool vertical_next = text_vertical_next_;
   const auto restore = qScopeGuard([this, &live, &untouched, vertical_next] {
     live = std::move(untouched);
     drop_text_pass_fonts();
     text_vertical_next_ = vertical_next;
-    copying_text_layer_session_ = false;
+    text_sessions_leave_options_bar_ = false;
   });
   set_text_pass_fonts(std::move(fonts));
   live.set_active_layer(id);
@@ -17824,7 +17824,9 @@ void MainWindow::sync_text_options_bar_toggles() {
                                .arg(static_cast<qulonglong>(layer->id()))
                                .arg(static_cast<qulonglong>(layer->render_revision()))
                                .arg(static_cast<qulonglong>(layer->content_revision()));
-    if (key == text_options_toggles_sync_key_) {
+    // Without one there is nothing to read, and refresh_options_bar has just enabled every
+    // control of the bar: the buttons go off again each time.
+    if (layer != nullptr && key == text_options_toggles_sync_key_) {
       return;
     }
     text_options_toggles_sync_key_ = key;

@@ -17,6 +17,7 @@
 #include "ui/localization.hpp"
 #include "ui/fontconfig_font_class.hpp"
 #include "ui/main_window.hpp"
+#include "ui/main_window_shared.hpp"
 #include "ui/missing_fonts_dialog.hpp"
 #include "ui/script_engine.hpp"
 #include "ui/qt_paths.hpp"
@@ -26,17 +27,21 @@
 #include "ui_test_support.hpp"
 
 #include <QAbstractButton>
+#include <QAbstractSpinBox>
 #include <QDialog>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QFile>
 #include <QFontComboBox>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QFontMetricsF>
 #include <QFrame>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
@@ -66,6 +71,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -1107,6 +1113,425 @@ void trigger_type_action(MainWindow& window, const char* object_name) {
   process_events_for(5);
   auto* canvas = require_canvas(window);
   (void)process_events_until([canvas] { return canvas == nullptr || canvas->render_settled(); }, 1000);
+}
+
+// GitHub issue 816: what the Type tool's controls show, by object name: the options bar's, and
+// those of the Character and Paragraph panels while they are open.
+std::map<QString, QString> type_tool_controls(MainWindow& window) {
+  std::map<QString, QString> shown;
+  for (auto* widget : window.findChildren<QWidget*>()) {
+    const auto name = widget->objectName();
+    if (!name.startsWith(QStringLiteral("text")) || name.startsWith(QStringLiteral("textFontPicker"))) {
+      continue;
+    }
+    QString value;
+    if (const auto* fonts = qobject_cast<patchy::ui::FontPickerCombo*>(widget); fonts != nullptr) {
+      value = fonts->currentFont().family() + QStringLiteral(" | ") + fonts->row_family() + QStringLiteral(" | ") +
+              fonts->missing_family();
+    } else if (const auto* list = qobject_cast<QComboBox*>(widget); list != nullptr) {
+      value = list->currentText() + QStringLiteral(" | ") + list->placeholderText();
+    } else if (const auto* spin = qobject_cast<QAbstractSpinBox*>(widget); spin != nullptr) {
+      value = spin->text();
+    } else if (const auto* button = qobject_cast<QAbstractButton*>(widget); button != nullptr) {
+      value = button->isChecked() ? QStringLiteral("on") : QStringLiteral("off");
+    } else {
+      continue;
+    }
+    shown[name] = value + (widget->isEnabled() ? QString() : QStringLiteral(" (disabled)")) + QStringLiteral(" [") +
+                  widget->toolTip() + QLatin1Char(']');
+  }
+  return shown;
+}
+
+// Names every control that shows something else than before, so a failure says which one.
+bool same_type_tool_controls(const std::map<QString, QString>& before, const std::map<QString, QString>& after,
+                             const char* step) {
+  bool same = before.size() == after.size();
+  for (const auto& [name, value] : before) {
+    const auto found = after.find(name);
+    if (found == after.end() || found->second != value) {
+      same = false;
+      std::fprintf(stderr, "%s: %s was %s, now %s\n", step, name.toUtf8().constData(), value.toUtf8().constData(),
+                   found == after.end() ? "gone" : found->second.toUtf8().constData());
+    }
+  }
+  return same;
+}
+
+struct TypeBarControls {
+  patchy::ui::FontPickerCombo* font{nullptr};
+  QComboBox* style{nullptr};
+  QDoubleSpinBox* size{nullptr};
+  QPushButton* vertical{nullptr};
+
+  explicit TypeBarControls(MainWindow& window)
+      : font(window.findChild<patchy::ui::FontPickerCombo*>(QStringLiteral("textFontCombo"))),
+        style(window.findChild<QComboBox*>(QStringLiteral("textStyleCombo"))),
+        size(window.findChild<QDoubleSpinBox*>(QStringLiteral("textSizeSpin"))),
+        vertical(window.findChild<QPushButton*>(QStringLiteral("textOrientationButton"))) {
+    CHECK(font != nullptr && style != nullptr && size != nullptr && vertical != nullptr);
+  }
+
+  // An installed family and a size in document pixels, with no missing-font mark.
+  [[nodiscard]] bool shows(MainWindow& window, const QString& family, int pixels) const {
+    const auto shown_pixels = patchy::ui::text_points_to_pixels(size->value(), MainWindowTestAccess::document(window));
+    const bool ok = font->currentFont().family() == family && font->row_family() == family &&
+                    font->missing_family().isEmpty() && shown_pixels == pixels;
+    if (!ok) {
+      std::fprintf(stderr, "the bar shows %s (row %s, missing %s) %d px, expected %s %d px\n",
+                   font->currentFont().family().toUtf8().constData(), font->row_family().toUtf8().constData(),
+                   font->missing_family().toUtf8().constData(), shown_pixels, family.toUtf8().constData(), pixels);
+    }
+    return ok;
+  }
+
+  // The user's settings for new text: nothing a text layer of these tests has.
+  void choose(MainWindow& window, const QString& family, double points) const {
+    font->setCurrentFont(QFont(family));
+    QApplication::processEvents();
+    CHECK(style->findData(QStringLiteral("Bold")) >= 0);
+    style->setCurrentIndex(style->findData(QStringLiteral("Bold")));
+    size->setValue(points);
+    require_action(window, "typeAntiAliasSharpAction")->trigger();
+    vertical->click();
+    QApplication::processEvents();
+    CHECK(vertical->isChecked());
+  }
+};
+
+patchy::Layer sized_text_layer(patchy::Document& document, const std::string& name, const QString& family, int top,
+                               int pixels) {
+  auto layer = missing_font_text_layer(document, name, family, top);
+  layer.metadata()[patchy::kLayerMetadataTextSize] = std::to_string(pixels);
+  layer.metadata()[patchy::kLayerMetadataTextAntiAlias] = std::to_string(patchy::kTextAntiAliasNone);
+  return layer;
+}
+
+void select_named_layer(MainWindow& window, const QString& name) {
+  auto* list = window.findChild<QListWidget*>(QStringLiteral("layerList"));
+  CHECK(list != nullptr);
+  list->setCurrentItem(require_layer_item(*list, name), QItemSelectionModel::ClearAndSelect);
+  QApplication::processEvents();
+}
+
+// Resolves `families` in `replacement` through the dialog and leaves every other row unticked.
+void resolve_fonts_in_dialog(MainWindow& window, const QStringList& families, const QString& replacement) {
+  auto seen = std::make_shared<int>(0);
+  handle_missing_fonts_dialog(
+      [families, replacement](QDialog& dialog) {
+        QPushButton* resolve = nullptr;
+        for (const auto& family : {kMissing, kOtherMissing}) {
+          if (missing_font_row(dialog, family) < 0) {
+            continue;
+          }
+          const auto row = missing_font_row_widgets(dialog, family);
+          CHECK(row.check != nullptr && row.picker != nullptr && row.resolve != nullptr);
+          row.check->setChecked(families.contains(family));
+          if (families.contains(family)) {
+            row.picker->setCurrentFont(QFont(replacement));
+          }
+          resolve = row.resolve;
+        }
+        CHECK(resolve != nullptr && resolve->isEnabled());
+        resolve->click();
+      },
+      seen);
+  require_action(window, "typeResolveMissingFontsAction")->trigger();
+  process_events_for(100);
+  CHECK(*seen == 1);
+}
+
+// Types `text` at a point with no text layer under it, commits it and returns the new layer.
+patchy::LayerId type_new_text(MainWindow& window, QPoint point, const QString& text) {
+  MainWindowTestAccess::add_text_at(window, point);
+  QApplication::processEvents();
+  auto& canvas = *require_canvas(window);
+  auto* editor = canvas.findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  CHECK(editor != nullptr);
+  CHECK(!editor->property("patchy.editingLayerId").isValid());
+  editor->selectAll();
+  editor->insertPlainText(text);
+  send_key(*editor, Qt::Key_Return, Qt::ControlModifier);
+  QApplication::processEvents();
+  CHECK(wait_for_text_editor_closed(canvas, 1000));
+  const auto id = MainWindowTestAccess::document(window).active_layer_id();
+  CHECK(id.has_value());
+  return *id;
+}
+
+std::string text_layer_metadata(MainWindow& window, patchy::LayerId id, const char* key) {
+  const auto* layer = std::as_const(MainWindowTestAccess::document(window)).find_layer(id);
+  CHECK(layer != nullptr);
+  const auto found = layer->metadata().find(key);
+  return found == layer->metadata().end() ? std::string() : found->second;
+}
+
+// The settings these tests change besides the font pair cleanup_after_visual_test clears.
+struct TypeOptionsReset {
+  SettingsValueRestorer dialog{QStringLiteral("imports/showMissingFontsDialog")};
+  SettingsValueRestorer smoothing{QStringLiteral("tools/textSmoothing")};
+  ReplacementMemoryReset memory;
+};
+
+// GitHub issue 816: Resolve Missing Fonts opens every text layer in a hidden session, and the
+// options bar kept the last one's font, style and size when no text layer was selected. Now the bar
+// keeps the user's values, new text starts in them, and the font stored for the next launch stays.
+void ui_resolve_missing_fonts_keeps_the_type_tools_font_and_size() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const TypeOptionsReset reset;
+  const auto families = latin_text_families();
+  CHECK(!families.isEmpty());
+  const auto picked = families.front();
+  const auto replacement = families.size() > 1 ? families.at(1) : picked;
+  constexpr double kPoints = 37.0;
+
+  auto document = white_document();
+  const auto top_id = document.add_layer(sized_text_layer(document, "Top", kMissing, 20, 18)).id();
+  const auto other_id = document.add_layer(sized_text_layer(document, "Other", kOtherMissing, 90, 61)).id();
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Stamp"));
+  require_action_by_text(window, QStringLiteral("Type"))->trigger();
+  select_named_layer(window, QStringLiteral("Background"));
+  const TypeBarControls bar(window);
+  bar.choose(window, picked, kPoints);
+  const auto pixels = patchy::ui::text_points_to_pixels(kPoints, MainWindowTestAccess::document(window));
+  CHECK(bar.shows(window, picked, pixels));
+
+  // The font kept for the next launch (GitHub issue 884) is neither the bar's nor the replacement.
+  auto settings = patchy::ui::app_settings();
+  settings.setValue(QStringLiteral("tools/textFontFamily"), QStringLiteral("Stored Family"));
+  settings.setValue(QStringLiteral("tools/textFontStyle"), QStringLiteral("Stored Style"));
+  settings.sync();
+  const auto before = type_tool_controls(window);
+  const auto* background = &std::as_const(MainWindowTestAccess::document(window)).layers().front();
+  CHECK(background->name() == "Background");
+  const auto background_id = background->id();
+  const auto render_revision = background->render_revision();
+  const auto content_revision = background->content_revision();
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(window);
+  const auto rebuilds = MainWindowTestAccess::layer_list_rebuild_count(window);
+  const auto replaced = MainWindowTestAccess::layer_row_replace_count(window);
+
+  resolve_fonts_in_dialog(window, {kMissing, kOtherMissing}, replacement);
+  save_widget_artifact("ui_resolve_missing_fonts_keeps_the_type_tools_font", window);
+  CHECK(layer_font(window, top_id) == replacement && layer_font(window, other_id) == replacement);
+  CHECK(MainWindowTestAccess::document(window).active_layer_id() == background_id);
+  CHECK(same_type_tool_controls(before, type_tool_controls(window), "Resolve Missing Fonts"));
+  CHECK(bar.shows(window, picked, pixels));
+  // One undo step, one refresh of the two rows, and the selected layer is as it was.
+  CHECK(MainWindowTestAccess::active_session_undo_depth(window) == depth + 1);
+  CHECK(MainWindowTestAccess::layer_list_rebuild_count(window) == rebuilds);
+  CHECK(MainWindowTestAccess::layer_row_replace_count(window) == replaced + 2U);
+  background = std::as_const(MainWindowTestAccess::document(window)).find_layer(background_id);
+  CHECK(background != nullptr && background->render_revision() == render_revision &&
+        background->content_revision() == content_revision);
+  settings.sync();
+  CHECK(settings.value(QStringLiteral("tools/textFontFamily")).toString() == QStringLiteral("Stored Family"));
+  CHECK(settings.value(QStringLiteral("tools/textFontStyle")).toString() == QStringLiteral("Stored Style"));
+  CHECK(settings.value(QStringLiteral("tools/textSmoothing")).toInt() == patchy::kTextAntiAliasSharp);
+
+  // New text, here and in another document, starts with the values the bar kept. The Vertical
+  // toggle the user armed was not spent on the pass either.
+  const auto check_new_text = [&](const char* where) {
+    const auto id = type_new_text(window, QPoint(250, 200), QStringLiteral("New"));
+    std::fprintf(stderr, "new text %s: %s %s px\n", where, layer_font(window, id).toUtf8().constData(),
+                 text_layer_metadata(window, id, patchy::kLayerMetadataTextSize).c_str());
+    CHECK(layer_font(window, id) == picked);
+    CHECK(text_layer_metadata(window, id, patchy::kLayerMetadataTextSize) == std::to_string(pixels));
+    CHECK(text_layer_metadata(window, id, patchy::kLayerMetadataTextAntiAlias) ==
+          std::to_string(patchy::kTextAntiAliasSharp));
+    CHECK(bar.style->currentData().toString() == QStringLiteral("Bold"));
+    return id;
+  };
+  const auto vertical_id = check_new_text("in the same document");
+  CHECK(text_layer_metadata(window, vertical_id, patchy::kLayerMetadataTextOrientation) ==
+        patchy::kTextOrientationVertical);
+  window.add_document_session(white_document(), QStringLiteral("Another"));
+  QApplication::processEvents();
+  static_cast<void>(check_new_text("in another document"));
+}
+
+// GitHub issue 816: every pass over text layers in hidden sessions (Replace All Missing Fonts,
+// Update All Text Layers, Find and Replace Text) leaves the options bar and the open Character and
+// Paragraph panels as they were while no text layer is selected, with one or several layers
+// selected, and also when a second run finds nothing left to change.
+void ui_text_layer_passes_keep_the_type_options_without_a_text_layer() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const auto families = latin_text_families();
+  CHECK(!families.isEmpty());
+  const auto picked = families.front();
+  const auto installed = families.size() > 1 ? families.at(1) : picked;
+  enum class Pass { ReplaceFonts, UpdateAll, ReplaceText };
+  const std::vector<std::pair<Pass, const char*>> passes = {{Pass::ReplaceFonts, "Replace All Missing Fonts"},
+                                                            {Pass::UpdateAll, "Update All Text Layers"},
+                                                            {Pass::ReplaceText, "Find and Replace Text"}};
+  // Every pass runs before the verdict, so one run on a broken build names them all.
+  QStringList leaks;
+  for (const auto& [pass, name] : passes) {
+    const TypeOptionsReset reset;
+    auto document = white_document();
+    document.add_pixel_layer("Second", solid_pixels(320, 240, patchy::PixelFormat::rgba8(), QColor(0, 0, 0, 0)));
+    const auto missing_id = document.add_layer(sized_text_layer(document, "Missing", kMissing, 20, 18)).id();
+    const auto mine_id = document.add_layer(sized_text_layer(document, "Mine", installed, 70, 52)).id();
+    const auto last_id = document.add_layer(sized_text_layer(document, "Last mine", installed, 150, 29)).id();
+    MainWindow window;
+    show_window(window);
+    window.add_document_session(std::move(document), QString::fromLatin1(name));
+    require_action_by_text(window, QStringLiteral("Type"))->trigger();
+    const TypeBarControls bar(window);
+
+    const auto run = [&, pass = pass] {
+      switch (pass) {
+        case Pass::ReplaceFonts:
+          trigger_type_action(window, "typeReplaceAllMissingFontsAction");
+          break;
+        case Pass::UpdateAll:
+          trigger_type_action(window, "typeUpdateAllTextLayersAction");
+          break;
+        case Pass::ReplaceText:
+          static_cast<void>(MainWindowTestAccess::replace_text(window, QStringLiteral("mine"), QStringLiteral("yours"),
+                                                               {mine_id, last_id}));
+          break;
+      }
+      QApplication::processEvents();
+    };
+    const auto check_runs = [&, pass = pass, name = name] {
+      // The panels last showed this layer; with no text layer selected they keep its values, off.
+      select_named_layer(window, QStringLiteral("Mine"));
+      const auto& layers = std::as_const(MainWindowTestAccess::document(window)).layers();
+      const auto background_id = layers.at(0).id();
+      const auto second_id = layers.at(1).id();
+      CHECK(layers.at(0).name() == "Background" && layers.at(1).name() == "Second");
+      select_named_layer(window, QStringLiteral("Background"));
+      bar.choose(window, picked, 37.0);
+      const auto before = type_tool_controls(window);
+      CHECK(before.contains(QStringLiteral("textCharacterLeadingSpin")) &&
+            before.contains(QStringLiteral("textCharacterAntiAliasCombo")) &&
+            before.contains(QStringLiteral("textParagraphSpaceAfterSpin")));
+      run();
+      if (!same_type_tool_controls(before, type_tool_controls(window), name)) {
+        leaks << QString::fromLatin1(name);
+      }
+      if (pass == Pass::ReplaceFonts) {
+        CHECK(!layer_has_font_problems(window, missing_id));
+      } else if (pass == Pass::UpdateAll) {
+        CHECK(layer_raster_status(window, mine_id) == QStringLiteral("patchy_raster"));
+      } else {
+        CHECK(text_layer_metadata(window, last_id, patchy::kLayerMetadataText) == "Last yours");
+      }
+      // Two selected layers, neither of them text, then a run with nothing left to change.
+      MainWindowTestAccess::undo(window);
+      QApplication::processEvents();
+      MainWindowTestAccess::select_layers(window, {background_id, second_id}, second_id);
+      QApplication::processEvents();
+      const auto several = type_tool_controls(window);
+      for (const auto* step : {"with several layers selected", "once more"}) {
+        run();
+        if (!same_type_tool_controls(several, type_tool_controls(window), step)) {
+          leaks << QString::fromLatin1(name) + QLatin1Char(' ') + QString::fromLatin1(step);
+        }
+        CHECK(MainWindowTestAccess::document(window).active_layer_id() == second_id);
+      }
+    };
+
+    // Each panel runs its own event loop until it closes, so a timer carries on inside it.
+    bool ran = false;
+    const auto with_panel = [&window](const char* button_name, const char* dialog_name,
+                                      const std::function<void()>& inside) {
+      QTimer::singleShot(0, &window, guarded([dialog_name, inside] {
+        auto* dialog = find_top_level_dialog(QLatin1String(dialog_name));
+        CHECK(dialog != nullptr);
+        inside();
+        dialog->reject();
+      }));
+      auto* button = window.findChild<QPushButton*>(QLatin1String(button_name));
+      CHECK(button != nullptr && button->isEnabled());
+      button->click();
+    };
+    with_panel("textCharacterButton", "textCharacterDialog", [&] {
+      with_panel("textParagraphButton", "textParagraphDialog", [&] {
+        check_runs();
+        ran = true;
+      });
+    });
+    QApplication::processEvents();
+    CHECK(ran);
+  }
+  if (!leaks.isEmpty()) {
+    std::fprintf(stderr, "changed the Type options: %s\n", leaks.join(QStringLiteral(", ")).toUtf8().constData());
+  }
+  CHECK(leaks.isEmpty());
+}
+
+// GitHub issue 816: with a text layer selected the bar follows that layer after the pass: its new
+// font when the pass replaced it, its own values when the pass only touched other layers, and the
+// missing-font mark when its font was left alone. Without the layer that was active, the last
+// layer of the pass stays active and the bar shows it.
+void ui_resolve_missing_fonts_shows_the_selected_text_layer() {
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::UiDefault);
+  const auto families = latin_text_families();
+  CHECK(!families.isEmpty());
+  const auto replacement = families.front();
+  const auto installed = families.size() > 1 ? families.at(1) : replacement;
+  const TypeOptionsReset reset;
+  auto document = white_document();
+  const auto mine_id = document.add_layer(sized_text_layer(document, "Mine", installed, 10, 52)).id();
+  const auto top_id = document.add_layer(sized_text_layer(document, "Top", kMissing, 80, 18)).id();
+  const auto other_id = document.add_layer(sized_text_layer(document, "Other", kOtherMissing, 130, 33)).id();
+  MainWindow window;
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Selected"));
+  require_action_by_text(window, QStringLiteral("Type"))->trigger();
+  const TypeBarControls bar(window);
+  const auto background_id = std::as_const(MainWindowTestAccess::document(window)).layers().front().id();
+  const auto undo = [&] {
+    MainWindowTestAccess::undo(window);
+    QApplication::processEvents();
+    CHECK(layer_font(window, top_id) == kMissing && layer_font(window, other_id) == kOtherMissing);
+  };
+
+  // The selected layer's font is replaced.
+  select_named_layer(window, QStringLiteral("Top"));
+  CHECK(bar.font->missing_family() == kMissing);
+  resolve_fonts_in_dialog(window, {kMissing, kOtherMissing}, replacement);
+  CHECK(layer_font(window, top_id) == replacement);
+  CHECK(bar.shows(window, replacement, 18));
+  undo();
+
+  // The selected layer has an installed font: only other layers change.
+  select_named_layer(window, QStringLiteral("Mine"));
+  CHECK(bar.shows(window, installed, 52));
+  const auto mine = type_tool_controls(window);
+  resolve_fonts_in_dialog(window, {kMissing, kOtherMissing}, replacement);
+  CHECK(same_type_tool_controls(mine, type_tool_controls(window), "another layer's font replaced"));
+  undo();
+
+  // The same with that layer selected along with a plain one that is active.
+  MainWindowTestAccess::select_layers(window, {background_id, mine_id}, background_id);
+  QApplication::processEvents();
+  CHECK(bar.shows(window, installed, 52));
+  resolve_fonts_in_dialog(window, {kMissing, kOtherMissing}, replacement);
+  CHECK(MainWindowTestAccess::document(window).active_layer_id() == background_id);
+  CHECK(bar.shows(window, installed, 52));
+  undo();
+
+  // The selected layer's own missing font was left unticked: still named, still marked.
+  select_named_layer(window, QStringLiteral("Other"));
+  CHECK(bar.font->missing_family() == kOtherMissing);
+  const auto unticked = type_tool_controls(window);
+  resolve_fonts_in_dialog(window, {kMissing}, replacement);
+  CHECK(layer_font(window, top_id) == replacement && layer_font(window, other_id) == kOtherMissing);
+  CHECK(bar.font->missing_family() == kOtherMissing);
+  CHECK(same_type_tool_controls(unticked, type_tool_controls(window), "the selected layer's font left alone"));
+  undo();
+
+  // No active layer to go back to.
+  select_named_layer(window, QStringLiteral("Background"));
+  MainWindowTestAccess::document(window).clear_active_layer();
+  resolve_fonts_in_dialog(window, {kOtherMissing}, replacement);
+  CHECK(MainWindowTestAccess::document(window).active_layer_id() == other_id);
+  CHECK(bar.shows(window, replacement, 33));
 }
 
 // GitHub issue 686: Type > Update All Text Layers commits every text layer whose fonts are
@@ -4252,6 +4677,11 @@ std::vector<patchy::test::TestCase> missing_fonts_tests() {
        ui_missing_font_badge_clears_when_the_substitution_is_accepted},
       {"ui_resolve_missing_fonts_replaces_the_font_in_every_layer",
        ui_resolve_missing_fonts_replaces_the_font_in_every_layer},
+      {"ui_resolve_missing_fonts_keeps_the_type_tools_font_and_size",
+       ui_resolve_missing_fonts_keeps_the_type_tools_font_and_size},
+      {"ui_resolve_missing_fonts_shows_the_selected_text_layer", ui_resolve_missing_fonts_shows_the_selected_text_layer},
+      {"ui_text_layer_passes_keep_the_type_options_without_a_text_layer",
+       ui_text_layer_passes_keep_the_type_options_without_a_text_layer},
       {"ui_update_all_text_layers_rerenders_installed_font_layers",
        ui_update_all_text_layers_rerenders_installed_font_layers},
       {"ui_update_all_text_layers_rewrites_photoshop_text", ui_update_all_text_layers_rewrites_photoshop_text},
