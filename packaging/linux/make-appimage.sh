@@ -51,12 +51,11 @@ if ! podman image exists "$IMAGE"; then
   CONTEXT=$(mktemp -d "${TMPDIR:-/tmp}/patchy-appimage-context.XXXXXX")
   trap 'case "$CONTEXT" in */patchy-appimage-context.?*) rm -rf "$CONTEXT" ;; esac' EXIT
   cp appimage/Containerfile "$ROOT/scripts/setup-ai-deps.sh" "$CONTEXT/"
-  # ONNX Runtime the host already downloaded, so the image builds when its upstream link is
-  # gone: the Flatpak build's download cache (folders named by SHA-256, which setup-ai-deps.sh
-  # checks again) and PATCHY_AI_DEPS_ARCHIVES. A missing or unpinned file is just not used.
+  # Archives the host already has (PATCHY_AI_DEPS_ARCHIVES), so the image builds when an
+  # upstream link is gone; setup-ai-deps.sh checks each against its pinned SHA-256. A missing
+  # or unpinned file is just not used.
   mkdir "$CONTEXT/ai-deps-archives"
-  for archive in .flatpak-builder/downloads/*/onnxruntime-linux-x64-*.tgz \
-                 ${PATCHY_AI_DEPS_ARCHIVES:+"$PATCHY_AI_DEPS_ARCHIVES"/*}; do
+  for archive in ${PATCHY_AI_DEPS_ARCHIVES:+"$PATCHY_AI_DEPS_ARCHIVES"/*}; do
     if [ -f "$archive" ]; then
       echo "offering $archive to the image build"
       cp "$archive" "$CONTEXT/ai-deps-archives/"

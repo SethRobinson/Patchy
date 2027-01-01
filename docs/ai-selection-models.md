@@ -6,7 +6,7 @@ Split from [ai-selection.md](ai-selection.md): the model files with their proven
 
 BiRefNet's `ai-models-1` asset has been withdrawn. Installed apps never fetch it; existing local copies still work in opt-in builds. Older source checkouts must omit its setup entry. The original release's license and checksum records remain for prior downloads.
 
-Patchy ships the MobileSAM int8 pair, pinned in `scripts/setup-ai-deps.ps1` / `.sh`, `cmake/patchy_ai.cmake` and the Flatpak manifest (keep all four in sync). The files are assets of the GitHub release **`ai-models-1`** (`https://github.com/SethRobinson/Patchy/releases/download/ai-models-1/<file>`), a release that must never be marked Latest (the README and `latest_version.json` download through `/releases/latest/`) and whose assets are never replaced: a new model set gets a new tag (`ai-models-2`) and new pins. Nothing is committed to git.
+Patchy ships the MobileSAM int8 pair, pinned in `scripts/setup-ai-deps.ps1` / `.sh`, `cmake/patchy_ai.cmake` and the Flatpak manifest (keep all four in sync; the ONNX Runtime version too, which the Flatpak builds from source). The files are assets of the GitHub release **`ai-models-1`** (`https://github.com/SethRobinson/Patchy/releases/download/ai-models-1/<file>`), a release that must never be marked Latest (the README and `latest_version.json` download through `/releases/latest/`) and whose assets are never replaced: a new model set gets a new tag (`ai-models-2`) and new pins. Nothing is committed to git.
 
 | File (in `ai-models/`) | Size | Converted from | License | SHA-256 |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ Microsoft's own ONNX Runtime packages report usage to Microsoft by default (`doc
 - **Linux and macOS:** from the first `Ort::Env`, the library writes a random device id and an event store (`deviceid`, `onnxruntime.db`) to `Microsoft/DeveloperTools/.onnxruntime/` in the cache folder (`~/Library/Application Support` on macOS) and uploads to `mobile.events.data.microsoft.com`: OS, CPU model, core count and memory once per process, and for a sample of sessions the model's file name, hashes and metadata, run counts, timings and error texts. No image content, prompts or results.
 - **`ORT_DISABLE_TELEMETRY=1` before the first environment stops all of it**: no file, no connection (traced with and without it). `DisableTelemetryEvents` alone does not: the files and the connection attempts stay. `patchy::ai::disable_runtime_telemetry()` sets it: `main()` calls it before any thread exists, `runtime()` again before loading the library. Test: `ai_runtime_telemetry_is_off` (no open `onnxruntime.db`).
 - **Windows:** the library has no network code; it writes events to Windows' own event tracing (provider `Microsoft.ML.ONNXRuntime`), which Windows may collect under the user's diagnostic data setting. It ignores the variable, so the engine calls `DisableTelemetryEvents` right after creating the environment; one `ProcessInfo` event (version, CPU model, core count, memory) comes before that. Only a build without telemetry avoids it.
-- The web package has none.
+- **The Flatpak** builds the library with `onnxruntime_USE_TELEMETRY=OFF`, so the code is not in it. The web package has none.
 
 Recheck after every ONNX Runtime bump.
 
@@ -101,4 +101,14 @@ Published numbers for a 6-core Ryzen 5600X: MobileSAM encode 0.8 s, BiRefNet_lit
 
 - Windows: `onnxruntime.dll` and `onnxruntime_providers_shared.dll` beside `patchy.exe`, `ai-models\` beside them; the installer and zip pick up the build folder contents.
 - macOS: the dylib goes in `Contents/Frameworks` and `ai-models` in `Contents/Resources`, both staged by the bundle step and signed with the app.
-- Linux/Flatpak: an `onnxruntime` archive module installs into `/app`; models install to `share/patchy/ai-models`.
+- Linux/Flatpak: the `onnxruntime` module builds the library from source into `/app/lib` ([below](#the-flatpaks-own-build)); models install to `share/patchy/ai-models`.
+
+### The Flatpak's own build
+
+`packaging/linux/flatpak/com.rtsoft.patchy.yml` builds the ONNX Runtime tag every other package uses, telemetry off, its dependencies linked in from pinned archives, on aarch64 with the KleidiAI and SVE kernels of Microsoft's own build (Microsoft also turns on link-time optimization; the Flatpak does not). Compared January 2027 with Microsoft's 1.30.0 package, same inputs through both in one process (MobileSAM, EfficientViT-SAM and PP-OCR, encoders and decoders):
+
+- **Results are identical**, every output value bit for bit, on x86_64 (i7-7700K) and aarch64 (Apple silicon VM).
+- **Speed is the same on x86_64** (within 1.5%: MobileSAM encode 444 ms with both) and for the encoders on aarch64 (208 ms with both); MobileSAM's decoder takes about 2 ms longer there (20.6 against 18 ms).
+- The library is 28.0 MB on x86_64 (Microsoft's 29.0) and 24.6 MB on aarch64. Building it took 27 minutes on that i7 and 12 on the VM, 8 jobs each; flatpak-builder then keeps it in its cache.
+
+After a version bump compare again, and check that the library needs nothing outside the runtime (`readelf -d`), has no executable stack and is 64K-aligned on aarch64 (`readelf -lW`).

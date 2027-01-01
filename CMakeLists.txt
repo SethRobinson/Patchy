@@ -1101,6 +1101,9 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
     # Qt's own dialog strings (qtbase_<code>.qm) ship beside patchy_<code>.qm for
     # every language whose catalog the kit provides; a missing one leaves Qt's
     # dialogs in English for that language, matching the per-string fallback.
+    option(PATCHY_REQUIRE_QT_TRANSLATIONS
+           "Fail the configure when Qt's own translation of a Patchy language is missing (Linux packaging)" OFF)
+    set(PATCHY_QT_BASE_QM_MISSING)
     set(PATCHY_QT_BASE_QM_FILES)
     set(PATCHY_QT_BASE_QM_SOURCES)
     foreach(language IN LISTS PATCHY_TRANSLATED_LANGUAGES)
@@ -1120,8 +1123,15 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
         list(APPEND PATCHY_QT_BASE_QM_SOURCES "${qt_base_source}")
       else()
         message(STATUS "Qt base translation for ${language} not found in ${PATCHY_QT_TRANSLATION_DIR}; Qt dialogs stay English for it")
+        list(APPEND PATCHY_QT_BASE_QM_MISSING "${language}")
       endif()
     endforeach()
+    if(PATCHY_REQUIRE_QT_TRANSLATIONS AND PATCHY_QT_BASE_QM_MISSING)
+      list(JOIN PATCHY_QT_BASE_QM_MISSING " " PATCHY_QT_BASE_QM_MISSING)
+      message(FATAL_ERROR "Qt's own translations (qtbase_<language>.qm) are missing for: "
+        "${PATCHY_QT_BASE_QM_MISSING}. In the KDE runtime they belong to the org.kde.Sdk.Locale "
+        "extension (packaging/linux/README.md, \"Qt's translations\").")
+    endif()
     if(PATCHY_QT_BASE_QM_FILES)
       add_custom_target(patchy_qt_base_translations DEPENDS ${PATCHY_QT_BASE_QM_FILES})
     endif()

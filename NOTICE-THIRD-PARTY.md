@@ -916,7 +916,8 @@ Automatic selection (the Object Selection tool, and Select > Subject in builds t
 Runtime 1.30.0's CPU execution provider, dynamically linked
 (`onnxruntime.dll` / `libonnxruntime`). Copyright (c) Microsoft Corporation,
 MIT License. Its license and `ThirdPartyNotices.txt` ship in `ai-models/` as
-`onnxruntime-LICENSE.txt` and `onnxruntime-ThirdPartyNotices.txt`.
+`onnxruntime-LICENSE.txt` and `onnxruntime-ThirdPartyNotices.txt`. Windows, macOS and the
+AppImage carry Microsoft's own binaries; the Flatpak builds the unmodified release from source.
 Source: https://github.com/microsoft/onnxruntime
 
 ## ONNX Runtime Web (web build only)

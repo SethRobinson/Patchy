@@ -257,6 +257,8 @@ stay as they were, and translations must not assume localized decimal separators
 - macOS: the bundle staging copies the whole `translations` directory and depends on every
   `.qm` CMake produced.
 - Linux: `install()` rules ship `${PATCHY_QM_FILES}` and `${PATCHY_QT_BASE_QM_FILES}`.
+  The Flatpak configures with `-DPATCHY_REQUIRE_QT_TRANSLATIONS=ON`: a language without Qt's own
+  `qtbase_<code>.qm` stops the configure instead of leaving Qt's dialogs in English.
   `packaging/linux/com.rtsoft.patchy.desktop` and the AppStream metainfo carry
   `GenericName`, `Comment`, `Keywords`, `summary`, `<keyword>` and description translations
   for every language (the keyword rule: [packaging README](../packaging/linux/README.md)).

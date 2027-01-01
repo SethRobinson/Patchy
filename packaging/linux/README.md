@@ -115,12 +115,22 @@ and tests inside the same SDK; see [docs/linux-testing.md](../../docs/linux-test
 `make-flatpak.sh` renders `build/flatpak-release-manifest.yml` from that source using
 `scripts/release/prepare-flatpak-manifest.py`. The generated manifest has an absolute
 source path and a fresh build-stamp token: packaging rebuilds the app module even
-when its sources are unchanged, while dependency modules can retain their caches.
+when its sources are unchanged, while dependency modules can retain their caches
+(ONNX Runtime alone takes 12 to 27 minutes, so the token goes into the app's module only).
 The committed manifest is never rewritten by packaging.
 
 - `--filesystem=home` is the deliberate v1 choice (recents, CLI file arguments, and
   brush/palette folders behave like a desktop editor; file dialogs still go through
   the portal).
+- The `onnxruntime` module builds the library behind Object Selection from source, without the
+  usage reporting in Microsoft's packages
+  ([Telemetry](../../docs/ai-selection-models.md#telemetry)); Flathub asks for source builds too.
+  Its own dependencies are the `external-deps` files, at the addresses and versions of the
+  tag's `cmake/deps.txt`: the build has no network, and ONNX Runtime looks there first and checks
+  its SHA-1. A version bump replaces them all from the new tag's file (the CPU build needs only
+  the ones listed; a missing one fails at configure with its name), plus
+  `scripts/setup-ai-deps.*`, `cmake/patchy_ai.cmake` and the checks in
+  [aarch64](#aarch64) and [ai-selection-models.md](../../docs/ai-selection-models.md#the-flatpaks-own-build).
 - The `sane-backends` and `libgphoto2` modules are for File > Import >
   From Scanner or Camera (docs/import-scanner.md), with the USB permission
   [below](#permissions). They are GPL-2+ and LGPL-2.1+, so every
@@ -232,14 +242,16 @@ has none of ours, and CMake then leaves them out with a status line. `flatpak-sd
 an SDK and prints the `flatpak update --subpath=... org.kde.Sdk.Locale` command that adds them
 (about 550 MB installed for the SDK), and `make-flatpak.sh` refuses a package with a
 `patchy_<code>.qm` that has no `qtbase_<code>.qm`. On 6.11 they were ordinary files of the SDK.
-Whether Flathub's own build machines have every language is not known: check the first test
-build there for the "Qt base translation ... not found" lines.
+The manifest sets `PATCHY_REQUIRE_QT_TRANSLATIONS=ON`, so any other build host that lacks one stops
+at configure and names the language. Flathub's builders have them all (read in its build scripts
+and Flatpak's source, January 2027, not yet seen in a build log): they run with `LANG=C.UTF-8` and
+no language setting, and Flatpak then installs a Locale extension whole.
 
 ## aarch64
 
-The same manifest builds for aarch64 (ONNX Runtime has an `only-arches: [aarch64]` source;
-everything else is built from source or comes from the arch's KDE runtime). It needs a native
-aarch64 Linux host: compiling under QEMU on x86_64 is far too slow. The build host is an
+The same manifest builds for aarch64 (everything is built from source or comes from the arch's
+KDE runtime; ONNX Runtime adds Arm's KleidiAI kernels there). It needs a native aarch64 Linux
+host: compiling under QEMU on x86_64 is far too slow. The build host is an
 Ubuntu 24.04 aarch64 VM (Lima, Apple Virtualization) on `<mac-build-host>`, named by the
 `linux-arm64` entry of `scripts/remote/hosts.local.json` (`ssh`, `lima`: the VM, `limactl`).
 
@@ -266,8 +278,8 @@ How a release makes it (`scripts/remote/release-linux.ps1`):
 
 Every bundled ELF must have LOAD segments aligned to at least 0x4000: Raspberry Pi OS on the
 Pi 5 and Asahi Linux run 16K-page kernels, which cannot map a library aligned for 4K pages.
-The KDE SDK's toolchain and the pinned ONNX Runtime both align to 64K (checked November
-2026 with `readelf -lW`); recheck after an ONNX Runtime or runtime bump. Tested by hand on a
+The KDE SDK's toolchain aligns to 64K, ONNX Runtime built with it included (checked January
+2027 with `readelf -lW`); recheck after a runtime bump. Tested by hand on a
 Raspberry Pi 5 (Raspberry Pi OS 13, 16K pages): GEGL, Object Selection and the MCP connector
 work.
 
