@@ -22,7 +22,7 @@ Light has no block of its own. It is the Brightness/Contrast layer (Action Manag
 
 The reader sets the placeholder kind `light` when `photoshop_brightness_contrast_block_is_light` finds `brightnessMode` = `brightnessModeLight`, in either block order, before `CgEd`, `brit` or an old private `plAD` block can become settings. The Layers panel draws the kind's symbol and its tooltip lists the six stored values (`psd::adjustment_placeholder_values`, whose values are doubles for Exposure's sake), the import notice covers it, and `brit` and `CgEd` are written back byte for byte, also after a rename, an opacity change or a mask. Layers in the two older modes stay Brightness/Contrast layers, read, rendered and written as before the mode key existed; an edit of one writes the 7-item descriptor, which Photoshop 2027 reads as the same mode through `useLegacy`.
 
-@@VERIFY@@
+Photoshop 28.0 opens Patchy's resaves (untouched, and renamed at opacity 50; 8 and 16-bit RGB) without a prompt and reports the same mode and the same values for every layer. Its render of each of the ten layers in an untouched 8-bit resave is identical to its render of the original. The 16-bit renders were not compared.
 
 Tests: `psd_light_opens_as_named_placeholder_and_round_trips`, `ui_adjustment_placeholders_name_their_kind_in_layers_panel`.
 
