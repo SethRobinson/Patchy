@@ -745,6 +745,18 @@ std::vector<TextStyleRunScales> TextEngineBlock::object_style_scales(std::size_t
   return result;
 }
 
+std::optional<DynamicTextLayout> TextEngineBlock::object_dynamic_layout(std::size_t index) const {
+  const auto* list = objects();
+  const auto frame_index = object_frame_index(index);
+  const auto* frame_list = root_.at_path({"0", "8", "0"});
+  if (list == nullptr || index >= list->list.size() || !frame_index || frame_list == nullptr ||
+      !frame_list->is_list() || *frame_index >= frame_list->list.size() ||
+      !text_frame_is_dynamic(frame_list->list[*frame_index])) {
+    return std::nullopt;
+  }
+  return dynamic_text_layout(list->list[index], frame_list->list[*frame_index]);
+}
+
 std::vector<TextFrameGeometry> read_text_frame_geometries(std::span<const std::uint8_t> payload) {
   std::vector<TextFrameGeometry> result;
   if (const auto engine = TextEngineBlock::parse(payload)) {
@@ -756,6 +768,7 @@ std::vector<TextFrameGeometry> read_text_frame_geometries(std::span<const std::u
       geometry.paragraph_composers = engine->object_paragraph_composers(i);
       geometry.style_kerning = engine->object_style_kerning(i);
       geometry.style_scales = engine->object_style_scales(i);
+      geometry.dynamic = engine->object_dynamic_layout(i);
       result.push_back(std::move(geometry));
     }
     return result;
@@ -1030,7 +1043,7 @@ std::size_t TextEngineBlock::append_object(const TextEngineInputs& inputs) {
   return list->list.size() - 1U;
 }
 
-void TextEngineBlock::strip_layout_caches() {
+void TextEngineBlock::strip_layout_caches(std::span<const std::size_t> kept) {
   auto* list = objects();
   if (list == nullptr) {
     return;
@@ -1038,8 +1051,11 @@ void TextEngineBlock::strip_layout_caches() {
   // An empty list, not a missing key: Photoshop 2025 (26.9) crashes opening a block whose
   // objects all lack the /2 key, and recomposes from the model when it is empty (GitHub
   // issue 341); Photoshop 2026 accepts both.
-  for (auto& object : list->list) {
-    if (auto* view = object.find("1"); view != nullptr) {
+  for (std::size_t index = 0; index < list->list.size(); ++index) {
+    if (std::find(kept.begin(), kept.end(), index) != kept.end()) {
+      continue;
+    }
+    if (auto* view = list->list[index].find("1"); view != nullptr) {
       if (const auto* cache = view->find("2"); cache == nullptr || !cache->is_list() || !cache->list.empty()) {
         view->set("2", engine_list());
       }

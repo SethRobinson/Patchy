@@ -1,6 +1,6 @@
 # Binding interface constraints
 
-Split from [legal-constraints.md](legal-constraints.md): the binding entries for canvas context menus, the Layers panel filter, the Home Screen's recent files, the Assets panel, the Painted Pixel Outline, the font and style preview, shape drag points and alignment snapping; the parent indexes each entry and links every claim-level record. Design docs: [canvas-context-menu.md](canvas-context-menu.md), [layer-panel-filter.md](layer-panel-filter.md), [ui-conventions-menus.md](ui-conventions-menus.md), [assets-panel.md](assets-panel.md), [painted-pixel-outline.md](painted-pixel-outline.md), [font-canvas-preview.md](font-canvas-preview.md)
+Split from [legal-constraints.md](legal-constraints.md): the binding entries for canvas context menus, the Layers panel filter, the Home Screen's recent files, the Assets panel, the Painted Pixel Outline, the font and style preview, lines sized to one width, shape drag points and alignment snapping; the parent indexes each entry and links every claim-level record. Design docs: [canvas-context-menu.md](canvas-context-menu.md), [layer-panel-filter.md](layer-panel-filter.md), [ui-conventions-menus.md](ui-conventions-menus.md), [assets-panel.md](assets-panel.md), [painted-pixel-outline.md](painted-pixel-outline.md), [font-canvas-preview.md](font-canvas-preview.md)
 
 ## Canvas context menus
 
@@ -40,6 +40,14 @@ Split from [legal-constraints.md](legal-constraints.md): the binding entries for
   - **No glyph alternates on the canvas.** No mark at a character that offers other glyphs for it (Adobe US 10210141, to about 2036-06).
   - **Only the entry the user points at or steps to.** Nothing is suggested, ranked or picked by looking at the text or the document.
   - **One font at a time in the list's sample area too** (GitHub issue 887 follow-up, compared 2026-12-29, [record](patent-research-font-preview.md#own-text-in-the-font-lists-sample-area-2026-12-29)). The area at the bottom of the open list shows the start of the user's text in the one font it is on, in place of a stock sentence. The rows of the list stay font names: drawing them, or several samples together, in the user's text needs a new claim read first.
+
+## Lines sized to one width
+
+- **Each line is sized from its own width and the box width, and the user breaks the lines** (GitHub issue 896, claims read 2027-01-02, nothing built, [record](patent-research-dynamic-text.md)). Patchy has no such layout today; it reads, draws and keeps Photoshop's own Dynamic Text layers ([txt2-dynamic-text.md](txt2-dynamic-text.md)), which takes the sizes from the file. A layout of Patchy's own keeps these limits:
+  - **A box resize uses the new width only.** Never measure, store or restore how much of a frame's area the text covers (Adobe US 11436404, claims 1, 12 and 17, to about 2039-10).
+  - **No automatic choice of the number of lines.** No comparing of layouts with other line counts to fill a box (Apple US 8484562, claims 1, 9, 12 and 18, to about 2030-12). Automatic breaks of any kind need a new claim read.
+  - **No placement from a picture.** No region of an image is searched for to size or place the text (Adobe US 10964024, to about 2039-08; US 11657510, to about 2039-12).
+  - **Straight lines only.** Text in a circle, an arch or a bow has not been compared (Canva US 12494006 is the closest seen).
 
 ## Shape drag points
 

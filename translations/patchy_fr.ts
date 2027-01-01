@@ -17955,6 +17955,14 @@ Voulez-vous le remplacer ?</translation>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>Impossible de décoder cette image HEIC. Le décodage HEIC nécessite l&apos;extension de codecs Flatpak ; installez-la avec : flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>Le calque « %1 » est du texte dynamique Photoshop. Il le reste quand il est déplacé ou transformé ; modifier le texte en fait du texte ordinaire.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>Le calque « %1 » est du texte dynamique Photoshop sur une courbe. Il le reste quand il est déplacé ou transformé, mais Patchy ne peut pas modifier son texte.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40671,6 +40679,14 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Masque de fusion de &quot;%1&quot; rempli depuis &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>Une modification transforme ce texte dynamique Photoshop en texte ordinaire sans sa forme.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>Une modification transforme ce texte dynamique Photoshop en texte ordinaire. Chaque ligne garde sa taille.</translation>
     </message>
 </context>
 <context>

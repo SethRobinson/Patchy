@@ -18211,6 +18211,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>تعذر فك ترميز صورة HEIC هذه. يتطلب فك ترميز HEIC امتداد الترميز في Flatpak؛ ثبّته بالأمر: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>الطبقة &apos;%1&apos; نص ديناميكي من Photoshop. تبقى نصا ديناميكيا عند نقلها أو تحويلها؛ أما تحرير النص فيجعلها نصا عاديا.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>الطبقة &apos;%1&apos; نص ديناميكي من Photoshop على منحنى. تبقى نصا ديناميكيا عند نقلها أو تحويلها، لكن Patchy لا يستطيع تحرير نصها.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -41279,6 +41287,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>تمت تعبئة قناع الطبقة على &quot;%1&quot; من &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>عند التحرير يتحول هذا النص الديناميكي من Photoshop إلى نص عادي بدون شكله.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>عند التحرير يتحول هذا النص الديناميكي من Photoshop إلى نص عادي. يحتفظ كل سطر بحجمه.</translation>
     </message>
 </context>
 <context>

@@ -37,6 +37,7 @@ std::vector<patchy::test::TestCase> adjustment_preset_files_tests();
 std::vector<patchy::test::TestCase> psd_structure_tests();
 std::vector<patchy::test::TestCase> psd_text_tests();
 std::vector<patchy::test::TestCase> psd_legacy_text_tests();
+std::vector<patchy::test::TestCase> psd_dynamic_text_tests();
 std::vector<patchy::test::TestCase> text_engine_block_tests();
 std::vector<patchy::test::TestCase> text_path_tests();
 std::vector<patchy::test::TestCase> layer_mask_fill_tests();

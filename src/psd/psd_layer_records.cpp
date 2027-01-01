@@ -765,6 +765,8 @@ LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
         record.text_source_block = key;
         const auto& text_payload = record.additional_blocks.back().payload;
         const bool patchy_signed = payload_has_patchy_generated_text_signature(text_payload);
+        std::vector<PsdTextStyleRun> imported_runs;
+        std::vector<PsdTextParagraphRun> imported_paragraphs;
         record.text_patchy_generated_type_block = record.text_patchy_generated_type_block || patchy_signed;
         record.text_patchy_photoshop_layout =
             record.text_patchy_photoshop_layout ||
@@ -901,9 +903,11 @@ LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
               apply_paragraph_composers(*paragraph_runs, *record.text);
               record.text_paragraph_runs = serialize_patchy_paragraph_runs(*paragraph_runs);
               record.text_html = html_from_text_runs(*record.text, *runs, *paragraph_runs);
+              imported_paragraphs = std::move(*paragraph_runs);
             } else {
               record.text_html = html_from_text_runs(*record.text, *runs);
             }
+            imported_runs = std::move(*runs);
           }
         }
         if (record.text.has_value() && !record.text_paragraph_runs.has_value()) {
@@ -939,6 +943,9 @@ LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
               record.text_box_baseline_inset = inset;
             }
           }
+        }
+        if (text_object != nullptr && text_object->dynamic.has_value()) {
+          apply_dynamic_block_layout(record, imported_runs, imported_paragraphs, *text_object->dynamic);
         }
       } else if (key == "tySh") {
         // Photoshop 5.0/5.5 "Type tool info": a fixed-layout record with no descriptor and no

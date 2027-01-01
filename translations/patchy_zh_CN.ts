@@ -17891,6 +17891,14 @@ Do you want to replace it?</source>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>无法解码此 HEIC 图像。HEIC 解码需要 Flatpak 编解码器扩展，请使用以下命令安装：flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>图层“%1”是 Photoshop 动态文本。移动或变换时它仍是动态文本；编辑文本后会变为普通文本。</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>图层“%1”是沿曲线排列的 Photoshop 动态文本。移动或变换时它仍是动态文本，但 Patchy 无法编辑其文本。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40519,6 +40527,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>已用 &quot;%2&quot; 填充 &quot;%1&quot; 上的图层蒙版</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>编辑后，此 Photoshop 动态文本会变为没有形状的普通文本。</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>编辑后，此 Photoshop 动态文本会变为普通文本。每一行的大小保持不变。</translation>
     </message>
 </context>
 <context>

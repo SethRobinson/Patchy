@@ -5879,6 +5879,7 @@ void clear_layer_psd_text_source(Layer& layer) {
   layer.metadata().erase(kLayerMetadataPsdTextBoxBounds);
   layer.metadata().erase(kLayerMetadataPsdTextTailBounds);
   layer.metadata().erase(kLayerMetadataPsdTextIndex);
+  layer.metadata().erase(kLayerMetadataPsdTextDynamic);
 }
 
 // Flattens the layer tree into compositor paint order (depth-first pre-order). doc.layers()[0] is the
@@ -6499,6 +6500,8 @@ bool rerender_text_layer_through_stored_transform(Layer& layer) {
     return false;
   }
   if (text_geometry_is_protected(layer)) return false;
+  // Only the pixels show the shape of a Dynamic Text layer whose line layout could not be read.
+  if (layer_dynamic_text_lines_unread(std::as_const(layer))) return false;
   if (text_layer_has_contour(std::as_const(layer))) {
     auto rendered = render_text_layer_pixels_through_transform(layer, qtransform_from_affine(*transform), true);
     if (!rendered) return false;
@@ -10257,6 +10260,15 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   connect(editor->document(), &QTextDocument::undoAvailable, editor, [this](bool) { update_undo_redo_actions(); });
   connect(editor->document(), &QTextDocument::redoAvailable, editor, [this](bool) { update_undo_redo_actions(); });
   update_undo_redo_actions();
+  if (editing_layer.has_value() && !copying_text_layer_session_) {
+    if (const auto* layer = std::as_const(*this).document().find_layer(*editing_layer);
+        layer != nullptr && layer_is_photoshop_dynamic_text(*layer)) {
+      zoom_status_bar_->show_notice_message(
+          layer_dynamic_text_lines_unread(*layer)
+              ? tr("An edit turns this Photoshop Dynamic Text into ordinary text without its shape.")
+              : tr("An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size."));
+    }
+  }
 }
 
 void MainWindow::refresh_text_session_layer_row(std::optional<LayerId> layer_id) {

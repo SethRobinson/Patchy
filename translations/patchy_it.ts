@@ -17955,6 +17955,14 @@ Sostituirlo?</translation>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>Impossibile decodificare questa immagine HEIC. La decodifica HEIC richiede l&apos;estensione codec Flatpak; installala con: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>Il livello &apos;%1&apos; è testo dinamico di Photoshop. Resta testo dinamico quando viene spostato o trasformato; se si modifica il testo diventa testo normale.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>Il livello &apos;%1&apos; è testo dinamico di Photoshop su una curva. Resta testo dinamico quando viene spostato o trasformato, ma Patchy non può modificarne il testo.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40671,6 +40679,14 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Maschera di livello di &quot;%1&quot; riempita da &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>Una modifica trasforma questo testo dinamico di Photoshop in testo normale senza la sua forma.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>Una modifica trasforma questo testo dinamico di Photoshop in testo normale. Ogni riga mantiene la sua dimensione.</translation>
     </message>
 </context>
 <context>

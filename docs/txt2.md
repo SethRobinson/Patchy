@@ -4,13 +4,14 @@ The document-level `Txt2` tagged block (global section, after the layer info and
 layer mask) holds one text object per type layer, addressed by the layer's TySh `TextIndex`.
 Photoshop trusts it over the per-layer TySh EngineData ([ps-compat.md](ps-compat.md)). Patchy
 rebuilds the block on every save (an authored object per regenerated type layer, untouched objects
-kept, every layout cache emptied to `/2 [ ]`), so a new TySh key needs its Txt2 twin in `psd_text_engine_block.cpp` or
+kept, every layout cache emptied to `/2 [ ]` but those of [Dynamic Text](txt2-dynamic-text.md) objects), so a new TySh key needs its Txt2 twin in `psd_text_engine_block.cpp` or
 Photoshop shows the stale object. This
 document records its format and what Photoshop 2026 accepts, established by COM probes. Area-frame
 contour encoding and measured flow rules are in [area-text.md](area-text.md).
 
 Related documents:
 
+- [txt2-dynamic-text.md](txt2-dynamic-text.md): Photoshop 2027's Dynamic Text layers: where the file has the line sizes, what Patchy reads from them, and the one case where a layout cache is kept.
 - [txt2-kept-settings.md](txt2-kept-settings.md): the settings Patchy keeps and does not draw (Hyphenate and its numbers, the Kashida width, the line composer, kerning, the Middle Eastern character settings), where Photoshop takes each from, and the Action Manager `set` that changes a layer's line composer.
 
 Probe files live in `local-test-fixtures/psd/txt2-probes/` (gitignored). The tooling is in
@@ -284,7 +285,7 @@ paragraph matched it pixel for pixel. A file with no block at all stays World-Re
   resave.
 - **A stale cache is harmful.** Changing the text and run lengths while leaving the old
   cache set `textWarningLevel 1` and re-rendered the layer from the stale glyphs. Never
-  write a cache content.
+  write a cache content Photoshop did not write for that very object.
 - **Keep the `/2` key, empty (Photoshop 2025, 26.9).** Photoshop 2025 crashes on open, with no
   dialog, when no object in the block has `/2`; Photoshop 2026 does not (GitHub issue 341,
   probed with Photoshop's own block: all caches cut crashes, one cut opens, all replaced by

@@ -3166,6 +3166,7 @@ std::optional<PsdTextGeometry> extract_type_tool_geometry(std::span<const std::u
         orientation != nullptr && orientation->type == DescriptorValue::Type::Enum) {
       geometry.vertical = orientation->enum_value == "Vrtc";
     }
+    geometry.dynamic_shape = dynamic_text_descriptor_shape(descriptor);
     // The warp descriptor follows the text descriptor (Warp Text: style + bend +
     // distortions, acting over the 'bounds' box). A malformed warp degrades to "no
     // warp" without losing the text geometry.

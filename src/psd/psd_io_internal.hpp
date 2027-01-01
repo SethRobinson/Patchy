@@ -255,6 +255,8 @@ struct PsdTextGeometry {
   bool vertical{false};
   // Non-identity Warp Text settings from the TySh warp descriptor (box = 'bounds').
   std::optional<TextWarp> warp;
+  // The shape of a Photoshop Dynamic Text layer (docs/txt2-dynamic-text.md); empty otherwise.
+  std::string dynamic_shape;
 };
 
 struct LayerRecord {
@@ -294,6 +296,9 @@ struct LayerRecord {
   // (/StyleRunAlignment, written only for kTextLayoutModePhotoshop layers; GitHub issue 683).
   bool text_patchy_photoshop_layout{false};
   std::optional<PsdTextGeometry> text_geometry;
+  // A Dynamic Text layer whose text, runs and paragraphs hold Photoshop's line layout: where the
+  // geometry's origin (the first baseline) sits in the file's own text space.
+  std::optional<std::array<double, 2>> text_dynamic_anchor;
   // A Patchy-signed box block's baseline inset (-'bounds' top), folded back out of
   // text_geometry on read: the writer moved the transform origin down by it so Photoshop's
   // first baseline meets Qt's; the frame Patchy edits reopens at the restored origin. Becomes
@@ -1082,6 +1087,11 @@ std::optional<PsdTextBoundsD> visible_text_local_bounds_from_layer_pixels(const 
                                                                           const std::array<double, 6>& transform);
 int estimate_text_size_from_alpha(const PixelBuffer& pixels);
 std::optional<PsdTextGeometry> extract_type_tool_geometry(std::span<const std::uint8_t> payload);
+// Rewrites a Dynamic Text Block's record as the ordinary point text that draws the cached lines
+// (definition in psd_dynamic_text.cpp). Only notes the shape when there are none to read.
+void apply_dynamic_block_layout(LayerRecord& record, const std::vector<PsdTextStyleRun>& runs,
+                                const std::vector<PsdTextParagraphRun>& paragraphs,
+                                const DynamicTextLayout& layout);
 // Whether Patchy wrote this type block: Photoshop never leaves both East Asian sets empty.
 bool payload_has_patchy_generated_text_signature(std::span<const std::uint8_t> payload);
 std::optional<Rect> extract_type_tool_text_box(std::span<const std::uint8_t> payload);

@@ -17955,6 +17955,14 @@ Deseja substituí-lo?</translation>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>Não foi possível decodificar esta imagem HEIC. A decodificação HEIC precisa da extensão do codec Flatpak; instale-o com: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>A camada &apos;%1&apos; é texto dinâmico do Photoshop. Ela continua sendo texto dinâmico quando é movida ou transformada; editar o texto a transforma em texto comum.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>A camada &apos;%1&apos; é texto dinâmico do Photoshop em uma curva. Ela continua sendo texto dinâmico quando é movida ou transformada, mas o Patchy não consegue editar seu texto.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40671,6 +40679,14 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Máscara de camada em &quot;%1&quot; preenchida a partir de &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>Uma edição transforma este texto dinâmico do Photoshop em texto comum sem a sua forma.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>Uma edição transforma este texto dinâmico do Photoshop em texto comum. Cada linha mantém seu tamanho.</translation>
     </message>
 </context>
 <context>
