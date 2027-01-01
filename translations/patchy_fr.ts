@@ -16719,10 +16719,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Une partie du texte PDF utilisait une police sans correspondance Unicode et n&apos;a pas pu être récupérée sous forme de texte (%1).</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Couleur et vibrance, Clarté et correction du voile ou Grain de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation>Clarté et correction du voile</translation>
     </message>
@@ -17954,6 +17950,19 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>Impossible de décoder cette image HEIC. Le décodage HEIC nécessite l&apos;extension de codecs Flatpak ; installez-la avec : flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Lumière, Clarté et correction du voile ou Grain de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation>Lumière</translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation>Exposition %1, Contraste %2, Tons clairs %3, Tons foncés %4, Blancs %5, Noirs %6</translation>
     </message>
 </context>
 <context>

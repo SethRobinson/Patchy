@@ -16660,10 +16660,6 @@ Do you want to replace it?</source>
         <translation>일부 PDF 텍스트는 유니코드 매핑이 없는 글꼴을 사용하여 텍스트로 복구할 수 없습니다(%1).</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>일부 조정 레이어는 Patchy가 아직 적용할 수 없는 종류(Photoshop의 색상 및 활기, 명료도 및 디헤이즈, 그레인 등)를 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation>명료도 및 디헤이즈</translation>
     </message>
@@ -17890,6 +17886,19 @@ Do you want to replace it?</source>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>이 HEIC 이미지를 디코딩할 수 없습니다. HEIC 디코딩에는 Flatpak 코덱 확장이 필요합니다. 다음을 사용하여 설치하세요: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>일부 조정 레이어는 Patchy가 아직 적용할 수 없는 종류(Photoshop의 빛, 명료도 및 디헤이즈, 그레인 등)를 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation>빛</translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation>노출 %1, 대비 %2, 하이라이트 %3, 그림자 %4, 흰색 계열 %5, 검정 계열 %6</translation>
     </message>
 </context>
 <context>

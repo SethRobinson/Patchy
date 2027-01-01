@@ -16701,10 +16701,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17935,6 +17931,19 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

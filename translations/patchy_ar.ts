@@ -16955,10 +16955,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>بعض نص PDF استخدم خطا بلا تعيين Unicode وتعذر استرداده كنص (%1).</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;اللون والحيوية&quot; أو &quot;الوضوح وإزالة الضباب&quot; أو &quot;الحبيبات&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation>الوضوح وإزالة الضباب</translation>
     </message>
@@ -18210,6 +18206,19 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>تعذر فك ترميز صورة HEIC هذه. يتطلب فك ترميز HEIC امتداد الترميز في Flatpak؛ ثبّته بالأمر: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;الضوء&quot; أو &quot;الوضوح وإزالة الضباب&quot; أو &quot;الحبيبات&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation>الضوء</translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation>التعريض %1، التباين %2، الإضاءات %3، الظلال %4، الألوان البيضاء %5، الألوان السوداء %6</translation>
     </message>
 </context>
 <context>

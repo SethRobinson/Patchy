@@ -16778,10 +16778,6 @@ Do you want to replace it?</source>
         <translation>Для частини тексту PDF використано шрифт без таблиці відповідності Unicode, тому відновити цю частину як текст не вдалося (%1).</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Деякі коригувальні шари використовують типи корекції, які Patchy поки не підтримує, зокрема «Колір і соковитість», «Чіткість і усунення серпанку» або «Зерно» з Photoshop. Тут вони не впливають на зображення та зберігаються без змін.</translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation>Чіткість і усунення серпанку</translation>
     </message>
@@ -18018,6 +18014,19 @@ Do you want to replace it?</source>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>Не вдалося декодувати це зображення HEIC. Для декодування HEIC потрібне розширення з кодеками Flatpak. Установіть його командою: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Деякі коригувальні шари використовують типи корекції, які Patchy поки не підтримує, зокрема «Світло», «Чіткість і усунення серпанку» або «Зерно» з Photoshop. Тут вони не впливають на зображення та зберігаються без змін.</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation>Світло</translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation>Експозиція %1, контрастність %2, світлі тони %3, тіні %4, білі %5, чорні %6</translation>
     </message>
 </context>
 <context>

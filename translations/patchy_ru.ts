@@ -16778,10 +16778,6 @@ Do you want to replace it?</source>
         <translation>В некотором тексте PDF использовался шрифт без сопоставления Юникода, и его нельзя было восстановить как текст (%1).</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Цвет и сочность», «Чёткость и удаление дымки» или «Зерно» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation>Чёткость и удаление дымки</translation>
     </message>
@@ -18018,6 +18014,19 @@ Do you want to replace it?</source>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>Не удалось декодировать изображение HEIC. Требуется расширение кодеков Flatpak; установите его командой: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Свет», «Чёткость и удаление дымки» или «Зерно» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation>Свет</translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation>Экспозиция %1, контрастность %2, светлые тона %3, тени %4, белые %5, черные %6</translation>
     </message>
 </context>
 <context>

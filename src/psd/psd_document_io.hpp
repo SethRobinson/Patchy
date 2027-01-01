@@ -101,12 +101,14 @@ struct LayeredSaveColorMode {
 // leaves the key out.
 struct AdjustmentPlaceholderValue {
   std::string_view key;
-  std::int32_t value{0};
+  double value{0.0};
 };
 // The sliders of the layer's placeholder block, in dialog order, for the Layers panel
 // tooltip: "color_vibrance" gives temperature, tint, vibrance, Strt (Saturation);
-// "clarity_dehaze" clarity, dehaze; "grain" grainAmount, grainSize, grainRoughness. Empty
-// for any other layer, and when the block is not a readable version 16 descriptor.
+// "clarity_dehaze" clarity, dehaze; "grain" grainAmount, grainSize, grainRoughness; "light"
+// brightnessExposure (stops, the only fractional one), Cntr (Contrast), brightnessHighlights,
+// brightnessShadows, brightnessWhites, brightnessBlacks. Empty for any other layer, and when
+// the block is not a readable version 16 descriptor.
 [[nodiscard]] std::vector<AdjustmentPlaceholderValue> adjustment_placeholder_values(const Layer& layer);
 
 // The same for the document-level tagged blocks the reader keeps in

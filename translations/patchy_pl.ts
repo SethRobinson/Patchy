@@ -16778,10 +16778,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>W niektórych tekstach PDF zastosowano czcionkę bez mapowania Unicode i nie można ich było odzyskać jako tekstu (%1).</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Kolor i jaskrawość, Przejrzystość i usuwanie zamglenia albo Ziarno z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation>Przejrzystość i usuwanie zamglenia</translation>
     </message>
@@ -18018,6 +18014,19 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>Nie można zdekodować tego obrazu HEIC. Dekodowanie HEIC wymaga rozszerzenia kodeka Flatpak; zainstaluj go za pomocą: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Światło, Przejrzystość i usuwanie zamglenia albo Ziarno z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation>Światło</translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation>Ekspozycja %1, Kontrast %2, Światła %3, Cienie %4, Biele %5, Czernie %6</translation>
     </message>
 </context>
 <context>

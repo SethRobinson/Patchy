@@ -582,6 +582,26 @@ void default_non_group_layer_id_uses_visible_adjustment_before_hidden_pixels() {
   CHECK(patchy::default_non_group_layer_id(document.layers()).value() == hidden_pixel_id);
 }
 
+// A kept Photoshop adjustment (GitHub issue 894) is an empty pixel layer: opening a file must not
+// select it ahead of the picture, where the first stroke would land on a layer Photoshop shows no
+// paint of.
+void default_non_group_layer_id_ranks_adjustment_placeholders_with_adjustments() {
+  patchy::Document document(2, 2, patchy::PixelFormat::rgb8());
+  const auto background_id = document.add_pixel_layer("Background", solid_rgb(2, 2, 10, 20, 30)).id();
+  patchy::Layer placeholder(document.allocate_layer_id(), "Light 1", patchy::PixelBuffer{});
+  placeholder.metadata()[patchy::kLayerMetadataAdjustmentPlaceholderKind] = "light";
+  const auto placeholder_id = placeholder.id();
+  document.add_layer(std::move(placeholder));
+
+  CHECK(patchy::default_non_group_layer_id(document.layers()).value() == background_id);
+  document.find_layer(background_id)->set_visible(false);
+  CHECK(patchy::default_non_group_layer_id(document.layers()).value() == placeholder_id);
+  // Painted on, it is an ordinary pixel layer and ranks as one.
+  document.find_layer(background_id)->set_visible(true);
+  document.find_layer(placeholder_id)->set_pixels(solid_rgb(2, 2, 40, 50, 60));
+  CHECK(patchy::default_non_group_layer_id(document.layers()).value() == placeholder_id);
+}
+
 // Pick tool Sample choices (GitHub issue 321): the layers each composite choice
 // leaves out, with groups (the later siblings at each level of the active
 // layer's path) and adjustment layers at any depth.
@@ -1560,6 +1580,8 @@ std::vector<patchy::test::TestCase> document_model_tests() {
       {"only_layer_id_needs_exactly_one_layer_in_the_tree", only_layer_id_needs_exactly_one_layer_in_the_tree},
       {"default_non_group_layer_id_uses_visible_adjustment_before_hidden_pixels",
        default_non_group_layer_id_uses_visible_adjustment_before_hidden_pixels},
+      {"default_non_group_layer_id_ranks_adjustment_placeholders_with_adjustments",
+       default_non_group_layer_id_ranks_adjustment_placeholders_with_adjustments},
       {"sample_layers_excluded_ids_cover_current_and_below_and_no_adjustments",
        sample_layers_excluded_ids_cover_current_and_below_and_no_adjustments},
       {"sample_layers_composites_differ_per_choice", sample_layers_composites_differ_per_choice},

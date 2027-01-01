@@ -1523,6 +1523,7 @@ QString adjustment_placeholder_display_name(std::string_view kind) {
   if (kind == "color_vibrance") return QObject::tr("Color and Vibrance");
   if (kind == "clarity_dehaze") return QObject::tr("Clarity and Dehaze");
   if (kind == "grain") return QObject::tr("Grain");
+  if (kind == "light") return QObject::tr("Light", "Photoshop adjustment layer");
   if (kind == "black_white") return QObject::tr("Black & White");
   if (kind == "photo_filter") return QObject::tr("Photo Filter");
   if (kind == "channel_mixer") return QObject::tr("Channel Mixer");
@@ -1552,6 +1553,15 @@ QString adjustment_placeholder_values_text(const Layer& layer) {
         .arg(values[1].value)
         .arg(values[2].value)
         .arg(values[3].value);
+  }
+  if (kind == "light" && values.size() == 6U) {
+    return QObject::tr("Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6")
+        .arg(QString::number(values[0].value, 'g', 3))
+        .arg(values[1].value)
+        .arg(values[2].value)
+        .arg(values[3].value)
+        .arg(values[4].value)
+        .arg(values[5].value);
   }
   return {};
 }
@@ -1593,6 +1603,16 @@ void draw_placeholder_adjustment_thumbnail_symbol(QPainter& painter, std::string
       painter.setBrush(QColor(speck[2], speck[2], speck[2]));
       painter.drawRect(QRectF(speck[0], speck[1], 2.0, 2.0));
     }
+  } else if (kind == "light") {
+    // A lit bulb: warm glass over a grey screw base.
+    painter.setBrush(QColor(252, 222, 130));  // color-literal-ok: thumbnail symbol art
+    painter.drawEllipse(QRectF(8.0, 5.0, 12.0, 12.0));
+    painter.drawRect(QRectF(11.5, 14.0, 5.0, 4.5));
+    painter.setBrush(QColor(255, 246, 214));  // color-literal-ok: thumbnail symbol art
+    painter.drawEllipse(QRectF(11.0, 7.5, 5.0, 5.0));
+    painter.setBrush(QColor(168, 176, 188));  // color-literal-ok: thumbnail symbol art
+    painter.drawRect(QRectF(11.5, 19.0, 5.0, 1.5));
+    painter.drawRect(QRectF(12.25, 21.25, 3.5, 1.5));
   } else if (kind == "black_white") {
     // A disc holding a black-to-white ramp.
     QLinearGradient ramp(QPointF(6.0, 0.0), QPointF(22.0, 0.0));
