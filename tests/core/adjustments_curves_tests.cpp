@@ -3269,6 +3269,167 @@ void psd_unsupported_adjustments_import_as_placeholders_and_round_trip() {
   }));
 }
 
+// Photoshop 27's Light (GitHub issue 894) is stored under the Brightness/Contrast keys: an
+// all-zero 'brit' and a 'CgEd' descriptor whose brightnessMode is brightnessModeLight, with
+// Brgh 0 and Light's own Contrast in Cntr. It opens as the "light" placeholder, never as
+// Brightness/Contrast, and both blocks are written back byte for byte. The same descriptor in
+// the two older modes stays an ordinary Brightness/Contrast layer. The blocks are the
+// documented layout written out by hand.
+void psd_light_opens_as_named_placeholder_and_round_trips() {
+  struct Item {
+    std::string_view key;
+    std::string_view type;
+    double value{0.0};
+    std::string_view enum_value{};
+  };
+  const auto descriptor_block = [](const std::vector<Item>& items) {
+    patchy::psd::BigEndianWriter writer;
+    const auto write_key = [&writer](std::string_view key) {
+      writer.write_u32(key.size() == 4U ? 0U : static_cast<std::uint32_t>(key.size()));
+      for (const char c : key) {
+        writer.write_u8(static_cast<std::uint8_t>(c));
+      }
+    };
+    writer.write_u32(16);
+    writer.write_u32(1);
+    writer.write_u16(0);
+    write_key("null");
+    writer.write_u32(static_cast<std::uint32_t>(items.size()));
+    for (const auto& item : items) {
+      write_key(item.key);
+      for (const char c : item.type) {
+        writer.write_u8(static_cast<std::uint8_t>(c));
+      }
+      if (item.type == "long") {
+        writer.write_u32(static_cast<std::uint32_t>(static_cast<std::int32_t>(item.value)));
+      } else if (item.type == "doub") {
+        const auto bits = std::bit_cast<std::uint64_t>(item.value);
+        writer.write_u32(static_cast<std::uint32_t>(bits >> 32U));
+        writer.write_u32(static_cast<std::uint32_t>(bits));
+      } else if (item.type == "bool") {
+        writer.write_u8(item.value != 0.0 ? 1U : 0U);
+      } else {
+        write_key("brightnessModeType");
+        write_key(item.enum_value);
+      }
+    }
+    while (writer.bytes().size() % 4U != 0U) {
+      writer.write_u8(0);
+    }
+    return std::vector<std::uint8_t>(writer.bytes());
+  };
+  // Photoshop's item order; the sliders are exposure, contrast, highlights, shadows, whites, blacks.
+  const auto light_block = [&descriptor_block](const std::array<double, 6>& sliders) {
+    return descriptor_block({{"Vrsn", "long", 1},
+                             {"brightnessExposure", "doub", sliders[0]},
+                             {"Brgh", "long", 0},
+                             {"Cntr", "long", sliders[1]},
+                             {"brightnessWhites", "long", sliders[4]},
+                             {"brightnessBlacks", "long", sliders[5]},
+                             {"brightnessHighlights", "long", sliders[2]},
+                             {"brightnessShadows", "long", sliders[3]},
+                             {"means", "long", 127},
+                             {"Lab ", "bool", 0},
+                             {"brightnessMode", "enum", 0, "brightnessModeLight"},
+                             {"useLegacy", "bool", 0},
+                             {"Auto", "bool", 0}});
+  };
+  const std::vector<std::uint8_t> zero_brit(8, 0);
+  const std::array<char, 4> brit{'b', 'r', 'i', 't'};
+  const std::array<char, 4> cged{'C', 'g', 'E', 'd'};
+  const std::array<std::string_view, 6> keys{"brightnessExposure", "Cntr",             "brightnessHighlights",
+                                             "brightnessShadows",  "brightnessWhites", "brightnessBlacks"};
+
+  // A new layer with nothing set is Photoshop's own 352-byte block.
+  CHECK(light_block({0, 0, 0, 0, 0, 0}).size() == 352U);
+  const std::vector<std::array<double, 6>> settings{
+      {0, 0, 0, 0, 0, 0}, {0, 30, 0, 0, 0, 0}, {1.25, -60, -40, 30, 15, -20}, {-5, 100, 100, -100, -100, 100}};
+  for (const auto& sliders : settings) {
+    for (const bool descriptor_first : {false, true}) {
+      const auto payload = light_block(sliders);
+      std::vector<std::string> notices;
+      patchy::psd::ReadOptions options;
+      options.notices = &notices;
+      const auto bytes = descriptor_first ? single_adjustment_layer_psd({{cged, payload}, {brit, zero_brit}})
+                                          : single_adjustment_layer_psd({{brit, zero_brit}, {cged, payload}});
+      auto document = patchy::psd::DocumentIo::read(bytes, options);
+      CHECK(document.layers().size() == 1U);
+      const auto& layer = std::as_const(document).layers().front();
+      CHECK(layer.kind() == patchy::LayerKind::Pixel);
+      CHECK(!patchy::adjustment_settings_from_layer(layer).has_value());
+      CHECK(patchy::adjustment_placeholder_kind(layer) == "light");
+      CHECK(notices.size() == 1U && notices.front().find("cannot apply yet") != std::string::npos &&
+            notices.front().find("Light") != std::string::npos);
+      const auto values = patchy::psd::adjustment_placeholder_values(layer);
+      CHECK(values.size() == keys.size());
+      for (std::size_t index = 0; index < values.size() && index < keys.size(); ++index) {
+        CHECK(values[index].key == keys[index]);
+        CHECK(values[index].value == sliders[index]);
+      }
+
+      const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(document);
+      CHECK(psd_layer_block_payload(psd_layer_extra_data(resaved, 0), "brit") == zero_brit);
+      CHECK(psd_layer_block_payload(psd_layer_extra_data(resaved, 0), "CgEd") == payload);
+
+      // A rename, an opacity change and a mask leave the settings alone too.
+      auto& edited = document.layers().front();
+      edited.set_name("Renamed");
+      edited.set_opacity(0.5F);
+      patchy::PixelBuffer mask(1, 1, patchy::PixelFormat::gray8());
+      mask.clear(128);
+      edited.set_mask(patchy::LayerMask{patchy::Rect{0, 0, 1, 1}, std::move(mask), 255, false});
+      const auto edited_bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
+      CHECK(psd_layer_block_payload(psd_layer_extra_data(edited_bytes, 0), "brit") == zero_brit);
+      CHECK(psd_layer_block_payload(psd_layer_extra_data(edited_bytes, 0), "CgEd") == payload);
+      const auto reread = patchy::psd::DocumentIo::read(edited_bytes);
+      CHECK(patchy::adjustment_placeholder_kind(reread.layers().front()) == "light");
+      CHECK(reread.layers().front().mask().has_value());
+    }
+  }
+
+  // Patchy's own private block never turns a Light layer into settings (its payload has an odd
+  // length and the helper writes no padding, so it goes last).
+  const auto private_payload =
+      test_patchy_curves_plad_payload(patchy::curves_adjustment_from_legacy_outputs(17, 184, 243), false);
+  const auto with_private = patchy::psd::DocumentIo::read(single_adjustment_layer_psd(
+      {{brit, zero_brit}, {cged, light_block({0, 30, 0, 0, 0, 0})}, {{'p', 'l', 'A', 'D'}, private_payload}}));
+  CHECK(patchy::adjustment_placeholder_kind(with_private.layers().front()) == "light");
+
+  // Photoshop 27's Legacy (pre-2026) and Legacy (pre-2007) layers carry the same brightnessMode
+  // key and stay Brightness/Contrast layers with their bytes kept.
+  for (const bool legacy : {false, true}) {
+    const auto payload = descriptor_block(
+        {{"Vrsn", "long", 1},
+         {"Brgh", "long", 40},
+         {"Cntr", "long", 20},
+         {"means", "long", 127},
+         {"Lab ", "bool", 0},
+         {"brightnessMode", "enum", 0, legacy ? "brightnessModeLegacy" : "brightnessModeModern"},
+         {"useLegacy", "bool", legacy ? 1.0 : 0.0},
+         {"Auto", "bool", 0}});
+    CHECK(payload.size() == 200U);
+    const auto compatibility =
+        legacy ? std::vector<std::uint8_t>{0x00, 0x28, 0x00, 0x14, 0x00, 0x7F, 0x00, 0x00} : zero_brit;
+    std::vector<std::string> notices;
+    patchy::psd::ReadOptions options;
+    options.notices = &notices;
+    const auto document = patchy::psd::DocumentIo::read(
+        single_adjustment_layer_psd({{brit, compatibility}, {cged, payload}}), options);
+    const auto& layer = document.layers().front();
+    CHECK(patchy::adjustment_placeholder_kind(layer).empty());
+    CHECK(patchy::psd::adjustment_placeholder_values(layer).empty());
+    CHECK(notices.empty());
+    const auto parsed = patchy::adjustment_settings_from_layer(layer);
+    CHECK(parsed.has_value() && parsed->kind == patchy::AdjustmentKind::BrightnessContrast);
+    CHECK(parsed->brightness_contrast.brightness == 40);
+    CHECK(parsed->brightness_contrast.contrast == 20);
+    CHECK(parsed->brightness_contrast.use_legacy == legacy);
+    const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(document);
+    CHECK(psd_layer_block_payload(psd_layer_extra_data(resaved, 0), "brit") == compatibility);
+    CHECK(psd_layer_block_payload(psd_layer_extra_data(resaved, 0), "CgEd") == payload);
+  }
+}
+
 // Photoshop 27's Clarity and Dehaze ('clrd') and Grain ('grnA') adjustment layers (GitHub
 // issue 802) open as named placeholders: not applied, one notice, their sliders readable
 // for the Layers panel (a key left out is at its default), the block written back byte for
@@ -4821,7 +4982,7 @@ void psd_vibrance_reads_and_writes_viba() {
     const auto placeholder = read_document(block, &notices);
     CHECK(placeholder.layers().front().kind() == patchy::LayerKind::Pixel);
     CHECK(patchy::adjustment_placeholder_kind(placeholder.layers().front()) == "color_vibrance");
-    CHECK(notices.size() == 1U && notices.front().find("Color and Vibrance") != std::string::npos);
+    CHECK(notices.size() == 1U && notices.front().find("cannot apply yet") != std::string::npos);
     CHECK(psd_layer_block_payload(psd_layer_extra_data(patchy::psd::DocumentIo::write_layered_rgb8(placeholder), 0),
                                   "vibA") == block);
   }
@@ -5835,6 +5996,8 @@ std::vector<patchy::test::TestCase> adjustments_curves_tests() {
       {"color_balance_tones_round_trip_metadata_and_blnc", color_balance_tones_round_trip_metadata_and_blnc},
       {"psd_unsupported_adjustments_import_as_placeholders_and_round_trip",
        psd_unsupported_adjustments_import_as_placeholders_and_round_trip},
+      {"psd_light_opens_as_named_placeholder_and_round_trips",
+       psd_light_opens_as_named_placeholder_and_round_trips},
       {"psd_clarity_dehaze_and_grain_open_as_named_placeholders",
        psd_clarity_dehaze_and_grain_open_as_named_placeholders},
       {"psd_channel_mixer_reads_and_writes_mixr", psd_channel_mixer_reads_and_writes_mixr},

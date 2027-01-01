@@ -16719,10 +16719,6 @@ Sostituirlo?</translation>
         <translation>Parte del testo PDF usava un font senza mappatura Unicode e non è stato possibile recuperarla come testo (%1).</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Alcuni livelli di regolazione usano tipi che Patchy non sa ancora applicare (come Colore e vividezza, Chiarezza e rimozione foschia o Grana di Photoshop). Qui non hanno effetto e vengono salvati invariati.</translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation>Chiarezza e rimozione foschia</translation>
     </message>
@@ -17954,6 +17950,19 @@ Sostituirlo?</translation>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>Impossibile decodificare questa immagine HEIC. La decodifica HEIC richiede l&apos;estensione codec Flatpak; installala con: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>Alcuni livelli di regolazione usano tipi che Patchy non sa ancora applicare (come Luce, Chiarezza e rimozione foschia o Grana di Photoshop). Qui non hanno effetto e vengono salvati invariati.</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation>Luce</translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation>Esposizione %1, Contrasto %2, Luci %3, Ombre %4, Bianchi %5, Neri %6</translation>
     </message>
 </context>
 <context>

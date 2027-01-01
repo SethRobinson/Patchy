@@ -63,6 +63,7 @@
 #include <algorithm>
 #include <atomic>
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <cmath>
 #include <cstdlib>
@@ -4327,7 +4328,9 @@ void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
     // GitHub issue 802: Photoshop 27's Clarity and Dehaze and Grain layers are placeholders too,
     // and a placeholder whose block is readable lists its sliders (a key the block leaves out is
     // at its default). The blocks are the documented descriptor layout, written out by hand.
-    const auto descriptor_block = [](std::initializer_list<std::pair<const char*, std::int32_t>> longs) {
+    // `exposure` adds Light's one double, in stops (GitHub issue 894).
+    const auto descriptor_block = [](std::initializer_list<std::pair<const char*, std::int32_t>> longs,
+                                     std::optional<double> exposure = std::nullopt) {
       std::vector<std::uint8_t> bytes{0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
                                       0x00, 0x00, 0x00, 0x00, 'n',  'u',  'l',  'l'};
       const auto put_u32 = [&bytes](std::uint32_t value) {
@@ -4335,7 +4338,16 @@ void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
           bytes.push_back(static_cast<std::uint8_t>(value >> shift));
         }
       };
-      put_u32(static_cast<std::uint32_t>(longs.size()));
+      put_u32(static_cast<std::uint32_t>(longs.size() + (exposure.has_value() ? 1U : 0U)));
+      if (exposure.has_value()) {
+        const std::string_view text("brightnessExposure");
+        put_u32(static_cast<std::uint32_t>(text.size()));
+        bytes.insert(bytes.end(), text.begin(), text.end());
+        bytes.insert(bytes.end(), {'d', 'o', 'u', 'b'});
+        const auto bits = std::bit_cast<std::uint64_t>(*exposure);
+        put_u32(static_cast<std::uint32_t>(bits >> 32U));
+        put_u32(static_cast<std::uint32_t>(bits));
+      }
       for (const auto& [key, value] : longs) {
         const std::string_view text(key);
         put_u32(static_cast<std::uint32_t>(text.size()));
@@ -4362,11 +4374,16 @@ void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
     add_placeholder("Grain 1", "grain", "grnA", descriptor_block({{"grainAmount", 40}, {"grainSeed", 802}}));
     add_placeholder("Color and vibrance 1", "color_vibrance", "vibA",
                     descriptor_block({{"temperature", 35}, {"tint", -15}, {"vibrance", 40}, {"Strt", 10}}));
+    // Photoshop stores Exposure 0.35 as its float32 value.
+    add_placeholder("Light 1", "light", "CgEd",
+                    descriptor_block({{"Cntr", 25}, {"brightnessHighlights", -40}, {"brightnessShadows", 30},
+                                      {"brightnessWhites", 15}, {"brightnessBlacks", -20}},
+                                     static_cast<double>(0.35F)));
     patchy::ui::MainWindow window;
     window.add_document_session(std::move(source), QStringLiteral("Placeholders"));
     show_window(window);
     const auto tooltips = placeholder_tooltips(window);
-    CHECK(tooltips.size() == 3);
+    CHECK(tooltips.size() == 4);
     const auto has_tooltip = [&tooltips](const QString& start) {
       return std::any_of(tooltips.begin(), tooltips.end(),
                          [&start](const QString& tooltip) { return tooltip.startsWith(start); });
@@ -4375,6 +4392,8 @@ void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
     CHECK(has_tooltip(QStringLiteral("Grain adjustment from Photoshop (Amount 40, Size 25, Roughness 50).")));
     CHECK(has_tooltip(QStringLiteral(
         "Color and Vibrance adjustment from Photoshop (Temperature 35, Tint -15, Vibrance 40, Saturation 10).")));
+    CHECK(has_tooltip(QStringLiteral("Light adjustment from Photoshop (Exposure 0.35, Contrast 25, Highlights -40, "
+                                     "Shadows 30, Whites 15, Blacks -20).")));
     if (auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList")); layer_list != nullptr) {
       save_widget_artifact("ui_adjustment_placeholders_photoshop_27_layers_panel", *layer_list);
     }

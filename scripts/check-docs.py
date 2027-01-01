@@ -52,11 +52,13 @@ SPLIT_FROM = re.compile(r"Split from \[[^\]]*\]\(([a-z0-9][a-z0-9-]*\.md)\)")
 # A split child is found from its parent's top: the parent links it in this many leading bytes.
 PARENT_HEAD = 3000
 # Legal records are engineering comparisons: these conclusion and advice phrasings never appear in them.
+# "Exposure" with a capital is the photographic slider and "exposure gain/value" its math; the lowercase
+# word alone stays out.
 LEGAL_DOCS = re.compile(r"^(legal-constraints|legal-licensing|patent-research)[a-z0-9-]*\.md$")
 LEGAL_WORDING = re.compile(
     r"infring\w*|design[- ]around|reads? on (?:a |the )?claim|no claim reads|doctrine of equivalents|invalidity|"
     r"\binvalid\b|\bverdict\b|not legal advice|attorney|\bcounsel\b|lawyer|plausib\w*|residual risk|"
-    r"freedom[- ]to[- ]operate|\bcleared\b|\bexposure\b|\bdefen[cs]e\b", re.I)
+    r"freedom[- ]to[- ]operate|\bcleared\b|(?-i:\bexposure\b(?! (?:gain|value)))|\bdefen[cs]e\b", re.I)
 CODE_DIRS = ("src", "tests", "scripts", "cmake", "packaging", "themes", "testy", "agent-kit")
 CODE_SUFFIXES = (".cpp", ".hpp", ".h", ".mm", ".c", ".py", ".ps1", ".sh", ".bat", ".js", ".mjs", ".cmake", ".txt", ".md",
                  ".in", ".ts", ".json")

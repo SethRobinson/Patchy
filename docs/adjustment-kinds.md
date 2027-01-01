@@ -5,10 +5,11 @@ Codec and calibration record for the Photoshop adjustment kinds added under #250
 Related documents:
 
 - [adjustment-kinds-photoshop-27.md](adjustment-kinds-photoshop-27.md): the adjustment layers Photoshop 27 added (Color and Vibrance with Temperature and Tint, Clarity and Dehaze, Grain): how they are stored, what Photoshop renders, and the Temperature and Tint model and its tolerance.
+- [adjustment-kinds-photoshop-27-light.md](adjustment-kinds-photoshop-27-light.md): Photoshop 27's Light, kept as a placeholder: storage and measurements.
 
 ## Placeholders
 
-Adjustment blocks Patchy cannot apply import as empty pixel layers marked `patchy.adjustment.placeholder_kind`: the Layers panel draws the kind's symbol on a muted frame and a tooltip says it is kept but not applied (with its stored slider values when `psd::adjustment_placeholder_values` reads the block), one import notice covers the file, and the native block is written back byte for byte in an [adjustment record](psd-layer-blocks.md#adjustment-records). Every #250 kind now has a real `AdjustmentKind`; `photoshop_placeholder_adjustment_kind` still maps `vibA`, `mixr`, `phfl`, `grdm`, `blwh`, `clrL` and `selc` blocks their parsers cannot read to a placeholder, and a readable `vibA` holding a key Patchy does not know becomes the `color_vibrance` placeholder (see Vibrance). Photoshop 27's Clarity and Dehaze (`clrd`) and Grain (`grnA`) blocks are always placeholders, `clarity_dehaze` and `grain` (GitHub issue 802).
+Adjustment blocks Patchy cannot apply import as empty pixel layers marked `patchy.adjustment.placeholder_kind`: the Layers panel draws the kind's symbol on a muted frame and a tooltip says it is kept but not applied (with its stored slider values when `psd::adjustment_placeholder_values` reads the block), one import notice covers the file, and the native block is written back byte for byte in an [adjustment record](psd-layer-blocks.md#adjustment-records). Every #250 kind now has a real `AdjustmentKind`; `photoshop_placeholder_adjustment_kind` still maps `vibA`, `mixr`, `phfl`, `grdm`, `blwh`, `clrL` and `selc` blocks their parsers cannot read to a placeholder, and a readable `vibA` holding a key Patchy does not know becomes the `color_vibrance` placeholder (see Vibrance). Photoshop 27's Clarity and Dehaze (`clrd`) and Grain (`grnA`) blocks are always placeholders, `clarity_dehaze` and `grain` (GitHub issue 802). A `CgEd` in Light mode is the `light` placeholder (GitHub issue 894).
 
 ## Channel Mixer
 

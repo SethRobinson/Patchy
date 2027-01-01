@@ -16660,10 +16660,6 @@ Do you want to replace it?</source>
         <translation>部分 PDF 文字使用的字體沒有 Unicode 對應，無法還原為文字（%1）。</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Color and Vibrance, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>部分調整圖層使用了 Patchy 尚無法套用的類型（例如 Photoshop 的顏色和自然飽和度、清晰度和去朦朧、顆粒）。它們在此處沒有作用，並會原樣儲存。</translation>
-    </message>
-    <message>
         <source>Clarity and Dehaze</source>
         <translation>清晰度和去朦朧</translation>
     </message>
@@ -17890,6 +17886,19 @@ Do you want to replace it?</source>
     <message>
         <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation>無法解碼此 HEIC 影像。HEIC 解碼需要 Flatpak 編解碼器擴充功能；請以下列指令安裝：flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
+        <translation>部分調整圖層使用了 Patchy 尚無法套用的類型（例如 Photoshop 的光線、清晰度和去朦朧、顆粒）。它們在此處沒有作用，並會原樣儲存。</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <comment>Photoshop adjustment layer</comment>
+        <translation>光線</translation>
+    </message>
+    <message>
+        <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation>曝光度 %1，對比 %2，亮部 %3，陰影 %4，白色 %5，黑色 %6</translation>
     </message>
 </context>
 <context>

@@ -164,7 +164,9 @@ constexpr std::array<char, 4> kPhotoshopExposureBlockKey{'e', 'x', 'p', 'A'};
 // (brightness i16, contrast i16, mean u16 = 127, lab u8 = 0, pad u8 = 0);
 // modern mode writes an all-zero 'brit' plus a 'CgEd' descriptor (u32 version
 // 16, class "null", items Vrsn=1, Brgh, Cntr, means=127, "Lab "=false,
-// useLegacy, Auto=false). A parseable CgEd is authoritative over brit.
+// useLegacy, Auto=false). A parseable CgEd is authoritative over brit. Photoshop 27
+// adds a brightnessMode enum; brightnessModeLight is its Light adjustment, kept as a
+// placeholder (photoshop_brightness_contrast_block_is_light).
 constexpr std::array<char, 4> kPhotoshopBrightnessContrastBlockKey{'b', 'r', 'i', 't'};
 constexpr std::array<char, 4> kPhotoshopBrightnessContrastDescriptorBlockKey{'C', 'g', 'E', 'd'};
 // Color Balance: 20 bytes (PS 2026 capture) - shadows i16 x3, midtones i16 x3,
@@ -828,6 +830,11 @@ struct BrightnessContrastDescriptorParse {
 };
 std::optional<BrightnessContrastDescriptorParse> parse_photoshop_brightness_contrast_descriptor(
     std::span<const std::uint8_t> payload);
+// True for a 'CgEd' descriptor whose brightnessMode is brightnessModeLight: Photoshop 27's
+// Light (Exposure, Contrast, Highlights, Shadows, Whites, Blacks), stored under the
+// Brightness/Contrast keys with Brgh 0 and Light's own Contrast in Cntr. It is not a
+// Brightness/Contrast setting: the reader keeps it as the "light" placeholder (GitHub issue 894).
+bool photoshop_brightness_contrast_block_is_light(std::span<const std::uint8_t> payload);
 // Re-emits the imported 'brit' bytes when the layer's settings still match the
 // imported state (CgEd authoritative); regenerates on a real edit - the
 // value-carrying legacy 8-byte shape, or Photoshop's all-zero compatibility
