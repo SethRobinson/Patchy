@@ -79,6 +79,7 @@ struct RuntimeLoad {
 const RuntimeLoad& runtime() {
   static const RuntimeLoad result = [] {
     RuntimeLoad load;
+    disable_runtime_telemetry();
     GetApiBaseFunction get_api_base = nullptr;
     const auto directory = executable_directory();
 #if defined(_WIN32)
@@ -150,6 +151,10 @@ Ort::Env& environment(OrtState& state) {
   }
   if (!state.env) {
     state.env.emplace(ORT_LOGGING_LEVEL_ERROR, "patchy");
+#if defined(_WIN32)
+    // Windows has no switch to set beforehand: its events go to Windows' own event tracing.
+    state.env->DisableTelemetryEvents();
+#endif
   }
   return *state.env;
 }

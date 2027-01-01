@@ -11,12 +11,21 @@
 #include "local_psd_fixtures.hpp"
 #include "test_harness.hpp"
 #include "unicode_path_names.hpp"
+#if defined(__linux__) || defined(__APPLE__)
+#include <fcntl.h>
+#include <unistd.h>
+#endif
+#if defined(__APPLE__)
+#include <sys/param.h>
+#endif
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -470,6 +479,46 @@ void ai_out_of_memory_failures_are_recognized() {
   CHECK(!patchy::ai::is_out_of_memory(std::runtime_error("automatic selection failed: bad allocation")));
 }
 
+#if defined(__linux__) || defined(__APPLE__)
+// The path behind an open descriptor, or empty.
+std::string open_file_path(int descriptor) {
+#if defined(__linux__)
+  std::array<char, 4096> path{};
+  const auto link = "/proc/self/fd/" + std::to_string(descriptor);
+  const auto length = ::readlink(link.c_str(), path.data(), path.size());
+  return length > 0 ? std::string(path.data(), static_cast<std::size_t>(length)) : std::string();
+#else
+  std::array<char, MAXPATHLEN> path{};
+  return ::fcntl(descriptor, F_GETPATH, path.data()) == 0 ? std::string(path.data()) : std::string();
+#endif
+}
+#endif
+
+// ONNX Runtime's official packages report usage to Microsoft unless told not to before their
+// first environment (docs/ai-selection-models.md, "Telemetry"). While reporting is on, the
+// library keeps its event store (onnxruntime.db) open for the life of the process, so this
+// holds whichever test created the environment.
+void ai_runtime_telemetry_is_off() {
+#if defined(__linux__) || defined(__APPLE__)
+  if (!point_engine_at_build_models()) {
+    patchy::test::skip("build without automatic selection");
+  }
+  AiMask disc;
+  CHECK(patchy::ai::sam_encode(disc_scene(64, 48, disc)) != nullptr);
+  const char* disabled = std::getenv("ORT_DISABLE_TELEMETRY");
+  CHECK(disabled != nullptr && std::string(disabled) == "1");
+  for (int descriptor = 0; descriptor < 1024; ++descriptor) {
+    const auto path = open_file_path(descriptor);
+    if (path.find("onnxruntime.db") != std::string::npos) {
+      std::printf("  telemetry store open: %s\n", path.c_str());
+      CHECK(false);
+    }
+  }
+#else
+  patchy::test::skip("the Windows library has no event store or network code of its own");
+#endif
+}
+
 void ai_cancel_stops_inference_without_a_result() {
   if (!point_engine_at_build_models()) {
     patchy::test::skip("build without automatic selection");
@@ -815,6 +864,7 @@ std::vector<patchy::test::TestCase> ai_selection_tests() {
        ai_object_selection_loose_box_skips_background_if_available},
       {"ai_select_subject_finds_the_disc", ai_select_subject_finds_the_disc},
       {"ai_out_of_memory_failures_are_recognized", ai_out_of_memory_failures_are_recognized},
+      {"ai_runtime_telemetry_is_off", ai_runtime_telemetry_is_off},
       {"ai_cancel_stops_inference_without_a_result", ai_cancel_stops_inference_without_a_result},
       {"ai_models_load_from_unicode_directory", ai_models_load_from_unicode_directory},
   };

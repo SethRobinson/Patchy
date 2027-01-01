@@ -154,6 +154,12 @@ struct SamEmbedding {
 // own, before any run) and always return -1.
 [[nodiscard]] int model_download_permille() noexcept;
 
+// Turns off the usage reporting to Microsoft that ONNX Runtime's official Linux and macOS
+// packages start with their environment (docs/ai-selection-models.md, "Telemetry"). main() calls
+// it before any thread exists, because it sets an environment variable; the engine calls it
+// again before it loads the library, for every other program.
+void disable_runtime_telemetry();
+
 // Frees the loaded sessions (they reload on next use). The subject model is the large one
 // (about 220 MB of weights, about 2 s to load): it stays loaded after a run so a second
 // Select Subject is faster, and the app frees it after a while idle.

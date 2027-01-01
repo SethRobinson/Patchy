@@ -1,3 +1,4 @@
+#include "ai/segmentation_engine.hpp"
 #include "support/cli_flags.hpp"
 #include "support/startup_trace.hpp"
 #include "ui/first_window_gpu_warmup.hpp"
@@ -382,6 +383,7 @@ int main(int argc, char* argv[]) {
   // First, so the trace times everything after the OS created the process.
   const bool startup_benchmark_requested = patchy::startup_benchmark_flag_value(argc, argv) != nullptr;
   patchy::startup_trace::initialize(startup_benchmark_requested || startup_trace_requested());
+  patchy::ai::disable_runtime_telemetry();  // sets an environment variable, so before any thread
 #ifndef Q_OS_WASM
   // The MCP connector mode (docs/ai-control.md): the patchy-mcp executable (Windows, macOS)
   // always runs it; the patchy binary runs it when the first argument is --mcp-connector,

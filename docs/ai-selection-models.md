@@ -70,6 +70,17 @@ ONNX Runtime is **loaded at run time, never linked** (`ORT_API_MANUAL_INIT`, `Lo
 
 At run time `configure_automatic_selection_models()` (main_window_ai_selection.cpp) points the engine at `ai-models` beside the executable, `../Resources/ai-models` (macOS bundle) or `../share/patchy/ai-models` (Linux install). Tests set the folder themselves.
 
+### Telemetry
+
+Microsoft's own ONNX Runtime packages report usage to Microsoft by default (`docs/Privacy.md` in its repository), which Patchy must never do. Checked January 2027 on the 1.30.0 packages:
+
+- **Linux and macOS:** from the first `Ort::Env`, the library writes a random device id and an event store (`deviceid`, `onnxruntime.db`) to `Microsoft/DeveloperTools/.onnxruntime/` in the cache folder (`~/Library/Application Support` on macOS) and uploads to `mobile.events.data.microsoft.com`: OS, CPU model, core count and memory once per process, and for a sample of sessions the model's file name, hashes and metadata, run counts, timings and error texts. No image content, prompts or results.
+- **`ORT_DISABLE_TELEMETRY=1` before the first environment stops all of it**: no file, no connection (traced with and without it). `DisableTelemetryEvents` alone does not: the files and the connection attempts stay. `patchy::ai::disable_runtime_telemetry()` sets it: `main()` calls it before any thread exists, `runtime()` again before loading the library. Test: `ai_runtime_telemetry_is_off` (no open `onnxruntime.db`).
+- **Windows:** the library has no network code; it writes events to Windows' own event tracing (provider `Microsoft.ML.ONNXRuntime`), which Windows may collect under the user's diagnostic data setting. It ignores the variable, so the engine calls `DisableTelemetryEvents` right after creating the environment; one `ProcessInfo` event (version, CPU model, core count, memory) comes before that. Only a build without telemetry avoids it.
+- The web package has none.
+
+Recheck after every ONNX Runtime bump.
+
 ## Measured performance (dev box i9-12900KS, 24 threads, Windows)
 
 fp32 numbers come from an idle box; the int8 rows from an fp32/int8 run alternated under the same background load, so compare within a row pair, not across the table.

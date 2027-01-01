@@ -4,9 +4,12 @@
 #include "ai/segmentation_engine.hpp"
 #include "ai/segmentation_engine_internal.hpp"
 
+#include "core/environment.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdlib>
 #include <new>
 #include <utility>
 
@@ -34,6 +37,18 @@ std::atomic<bool>& high_quality_enabled_storage() {
 }
 
 }  // namespace
+
+void disable_runtime_telemetry() {
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  // Read once, when the library creates its first environment. Its DisableTelemetryEvents call
+  // is no substitute: by then the uploader runs and the first event is queued. Left alone when
+  // already set, so the engine's call from a worker thread does not write the environment.
+  constexpr const char* kSwitch = "ORT_DISABLE_TELEMETRY";
+  if (environment_variable(kSwitch) != "1") {
+    setenv(kSwitch, "1", 1);
+  }
+#endif
+}
 
 InferenceCancelled::InferenceCancelled() : std::runtime_error("automatic selection was cancelled") {}
 
