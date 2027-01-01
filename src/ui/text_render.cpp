@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <set>
 #include <utility>
 
@@ -123,13 +124,56 @@ bool format_has_decoration(const QTextCharFormat& format) {
          format.property(kTextStrikethroughFormatProperty).toBool();
 }
 
-// A fragment drawn glyph run by glyph run even in Qt-natural layout: featured glyphs, or a
-// superscript or subscript, whose shift QTextLine::draw would round through Qt's percentage of
-// the font height (a subscript landed a pixel high) instead of the exact engine-pixel property.
+// A stretched QFont is two different things to Qt's engines: FreeType (the offscreen suite)
+// stretches the glyph shapes and the advances, DirectWrite (a Windows window) the advances and the
+// cached images of letters up to 64 px, but not the outlines larger letters are filled from. There
+// the issue 20 "M" (103.2%) came out 3% narrow, and a horizontal scale of 200% only spread the
+// letters (issue 901), while every offscreen pin passed. So a stretched letter is drawn from the
+// UNSTRETCHED face through an explicit x scale equal to the advance ratio the font really delivered
+// (measured, like dominant_run_width_residual), which puts the shape on the advances on both.
+struct StretchedFace {
+  QFont unstretched;
+  double image_scale{1.0};
+
+  [[nodiscard]] bool scaled() const { return std::abs(image_scale - 1.0) > 1e-6; }
+
+  // The unstretched face of one glyph run (a fallback run names another family than the format);
+  // none when it cannot be had, and the run's own font is drawn as it is.
+  [[nodiscard]] std::optional<QRawFont> image_font(const QRawFont& run_font) const {
+    QFont face = unstretched;
+    if (run_font.familyName() != QFontInfo(unstretched).family()) {
+      face = QFont(run_font.familyName());
+      face.setStyleName(run_font.styleName());
+      face.setHintingPreference(unstretched.hintingPreference());
+    }
+    auto font = QRawFont::fromFont(face);
+    if (!font.isValid()) {
+      return std::nullopt;
+    }
+    font.setPixelSize(run_font.pixelSize());
+    if (font.familyName() != run_font.familyName()) {
+      return std::nullopt;
+    }
+    return font;
+  }
+};
+
+StretchedFace stretched_face(const QTextCharFormat& format) {
+  StretchedFace face{format.font(), 1.0};
+  face.image_scale = font_advance_stretch(face.unstretched);
+  face.unstretched.setLetterSpacing(QFont::AbsoluteSpacing, 0.0);
+  face.unstretched.setStretch(QFont::AnyStretch);
+  return face;
+}
+
+// A fragment drawn glyph run by glyph run even in Qt-natural layout: featured glyphs, a stretched
+// face (StretchedFace), or a superscript or subscript, whose shift QTextLine::draw would round
+// through Qt's percentage of the font height (a subscript landed a pixel high) instead of the exact
+// engine-pixel property.
 bool format_needs_glyph_run_draw(const QTextCharFormat& format) {
   // Faux italic shears each run on its own (issue 466), which only the glyph-run draw can do.
   return text_format_has_render_features(format) || format.property(kTextFontBaselineFormatProperty).toInt() != 0 ||
-         format.property(kTextFauxItalicFormatProperty).toBool();
+         format.property(kTextFauxItalicFormatProperty).toBool() || stretched_face(format).scaled();
 }
 
 // Whether any fragment needs the per-line draw path: a bar to place, or glyph-run drawing.
@@ -939,8 +983,9 @@ void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGl
 // paths the way the vertical plan does, because drawGlyphRun ignores the char format's outline.
 //
 // `snap` false draws the same runs at their fractional positions: the path a Qt-laid-out line takes
-// when a fragment on it carries OpenType features, which QTextLine::draw cannot apply, or when
-// `strong_stroke` (Strong anti-aliasing's pen, glyph_outline_pen) has to stroke its glyphs.
+// when a fragment on it carries OpenType features, which QTextLine::draw cannot apply, or a
+// stretched face, which it draws unstretched on DirectWrite, or when `strong_stroke` (Strong
+// anti-aliasing's pen, glyph_outline_pen) has to stroke its glyphs.
 void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRenderItem& item,
                                     const QTransform& document_transform, QPainter& painter, bool snap,
                                     double strong_stroke) {
@@ -972,25 +1017,8 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
     if (format.property(kTextFauxItalicFormatProperty).toBool()) {
       painter.setTransform(faux_italic_shear(item.block_origin.y() + line.y() + line.ascent()), true);
     }
-    // A stretched QFont is two different things to Qt's engines: FreeType (the offscreen
-    // suite) stretches the glyph images and the advances, DirectWrite (a Windows window)
-    // stretches the advances only and rasterizes every glyph at its design width, so the
-    // issue 20 "M" (103.2%) came out 3% narrow on screen while every pin passed. Drawing
-    // each glyph from the UNSTRETCHED face through an explicit x scale equal to the advance
-    // ratio this font really delivered (measured, like dominant_run_width_residual) puts the
-    // image on the advances on both engines. Unstretched runs keep the plain glyph-run draw.
-    QFont unstretched = format.font();
-    unstretched.setLetterSpacing(QFont::AbsoluteSpacing, 0.0);
-    double image_scale = 1.0;
-    if (unstretched.stretch() != 100 && unstretched.stretch() != QFont::AnyStretch) {
-      const auto current = QFontMetricsF(unstretched).horizontalAdvance(QLatin1Char('H'));
-      unstretched.setStretch(QFont::AnyStretch);
-      const auto reference = QFontMetricsF(unstretched).horizontalAdvance(QLatin1Char('H'));
-      if (reference > 0.0 && current > 0.0) {
-        image_scale = current / reference;
-      }
-    }
-    const bool scale_images = std::abs(image_scale - 1.0) > 1e-6;
+    // Unstretched runs keep the plain glyph-run draw.
+    const auto face = stretched_face(format);
     for (auto run : fragment_glyph_runs(block, line, from, to, format)) {
       auto positions = run.positions();
       for (auto& position : positions) {
@@ -1005,20 +1033,9 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
         position.ry() += (snap_to_pixel_grid(document_point.y()) - document_point.y()) / scale_y;
       }
       const auto indexes = run.glyphIndexes();
-      if (scale_images) {
-        // The run's own face (a fallback run names another family than the format), unstretched.
+      if (face.scaled()) {
         const auto run_font = run.rawFont();
-        QFont face = unstretched;
-        if (run_font.familyName() != QFontInfo(unstretched).family()) {
-          face = QFont(run_font.familyName());
-          face.setStyleName(run_font.styleName());
-          face.setHintingPreference(unstretched.hintingPreference());
-        }
-        auto image_font = QRawFont::fromFont(face);
-        if (image_font.isValid()) {
-          image_font.setPixelSize(run_font.pixelSize());
-        }
-        const bool own_face = image_font.isValid() && image_font.familyName() == run_font.familyName();
+        const auto image_font = face.image_font(run_font);
         painter.save();
         if (outlined) {
           painter.setRenderHint(QPainter::Antialiasing, painter.testRenderHint(QPainter::TextAntialiasing));
@@ -1028,10 +1045,10 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
         for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
           painter.save();
           painter.translate(item.block_origin + positions[index]);
-          if (own_face) {
-            painter.scale(image_scale, 1.0);
+          if (image_font.has_value()) {
+            painter.scale(face.image_scale, 1.0);
           }
-          const auto& glyph_font = own_face ? image_font : run_font;
+          const auto& glyph_font = image_font.has_value() ? *image_font : run_font;
           if (outlined) {
             const auto path = glyph_font.pathForGlyph(indexes[index]);
             painter.fillPath(path, color);
@@ -1114,14 +1131,19 @@ void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
       }
       const auto outline = glyph_outline_pen(cell.format, color, plan.strong_stroke);
       const bool outlined = outline.style() != Qt::NoPen && outline.widthF() > 0.0;
+      const auto face = stretched_face(cell.format);
       if (outlined) {
         painter.setRenderHint(QPainter::Antialiasing, painter.testRenderHint(QPainter::TextAntialiasing));
         for (const auto& run : runs) {
-          const auto raw_font = run.rawFont();
+          const auto image_font = face.scaled() ? face.image_font(run.rawFont()) : std::nullopt;
+          const auto raw_font = image_font.has_value() ? *image_font : run.rawFont();
           const auto indexes = run.glyphIndexes();
           const auto positions = run.positions();
           for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
             auto path = raw_font.pathForGlyph(indexes[index]);
+            if (image_font.has_value()) {
+              path = QTransform::fromScale(face.image_scale, 1.0).map(path);
+            }
             path.translate(origin + positions[index]);
             if (!stretch.isIdentity()) {
               path = stretch.map(path);  // not the painter: the stroke stays equally wide all round
@@ -1135,7 +1157,24 @@ void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
           painter.setTransform(stretch, true);
         }
         for (const auto& run : runs) {
-          draw_document_glyph_run(painter, origin, run, color);
+          const auto image_font = face.scaled() ? face.image_font(run.rawFont()) : std::nullopt;
+          if (!image_font.has_value()) {
+            draw_document_glyph_run(painter, origin, run, color);
+            continue;
+          }
+          const auto indexes = run.glyphIndexes();
+          const auto positions = run.positions();
+          for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
+            QGlyphRun single;
+            single.setRawFont(*image_font);
+            single.setGlyphIndexes({indexes[index]});
+            single.setPositions({QPointF(0.0, 0.0)});
+            painter.save();
+            painter.translate(origin + positions[index]);
+            painter.scale(face.image_scale, 1.0);
+            draw_document_glyph_run(painter, QPointF(0.0, 0.0), single, color);
+            painter.restore();
+          }
         }
       }
       painter.restore();
@@ -1187,40 +1226,17 @@ std::vector<PathFragment> path_line_fragments(const QTextBlock& block, const Box
     PathFragment out;
     out.format = fragment.charFormat();
     out.color = text_format_color(out.format);
-    // The stretched-face rule of draw_line_glyphs_pixel_aligned: draw the unstretched image
-    // through the advance ratio the font really delivered.
-    QFont unstretched = out.format.font();
-    unstretched.setLetterSpacing(QFont::AbsoluteSpacing, 0.0);
-    double image_scale = 1.0;
-    if (unstretched.stretch() != 100 && unstretched.stretch() != QFont::AnyStretch) {
-      const auto current = QFontMetricsF(unstretched).horizontalAdvance(QLatin1Char('H'));
-      unstretched.setStretch(QFont::AnyStretch);
-      const auto reference = QFontMetricsF(unstretched).horizontalAdvance(QLatin1Char('H'));
-      if (reference > 0.0 && current > 0.0) {
-        image_scale = current / reference;
-      }
-    }
-    const bool scale_images = std::abs(image_scale - 1.0) > 1e-6;
+    const auto face = stretched_face(out.format);
     const double shift = out.format.property(kTextBaselineShiftFormatProperty).toDouble();
     for (const auto& run : fragment_glyph_runs(block, line, from, to, out.format)) {
       const auto indexes = run.glyphIndexes();
       const auto positions = run.positions();
       auto glyph_font = run.rawFont();
       double glyph_scale = 1.0;
-      if (scale_images) {
-        QFont face = unstretched;
-        if (glyph_font.familyName() != QFontInfo(unstretched).family()) {
-          face = QFont(glyph_font.familyName());
-          face.setStyleName(glyph_font.styleName());
-          face.setHintingPreference(unstretched.hintingPreference());
-        }
-        auto image_font = QRawFont::fromFont(face);
-        if (image_font.isValid()) {
-          image_font.setPixelSize(glyph_font.pixelSize());
-        }
-        if (image_font.isValid() && image_font.familyName() == glyph_font.familyName()) {
-          glyph_font = image_font;
-          glyph_scale = image_scale;
+      if (face.scaled()) {
+        if (const auto image_font = face.image_font(glyph_font); image_font.has_value()) {
+          glyph_font = *image_font;
+          glyph_scale = face.image_scale;
         }
       }
       const auto advances = glyph_font.advancesForGlyphIndexes(indexes);

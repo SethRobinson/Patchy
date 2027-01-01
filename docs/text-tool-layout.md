@@ -34,7 +34,15 @@ stretches 133 percent. Every advance-ratio reference in text_document.cpp and te
 pixel-aligned glyph drawer) measures against AnyStretch; measuring against 100 stretches an
 unstretched condensed line a third wider than the caret layout
 (`ui_title02_tracked_legacy_text_caret_matches_glyphs_if_available`,
-`ui_psd_text_tracking_click_lands_on_glyphs`).
+`ui_psd_text_tracking_click_lands_on_glyphs`). The stretch that is asked for counts the class too
+(`font_width_class_stretch`): 50% of Impact is stretch 38, and 101 is a third wider than its own width.
+
+**A stretch can also change the face**: asked for less than about 87, Arial goes over to the Arial Narrow
+installed beside it and comes out a tenth too wide (Bahnschrift does the same). `set_stretch_for_advance_ratio`
+names the face the letters had (`keep_font_face_when_stretched`), only on a font that would change it. In a
+session a new size, family or face is merged over the letters' font, so it ends with
+`restore_text_editor_glyph_scales`: the pixel size holds the vertical scale and the stretch belongs to the old
+face (`ui_text_session_glyph_scales_follow_a_new_size_font_and_face`).
 
 A paragraph separator (no fragment) is the NEXT block's `charFormat()`, a blank paragraph's
 only format: copying, rescaling, substituting or serializing char formats must cover
