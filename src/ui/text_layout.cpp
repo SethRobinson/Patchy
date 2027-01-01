@@ -1,6 +1,7 @@
 #include "ui/text_layout.hpp"
 
 #include "psd/psd_text_runs.hpp"
+#include "ui/text_document.hpp"
 
 #include <QAbstractTextDocumentLayout>
 #include <QFontMetricsF>
@@ -976,6 +977,16 @@ struct GlyphInkInflation {
   double drop{0.0};
 };
 
+// How much wider than its design box a stretched glyph can be: the stretch itself, and on a face with
+// another width class than normal the advances it really delivers (font_width_class_stretch).
+double glyph_ink_stretch(const QFont& font) {
+  if (font.stretch() == QFont::AnyStretch) {
+    return 1.0;
+  }
+  const auto stretch = std::max(1.0, font.stretch() / 100.0);
+  return font_width_class_stretch(font) != 1.0 ? std::max(stretch, font_advance_stretch(font)) : stretch;
+}
+
 GlyphInkInflation glyph_ink_inflation(const QTextBlock& block, const QTextLine& line) {
   GlyphInkInflation inflation;
   const auto line_start = block.position() + line.textStart();
@@ -985,9 +996,7 @@ GlyphInkInflation glyph_ink_inflation(const QTextBlock& block, const QTextLine& 
     const auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
     inflation.rise = std::max(inflation.rise, shift);
     inflation.drop = std::max(inflation.drop, -shift);
-    if (font.stretch() > 100) {
-      inflation.stretch = std::max(inflation.stretch, font.stretch() / 100.0);
-    }
+    inflation.stretch = std::max(inflation.stretch, glyph_ink_stretch(font));
     const auto outline = format.textOutline();
     if (outline.style() != Qt::NoPen && outline.widthF() > 0.0) {
       inflation.stroke = std::max(inflation.stroke, outline.widthF() / 2.0);
@@ -1091,7 +1100,7 @@ QRectF line_shifted_glyph_ink_rect(const QTextBlock& block, const QTextLine& lin
       continue;
     }
     const auto from_in_block = from - block.position();
-    auto box = glyph_runs_box(line.glyphRuns(from_in_block, to - from), std::max(1.0, format.font().stretch() / 100.0));
+    auto box = glyph_runs_box(line.glyphRuns(from_in_block, to - from), glyph_ink_stretch(format.font()));
     if (box.isNull()) {
       if (block.text().mid(from_in_block, to - from).trimmed().isEmpty()) {
         continue;

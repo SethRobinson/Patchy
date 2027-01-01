@@ -11551,11 +11551,16 @@ void mutate_text_editor_character_formats(QTextEdit& editor,
       ranges.push_back(FormatRange{from, to - from, std::move(format)});
     }
   }
-  for (const auto& range : ranges) {
-    QTextCursor cursor(document);
-    cursor.setPosition(range.position);
-    cursor.setPosition(range.position + range.length, QTextCursor::KeepAnchor);
-    cursor.setCharFormat(range.format);
+  if (!ranges.empty()) {
+    QTextCursor step(document);  // one step for Undo, however many formats the letters have
+    step.beginEditBlock();
+    for (const auto& range : ranges) {
+      QTextCursor cursor(document);
+      cursor.setPosition(range.position);
+      cursor.setPosition(range.position + range.length, QTextCursor::KeepAnchor);
+      cursor.setCharFormat(range.format);
+    }
+    step.endEditBlock();
   }
   auto typing = editor.currentCharFormat();
   mutate(typing);
@@ -11593,6 +11598,54 @@ double character_format_scale_property(const QTextCharFormat& format, int proper
     }
   }
   return 1.0;
+}
+
+// The font a format's exact size, tracking and glyph scales ask for: V is in the pixel size and the
+// stretch carries the width-to-height ratio.
+void apply_character_format_glyph_scale(QTextCharFormat& format) {
+  const auto exact = character_format_size_basis(format);
+  const auto horizontal = character_format_scale_property(format, kTextHorizontalScaleFormatProperty);
+  const auto vertical = character_format_scale_property(format, kTextVerticalScaleFormatProperty);
+  auto font = format.font();
+  if (font.pixelSize() > 0 || font.pointSizeF() <= 0.0) {
+    font.setPixelSize(std::max(1, static_cast<int>(std::lround(exact * vertical))));
+  }
+  const auto stretch_ratio = horizontal / vertical;
+  set_stretch_for_advance_ratio(
+      font, stretch_ratio,
+      std::clamp(static_cast<int>(std::lround(stretch_ratio * 100.0)), 1, kLargestFontStretch));
+  const auto tracking = format.hasProperty(kTextTrackingFormatProperty)
+                            ? format.property(kTextTrackingFormatProperty).toDouble()
+                            : 0.0;
+  if (std::isfinite(tracking) && std::abs(tracking) > 0.0001) {
+    font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * exact * horizontal);
+  }
+  format.setFont(font);
+}
+
+// After a new family, face or size was merged in: that left the letters with a Horizontal or
+// Vertical scale at a size without the vertical scale and a stretch measured on the old face.
+void restore_text_editor_glyph_scales(QTextEdit& editor) {
+  const auto scaled = [](const QTextCharFormat& format) {
+    return character_format_scale_property(format, kTextHorizontalScaleFormatProperty) != 1.0 ||
+           character_format_scale_property(format, kTextVerticalScaleFormatProperty) != 1.0;
+  };
+  bool any = scaled(editor.currentCharFormat());
+  for (const auto& format : editor.document()->allFormats()) {
+    any = any || (format.isCharFormat() && scaled(format.toCharFormat()));
+  }
+  if (!any) {
+    return;
+  }
+  // The same step for Undo as the change before it.
+  QTextCursor step(editor.document());
+  step.joinPreviousEditBlock();
+  mutate_text_editor_character_formats(editor, [&scaled](QTextCharFormat& format) {
+    if (scaled(format)) {
+      apply_character_format_glyph_scale(format);
+    }
+  });
+  step.endEditBlock();
 }
 
 }  // namespace
@@ -12342,21 +12395,7 @@ void MainWindow::apply_text_character_glyph_scale_to_active_editor(bool vertical
       format.setProperty(kTextExactSizeFormatProperty, exact);
       format.setProperty(kTextHorizontalScaleFormatProperty, horizontal);
       format.setProperty(kTextVerticalScaleFormatProperty, vertical);
-      auto font = format.font();
-      if (font.pixelSize() > 0 || font.pointSizeF() <= 0.0) {
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(exact * vertical))));
-      }
-      const auto stretch_ratio = horizontal / vertical;
-      set_stretch_for_advance_ratio(
-          font, stretch_ratio,
-          std::clamp(static_cast<int>(std::lround(stretch_ratio * 100.0)), 1, 400));
-      const auto tracking = format.hasProperty(kTextTrackingFormatProperty)
-                                ? format.property(kTextTrackingFormatProperty).toDouble()
-                                : 0.0;
-      if (std::isfinite(tracking) && std::abs(tracking) > 0.0001) {
-        font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * exact * horizontal);
-      }
-      format.setFont(font);
+      apply_character_format_glyph_scale(format);
     });
     return true;
   });
@@ -12877,6 +12916,7 @@ void MainWindow::apply_text_style_to_editor(QTextEdit& editor, const QString& st
       format.clearProperty(kTextStyleNameFormatProperty);
     }
   });
+  restore_text_editor_glyph_scales(editor);
   mark_text_editor_changed(&editor);
 }
 
@@ -17485,6 +17525,7 @@ void MainWindow::apply_text_family_to_editor(QTextEdit& editor, const QString& f
   format.setFontFamilies(render_text_families_for_display_family(family));
   set_text_display_family(format, family);
   merge_text_char_format(editor, format);
+  restore_text_editor_glyph_scales(editor);
   auto editor_font = editor.font();
   editor_font.setFamilies(render_text_families_for_display_family(family));
   editor.setFont(editor_font);
@@ -17546,6 +17587,7 @@ void MainWindow::apply_text_size_to_editor(QTextEdit& editor, std::optional<doub
   format.setProperty(kTextExactSizeFormatProperty, document_text_size * canvas_->zoom());
   editor.setProperty("patchy.documentTextSize", document_text_size);
   merge_text_char_format(editor, format);
+  restore_text_editor_glyph_scales(editor);
   auto editor_font = editor.font();
   editor_font.setPixelSize(editor_pixel_size);
   editor.setFont(editor_font);
@@ -17585,6 +17627,7 @@ void MainWindow::toggle_text_bold_face() {
   format.setProperty(QTextFormat::FontStyleName, QString());
   format.setProperty(kTextStyleNameFormatProperty, QString());
   merge_text_char_format(*editor, format);
+  restore_text_editor_glyph_scales(*editor);
   auto editor_font = editor->font();
   editor_font.setBold(real_face);
   editor->setFont(editor_font);
@@ -17624,6 +17667,7 @@ void MainWindow::toggle_text_italic_face() {
   format.setProperty(QTextFormat::FontStyleName, QString());
   format.setProperty(kTextStyleNameFormatProperty, QString());
   merge_text_char_format(*editor, format);
+  restore_text_editor_glyph_scales(*editor);
   auto editor_font = editor->font();
   editor_font.setItalic(real_face);
   editor->setFont(editor_font);

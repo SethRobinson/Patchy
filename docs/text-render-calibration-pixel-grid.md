@@ -80,12 +80,15 @@ PS 27.9 COM captures: "Hg", Arial 48 px, Sharp, placed at x or y 100.0 / 100.3 /
   `snap_to_pixel_grid`, and mapped back through the residual scale before `drawGlyphRun`, per
   fragment for colour, with faux bold filling and stroking glyph paths as the vertical plan does.
   **Glyph images are drawn from the unstretched face through an explicit x scale** equal to the
-  advance ratio the engine delivered: FreeType (the offscreen suite) stretches images and
-  advances for a stretched QFont, DirectWrite (a Windows window) stretches the advances only,
-  so a stretched glyph drawn through the QFont is narrow on screen while every offscreen pin
-  passes. Rotated or
-  sheared transforms and the drawContents fallback keep `QTextLine::draw` (their stretch is
-  still engine-dependent, a known gap; so is vertical type). Pinned by
+  advance ratio the engine delivered (`StretchedFace`): FreeType (the offscreen suite) stretches
+  shapes and advances for a stretched QFont, DirectWrite (a Windows window) the advances and the
+  cached images of letters up to 64 px, but not the outlines larger letters are filled from, so a
+  large stretched glyph drawn through the QFont keeps its width on screen while every offscreen pin
+  passes. This holds in every layout: a stretched run sends its line to the glyph-run draw, at
+  fractional positions outside the Photoshop layout (`format_needs_glyph_run_draw`), turned and
+  sheared text included, and vertical type and text on a path scale each glyph alike. Only
+  unstretched runs may take `QTextLine::draw` or drawContents (issue 901,
+  `ui_text_glyph_scales_reshape_letters*`, one of which runs on the Windows platform). Pinned by
   `ui_psd_left_text_commit_rounds_each_glyph_like_photoshop` on the whole/half fixtures: the
   re-render keeps Photoshop's half-alpha edge columns exactly, left edge +1 and right edge +0
   between the pair.

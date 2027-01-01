@@ -851,6 +851,11 @@ int run_bundled_web_fonts_probe();
 // count of missing glyphs.
 int run_script_fallback_fonts_probe();
 
+// Child-process body of ui_text_glyph_scales_reshape_letters_on_the_windows_engine
+// (--text-glyph-scale-probe): the same checks on the platform's own font engine, for the
+// installed `families` when any are named (then every measurement is printed).
+int run_text_glyph_scale_probe(const QStringList& families);
+
 bool color_close(QColor actual, QColor expected, int tolerance);
 
 bool images_equal_rgba(const QImage& left, const QImage& right);

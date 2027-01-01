@@ -140,6 +140,17 @@ QString text_display_family_from_format(const QTextCharFormat& format, const QSt
 QTextCharFormat text_format_with_smoothing(QTextCharFormat format, int anti_alias);
 void apply_text_smoothing_to_document(QTextDocument& document, int anti_alias);
 void set_stretch_for_advance_ratio(QFont& font, double ratio, int naive_value);
+
+// The largest stretch QFont takes (40 times the width).
+inline constexpr int kLargestFontStretch = 4000;
+
+// The advances `font` delivers over those of its face at the face's own width: measured, because a
+// stretch of 100 is not that width on a face with another width class (docs/text-tool-layout.md).
+[[nodiscard]] double font_advance_stretch(const QFont& font);
+
+// What a stretch of 100 makes of the advances of `font`'s face: 1 for a normal face, 4/3 for a
+// Condensed one (width class 75; Impact, Arial Narrow).
+[[nodiscard]] double font_width_class_stretch(const QFont& font);
 void scale_document_font_sizes(QTextDocument& document, double scale);
 // The same for one format: its font, exact size, baseline shift, leading and tracking. False when
 // nothing changed.

@@ -647,6 +647,89 @@ void ui_text_session_settings_keep_each_selected_letters_own_format() {
   findings.finish();
 }
 
+// Letters with a Horizontal and a Vertical scale keep both in the editor when they get another size, font
+// or face (GitHub issue 901): the height is in the font's pixel size and the width in its stretch, which a
+// new size or family replaced or left measured on the old font. Each change is one step for Undo.
+void ui_text_session_glyph_scales_follow_a_new_size_font_and_face() {
+  Findings findings;
+  struct Change {
+    const char* name;
+    std::function<void(Scene&)> act;
+  };
+  const std::vector<Change> changes = {
+      {"a new size",
+       [](Scene& scene) {
+         auto* size = scene.window.findChild<QDoubleSpinBox*>(QStringLiteral("textSizeSpin"));
+         CHECK(size != nullptr);
+         size->setValue(44.0);
+       }},
+      {"the font",
+       [](Scene& scene) {
+         auto* fonts = scene.window.findChild<QFontComboBox*>(QStringLiteral("textFontCombo"));
+         CHECK(fonts != nullptr);
+         fonts->setCurrentFont(QFont(QStringLiteral("Montserrat")));
+         emit fonts->activated(fonts->currentIndex());
+       }},
+      {"Ctrl+B", [](Scene& scene) { scene.press(Qt::Key_B, Qt::ControlModifier); }},
+      {"the Bold style",
+       [](Scene& scene) {
+         auto* styles = scene.window.findChild<QComboBox*>(QStringLiteral("textStyleCombo"));
+         CHECK(styles != nullptr);
+         const int row = styles->findData(QStringLiteral("Bold"));
+         CHECK(row >= 0);
+         styles->setCurrentIndex(row);
+         emit styles->activated(row);
+       }},
+  };
+  for (const auto& change : changes) {
+    Scene scene(false);
+    auto* title = scene.document().find_layer(scene.layer().id());
+    title->metadata()[patchy::kLayerMetadataTextRuns] =
+        "v8\n0\t3\t60\t0\t0\t#1040c0\tCarlito\tauto\t0\t1\t1\t0\t\t0\t0\t0"
+        "\n3\t13\t60\t0\t0\t#1040c0\tCarlito\tauto\t0\t0.5\t2\t0\t\t0\t0\t0";
+    auto* editor = scene.open();
+    const auto formats = [editor] {
+      std::vector<QTextCharFormat> out;
+      for (auto block = editor->document()->begin(); block.isValid(); block = block.next()) {
+        for (auto part = block.begin(); !part.atEnd(); ++part) {
+          out.push_back(part.fragment().charFormat());
+        }
+      }
+      return out;
+    };
+    const auto before = formats();
+    scene.select(0, static_cast<int>(kStory.size()));
+    const auto revision = editor->document()->revision();
+    change.act(scene);
+    scene.settle();
+    findings.expect(editor->document()->revision() != revision, std::string(change.name) + " changed nothing");
+    const auto after = formats();
+    findings.expect(after.size() == before.size(), std::string(change.name) + " joined or parted the letters");
+    for (std::size_t index = 0; index < after.size(); ++index) {
+      const auto& format = after[index];
+      const double vertical = index == 0 ? 1.0 : 2.0;
+      const double ratio = index == 0 ? 1.0 : 0.25;
+      const double size = format.property(patchy::ui::kTextExactSizeFormatProperty).toDouble() * vertical;
+      const double stretch = patchy::ui::font_advance_stretch(format.font());
+      findings.expect(std::abs(format.font().pixelSize() - size) <= 0.5 && std::abs(stretch - ratio) < 0.01,
+                      std::string(change.name) + " left part " + std::to_string(index) + " at " +
+                          std::to_string(format.font().pixelSize()) + " px and " + std::to_string(stretch) + ", not " +
+                          std::to_string(size) + " and " + std::to_string(ratio));
+    }
+    editor->undo();
+    scene.settle();
+    const auto undone = formats();
+    bool back = undone.size() == before.size();
+    for (std::size_t index = 0; back && index < undone.size(); ++index) {
+      back = undone[index].font().pixelSize() == before[index].font().pixelSize() &&
+             undone[index].font().families() == before[index].font().families() &&
+             undone[index].font().bold() == before[index].font().bold();
+    }
+    findings.expect(back, std::string(change.name) + " takes more than one Undo");
+  }
+  findings.finish();
+}
+
 // The panels' fields show the first selected letter's (or paragraph's) values. A field changes its own
 // setting only: the other letters keep the values it does not show. Its value typed again is meant for
 // the letters that have another one, and does nothing where all have it.
@@ -1025,6 +1108,8 @@ std::vector<patchy::test::TestCase> text_session_typing_tests() {
        ui_text_session_caret_shows_where_the_next_letter_goes},
       {"ui_text_session_settings_keep_each_selected_letters_own_format",
        ui_text_session_settings_keep_each_selected_letters_own_format},
+      {"ui_text_session_glyph_scales_follow_a_new_size_font_and_face",
+       ui_text_session_glyph_scales_follow_a_new_size_font_and_face},
       {"ui_text_panel_field_changes_only_its_own_setting", ui_text_panel_field_changes_only_its_own_setting},
       {"ui_text_session_transformed_point_text_stays_in_place", ui_text_session_transformed_point_text_stays_in_place},
       {"ui_text_point_psd_turned_text_moves_with_free_transform_after_reopening",
