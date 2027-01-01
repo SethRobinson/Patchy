@@ -9281,10 +9281,6 @@ RGB: %2, %3, %4</translation>
         <translation>Настройки узора применяются к %1 из %2 редактируемых слоёв.</translation>
     </message>
     <message>
-        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</source>
-        <translation>Не удалось декодировать изображение HEIC. Требуется расширение кодеков Flatpak; установите его командой: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>Экспозиция</translation>
     </message>
@@ -18018,6 +18014,10 @@ Do you want to replace it?</source>
     <message>
         <source>Split the stack into groups (signatures)</source>
         <translation>Разделите стопку на группы (тетради)</translation>
+    </message>
+    <message>
+        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
+        <translation>Не удалось декодировать изображение HEIC. Требуется расширение кодеков Flatpak; установите его командой: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
 </context>
 <context>

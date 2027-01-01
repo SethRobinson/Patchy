@@ -15,7 +15,7 @@ GLIBCXX_3.4.30, CXXABI_1.3.13). glibc and libstdc++ are never bundled; every new
 provides compatible ones.
 
 - Qt is the aqt 6.8.3 `linux_gcc_64` kit with `qtimageformats qtpdf`, the same Qt as the
-  Windows and macOS builds (it needs only glibc 2.28). The Flatpak runs Qt 6.11 from its
+  Windows and macOS builds (it needs only glibc 2.28). The Flatpak runs Qt 6.12 from its
   KDE runtime, so the two Linux packages can differ in Qt behavior.
 - The code needs C++20 library features GCC 11+ has; GCC 12 is the AppImage compiler, so
   `linux-appimage` is a supported build under the zero-warning rule ([platform.md](platform.md)).

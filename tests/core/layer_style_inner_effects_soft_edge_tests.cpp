@@ -630,7 +630,10 @@ void check_ramp_rows(int step, const std::array<std::vector<int>, 5>& expected) 
 }
 
 std::vector<int> ramp_row(std::initializer_list<int> head, int zeros, std::initializer_list<int> tail) {
-  std::vector<int> row(head);
+  std::vector<int> row;
+  // Reserved up front: GCC 16 reports -Warray-bounds inside a growing insert here.
+  row.reserve(head.size() + static_cast<std::size_t>(zeros) + tail.size());
+  row.insert(row.end(), head);
   row.insert(row.end(), static_cast<std::size_t>(zeros), 0);
   row.insert(row.end(), tail);
   return row;

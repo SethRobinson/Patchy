@@ -65,8 +65,10 @@ bool sound_disabled() { return qEnvironmentVariableIsSet("PATCHY_NO_SOUND"); }
 }
 
 [[nodiscard]] std::uint16_t read_u16(const QByteArray& bytes, qsizetype offset) {
-  const auto* data = reinterpret_cast<const unsigned char*>(bytes.constData()) + offset;
-  return static_cast<std::uint16_t>(data[0] | data[1] << 8);
+  // Not through a pointer, as read_u32 does: GCC 16 reports a false -Warray-bounds for that here.
+  const auto low = static_cast<unsigned char>(bytes.at(offset));
+  const auto high = static_cast<unsigned char>(bytes.at(offset + 1));
+  return static_cast<std::uint16_t>(low | high << 8);
 }
 
 }  // namespace

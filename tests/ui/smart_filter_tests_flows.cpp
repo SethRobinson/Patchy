@@ -1787,8 +1787,9 @@ void ui_smart_filter_multiple_gaussian_duplicate_reorder_delete_roundtrip() {
       more->menu()->close();
     }
   });
+  // Qt 6.12 opens the menu and returns; earlier versions return once it has closed.
   QTest::mouseClick(more, Qt::LeftButton);
-  CHECK(popup_path_reached);
+  CHECK(process_events_until([&] { return popup_path_reached; }));
   CHECK(duplicate_rect_valid);
   CHECK(process_events_until([&] { return stack().entries.size() == 3U; }));
   CHECK(std::abs(radius_at(0) - 2.0) < 0.000001);

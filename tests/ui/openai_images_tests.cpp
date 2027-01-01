@@ -787,7 +787,7 @@ void run_openai_dialog_steps(patchy::ui::MainWindow& window, FakeApi& api, const
       urls.push_back(QUrl::fromLocalFile(patchy::ui::to_qstring(path)));
     }
     const auto drop = [&](QMimeData& mime) {
-      QDragEnterEvent enter(QPoint(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+      QDragEnterEvent enter(drag_event_position(QPoint(10, 10)), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
       QApplication::sendEvent(references->viewport(), &enter);
       if (!enter.isAccepted()) {
         return false;

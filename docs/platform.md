@@ -87,7 +87,7 @@ that one an error, so the AppImage does not build, while MSVC, clang and the Fla
 A warning reported by the flatpak release build usually cannot be reproduced or
 verified by the `linux-release` preset. The two use different compilers and flags: `linux-release` on the linux build host is the system `/usr/bin/c++` (GCC 13.3.0 on
 Ubuntu 24.04) with only `-O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic`, while
-`packaging/linux/make-flatpak.sh` builds inside `org.kde.Sdk//6.11` with GCC 15.2.0 and
+`packaging/linux/make-flatpak.sh` builds inside `org.kde.Sdk//6.12` with GCC 16.2.0 and
 flatpak-builder's hardening flags (`-Wp,-D_FORTIFY_SOURCE=3 -Wp,-D_GLIBCXX_ASSERTIONS
 -fstack-protector-strong -fstack-clash-protection -fcf-protection -fno-omit-frame-pointer`,
 then `-O3 -DNDEBUG` on top). The newer libstdc++ headers and `_GLIBCXX_ASSERTIONS`
@@ -99,7 +99,7 @@ Checking one translation unit is far cheaper than a full flatpak run. Take the o
 (`packaging/linux/.flatpak-builder/build/patchy-*/build.ninja`, which survives
 `--force-clean`) and compile it with the SDK compiler:
 
-    flatpak run --filesystem=home --command=g++ org.kde.Sdk//6.11 <INCLUDES> <FLAGS> \
+    flatpak run --filesystem=home --command=g++ org.kde.Sdk//6.12 <INCLUDES> <FLAGS> \
       -c ~/patchy/src/src/formats/af_document_io.cpp -o /dev/null
 
 Compiling a copy of the pre-fix file the same way confirms a fix removed the warning

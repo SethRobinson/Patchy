@@ -17492,9 +17492,11 @@ void ui_layer_action_button_foreign_drag_never_repolishes_in_filter() {
 
   QMimeData dock_drag;
   dock_drag.setData(QStringLiteral("application/x-patchy-foreign-drag"), QByteArray("1"));
-  QDragEnterEvent enter(button->rect().center(), Qt::MoveAction, &dock_drag, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent enter(drag_event_position(button->rect().center()), Qt::MoveAction, &dock_drag,
+                        Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(button, &enter);
-  QDragMoveEvent move(button->rect().center(), Qt::MoveAction, &dock_drag, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent move(drag_event_position(button->rect().center()), Qt::MoveAction, &dock_drag,
+                      Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(button, &move);
   QDragLeaveEvent leave;
   QApplication::sendEvent(button, &leave);

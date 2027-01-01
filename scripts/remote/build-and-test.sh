@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Remote half of scripts/remote/remote-build.ps1. Runs inside ~/patchy/src right after
+# Remote half of scripts/remote/remote-build.ps1. Runs in the tree it lies in (~/patchy/src, or
+# a clone beside it: docs/building.md, "Remote build machinery") right after
 # the snapshot checkout: configure + build the given preset, then run the test suites.
 #   build-and-test.sh <preset> [--target <t>[,<t>...]] [--filter <ui substr>]
 #                     [--core-filter <core substr>] [--skip-tests]
@@ -31,27 +32,34 @@ set -euo pipefail
 USAGE="usage: build-and-test.sh <preset> [--target t1,t2] [--filter substr] [--core-filter substr] [--skip-tests] [--test-env 'N=v;N=v'] | <preset> --warncheck [--clean]"
 PRESET="${1:?$USAGE}"
 shift
+SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+[ -n "$SRC" ] && [ -f "$SRC/CMakeLists.txt" ] || { echo "ERROR: could not find the repository root" >&2; exit 1; }
 
 # linux-flatpak-qt builds and tests against the Qt Linux users actually run: the
-# org.kde.Sdk the Flatpak manifest names (compiler, Qt and fonts all come from it, never
-# from .deps or the host), with the Flatpak's Qt PDF from its base app as /app
-# (flatpak-sdk.sh). Re-run this script inside that sandbox; /.flatpak-info marks being
-# inside. The SDK and the base app are the ones make-flatpak.sh already needs installed.
+# org.kde.Sdk the Flatpak manifest names (compiler, Qt, Qt PDF and fonts all come from it,
+# never from .deps or the host; flatpak-sdk.sh). Re-run this script inside that sandbox;
+# /.flatpak-info marks being inside. It is the SDK make-flatpak.sh already needs installed.
 if [ "$PRESET" = "linux-flatpak-qt" ] && [ ! -f /.flatpak-info ]; then
-  . "$HOME/patchy/src/scripts/remote/flatpak-sdk.sh"
-  patchy_flatpak_sdk "$HOME/patchy/src" || exit 1
+  . "$SRC/scripts/remote/flatpak-sdk.sh"
+  patchy_flatpak_sdk "$SRC" || exit 1
+  # Every file in a Flatpak SDK has the same modification time, so ninja cannot see that the
+  # compiler, Qt or moc changed: an SDK other than the last build's starts from an empty folder.
+  SDK_COMMIT=$(flatpak info --user --show-commit "$PATCHY_SDK_REF")
+  SDK_STAMP="$SRC/build/linux-flatpak-qt/.patchy-sdk-commit"
+  if [ -f "$SRC/build/linux-flatpak-qt/CMakeCache.txt" ] && [ "$(cat "$SDK_STAMP" 2>/dev/null)" != "$SDK_COMMIT" ]; then
+    echo "== the SDK changed since the last build: starting build/linux-flatpak-qt clean =="
+    rm -rf "${SRC:?}/build/linux-flatpak-qt"
+  fi
+  mkdir -p "$SRC/build/linux-flatpak-qt"
+  printf '%s\n' "$SDK_COMMIT" > "$SDK_STAMP"
   SANDBOX_NETWORK=""
   for ARG in "$@"; do
     if [ "$ARG" = "--test-env" ]; then SANDBOX_NETWORK="--share=network"; fi
   done
-  echo "== entering $PATCHY_SDK_REF with Qt PDF${SANDBOX_NETWORK:+ and the network shared} =="
+  echo "== entering $PATCHY_SDK_REF${SANDBOX_NETWORK:+ with the network shared} =="
   # shellcheck disable=SC2086 # one plain option, or nothing
-  exec flatpak run --user --filesystem=home $SANDBOX_NETWORK --app-path="$PATCHY_SDK_APP_PATH" \
-    --command=bash "$PATCHY_SDK_REF" "$HOME/patchy/src/scripts/remote/build-and-test.sh" "$PRESET" "$@"
-fi
-# Inside the SDK, CMake finds the Qt PDF package in /app (the preset requires it).
-if [ "$PRESET" = "linux-flatpak-qt" ] && [ -f /.flatpak-info ]; then
-  export CMAKE_PREFIX_PATH="/app${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+  exec flatpak run --user --filesystem=home $SANDBOX_NETWORK \
+    --command=bash "$PATCHY_SDK_REF" "$SRC/scripts/remote/build-and-test.sh" "$PRESET" "$@"
 fi
 
 FILTER=""
@@ -79,9 +87,9 @@ fi
 if [ -n "$CLEAN" ] && [ "$WARNCHECK" != "1" ]; then echo "--clean needs --warncheck" >&2; exit 2; fi
 # The AppImage's toolchain (gcc-12, Qt 6.8.3) lives in its container, not on this host.
 if [ "$WARNCHECK" = "1" ] && [ "$PRESET" = "linux-appimage" ]; then
-  exec bash "$HOME/patchy/src/packaging/linux/make-appimage.sh" --warncheck ${CLEAN:+--clean}
+  exec bash "$SRC/packaging/linux/make-appimage.sh" --warncheck ${CLEAN:+--clean}
 fi
-. "$HOME/patchy/src/scripts/remote/warncheck.sh"
+. "$SRC/scripts/remote/warncheck.sh"
 # Comma list -> words for cmake --target and for the suite checks below.
 TARGET_LIST=$(printf '%s' "$TARGETS" | tr ',' ' ')
 built() {
@@ -102,7 +110,7 @@ if [ ! -f /.flatpak-info ] && [ -d "$HOME/.patchy-tools/sysroot/usr" ]; then
   export LD_LIBRARY_PATH="$HOME/.patchy-tools/sysroot/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi
 
-cd "$HOME/patchy/src"
+cd "$SRC"
 # Every core but four (at least one), so the remote machine stays usable. A machine that
 # only builds sets PATCHY_BUILD_JOBS in ~/.patchy-build-env (docs/building.md); the file is
 # read here because a command run over ssh loads no login profile.
@@ -115,11 +123,11 @@ if [ "$WARNCHECK" = "1" ]; then
     # flatpak-builder compiles the package with the SDK's hardening flags, whose optimizer
     # false positives a plain preset never prints (docs/platform.md, "The flatpak build is a
     # second Linux compiler"). Take them from the last package build's own cache, else the
-    # set the 6.11 SDK used; CMake reads CFLAGS and CXXFLAGS on the first configure, and a
+    # set the 6.11 SDK used (GCC 15); CMake reads CFLAGS and CXXFLAGS on the first configure, and a
     # change in them makes warncheck.sh start clean.
     FLATPAK_CFLAGS='-O2 -pipe -g -Wp,-D_FORTIFY_SOURCE=3 -Wp,-D_GLIBCXX_ASSERTIONS -fexceptions -fstack-protector-strong -grecord-gcc-switches -fasynchronous-unwind-tables -fstack-clash-protection -fcf-protection -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer'
     FLATPAK_CXXFLAGS="$FLATPAK_CFLAGS"
-    FLATPAK_CACHE=$(ls -t "$HOME"/patchy/src/packaging/linux/.flatpak-builder/build/patchy-*/CMakeCache.txt 2>/dev/null | head -1 || true)
+    FLATPAK_CACHE=$(ls -t "$SRC"/packaging/linux/.flatpak-builder/build/patchy-*/CMakeCache.txt 2>/dev/null | head -1 || true)
     if [ -n "$FLATPAK_CACHE" ]; then
       CACHED=$(sed -nE 's/^CMAKE_C_FLAGS:STRING=(.+)$/\1/p' "$FLATPAK_CACHE" | head -1)
       [ -z "$CACHED" ] || FLATPAK_CFLAGS="$CACHED"
@@ -130,7 +138,7 @@ if [ "$WARNCHECK" = "1" ]; then
     echo "== warncheck: the Flatpak package's compile flags${FLATPAK_CACHE:+ (from $FLATPAK_CACHE)}: $CXXFLAGS =="
   fi
   WARNCHECK_STATUS=0
-  patchy_warncheck "$HOME/patchy/src" "$PRESET" "$JOBS" "$CLEAN" || WARNCHECK_STATUS=$?
+  patchy_warncheck "$SRC" "$PRESET" "$JOBS" "$CLEAN" || WARNCHECK_STATUS=$?
   exit "$WARNCHECK_STATUS"
 fi
 

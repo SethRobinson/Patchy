@@ -1352,7 +1352,7 @@ void ui_color_picker_file_palette_clipboard_and_drop() {
   // target there and routes the following Drop to it (a bare synthetic Drop
   // event is silently discarded).
   const auto send_color_drop = [](QWidget* target, const QMimeData& mime, QPoint position = QPoint(5, 5)) {
-    QDragEnterEvent enter(position, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(position), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(target, &enter);
     QDropEvent drop(QPointF(position), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(target, &drop);

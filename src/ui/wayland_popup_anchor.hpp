@@ -11,7 +11,7 @@ class QWidget;
 
 namespace patchy::ui {
 
-// Workaround for a Qt 6.11 Wayland bug behind GitHub issue 100 (docs/wayland.md). Qt 6.11
+// Workaround for a Wayland bug of Qt 6.11 and 6.12 behind GitHub issue 100 (docs/wayland.md). Qt
 // hands the Wayland plug-in an anchor rectangle for menu bar menus, submenus, QPushButton
 // menus and combo box lists in device-independent pixels, and the plug-in sends it to the
 // compositor unconverted as the xdg_positioner anchor, which is in surface pixels. With an
@@ -20,9 +20,9 @@ namespace patchy::ui {
 // Qt's own `_q_waylandPopupAnchorRect` window property, which overrides that anchor, to the
 // same rectangle in surface pixels just before the popup's surface is created.
 
-// Whether the workaround applies: a Wayland platform, Qt 6.11.x (the bug arrived in 6.11.0;
-// re-verify before widening the range, a fixed Qt would scale the property twice), and a
-// scale factor other than 1.
+// Whether the workaround applies: a Wayland platform, Qt 6.11.x or 6.12.x (the bug arrived in
+// 6.11.0; measured again on 6.12.1. Re-verify before widening the range, a fixed Qt would scale
+// the property twice), and a scale factor other than 1.
 [[nodiscard]] bool wayland_popup_anchor_fix_needed(const QString& platform_name,
                                                    const QVersionNumber& qt_version,
                                                    double scale_factor);

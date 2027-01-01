@@ -51,11 +51,11 @@ case "$1" in
     file=${3:-}
     if [ "$2" = flatpak ]; then
       if [ -n "${BUILD:-}" ]; then
-        # The build's tree names the SDK and stages its Qt PDF as /app (scripts/remote/flatpak-sdk.sh).
+        # The build's tree names the SDK (scripts/remote/flatpak-sdk.sh).
         tree=$(cd "$BUILD/../.." && pwd)
         . "$tree/scripts/remote/flatpak-sdk.sh"
         patchy_flatpak_sdk "$tree" || exit 1
-        app=(--app-path="$PATCHY_SDK_APP_PATH" --command="$BUILD/patchy" "$PATCHY_SDK_REF")
+        app=(--command="$BUILD/patchy" "$PATCHY_SDK_REF")
       else
         app=(com.rtsoft.patchy)
       fi

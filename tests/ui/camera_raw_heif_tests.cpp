@@ -1060,7 +1060,7 @@ void ui_raw_file_drop_returns_before_dialog_and_preserves_batch() {
       {
         QMimeData mime;
         mime.setUrls({QUrl::fromLocalFile(path), QUrl::fromLocalFile(png_path)});
-        QDragEnterEvent enter(QPoint(50, 50), Qt::CopyAction | Qt::MoveAction, &mime,
+        QDragEnterEvent enter(drag_event_position(QPoint(50, 50)), Qt::CopyAction | Qt::MoveAction, &mime,
                               Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(target, &enter);
         CHECK(enter.isAccepted());
@@ -1162,7 +1162,8 @@ void ui_raw_file_dropped_on_canvas_keeps_develop_dialog() {
       QMimeData mime;
       mime.setUrls({QUrl::fromLocalFile(path), QUrl::fromLocalFile(png_path)});
       const auto position = canvas->rect().center();
-      QDragEnterEvent enter(position, Qt::CopyAction | Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+      QDragEnterEvent enter(drag_event_position(position), Qt::CopyAction | Qt::MoveAction, &mime,
+                            Qt::LeftButton, Qt::NoModifier);
       QApplication::sendEvent(canvas, &enter);
       CHECK(enter.isAccepted());
       QDropEvent drop(QPointF(position), Qt::CopyAction | Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);

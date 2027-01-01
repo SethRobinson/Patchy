@@ -62,6 +62,7 @@
 #include <utility>
 #include <vector>
 
+using patchy::test::ui::drag_event_position;
 using patchy::test::ui::process_events_until;
 using patchy::test::ui::scripting_support::backlog_contains;
 using patchy::test::ui::scripting_support::run_script;
@@ -1481,10 +1482,10 @@ void ui_book_scan_review_drag_reorders_pages() {
     QMimeData mime;
     mime.setData(QStringLiteral("application/x-patchy-book-pages"),
                  QByteArray::number(reinterpret_cast<quintptr>(pages)) + ':' + parts.join(QLatin1Char(',')).toLatin1());
-    QDragEnterEvent enter(at, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(at), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(pages->viewport(), &enter);
     CHECK(enter.isAccepted());
-    QDragMoveEvent move(at, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragMoveEvent move(drag_event_position(at), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(pages->viewport(), &move);
     CHECK(move.isAccepted());
     QDropEvent event(QPointF(at), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
@@ -1511,7 +1512,7 @@ void ui_book_scan_review_drag_reorders_pages() {
   // A drop from somewhere else is refused.
   QMimeData foreign;
   foreign.setData(QStringLiteral("application/x-patchy-book-pages"), QByteArrayLiteral("1:0"));
-  QDragEnterEvent enter(first.center(), Qt::MoveAction, &foreign, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent enter(drag_event_position(first.center()), Qt::MoveAction, &foreign, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(pages->viewport(), &enter);
   CHECK(!enter.isAccepted());
   // The order is saved, and the same move by the test surface agrees.

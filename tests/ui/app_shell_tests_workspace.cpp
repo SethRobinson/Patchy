@@ -5758,7 +5758,7 @@ void ui_open_by_content_when_the_extension_is_wrong() {
   {
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(bin_path)});
-    QDragEnterEvent enter(QPoint(50, 50), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(QPoint(50, 50)), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     CHECK(patchy::ui::MainWindowTestAccess::accept_open_file_drag(window, &enter));
   }
 

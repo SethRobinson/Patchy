@@ -1064,7 +1064,8 @@ void ui_float_window_accepts_file_drop() {
   mime_data.setUrls(QList<QUrl>{QUrl::fromLocalFile(image_path_qt)});
   const auto drop_position = float_window->rect().center();
 
-  QDragEnterEvent drag_enter(drop_position, Qt::CopyAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent drag_enter(drag_event_position(drop_position), Qt::CopyAction, &mime_data,
+                             Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(float_window, &drag_enter);
   QApplication::processEvents();
   CHECK(drag_enter.isAccepted());

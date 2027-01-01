@@ -22,7 +22,7 @@ Flow (packaging/linux/README.md):
    carries, which their licenses require beside the bundles
    (scripts/release/make-linux-scanner-sources.ps1; docs/legal-licensing.md).
 
-One-time build-host setup: the make-flatpak.sh header (flatpak/flatpak-builder via apt),
+One-time build-host setup: the make-flatpak.sh header (flatpak via apt, org.flatpak.Builder from Flathub),
 packaging/linux/README.md (the repository signing key, named in ~/.patchy-release-env, and
 the aarch64 VM).
 

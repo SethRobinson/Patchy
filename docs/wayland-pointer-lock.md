@@ -72,6 +72,6 @@ the AppImage's Qt 6.8.3. X11 (Xvfb plus xdotool) keeps the old path: no lock, th
 moves during the drag and `QCursor::setPos` puts it back.
 
 Which setups had the bug (checked November 2026): Qt 6.10 and later move the pointer with
-the `wp_pointer_warp_v1` protocol where the compositor offers it, so the Flatpak (Qt 6.11)
+the `wp_pointer_warp_v1` protocol where the compositor offers it, so the Flatpak (then Qt 6.11)
 on KWin 6.6 already returned the pointer; the AppImage (Qt 6.8.3) on KWin, and both packages
 on Mutter 46 (no pointer-warp), left it where the drag ended. The lock fixes all of them.

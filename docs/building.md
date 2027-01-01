@@ -57,7 +57,7 @@ require it (Windows ARM64 excepted: Qt 6.8.3 has no qtpdf there): `-DPATCHY_REQU
 turns a missing module into a configure error (`build-release.bat` sets it for x64, the
 Flatpak manifest and the `linux-flatpak-qt` preset set it too), and
 `make-dmg.sh` refuses a tree whose `CMakeCache.txt` lacks `PATCHY_PDF_IMPORT_ENABLED:INTERNAL=TRUE`.
-The Flatpak's runtime has no Qt PDF: it takes `libQt6Pdf` from Flathub's QtWebEngine base app
+The Flatpak uses the KDE runtime's own Qt PDF
 ([packaging/linux/README.md](../packaging/linux/README.md#qt-pdf)).
 To add the module to an existing kit, install only it: `aqt install-qt mac desktop 6.8.3 -m
 qtpdf --noarchives -O .deps/Qt` (`linux desktop 6.8.3 linux_gcc_64` on Linux). The setup

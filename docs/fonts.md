@@ -117,7 +117,7 @@ No font has to be added for the two right-to-left languages; what each platform 
 |---|---|---|
 | Windows | Arial (always installed) | Segoe UI or Tahoma (always installed) |
 | macOS | system fonts, through Qt's fallback | system fonts, through Qt's fallback |
-| Linux Flatpak | the runtime's own DejaVu Sans, FreeSans and Liberation Sans, with or without host fonts (checked in `org.kde.Platform` 6.11, December 2026) | the runtime's DejaVu Sans |
+| Linux Flatpak | the runtime's own DejaVu Sans, FreeSans and Liberation Sans, with or without host fonts (checked in `org.kde.Platform` 6.12, January 2027) | the runtime's DejaVu Sans |
 | Linux AppImage, distribution packages | the system's fonts; with none, the Liberation Sans fallback | the system's fonts; with none, the bundled Noto Naskh Arabic |
 | Web | Liberation Sans (bundled) | Noto Naskh Arabic (bundled) |
 

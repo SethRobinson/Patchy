@@ -596,6 +596,16 @@ QImage flattened_on_white(const patchy::PixelBuffer& pixels);
 // (the Flatpak runtime's Qt) and its replacement, flipped, does not exist in 6.8.3.
 QImage turned_half(const QImage& image);
 
+// A position for a QDragEnterEvent or QDragMoveEvent. Qt 6.12 (the Flatpak runtime's) takes a QPointF and
+// deprecates the QPoint constructors, the only ones older versions have.
+inline auto drag_event_position(QPoint position) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+  return QPointF(position);
+#else
+  return position;
+#endif
+}
+
 patchy::PixelBuffer make_filter_stroke_source();
 
 patchy::Document make_filter_gallery_document(patchy::LayerId& layer_id, patchy::Rect& bounds,

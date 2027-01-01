@@ -9251,10 +9251,6 @@ RGB: %2, %3, %4</translation>
         <translation>As configurações de padrão se aplicam a %1 de %2 camadas editáveis.</translation>
     </message>
     <message>
-        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</source>
-        <translation>Não foi possível decodificar esta imagem HEIC. A decodificação HEIC precisa da extensão do codec Flatpak; instale-o com: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>Exposição</translation>
     </message>
@@ -17954,6 +17950,10 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Split the stack into groups (signatures)</source>
         <translation>Divida a pilha em grupos (cadernos)</translation>
+    </message>
+    <message>
+        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
+        <translation>Não foi possível decodificar esta imagem HEIC. A decodificação HEIC precisa da extensão do codec Flatpak; instale-o com: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
 </context>
 <context>

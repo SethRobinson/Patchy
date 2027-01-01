@@ -400,7 +400,7 @@ class UpdateManifestUrlOverride {
 };
 
 
-// GitHub issue 100: Qt 6.11 on Wayland anchors menu bar menus, submenus, QPushButton menus
+// GitHub issue 100: Qt 6.11 and 6.12 on Wayland anchor menu bar menus, submenus, QPushButton menus
 // and combo lists with an unscaled rectangle, so at a 90% or 125% interface scale they
 // open off their item. The filter overrides the anchor through Qt's window property with
 // the rectangle Qt computes, scaled. Offscreen runs the filter on any platform: the
@@ -411,7 +411,8 @@ void ui_wayland_popup_anchor_fix_scales_qt_anchor_rects() {
   CHECK(wayland_popup_anchor_fix_needed(QStringLiteral("wayland"), QVersionNumber(6, 11, 2), 1.25));
   CHECK(wayland_popup_anchor_fix_needed(QStringLiteral("wayland-egl"), QVersionNumber(6, 11, 0), 0.9));
   CHECK(!wayland_popup_anchor_fix_needed(QStringLiteral("wayland"), QVersionNumber(6, 8, 3), 1.25));
-  CHECK(!wayland_popup_anchor_fix_needed(QStringLiteral("wayland"), QVersionNumber(6, 12, 0), 1.25));
+  CHECK(wayland_popup_anchor_fix_needed(QStringLiteral("wayland"), QVersionNumber(6, 12, 1), 1.25));
+  CHECK(!wayland_popup_anchor_fix_needed(QStringLiteral("wayland"), QVersionNumber(6, 13, 0), 1.25));
   CHECK(!wayland_popup_anchor_fix_needed(QStringLiteral("xcb"), QVersionNumber(6, 11, 2), 1.25));
   CHECK(!wayland_popup_anchor_fix_needed(QStringLiteral("wayland"), QVersionNumber(6, 11, 2), 1.0));
   // The rectangles Qt 6.11 sent unscaled in the probe runs (docs/wayland.md).
@@ -1827,7 +1828,7 @@ void ui_photoshop_template_opens_untitled_and_saves() {
   {
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(template_path)});
-    QDragEnterEvent enter(QPoint(50, 50), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(QPoint(50, 50)), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     CHECK(Access::accept_open_file_drag(window, &enter));
   }
 

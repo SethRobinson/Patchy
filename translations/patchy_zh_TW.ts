@@ -9221,10 +9221,6 @@ RGB：%2, %3, %4</translation>
         <translation>圖樣設定適用於 %2 個可編輯圖層中的 %1 個。</translation>
     </message>
     <message>
-        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</source>
-        <translation>無法解碼此 HEIC 影像。HEIC 解碼需要 Flatpak 編解碼器擴充功能；請以下列指令安裝：flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>曝光度</translation>
     </message>
@@ -17890,6 +17886,10 @@ Do you want to replace it?</source>
     <message>
         <source>Split the stack into groups (signatures)</source>
         <translation>把紙疊分成幾組（摺帖）</translation>
+    </message>
+    <message>
+        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
+        <translation>無法解碼此 HEIC 影像。HEIC 解碼需要 Flatpak 編解碼器擴充功能；請以下列指令安裝：flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
 </context>
 <context>

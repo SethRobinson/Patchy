@@ -1,61 +1,47 @@
 # Sourced by the scripts that build or run build/linux-flatpak-qt in the Flatpak SDK
-# (docs/linux-testing.md, "Qt PDF in the SDK"). The SDK has no Qt PDF; the Flatpak takes it
-# from the manifest's base app (packaging/linux/README.md, "Qt PDF"), so the SDK runs get the
-# same library through flatpak run --app-path.
+# (docs/linux-testing.md).
 #
 #   patchy_flatpak_sdk <repository root>
-#     sets PATCHY_SDK_REF       the manifest's sdk//runtime-version (org.kde.Sdk//6.11)
-#          PATCHY_SDK_APP_PATH  a prefix that holds only Qt PDF from the installed base app
-#                               (its library, headers and CMake package), staged once per base
-#                               app commit in <root>/.deps/flatpak-qtpdf/<arch>-<commit>/;
-#                               pass it as --app-path so it is /app, as Qt PDF is in the
-#                               Flatpak, and nothing else of the base app is (QtWebEngine,
-#                               its PDF image format plugin)
-#     Returns non-zero with a message when the manifest, the SDK or the base app is missing.
+#     sets PATCHY_SDK_REF  the manifest's sdk//runtime-version (org.kde.Sdk//6.12)
+#     Returns non-zero with a message when the manifest or the SDK is missing, or the SDK has
+#     no Qt PDF (the KDE runtime carries it since 6.12: packaging/linux/README.md, "Qt PDF")
+#     or not Qt's own translations of Patchy's languages (there too, "Qt's translations").
 patchy_flatpak_sdk() {
-  local root="${1:?patchy_flatpak_sdk needs the repository root}" manifest sdk version base base_version
-  local ref location commit arch stages stage tmp
+  local root="${1:?patchy_flatpak_sdk needs the repository root}" manifest sdk version files
+  local catalog languages="" missing subpaths
   manifest="$root/packaging/linux/flatpak/com.rtsoft.patchy.yml"
   [ -f "$manifest" ] || { echo "ERROR: no Flatpak manifest at $manifest" >&2; return 1; }
   sdk=$(sed -nE 's/^sdk:[[:space:]]*([A-Za-z0-9._-]+).*$/\1/p' "$manifest" | head -1)
   version=$(sed -nE "s/^runtime-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$manifest" | head -1)
-  base=$(sed -nE 's/^base:[[:space:]]*([A-Za-z0-9._-]+).*$/\1/p' "$manifest" | head -1)
-  base_version=$(sed -nE "s/^base-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$manifest" | head -1)
-  if [ -z "$sdk" ] || [ -z "$version" ] || [ -z "$base" ] || [ -z "$base_version" ]; then
-    echo "ERROR: could not read sdk, runtime-version, base and base-version from $manifest" >&2
+  if [ -z "$sdk" ] || [ -z "$version" ]; then
+    echo "ERROR: could not read sdk and runtime-version from $manifest" >&2
     return 1
   fi
   PATCHY_SDK_REF="$sdk//$version"
-  ref="$base//$base_version"
-  if ! flatpak info --user "$ref" >/dev/null 2>&1; then
-    echo "ERROR: the base app $ref (Qt PDF for the SDK runs) is not installed. Install it with:" >&2
-    echo "  flatpak install --user -y flathub $ref" >&2
+  if ! flatpak info --user "$PATCHY_SDK_REF" >/dev/null 2>&1; then
+    echo "ERROR: $PATCHY_SDK_REF is not installed. Install it with:" >&2
+    echo "  flatpak install --user -y flathub $PATCHY_SDK_REF" >&2
     return 1
   fi
-  location="$(flatpak info --user --show-location "$ref")/files"
-  commit=$(flatpak info --user --show-commit "$ref")
-  arch=$(flatpak --default-arch)
-  stages="$root/.deps/flatpak-qtpdf"
-  stage="$stages/$arch-$commit"
-  if [ ! -f "$stage/.complete" ]; then
-    mkdir -p "$stages"
-    tmp=$(mktemp -d "$stages/.staging-XXXXXX")
-    # Exactly what Qt6Pdf's CMake package and the linked program use (Qt6PdfTargets.cmake
-    # names the headers, the metatypes file and the library).
-    (cd "$location" && cp -a --parents include/QtPdf lib/metatypes/qt6pdf_metatypes.json \
-      lib/*-linux-gnu/cmake/Qt6Pdf lib/*-linux-gnu/cmake/Qt6PdfPrivate \
-      lib/*-linux-gnu/libQt6Pdf.so* lib/libQt6Pdf.so* "$tmp/") \
-      || { echo "ERROR: could not stage Qt PDF from $location" >&2; return 1; }
-    printf '%s %s\n' "$ref" "$commit" > "$tmp/.complete"
-    if mv -T "$tmp" "$stage" 2>/dev/null; then
-      echo "== staged Qt PDF from $ref ($commit) in $stage ==" >&2
-    elif [ -f "$stage/.complete" ]; then
-      # Another run staged the same commit first: keep its copy, drop this one.
-      case "$tmp" in "$stages"/.staging-?*) rm -rf -- "$tmp" ;; esac
-    else
-      echo "ERROR: could not move the Qt PDF stage into $stage" >&2
-      return 1
-    fi
+  files="$(flatpak info --user --show-location "$PATCHY_SDK_REF")/files"
+  if ! compgen -G "$files/lib/*-linux-gnu/libQt6Pdf.so.6" >/dev/null; then
+    echo "ERROR: $PATCHY_SDK_REF has no Qt PDF (KDE runtimes before 6.12 do not carry it)" >&2
+    return 1
   fi
-  PATCHY_SDK_APP_PATH=$stage
+  # Since 6.12 these files are links into the SDK's Locale extension, of which Flatpak installs
+  # only the machine's own languages. CMake leaves a missing one out of the build.
+  for catalog in "$root"/translations/patchy_*.ts; do
+    catalog=${catalog##*/patchy_}
+    [ "$catalog" = en.ts ] || languages="$languages ${catalog%.ts}"
+  done
+  # </dev/null: verify-linux.sh is itself piped in over ssh, and flatpak would read the rest of it.
+  # shellcheck disable=SC2016,SC2086 # expanded in the sandbox; plain language codes
+  missing=$(flatpak run --user --command=sh "$PATCHY_SDK_REF" -c \
+    'for l in "$@"; do [ -s "/usr/translations/qtbase_$l.qm" ] || printf " %s" "$l"; done' sh $languages </dev/null) || missing=" (not readable)"
+  if [ -n "$missing" ]; then
+    subpaths=$(for catalog in en $languages; do printf -- '--subpath=/%s\n' "${catalog%%_*}"; done | sort -u | tr '\n' ' ')
+    echo "ERROR: $PATCHY_SDK_REF lacks Qt's own translations for:$missing. Install them with:" >&2
+    echo "  flatpak update --user -y ${subpaths}$sdk.Locale//$version" >&2
+    return 1
+  fi
 }

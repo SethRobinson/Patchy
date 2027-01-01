@@ -87,6 +87,7 @@
 
 using patchy::test::ui::accept_save_file_dialog_then;
 using patchy::test::ui::capture_widget_artifact;
+using patchy::test::ui::drag_event_position;
 using patchy::test::ui::find_top_level_dialog;
 using patchy::test::ui::require_action;
 using patchy::test::ui::save_image_artifact;
@@ -264,7 +265,8 @@ void ui_open_folder_drop_and_cli_expand_directories() {
   {
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(second.path())});
-    QDragEnterEvent enter(QPoint(50, 50), Qt::CopyAction | Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(QPoint(50, 50)), Qt::CopyAction | Qt::MoveAction, &mime,
+                          Qt::LeftButton, Qt::NoModifier);
     CHECK(MainWindowTestAccess::accept_open_file_drag(window, &enter));
     QDropEvent drop(QPointF(50, 50), Qt::CopyAction | Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
     CHECK(MainWindowTestAccess::open_dropped_files(window, &drop));

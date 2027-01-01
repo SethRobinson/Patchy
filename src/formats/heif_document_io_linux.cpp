@@ -177,7 +177,7 @@ constexpr std::string_view kHevcPluginMissingMessage = PATCHY_TRANSLATE_NOOP(
 constexpr std::string_view kFlatpakCodecMessage = PATCHY_TRANSLATE_NOOP(
     "QObject",
     "Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; "
-    "install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra");
+    "install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra");
 
 template <typename Function>
 bool resolve(void* handle, const char* name, Function& target) {

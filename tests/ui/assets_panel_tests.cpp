@@ -285,10 +285,10 @@ AssetDrop send_asset_drop(QWidget& target, QPoint position, const QStringList& a
                own_process ? QByteArray::number(QCoreApplication::applicationPid()) : QByteArray("1"));
   const Qt::DropActions actions = Qt::CopyAction;
   AssetDrop result;
-  QDragEnterEvent enter(position, actions, &mime, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent enter(drag_event_position(position), actions, &mime, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&target, &enter);
   result.entered = enter.isAccepted();
-  QDragMoveEvent move(position, actions, &mime, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent move(drag_event_position(position), actions, &mime, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&target, &move);
   result.move_accepted = move.isAccepted();
   QDropEvent drop(QPointF(position), actions, &mime, Qt::LeftButton, Qt::NoModifier);

@@ -9221,10 +9221,6 @@ RGB: %2, %3, %4</translation>
         <translation>패턴 설정은 편집 가능한 레이어 %2개 중 %1개에 적용됩니다.</translation>
     </message>
     <message>
-        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</source>
-        <translation>이 HEIC 이미지를 디코딩할 수 없습니다. HEIC 디코딩에는 Flatpak 코덱 확장이 필요합니다. 다음을 사용하여 설치하세요: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>노출</translation>
     </message>
@@ -17890,6 +17886,10 @@ Do you want to replace it?</source>
     <message>
         <source>Split the stack into groups (signatures)</source>
         <translation>종이 묶음을 그룹(접지)으로 나누기</translation>
+    </message>
+    <message>
+        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
+        <translation>이 HEIC 이미지를 디코딩할 수 없습니다. HEIC 디코딩에는 Flatpak 코덱 확장이 필요합니다. 다음을 사용하여 설치하세요: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
 </context>
 <context>

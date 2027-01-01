@@ -89,7 +89,7 @@ timeout 300 flatpak run --user --env=PATCHY_SETTINGS_DIR="$SMOKE/settings" --env
 [ "$(tail -n 1 "$SMOKE/out.txt")" = "[done]" ] || { cat "$SMOKE/out.txt" >&2; exit 1; }
 cat "$SMOKE/out.txt"
 # packaging/package-selftest.js, as verify-linux.sh runs it on x86_64: every codec writes and
-# reads back, PDF opening included (Qt PDF from the manifest's base app).
+# reads back, PDF opening included (Qt PDF from the runtime).
 mkdir -p "$SMOKE/selftest-settings" "$SMOKE/selftest"
 cp "$HOME/patchy/src/packaging/package-selftest.js" "$SMOKE/selftest.js"
 timeout 300 flatpak run --user --env=PATCHY_SETTINGS_DIR="$SMOKE/selftest-settings" --env=PATCHY_NO_SOUND=1 \

@@ -9243,10 +9243,6 @@ RGB: %2, %3, %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17935,6 +17931,10 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Split the stack into groups (signatures)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

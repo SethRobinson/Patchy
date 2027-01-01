@@ -494,7 +494,7 @@ int main(int argc, char* argv[]) {
   // pinning); must match packaging/linux/com.rtsoft.patchy.desktop.
   QGuiApplication::setDesktopFileName(QStringLiteral("com.rtsoft.patchy"));
 #endif
-  // Qt 6.11 places menus and combo lists off their anchor on Wayland at a non-100% interface
+  // Qt 6.11 and 6.12 place menus and combo lists off their anchor on Wayland at a non-100% interface
   // scale (GitHub issue 100); a no-op elsewhere.
   patchy::ui::install_wayland_popup_anchor_fix();
   // Qt before 6.10 shows a cursor change in one window over whatever window the pointer is

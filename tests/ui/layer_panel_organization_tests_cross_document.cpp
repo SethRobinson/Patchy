@@ -607,7 +607,8 @@ void ui_layer_footer_drop_hint_stays_clear_of_pointer() {
     QApplication::processEvents();
     style.polish_count = 0;
 
-    QDragEnterEvent enter(button->rect().center(), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(button->rect().center()), Qt::MoveAction, &mime_data,
+                          Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(button, &enter);
     CHECK(enter.isAccepted());
     CHECK(button->property("layerDropActive").toBool());
@@ -630,7 +631,7 @@ void ui_layer_footer_drop_hint_stays_clear_of_pointer() {
 
     for (int step = 0; step <= 12; ++step) {
       const QPoint position(1 + step * (button->width() - 3) / 12, 1 + step * (button->height() - 3) / 12);
-      QDragMoveEvent move(position, Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+      QDragMoveEvent move(drag_event_position(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
       QApplication::sendEvent(button, &move);
       CHECK(move.isAccepted());
       CHECK(move.dropAction() == Qt::MoveAction);

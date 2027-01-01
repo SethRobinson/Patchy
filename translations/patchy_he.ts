@@ -3270,10 +3270,6 @@ Debian/Ubuntu: sudo apt install libheif-plugin-libde265
 Fedora (RPM Fusion): sudo dnf install libheif-freeworld</translation>
     </message>
     <message>
-        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</source>
-        <translation>לא ניתן לפענח תמונת HEIC זו. פענוח HEIC דורש את הרחבת הקודקים של Flatpak; ניתן להתקין אותה באמצעות: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</translation>
-    </message>
-    <message>
         <source>This HEIF image&apos;s dimensions are not supported</source>
         <translation>הממדים של תמונת ה-HEIF הזו אינם נתמכים</translation>
     </message>
@@ -17954,6 +17950,10 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Split the stack into groups (signatures)</source>
         <translation>חלוקת הערימה לקבוצות (קונטרסים)</translation>
+    </message>
+    <message>
+        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
+        <translation>לא ניתן לפענח תמונת HEIC זו. פענוח HEIC דורש את הרחבת הקודקים של Flatpak; ניתן להתקין אותה באמצעות: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
 </context>
 <context>

@@ -6,7 +6,7 @@ This page covers the Flatpak. The AppImage is built and tested on its own toolch
 
 The Flatpak takes Qt from the
 `org.kde.Platform` runtime named in `packaging/linux/flatpak/com.rtsoft.patchy.yml`
-(branch 6.11). Run Flatpak verification against that runtime's Qt. A test that passes
+(branch 6.12). Run Flatpak verification against that runtime's Qt. A test that passes
 against the Qt 6.8.3 desktop kit can miss a regression specific to the runtime.
 
 ## The rule
@@ -23,36 +23,29 @@ against the Qt 6.8.3 desktop kit can miss a regression specific to the runtime.
 
 `-Target linux` selects the `linux-flatpak-qt` preset (`build/linux-flatpak-qt`, Release,
 tests on, no `CMAKE_PREFIX_PATH`). `scripts/remote/build-and-test.sh` sees that preset,
-reads `sdk` and `runtime-version` from the manifest, and re-runs itself inside the SDK
-with the Flatpak's Qt PDF as `/app` ([below](#qt-pdf-in-the-sdk)):
+reads `sdk` and `runtime-version` from the manifest, and re-runs itself inside the SDK:
 
-    flatpak run --user --filesystem=home --app-path=<Qt PDF stage> --command=bash org.kde.Sdk//<version> \
+    flatpak run --user --filesystem=home --command=bash org.kde.Sdk//<version> \
       ~/patchy/src/scripts/remote/build-and-test.sh linux-flatpak-qt [--filter ...]
 
 Inside the sandbox (`/.flatpak-info` exists) the script skips the host tool path and the
-dpkg sysroot, so cmake, ninja, the compiler (GCC 15.2.0 for 6.11), Qt and the fonts all
+dpkg sysroot, so cmake, ninja, the compiler (GCC 16.2.0 for 6.12), Qt, Qt PDF and the fonts all
 come from the SDK. The source tree and `.deps` (ONNX Runtime, AI models) are the host's,
 through `--filesystem=home`. The only prerequisite is the SDK `make-flatpak.sh` already
-needs: `flatpak install --user -y flathub org.kde.Platform//<version> org.kde.Sdk//<version>
-io.qt.qtwebengine.BaseApp//<version>`.
+needs: `flatpak install --user -y flathub org.kde.Platform//<version> org.kde.Sdk//<version>`, with
+the SDK's language packs (the script prints the command that adds them;
+[why](../packaging/linux/README.md#qts-translations)).
 
-To run one test by hand, enter the same sandbox (with the same `--app-path`) and run the
-binary from `build/linux-flatpak-qt` with `QT_QPA_PLATFORM=offscreen`.
+Every file in a Flatpak runtime has the same modification time, so ninja cannot tell that an
+update changed the compiler, Qt or `moc`. The script keeps the SDK commit of the last build in
+`build/linux-flatpak-qt/.patchy-sdk-commit` and starts from an empty folder when it differs.
 
-### Qt PDF in the SDK
+To run one test by hand, enter the same sandbox and run the binary from `build/linux-flatpak-qt` with `QT_QPA_PLATFORM=offscreen`.
 
-The SDK has no Qt PDF; the Flatpak takes `libQt6Pdf` from its base app
-([packaging/linux/README.md](../packaging/linux/README.md#qt-pdf)). `scripts/remote/flatpak-sdk.sh`
-(`patchy_flatpak_sdk <root>`) reads the SDK and the base app from the manifest, copies only
-Qt PDF's library, headers and CMake package from the installed base into
-`.deps/flatpak-qtpdf/<arch>-<base commit>/` (once per commit) and returns it for
-`flatpak run --app-path`, so the build and its tests see Qt PDF at `/app` as the Flatpak
-does, and nothing else of the base (QtWebEngine, its PDF image format plug-in). Inside,
-`build-and-test.sh` adds `/app` to `CMAKE_PREFIX_PATH`, and the `linux-flatpak-qt` preset
-sets `PATCHY_REQUIRE_PDF_IMPORT=ON`, so a build without Qt PDF fails to configure. Every
-script that runs a `build/linux-flatpak-qt` binary in the SDK uses the helper:
-`verify-linux.sh`, `kwin-rig.sh` (`BUILD=`) and the `wayland-popups/live-*.sh` rigs. A
-binary of that build run in the bare SDK fails to load `libQt6Pdf.so.6`.
+The SDK has Qt PDF since 6.12 ([packaging/linux/README.md](../packaging/linux/README.md#qt-pdf)).
+The preset sets `PATCHY_REQUIRE_PDF_IMPORT=ON`, so a build without it fails to configure, and
+`scripts/remote/flatpak-sdk.sh` (`patchy_flatpak_sdk <root>`, which names the manifest's SDK for
+every script that runs a `build/linux-flatpak-qt` binary) refuses an SDK that lacks it.
 
 `-NativeQt` selects the older `linux-release` preset (system GCC, the aqt Qt 6.8.3 in
 `.deps`). Use it only for tools that need a host binary: the `linux-asan` sync, or a
@@ -66,11 +59,13 @@ What this does not cover:
 - The suites run offscreen. A bug that needs real input or a real window is checked on
   the Flatpak itself in a private X server: `Xvfb :<n>`, then `flatpak run
   --env=QT_QPA_PLATFORM=xcb --env=PATCHY_SETTINGS_DIR=<dir> com.rtsoft.patchy` under
-  `dbus-run-session`, or `flatpak-builder --run <build dir> <manifest> patchy` for an
-  unreleased tree built with `flatpak-builder <build dir> <manifest>` (no `--repo`, and
-  never `make-flatpak.sh`, which deletes the release bundles in `build/package`). XTest
-  through Python `ctypes` on `libXtst.so.6` sends real clicks without extra packages;
-  ImageMagick `import -window root` captures.
+  `dbus-run-session`. For an unreleased tree, run `make-flatpak.sh` in a clone of its own
+  (never in the release work tree: it deletes the bundles in `build/package`), then start the
+  result as its `in_package` does: `flatpak build --runtime --with-appdir ... <build dir>
+  patchy`, or `flatpak build-commit-from` its repository to another branch and install that
+  beside the released one. Not `flatpak-builder --run`: an older host Flatpak refuses the
+  manifest's USB permission. XTest through Python `ctypes` on `libXtst.so.6` sends real clicks
+  without extra packages; ImageMagick `import -window root` captures.
 - Killing the `flatpak run` process leaves the sandboxed Patchy running (it does not
   match `pgrep -f com.rtsoft.patchy` either). Stop the app's own PID (`pgrep -x -f
   "patchy <args>"`), confirm with `flatpak ps`, and remove the attach and single-instance
@@ -104,7 +99,12 @@ fixture exists) in the sandbox ([text-render-calibration.md](text-render-calibra
 
 The tests build on both Qt 6.8.3 and the runtime's Qt: `QImage::mirrored` is deprecated
 from Qt 6.9 and its replacement `flipped` does not exist in 6.8.3, so tests call a
-version-checked helper (`mirrored_horizontally`, or `turned_half` in `tests/ui/ui_test_support.hpp` for a half turn). The SDK's GCC 15 reports `-Warray-bounds`
+version-checked helper (`mirrored_horizontally`, or `turned_half` in `tests/ui/ui_test_support.hpp` for a half turn).
+Qt 6.12 does the same to the `QPoint` constructors of `QDragEnterEvent` and `QDragMoveEvent`: tests pass
+`drag_event_position(point)` from that header. From Qt 6.12 a press on a button with a menu opens the
+menu and returns (before, it returned once the menu had closed), so a test that presses one waits with
+`process_events_until` for what its timer does in the menu; `QToolButton::showMenu()` still returns
+after the menu closes. The SDK's GCC (15 and 16) reports `-Warray-bounds`
 false positives in test helpers that reserving the vector up front avoids.
 
 ## Runtime updates and the spin box field (Qt 6.11.3)

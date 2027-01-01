@@ -125,10 +125,12 @@ struct DropOutcome {
 DropOutcome send_mime_drop(QWidget& target, QPoint position, const QMimeData& mime,
                            const std::function<void()>& after_drop = {}) {
   DropOutcome outcome;
-  QDragEnterEvent enter(position, Qt::CopyAction | Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent enter(drag_event_position(position), Qt::CopyAction | Qt::MoveAction, &mime,
+                        Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&target, &enter);
   outcome.entered = enter.isAccepted();
-  QDragMoveEvent move(position, Qt::CopyAction | Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent move(drag_event_position(position), Qt::CopyAction | Qt::MoveAction, &mime,
+                      Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&target, &move);
   outcome.moved = move.isAccepted();
   QDropEvent drop(QPointF(position), Qt::CopyAction | Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);

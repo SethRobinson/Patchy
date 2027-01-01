@@ -797,7 +797,7 @@ void ui_script_install_drop_routes_patchyscript_and_zip() {
     mime.setUrls({QUrl::fromLocalFile(path)});
     const Qt::DropActions actions = Qt::CopyAction;
     const QPoint position(window.width() / 2, window.height() / 2);
-    QDragEnterEvent enter(position, actions, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(position), actions, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(&window, &enter);
     QDropEvent event(QPointF(position), actions, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(&window, &event);

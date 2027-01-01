@@ -805,7 +805,7 @@ void send_pixel_wheel(QWidget& widget, QPoint position, int pixel_delta, Qt::Key
 void send_layer_drag_enter(QListWidget& list, QPoint position, const std::vector<patchy::LayerId>& ids) {
   QMimeData mime_data;
   mime_data.setData(QString::fromLatin1(patchy::ui::kLayerDragMimeType), patchy::ui::layer_ids_to_mime_data(ids));
-  QDragEnterEvent event(position, Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent event(drag_event_position(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(list.viewport(), &event);
   QApplication::processEvents();
 }
@@ -813,7 +813,7 @@ void send_layer_drag_enter(QListWidget& list, QPoint position, const std::vector
 void send_layer_drag_move(QListWidget& list, QPoint position, const std::vector<patchy::LayerId>& ids) {
   QMimeData mime_data;
   mime_data.setData(QString::fromLatin1(patchy::ui::kLayerDragMimeType), patchy::ui::layer_ids_to_mime_data(ids));
-  QDragMoveEvent event(position, Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent event(drag_event_position(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(list.viewport(), &event);
   QApplication::processEvents();
 }
@@ -827,9 +827,9 @@ void send_layer_drag_leave(QListWidget& list) {
 void send_layer_drop(QListWidget& list, QPoint position, const std::vector<patchy::LayerId>& ids) {
   QMimeData mime_data;
   mime_data.setData(QString::fromLatin1(patchy::ui::kLayerDragMimeType), patchy::ui::layer_ids_to_mime_data(ids));
-  QDragEnterEvent enter(position, Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent enter(drag_event_position(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(list.viewport(), &enter);
-  QDragMoveEvent move(position, Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent move(drag_event_position(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(list.viewport(), &move);
   QDropEvent event(QPointF(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(list.viewport(), &event);
@@ -841,9 +841,9 @@ void send_layer_button_drop(QWidget& button, const std::vector<patchy::LayerId>&
   QMimeData mime_data;
   mime_data.setData(QString::fromLatin1(patchy::ui::kLayerDragMimeType), patchy::ui::layer_ids_to_mime_data(ids));
   const auto position = button.rect().center();
-  QDragEnterEvent enter(position, Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent enter(drag_event_position(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&button, &enter);
-  QDragMoveEvent move(position, Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent move(drag_event_position(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&button, &move);
   QDropEvent drop(QPointF(position), Qt::MoveAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&button, &drop);
@@ -861,12 +861,12 @@ void send_layer_drop_to_widget(QWidget& target, QPoint position, const std::vect
                       patchy::ui::layer_drag_source_session_to_mime_data(*source_session_id));
   }
   const Qt::DropActions actions = Qt::CopyAction | Qt::MoveAction;
-  QDragEnterEvent enter(position, actions, &mime_data, Qt::LeftButton, modifiers);
+  QDragEnterEvent enter(drag_event_position(position), actions, &mime_data, Qt::LeftButton, modifiers);
   QApplication::sendEvent(&target, &enter);
   if (entered != nullptr) {
     *entered = enter.isAccepted();
   }
-  QDragMoveEvent move(position, actions, &mime_data, Qt::LeftButton, modifiers);
+  QDragMoveEvent move(drag_event_position(position), actions, &mime_data, Qt::LeftButton, modifiers);
   QApplication::sendEvent(&target, &move);
   QDropEvent drop(QPointF(position), actions, &mime_data, Qt::LeftButton, modifiers);
   QApplication::sendEvent(&target, &drop);

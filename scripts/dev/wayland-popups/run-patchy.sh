@@ -16,7 +16,10 @@ OUT=$ROOT/build/wayland-108
 POP=$ROOT/build/wayland-popups
 mkdir -p "$OUT"
 WD=$(cat "$POP/display"); SOCK=$(cat "$POP/swaysock")
-SDK="org.kde.Sdk//6.11"
+# The manifest's SDK (scripts/remote/flatpak-sdk.sh).
+. "$ROOT/scripts/remote/flatpak-sdk.sh"
+patchy_flatpak_sdk "$ROOT" || exit 1
+SDK=$PATCHY_SDK_REF
 CONTAINER=patchy-wayland-popups
 SCALE_FILE=$OUT/scale
 shot() { podman exec --user "$(id -u)" -e XDG_RUNTIME_DIR=/xdg -e WAYLAND_DISPLAY="$WD" -e SWAYSOCK="$SOCK" "$CONTAINER" grim "/out/$1.png" && cp "$POP/$1.png" "$OUT/$1.png" && echo "shot: $OUT/$1.png"; }

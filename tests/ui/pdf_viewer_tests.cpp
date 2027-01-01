@@ -95,6 +95,7 @@
 #include <utility>
 #include <vector>
 
+using patchy::test::ui::drag_event_position;
 using patchy::test::ui::find_top_level_dialog;
 using patchy::test::ui::process_events_until;
 using patchy::test::ui::SettingsValueRestorer;
@@ -393,7 +394,7 @@ void ui_pdf_viewer_open_updates_home_recent_list() {
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(third)});
     const QPoint position = viewer->rect().center();
-    QDragEnterEvent enter(position, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(position), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(viewer, &enter);
     QDropEvent drop(QPointF(position), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(viewer, &drop);
@@ -498,7 +499,7 @@ void ui_pdf_viewer_opens_dropped_files() {
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(QFileInfo(file).absoluteFilePath())});
     const QPoint position = viewer->rect().center();
-    QDragEnterEvent enter(position, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(position), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(viewer, &enter);
     CHECK(enter.isAccepted());
     QDropEvent drop(QPointF(position), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
@@ -3159,7 +3160,7 @@ void ui_illustrator_ai_opens_like_a_pdf() {
   {
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(art)});
-    QDragEnterEvent enter(QPoint(50, 50), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(drag_event_position(QPoint(50, 50)), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     CHECK(MainWindowTestAccess::accept_open_file_drag(window, &enter));
   }
 
@@ -4006,8 +4007,8 @@ void ui_pdf_import_asks_the_pdf_library_for_text_without_a_unicode_table() {
   CHECK(details.texts.contains(text("\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E")));  // day, book, word
   CHECK(details.texts.contains(QStringLiteral("Pa")));
   // The vertical run below is recovered only when the PDF library itself reads it. Qt 6.8.3's
-  // PDFium does; Qt 6.11.3's, the Flatpak's (from Flathub's QtWebEngine base app), reads no
-  // text from this vertical run, so the import has no answer to learn from
+  // PDFium does; Qt 6.11.3's and 6.12.1's (the Flatpak's) read no text from this vertical run,
+  // so the import has no answer to learn from
   // (docs/pdf-import-fonts.md). Then the horizontal runs above are the only text, and the
   // notice names the font whose vertical text stayed unrecovered.
   QPdfDocument library;

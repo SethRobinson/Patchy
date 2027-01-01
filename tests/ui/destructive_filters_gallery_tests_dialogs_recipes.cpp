@@ -1718,10 +1718,10 @@ void ui_filter_gallery_drag_events_reach_stack_during_preview_lock() {
     const auto send_drag_sequence = [&](QWidget& target,
                                         QMimeData& mime_data) {
       const auto position = target.rect().center();
-      QDragEnterEvent enter(position, Qt::MoveAction, &mime_data,
+      QDragEnterEvent enter(drag_event_position(position), Qt::MoveAction, &mime_data,
                             Qt::LeftButton, Qt::NoModifier);
       QApplication::sendEvent(&target, &enter);
-      QDragMoveEvent move(position, Qt::MoveAction, &mime_data,
+      QDragMoveEvent move(drag_event_position(position), Qt::MoveAction, &mime_data,
                           Qt::LeftButton, Qt::NoModifier);
       QApplication::sendEvent(&target, &move);
       QDropEvent drop(QPointF(position), Qt::MoveAction, &mime_data,

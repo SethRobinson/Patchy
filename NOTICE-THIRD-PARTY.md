@@ -33,10 +33,8 @@ license together with Apache License 2.0 components. Patchy uses it only to
 render PDF pages to images when opening a `.pdf` file; PDF writing goes through
 Qt GUI's own QPdfWriter and needs no part of it. The full component list and
 license text ship in `licenses/qt/qtpdf-<version>.spdx` (in the macOS app,
-`Contents/Resources/licenses/qt/`; in the Flatpak, `share/licenses/com.rtsoft.patchy/qt/`).
-The Flatpak's Qt PDF library is Flathub's build from the io.qt.qtwebengine.BaseApp for its
-KDE runtime; `qtpdf-SOURCES.txt` and `qtpdf-baseapp-manifest.json` beside the notice name
-its exact source and where to get it.
+`Contents/Resources/licenses/qt/`). The Flatpak carries no copy of Qt PDF: it uses the one in
+its KDE runtime, which ships the library's notices with it.
 
 The Windows package also includes the Qt plugins needed by the current app:
 

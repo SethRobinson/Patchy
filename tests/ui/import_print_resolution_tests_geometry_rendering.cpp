@@ -1091,12 +1091,14 @@ void ui_dragged_image_file_opens_document_tab() {
   mime_data.setUrls(QList<QUrl>{QUrl::fromLocalFile(image_path_qt)});
   const auto drop_position = canvas->rect().center();
 
-  QDragEnterEvent drag_enter(drop_position, Qt::CopyAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent drag_enter(drag_event_position(drop_position), Qt::CopyAction, &mime_data,
+                             Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(canvas, &drag_enter);
   QApplication::processEvents();
   CHECK(drag_enter.isAccepted());
 
-  QDragMoveEvent drag_move(drop_position, Qt::CopyAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent drag_move(drag_event_position(drop_position), Qt::CopyAction, &mime_data,
+                           Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(canvas, &drag_move);
   QApplication::processEvents();
   CHECK(drag_move.isAccepted());
@@ -1152,7 +1154,7 @@ void ui_file_drop_discards_work_when_owner_closes() {
     {
       QMimeData mime;
       mime.setUrls({QUrl::fromLocalFile(path)});
-      QDragEnterEvent enter(QPoint(50, 50), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+      QDragEnterEvent enter(drag_event_position(QPoint(50, 50)), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
       QApplication::sendEvent(window.get(), &enter);
       CHECK(enter.isAccepted());
       QDropEvent drop(QPointF(50, 50), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
@@ -1226,9 +1228,11 @@ void ui_open_progress_dialog_fits_title_or_elides_name_in_middle() {
     QMimeData mime_data;
     mime_data.setUrls(QList<QUrl>{QUrl::fromLocalFile(image_path)});
     const auto drop_position = canvas->rect().center();
-    QDragEnterEvent drag_enter(drop_position, Qt::CopyAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent drag_enter(drag_event_position(drop_position), Qt::CopyAction, &mime_data,
+                               Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(canvas, &drag_enter);
-    QDragMoveEvent drag_move(drop_position, Qt::CopyAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+    QDragMoveEvent drag_move(drag_event_position(drop_position), Qt::CopyAction, &mime_data,
+                             Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(canvas, &drag_move);
     QApplication::processEvents();
 
@@ -1286,12 +1290,14 @@ void ui_reported_psd_open_shows_progress_dialog_if_available() {
   mime_data.setUrls(QList<QUrl>{QUrl::fromLocalFile(psd_path)});
   const auto drop_position = canvas->rect().center();
 
-  QDragEnterEvent drag_enter(drop_position, Qt::CopyAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent drag_enter(drag_event_position(drop_position), Qt::CopyAction, &mime_data,
+                             Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(canvas, &drag_enter);
   QApplication::processEvents();
   CHECK(drag_enter.isAccepted());
 
-  QDragMoveEvent drag_move(drop_position, Qt::CopyAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent drag_move(drag_event_position(drop_position), Qt::CopyAction, &mime_data,
+                           Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(canvas, &drag_move);
   QApplication::processEvents();
   CHECK(drag_move.isAccepted());

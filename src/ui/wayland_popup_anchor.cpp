@@ -111,7 +111,7 @@ class WaylandPopupAnchorFilter : public QObject {
 bool wayland_popup_anchor_fix_needed(const QString& platform_name, const QVersionNumber& qt_version,
                                      double scale_factor) {
   return platform_name.startsWith(QLatin1String("wayland"), Qt::CaseInsensitive) &&
-         qt_version >= QVersionNumber(6, 11) && qt_version < QVersionNumber(6, 12) &&
+         qt_version >= QVersionNumber(6, 11) && qt_version < QVersionNumber(6, 13) &&
          std::abs(scale_factor - 1.0) > 1e-6;
 }
 

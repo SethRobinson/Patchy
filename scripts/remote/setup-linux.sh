@@ -92,21 +92,21 @@ MANIFEST="$SRC/packaging/linux/flatpak/com.rtsoft.patchy.yml"
 if [ -f "$MANIFEST" ]; then
   SDK_VERSION=$(sed -nE "s/^runtime-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$MANIFEST" | head -1)
   if flatpak info --user "org.kde.Sdk//$SDK_VERSION" >/dev/null 2>&1; then
-    echo "Flatpak SDK: org.kde.Sdk//$SDK_VERSION OK"
+    # Qt PDF and Qt's translations included; prints what to install when something is missing.
+    . "$SRC/scripts/remote/flatpak-sdk.sh"
+    if patchy_flatpak_sdk "$SRC"; then echo "Flatpak SDK: org.kde.Sdk//$SDK_VERSION OK"; fi
   else
     echo "Flatpak SDK missing (the Linux suites need it). Install with:"
     echo "  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
     echo "  flatpak install --user -y flathub org.kde.Platform//$SDK_VERSION org.kde.Sdk//$SDK_VERSION"
+    echo "  then rerun this script: it also checks the SDK's language packs"
   fi
-  # Qt PDF for the Flatpak and the SDK suites comes from the manifest's base app
-  # (packaging/linux/README.md, "Qt PDF").
-  BASE_APP=$(sed -nE 's/^base:[[:space:]]*([A-Za-z0-9._-]+).*$/\1/p' "$MANIFEST" | head -1)
-  BASE_VERSION=$(sed -nE "s/^base-version:[[:space:]]*'?([0-9.]+)'?.*$/\1/p" "$MANIFEST" | head -1)
-  if [ -n "$BASE_APP" ] && flatpak info --user "$BASE_APP//$BASE_VERSION" >/dev/null 2>&1; then
-    echo "Flatpak base app: $BASE_APP//$BASE_VERSION OK"
-  elif [ -n "$BASE_APP" ]; then
-    echo "Flatpak base app missing (the Flatpak build and the Linux suites need its Qt PDF). Install with:"
-    echo "  flatpak install --user -y flathub $BASE_APP//$BASE_VERSION"
+  # The Flatpak package is built with Flathub's own builder (packaging/linux/make-flatpak.sh).
+  if flatpak info --user org.flatpak.Builder >/dev/null 2>&1; then
+    echo "Flatpak builder: org.flatpak.Builder OK"
+  else
+    echo "Flatpak builder missing (the Flatpak build needs it). Install with:"
+    echo "  flatpak install --user -y flathub org.flatpak.Builder"
   fi
 fi
 echo "== linux setup complete =="

@@ -9281,10 +9281,6 @@ RGB: %2, %3, %4</translation>
         <translation>Налаштування візерунка застосовуються до %1 із %2 шарів, доступних для редагування.</translation>
     </message>
     <message>
-        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</source>
-        <translation>Не вдалося декодувати це зображення HEIC. Для декодування HEIC потрібне розширення з кодеками Flatpak. Установіть його командою: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra</translation>
-    </message>
-    <message>
         <source>Exposure</source>
         <translation>Експозиція</translation>
     </message>
@@ -18018,6 +18014,10 @@ Do you want to replace it?</source>
     <message>
         <source>Split the stack into groups (signatures)</source>
         <translation>Розділіть стос на групи (зошити)</translation>
+    </message>
+    <message>
+        <source>Unable to decode this HEIC image. HEIC decoding needs the Flatpak codec extension; install it with: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</source>
+        <translation>Не вдалося декодувати це зображення HEIC. Для декодування HEIC потрібне розширення з кодеками Flatpak. Установіть його командою: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
 </context>
 <context>

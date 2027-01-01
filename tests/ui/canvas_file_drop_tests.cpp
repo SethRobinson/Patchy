@@ -208,10 +208,10 @@ FileDrop send_file_drop(QWidget& target, QPoint position, const QStringList& pat
   mime.setUrls(urls);
   const Qt::DropActions actions = Qt::CopyAction | Qt::MoveAction;
   FileDrop result;
-  QDragEnterEvent enter(position, actions, &mime, Qt::LeftButton, Qt::NoModifier);
+  QDragEnterEvent enter(drag_event_position(position), actions, &mime, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&target, &enter);
   result.entered = enter.isAccepted();
-  QDragMoveEvent move(position, actions, &mime, Qt::LeftButton, Qt::NoModifier);
+  QDragMoveEvent move(drag_event_position(position), actions, &mime, Qt::LeftButton, Qt::NoModifier);
   QApplication::sendEvent(&target, &move);
   result.move_accepted = move.isAccepted();
   QDropEvent drop(QPointF(position), actions, &mime, Qt::LeftButton, Qt::NoModifier);

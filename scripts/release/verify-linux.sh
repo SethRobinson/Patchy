@@ -42,11 +42,10 @@ echo '== NATIVE MCP SUITE (linux-flatpak-qt, inside its SDK) =='
 # The build the full suites just made, run in the SDK it was built in. Not linux-release:
 # nothing rebuilds that preset any more, so this suite checked a weeks-old binary until the
 # 1.20 settings folder change broke its recent-history test.
-# Its Qt PDF is the base app's, as /app (scripts/remote/flatpak-sdk.sh).
 . scripts/remote/flatpak-sdk.sh
 patchy_flatpak_sdk "$PWD"
 [ -x build/linux-flatpak-qt/patchy ] || { echo 'missing build/linux-flatpak-qt/patchy (run the full suites first)' >&2; exit 1; }
-nice -n 10 flatpak run --user --filesystem=home --app-path="$PATCHY_SDK_APP_PATH" --command=bash "$PATCHY_SDK_REF" -c \
+nice -n 10 flatpak run --user --filesystem=home --command=bash "$PATCHY_SDK_REF" -c \
   'cd "$HOME/patchy/src" && .deps/mcp-client-flatpak/bin/python tests/mcp_client_tests.py build/linux-flatpak-qt/patchy-mcp'
 
 if flatpak ps --columns=application | grep -qx com.rtsoft.patchy; then
@@ -72,7 +71,7 @@ flatpak install --user -y "$FLATPAK_BUNDLE"
 
 echo '== FLATPAK PACKAGE SELF-TEST =='
 # packaging/package-selftest.js in the installed Flatpak, as verify-mac.sh runs it in the
-# dmg: every codec writes and reads back, so a Flatpak whose Qt PDF (from the base app,
+# dmg: every codec writes and reads back, so a Flatpak whose Qt PDF (from the runtime,
 # packaging/linux/README.md) is missing fails on the PDF, plus the font, automatic
 # selection, GEGL and G'MIC.
 selftest_work="$PWD/build/verify-selftest/flatpak"

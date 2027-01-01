@@ -26,6 +26,12 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 #pragma GCC diagnostic ignored "-Wshadow"
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#if !defined(__clang__)
+// GCC 16: one false positive in ReadAttribute's resize(1), which it reports under either of
+// these. Both names end in "=" (the options GCC prints); clang does not know them.
+#pragma GCC diagnostic ignored "-Warray-bounds="
+#pragma GCC diagnostic ignored "-Wstringop-overflow="
+#endif
 #endif
 #include "formats/tinyexr/tinyexr.h"
 #if defined(_MSC_VER)

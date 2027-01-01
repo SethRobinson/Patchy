@@ -203,13 +203,13 @@ public:
     mime_.setData(QString::fromLatin1(patchy::ui::kLayerDragSourceSessionMimeType),
                   patchy::ui::layer_drag_source_session_to_mime_data(
                       Access::session_id_for_canvas(scene.window, scene.canvas)));
-    QDragEnterEvent enter(position, kActions, &mime_, Qt::LeftButton, modifiers_);
+    QDragEnterEvent enter(drag_event_position(position), kActions, &mime_, Qt::LeftButton, modifiers_);
     QApplication::sendEvent(list_.viewport(), &enter);
     CHECK(enter.isAccepted());
     move(position);
   }
   void move(QPoint position) {
-    QDragMoveEvent event(position, kActions, &mime_, Qt::LeftButton, modifiers_);
+    QDragMoveEvent event(drag_event_position(position), kActions, &mime_, Qt::LeftButton, modifiers_);
     QApplication::sendEvent(list_.viewport(), &event);
     CHECK(event.isAccepted());
     action_ = event.dropAction();

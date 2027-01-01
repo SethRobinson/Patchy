@@ -130,7 +130,7 @@ Unaffected: context menus (`QMenu::popup`/`exec` at a point) and QToolButton men
 set no control rectangle; Qt 6.8.3 (the AppImage, Windows, macOS), whose anchor is the
 popup's own native position; X11.
 
-Measured on Qt 6.11.2 with the [sway popup probe](wayland-test-rigs.md#measuring-popup-placement-headlessly), 125%, a 159 px wide Image menu: the Mode
+Measured on Qt 6.11.2, with the same numbers on 6.12.1 (January 2027), with the [sway popup probe](wayland-test-rigs.md#measuring-popup-placement-headlessly), 125%, a 159 px wide Image menu: the Mode
 submenu opened at x=127 of its parent (should be 159) and the Image menu at (41, 19)
 instead of (51, 24). At 90%, a 114 px menu: submenu at 127 (should be 114). A combo box
 whose bottom edge is at y=104 got its list at y=83 at 125%. Patchy 1.11 (the Flatpak) at
@@ -142,7 +142,7 @@ right edge (415 and 299).
 
 `install_wayland_popup_anchor_fix()` (`src/ui/wayland_popup_anchor.cpp`, called from
 `main()`) installs an application event filter when `wayland_popup_anchor_fix_needed()`
-holds: a `wayland*` platform, Qt 6.11.x, and `QT_SCALE_FACTOR` other than 1. On each popup's
+holds: a `wayland*` platform, Qt 6.11.x or 6.12.x, and `QT_SCALE_FACTOR` other than 1. On each popup's
 Show event, which arrives before the platform window becomes visible and the plug-in builds
 the positioner, `wayland_popup_control_rect()` recomputes the rectangle Qt sent (same
 cases and order as `QMenuPrivate::popup`: a pressed QPushButton showing the menu, then a
@@ -155,8 +155,9 @@ menu reopened as a context menu does not keep a stale anchor.
 
 Keep the version gate exact. If a later Qt converts the control rectangle, the property is
 still right, but if it starts converting the property, a gate that included it would
-scale twice. When the Flatpak runtime moves past 6.11, run the probe without `fix`: if Qt
-still places popups off by the scale, extend the gate to that version; otherwise leave it.
+scale twice. When the Flatpak runtime moves past 6.12, run the probe without `fix`: if Qt
+still places popups off by the scale, extend the gate to that version and run it again with
+`fix`; otherwise leave it.
 
 `ui_wayland_popup_anchor_fix_scales_qt_anchor_rects` drives the filter offscreen (menu bar
 menu, submenu, the same menu as a context menu, combo list, QPushButton menu) and checks
@@ -170,7 +171,7 @@ when it has a transient parent and the display has recorded a last input device.
 (the AppImage's aqt kit) only a pointer button, key or touch event records it;
 pointer motion and enter do not. Without one the plug-in maps the popup as an
 `xdg_toplevel`, which the compositor decorates ("Patchy" title bar) and places itself,
-mid-window. Qt 6.11.3 (the Flatpak) also records the pointer's enter, so there the problem
+mid-window. Qt 6.11.3 (the Flatpak's then) also records the pointer's enter, so there the problem
 does not arise once the pointer is over the window. Both checked on the
 [sway rig](wayland-test-rigs.md#measuring-popup-placement-headlessly) with the 1.43 builds.
 Anything that opens a popup without a press of its own must check
@@ -191,7 +192,7 @@ fit after a document opens, a modifier key, a brush size change), and each refre
 brush or crosshair cursor over the dialog. Qt applies a widget's cursor to its window only
 when it changes, so the wrong cursor stayed until the pointer crossed a widget with a
 cursor of its own. The AppImage (Qt 6.8.3) and source builds on Qt 6.8 or 6.9 have it; the
-Flatpak (Qt 6.11), X11, Windows and macOS apply cursors per window.
+Flatpak (Qt 6.12), X11, Windows and macOS apply cursors per window.
 
 `install_wayland_pointer_cursor_fix()` (`src/ui/wayland_pointer_cursor.cpp`, called from
 `main()`) installs an application event filter when `wayland_pointer_cursor_fix_needed()`

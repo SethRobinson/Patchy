@@ -104,8 +104,8 @@ plus `build-update-repo` stands in for the next release.
 ## The manifest
 
 `flatpak/com.rtsoft.patchy.yml`. Qt comes from the `org.kde.Platform` runtime and is
-deliberately not vendored. The runtime is 6.11 (GCC 15.2.0 in the SDK), while the
-native presets develop against Qt 6.8.3. Keep it on a branch that is not end-of-life:
+deliberately not vendored. The runtime is 6.12 (Qt 6.12.1 and GCC 16.2.0 in the SDK on January 1,
+2027), while the native presets develop against Qt 6.8.3. Keep it on a branch that is not end-of-life:
 6.8 and 6.9 went end-of-life in 2026, after which every `flatpak update` warned Patchy
 users. Check with `flatpak remote-info
 --user flathub org.kde.Platform//<branch>` (an "End-of-life" line) and after a bump
@@ -121,15 +121,12 @@ The committed manifest is never rewritten by packaging.
 - `--filesystem=home` is the deliberate v1 choice (recents, CLI file arguments, and
   brush/palette folders behave like a desktop editor; file dialogs still go through
   the portal).
-- `--device=all` and the `sane-backends` and `libgphoto2` modules are for File > Import >
-  From Scanner or Camera (docs/import-scanner.md). They are GPL-2+ and LGPL-2.1+, so every
+- The `sane-backends` and `libgphoto2` modules are for File > Import >
+  From Scanner or Camera (docs/import-scanner.md), with the USB permission
+  [below](#permissions). They are GPL-2+ and LGPL-2.1+, so every
   release publishes their source as `PatchyLinuxScannerSources.zip` (`release-linux.ps1`
   runs `scripts/release/make-linux-scanner-sources.ps1`; docs/legal-licensing.md), and
   `upload-flatpak-repo-to-rtsoft.bat` puts it and `PatchyGeglSources.zip` beside the repository.
-  `--device=all` also exposes `/dev/dri`, so the manifest lists no `--device=dri`
-  (`flatpak-builder-lint` warns `finish-args-redundant-device-all` on the pair). Patchy itself
-  uses no GPU API (CPU compositor, raster Qt windows); if scanner access is ever dropped, add
-  `--device=dri` back for Mesa and the runtime's GL extensions.
 - `--share=network` exists for the update check (and network scanners). A `-DPATCHY_STORE_BUILD=ON` build
   has no update check and no preference for it (`update_checks_available()` in
   `src/ui/update_checker.cpp`); `PATCHY_NO_UPDATE_CHECK=1` does the same at run time.
@@ -137,11 +134,11 @@ The committed manifest is never rewritten by packaging.
   socket). Without it every sound is silent. The KDE runtime ships `paplay`, `pacat` and
   `pw-cat`, not `aplay`; sounds play through `paplay` (`sound_effects.cpp`).
 - HEIC needs nothing in the manifest: the runtime ships kimageformats' HEIF plugin and
-  libheif, and its freedesktop 25.08 base declares `codecs-extra` (the HEVC decoder),
+  libheif, and its freedesktop 26.08 base declares `codecs-extra` (the HEVC decoder),
   which flatpak installs with the runtime for repository and bundle installs alike
   (verified October 2026: the committed `quadrants.heic` opens in a fresh install).
   Patchy bundles no HEVC code. The open-error hint in `heif_document_io_linux.cpp` names
-  `org.freedesktop.Platform.codecs-extra//25.08-extra` and must follow the runtime's
+  `org.freedesktop.Platform.codecs-extra//26.08-extra` and must follow the runtime's
   base version.
 - The source is `type: dir`, skipping build output and root `test-artifacts` (Unix
   sockets left by interrupted MCP tests are not a packaging input).
@@ -181,46 +178,62 @@ line. The metainfo holds the same words apart: untranslated `<keyword>` elements
 ("PSD" is the file format). `ui_linux_desktop_keywords_match_the_metainfo` fails when the
 two files disagree or a `GenericName` language has no keywords.
 
+## Permissions
+
+The permissions are the ones Flathub's reviewers accept for an app like this, so the package
+users have already runs under them.
+
+- **USB scanners and cameras:** `--device=dri`, `--device=usb` and
+  `--device-if=all:!has-usb-device`. Flatpak 1.19 and later give the sandbox the GPU and the USB
+  bus only. Every older one gives all devices, as `--device=all` did, so scanners keep working:
+  before 1.17 it does not know conditions and reads the plain `all` recorded beside them (run on
+  1.14.6 and 1.15.91), and 1.17 and 1.18 get a negated condition wrong (run on 1.18.1; fixed in
+  1.19.0, `flatpak_permission_compute_allowed`). Patchy itself uses no GPU API (CPU compositor, raster Qt windows);
+  `dri` is for Mesa and the runtime's GL extensions.
+- **Printing:** `--socket=cups`. Qt's CUPS plug-in (in the runtime) then talks to the host's
+  print service through its socket. Without it, printing worked only because `--share=network`
+  lets the plug-in reach `localhost:631`, which a host whose CUPS listens on the socket alone
+  does not answer.
+- **Building needs Flathub's builder.** `--device-if` is an unknown option before Flatpak 1.17
+  and stops an older `flatpak-builder`, so `make-flatpak.sh` uses the `org.flatpak.Builder`
+  Flatpak, which carries a current Flatpak of its own. It still asks the host's Flatpak to run
+  each build step, and its `--run` passes the permissions along too, which an older host refuses
+  (`Unknown device type usb`): the script's checks run through `flatpak build` instead, on the
+  Platform runtime users have rather than the SDK. `make-flatpak.sh` refuses a package whose
+  recorded devices lack any of the four names.
+- **A build that was stopped** can leave its `rofiles-fuse` folder mounted. The next one then ends
+  with `fusermount: failed to access mountpoint ... Permission denied`, which also clears the
+  mount: start it again.
+- `flatpak run --user --command=flatpak-builder-lint org.flatpak.Builder manifest
+  packaging/linux/flatpak/com.rtsoft.patchy.yml` is Flathub's linter.
+
 ## Qt PDF
 
-The KDE runtime has no Qt PDF, so the manifest's `base` is Flathub's
-`io.qt.qtwebengine.BaseApp` at `base-version` (keep it equal to `runtime-version`). Flathub
-builds it from qtwebengine for the same runtime and Qt release (6.11.3 in December 2026);
-its `/app` holds QtWebEngine and Qt PDF. Only `libQt6Pdf` ships (about 4 MB), never
-QtWebEngine or the base's PDF image format plug-in (Patchy reads PDF through `QPdfDocument`).
+The KDE runtime carries Qt PDF since 6.12: it builds qtwebengine with Qt PDF itself, against its
+own Qt, and ships the library, its SPDX document (`/usr/lib/sbom/qtpdf-<version>.spdx`) and the
+license texts (`/usr/share/licenses/flatpak-kde-runtime/qtwebengine/`). The package therefore
+carries no copy, and a runtime update brings Qt PDF's fixes with it. qtwebengine has its own
+version numbers there (6.140.1 beside Qt 6.12.1). On 6.11 Patchy took `libQt6Pdf` from Flathub's
+`io.qt.qtwebengine.BaseApp`, which has no 6.12 branch.
 
-- The first module, `qtpdf-from-baseapp`, runs `flatpak/baseapp-qtpdf.sh record`: it lists
-  every base file with its SHA-256 or link target in `/app/.patchy-baseapp/files.txt` and
-  installs the notices in `share/licenses/com.rtsoft.patchy`: `qt/qtpdf-<version>.spdx`
-  (the base's `lib/sbom` copy), `qtpdf-LICENSE.Chromium.txt` (the base's qtwebengine license
-  copy), `qtpdf-baseapp-manifest.json` (the base's own manifest: the
-  qtwebengine tag, commit and patches) and `qtpdf-SOURCES.txt` ([legal-licensing.md](../../docs/legal-licensing.md#qt-pdf-in-the-flatpak)).
-- The other modules build against the full base, Patchy with `-DPATCHY_REQUIRE_PDF_IMPORT=ON`.
-  `cleanup-commands` then runs `baseapp-qtpdf.sh drop`: every listed file but
-  `libQt6Pdf.so.*` is deleted, then the base's folders left empty. A listed file a later
-  module changed stops the build, so no module may install over a base file.
-- `libQt6Pdf` links Qt's private API, so it must come from the runtime's exact Qt release.
-  `make-flatpak.sh` refuses to start when the installed base is missing or its Qt PDF
-  release differs from the SDK's Qt, and prints the base commit it uses. After the build it
-  checks that the package holds `libQt6Pdf.so.6` and the notices, that the SPDX copy matches
-  the base's, that no other base file shipped unchanged, that every library in `/app`
-  resolves in the sandbox (`ldd`), and that `packaging/package-selftest.js` passes there (a
-  PDF written and opened). `verify-linux.sh` runs the self-test in the installed Flatpak and
-  `linux-arm64-vm.sh verify` in the installed aarch64 bundle.
-- Each build host (the linux build host and the aarch64 VM) installs the base once, like the
-  SDK: `flatpak install --user -y flathub io.qt.qtwebengine.BaseApp//6.11`. flatpak-builder
-  uses whichever commit is installed (a manifest cannot pin a base commit), so update it
-  with the SDK before a release: `flatpak update --user org.kde.Sdk//6.11
-  io.qt.qtwebengine.BaseApp//6.11`. When Flathub's runtime moves to a new Qt release before
-  the base does, the release check above fails until the base catches up. A runtime bump
-  moves `base-version` too: check that Flathub has that branch first
-  (`flatpak remote-info --user flathub io.qt.qtwebengine.BaseApp//<branch>`).
-- A user who updates the runtime keeps the Qt PDF the package was built with until the next
-  Patchy release: the same exposure every Flathub app built on this base has.
-- The SDK suites get the same library: `scripts/remote/flatpak-sdk.sh` stages only Qt PDF
-  (library, headers, CMake package) from the installed base in
-  `.deps/flatpak-qtpdf/<arch>-<commit>/` and passes it as `flatpak run --app-path`
-  ([linux-testing.md](../../docs/linux-testing.md#qt-pdf-in-the-sdk)).
+Patchy is configured with `-DPATCHY_REQUIRE_PDF_IMPORT=ON`, so a runtime without Qt PDF fails the
+build; `make-flatpak.sh` also refuses an SDK without it before the long build, a package that
+holds its own `libQt6Pdf`, and one whose libraries do not all resolve in the sandbox (`ldd`), and
+runs `packaging/package-selftest.js` there (a PDF written and opened). `verify-linux.sh` runs the
+self-test in the installed Flatpak and `linux-arm64-vm.sh verify` in the installed aarch64 bundle.
+
+## Qt's translations
+
+Patchy ships Qt's own dialog strings (`qtbase_<code>.qm`) beside its catalogs, copied from the
+SDK, so a language picked in Patchy works whatever the system's language is. Since 6.12 the
+runtime keeps those files in its Locale extension, `/usr/translations` holds only links to them,
+and Flatpak installs the extension for the machine's own languages: a build host set to English
+has none of ours, and CMake then leaves them out with a status line. `flatpak-sdk.sh` refuses such
+an SDK and prints the `flatpak update --subpath=... org.kde.Sdk.Locale` command that adds them
+(about 550 MB installed for the SDK), and `make-flatpak.sh` refuses a package with a
+`patchy_<code>.qm` that has no `qtbase_<code>.qm`. On 6.11 they were ordinary files of the SDK.
+Whether Flathub's own build machines have every language is not known: check the first test
+build there for the "Qt base translation ... not found" lines.
 
 ## aarch64
 
@@ -267,11 +280,10 @@ VM setup (one time, on the mac; no Homebrew, so nothing the mac release uses cha
 with `vm.yaml` holding `base: template:ubuntu-24.04`, `vmType: vz`, `cpus: 8`,
 `memory: 24GiB`, `disk: 150GiB`, `mountType: virtiofs`, and `mounts:` with only
 `location: "~/patchy.git"`, `writable: false`. Inside the VM
-(`limactl shell patchy-linux-arm64`): `sudo apt-get install -y flatpak flatpak-builder ostree
-git python3 python3-yaml desktop-file-utils appstream binutils`, then the Flathub remote and
-`org.kde.Sdk//<version>` and `org.kde.Platform//<version>` as in the `make-flatpak.sh`
-header, and the base app `io.qt.qtwebengine.BaseApp//<version>` ([Qt PDF](#qt-pdf)). A
-runtime bump needs the new SDK and base app in the VM too.
+(`limactl shell patchy-linux-arm64`): `sudo apt-get install -y flatpak ostree
+git python3 python3-yaml desktop-file-utils appstream binutils`, then the Flathub remote,
+`org.kde.Sdk//<version>`, `org.kde.Platform//<version>` and `org.flatpak.Builder` as in the
+`make-flatpak.sh` header. A runtime bump needs the new SDK in the VM too.
 
 ## Sandbox notes
 
@@ -286,12 +298,12 @@ Headless runs need no `--env`: `flatpak run com.rtsoft.patchy --headless --run-s
 inside the sandbox (the runtime ships the plugin), and `--filesystem=home` covers the
 script, the output file, and the documents it opens. Offscreen startup disables the
 process's desktop D-Bus connection so Qt's portal appearance query cannot delay a
-headless command or MCP client disconnect; Qt 6.11 prints one "portal.Settings.ReadAll
+headless command or MCP client disconnect; Qt then prints one "portal.Settings.ReadAll
 failed" line for it, which is expected. The default MCP socket lives in
 `$XDG_RUNTIME_DIR/app/$FLATPAK_ID`, shared by separate app and connector sandboxes. It
 retains per-user socket permissions; the private `/tmp` in each invocation cannot
 support this attachment. `make-flatpak.sh` runs the headless command inside the built
-sandbox (`flatpak-builder --run`, nothing installed) before anything is exported and
+sandbox (`flatpak build`, nothing installed) before anything is exported and
 fails unless the script output ends in `[done]`.
 
 `/app/bin/patchy-mcp` is a two-line script that runs `/app/bin/patchy --mcp-connector`
@@ -303,7 +315,7 @@ Running `tests/mcp_client_tests.py` inside the sandbox (the release check: `flat
 .deps/mcp-client-flatpak/bin/python tests/mcp_client_tests.py /app/bin/patchy-mcp'`)
 needs a virtualenv made by the SDK's own Python. The host's `.deps/mcp-client` targets
 the host Python and fails there with `No module named 'mcp'` once the versions differ
-(6.11 ships Python 3.13). Create it once per runtime bump from the same sandbox shell:
+(6.12 ships Python 3.14). Create it once per runtime bump from the same sandbox shell:
 `python3 -m venv .deps/mcp-client-flatpak && .deps/mcp-client-flatpak/bin/python -m pip
 install 'mcp>=1.26,<2'`. `tests/flatpak_mcp_tests.py` runs on the host and keeps using
 `.deps/mcp-client`.

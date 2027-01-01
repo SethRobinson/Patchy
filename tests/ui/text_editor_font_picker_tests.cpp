@@ -3452,7 +3452,7 @@ void ui_font_drop_registers_instead_of_opening() {
 
   QMimeData mime;
   mime.setUrls({QUrl::fromLocalFile(dropped_font)});
-  QDragEnterEvent enter(QPoint(50, 50), Qt::CopyAction, &mime, Qt::NoButton, Qt::NoModifier);
+  QDragEnterEvent enter(drag_event_position(QPoint(50, 50)), Qt::CopyAction, &mime, Qt::NoButton, Qt::NoModifier);
   QApplication::sendEvent(&window, &enter);
   CHECK(enter.isAccepted());
   QDropEvent drop(QPointF(50, 50), Qt::CopyAction, &mime, Qt::NoButton, Qt::NoModifier);
