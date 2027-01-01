@@ -9534,10 +9534,10 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
         family = substituted_text_family(family, initial_text);
       }
       base_font_replaced = family.compare(stored_family, Qt::CaseInsensitive) != 0;
-      if (!copying_text_layer_session_) {
+      if (!text_sessions_leave_options_bar_) {
         show_text_family_in_options_bar(family);
       }
-      if (text_size_spin_ != nullptr && !copying_text_layer_session_) {
+      if (text_size_spin_ != nullptr && !text_sessions_leave_options_bar_) {
         // Blocked like the family combo: an unblocked write fires the size slot, which with no
         // live editor yet would start a layer edit from inside this session's setup.
         QSignalBlocker blocker(text_size_spin_);
@@ -9548,7 +9548,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       // The first run's face, so the picker opens on what the layer actually uses rather than
       // on whatever the last session left behind; the layer's flags describe the face when no
       // style is recorded.
-      if (!copying_text_layer_session_) {
+      if (!text_sessions_leave_options_bar_) {
         refresh_text_style_combo(family, first_text_run_style_name(initial_rich_text_runs), text_bold,
                                  text_italic);
         show_text_anti_alias(text_anti_alias);
@@ -10260,7 +10260,7 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
   connect(editor->document(), &QTextDocument::undoAvailable, editor, [this](bool) { update_undo_redo_actions(); });
   connect(editor->document(), &QTextDocument::redoAvailable, editor, [this](bool) { update_undo_redo_actions(); });
   update_undo_redo_actions();
-  if (editing_layer.has_value() && !copying_text_layer_session_) {
+  if (editing_layer.has_value() && !text_sessions_leave_options_bar_) {
     if (const auto* layer = std::as_const(*this).document().find_layer(*editing_layer);
         layer != nullptr && layer_is_photoshop_dynamic_text(*layer)) {
       zoom_status_bar_->show_notice_message(
@@ -11563,11 +11563,16 @@ void mutate_text_editor_character_formats(QTextEdit& editor,
       ranges.push_back(FormatRange{from, to - from, std::move(format)});
     }
   }
-  for (const auto& range : ranges) {
-    QTextCursor cursor(document);
-    cursor.setPosition(range.position);
-    cursor.setPosition(range.position + range.length, QTextCursor::KeepAnchor);
-    cursor.setCharFormat(range.format);
+  if (!ranges.empty()) {
+    QTextCursor step(document);  // one step for Undo, however many formats the letters have
+    step.beginEditBlock();
+    for (const auto& range : ranges) {
+      QTextCursor cursor(document);
+      cursor.setPosition(range.position);
+      cursor.setPosition(range.position + range.length, QTextCursor::KeepAnchor);
+      cursor.setCharFormat(range.format);
+    }
+    step.endEditBlock();
   }
   auto typing = editor.currentCharFormat();
   mutate(typing);
@@ -11605,6 +11610,54 @@ double character_format_scale_property(const QTextCharFormat& format, int proper
     }
   }
   return 1.0;
+}
+
+// The font a format's exact size, tracking and glyph scales ask for: V is in the pixel size and the
+// stretch carries the width-to-height ratio.
+void apply_character_format_glyph_scale(QTextCharFormat& format) {
+  const auto exact = character_format_size_basis(format);
+  const auto horizontal = character_format_scale_property(format, kTextHorizontalScaleFormatProperty);
+  const auto vertical = character_format_scale_property(format, kTextVerticalScaleFormatProperty);
+  auto font = format.font();
+  if (font.pixelSize() > 0 || font.pointSizeF() <= 0.0) {
+    font.setPixelSize(std::max(1, static_cast<int>(std::lround(exact * vertical))));
+  }
+  const auto stretch_ratio = horizontal / vertical;
+  set_stretch_for_advance_ratio(
+      font, stretch_ratio,
+      std::clamp(static_cast<int>(std::lround(stretch_ratio * 100.0)), 1, kLargestFontStretch));
+  const auto tracking = format.hasProperty(kTextTrackingFormatProperty)
+                            ? format.property(kTextTrackingFormatProperty).toDouble()
+                            : 0.0;
+  if (std::isfinite(tracking) && std::abs(tracking) > 0.0001) {
+    font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * exact * horizontal);
+  }
+  format.setFont(font);
+}
+
+// After a new family, face or size was merged in: that left the letters with a Horizontal or
+// Vertical scale at a size without the vertical scale and a stretch measured on the old face.
+void restore_text_editor_glyph_scales(QTextEdit& editor) {
+  const auto scaled = [](const QTextCharFormat& format) {
+    return character_format_scale_property(format, kTextHorizontalScaleFormatProperty) != 1.0 ||
+           character_format_scale_property(format, kTextVerticalScaleFormatProperty) != 1.0;
+  };
+  bool any = scaled(editor.currentCharFormat());
+  for (const auto& format : editor.document()->allFormats()) {
+    any = any || (format.isCharFormat() && scaled(format.toCharFormat()));
+  }
+  if (!any) {
+    return;
+  }
+  // The same step for Undo as the change before it.
+  QTextCursor step(editor.document());
+  step.joinPreviousEditBlock();
+  mutate_text_editor_character_formats(editor, [&scaled](QTextCharFormat& format) {
+    if (scaled(format)) {
+      apply_character_format_glyph_scale(format);
+    }
+  });
+  step.endEditBlock();
 }
 
 }  // namespace
@@ -12354,21 +12407,7 @@ void MainWindow::apply_text_character_glyph_scale_to_active_editor(bool vertical
       format.setProperty(kTextExactSizeFormatProperty, exact);
       format.setProperty(kTextHorizontalScaleFormatProperty, horizontal);
       format.setProperty(kTextVerticalScaleFormatProperty, vertical);
-      auto font = format.font();
-      if (font.pixelSize() > 0 || font.pointSizeF() <= 0.0) {
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(exact * vertical))));
-      }
-      const auto stretch_ratio = horizontal / vertical;
-      set_stretch_for_advance_ratio(
-          font, stretch_ratio,
-          std::clamp(static_cast<int>(std::lround(stretch_ratio * 100.0)), 1, 400));
-      const auto tracking = format.hasProperty(kTextTrackingFormatProperty)
-                                ? format.property(kTextTrackingFormatProperty).toDouble()
-                                : 0.0;
-      if (std::isfinite(tracking) && std::abs(tracking) > 0.0001) {
-        font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * exact * horizontal);
-      }
-      format.setFont(font);
+      apply_character_format_glyph_scale(format);
     });
     return true;
   });
@@ -12889,6 +12928,7 @@ void MainWindow::apply_text_style_to_editor(QTextEdit& editor, const QString& st
       format.clearProperty(kTextStyleNameFormatProperty);
     }
   });
+  restore_text_editor_glyph_scales(editor);
   mark_text_editor_changed(&editor);
 }
 
@@ -16921,13 +16961,13 @@ std::unique_ptr<QTextEdit> MainWindow::copy_text_layer_session(LayerId id, QHash
   auto& live = document();
   Document untouched = std::move(live);
   live = Document(std::as_const(untouched));
-  copying_text_layer_session_ = true;
+  text_sessions_leave_options_bar_ = true;
   const bool vertical_next = text_vertical_next_;
   const auto restore = qScopeGuard([this, &live, &untouched, vertical_next] {
     live = std::move(untouched);
     drop_text_pass_fonts();
     text_vertical_next_ = vertical_next;
-    copying_text_layer_session_ = false;
+    text_sessions_leave_options_bar_ = false;
   });
   set_text_pass_fonts(std::move(fonts));
   live.set_active_layer(id);
@@ -17497,6 +17537,7 @@ void MainWindow::apply_text_family_to_editor(QTextEdit& editor, const QString& f
   format.setFontFamilies(render_text_families_for_display_family(family));
   set_text_display_family(format, family);
   merge_text_char_format(editor, format);
+  restore_text_editor_glyph_scales(editor);
   auto editor_font = editor.font();
   editor_font.setFamilies(render_text_families_for_display_family(family));
   editor.setFont(editor_font);
@@ -17558,6 +17599,7 @@ void MainWindow::apply_text_size_to_editor(QTextEdit& editor, std::optional<doub
   format.setProperty(kTextExactSizeFormatProperty, document_text_size * canvas_->zoom());
   editor.setProperty("patchy.documentTextSize", document_text_size);
   merge_text_char_format(editor, format);
+  restore_text_editor_glyph_scales(editor);
   auto editor_font = editor.font();
   editor_font.setPixelSize(editor_pixel_size);
   editor.setFont(editor_font);
@@ -17597,6 +17639,7 @@ void MainWindow::toggle_text_bold_face() {
   format.setProperty(QTextFormat::FontStyleName, QString());
   format.setProperty(kTextStyleNameFormatProperty, QString());
   merge_text_char_format(*editor, format);
+  restore_text_editor_glyph_scales(*editor);
   auto editor_font = editor->font();
   editor_font.setBold(real_face);
   editor->setFont(editor_font);
@@ -17636,6 +17679,7 @@ void MainWindow::toggle_text_italic_face() {
   format.setProperty(QTextFormat::FontStyleName, QString());
   format.setProperty(kTextStyleNameFormatProperty, QString());
   merge_text_char_format(*editor, format);
+  restore_text_editor_glyph_scales(*editor);
   auto editor_font = editor->font();
   editor_font.setItalic(real_face);
   editor->setFont(editor_font);
@@ -17836,7 +17880,9 @@ void MainWindow::sync_text_options_bar_toggles() {
                                .arg(static_cast<qulonglong>(layer->id()))
                                .arg(static_cast<qulonglong>(layer->render_revision()))
                                .arg(static_cast<qulonglong>(layer->content_revision()));
-    if (key == text_options_toggles_sync_key_) {
+    // Without one there is nothing to read, and refresh_options_bar has just enabled every
+    // control of the bar: the buttons go off again each time.
+    if (layer != nullptr && key == text_options_toggles_sync_key_) {
       return;
     }
     text_options_toggles_sync_key_ = key;

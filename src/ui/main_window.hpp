@@ -3993,6 +3993,8 @@ private:
   // `undo_label` step. text_font_replacements_ (when set by the caller) picks the faces.
   // With `edit`, each session is changed by it before the commit, and a layer it returns false
   // for is left as it was. `take_snapshot` off skips the undo step (a script took its own).
+  // The options bar ends up showing the selected text layer, or what it showed before the pass
+  // when there is none (GitHub issue 816).
   int commit_text_layers_in_hidden_sessions(const std::vector<LayerId>& targets, const QString& undo_label,
                                             const std::function<bool(QTextEdit&)>& edit = {},
                                             bool take_snapshot = true);
@@ -5563,7 +5565,9 @@ private:
   std::optional<LayerBlendPreview> layer_blend_preview_;
   std::shared_ptr<TextListPreview> text_list_preview_;  // shared only for the incomplete type
   QTimer* text_list_preview_timer_{nullptr};
-  bool copying_text_layer_session_{false};
+  // Set while add_text_at opens hidden sessions that are not an edit of the selected text (the list
+  // preview's copy, a pass over many layers): the options bar stays as the user left it.
+  bool text_sessions_leave_options_bar_{false};
   // Displayed recent lists: the stored lists minus the entries the last
   // background existence check found missing. Loading never stats the disk
   // (a cold or unreachable volume would stall startup and the File menu).

@@ -425,6 +425,44 @@ void apply_text_smoothing_to_document(QTextDocument& document, int anti_alias) {
   }
 }
 
+double font_advance_stretch(const QFont& font) {
+  if (font.stretch() == QFont::AnyStretch) {
+    return 1.0;
+  }
+  QFont measured = font;
+  measured.setLetterSpacing(QFont::AbsoluteSpacing, 0.0);
+  const auto current = QFontMetricsF(measured).horizontalAdvance(QLatin1Char('H'));
+  measured.setStretch(QFont::AnyStretch);
+  const auto reference = QFontMetricsF(measured).horizontalAdvance(QLatin1Char('H'));
+  return reference > 0.0 && current > 0.0 ? current / reference : 1.0;
+}
+
+double font_width_class_stretch(const QFont& font) {
+  QFont normal = font;
+  normal.setStretch(100);
+  const auto stretch = font_advance_stretch(normal);
+  // The classes next to normal are 87.5 and 112.5: anything nearer is not one.
+  return std::abs(stretch - 1.0) > 0.05 ? stretch : 1.0;
+}
+
+namespace {
+// Qt also picks the face by the stretch: below about 87, "Arial" becomes the Arial Narrow installed
+// beside it, which is narrow already and came out a tenth too wide. Naming the face the letters had
+// keeps it; only a font that would change face gets the name.
+void keep_font_face_when_stretched(QFont& font, int stretch) {
+  if (!font.styleName().isEmpty()) {
+    return;
+  }
+  QFont probe = font;
+  probe.setStretch(QFont::AnyStretch);
+  const auto face = QFontInfo(probe).styleName();
+  probe.setStretch(stretch);
+  if (!face.isEmpty() && QFontInfo(probe).styleName() != face) {
+    font.setStyleName(face);
+  }
+}
+}  // namespace
+
 // Sets the stretch whose RENDERED advances scale by `ratio` of the unstretched face.
 // `naive_value` is the caller's historical round(ratio * 100) encoding, computed by the
 // caller so each site's arithmetic stays exactly what it always was. That value is correct
@@ -441,13 +479,23 @@ void apply_text_smoothing_to_document(QTextDocument& document, int anti_alias) {
 // naive candidate measures ~exact and always wins (ties keep it too), so Windows and Linux
 // pinned pixel output stays bit for bit; a Qt release that fixes CoreText flips macOS back
 // by itself, and the imported-PSD text tests pin the rendered result on every platform.
+//
+// On a face whose own width class is not normal neither value is right: Qt divides the stretch by
+// the class, so 101 made Impact a third wider and 50 left it at 67% (GitHub issue 901). There both
+// encodings start from what a stretch of 100 makes of the face.
 void set_stretch_for_advance_ratio(QFont& font, double ratio, int naive_value) {
   if (!std::isfinite(ratio) || ratio <= 0.0) {
     font.setStretch(naive_value);
     return;
   }
+  keep_font_face_when_stretched(font, naive_value);
+  auto class_ratio = ratio;
+  if (const auto width_class = font_width_class_stretch(font); width_class != 1.0) {
+    class_ratio = std::min(ratio, kLargestFontStretch / 100.0) / width_class;
+    naive_value = std::clamp(static_cast<int>(std::lround(class_ratio * 100.0)), 1, kLargestFontStretch);
+  }
   const auto sqrt_value =
-      std::clamp(static_cast<int>(std::lround(std::sqrt(ratio) * 100.0)), 1, 400);
+      std::clamp(static_cast<int>(std::lround(std::sqrt(class_ratio) * 100.0)), 1, kLargestFontStretch);
   if (sqrt_value == naive_value) {
     font.setStretch(naive_value);
     return;
@@ -476,7 +524,7 @@ void scale_font_width(QFont& font, double scale) {
   const auto stretch = font.stretch() > 0 ? font.stretch() : 100;
   // The historical encoding, byte for byte, for the linear engines.
   const auto naive =
-      std::clamp(static_cast<int>(std::round(static_cast<double>(stretch) * scale)), 1, 400);
+      std::clamp(static_cast<int>(std::round(static_cast<double>(stretch) * scale)), 1, kLargestFontStretch);
   // The current advance ratio is MEASURED rather than decoded from the stored value, so a
   // sqrt-compensated stretch (see set_stretch_for_advance_ratio) rescales correctly too.
   QFont unstretched = font;
@@ -1222,7 +1270,7 @@ void apply_patchy_text_runs_to_document(QTextDocument& document, const QString& 
     if (std::abs(horizontal_glyph_scale - vertical_glyph_scale) > 0.0001) {
       const auto ratio = horizontal_glyph_scale / vertical_glyph_scale;
       set_stretch_for_advance_ratio(
-          font, ratio, std::clamp(static_cast<int>(std::lround(ratio * 100.0)), 1, 400));
+          font, ratio, std::clamp(static_cast<int>(std::lround(ratio * 100.0)), 1, kLargestFontStretch));
     }
 
     QColor color(fields[5]);
