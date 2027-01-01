@@ -17964,6 +17964,14 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Belichtung %1, Kontrast %2, Lichter %3, Tiefen %4, Weißtöne %5, Schwarztöne %6</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>Die Ebene „%1“ ist dynamischer Text aus Photoshop. Sie bleibt dynamischer Text, wenn sie verschoben oder transformiert wird. Wird der Text bearbeitet, wird daraus normaler Text.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>Die Ebene „%1“ ist dynamischer Text aus Photoshop auf einer Kurve. Sie bleibt dynamischer Text, wenn sie verschoben oder transformiert wird, aber Patchy kann ihren Text nicht bearbeiten.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40680,6 +40688,14 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Ebenenmaske auf &quot;%1&quot; aus &quot;%2&quot; gefüllt</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>Eine Bearbeitung macht aus diesem dynamischen Photoshop-Text normalen Text ohne seine Form.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>Eine Bearbeitung macht aus diesem dynamischen Photoshop-Text normalen Text. Jede Zeile behält ihre Größe.</translation>
     </message>
 </context>
 <context>

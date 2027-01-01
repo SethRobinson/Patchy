@@ -2,6 +2,7 @@
 #include <QTextBlock>
 
 #include "ui/canvas_widget.hpp"
+#include "ui/compatibility_report.hpp"
 #include "ui/qt_paths.hpp"
 #include "ui/text_layout.hpp"
 #include "ui/text_render.hpp"
@@ -18,9 +19,11 @@
 #include "ui/layer_list_widget.hpp"
 #include "ui/main_window.hpp"
 #include "psd/psd_document_io.hpp"
+#include "psd/psd_text_runs.hpp"
 #include "test_fonts.hpp"
 #include "test_harness.hpp"
 #include "local_psd_fixtures.hpp"
+#include "psd_dynamic_text_fixture.hpp"
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -39,6 +42,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QStatusBar>
 #include <QStringList>
 #include <QTest>
 #include <QTextCursor>
@@ -1992,6 +1996,107 @@ void ui_psd_point_text_installed_font_scales_and_edits_crisply() {
   CHECK(flattened_on_white(edited->pixels())
             .save(QStringLiteral("test-artifacts/ui_psd_continue_installed_font_edited.png")));
   CHECK(sharpest_ramp(edited_img) <= 3);
+}
+
+// Opens the synthetic Photoshop Dynamic Text file (tests/psd_dynamic_text_fixture.hpp) with its text layer
+// active.
+patchy::LayerId open_dynamic_text_fixture(patchy::ui::MainWindow& window) {
+  auto document = patchy::psd::DocumentIo::read(
+      patchy::test::dynamic_text_fixture_psd(patchy::test::dynamic_text_fixture_lines()));
+  const auto id = document.layers().back().id();
+  show_window(window);
+  window.add_document_session(std::move(document), QStringLiteral("Dynamic Text"));
+  require_canvas(window)->set_zoom(1.0);
+  QApplication::processEvents();
+  return id;
+}
+
+// The font sizes of a text layer's runs, each once, in order.
+std::vector<double> text_run_sizes(const patchy::Layer& layer) {
+  std::vector<double> sizes;
+  for (const auto& run : patchy::psd::text_style_runs_from_layer(layer)) {
+    if (sizes.empty() || std::abs(sizes.back() - run.size) > 0.05) {
+      sizes.push_back(run.size);
+    }
+  }
+  return sizes;
+}
+
+void ui_psd_dynamic_text_edit_keeps_line_sizes_and_says_so() {
+  patchy::ui::MainWindow window;
+  const auto id = open_dynamic_text_fixture(window);
+  auto* canvas = require_canvas(window);
+  const auto warnings =
+      patchy::ui::compatibility_warnings_for_document(patchy::ui::MainWindowTestAccess::document(window));
+  CHECK(warnings.join(QLatin1Char('\n')).contains(QStringLiteral("Dynamic Text")));
+
+  require_action_by_text(window, QStringLiteral("Type"))->trigger();
+  const auto hit = canvas->widget_position_for_document_point(QPoint(140, 110));
+  send_mouse(*canvas, QEvent::MouseButtonPress, hit, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, hit, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  CHECK(editor != nullptr);
+  CHECK(editor->toPlainText() == QStringLiteral("SUMMER\nbig sale\nthis week"));
+  CHECK(window.statusBar()->currentMessage().contains(QStringLiteral("Every line keeps its size")));
+  save_widget_artifact("ui_psd_dynamic_text_edit_notice", window);
+
+  QTextCursor cursor(editor->document());
+  cursor.movePosition(QTextCursor::End);
+  editor->setTextCursor(cursor);
+  editor->insertPlainText(QStringLiteral("!"));
+  require_action_by_text(window, QStringLiteral("Move"))->trigger();
+  QApplication::processEvents();
+  CHECK(canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor")) == nullptr);
+
+  const auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  const auto* edited = document.find_layer(id);
+  CHECK(edited != nullptr);
+  CHECK(edited->metadata().at(patchy::kLayerMetadataText) == "SUMMER\nbig sale\nthis week!");
+  CHECK(!patchy::layer_is_photoshop_dynamic_text(*edited));
+  const auto sizes = text_run_sizes(*edited);
+  CHECK(sizes.size() == 3U);
+  CHECK(std::abs(sizes[0] - 100.0) < 0.6 && std::abs(sizes[1] - 120.0) < 0.6 && std::abs(sizes[2] - 80.0) < 0.6);
+  // Three lines of about 100, 120 and 80 px with their baselines 217 px apart; one size of 40 px filled
+  // about a third of that.
+  CHECK(edited->bounds().height > 250);
+  CHECK(edited->bounds().width > 380);
+
+  const auto reread = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document));
+  CHECK(!patchy::layer_is_photoshop_dynamic_text(reread.layers().back()));
+  CHECK(text_run_sizes(reread.layers().back()).size() == 3U);
+}
+
+void ui_psd_dynamic_text_stays_dynamic_through_a_transform() {
+  patchy::ui::MainWindow window;
+  const auto id = open_dynamic_text_fixture(window);
+  auto* canvas = require_canvas(window);
+  require_action_by_text(window, QStringLiteral("Move"))->trigger();
+  canvas->set_show_transform_controls(true);
+  QApplication::processEvents();
+  auto* scale_x_spin = window.findChild<QDoubleSpinBox*>(QStringLiteral("freeTransformScaleXSpin"));
+  auto* scale_y_spin = window.findChild<QDoubleSpinBox*>(QStringLiteral("freeTransformScaleYSpin"));
+  auto* apply = window.findChild<QPushButton*>(QStringLiteral("freeTransformApplyButton"));
+  CHECK(scale_x_spin != nullptr && scale_y_spin != nullptr && apply != nullptr);
+  scale_x_spin->setValue(50.0);
+  scale_y_spin->setValue(50.0);
+  QApplication::processEvents();
+  CHECK(canvas->free_transform_active());
+  apply->click();
+  QApplication::processEvents();
+  CHECK(!canvas->free_transform_active());
+
+  const auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  const auto* scaled = document.find_layer(id);
+  CHECK(scaled != nullptr);
+  CHECK(patchy::layer_is_photoshop_dynamic_text(*scaled));
+  // Half of three big lines, drawn again from the line sizes rather than from the 40 px the file names.
+  CHECK(scaled->bounds().height > 120 && scaled->bounds().height < 170);
+  const auto reread = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document));
+  CHECK(patchy::layer_is_photoshop_dynamic_text(reread.layers().back()));
+  const auto transform =
+      patchy::parse_layer_affine_transform(reread.layers().back().metadata().at(patchy::kLayerMetadataPsdTextTransform));
+  CHECK(transform.has_value() && std::abs((*transform)[0] - 0.5) < 0.01 && std::abs((*transform)[3] - 0.5) < 0.01);
 }
 
 void ui_psd_point_text_transform_scales_crisply() {
@@ -4732,6 +4837,10 @@ std::vector<patchy::test::TestCase> psd_text_import_tests() {
        ui_faux_italic_on_a_selection_slants_only_the_selected_characters},
       {"ui_bold_italic_fall_back_to_faux_when_the_family_lacks_the_face",
        ui_bold_italic_fall_back_to_faux_when_the_family_lacks_the_face},
+      {"ui_psd_dynamic_text_edit_keeps_line_sizes_and_says_so",
+       ui_psd_dynamic_text_edit_keeps_line_sizes_and_says_so},
+      {"ui_psd_dynamic_text_stays_dynamic_through_a_transform",
+       ui_psd_dynamic_text_stays_dynamic_through_a_transform},
       // Last in the group: registers the Bookman family, and a new family registration moves the
       // missing-font fallback other tests' pinned rasters depend on (see docs/testing.md).
       {"ui_bold_italic_pick_works_on_sub_bold_weight_family",

@@ -8,6 +8,7 @@
 // recomposes from the model; a stale cache is what corrupts). Format and key map: docs/txt2.md.
 
 #include "psd/engine_data.hpp"
+#include "psd/psd_dynamic_text.hpp"
 #include "psd/psd_text_runs.hpp"
 #include "core/text_path.hpp"
 #include "core/vector_shape.hpp"
@@ -152,6 +153,8 @@ struct TextFrameGeometry {
   std::vector<TextStyleRunKerning> style_kerning{};
   // One entry per style run of the object; empty when no sheet names a scale.
   std::vector<TextStyleRunScales> style_scales{};
+  // Dynamic Text and the line layout Photoshop cached for it (docs/txt2-dynamic-text.md).
+  std::optional<DynamicTextLayout> dynamic{};
 };
 
 // Unaddressed TySh index for regenerated text beside a verbatim legacy engine,
@@ -193,6 +196,8 @@ class TextEngineBlock {
   [[nodiscard]] std::vector<TextParagraphComposer> object_paragraph_composers(std::size_t index) const;
   [[nodiscard]] std::vector<TextStyleRunKerning> object_style_kerning(std::size_t index) const;
   [[nodiscard]] std::vector<TextStyleRunScales> object_style_scales(std::size_t index) const;
+  // The object's Dynamic Text layout; nullopt for ordinary text.
+  [[nodiscard]] std::optional<DynamicTextLayout> object_dynamic_layout(std::size_t index) const;
 
   // Authors a text object from the inputs and stores it at `index` (replacing the object and
   // its frame there, or appending when `index` is past the end); fonts join the FontSet as
@@ -201,8 +206,9 @@ class TextEngineBlock {
   // Appends an authored object; returns its index.
   std::size_t append_object(const TextEngineInputs& inputs);
   // Empties every object's cached layout tree (/1/2 becomes [ ]) so Photoshop recomposes from
-  // the model.
-  void strip_layout_caches();
+  // the model, except for the objects in `kept`: an untouched Dynamic Text object, whose line sizes are
+  // nowhere else in the file (docs/txt2-dynamic-text.md).
+  void strip_layout_caches(std::span<const std::size_t> kept = {});
 
   [[nodiscard]] const EngineNode& root() const noexcept { return root_; }
   [[nodiscard]] EngineNode& root() noexcept { return root_; }

@@ -504,8 +504,18 @@ void translate_moved_layer_metadata(Layer& layer, std::int32_t dx, std::int32_t 
   found->second = serialize_layer_affine_transform(*transform);
 }
 
+bool layer_is_photoshop_dynamic_text(const Layer& layer) {
+  return layer_is_text(layer) && layer.metadata().contains(kLayerMetadataPsdTextDynamic);
+}
+
+bool layer_dynamic_text_lines_unread(const Layer& layer) {
+  const auto found = layer.metadata().find(kLayerMetadataPsdTextDynamic);
+  return found != layer.metadata().end() &&
+         found->second.find(" " + std::string(kPsdTextDynamicLinesUnread) + " ") != std::string::npos;
+}
+
 void clear_layer_text_metadata(Layer& layer) {
-  static constexpr std::array<const char*, 35> kTextMetadataKeys = {
+  static constexpr std::array<const char*, 36> kTextMetadataKeys = {
       kLayerMetadataTextArea,
       kLayerMetadataTextPath,
       kLayerMetadataTextPathRange,
@@ -534,6 +544,7 @@ void clear_layer_text_metadata(Layer& layer) {
       kLayerMetadataPsdTextBoxBounds,
       kLayerMetadataPsdTextTailBounds,
       kLayerMetadataPsdTextIndex,
+      kLayerMetadataPsdTextDynamic,
       kLayerMetadataTextLineAwareBoxPreview,
       kLayerMetadataTextFirstBaseline,
       kLayerMetadataTextBoxBaselineInset,

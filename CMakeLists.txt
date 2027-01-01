@@ -555,6 +555,8 @@ add_library(patchy_psd
   src/psd/psd_smart_objects.cpp
   src/psd/psd_smart_filter_table.cpp
   src/psd/psd_smart_filter_table.hpp
+  src/psd/psd_dynamic_text.cpp
+  src/psd/psd_dynamic_text.hpp
   src/psd/psd_text_engine_block.cpp
   src/psd/psd_text_engine_block.hpp
   src/psd/psd_text_engine_template.cpp
@@ -2971,6 +2973,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/psd_structure_tests.cpp
     tests/core/psd_text_tests.cpp
     tests/core/psd_legacy_text_tests.cpp
+    tests/core/psd_dynamic_text_tests.cpp
     tests/core/text_engine_block_tests.cpp
     tests/core/text_path_tests.cpp
     tests/core/psd_vector_fixtures_tests.cpp

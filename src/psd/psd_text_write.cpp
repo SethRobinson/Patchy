@@ -1014,6 +1014,11 @@ bool replace_all_bytes(std::vector<std::uint8_t>& bytes, std::span<const std::ui
 
 std::optional<std::vector<std::uint8_t>> photoshop_type_tool_payload_from_template(const Layer& layer,
                                                                                    std::string_view new_text) {
+  if (layer.metadata().contains(kLayerMetadataPsdTextDynamic)) {
+    // Its text holds Photoshop's own line breaks, which the file's record does not
+    // (dynamic_type_tool_payload_for_layer writes that record back).
+    return std::nullopt;
+  }
   const auto source_block = layer_metadata_value(layer, kLayerMetadataTextSourceBlock);
   if (!source_block.has_value() || (*source_block != "TySh" && *source_block != "tySh")) {
     return std::nullopt;
@@ -2466,6 +2471,9 @@ std::optional<TextEngineInputs> text_engine_inputs_for_layer(const Layer& layer,
 }
 
 bool text_layer_keeps_photoshop_type_block(const Layer& layer) {
+  if (layer_keeps_dynamic_text(layer)) {
+    return true;
+  }
   const auto text = layer_metadata_value(layer, kLayerMetadataText);
   return text.has_value() && (!text->empty() || text_layer_has_contour(layer)) && should_preserve_imported_text_geometry(layer) &&
          photoshop_type_tool_payload_from_template(layer, *text).has_value();
@@ -2477,6 +2485,11 @@ std::optional<std::vector<std::uint8_t>> photoshop_type_tool_payload_for_layer(c
   const auto text = layer_metadata_value(layer, kLayerMetadataText);
   if (!text.has_value() || (text->empty() && !text_layer_has_contour(layer))) {
     return std::nullopt;
+  }
+  if (!text_index_override.has_value()) {
+    if (auto dynamic_payload = dynamic_type_tool_payload_for_layer(layer); dynamic_payload.has_value()) {
+      return dynamic_payload;
+    }
   }
   if (should_preserve_imported_text_geometry(layer)) {
     if (auto templated_payload = photoshop_type_tool_payload_from_template(layer, *text);

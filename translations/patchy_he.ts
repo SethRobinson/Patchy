@@ -17964,6 +17964,14 @@ Each item&apos;s own View setting still applies.</source>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>חשיפה %1, ניגודיות %2, אזורי אור %3, צללים %4, לבנים %5, שחורים %6</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>השכבה &apos;%1&apos; היא טקסט דינמי של Photoshop. היא נשארת טקסט דינמי כשמזיזים או משנים אותה; עריכת הטקסט הופכת אותה לטקסט רגיל.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>השכבה &apos;%1&apos; היא טקסט דינמי של Photoshop על עקומה. היא נשארת טקסט דינמי כשמזיזים או משנים אותה, אבל Patchy לא יכול לערוך את הטקסט שלה.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40680,6 +40688,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>מסכת השכבה של &quot;%1&quot; מולאה מתוך &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>עריכה הופכת את הטקסט הדינמי הזה של Photoshop לטקסט רגיל ללא הצורה שלו.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>עריכה הופכת את הטקסט הדינמי הזה של Photoshop לטקסט רגיל. כל שורה שומרת על הגודל שלה.</translation>
     </message>
 </context>
 <context>

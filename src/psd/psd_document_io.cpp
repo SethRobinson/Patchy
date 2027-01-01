@@ -156,21 +156,50 @@ std::optional<std::vector<std::uint8_t>> build_text_engine_block(std::vector<Enc
   if (!block.has_value()) {
     block = TextEngineBlock::from_template();
   }
-  block->strip_layout_caches();
-  for (auto* encoded : text_layers) {
-    const auto& layer = *encoded->layer;
-    std::optional<std::size_t> stored_index;
+  const auto stored_object_index = [&block, keeps_preserved_objects](const Layer& layer) -> std::optional<std::size_t> {
     if (const auto stored = layer.metadata().find(kLayerMetadataPsdTextIndex);
         stored != layer.metadata().end() && keeps_preserved_objects) {
       char* end = nullptr;
       const auto value = std::strtol(stored->second.c_str(), &end, 10);
       if (end != stored->second.c_str() && *end == '\0' && value >= 0 &&
           static_cast<std::size_t>(value) < block->object_count()) {
-        stored_index = static_cast<std::size_t>(value);
+        return static_cast<std::size_t>(value);
       }
     }
+    return std::nullopt;
+  };
+  // A layer that stays Dynamic Text keeps its object, and the object its cached line layout: that is the only
+  // place a file has the line sizes, so the next open could not draw or edit the layer without it. A layer
+  // pasted from another file has an index that means some other object here.
+  std::vector<std::size_t> dynamic_objects;
+  std::vector<std::size_t> kept_layouts;
+  const auto keeps_dynamic_object = [&block](const Layer& layer, std::optional<std::size_t> index) {
+    return index.has_value() && layer_keeps_dynamic_text(layer) &&
+           dynamic_text_object_is_of_layer(layer, block->object_text(*index).value_or(std::string{}));
+  };
+  for (const auto* encoded : text_layers) {
+    if (const auto index = stored_object_index(*encoded->layer); keeps_dynamic_object(*encoded->layer, index)) {
+      dynamic_objects.push_back(*index);
+      if (block->object_dynamic_layout(*index).has_value()) {
+        kept_layouts.push_back(*index);
+      }
+    }
+  }
+  block->strip_layout_caches(kept_layouts);
+  for (auto* encoded : text_layers) {
+    const auto& layer = *encoded->layer;
+    auto stored_index = stored_object_index(layer);
     const bool generated = should_write_generated_text_block(*encoded);
-    const bool regenerated = generated && !text_layer_keeps_photoshop_type_block(layer);
+    const bool stays_dynamic = keeps_dynamic_object(layer, stored_index);
+    if (generated && !stays_dynamic && stored_index.has_value() &&
+        (layer_keeps_dynamic_text(layer) ||
+         std::find(dynamic_objects.begin(), dynamic_objects.end(), *stored_index) != dynamic_objects.end())) {
+      // The pasted layer becomes ordinary text, and so does an edited copy of a layer that stays Dynamic: each
+      // gets an object of its own.
+      stored_index.reset();
+    }
+    const bool regenerated = generated && !stays_dynamic &&
+                             (layer_keeps_dynamic_text(layer) || !text_layer_keeps_photoshop_type_block(layer));
     if (!regenerated) {
       if (stored_index.has_value() || !generated) {
         // The imported object stays, or (a verbatim TySh with no object) nothing can be indexed.
@@ -1398,6 +1427,11 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
         }
         if (record.text_geometry->warp.has_value()) {
           layer.metadata()[kLayerMetadataTextWarp] = serialize_text_warp(*record.text_geometry->warp);
+        }
+        if (!record.text_geometry->dynamic_shape.empty()) {
+          // Last: it takes a digest of the text settings above.
+          mark_layer_dynamic_text(layer, record.text_geometry->dynamic_shape, record.text_dynamic_anchor.has_value(),
+                                  record.text_dynamic_anchor.value_or(std::array<double, 2>{}));
         }
       }
     }

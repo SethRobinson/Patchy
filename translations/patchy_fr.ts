@@ -17964,6 +17964,14 @@ Voulez-vous le remplacer ?</translation>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Exposition %1, Contraste %2, Tons clairs %3, Tons foncés %4, Blancs %5, Noirs %6</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>Le calque « %1 » est du texte dynamique Photoshop. Il le reste quand il est déplacé ou transformé ; modifier le texte en fait du texte ordinaire.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>Le calque « %1 » est du texte dynamique Photoshop sur une courbe. Il le reste quand il est déplacé ou transformé, mais Patchy ne peut pas modifier son texte.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40680,6 +40688,14 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Masque de fusion de &quot;%1&quot; rempli depuis &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>Une modification transforme ce texte dynamique Photoshop en texte ordinaire sans sa forme.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>Une modification transforme ce texte dynamique Photoshop en texte ordinaire. Chaque ligne garde sa taille.</translation>
     </message>
 </context>
 <context>

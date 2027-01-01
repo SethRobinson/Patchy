@@ -17964,6 +17964,14 @@ Do you want to replace it?</source>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Exposición %1, Contraste %2, Iluminaciones %3, Sombras %4, Blancos %5, Negros %6</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>La capa &apos;%1&apos; es texto dinámico de Photoshop. Sigue siendo texto dinámico al moverla o transformarla; al editar el texto, se convierte en texto normal.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>La capa &apos;%1&apos; es texto dinámico de Photoshop sobre una curva. Sigue siendo texto dinámico al moverla o transformarla, pero Patchy no puede editar su texto.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40680,6 +40688,14 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Máscara de capa de &quot;%1&quot; rellenada desde &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>Al editarlo, este texto dinámico de Photoshop se convierte en texto normal sin su forma.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>Al editarlo, este texto dinámico de Photoshop se convierte en texto normal. Cada línea conserva su tamaño.</translation>
     </message>
 </context>
 <context>

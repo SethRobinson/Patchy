@@ -18028,6 +18028,14 @@ Do you want to replace it?</source>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Экспозиция %1, контрастность %2, светлые тона %3, тени %4, белые %5, черные %6</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>Слой «%1» содержит динамический текст Photoshop. Он остаётся динамическим при перемещении и трансформации; правка текста превращает его в обычный текст.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>Слой «%1» содержит динамический текст Photoshop на кривой. Он остаётся динамическим при перемещении и трансформации, но Patchy не может править его текст.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40832,6 +40840,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Маска слоя на &quot;%1&quot; заполнена из &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>При правке этот динамический текст Photoshop станет обычным текстом без своей формы.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>При правке этот динамический текст Photoshop станет обычным текстом. Размер каждой строки сохранится.</translation>
     </message>
 </context>
 <context>

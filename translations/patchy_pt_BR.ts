@@ -17964,6 +17964,14 @@ Deseja substituí-lo?</translation>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Exposição %1, Contraste %2, Realces %3, Sombras %4, Brancos %5, Pretos %6</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>A camada &apos;%1&apos; é texto dinâmico do Photoshop. Ela continua sendo texto dinâmico quando é movida ou transformada; editar o texto a transforma em texto comum.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>A camada &apos;%1&apos; é texto dinâmico do Photoshop em uma curva. Ela continua sendo texto dinâmico quando é movida ou transformada, mas o Patchy não consegue editar seu texto.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40680,6 +40688,14 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Máscara de camada em &quot;%1&quot; preenchida a partir de &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>Uma edição transforma este texto dinâmico do Photoshop em texto comum sem a sua forma.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>Uma edição transforma este texto dinâmico do Photoshop em texto comum. Cada linha mantém seu tamanho.</translation>
     </message>
 </context>
 <context>

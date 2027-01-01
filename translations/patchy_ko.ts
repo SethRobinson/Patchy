@@ -17900,6 +17900,14 @@ Do you want to replace it?</source>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>노출 %1, 대비 %2, 하이라이트 %3, 그림자 %4, 흰색 계열 %5, 검정 계열 %6</translation>
     </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or transformed; editing the text turns it into ordinary text.</source>
+        <translation>레이어 &apos;%1&apos;은(는) Photoshop 동적 텍스트입니다. 이동하거나 변형해도 동적 텍스트로 유지되지만, 텍스트를 편집하면 일반 텍스트로 바뀝니다.</translation>
+    </message>
+    <message>
+        <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation>레이어 &apos;%1&apos;은(는) 곡선을 따라 놓인 Photoshop 동적 텍스트입니다. 이동하거나 변형해도 동적 텍스트로 유지되지만, Patchy에서 텍스트를 편집할 수 없습니다.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40528,6 +40536,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>&quot;%1&quot;의 레이어 마스크를 &quot;%2&quot;의 내용으로 채웠습니다</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text without its shape.</source>
+        <translation>편집하면 이 Photoshop 동적 텍스트가 모양이 없는 일반 텍스트로 바뀝니다.</translation>
+    </message>
+    <message>
+        <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation>편집하면 이 Photoshop 동적 텍스트가 일반 텍스트로 바뀝니다. 각 줄의 크기는 그대로 유지됩니다.</translation>
     </message>
 </context>
 <context>

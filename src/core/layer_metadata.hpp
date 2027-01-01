@@ -76,6 +76,14 @@ inline constexpr const char* kLayerMetadataPsdTextBoundingBox = "patchy.psd.text
 inline constexpr const char* kLayerMetadataPsdTextBoxBounds = "patchy.psd.text.box_bounds";
 inline constexpr const char* kLayerMetadataPsdTextTailBounds = "patchy.psd.text.tail_bounds";
 inline constexpr const char* kLayerMetadataPsdTextIndex = "patchy.psd.text.index";
+// A Photoshop Dynamic Text layer (docs/txt2-dynamic-text.md): "<shape> <lines|nominal> <x> <y> <digest>".
+// `lines`: the layer's text, runs and paragraphs hold the line layout Photoshop drew; `nominal`: that
+// layout could not be read, so they hold the words at their nominal size and only the pixels show the
+// shape. x and y are the layer's text-local origin in the file's own text space, and the digest is that
+// of the text settings as read: while it still matches, a save keeps the layer Dynamic. Session only.
+inline constexpr const char* kLayerMetadataPsdTextDynamic = "patchy.psd.text.dynamic";
+inline constexpr const char* kPsdTextDynamicLinesRead = "lines";
+inline constexpr const char* kPsdTextDynamicLinesUnread = "nominal";
 // Layout metrics of the raster Patchy drew, recorded by the renderer so the Qt-free PSD writer
 // can place Photoshop's re-layout on the same pixels
 // (docs/text-render-calibration-patchy-authored.md, "Patchy text re-renders where Patchy drew it").
@@ -285,6 +293,10 @@ void set_layer_group_expanded(Layer& layer, bool expanded);
 [[nodiscard]] std::optional<bool> layer_fx_expanded(const Layer& layer);
 
 [[nodiscard]] bool layer_is_text(const Layer& layer);
+// Whether the layer came in as Photoshop Dynamic Text and no text edit has replaced it since
+// (kLayerMetadataPsdTextDynamic), and whether Patchy could not read its line layout.
+[[nodiscard]] bool layer_is_photoshop_dynamic_text(const Layer& layer);
+[[nodiscard]] bool layer_dynamic_text_lines_unread(const Layer& layer);
 // A group made by text recognition (kLayerMetadataOcrGroup), whatever its name is now.
 [[nodiscard]] bool layer_is_recognized_text_group(const Layer& layer);
 // Drops every text key and the TySh block: the layer keeps its raster as plain pixels

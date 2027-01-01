@@ -3,6 +3,7 @@
 #include "core/adjustment_layer.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/smart_object.hpp"
+#include "core/text_area.hpp"
 #include "psd/psd_document_io.hpp"
 #include "ui/app_settings.hpp"
 #include "ui/dialog_utils.hpp"
@@ -172,6 +173,14 @@ void append_layer_warnings(const Layer& layer, QStringList& warnings, LayerWarni
                               "raster preview because the PSD text pixels were not visible.")
                        .arg(QString::fromStdString(layer.name()), source_block.isEmpty() ? QObject::tr("text data")
                                                                                          : source_block);
+    }
+    if (layer_is_photoshop_dynamic_text(layer)) {
+      warnings << (text_geometry_is_protected(layer)
+                       ? QObject::tr("Layer '%1' is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is "
+                                     "moved or transformed, but Patchy cannot edit its text.")
+                       : QObject::tr("Layer '%1' is Photoshop Dynamic Text. It stays Dynamic Text when it is moved or "
+                                     "transformed; editing the text turns it into ordinary text."))
+                      .arg(QString::fromStdString(layer.name()));
     }
     // Text Patchy reads and lays out (its own PSDs and ordinary Photoshop type) adds no line:
     // showing Photoshop's raster until an edit is how every editor opens PSD type (issue 646).
