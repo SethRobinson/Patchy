@@ -175,8 +175,8 @@ bool paint_printer_page(QPrinter& printer, const Document& document, const Print
   // Full-page mode puts the painter's device origin at the physical page corner. Without
   // it the origin sits at the printable-area corner, and mapping the full-page window
   // onto fullRectPixels shifts the output down-right by the margins (off-center prints
-  // with the bottom clipped). Margins are still honored: render_print_page places the
-  // image inside paintRect.
+  // with the bottom clipped). The margins stay in the layout; the page loop below puts
+  // them back into paintRect, where render_print_page places the image.
   printer.setFullPage(true);
   QPainter painter(&printer);
   if (!painter.isActive()) {
@@ -204,7 +204,10 @@ bool paint_printer_page(QPrinter& printer, const Document& document, const Print
         }
       }
       first = false;
-      const auto layout = valid_page_layout(printer.pageLayout());
+      auto layout = valid_page_layout(printer.pageLayout());
+      // In full-page mode QPageLayout::paintRect() is the whole sheet, margins ignored.
+      // The placement must use the printable area the dialog previewed.
+      layout.setMode(QPageLayout::StandardMode);
       const auto full_points = layout.fullRect(QPageLayout::Point).toAlignedRect();
       const auto full_pixels = layout.fullRectPixels(std::max(1, printer.resolution()));
       // newPage() resets the painter state on some platforms, so re-establish the

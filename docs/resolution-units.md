@@ -149,7 +149,10 @@ Custom sheets are `QPageSize::ExactMatch` points (`custom_page_size_points`), ne
 to a named size; `page_layout_with_size` keeps the margins and drops them when the sheet
 cannot hold them. Page Setup and the system dialog still edit the same layout and the
 controls mirror what they return (Custom when the sheet is not listed). Save PDF writes the
-custom sheet through `QPrinter::PdfFormat` with no driver involved. The accepted layout
+custom sheet through `QPrinter::PdfFormat` with no driver involved. The job runs in Qt's
+full-page mode, where `QPageLayout::paintRect()` is the whole sheet, so `paint_printer_page`
+puts its layout copy back in standard mode before placing the image
+(`ui_print_output_matches_the_previewed_placement`). The accepted layout
 persists in the `print` settings group (`load_stored_print_page_layout` /
 `store_print_page_layout`; Letter when nothing is stored) and seeds `print_page_layout_`
 at startup.

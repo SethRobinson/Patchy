@@ -1713,6 +1713,68 @@ void ui_print_layout_and_pdf_output_work() {
   }
 }
 
+// The page that comes out places the picture where the dialog's preview shows it, inside
+// the margins. The job itself runs in Qt's full-page mode, whose paintRect() ignores them.
+void ui_print_output_matches_the_previewed_placement() {
+#if defined(PATCHY_HAVE_QT_PDF)
+  ensure_artifact_dir();
+  const QColor red(200, 20, 30);
+  patchy::Document document(800, 600, patchy::PixelFormat::rgb8());
+  document.print_settings().horizontal_ppi = 100.0;
+  document.print_settings().vertical_ppi = 100.0;
+  document.add_pixel_layer("Print", solid_pixels(800, 600, patchy::PixelFormat::rgb8(), red));
+  const QPageLayout page_layout(QPageSize(QPageSize::Letter), QPageLayout::Portrait, QMarginsF(36.0, 54.0, 72.0, 18.0),
+                                QPageLayout::Point);
+
+  const auto check_output = [&](const patchy::ui::PrintSettings& settings, const QRectF& expected, const char* name) {
+    const auto previewed = patchy::ui::calculate_print_placement(document, settings, page_layout).target_rect_points;
+    CHECK(std::abs(previewed.left() - expected.left()) < 0.1 && std::abs(previewed.top() - expected.top()) < 0.1);
+    CHECK(std::abs(previewed.width() - expected.width()) < 0.1 && std::abs(previewed.height() - expected.height()) < 0.1);
+
+    const auto path = QStringLiteral("test-artifacts/ui_print_placement_%1.pdf").arg(QLatin1String(name));
+    QFile::remove(path);
+    CHECK(patchy::ui::write_print_pdf(path, document, settings, page_layout, QStringLiteral("photo.psd")));
+    QPdfDocument reader;
+    CHECK(reader.load(path) == QPdfDocument::Error::None);
+    const QImage page = reader.render(0, QSize(612, 792)).convertToFormat(QImage::Format_ARGB32);
+    CHECK(page.size() == QSize(612, 792));
+    QRect printed;
+    for (int y = 0; y < page.height(); ++y) {
+      for (int x = 0; x < page.width(); ++x) {
+        if (page.pixelColor(x, y).alpha() > 128 && color_close(page.pixelColor(x, y), red, 40)) {
+          printed = printed.united(QRect(x, y, 1, 1));
+        }
+      }
+    }
+    const bool matches = std::abs(printed.left() - expected.left()) <= 1.5 && std::abs(printed.top() - expected.top()) <= 1.5 &&
+                         std::abs(printed.width() - expected.width()) <= 2.0 &&
+                         std::abs(printed.height() - expected.height()) <= 2.0;
+    if (!matches) {
+      std::fprintf(stderr, "[print] %s: printed %d,%d %dx%d, previewed %.1f,%.1f %.1fx%.1f\n", name, printed.left(),
+                   printed.top(), printed.width(), printed.height(), expected.left(), expected.top(), expected.width(),
+                   expected.height());
+    }
+    CHECK(matches);
+  };
+
+  // Fit: 504 x 720 points are printable, so 8 x 6 in becomes 7 x 5.25 in, centred there.
+  auto settings = patchy::ui::default_print_settings(document, std::nullopt);
+  settings.scale_mode = patchy::ui::PrintScaleMode::FitToPage;
+  settings.center = true;
+  check_output(settings, QRectF(36.0, 54.0 + (720.0 - 378.0) / 2.0, 504.0, 378.0), "fit");
+
+  // A typed position counts from the printable area's corner.
+  settings.scale_mode = patchy::ui::PrintScaleMode::CustomScale;
+  settings.scale_percent = 50.0;
+  settings.center = false;
+  settings.offset_x_inches = 1.0;
+  settings.offset_y_inches = 2.0;
+  check_output(settings, QRectF(36.0 + 72.0, 54.0 + 144.0, 288.0, 216.0), "offset");
+#else
+  patchy::test::skip("this build has no Qt PDF");
+#endif
+}
+
 // The accepted page layout persists across runs (settings group "print"): a custom
 // sheet round-trips exactly, a named sheet by id, and a missing store gives Letter.
 void ui_print_page_layout_persists() {
@@ -2435,6 +2497,7 @@ std::vector<patchy::test::TestCase> import_print_resolution_tests_part1() {
       {"ui_canvas_tiling_mode_paints_ghost_tiles_live", ui_canvas_tiling_mode_paints_ghost_tiles_live},
       {"ui_qimage_multiply_uses_empty_backdrop_as_transparent", ui_qimage_multiply_uses_empty_backdrop_as_transparent},
       {"ui_print_layout_and_pdf_output_work", ui_print_layout_and_pdf_output_work},
+      {"ui_print_output_matches_the_previewed_placement", ui_print_output_matches_the_previewed_placement},
       {"ui_print_page_layout_persists", ui_print_page_layout_persists},
       {"ui_multipage_pdf_dialog_lists_documents_and_groups", ui_multipage_pdf_dialog_lists_documents_and_groups},
       {"ui_pdf_options_editable_note_is_indented_and_never_clipped",
