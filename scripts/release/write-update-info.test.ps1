@@ -126,8 +126,10 @@ try {
   'The committed file:'
   $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
   $manifest = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'latest_version.json') | ConvertFrom-Json
-  $r = Run $repoRoot @('-Check', '-ManifestVersion', $manifest.platforms.windows.version)
-  Check ($r.code -eq 0) "packaging\update_info.json is valid and its newest entry is latest_version.json's $($manifest.platforms.windows.version) ($($r.out))"
+  # The newest version any platform is offered (a release may leave one platform's entry behind).
+  $newest = @($manifest.platforms.PSObject.Properties | ForEach-Object { [version]$_.Value.version } | Sort-Object)[-1].ToString()
+  $r = Run $repoRoot @('-Check', '-ManifestVersion', $newest)
+  Check ($r.code -eq 0) "packaging\update_info.json is valid and its newest entry is latest_version.json's $newest ($($r.out))"
 } finally {
   if ($scratchRoot -like '*patchy-update-info-*' -and (Test-Path -LiteralPath $scratchRoot)) {
     Remove-Item -LiteralPath $scratchRoot -Recurse -Force

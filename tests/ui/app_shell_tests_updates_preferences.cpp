@@ -5049,12 +5049,17 @@ void ui_update_info_committed_file_is_valid() {
     }
   }
   const auto manifest = QJsonDocument::fromJson(manifest_file.readAll()).object();
-  const auto latest = manifest.value(QStringLiteral("platforms"))
-                          .toObject()
-                          .value(QStringLiteral("windows"))
-                          .toObject()
-                          .value(QStringLiteral("version"))
-                          .toString();
+  // The newest version any platform is offered: a release that changes nothing on one platform
+  // leaves that platform's entry at the version before (docs/release-process.md).
+  const auto platforms = manifest.value(QStringLiteral("platforms")).toObject();
+  QString latest;
+  for (const auto& platform : platforms) {
+    const auto version = platform.toObject().value(QStringLiteral("version")).toString();
+    CHECK(!version.isEmpty());
+    if (latest.isEmpty() || patchy::ui::update_version_is_newer(version, latest)) {
+      latest = version;
+    }
+  }
   CHECK(!latest.isEmpty());
   CHECK(!sections.empty() && sections.front().version == latest);
 }
