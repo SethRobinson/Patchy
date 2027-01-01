@@ -365,6 +365,17 @@
     <control>tablet</control>
   </supports>
   <releases>
+    <release version="1.65" date="2027-01-02">
+      <description>
+        <ul>
+          <li>Printing keeps the page margins and matches the preview.</li>
+          <li>The usage reports of the ONNX Runtime library are turned off.</li>
+          <li>The Flatpak runs on the KDE 6.12 runtime.</li>
+          <li>The Flatpak prints through the print service's own socket.</li>
+          <li>With Flatpak 1.19 or later, it asks for graphics and USB devices instead of every device.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.64" date="2027-01-01">
       <description>
         <ul>

@@ -3,6 +3,15 @@
 Older Patchy release notes are collected here. The most recent release
 remains in [README.md](README.md#whats-new).
 
+## 1.64 - January 1, 2027
+
+- **Layer masks from a picture.** With a layer mask selected, Paste puts the copied picture into the mask instead of adding a layer: white shows, black and transparent parts hide, and grays are in between. Dragging a layer onto another layer's mask thumbnail does the same in one step and leaves the dragged layer where it is. ([Issue 893](https://github.com/SethRobinson/Patchy/issues/893))
+- **Exact opacity.** Opacity takes an alpha value in hex as well as a percentage: type #FE for 254 of 255. It works for the painting tools and in the Layers panel. ([Issue 891](https://github.com/SethRobinson/Patchy/issues/891))
+- **Picking opacity.** The Info panel shows the alpha under the pointer. Turn on Pick Opacity in the Pick tool's options bar and picking a foreground color also sets the painting tools' Opacity to that pixel's alpha, with the Pick tool or with Alt+click while painting. The erasers keep their own Opacity. ([Issue 891](https://github.com/SethRobinson/Patchy/issues/891))
+- **Polygons and stars.** Holding Shift while dragging the vertex point of a finished polygon or star stops at the same angles as when drawing a new one: every 15 degrees, and where the bottom side is flat. ([Issue 815](https://github.com/SethRobinson/Patchy/issues/815))
+- **Options bar.** The keyboard goes back to the canvas, or to the text you are editing, when the font list closes. Clicking an empty part of the options bar, the tool palette or the tab strip also takes it out of an options bar field and keeps the value you typed. ([Issue 890](https://github.com/SethRobinson/Patchy/issues/890))
+- **Text lines that end in spaces.** Centered and right-aligned lines that end in spaces line up as they do in Photoshop.
+
 ## 1.63 - December 30, 2026
 
 - **Browsing fonts.** Point at a font or style in the options bar's lists, or step through with the arrow keys, and the text on the canvas shows it. A click or Enter keeps it and Esc puts the text back; Preferences > Tools can turn this off. The sample under the font list shows the start of your own text. ([Issue 887](https://github.com/SethRobinson/Patchy/issues/887))
