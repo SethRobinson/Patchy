@@ -26027,14 +26027,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Modifier le calque de texte actif ; pendant la modification du texte, valider la modification</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Pendant la modification du texte : moins / plus de crénage au curseur, ou d&apos;approche des lettres sélectionnées</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Pendant la modification du texte : moins / plus d&apos;interligne</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Pendant la modification du texte : lettres plus petites / plus grandes</translation>
     </message>
@@ -26049,6 +26041,23 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Pendant la modification du texte : approche 0 / interligne automatique</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Pendant la modification du texte : moins / plus de crénage au curseur, ou d&apos;approche des lettres sélectionnées, %1 par appui</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Pendant la modification du texte : moins / plus d&apos;interligne, %1 pt par appui</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Pendant la modification du texte, avec des lettres sélectionnées : moins / plus d&apos;interligne, %1 pt par appui</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Pendant la modification du texte : élever / abaisser les lettres (décalage de la ligne de base), %1 pt par appui</translation>
     </message>
 </context>
 <context>

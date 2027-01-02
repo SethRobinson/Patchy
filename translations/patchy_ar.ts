@@ -26391,14 +26391,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحرير طبقة النص النشطة؛ وأثناء تحرير النص، تطبيق التحرير</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>أثناء تحرير النص: تقليل / زيادة تقنين الأحرف عند المؤشر، أو تتبع الأحرف المحددة</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>أثناء تحرير النص: تقليل / زيادة تباعد الأسطر</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>أثناء تحرير النص: تصغير / تكبير الأحرف</translation>
     </message>
@@ -26413,6 +26405,23 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>أثناء تحرير النص: تتبع الأحرف 0 / تباعد أسطر تلقائي</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>أثناء تحرير النص: تقليل / زيادة تقنين الأحرف عند المؤشر، أو تتبع الأحرف المحددة، بمقدار %1 لكل ضغطة</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>أثناء تحرير النص: تقليل / زيادة تباعد الأسطر، بمقدار %1 pt لكل ضغطة</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>أثناء تحرير النص مع تحديد أحرف: تقليل / زيادة تباعد الأسطر، بمقدار %1 pt لكل ضغطة</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>أثناء تحرير النص: رفع / خفض الأحرف (إزاحة خط الأساس)، بمقدار %1 pt لكل ضغطة</translation>
     </message>
 </context>
 <context>

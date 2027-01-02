@@ -25936,14 +25936,6 @@ Do you want to replace it?</source>
         <translation>アクティブなテキストレイヤーを編集。テキスト編集中は編集を確定</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>テキスト編集中: カーソル位置のカーニング、または選択した文字のトラッキングを減らす / 増やす</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>テキスト編集中: 行送りを減らす / 増やす</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>テキスト編集中: 文字を小さく / 大きくする</translation>
     </message>
@@ -25958,6 +25950,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>テキスト編集中: トラッキング 0 / 自動行送り</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>テキスト編集中: カーソル位置のカーニング、または選択した文字のトラッキングを 1 回押すごとに %1 減らす / 増やす</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>テキスト編集中: 行送りを 1 回押すごとに %1 pt 減らす / 増やす</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>テキスト編集中 (文字を選択しているとき): 行送りを 1 回押すごとに %1 pt 減らす / 増やす</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>テキスト編集中: 文字を 1 回押すごとに %1 pt 上げる / 下げる (ベースラインシフト)</translation>
     </message>
 </context>
 <context>

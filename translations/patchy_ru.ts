@@ -26118,14 +26118,6 @@ Do you want to replace it?</source>
         <translation>Редактировать активный текстовый слой; при редактировании текста применить правку</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>При редактировании текста: уменьшить / увеличить кернинг у курсора или трекинг выделенных букв</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>При редактировании текста: уменьшить / увеличить интерлиньяж</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>При редактировании текста: уменьшить / увеличить буквы</translation>
     </message>
@@ -26140,6 +26132,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>При редактировании текста: трекинг 0 / автоинтерлиньяж</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>При редактировании текста: уменьшить / увеличить кернинг у курсора или трекинг выделенных букв, на %1 за нажатие</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>При редактировании текста: уменьшить / увеличить интерлиньяж, на %1 пт за нажатие</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>При редактировании текста, когда выделены буквы: уменьшить / увеличить интерлиньяж, на %1 пт за нажатие</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>При редактировании текста: поднять / опустить буквы (смещение базовой линии), на %1 пт за нажатие</translation>
     </message>
 </context>
 <context>

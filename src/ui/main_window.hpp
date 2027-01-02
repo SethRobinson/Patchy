@@ -3896,8 +3896,11 @@ private:
   void step_text_size(QTextEdit& editor, double points);
   void step_text_leading(double points);
   void step_text_tracking(int step);
+  void step_text_baseline_shift(double points);
   // The gap at the caret, 1/1000 em; the new number shows in the status bar.
   void step_text_kerning(int step);
+  // `points` in editor pixels, the unit a session keeps the leading and the baseline shift in.
+  [[nodiscard]] double text_editor_pixels_from_points(const QTextEdit& editor, double points) const;
   // Ctrl+Enter with a text layer active: opens it with all its text selected, as a double-click on
   // its thumbnail does. False when the active layer is no text layer.
   bool edit_active_text_layer();

@@ -25936,14 +25936,6 @@ Do you want to replace it?</source>
         <translation>編輯使用中的文字圖層；編輯文字時套用編輯</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>編輯文字時：減少 / 增加游標處的字距微調，或所選字母的字距調整</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>編輯文字時：減少 / 增加行距</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>編輯文字時：縮小 / 放大字母</translation>
     </message>
@@ -25958,6 +25950,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>編輯文字時：字距調整 0 / 自動行距</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>編輯文字時：減少 / 增加游標處的字距微調，或所選字母的字距調整，每次 %1</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>編輯文字時：減少 / 增加行距，每次 %1 pt</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>編輯文字並選取字母時：減少 / 增加行距，每次 %1 pt</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>編輯文字時：升高 / 降低字母（基線位移），每次 %1 pt</translation>
     </message>
 </context>
 <context>

@@ -26118,14 +26118,6 @@ Do you want to replace it?</source>
         <translation>Редагувати активний текстовий шар; під час редагування тексту застосувати зміни</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Під час редагування тексту: менший / більший кернінг біля курсора або трекінг виділених літер</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Під час редагування тексту: менший / більший інтерліньяж</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Під час редагування тексту: менші / більші літери</translation>
     </message>
@@ -26140,6 +26132,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Під час редагування тексту: трекінг 0 / автоматичний інтерліньяж</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Під час редагування тексту: менший / більший кернінг біля курсора або трекінг виділених літер, на %1 за натискання</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Під час редагування тексту: менший / більший інтерліньяж, на %1 пт за натискання</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Під час редагування тексту, коли виділено літери: менший / більший інтерліньяж, на %1 пт за натискання</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Під час редагування тексту: підняти / опустити літери (зсув базової лінії), на %1 пт за натискання</translation>
     </message>
 </context>
 <context>

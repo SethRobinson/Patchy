@@ -25936,14 +25936,6 @@ Do you want to replace it?</source>
         <translation>활성 텍스트 레이어 편집. 텍스트 편집 중에는 편집 내용 적용</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>텍스트 편집 중: 커서 위치의 커닝 또는 선택한 글자의 자간 줄이기 / 늘리기</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>텍스트 편집 중: 행간 줄이기 / 늘리기</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>텍스트 편집 중: 글자 작게 / 크게</translation>
     </message>
@@ -25958,6 +25950,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>텍스트 편집 중: 자간 0 / 자동 행간</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>텍스트 편집 중: 커서 위치의 커닝 또는 선택한 글자의 자간을 누를 때마다 %1씩 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>텍스트 편집 중: 행간을 누를 때마다 %1pt씩 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>텍스트 편집 중 글자를 선택했을 때: 행간을 누를 때마다 %1pt씩 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>텍스트 편집 중: 글자를 누를 때마다 %1pt씩 올리기 / 내리기(기준선 이동)</translation>
     </message>
 </context>
 <context>

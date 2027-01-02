@@ -26027,14 +26027,6 @@ Deseja substituí-lo?</translation>
         <translation>Editar a camada de texto ativa; durante a edição de texto, aplicar a edição</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Durante a edição de texto: menos / mais kerning no cursor, ou espaçamento das letras selecionadas</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Durante a edição de texto: menos / mais entrelinha</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Durante a edição de texto: letras menores / maiores</translation>
     </message>
@@ -26049,6 +26041,23 @@ Deseja substituí-lo?</translation>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Durante a edição de texto: espaçamento 0 / entrelinha automática</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Durante a edição de texto: menos / mais kerning no cursor, ou espaçamento das letras selecionadas, %1 por toque</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Durante a edição de texto: menos / mais entrelinha, %1 pt por toque</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Durante a edição de texto, com letras selecionadas: menos / mais entrelinha, %1 pt por toque</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Durante a edição de texto: elevar / abaixar as letras (deslocamento da linha de base), %1 pt por toque</translation>
     </message>
 </context>
 <context>
