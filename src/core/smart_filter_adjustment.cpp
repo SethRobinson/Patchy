@@ -30,9 +30,7 @@ bool operator==(const AdjustmentSmartFilter& a, const AdjustmentSmartFilter& b) 
     case AdjustmentKind::Threshold:
       return left.threshold.level == right.threshold.level;
     case AdjustmentKind::BrightnessContrast:
-      return left.brightness_contrast.brightness == right.brightness_contrast.brightness &&
-             left.brightness_contrast.contrast == right.brightness_contrast.contrast &&
-             left.brightness_contrast.use_legacy == right.brightness_contrast.use_legacy;
+      return left.brightness_contrast == right.brightness_contrast;
     case AdjustmentKind::Exposure:
       return left.exposure.exposure_hundredths == right.exposure.exposure_hundredths &&
              left.exposure.offset_ten_thousandths == right.exposure.offset_ten_thousandths &&

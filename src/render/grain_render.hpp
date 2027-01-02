@@ -3,13 +3,15 @@
 // Where a Grain adjustment layer gets its values while the compositor runs (core/grain.hpp).
 // The grain belongs to the document's pixels, so a render needs two things its clip does not
 // tell it: the size of the picture, and, in a scaled preview, which document pixels a
-// preview pixel stands for. Every function that starts a composite of a document opens a
-// ScopedGrainCanvas on the thread that renders; the sharp vector view adds its own mapping
-// through RasterViewContext::grain_view.
+// preview pixel stands for. It reads them from the document being drawn
+// (render/render_document_scope.hpp); the sharp vector view adds its own mapping through
+// RasterViewContext::grain_view.
 
 #include "core/adjustment_layer.hpp"
 #include "core/document.hpp"
 #include "core/grain.hpp"
+#include "core/light_adjustment.hpp"
+#include "render/render_document_scope.hpp"
 
 #include <concepts>
 #include <cstdint>
@@ -23,8 +25,14 @@ namespace patchy::render_detail {
 struct GrainOffset {
   float value{0.0F};
 };
+// One pixel's Light (render/light_render.hpp), handed over the same way.
+struct LightPixel {
+  const LightTransfer* transfer{nullptr};
+  LightMaskAt mask;
+};
 template <typename Adjustment>
-concept ColorAdjustment = std::same_as<Adjustment, AdjustmentSettings> || std::same_as<Adjustment, GrainOffset>;
+concept ColorAdjustment = std::same_as<Adjustment, AdjustmentSettings> || std::same_as<Adjustment, GrainOffset> ||
+                          std::same_as<Adjustment, LightPixel>;
 
 [[nodiscard]] inline RgbColor adjusted_color(RgbColor color, const AdjustmentSettings& settings) {
   return apply_adjustment_to_color(color, settings);
@@ -32,21 +40,13 @@ concept ColorAdjustment = std::same_as<Adjustment, AdjustmentSettings> || std::s
 [[nodiscard]] inline RgbColor adjusted_color(RgbColor color, GrainOffset grain) {
   return apply_grain(color, grain.value);
 }
+[[nodiscard]] inline RgbColor adjusted_color(RgbColor color, LightPixel light) {
+  return light.transfer->apply(color, light.mask);
+}
 
 // The picture `document` stands for: its own canvas, or the full-size one a preview copy
 // (Document::preview_reduction) was made from.
 [[nodiscard]] GrainCanvas grain_canvas_for(const Document& document) noexcept;
-
-class ScopedGrainCanvas {
-public:
-  explicit ScopedGrainCanvas(const Document& document) noexcept;
-  ~ScopedGrainCanvas();
-  ScopedGrainCanvas(const ScopedGrainCanvas&) = delete;
-  ScopedGrainCanvas& operator=(const ScopedGrainCanvas&) = delete;
-private:
-  const GrainCanvas* previous_;
-  GrainCanvas canvas_;
-};
 
 // One Grain layer's values over `rect`, handed out a row at a time from the top down.
 class GrainRows {

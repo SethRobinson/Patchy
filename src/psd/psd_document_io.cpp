@@ -898,6 +898,7 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
     bool brit_lightness_only = false;
     std::optional<BrightnessContrastDescriptorParse> cged_adjustment;
     bool light_adjustment = false;
+    std::optional<AdjustmentSettings> native_light_settings;
     bool has_native_curves = false;
     std::optional<ParsedVectorMaskBlock> vector_mask_block;
     std::optional<VectorFill> vector_fill;
@@ -1017,6 +1018,11 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
         brit_lightness_only = block.payload.size() >= 7U && block.payload[6] != 0;
       } else if (block.key == "CgEd" && photoshop_brightness_contrast_block_is_light(block.payload)) {
         light_adjustment = true;
+        // Light exists only in RGB files. Photoshop turns one in a CMYK, Grayscale or Lab file
+        // into another adjustment; here it stays the placeholder it always was.
+        if (source_color_mode == kColorModeRgb) {
+          native_light_settings = parse_photoshop_light_adjustment(block.payload);
+        }
       } else if (block.key == "CgEd") {
         if (auto parsed = parse_photoshop_brightness_contrast_descriptor(block.payload); parsed.has_value()) {
           cged_adjustment = std::move(parsed);
@@ -1028,10 +1034,11 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
     // Brightness/Contrast resolution is order-independent: a parseable CgEd
     // descriptor (modern PS writes an all-zero compatibility 'brit' beside it)
     // is authoritative; legacy-mode files carry 'brit' only. Photoshop 27's Light shares both
-    // keys: its Contrast is not a Brightness/Contrast value, so neither block (nor a stale
-    // private one) is read as settings and the layer stays a placeholder (GitHub issue 894).
+    // keys: its Contrast is not a Brightness/Contrast value, so 'brit' and a stale private
+    // block are never read beside it (GitHub issue 894).
     if (light_adjustment) {
       patchy_adjustment_settings.reset();
+      native_adjustment_settings = native_light_settings;
     } else if (cged_adjustment.has_value()) {
       native_adjustment_settings = cged_adjustment->settings;
     } else if (brit_adjustment_settings.has_value()) {
@@ -1080,7 +1087,7 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
           break;
         }
       }
-      if (light_adjustment) {
+      if (light_adjustment) {  // one whose block Patchy cannot read as settings
         layer.metadata()[kLayerMetadataAdjustmentPlaceholderKind] = "light";
         has_adjustment_placeholders = true;
       }
@@ -2259,7 +2266,7 @@ bool native_lab_adjustment_metadata(const Layer& layer, const Layer& imported,
   } else if (value->kind == AdjustmentKind::Threshold) {
     key = "thrs";
     previous->threshold = value->threshold;
-  } else if (value->kind == AdjustmentKind::BrightnessContrast &&
+  } else if (value->kind == AdjustmentKind::BrightnessContrast && !adjustment_is_light(*value) &&
              value->brightness_contrast.use_legacy == previous->brightness_contrast.use_legacy) {
     key = value->brightness_contrast.use_legacy ? "brit" : "CgEd";
     previous->brightness_contrast = value->brightness_contrast;

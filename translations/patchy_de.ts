@@ -17980,6 +17980,42 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Körnung: Stärke %1, Größe %2, Rauigkeit %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Licht (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Belichtung, Kontrast und vier Regler für einzelne Tonbereiche</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>Vor 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Helligkeit und Kontrast wie in Photoshop CS3 bis 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>Vor 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>Die älteste Version, die alle Töne gleich verschiebt und spreizt</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Licht wirkt nur in Dokumenten mit 8 und 16 Bit. Diese Ebene behält ihre Einstellungen, ändert hier aber nichts.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Helligkeit/Kontrast, Licht: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40724,6 +40760,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Cancelled Grain</source>
         <translation>Körnung abgebrochen</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>In %1 konvertiert. Licht-Einstellungen bleiben erhalten, ändern in 32-Bit-Dokumenten aber nichts.</translation>
     </message>
 </context>
 <context>

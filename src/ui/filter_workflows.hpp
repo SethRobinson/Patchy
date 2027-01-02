@@ -278,9 +278,16 @@ void blend_by_selection_coverage(PixelBuffer& result, const PixelBuffer& origina
     QWidget* parent, std::function<void(bool, const GradientMapSettings&)> preview_changed = {},
     GradientMapSettings initial = {}, GradientLibrary* library = nullptr, RgbColor foreground = {0, 0, 0},
     RgbColor background = {255, 255, 255});
+// Whether the dialog lists Brightness/Contrast's Light version, which only 8 and 16-bit
+// documents have. A layer that is Light already keeps its entry either way.
+enum class LightVersionUse {
+  Offered,
+  NotOffered,
+  NoEffect,  // a layer of a 32-bit document: the dialog says that Light changes nothing there
+};
 [[nodiscard]] std::optional<BrightnessContrastSettings> request_brightness_contrast_settings(
     QWidget* parent, std::function<void(bool, const BrightnessContrastSettings&)> preview_changed = {},
-    BrightnessContrastSettings initial = {});
+    BrightnessContrastSettings initial = {}, LightVersionUse light_use = LightVersionUse::Offered);
 // When a blur-family filter grows the layer (see build_filter_preview_pixels), the
 // returned buffer is larger than `original` and `result_bounds`, if provided,
 // receives the new document-space bounds (origin shifted, size grown). For other

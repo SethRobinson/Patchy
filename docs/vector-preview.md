@@ -126,7 +126,10 @@ synchronously on their owning worker and bypass persistent style and style-mask
 caches, so temporary tile masks cannot pollute document caches. Its `grain_view`
 maps a tile's pixels back to document pixels for a Grain adjustment layer, whose
 pattern belongs to the document
-([Grain](adjustment-kinds-photoshop-27.md#grain)).
+([Grain](adjustment-kinds-photoshop-27.md#grain)). A Light layer reads the
+pictures of the document itself (`VectorPreviewScene::light_source`, carried as
+`light_pictures`), never one made from tiles
+([Light](adjustment-kinds-photoshop-27-light.md#rendering)).
 
 Raster reservations cover retained/new viewport frames, tile layers, split planes,
 masks and conservative effect/group workspace, including halos. Paths and shared

@@ -17916,6 +17916,42 @@ Do you want to replace it?</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>顆粒: 總量 %1，尺寸 %2，粗糙度 %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>光線 (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>曝光度、對比以及四個針對單獨色調範圍的滑桿</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>2026 之前</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>與 Photoshop CS3 至 2026 相同的亮度和對比</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>2007 之前</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>最舊的版本，對所有色調作相同的平移和拉伸</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>版本</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>光線僅在 8 位元和 16 位元文件中有作用。此圖層會保留其設定，但在這裡不會改變任何內容。</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>亮度/對比，光線：%1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40572,6 +40608,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>已取消顆粒</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>已轉換為 %1。光線調整會保留其設定，但在 32 位元文件中不會改變任何內容。</translation>
     </message>
 </context>
 <context>

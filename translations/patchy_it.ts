@@ -17980,6 +17980,42 @@ Sostituirlo?</translation>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Grana: fattore %1, dimensione %2, irregolarità %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Luce (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Esposizione, Contrasto e quattro cursori per singole gamme tonali</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>Prima del 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Luminosità e Contrasto come in Photoshop da CS3 a 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>Prima del 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>La versione più vecchia, che sposta ed estende tutti i toni allo stesso modo</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Versione</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Luce funziona solo nei documenti a 8 e 16 bit. Questo livello mantiene le impostazioni ma qui non cambia nulla.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Luminosità/contrasto, Luce: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40724,6 +40760,10 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>Cancelled Grain</source>
         <translation>Grana annullata</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>Convertito in %1. Le regolazioni Luce mantengono le impostazioni ma non cambiano nulla nei documenti a 32 bit.</translation>
     </message>
 </context>
 <context>

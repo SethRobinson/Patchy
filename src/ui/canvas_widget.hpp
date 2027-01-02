@@ -2633,6 +2633,20 @@ private:
   void set_document_internal(Document* document, bool preserve_frame_for_same_size,
                              bool normal_composite_unchanged = false);
   void start_async_render_cache_refresh();
+  // Light layers (render/light_render.hpp) read the picture below them, so a change there can
+  // alter every pixel above. While a stroke or a drag runs the frame on screen keeps its
+  // pictures: patches are rendered with the same ones and always fit it. settle_frame_light
+  // renders the frame anew once the change is over, in the background on a large canvas.
+  // Without a Light layer all of this costs one walk over the layer list per change.
+  [[nodiscard]] Document with_frame_light(const Document& document) const;
+  // `document` itself when the frame has no pictures, else such a copy.
+  [[nodiscard]] std::shared_ptr<const Document> frame_light_document(const Document& document) const;
+  void adopt_frame_light(std::uint64_t state, std::shared_ptr<const LightPictureSet> pictures);
+  void adopt_frame_light_of_document();
+  void settle_frame_light();
+  void queue_frame_light_settle(int delay_ms);
+  // build_preview_scaled_document with the full-size pictures held on the copy.
+  [[nodiscard]] static Document light_scaled_document(const Document& document, int level, PreviewScaleCache* cache);
   // The region a preview refresh must re-render over the frame on screen, or
   // nullopt for a full render (GitHub #601 follow-up).
   [[nodiscard]] std::optional<QRegion> async_preview_region(const Document& snapshot) const;
@@ -4867,6 +4881,15 @@ private:
   // (GitHub #601 follow-up). Any other write to the cache changes its key.
   std::shared_ptr<const Document> render_cache_snapshot_{};
   qint64 render_cache_snapshot_key_{0};
+  // What the Light layers of the frame in render_cache_ read, and the state of the document
+  // it came from (light_picture_state; 0 without one).
+  std::shared_ptr<const LightPictureSet> frame_light_pictures_{};
+  std::uint64_t frame_light_state_{0};
+  // The frame still shows pictures of an earlier state: settle_frame_light is due.
+  bool frame_light_stale_{false};
+  bool frame_light_settle_queued_{false};
+  // A caller of notify_document_changed is about to refresh the whole frame itself.
+  bool frame_light_covered_{false};
   std::vector<QImage> display_mip_cache_{};
   QSize display_mip_source_size_{};
   QPoint last_mouse_position_{};

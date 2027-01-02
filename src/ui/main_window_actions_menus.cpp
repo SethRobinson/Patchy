@@ -2523,8 +2523,10 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
     return action;
   };
   // Tonal commands first, then color, then the remapping commands, then the one-step autos.
-  add_adjustment_action(QT_TR_NOOP("&Brightness/Contrast..."), QStringLiteral("imageAdjustBrightnessContrastAction"),
-                        QStringLiteral("patchy.filters.brightness_contrast"));
+  add_adjustment_dialog_action(QT_TR_NOOP("&Brightness/Contrast..."),
+                               QStringLiteral("imageAdjustBrightnessContrastAction"),
+                               QStringLiteral("patchy.filters.brightness_contrast"), QStringLiteral("B/C"),
+                               &MainWindow::brightness_contrast_dialog);
   auto* levels_action = adjustments_menu->addAction(tr("&Levels..."));
   levels_action->setObjectName(QStringLiteral("imageAdjustLevelsAction"));
   levels_action->setIcon(simple_icon(QStringLiteral("LVL")));

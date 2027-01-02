@@ -1672,7 +1672,7 @@ std::optional<CanvasWidget::TransformFloatingSelection> CanvasWidget::lift_float
 // The document the floating-selection previews render: a copy-on-write copy
 // (O(layer count)) whose session layer holds the pixels left behind.
 Document CanvasWidget::floating_selection_preview_document() const {
-  Document copy = *document_;
+  Document copy = with_frame_light(*document_);
   if (transform_floating_.has_value() && transform_layer_id_.has_value()) {
     if (auto* layer = copy.find_layer(*transform_layer_id_); layer != nullptr) {
       layer->set_pixels(transform_floating_->remainder);
@@ -2459,7 +2459,7 @@ bool CanvasWidget::request_transform_base_async() {
   const auto generation = transform_base_generation_;
   transform_base_pending_ = true;
   begin_preview_render();
-  auto snapshot = std::make_shared<const Document>(*document_);
+  auto snapshot = std::make_shared<const Document>(with_frame_light(*document_));
   const std::vector<LayerId> hidden{*transform_layer_id_};
   const QRect canvas_rect(0, 0, document_->width(), document_->height());
   const auto layer_rect = to_qrect(layer_bounds_with_effects(*layer, layer->bounds())).intersected(canvas_rect);
@@ -2489,7 +2489,7 @@ bool CanvasWidget::request_transform_base_async() {
       }
       if (level >= 1) {
         if (!scaled->has_value()) {
-          scaled->emplace(build_preview_scaled_document(*snapshot, level, scale_cache.get()));
+          scaled->emplace(light_scaled_document(*snapshot, level, scale_cache.get()));
           scaled_built = true;
         }
         const auto& source = **scaled;
@@ -2660,7 +2660,8 @@ void CanvasWidget::rebuild_transform_base_cache() {
   } else {
     return;
   }
-  const Document& base_document = floating_document.has_value() ? *floating_document : *document_;
+  const auto light_source = frame_light_document(*document_);
+  const Document& base_document = floating_document.has_value() ? *floating_document : *light_source;
 
   const QRect canvas_rect(0, 0, document_->width(), document_->height());
   // Display-resolution compositing: when zoomed out, build the base from the
@@ -2790,7 +2791,7 @@ bool CanvasWidget::ensure_transform_multi_snapshot() {
     common_owner = owner_id;
     if (owner != nullptr) {
       if (!unclipped.has_value()) {
-        unclipped.emplace(base_source);
+        unclipped.emplace(with_frame_light(base_source));
       }
       for (auto& top : unclipped->layers()) {
         if (top.id() == owner->id()) {
@@ -2890,7 +2891,7 @@ void CanvasWidget::refresh_transform_multi_preview_cache(bool processing_wait) {
     collect_mask_source(id);
   }
 
-  const auto compute = [document = document_, jobs = std::move(jobs), delta = transform_layer_delta(),
+  const auto compute = [document = frame_light_document(*document_), jobs = std::move(jobs), delta = transform_layer_delta(),
                         mask_sources = std::move(mask_sources),
                         interpolation = transform_interpolation_]()
       -> std::pair<std::vector<RenderedDocumentPatch>, QRect> {
@@ -2992,7 +2993,7 @@ void CanvasWidget::refresh_transform_composited_preview_cache(bool processing_wa
   }
   // A worker reads an immutable snapshot; the waits below keep the live document still.
   const std::shared_ptr<const Document> snapshot =
-      background ? std::make_shared<const Document>(*document_) : std::shared_ptr<const Document>();
+      background ? std::make_shared<const Document>(with_frame_light(*document_)) : std::shared_ptr<const Document>();
   const auto* layer = std::as_const(*document_).find_layer(*transform_layer_id_);
   if (layer == nullptr) {
     return;
@@ -3027,7 +3028,7 @@ void CanvasWidget::refresh_transform_composited_preview_cache(bool processing_wa
   const bool live_drag = dragging_transform_ && !processing_wait;
   // Owning for a worker's snapshot, a plain pointer to the live document otherwise.
   const std::shared_ptr<const Document> render_document_source =
-      snapshot != nullptr ? snapshot : std::shared_ptr<const Document>(std::shared_ptr<const Document>(), document_);
+      snapshot != nullptr ? snapshot : frame_light_document(*document_);
   const Layer* render_layer = snapshot != nullptr ? snapshot->find_layer(*transform_layer_id_) : layer;
   if (render_layer == nullptr) {
     return;
@@ -3367,7 +3368,7 @@ void CanvasWidget::request_transform_styled_proxy() {
     finish_transform_styled_proxy(generation, render_transform_styled_proxy(rendered_document, id, rect), rect);
     return;
   }
-  auto snapshot = std::make_shared<const Document>(rendered_document);
+  auto snapshot = std::make_shared<const Document>(with_frame_light(rendered_document));
   auto* app = QApplication::instance();
   const QPointer<CanvasWidget> widget(this);
   run_tracked_background_worker([widget, app, generation, snapshot, id, rect] {
@@ -3420,7 +3421,7 @@ bool CanvasWidget::ensure_transform_clip_group_image() {
     return false;
   }
   const auto members = clip_run_members(*document_, *base);
-  Document unclipped(*document_);
+  Document unclipped(with_frame_light(*document_));
   std::vector<LayerId> member_ids;
   QRect rect;
   for (const auto* member : members) {
@@ -3696,7 +3697,7 @@ std::optional<Document> CanvasWidget::transform_upright_document() const {
     return std::nullopt;
   }
   const auto& drawn = transform_upright_layer_->layer;
-  std::optional<Document> document(*document_);  // copy-on-write pixels
+  std::optional<Document> document(with_frame_light(*document_));  // copy-on-write pixels
   if (auto* layer = document->find_layer(drawn.id()); layer != nullptr) {
     // The geometry alone: the layer's style, opacity and name can change behind the box.
     layer->set_pixels(drawn.pixels());
@@ -6601,7 +6602,7 @@ std::optional<std::pair<LayerId, QTransform>> CanvasWidget::free_transform_vecto
 }
 
 Document CanvasWidget::free_transform_vector_preview_document(const std::pair<LayerId, QTransform>& key) const {
-  auto preview = *document_;  // copy-on-write pixels: only the transformed shape re-bakes
+  auto preview = with_frame_light(*document_);  // copy-on-write pixels: only the transformed shape re-bakes
   auto* layer = preview.find_layer(key.first);
   if (layer == nullptr || key.second.isIdentity()) {
     return preview;

@@ -438,10 +438,14 @@ struct StyleMaskCacheKey {
   render_detail::StyleMaskKind kind{};
   std::int32_t mask_offset_x{0};
   std::int32_t mask_offset_y{0};
+  // A group's rendered children only: the pictures its Light layers read, which also change
+  // with what lies below the group.
+  std::uint64_t light_pictures{0};
 
   [[nodiscard]] bool operator==(const StyleMaskCacheKey& other) const noexcept {
     return content_revision == other.content_revision && effect_index == other.effect_index &&
-           kind == other.kind && mask_offset_x == other.mask_offset_x && mask_offset_y == other.mask_offset_y;
+           kind == other.kind && mask_offset_x == other.mask_offset_x && mask_offset_y == other.mask_offset_y &&
+           light_pictures == other.light_pictures;
   }
 };
 
@@ -455,6 +459,7 @@ struct StyleMaskCacheKeyHash {
     mix(static_cast<std::size_t>(key.kind));
     mix(static_cast<std::size_t>(static_cast<std::uint32_t>(key.mask_offset_x)));
     mix(static_cast<std::size_t>(static_cast<std::uint32_t>(key.mask_offset_y)));
+    mix(static_cast<std::size_t>(key.light_pictures));
     return seed;
   }
 };
@@ -758,6 +763,7 @@ public:
     StyleMaskCacheKey key;
     key.content_revision = base->base_revision;
     key.kind = render_detail::StyleMaskKind::GroupSilhouette;
+    key.light_pictures = render_detail::light_pictures_inside(group);
     auto cached = style_mask_lru_cache().find(key, base->consume);
     // A silhouette is stored over the group's own bounds, so only its size can differ: a
     // layer that grew under the stroke gives the group new bounds, and a full flatten.
@@ -787,7 +793,7 @@ public:
 private:
   [[nodiscard]] static StyleMaskCacheKey cache_key(const Layer& layer, render_detail::StyleMaskKind kind,
                                                    std::uint32_t effect_index, Rect bounds,
-                                                   std::optional<Rect> mask_bounds) noexcept {
+                                                   std::optional<Rect> mask_bounds) {
     StyleMaskCacheKey key;
     key.content_revision = style_mask_revision(layer);
     key.effect_index = effect_index;
@@ -795,6 +801,9 @@ private:
     if (mask_bounds.has_value()) {
       key.mask_offset_x = mask_bounds->x - bounds.x;
       key.mask_offset_y = mask_bounds->y - bounds.y;
+    }
+    if (kind == render_detail::StyleMaskKind::GroupSilhouette) {
+      key.light_pictures = render_detail::light_pictures_inside(layer);
     }
     return key;
   }
@@ -1246,7 +1255,7 @@ QImage render_document_rect_deep(const Document& document, Rect clip, bool prese
                                  : 1.0F;
   const auto render_strip = [&document, overrides, masks, domain, preserve_alpha, at_depth,
                              display_scale](Rect strip_clip) {
-    const render_detail::ScopedGrainCanvas grain_canvas(document);
+    const render_detail::ScopedRenderDocument render_scope(document);
     auto native = render_native_cmyk16_adjustments(document, strip_clip, overrides);
     if (!native) native = render_native_lab_adjustments(document, strip_clip, BitDepth::UInt16, overrides);
     if (native) {
@@ -1423,7 +1432,7 @@ QImage render_document_rect(const Document& document, QRect document_rect, bool 
                             clip_area < kFullStripMinArea && patch_strips_allowed(document, clip, windows);
   const bool parallel_render = strips_possible && (clip_area >= kFullStripMinArea || patch_strips);
   const auto composite_in_one_pass = [&] {
-    const render_detail::ScopedGrainCanvas grain_canvas(document);
+    const render_detail::ScopedRenderDocument render_scope(document);
     QImageCompositeTarget target(image, target_preserves_alpha, clip.x, clip.y);
     render_detail::composite_sibling_layers(
         target, document.layers(), clip, overrides, false, masks,
@@ -1447,7 +1456,7 @@ QImage render_document_rect(const Document& document, QRect document_rect, bool 
       strips.push_back(StripJob{
           strip_clip,
           std::async(std::launch::async, [&document, strip_clip, target_preserves_alpha, overrides, masks] {
-            const render_detail::ScopedGrainCanvas grain_canvas(document);
+            const render_detail::ScopedRenderDocument render_scope(document);
             QImage strip_image(strip_clip.width, strip_clip.height,
                                target_preserves_alpha ? QImage::Format_RGBA8888 : QImage::Format_RGB888);
             if (target_preserves_alpha) {
@@ -2213,7 +2222,7 @@ QImage render_pasteboard_patch(const Document& document, QRect rect, const std::
   if (image.isNull()) return {};
   image.fill(Qt::transparent);
   QImageCompositeTarget target(image, true, clip.x, clip.y);
-  const render_detail::ScopedGrainCanvas grain_canvas(document);
+  const render_detail::ScopedRenderDocument render_scope(document);
   const auto* patterns = &document.metadata().patterns;
   render_detail::composite_sibling_layers(target, document.layers(), clip, picks, false, nullptr,
       [&](QImageCompositeTarget& dest, const Layer& layer) {

@@ -199,11 +199,26 @@ void ui_image_adjustments_menu_applies_active_layer_filters() {
   canvas->set_primary_color(QColor(120, 70, 210));
   require_action(window, "layerFillForegroundAction")->trigger();
   QApplication::processEvents();
-  accept_filter_dialog({{QStringLiteral("filterBrightnessSpin"), 10},
-                        {QStringLiteral("filterContrastSpin"), 50}});
+  // The adjustment layer's dialog and formula (GitHub issue 894), on the pixels.
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyBrightnessContrastDialog")));
+    CHECK(dialog != nullptr);
+    auto* brightness = dialog->findChild<QSpinBox*>(QStringLiteral("brightnessContrastBrightnessSpin"));
+    auto* contrast = dialog->findChild<QSpinBox*>(QStringLiteral("brightnessContrastContrastSpin"));
+    CHECK(brightness != nullptr && contrast != nullptr);
+    brightness->setValue(10);
+    contrast->setValue(50);
+    dialog->accept();
+  }));
   require_action(window, "imageAdjustBrightnessContrastAction")->trigger();
   QApplication::processEvents();
-  CHECK(color_close(canvas_pixel(*canvas, QPoint(40, 40)), QColor(126, 51, 255), 6));
+  patchy::AdjustmentSettings brightness_contrast;
+  brightness_contrast.kind = patchy::AdjustmentKind::BrightnessContrast;
+  brightness_contrast.brightness_contrast.brightness = 10;
+  brightness_contrast.brightness_contrast.contrast = 50;
+  const auto adjusted = patchy::apply_adjustment_to_color({120, 70, 210}, brightness_contrast);
+  CHECK(adjusted.green < 70 && adjusted.blue > 210);
+  CHECK(color_close(canvas_pixel(*canvas, QPoint(40, 40)), QColor(adjusted.red, adjusted.green, adjusted.blue), 6));
 
   canvas->set_primary_color(QColor(50, 50, 50));
   canvas->set_secondary_color(QColor(180, 180, 180));
@@ -2604,13 +2619,13 @@ void ui_brightness_contrast_adjustment_layer_creates_and_edits() {
       CHECK(dialog != nullptr);
       auto* brightness = dialog->findChild<QSpinBox*>(QStringLiteral("brightnessContrastBrightnessSpin"));
       auto* contrast = dialog->findChild<QSpinBox*>(QStringLiteral("brightnessContrastContrastSpin"));
-      auto* use_legacy = dialog->findChild<QCheckBox*>(QStringLiteral("brightnessContrastUseLegacyCheck"));
+      auto* version = dialog->findChild<QComboBox*>(QStringLiteral("brightnessContrastVersionCombo"));
       CHECK(brightness != nullptr);
       CHECK(contrast != nullptr);
-      CHECK(use_legacy != nullptr);
+      CHECK(version != nullptr);
       CHECK(brightness->value() == 0);
       CHECK(contrast->value() == 0);
-      CHECK(!use_legacy->isChecked());
+      CHECK(version->currentText() == QStringLiteral("Pre-2026"));
       CHECK(brightness->minimum() == -150);
       CHECK(brightness->maximum() == 150);
       CHECK(contrast->minimum() == -50);
@@ -2630,7 +2645,7 @@ void ui_brightness_contrast_adjustment_layer_creates_and_edits() {
   CHECK(layer_list->item(0)->text() == QStringLiteral("Brightness/Contrast"));
   CHECK(color_close(canvas_pixel(*canvas, QPoint(70, 70)), QColor(137, 137, 137), 6));
 
-  // Edit: the stored value and mode reopen; switching to Use Legacy clamps the
+  // Edit: the stored value and version reopen; switching to Pre-2007 clamps the
   // ranges to -100..100, and legacy contrast 100 thresholds at v + b >= 127,
   // so brightness 0 sends gray 100 to black.
   QTimer::singleShot(0, guarded([&] {
@@ -2642,13 +2657,13 @@ void ui_brightness_contrast_adjustment_layer_creates_and_edits() {
       CHECK(dialog != nullptr);
       auto* brightness = dialog->findChild<QSpinBox*>(QStringLiteral("brightnessContrastBrightnessSpin"));
       auto* contrast = dialog->findChild<QSpinBox*>(QStringLiteral("brightnessContrastContrastSpin"));
-      auto* use_legacy = dialog->findChild<QCheckBox*>(QStringLiteral("brightnessContrastUseLegacyCheck"));
+      auto* version = dialog->findChild<QComboBox*>(QStringLiteral("brightnessContrastVersionCombo"));
       CHECK(brightness != nullptr);
       CHECK(contrast != nullptr);
-      CHECK(use_legacy != nullptr);
+      CHECK(version != nullptr);
       CHECK(brightness->value() == 50);
-      CHECK(!use_legacy->isChecked());
-      use_legacy->setChecked(true);
+      CHECK(version->currentText() == QStringLiteral("Pre-2026"));
+      version->setCurrentIndex(version->findText(QStringLiteral("Pre-2007")));
       process_events_for(60);
       CHECK(brightness->minimum() == -100);
       CHECK(brightness->maximum() == 100);
@@ -4297,7 +4312,7 @@ void ui_af_colour_balance_matches_affinity_render_if_available() {
 
 // #250: an adjustment kind Patchy cannot apply yet shows a placeholder thumbnail whose
 // tooltip names the kind and says it is kept but not applied. Photoshop's Color and
-// Vibrance is the one such kind left. The local ag-psd sample (skipped where absent) now
+// Vibrance is one such kind left. The local ag-psd sample (skipped where absent) now
 // opens with every adjustment applied, its legacy Vibrance layer included.
 void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
   const auto placeholder_tooltips = [](patchy::ui::MainWindow& window) {

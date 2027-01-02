@@ -17980,6 +17980,42 @@ Voulez-vous le remplacer ?</translation>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Grain : quantité %1, taille %2, cassure %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Lumière (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Exposition, Contraste et quatre curseurs pour des plages de tons précises</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>Avant 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Luminosité et Contraste comme dans Photoshop CS3 à 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>Avant 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>La version la plus ancienne, qui décale et étire tous les tons de la même façon</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Lumière fonctionne uniquement dans les documents 8 et 16 bits. Ce calque garde ses réglages mais ne change rien ici.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Luminosité/Contraste, Lumière : %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40724,6 +40760,10 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Cancelled Grain</source>
         <translation>Grain annulé</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>Converti en %1. Les réglages Lumière sont conservés mais ne changent rien dans les documents 32 bits.</translation>
     </message>
 </context>
 <context>

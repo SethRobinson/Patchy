@@ -17916,6 +17916,42 @@ Do you want to replace it?</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>그레인: 양 %1, 크기 %2, 거칠기 %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>빛 (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>노출, 대비, 그리고 개별 색조 범위용 슬라이더 4개</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>2026 이전</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Photoshop CS3부터 2026까지의 밝기와 대비</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>2007 이전</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>모든 색조를 똑같이 옮기고 늘리는 가장 오래된 버전</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>버전</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>빛은 8비트와 16비트 문서에서만 작동합니다. 이 레이어는 설정을 유지하지만 여기서는 아무것도 바꾸지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>밝기/대비, 빛: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40572,6 +40608,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>그레인을 취소했습니다</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>%1(으)로 변환했습니다. 빛 조정은 설정을 유지하지만 32비트 문서에서는 아무것도 바꾸지 않습니다.</translation>
     </message>
 </context>
 <context>

@@ -140,6 +140,8 @@ inline constexpr const char* kLayerMetadataAdjustmentSelectiveColor = "patchy.ad
 // Photoshop's newer-algorithm mark.
 inline constexpr const char* kLayerMetadataAdjustmentVibrance = "patchy.adjustment.vibrance";
 inline constexpr const char* kLayerMetadataAdjustmentGrain = "patchy.adjustment.grain";
+// "exposure;contrast;highlights;shadows;whites;blacks" of a Light layer; absent for the others.
+inline constexpr const char* kLayerMetadataAdjustmentLight = "patchy.adjustment.brightness_contrast.light";
 inline constexpr const char* kLayerMetadataAdjustmentThresholdLevel = "patchy.adjustment.threshold.level";
 inline constexpr const char* kLayerMetadataAdjustmentExposureValue = "patchy.adjustment.exposure.value";
 inline constexpr const char* kLayerMetadataAdjustmentExposureOffset = "patchy.adjustment.exposure.offset";
@@ -647,10 +649,29 @@ inline constexpr int kBrightnessContrastLegacyRange = 100;
 inline constexpr int kModernBrightnessRange = 150;
 inline constexpr int kModernContrastMin = -50;
 inline constexpr int kModernContrastMax = 100;
+// Brightness/Contrast's newest version, Light (Photoshop 2027): Exposure in hundredths of a stop
+// (-5 to 5 stops) and five sliders of -100 to 100. It depends on the picture under the layer
+// (core/light_adjustment.hpp) and exists only in 8 and 16-bit RGB.
+inline constexpr int kLightExposureRange = 500;
+inline constexpr int kLightSliderRange = 100;
+struct LightAdjustment {
+  int exposure_hundredths{0};
+  int contrast{0};
+  int highlights{0};
+  int shadows{0};
+  int whites{0};
+  int blacks{0};
+  [[nodiscard]] bool has_effect() const noexcept { return *this != LightAdjustment{}; }
+  friend bool operator==(const LightAdjustment&, const LightAdjustment&) = default;
+};
+[[nodiscard]] LightAdjustment clamp_light(LightAdjustment settings) noexcept;
 struct BrightnessContrastAdjustment {
   int brightness{0};
   int contrast{0};
   bool use_legacy{false};
+  // Set: this is the Light version and the three fields above take no part.
+  std::optional<LightAdjustment> light{};
+  friend bool operator==(const BrightnessContrastAdjustment&, const BrightnessContrastAdjustment&) = default;
 };
 // Clamps both sliders into the active mode's Photoshop range.
 [[nodiscard]] BrightnessContrastAdjustment clamp_brightness_contrast(BrightnessContrastAdjustment settings);
@@ -682,6 +703,9 @@ struct AdjustmentSettings {
 // Display RGB on the 0..255 scale, for the stored native gradient of these settings.
 [[nodiscard]] std::array<double, 3> apply_native_gradient_map(const AdjustmentSettings& settings,
                                                              double red, double green, double blue);
+// True for Brightness/Contrast's Light version. No color-only function can apply it: it reads
+// the picture (core/light_adjustment.hpp, render/light_render.hpp).
+[[nodiscard]] bool adjustment_is_light(const AdjustmentSettings& settings) noexcept;
 // True when `settings` runs in its ink space (it has one and its kind is channel-wise).
 [[nodiscard]] bool adjustment_runs_in_ink_space(const AdjustmentSettings& settings) noexcept;
 // True when Photoshop evaluates `settings` in the source CMYK or gray space, so an RGB save
@@ -784,7 +808,8 @@ void set_curve_points_for_channel(CurvesAdjustment& curves, CurvesChannel channe
 // key Patchy does not know gives "grain". Photoshop 27's Clarity and Dehaze ('clrd') block,
 // which Patchy never applies, gives "clarity_dehaze" (GitHub issue 802). The PSD reader also sets
 // "color_vibrance" for a readable 'vibA' block holding a key Patchy does not know, and "light"
-// for a Brightness/Contrast descriptor in Photoshop 27's Light mode (GitHub issue 894).
+// for a Brightness/Contrast descriptor in Photoshop 27's Light mode that holds such a key or
+// sits in a CMYK, Grayscale or Lab file, where Photoshop has no Light (GitHub issue 894).
 [[nodiscard]] const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept;
 // The layer's placeholder kind token, or empty when it is not an adjustment placeholder.
 [[nodiscard]] std::string_view adjustment_placeholder_kind(const Layer& layer);

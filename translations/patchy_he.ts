@@ -17980,6 +17980,42 @@ Each item&apos;s own View setting still applies.</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>גרעיניות: כמות %1, גודל %2, חספוס %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>אור (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>חשיפה, ניגודיות וארבעה מחוונים לטווחי גוונים נפרדים</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>לפני 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>בהירות וניגודיות כמו ב-Photoshop מ-CS3 עד 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>לפני 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>הגרסה הישנה ביותר, שמזיזה ומותחת את כל הגוונים באותה מידה</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>גרסה</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>אור פועל רק במסמכים של 8 ו-16 סיביות. השכבה הזו שומרת על ההגדרות שלה אבל לא משנה דבר כאן.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>בהירות/ניגודיות, אור: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40724,6 +40760,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>בוטל: גרעיניות</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>הומר ל-%1. התאמות אור שומרות על ההגדרות שלהן אבל לא משנות דבר במסמכים של 32 סיביות.</translation>
     </message>
 </context>
 <context>

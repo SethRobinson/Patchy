@@ -165,8 +165,8 @@ constexpr std::array<char, 4> kPhotoshopExposureBlockKey{'e', 'x', 'p', 'A'};
 // modern mode writes an all-zero 'brit' plus a 'CgEd' descriptor (u32 version
 // 16, class "null", items Vrsn=1, Brgh, Cntr, means=127, "Lab "=false,
 // useLegacy, Auto=false). A parseable CgEd is authoritative over brit. Photoshop 27
-// adds a brightnessMode enum; brightnessModeLight is its Light adjustment, kept as a
-// placeholder (photoshop_brightness_contrast_block_is_light).
+// adds a brightnessMode enum; brightnessModeLight is its Light adjustment, 13 items with the
+// six sliders (docs/adjustment-kinds-photoshop-27-light.md).
 constexpr std::array<char, 4> kPhotoshopBrightnessContrastBlockKey{'b', 'r', 'i', 't'};
 constexpr std::array<char, 4> kPhotoshopBrightnessContrastDescriptorBlockKey{'C', 'g', 'E', 'd'};
 // Color Balance: 20 bytes (PS 2026 capture) - shadows i16 x3, midtones i16 x3,
@@ -844,9 +844,12 @@ std::optional<BrightnessContrastDescriptorParse> parse_photoshop_brightness_cont
     std::span<const std::uint8_t> payload);
 // True for a 'CgEd' descriptor whose brightnessMode is brightnessModeLight: Photoshop 27's
 // Light (Exposure, Contrast, Highlights, Shadows, Whites, Blacks), stored under the
-// Brightness/Contrast keys with Brgh 0 and Light's own Contrast in Cntr. It is not a
-// Brightness/Contrast setting: the reader keeps it as the "light" placeholder (GitHub issue 894).
+// Brightness/Contrast keys with Brgh 0 and Light's own Contrast in Cntr (GitHub issue 894):
+// parse_photoshop_light_adjustment reads it, never the Brightness/Contrast parser below.
 bool photoshop_brightness_contrast_block_is_light(std::span<const std::uint8_t> payload);
+// The settings of such a block. nullopt when it holds a key or a value Patchy does not know:
+// the layer then stays a placeholder, which is written back unchanged.
+std::optional<AdjustmentSettings> parse_photoshop_light_adjustment(std::span<const std::uint8_t> payload);
 // Re-emits the imported 'brit' bytes when the layer's settings still match the
 // imported state (CgEd authoritative); regenerates on a real edit - the
 // value-carrying legacy 8-byte shape, or Photoshop's all-zero compatibility

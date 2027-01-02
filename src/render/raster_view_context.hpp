@@ -3,8 +3,13 @@
 #include "core/layer.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <unordered_map>
+
+namespace patchy {
+struct LightPictureSet;
+}
 
 namespace patchy::render_detail {
 
@@ -18,8 +23,8 @@ struct RasterViewAppearance {
   Rect fill_visible_bounds;
 };
 
-// The document pixels under the view, for a Grain layer: its pattern belongs to them
-// (render/grain_render.hpp). View pixel = document pixel * scale + offset.
+// The document pixels under the view, for a Grain layer, whose pattern belongs to them
+// (render/grain_render.hpp), and a Light layer's mask (render/light_render.hpp). View pixel = document pixel * scale + offset.
 struct RasterViewGrain {
   double scale{1.0};
   double offset_x{0.0};
@@ -32,6 +37,8 @@ struct RasterViewGrain {
 struct RasterViewContext {
   std::unordered_map<LayerId, RasterViewAppearance> appearance;
   std::optional<RasterViewGrain> grain_view;
+  // The document's pictures for its Light layers (render/light_render.hpp).
+  std::shared_ptr<const LightPictureSet> light_pictures;
 };
 
 inline thread_local const RasterViewContext* raster_view_context = nullptr;

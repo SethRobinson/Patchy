@@ -17980,6 +17980,42 @@ Do you want to replace it?</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Grano: cantidad %1, tamaño %2, rugosidad %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Luz (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Exposición, Contraste y cuatro controles para rangos tonales concretos</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>Anterior a 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Brillo y Contraste como en Photoshop CS3 a 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>Anterior a 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>La versión más antigua, que desplaza y estira todos los tonos por igual</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Versión</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Luz solo funciona en documentos de 8 y 16 bits. Esta capa conserva sus ajustes, pero aquí no cambia nada.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Brillo/contraste, Luz: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40724,6 +40760,10 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>Cancelled Grain</source>
         <translation>Grano cancelado</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>Convertido a %1. Los ajustes de Luz se conservan, pero no cambian nada en documentos de 32 bits.</translation>
     </message>
 </context>
 <context>

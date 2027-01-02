@@ -17980,6 +17980,42 @@ Deseja substituí-lo?</translation>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Granulação: intensidade %1, tamanho %2, rugosidade %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Luz (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Exposição, Contraste e quatro controles para faixas de tons específicas</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>Antes de 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Brilho e Contraste como no Photoshop CS3 a 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>Antes de 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>A versão mais antiga, que desloca e estica todos os tons da mesma forma</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Versão</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Luz funciona apenas em documentos de 8 e 16 bits. Esta camada mantém as configurações, mas não altera nada aqui.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Brilho/Contraste, Luz: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40724,6 +40760,10 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>Cancelled Grain</source>
         <translation>Granulação cancelada</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>Convertido para %1. Os ajustes de Luz mantêm as configurações, mas não alteram nada em documentos de 32 bits.</translation>
     </message>
 </context>
 <context>

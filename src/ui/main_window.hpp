@@ -2170,6 +2170,7 @@ private:
   // each opens that kind's adjustment-layer dialog, previews on the active pixel layer and
   // applies the layer's transfer as one undo step (direct_adjustment_dialog).
   void black_white_dialog();
+  void brightness_contrast_dialog();
   void vibrance_dialog();
   void exposure_dialog();
   void channel_mixer_dialog();

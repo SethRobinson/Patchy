@@ -12,6 +12,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -71,6 +72,9 @@ struct VectorPreviewNode {
 struct VectorPreviewScene {
   std::vector<VectorPreviewNode> layers;
   PatternStore patterns;
+  // The document, for the pictures its Light layers read (render/light_render.hpp); null
+  // without one.
+  std::shared_ptr<const Document> light_source;
   QSize canvas;
   bool has_vectors{false};
   VectorPreviewFallback fallback{VectorPreviewFallback::None};

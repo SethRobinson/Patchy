@@ -4,6 +4,7 @@
 
 #include "core/adjustment_deep.hpp"
 #include "core/grain.hpp"
+#include "core/light_adjustment.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/rect_utils.hpp"
 #include "core/worker_budget.hpp"
@@ -1603,6 +1604,46 @@ static void apply_grain_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const Q
   for_each_selected_row_span(pixels, bounds, selection, progress, apply_span);
 }
 
+// Brightness/Contrast's Light version on every selected pixel. The layer's own pixels are the
+// picture its sliders read, all of them, whatever is selected.
+static void apply_light_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
+                                       const LightAdjustment& light, const FilterProgress* progress) {
+  const auto format = pixels.format();
+  if (format.bit_depth == BitDepth::Float32) {
+    return;  // the dialog does not offer Light there
+  }
+  const auto picture = light_reads_picture(light) ? light_picture_from_pixels(pixels) : nullptr;
+  const LightTransfer transfer(light, picture.get());
+  const auto pixel_bytes = bytes_per_pixel(format);
+  const auto apply_span = [&](std::int32_t y, std::int32_t x_begin, std::int32_t x_end) {
+    std::vector<LightMaskAt> mask(static_cast<std::size_t>(x_end - x_begin));
+    if (picture != nullptr && transfer.uses_mask()) {
+      picture->mask_row(x_begin + 0.5, 1.0, y + 0.5, mask);
+    }
+    auto* px = pixels.row(y).data() + static_cast<std::size_t>(x_begin) * pixel_bytes;
+    for (const auto& at : mask) {
+      if (format.bit_depth == BitDepth::UInt8) {
+        const auto adjusted = transfer.apply(RgbColor{px[0], px[1], px[2]}, at);
+        px[0] = adjusted.red;
+        px[1] = adjusted.green;
+        px[2] = adjusted.blue;
+      } else {
+        auto value = load_pixel(format, px);
+        const auto adjusted = transfer.apply_deep({value[0], value[1], value[2]}, at);
+        value[0] = adjusted[0];
+        value[1] = adjusted[1];
+        value[2] = adjusted[2];
+        store_pixel(format, px, value);
+      }
+      px += pixel_bytes;
+    }
+  };
+  if (apply_row_spans_in_parallel(pixels, selection, progress, apply_span)) {
+    return;
+  }
+  for_each_selected_row_span(pixels, bounds, selection, progress, apply_span);
+}
+
 static void apply_adjustment_settings_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
                                                     const AdjustmentSettings& adjustment, const GrainCanvas& canvas,
                                                     const FilterProgress* progress) {
@@ -1610,6 +1651,10 @@ static void apply_adjustment_settings_to_pixels_hard(PixelBuffer& pixels, Rect b
   // so the destructive command matches the layer exactly (Color Balance's pattern).
   if (adjustment.kind == AdjustmentKind::Grain) {
     apply_grain_to_pixels_hard(pixels, bounds, selection, adjustment.grain, canvas, progress);
+    return;
+  }
+  if (adjustment_is_light(adjustment)) {
+    apply_light_to_pixels_hard(pixels, bounds, selection, *adjustment.brightness_contrast.light, progress);
     return;
   }
   if (pixels.format().bit_depth != BitDepth::UInt8) {

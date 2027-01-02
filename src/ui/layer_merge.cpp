@@ -1,5 +1,6 @@
 #include "core/vector_compound.hpp"
 #include "ui/layer_merge.hpp"
+#include "render/light_render.hpp"
 
 #include "core/layer_metadata.hpp"
 #include "core/layer_render_utils.hpp"
@@ -666,6 +667,8 @@ Document render_layer_merge(const Document& document, const LayerMergePlan& plan
         scratch.set_global_light(document.metadata().global_light);
         // 16/32-bit documents merge at their depth (docs/high-bit-depth.md).
         scratch.color_state().bit_depth = document.color_state().bit_depth;
+        // A Light layer among the sources goes on reading the picture it read in the document.
+        scratch.hold_light_pictures(light_pictures(document));
         Rect bounds;
         for (const auto id : node.sources) {
           const auto& source = *document.find_layer(id);
