@@ -82,7 +82,8 @@ place and `line_end` changes nothing.
 Read the place with `text_editor_caret_place`, and hand both halves to `caret_rect`, `line_range_at` and
 `column_axis_at`. `place_at` answers a click with the place on the line that was clicked; `xToCursor` alone
 does not, since it steps back a letter past the right end of every line but a paragraph's last, and in
-right-to-left letters it names the far side from a few pixels inside the letter on. Columns of a vertical area that share an axis are told apart by y.
+right-to-left letters it can name a place one or two letters too far (`CursorOnCharacter` too).
+Columns of a vertical area that share an axis are told apart by y.
 
 **Home, End, Up and Down go by the drawn lines** in all horizontal text but text on a path
 (`text_editor_drawn_line_target`), with Shift too: the widget's own document can wrap elsewhere (a list, a

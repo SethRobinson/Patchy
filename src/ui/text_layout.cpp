@@ -2048,7 +2048,8 @@ TextLineGeometry TextLineGeometry::from_lines(const QTextDocument& document,
     const auto block = document.findBlock(item.block_position);
     auto& entry = geometry.lines_.emplace_back(Line{item.line, item.block_origin, item.block_position,
                                                     block.isValid() ? std::max(1, block.length()) : 1,
-                                                    false, false, false, {}, {}});
+                                                    false, false, false,
+                                                    block.isValid() ? block.layout() : nullptr, {}, {}});
     if (geometry.lines_.size() > 1U) {
       auto& before = geometry.lines_[geometry.lines_.size() - 2U];
       before.wraps = before.block_position == entry.block_position && !before.breaks;
@@ -2422,13 +2423,21 @@ TextPlace TextLineGeometry::place_at(QPointF local_point) const {
   const auto first = best.line.textStart();
   const auto past = first + best.line.textLength();
   auto relative = std::clamp(best.line.xToCursor(x), first, past);
-  // In right-to-left letters Qt names the far side from a few pixels inside the letter on, not from its
-  // middle. (In left-to-right ones the letter's own place is never right of the answer.)
-  const auto letter = std::clamp(best.line.xToCursor(x, QTextLine::CursorOnCharacter), first, past);
-  const auto near_x = best.line.cursorToX(letter);
-  const auto far_x = best.line.cursorToX(relative);
-  if (near_x > far_x && std::abs(x - near_x) < std::abs(x - far_x)) {
-    relative = letter;
+  // In right-to-left letters that answer, and the letter Qt finds under the point, can be one or two too
+  // far. cursorToX is right, so step to the nearest place while the letters run that way.
+  while (best.text != nullptr) {
+    const auto here = best.line.cursorToX(relative);
+    const auto before = std::max(best.text->previousCursorPosition(relative), first);
+    const auto after = std::min(best.text->nextCursorPosition(relative), past);
+    const auto before_x = best.line.cursorToX(before);
+    const auto after_x = best.line.cursorToX(after);
+    if (before_x > here && std::abs(x - before_x) < std::abs(x - here)) {
+      relative = before;
+    } else if (after_x < here && std::abs(x - after_x) < std::abs(x - here)) {
+      relative = after;
+    } else {
+      break;
+    }
   }
   // Past the right end of every line but a paragraph's last, Qt goes back one letter for the space it
   // expects there. In right-to-left text that is on the line above, and on a line without a space it is

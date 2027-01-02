@@ -434,10 +434,11 @@ void ui_text_wrap_caret_places_in_every_layout() {
       for (int position = start; position + 1 < end && !layout.vertical && !layout.shifted; ++position) {
         const auto before = geometry.caret_rect(position).center();
         const auto step = (geometry.caret_rect(position + 1).center() - before) / 4.0;
-        if (std::abs(step.x()) >= 1.0 && (geometry.position_at(before + step) != position ||
-                                          geometry.position_at(before + 3.0 * step) != position + 1)) {
-          ++wrong_places;
-        }
+        const auto near_side = geometry.position_at(before + step);
+        const auto far_side = geometry.position_at(before + 3.0 * step);
+        findings.expect(std::abs(step.x()) < 1.0 || (near_side == position && far_side == position + 1),
+                        what + "clicks on the letter at " + std::to_string(position) + " go to " +
+                            std::to_string(near_side) + " and " + std::to_string(far_side));
       }
       const auto start_hit = geometry.place_at(start_caret.center());
       findings.expect(start_hit == TextPlace{start, false} || end == start,

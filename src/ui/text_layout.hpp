@@ -626,6 +626,7 @@ private:
     bool breaks{false};  // ends in a line break inside the paragraph (QChar::LineSeparator)
     bool wraps{false};  // its end is the start of the next line
     bool ends_in_space{false};
+    const QTextLayout* text{nullptr};  // the paragraph's, for its cursor stops
     std::vector<ShiftedLetters> shifted;  // in text order; empty for nearly every line
     std::vector<HighlightRun> highlight;  // the whole line in text order; empty while shifted is
   };
