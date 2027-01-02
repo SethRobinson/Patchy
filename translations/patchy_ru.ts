@@ -18033,10 +18033,6 @@ Do you want to replace it?</source>
         <translation>Слой «%1» содержит динамический текст Photoshop на кривой. Он остаётся динамическим при перемещении и трансформации, но Patchy не может править его текст.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Свет» или «Чёткость и удаление дымки» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Шероховатость</translation>
     </message>
@@ -18079,6 +18075,18 @@ Do you want to replace it?</source>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>Яркость/контрастность, Свет: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Некоторые корректирующие слои используют настройки, которые Patchy не умеет применять (например, «Удаление дымки» из Photoshop или «Свет» в изображении CMYK). Здесь они не действуют и сохраняются без изменений.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Чёткость</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Чёткость: %1</translation>
     </message>
 </context>
 <context>
@@ -25261,6 +25269,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Выравнивание, отступы и интервалы абзацев, маркированные и нумерованные списки</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Усилить или смягчить локальный контраст</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Редактируемый локальный контраст, чётче или мягче</translation>
     </message>
 </context>
 <context>
@@ -41038,6 +41054,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>Уровень списка:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Чёткость...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Чёткость</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Чёткость отменена</translation>
     </message>
 </context>
 <context>

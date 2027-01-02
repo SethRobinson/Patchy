@@ -8,6 +8,7 @@
 
 #include "color/color_management.hpp"
 #include "core/adjustment_layer.hpp"
+#include "core/document_depth.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/layer_tree.hpp"
 #include "core/pixel_depth.hpp"
@@ -1020,9 +1021,9 @@ const LiveShapeParams* star_shape_resource_params(const Layer& layer) {
 
 // Besides compound vectors, this also assigns a native 'lyid' to every layer
 // whose long-shadow fields must travel in resource 4212, to every Recognized
-// Text group for resource 4214 and to every shaped star for resource 4215 (all
-// three resources key by that id), so the prepared copy is the one the resource
-// writer sees.
+// Text group for resource 4214, to every shaped star for resource 4215 and, in a
+// 32-bit document, to every adjustment layer for resource 4216 (all four key by
+// that id), so the prepared copy is the one the resource writer sees.
 std::optional<Document> prepare_compound_vector_psd(const Document& document) {
   std::optional<Document> prepared;
   if (document_has_compound_vectors(document)) { prepared = expand_compound_vectors(document, true); }
@@ -1033,6 +1034,7 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
     prepared = expand_clipped_shapes(prepared ? std::as_const(*prepared) : document);
   }
   const auto& source = prepared ? std::as_const(*prepared) : document;
+  const bool float_document = document_bit_depth(source) == BitDepth::Float32;
   std::map<std::uint32_t, std::size_t> native_ids;
   std::vector<LayerId> marked;
   const auto collect = [&](const auto& self, const std::vector<Layer>& layers) -> void {
@@ -1040,7 +1042,8 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
       if (const auto id = photoshop_layer_id(layer)) { ++native_ids[*id]; }
       if (compound_vector_group_kind(layer) != CompoundVectorGroupKind::None ||
           layer_has_continuous_drop_shadow(layer) || recognized_text_group_value(layer).has_value() ||
-          star_shape_resource_params(layer) != nullptr) {
+          star_shape_resource_params(layer) != nullptr ||
+          (float_document && adjustment_block_refused_at_32_bits(layer).has_value())) {
         marked.push_back(layer.id());
       }
       self(self, layer.children());
@@ -1114,6 +1117,30 @@ void apply_long_shadow_resource(Document& document, std::span<const std::uint8_t
       }
     }
   }
+}
+
+DeepAdjustmentBlocks read_deep_adjustment_resource(std::span<const std::uint8_t> payload) {
+  if (payload.size() < 12) { return {}; }
+  BigEndianReader reader(payload);
+  if (reader.read_u32() != kPatchyDeepAdjustmentsMagic || reader.read_u16() != 1 || reader.read_u16() != 0) { return {}; }
+  const auto count = reader.read_u32();
+  if (count > 32767) { return {}; }
+  // The whole record is validated before any layer takes a block.
+  DeepAdjustmentBlocks blocks;
+  for (std::uint32_t i = 0; i < count; ++i) {
+    if (reader.remaining() < 12) { return {}; }
+    const auto id = reader.read_u32();
+    const auto key_bytes = reader.read_bytes(4);
+    std::string key(key_bytes.begin(), key_bytes.end());
+    const auto length = reader.read_u32();
+    if (id == 0 || !adjustment_block_key_refused_at_32_bits(key) || length > kPatchyDeepAdjustmentMaxBytes ||
+        reader.remaining() < length) {
+      return {};
+    }
+    UnknownPsdBlock block{std::move(key), reader.read_bytes(length)};
+    if (!blocks.emplace(id, std::move(block)).second) { return {}; }
+  }
+  return reader.remaining() == 0 ? blocks : DeepAdjustmentBlocks{};
 }
 
 void apply_recognized_text_resource(Document& document, std::span<const std::uint8_t> payload) {
@@ -1710,6 +1737,44 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
       if (resource.id != kImageResourcePatchyStarShapes || resource.payload.size() < 8) { return false; }
       BigEndianReader reader(resource.payload);
       return reader.read_u32() == kPatchyStarShapesMagic && reader.read_u16() == 1;
+    });
+  }
+  // The adjustment blocks Photoshop refuses in a 32-bit file (resource 4216), keyed by the
+  // native layer id that prepare_compound_vector_psd guarantees for every such layer.
+  BigEndianWriter deep_adjustment_entries;
+  std::uint32_t deep_adjustment_count = 0;
+  const auto collect_deep_adjustments = [&](const auto& self, const std::vector<Layer>& layers) -> void {
+    for (const auto& layer : layers) {
+      if (const auto block = adjustment_block_refused_at_32_bits(layer);
+          block.has_value() && block->payload.size() <= kPatchyDeepAdjustmentMaxBytes) {
+        if (const auto id = photoshop_layer_id(layer)) {
+          deep_adjustment_entries.write_u32(*id);
+          deep_adjustment_entries.write_bytes(
+              std::span(reinterpret_cast<const std::uint8_t*>(block->key.data()), block->key.size()));
+          deep_adjustment_entries.write_u32(static_cast<std::uint32_t>(block->payload.size()));
+          deep_adjustment_entries.write_bytes(block->payload);
+          ++deep_adjustment_count;
+        }
+      }
+      self(self, layer.children());
+    }
+  };
+  if (layered && document_bit_depth(document) == BitDepth::Float32) {
+    collect_deep_adjustments(collect_deep_adjustments, document.layers());
+  }
+  if (deep_adjustment_count > 0) {
+    BigEndianWriter payload;
+    payload.write_u32(kPatchyDeepAdjustmentsMagic);
+    payload.write_u16(1);
+    payload.write_u16(0);
+    payload.write_u32(deep_adjustment_count);
+    payload.write_bytes(deep_adjustment_entries.bytes());
+    upsert_image_resource(*parsed, kImageResourcePatchyDeepAdjustments, payload.bytes());
+  } else {
+    std::erase_if(*parsed, [](const auto& resource) {
+      if (resource.id != kImageResourcePatchyDeepAdjustments || resource.payload.size() < 8) { return false; }
+      BigEndianReader reader(resource.payload);
+      return reader.read_u32() == kPatchyDeepAdjustmentsMagic && reader.read_u16() == 1;
     });
   }
   const auto had_link_resource = std::any_of(parsed->begin(), parsed->end(), [](const ImageResource& resource) {

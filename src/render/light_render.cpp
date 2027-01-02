@@ -35,40 +35,58 @@ std::optional<LightAdjustment> light_of(const Layer& layer) {
   return settings->brightness_contrast.light;
 }
 
-// Every shown Light layer that reads its picture, from the bottom up, with its key.
-void collect(const std::vector<Layer>& layers, PictureKey& below, std::vector<std::pair<LayerId, PictureKey>>& found) {
+// Whether a layer reads its picture with the settings it has. `light`: in this document Light
+// draws at all.
+bool reads_picture(const Layer& layer, bool light) {
+  if (layer.kind() != LayerKind::Adjustment) {
+    return false;
+  }
+  const auto settings = adjustment_settings_from_layer(layer);
+  if (!settings.has_value()) {
+    return false;
+  }
+  if (settings->kind == AdjustmentKind::Clarity) {
+    return settings->clarity.has_effect();
+  }
+  return light && adjustment_is_light(*settings) && light_reads_picture(*settings->brightness_contrast.light);
+}
+
+// Every shown layer that reads its picture, from the bottom up, with its key.
+void collect(const std::vector<Layer>& layers, bool light, PictureKey& below,
+             std::vector<std::pair<LayerId, PictureKey>>& found) {
   for (const auto& layer : layers) {
     below.push_back(layer.id());
     if (!layer.visible()) {
       below.push_back(0);  // draws nothing whatever it holds
       continue;
     }
-    if (const auto light = light_of(layer); light.has_value() && layer.opacity() > 0.0F && light_reads_picture(*light)) {
+    if (layer.opacity() > 0.0F && reads_picture(layer, light)) {
       found.emplace_back(layer.id(), below);
     }
     below.push_back(layer.render_revision());
     if (layer.kind() == LayerKind::Group) {
       below.push_back(~std::uint64_t{0});
-      collect(layer.children(), below, found);
+      collect(layer.children(), light, below, found);
       below.push_back(~std::uint64_t{1});
     }
   }
 }
 
-bool has_light(const std::vector<Layer>& layers) {
-  return std::any_of(layers.begin(), layers.end(), [](const Layer& layer) {
-    return layer.kind() == LayerKind::Group ? layer.visible() && has_light(layer.children())
-                                            : layer.visible() && light_of(layer).has_value();
+bool any_reads_picture(const std::vector<Layer>& layers, bool light) {
+  return std::any_of(layers.begin(), layers.end(), [light](const Layer& layer) {
+    return layer.visible() && (layer.kind() == LayerKind::Group ? any_reads_picture(layer.children(), light)
+                                                                : reads_picture(layer, light));
   });
 }
 
 std::vector<std::pair<LayerId, PictureKey>> wanted_pictures(const Document& document) {
   std::vector<std::pair<LayerId, PictureKey>> found;
-  // The cheap question first: nearly every document has no Light layer.
-  if (document_draws_light(document) && has_light(document.layers())) {
+  // The cheap question first: nearly every document has no such layer.
+  const bool light = document_draws_light(document);
+  if (any_reads_picture(document.layers(), light)) {
     PictureKey below{static_cast<std::uint64_t>(document.width()), static_cast<std::uint64_t>(document.height()),
                      static_cast<std::uint64_t>(document.color_state().bit_depth)};
-    collect(document.layers(), below, found);
+    collect(document.layers(), light, below, found);
   }
   return found;
 }
@@ -125,19 +143,21 @@ std::shared_ptr<const LightPicture> make_picture(const Document& document, Layer
   const auto cells = std::max(1, (grid.rows + kStrips - 1) / kStrips);
   const auto strips = (grid.rows + cells - 1) / cells;
   CaptureMasks masks;
-  const bool deep = document.color_state().bit_depth != BitDepth::UInt8;
+  const auto depth = document.color_state().bit_depth;
+  const bool deep = depth != BitDepth::UInt8;
+  const auto domain = deep_domain_for(depth);
   const auto read_strip = [&](int index) {
     const Rect rows{0, index * cells * grid.cell, document.width(),
                     std::min(cells * grid.cell, document.height() - index * cells * grid.cell)};
     const render_detail::ScopedRenderDocument scope(document);
-    render_detail::LightCapture capture{layer, &picture, rows};
+    render_detail::LightCapture capture{layer, &picture, rows, domain == DeepDomain::Linear};
     auto* const outer = std::exchange(render_detail::light_capture, &capture);
     const auto composite = [&](auto&& target) {
       render_detail::composite_layers(target, document.layers(), rows, nullptr, false, &masks,
                                       &document.metadata().patterns);
     };
     if (deep) {
-      composite(render_detail::DeepCompositeTarget(rows, false, DeepDomain::Encoded));
+      composite(render_detail::DeepCompositeTarget(rows, false, domain));
     } else {
       composite(render_detail::IsolatedClipGroupTarget(rows));
     }
@@ -279,7 +299,7 @@ std::shared_ptr<const LightPicture> current_picture(LayerId layer) {
     return picture_in(view->light_pictures.get(), layer);
   }
   const auto* document = render_detail::render_document;
-  return document != nullptr && document_draws_light(*document) ? picture_for(*document, layer) : nullptr;
+  return document != nullptr ? picture_for(*document, layer) : nullptr;
 }
 
 }  // namespace
@@ -336,12 +356,13 @@ bool light_capture_inside(const Layer& group) {
 
 std::uint64_t light_pictures_inside(const Layer& group) {
   std::uint64_t name = 0;
-  const auto add = [&name](const auto& self, const Layer& parent) -> void {
+  const bool light = render_document == nullptr || document_draws_light(*render_document);
+  const auto add = [&name, light](const auto& self, const Layer& parent) -> void {
     for (const auto& child : parent.children()) {
       if (!child.visible()) {
         continue;
       }
-      if (const auto light = light_of(child); light.has_value() && light_reads_picture(*light)) {
+      if (reads_picture(child, light)) {
         const auto picture = current_picture(child.id());
         name = splitmix64(name ^ (picture != nullptr ? picture->serial() : 0U)) | 1U;
       }
@@ -352,33 +373,45 @@ std::uint64_t light_pictures_inside(const Layer& group) {
   return name;
 }
 
-LightRows::LightRows(const LightAdjustment& settings, LayerId layer, Rect rect) : rect_(rect) {
-  const auto* document = render_document;
+PicturePlace::PicturePlace(LayerId layer) : picture(current_picture(layer)) {
   if (raster_view_context != nullptr && raster_view_context->grain_view.has_value()) {
     const auto& view = *raster_view_context->grain_view;
-    scale_ = 1.0 / view.scale;
-    offset_x_ = -view.offset_x * scale_;
-    offset_y_ = -view.offset_y * scale_;
-  } else if (document == nullptr || !document_draws_light(*document)) {
+    scale = 1.0 / view.scale;
+    offset_x = -view.offset_x * scale;
+    offset_y = -view.offset_y * scale;
+  }
+  const auto* document = render_document;
+  if (const auto& reduction = document != nullptr ? document->preview_reduction() : std::nullopt;
+      scale == 1.0 && reduction.has_value() && picture != nullptr && picture->grid().width == reduction->width &&
+      picture->grid().height == reduction->height) {
+    scale = static_cast<double>(std::int64_t{1} << reduction->level);
+  }
+}
+
+LightRows::LightRows(const LightAdjustment& settings, LayerId layer, Rect rect) : rect_(rect) {
+  const bool view = raster_view_context != nullptr && raster_view_context->grain_view.has_value();
+  if (!view && (render_document == nullptr || !document_draws_light(*render_document))) {
     return;
   }
   if (light_reads_picture(settings)) {
-    picture_ = current_picture(layer);
+    place_.emplace(layer);
   }
-  if (const auto& reduction = document != nullptr ? document->preview_reduction() : std::nullopt;
-      scale_ == 1.0 && reduction.has_value() && picture_ != nullptr && picture_->grid().width == reduction->width &&
-      picture_->grid().height == reduction->height) {
-    scale_ = static_cast<double>(std::int64_t{1} << reduction->level);
-  }
-  transfer_ = transfer_cache().get(settings, picture_);
+  transfer_ = transfer_cache().get(settings, place_.has_value() ? place_->picture : nullptr);
   values_.resize(static_cast<std::size_t>(std::max(0, rect.width)));
 }
 
 std::span<const LightMaskAt> LightRows::row(std::int32_t y) {
-  if (picture_ != nullptr && transfer_->uses_mask()) {
-    picture_->mask_row((static_cast<double>(rect_.x) + 0.5) * scale_ + offset_x_, scale_,
-                       (static_cast<double>(y) + 0.5) * scale_ + offset_y_, values_);
+  if (place_.has_value() && place_->picture != nullptr && transfer_->uses_mask()) {
+    place_->picture->mask_row(place_->x(rect_.x), place_->scale, place_->y(y), values_);
   }
+  return values_;
+}
+
+ClarityRows::ClarityRows(const ClarityAdjustment& settings, LayerId layer, Rect rect)
+    : rect_(rect), place_(layer), transfer_(settings), values_(static_cast<std::size_t>(std::max(0, rect.width))) {}
+
+std::span<const LightMaskAt> ClarityRows::row(std::int32_t y) {
+  place_.picture->surround_row(place_.x(rect_.x), place_.scale, place_.y(y), values_);
   return values_;
 }
 

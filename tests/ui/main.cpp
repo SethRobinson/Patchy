@@ -609,6 +609,7 @@ int main(int argc, char* argv[]) {
            artboard_ui_tests,
            image_adjustments_curves_tests,
            light_adjustment_ui_tests,
+           clarity_adjustment_ui_tests,
            builtin_luts_ui_tests,
            adjustment_presets_tests,
            contour_editor_tests,

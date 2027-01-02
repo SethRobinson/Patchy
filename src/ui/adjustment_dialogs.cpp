@@ -2957,6 +2957,18 @@ std::optional<GrainSettings> request_grain_settings(
       build_settings, std::move(preview_changed));
 }
 
+std::optional<ClaritySettings> request_clarity_settings(
+    QWidget* parent, std::function<void(bool, const ClaritySettings&)> preview_changed, ClaritySettings initial) {
+  const auto build_settings = [](const std::vector<QSpinBox*>& spins) {
+    return clamp_clarity(ClaritySettings{spins[0]->value()});
+  };
+  return request_adjustment_settings_dialog<ClaritySettings>(
+      parent, QStringLiteral("patchyClarityDialog"), QObject::tr("Clarity"), QStringLiteral("clarityPreviewCheck"),
+      {{QObject::tr("Clarity"), QStringLiteral("clarityAmount"), -kClarityRange, kClarityRange,
+        clamp_clarity(initial).clarity, {}}},
+      build_settings, std::move(preview_changed));
+}
+
 namespace {
 
 // A built-in look's table, built from its formula: the same bytes as its shipped .cube file

@@ -1,8 +1,8 @@
 #pragma once
 
 // The document a composite on this thread draws, for the few layers that need more than their
-// clip tells them: Grain reads the size of the picture (render/grain_render.hpp), Light the
-// picture below it (render/light_render.hpp). Every function that starts a composite of a
+// clip tells them: Grain reads the size of the picture (render/grain_render.hpp), Light and
+// Clarity the picture below them (render/light_render.hpp). Every function that starts a composite of a
 // document opens a ScopedRenderDocument on the thread that renders; the sharp vector view
 // composites scratch layers and adds its own mapping through RasterViewContext.
 

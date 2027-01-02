@@ -629,8 +629,9 @@ void ui_vector_preview_grain_stays_on_document_pixels() {
   }
 }
 
-// A Light layer in the sharp vector view reads the document's own picture at any zoom.
-void ui_vector_preview_light_matches_the_document() {
+// A layer that reads the picture below it gets the document's own one in the sharp vector view,
+// at any zoom.
+void check_vector_preview_reads_the_document(const AdjustmentSettings& settings) {
   auto sample = single_vector_sample();
   Layer backdrop(sample.allocate_layer_id(), "Backdrop", LayerKind::Pixel);
   PixelBuffer ramp(160, 120, PixelFormat::rgba8());
@@ -644,13 +645,10 @@ void ui_vector_preview_light_matches_the_document() {
   backdrop.set_pixels(std::move(ramp));
   backdrop.set_bounds(Rect::from_size(160, 120));
   sample.layers().insert(sample.layers().begin(), std::move(backdrop));
-  AdjustmentSettings settings;
-  settings.kind = AdjustmentKind::BrightnessContrast;
-  settings.brightness_contrast.light = LightAdjustment{70, 20, -60, 40, 15, -10};
-  Layer light(sample.allocate_layer_id(), "Light", LayerKind::Adjustment);
-  light.set_bounds(Rect::from_size(160, 120));
-  configure_adjustment_layer(light, settings);
-  sample.add_layer(std::move(light));
+  Layer adjustment(sample.allocate_layer_id(), "Adjustment", LayerKind::Adjustment);
+  adjustment.set_bounds(Rect::from_size(160, 120));
+  configure_adjustment_layer(adjustment, settings);
+  sample.add_layer(std::move(adjustment));
   const auto scene = build_vector_preview_scene(sample);
   const auto native = render_vector_preview(scene, {{160, 120}, 1.0, {}});
   CHECK(native.fallback == VectorPreviewFallback::None);
@@ -666,6 +664,20 @@ void ui_vector_preview_light_matches_the_document() {
             std::abs(shown.blue() - wanted.blue()) <= 2);
     }
   }
+}
+
+void ui_vector_preview_light_matches_the_document() {
+  AdjustmentSettings settings;
+  settings.kind = AdjustmentKind::BrightnessContrast;
+  settings.brightness_contrast.light = LightAdjustment{70, 20, -60, 40, 15, -10};
+  check_vector_preview_reads_the_document(settings);
+}
+
+void ui_vector_preview_clarity_matches_the_document() {
+  AdjustmentSettings settings;
+  settings.kind = AdjustmentKind::Clarity;
+  settings.clarity.clarity = 100;
+  check_vector_preview_reads_the_document(settings);
 }
 
 void ui_layer_merge_single_vector_dialog_preview_cancel_and_history() {
@@ -2225,6 +2237,7 @@ std::vector<patchy::test::TestCase> layer_merge_tests() {
       {"ui_vector_preview_compound_effect_halos_match_cropped_view", ui_vector_preview_compound_effect_halos_match_cropped_view},
       {"ui_vector_preview_grain_stays_on_document_pixels", ui_vector_preview_grain_stays_on_document_pixels},
       {"ui_vector_preview_light_matches_the_document", ui_vector_preview_light_matches_the_document},
+      {"ui_vector_preview_clarity_matches_the_document", ui_vector_preview_clarity_matches_the_document},
       {"ui_layer_merge_single_vector_dialog_preview_cancel_and_history", ui_layer_merge_single_vector_dialog_preview_cancel_and_history},
       {"ui_layer_merge_single_vector_script_validation_and_undo", ui_layer_merge_single_vector_script_validation_and_undo},
       {"ui_layer_merge_dialog_explains_separate_effects", ui_layer_merge_dialog_explains_separate_effects},

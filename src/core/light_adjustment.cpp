@@ -1,5 +1,6 @@
 #include "core/light_adjustment.hpp"
 
+#include "core/clarity.hpp"
 #include "core/light_adjustment_tables.hpp"
 #include "core/pixel_depth.hpp"
 
@@ -568,8 +569,8 @@ LightGrid::LightGrid(std::int32_t picture_width, std::int32_t picture_height) no
       cell((std::max(width, height) + kCells - 1) / kCells), step(std::max(1, cell / 4)),
       columns((width + cell - 1) / cell), rows((height + cell - 1) / cell) {}
 
-LightPictureBuilder::LightPictureBuilder(std::int32_t width, std::int32_t height)
-    : grid_(width, height),
+LightPictureBuilder::LightPictureBuilder(std::int32_t width, std::int32_t height, std::int32_t canvas_side)
+    : grid_(width, height), canvas_side_(canvas_side > 0 ? canvas_side : std::max(grid_.width, grid_.height)),
       cells_(static_cast<std::size_t>(grid_.columns) * static_cast<std::size_t>(grid_.rows)) {}
 
 void LightPictureBuilder::add(std::int32_t x, std::int32_t y, const std::array<float, 3>& color, float alpha) noexcept {
@@ -596,6 +597,7 @@ void LightPictureBuilder::add(std::int32_t x, std::int32_t y, const std::array<f
   cell.luma += weight * whole(luma * 65535.0F);
   cell.level += weight * fixed_level;
   cell.level_squared += weight * fixed_level * fixed_level;
+  cell.light += weight * whole(decode_fine(tables, luma) * static_cast<float>(kClarityLightUnit));
 }
 
 std::shared_ptr<const LightPicture> LightPictureBuilder::finish() const {
@@ -605,6 +607,10 @@ std::shared_ptr<const LightPicture> LightPictureBuilder::finish() const {
 LightPicture::LightPicture(const LightPictureBuilder& builder) : serial_(next_serial()), grid_(builder.grid_) {
   const auto& cells = builder.cells_;
   const auto count = cells.size();
+  std::vector<ClarityCell> light(count);
+  std::transform(cells.begin(), cells.end(), light.begin(),
+                 [](const auto& cell) { return ClarityCell{cell.weight, cell.light}; });
+  surround_ = clarity_surround(grid_, builder.canvas_side_, light);
   mask_.resize(count);
   std::int64_t total = 0;
   std::int64_t total_level = 0;
@@ -769,8 +775,9 @@ LightPicture::LightPicture(const LightPictureBuilder& builder) : serial_(next_se
   }
 }
 
-void LightPicture::mask_row(double x0, double step, double y, std::span<LightMaskAt> out) const {
-  if (mask_.empty()) {
+void LightPicture::read_row(const std::vector<LightMaskAt>& values, double x0, double step, double y,
+                            std::span<LightMaskAt> out) const {
+  if (values.empty()) {
     std::fill(out.begin(), out.end(), LightMaskAt{});
     return;
   }
@@ -782,7 +789,7 @@ void LightPicture::mask_row(double x0, double step, double y, std::span<LightMas
     return std::pair{static_cast<std::size_t>(index), static_cast<float>(at - index)};
   };
   const auto [row, down] = place(y, grid_.rows);
-  const auto* upper = mask_.data() + row * columns;
+  const auto* upper = values.data() + row * columns;
   const auto* lower = grid_.rows > 1 ? upper + columns : upper;
   const auto blend = [](LightMaskAt a, LightMaskAt b, float t) {
     return LightMaskAt{a.slope + (b.slope - a.slope) * t, a.offset + (b.offset - a.offset) * t};
@@ -812,10 +819,12 @@ void LightPicture::mask_row(double x0, double step, double y, std::span<LightMas
 }
 
 bool operator==(const LightPicture& left, const LightPicture& right) noexcept {
+  const auto same = [](const std::vector<LightMaskAt>& a, const std::vector<LightMaskAt>& b) {
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(),
+                      [](LightMaskAt one, LightMaskAt two) { return one.slope == two.slope && one.offset == two.offset; });
+  };
   return left.grid_.width == right.grid_.width && left.grid_.height == right.grid_.height &&
-         left.statistics_ == right.statistics_ &&
-         std::equal(left.mask_.begin(), left.mask_.end(), right.mask_.begin(), right.mask_.end(),
-                    [](LightMaskAt a, LightMaskAt b) { return a.slope == b.slope && a.offset == b.offset; });
+         left.statistics_ == right.statistics_ && same(left.mask_, right.mask_) && same(left.surround_, right.surround_);
 }
 
 bool light_reads_picture(const LightAdjustment& settings) noexcept {
@@ -956,9 +965,11 @@ bool light_takes(const PixelBuffer& pixels) {
 
 }  // namespace
 
-std::shared_ptr<const LightPicture> light_picture_from_pixels(const PixelBuffer& pixels) {
-  LightPictureBuilder builder(pixels.width(), pixels.height());
-  if (light_takes(pixels)) {
+std::shared_ptr<const LightPicture> light_picture_from_pixels(const PixelBuffer& pixels, std::int32_t canvas_side) {
+  LightPictureBuilder builder(pixels.width(), pixels.height(), canvas_side);
+  const bool linear = pixels.format().bit_depth == BitDepth::Float32;
+  if (linear ? !pixels.empty() && pixels.format().color_mode == ColorMode::RGB && pixels.format().channels >= 3
+             : light_takes(pixels)) {
     const auto& grid = builder.grid();
     const auto channels = static_cast<std::size_t>(pixels.format().channels);
     const bool deep = pixels.format().bit_depth == BitDepth::UInt16;
@@ -968,7 +979,12 @@ std::shared_ptr<const LightPicture> light_picture_from_pixels(const PixelBuffer&
         std::array<float, 4> value{0.0F, 0.0F, 0.0F, 1.0F};
         for (std::size_t c = 0; c < std::min<std::size_t>(channels, 4U); ++c) {
           const auto index = static_cast<std::size_t>(x) * channels + c;
-          if (deep) {
+          if (linear) {
+            std::memcpy(&value[c], row + index * 4U, 4U);
+            if (c < 3U) {
+              value[c] = static_cast<float>(srgb_encode(value[c]));
+            }
+          } else if (deep) {
             std::uint16_t sample = 0;
             std::memcpy(&sample, row + index * 2U, 2U);
             value[c] = static_cast<float>(sample) / 65535.0F;

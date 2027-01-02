@@ -798,6 +798,27 @@ ImportedTextFrames inspect_text_frames(std::span<const std::uint8_t> section, bo
   return {};
 }
 
+// Puts the adjustment block image resource 4216 keeps for this record back where the file would
+// hold it at 8 or 16 bits. A record that holds anything else by now is left alone.
+void restore_deep_adjustment_block(LayerRecord& record, const DeepAdjustmentBlocks& blocks) {
+  if (blocks.empty() || record.section_divider_type != 0U || record.text.has_value() || record.placed.has_value() ||
+      (record.bounds.width > 0 && record.bounds.height > 0)) {
+    return;
+  }
+  std::optional<std::uint32_t> id;
+  for (const auto& block : record.additional_blocks) {
+    if (is_native_adjustment_block_key(block.key) || block.key == "CgEd" || is_vector_content_block_key(block.key)) {
+      return;
+    }
+    if (block.key == "lyid" && block.payload.size() == 4U) {
+      id = BigEndianReader(block.payload).read_u32();
+    }
+  }
+  if (const auto found = id.has_value() ? blocks.find(*id) : blocks.end(); found != blocks.end()) {
+    record.additional_blocks.push_back(found->second);
+  }
+}
+
 // Decodes a layer-info payload starting at the layer-count i16. This is the body of
 // the standard layer info section, and byte-identical inside the Lr16/Lr32/Layr
 // global tagged blocks that carry the layers of 16/32-bit files.
@@ -808,7 +829,8 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
                                            bool& has_merged_transparency,
                                            std::vector<std::string>* notices,
                                            std::size_t* damaged_rows, bool keep_depth,
-                                           const ImportedTextFrames& text_frames) {
+                                           const ImportedTextFrames& text_frames,
+                                           const DeepAdjustmentBlocks& deep_adjustments = {}) {
   has_merged_transparency = false;
   bool has_adjustment_placeholders = false;
   // A deep file kept at its depth: color, transparency and mask planes are stored at
@@ -832,6 +854,7 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
     records.push_back(read_layer_record(layer_reader, large_document, cmyk_converter,
                                         text_frames.frames, text_frames.present, text_frames.named_key_engine));
     auto& record = records.back();
+    restore_deep_adjustment_block(record, deep_adjustments);
     if (record.section_divider_type == 0U) {
       ++ordinary_layer_number;
     }
@@ -999,6 +1022,10 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
         }
       } else if (block.key == "grnA") {
         if (auto parsed = parse_photoshop_grain_adjustment(block.payload); parsed.has_value()) {
+          native_adjustment_settings = parsed;
+        }
+      } else if (block.key == "clrd") {
+        if (auto parsed = parse_photoshop_clarity_adjustment(block.payload); parsed.has_value()) {
           native_adjustment_settings = parsed;
         }
       } else if (block.key == "clrL") {
@@ -1462,8 +1489,8 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
   if (has_adjustment_placeholders && notices != nullptr) {
     notices->push_back(PATCHY_TRANSLATE_NOOP(
         "QObject",
-        "Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop's Light, or "
-        "Clarity and Dehaze). They have no effect here and are saved unchanged."));
+        "Some adjustment layers use settings Patchy cannot apply (such as Photoshop's Dehaze, or Light "
+        "in a CMYK picture). They have no effect here and are saved unchanged."));
   }
   return build_group_hierarchy(std::move(decoded_layers));
 }
@@ -1914,7 +1941,11 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
         auto deep_layers = read_layer_info_records(
             block_reader, document.width(), document.height(), header.color_mode, header.depth,
             header.large_document, source_colors,
-            has_merged_transparency, options.notices, &damaged_rows, keep_depth, text_frames);
+            has_merged_transparency, options.notices, &damaged_rows, keep_depth, text_frames,
+            header.depth == 32 ? read_deep_adjustment_resource(
+                                     find_image_resource_payload(image_resources, kImageResourcePatchyDeepAdjustments)
+                                         .value_or(std::vector<std::uint8_t>{}))
+                               : DeepAdjustmentBlocks{});
         // Always Photoshop's bottom-to-top order: legacy Patchy never wrote these
         // blocks, so the legacy-order heuristic used for the standard section
         // could only misfire here.
@@ -2908,6 +2939,9 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
                                   document.metadata().smart_objects);
   }
   add_empty_record_channels(encoded_layers, color_channels);
+  for (auto& encoded : encoded_layers) {
+    encoded.omit_blocks_refused_at_32_bits = depth == BitDepth::Float32;
+  }
 
   BigEndianWriter layer_info;
   // A NEGATIVE layer count is the spec's "first alpha channel contains the merged
@@ -3273,9 +3307,9 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
 bool is_native_adjustment_block_key(std::string_view key) noexcept {
   // Keep in step with the reader's native adjustment parse in read() (every key there
   // except the Brightness/Contrast descriptor CgEd, which the writer handles apart).
-  static constexpr std::array<std::string_view, 17> kKeys{"levl", "curv", "hue2", "nvrt", "post", "thrs",
+  static constexpr std::array<std::string_view, 18> kKeys{"levl", "curv", "hue2", "nvrt", "post", "thrs",
                                                           "brit", "blnc", "expA", "mixr", "phfl", "grdm",
-                                                          "blwh", "clrL", "selc", "vibA", "grnA"};
+                                                          "blwh", "clrL", "selc", "vibA", "grnA", "clrd"};
   return std::find(kKeys.begin(), kKeys.end(), key) != kKeys.end();
 }
 
@@ -3283,10 +3317,7 @@ bool is_understood_layer_block_key(std::string_view key) noexcept {
   if (is_native_adjustment_block_key(key) || is_vector_content_block_key(key) || is_artboard_block_key(key)) {
     return true;
   }
-  static constexpr std::array<std::string_view, 39> kKeys{
-      // Photoshop 27's Clarity and Dehaze adjustment: a named placeholder kept byte for byte
-      // (photoshop_placeholder_adjustment_kind; GitHub issue 802).
-      "clrd",
+  static constexpr std::array<std::string_view, 38> kKeys{
       // Parsed into the layer model (psd_layer_records.cpp, the read loop above, render/layer_knockout.hpp).
       "luni", "iOpa", "lspf", "lclr", "lmgm", "vmgm", "infx", "clbl", "knko", "tsly", "brst", "lsct", "lsdk",
       "lfx2", "lfxs", "lmfx", "lrFX", "TySh", "tySh", "SoLd", "SoLE", "PlLd", "plLd", "vowv", "CgEd", "sn2P",

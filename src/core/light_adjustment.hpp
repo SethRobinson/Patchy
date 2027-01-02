@@ -51,10 +51,11 @@ class LightPicture;
 
 // Collects the samples. Every sum is an integer, so the picture is the same whatever order,
 // strips or threads they came in. Two threads may add at once when their rows belong to
-// different rows of cells.
+// different rows of cells. `canvas_side` is the longer side of the document when the picture is
+// only a part of it (one layer's pixels): Clarity's blur goes by it.
 class LightPictureBuilder {
 public:
-  LightPictureBuilder(std::int32_t width, std::int32_t height);
+  LightPictureBuilder(std::int32_t width, std::int32_t height, std::int32_t canvas_side = 0);
   [[nodiscard]] const LightGrid& grid() const noexcept { return grid_; }
   // One sample of the picture: display-encoded RGB and alpha, each 0 to 1.
   void add(std::int32_t x, std::int32_t y, const std::array<float, 3>& color, float alpha) noexcept;
@@ -68,13 +69,16 @@ private:
     std::int64_t luma{0};
     std::int64_t level{0};
     std::int64_t level_squared{0};
+    std::int64_t light{0};
   };
   LightGrid grid_;
+  std::int32_t canvas_side_;
   std::vector<Cell> cells_;
 };
 
 // What the sliders need to know about the picture. None of it depends on the slider values, so
-// one picture serves a whole slider drag.
+// one picture serves a whole slider drag. A Clarity layer reads the same picture and only its
+// surround (core/clarity.hpp).
 class LightPicture {
 public:
   static constexpr std::size_t kTones = 1024;
@@ -97,20 +101,28 @@ public:
   [[nodiscard]] const Statistics& statistics() const noexcept { return statistics_; }
   // The mask over one row of `out.size()` pixels: pixel i's center lies at document position
   // (x0 + i * step, y).
-  void mask_row(double x0, double step, double y, std::span<LightMaskAt> out) const;
+  void mask_row(double x0, double step, double y, std::span<LightMaskAt> out) const { read_row(mask_, x0, step, y, out); }
+  // Clarity's blurred surround the same way, a line in the pixel's own tone (0 to 1).
+  void surround_row(double x0, double step, double y, std::span<LightMaskAt> out) const {
+    read_row(surround_, x0, step, y, out);
+  }
   // A number no other picture of this run has.
   [[nodiscard]] std::uint64_t serial() const noexcept { return serial_; }
   // Whether both hold the same values.
   friend bool operator==(const LightPicture& left, const LightPicture& right) noexcept;
 
 private:
+  void read_row(const std::vector<LightMaskAt>& values, double x0, double step, double y,
+                std::span<LightMaskAt> out) const;
+
   std::uint64_t serial_;
   LightGrid grid_;
   Statistics statistics_{};
   std::vector<LightMaskAt> mask_;
+  std::vector<LightMaskAt> surround_;
 };
 
-// The pictures of a document's Light layers.
+// The pictures of a document's Light and Clarity layers.
 struct LightPictureSet {
   std::vector<std::pair<LayerId, std::shared_ptr<const LightPicture>>> pictures;
 };
@@ -147,6 +159,8 @@ private:
 // itself is the picture, its alpha and any further channels stay as they are. 8-bit and 16-bit
 // RGB(A) only; anything else is left alone.
 void apply_light_to_pixels(PixelBuffer& pixels, const LightAdjustment& settings);
-[[nodiscard]] std::shared_ptr<const LightPicture> light_picture_from_pixels(const PixelBuffer& pixels);
+// Of a buffer at any depth; `canvas_side` as in LightPictureBuilder.
+[[nodiscard]] std::shared_ptr<const LightPicture> light_picture_from_pixels(const PixelBuffer& pixels,
+                                                                            std::int32_t canvas_side = 0);
 
 }  // namespace patchy

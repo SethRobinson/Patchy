@@ -17969,10 +17969,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>השכבה &apos;%1&apos; היא טקסט דינמי של Photoshop על עקומה. היא נשארת טקסט דינמי כשמזיזים או משנים אותה, אבל Patchy לא יכול לערוך את הטקסט שלה.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון אור או צלילות והסרת אובך של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>חספוס</translation>
     </message>
@@ -18015,6 +18011,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>בהירות/ניגודיות, אור: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>חלק משכבות ההתאמה משתמשות בהגדרות ש-Patchy אינו יכול להחיל (כגון הסרת אובך של Photoshop, או אור בתמונת CMYK). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>צלילות</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>צלילות: %1</translation>
     </message>
 </context>
 <context>
@@ -25172,6 +25180,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>יישור פסקה, הזחות, מרווחים, תבליטים ורשימות ממוספרות</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>הדגשה או ריכוך של הניגודיות המקומית</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>ניגודיות מקומית הניתנת לעריכה, חדה יותר או רכה יותר</translation>
     </message>
 </context>
 <context>
@@ -40886,6 +40902,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>רמה ברשימה:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>צלילות...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>צלילות</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>בוטל: צלילות</translation>
     </message>
 </context>
 <context>

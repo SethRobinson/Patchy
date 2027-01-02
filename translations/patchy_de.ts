@@ -17969,10 +17969,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Die Ebene „%1“ ist dynamischer Text aus Photoshop auf einer Kurve. Sie bleibt dynamischer Text, wenn sie verschoben oder transformiert wird, aber Patchy kann ihren Text nicht bearbeiten.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Einige Einstellungsebenen verwenden Arten, die Patchy noch nicht anwenden kann (etwa Licht oder Klarheit und Dunst entfernen aus Photoshop). Sie haben hier keine Wirkung und werden unverändert gespeichert.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Rauigkeit</translation>
     </message>
@@ -18015,6 +18011,18 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>Helligkeit/Kontrast, Licht: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Einige Einstellungsebenen verwenden Einstellungen, die Patchy nicht anwenden kann (etwa Dunst entfernen aus Photoshop oder Licht in einem CMYK-Bild). Sie haben hier keine Wirkung und werden unverändert gespeichert.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Klarheit</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Klarheit: %1</translation>
     </message>
 </context>
 <context>
@@ -25172,6 +25180,14 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Absatzausrichtung, Einzüge, Abstände, Aufzählungen und nummerierte Listen</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Lokalen Kontrast hervorheben oder abschwächen</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Bearbeitbarer lokaler Kontrast, klarer oder weicher</translation>
     </message>
 </context>
 <context>
@@ -40886,6 +40902,18 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>List level:</source>
         <translation>Listenebene:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Klarheit...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Klarheit</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Klarheit abgebrochen</translation>
     </message>
 </context>
 <context>

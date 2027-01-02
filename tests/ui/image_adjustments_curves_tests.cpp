@@ -4310,7 +4310,7 @@ void ui_af_colour_balance_matches_affinity_render_if_available() {
   CHECK(worst <= 5);
 }
 
-// #250: an adjustment kind Patchy cannot apply yet shows a placeholder thumbnail whose
+// #250: adjustment settings Patchy cannot apply show a placeholder thumbnail whose
 // tooltip names the kind and says it is kept but not applied. Photoshop's Color and
 // Vibrance is one such kind left. The local ag-psd sample (skipped where absent) now
 // opens with every adjustment applied, its legacy Vibrance layer included.
@@ -4340,7 +4340,7 @@ void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
     CHECK(tooltips.front().startsWith(QStringLiteral("Color and Vibrance adjustment from Photoshop.")));
   }
   {
-    // GitHub issue 802: Photoshop 27's Clarity and Dehaze layers are placeholders too, as is a
+    // GitHub issue 802: a Photoshop 27 Clarity and Dehaze layer with Dehaze set is one too, as is a
     // Grain layer holding a value Patchy does not know (every other one is applied, #895), and
     // a placeholder whose block is readable lists its sliders (a key the block leaves out is
     // at its default). The blocks are the documented descriptor layout, written out by hand.

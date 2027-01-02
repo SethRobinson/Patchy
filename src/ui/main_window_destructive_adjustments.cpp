@@ -733,6 +733,15 @@ void MainWindow::selective_color_dialog() {
   });
 }
 
+void MainWindow::clarity_dialog() {
+  direct_adjustment_dialog(tr("Clarity"), [this](const DirectAdjustmentPreview& preview, const PixelBuffer&) {
+    constexpr auto kind = AdjustmentKind::Clarity;
+    constexpr auto member = &AdjustmentSettings::clarity;
+    return wrap_adjustment(
+        kind, member, request_clarity_settings(this, wrap_adjustment_preview(kind, member, preview), kNewClaritySettings));
+  });
+}
+
 void MainWindow::grain_dialog() {
   direct_adjustment_dialog(tr("Grain"), [this](const DirectAdjustmentPreview& preview, const PixelBuffer&) {
     constexpr auto kind = AdjustmentKind::Grain;

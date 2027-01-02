@@ -17969,10 +17969,6 @@ Deseja substituí-lo?</translation>
         <translation>A camada &apos;%1&apos; é texto dinâmico do Photoshop em uma curva. Ela continua sendo texto dinâmico quando é movida ou transformada, mas o Patchy não consegue editar seu texto.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Algumas camadas de ajuste usam tipos que o Patchy ainda não consegue aplicar (como Luz ou Claridade e desembaçar do Photoshop). Elas não têm efeito aqui e são salvas sem alterações.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Rugosidade</translation>
     </message>
@@ -18015,6 +18011,18 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>Brilho/Contraste, Luz: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Algumas camadas de ajuste usam configurações que o Patchy não consegue aplicar (como Desembaçar do Photoshop, ou Luz em uma imagem CMYK). Elas não têm efeito aqui e são salvas sem alterações.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Claridade</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Claridade: %1</translation>
     </message>
 </context>
 <context>
@@ -25172,6 +25180,14 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Alinhamento, recuos e espaçamento de parágrafos, listas com marcadores e numeradas</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Realçar ou suavizar o contraste local</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Contraste local editável, mais nítido ou mais suave</translation>
     </message>
 </context>
 <context>
@@ -40886,6 +40902,18 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>List level:</source>
         <translation>Nível da lista:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Claridade...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Claridade</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Claridade cancelada</translation>
     </message>
 </context>
 <context>

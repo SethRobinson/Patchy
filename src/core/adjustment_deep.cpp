@@ -133,6 +133,8 @@ DeepChannels DeepAdjuster::apply_encoded(DeepChannels color) const {
     }
     case AdjustmentKind::Grain:
       return color;  // needs the pixel's position: apply_grain_deep (core/grain.hpp)
+    case AdjustmentKind::Clarity:
+      return color;  // needs the pixel's surround: ClarityTransfer (core/clarity.hpp)
     case AdjustmentKind::Invert:
       for (std::size_t c = 0; c < 3U; ++c) {
         out[c] = 255.0F - color[c];

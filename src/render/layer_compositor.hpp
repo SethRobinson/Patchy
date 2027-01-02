@@ -2164,17 +2164,11 @@ void composite_grain_adjustment(Target& destination, const Layer& layer, const G
   }
 }
 
-// The same for Brightness/Contrast's Light version, whose transfer also reads a mask of the
-// picture below the layer (render/light_render.hpp).
-template <typename Target>
-void composite_light_adjustment(Target& destination, const Layer& layer, const LightAdjustment& light, Rect draw_rect,
-                                const std::vector<LayerBoundsOverride>* overrides) {
-  if constexpr (is_deep_target_v<Target>) {
-    if (target_domain(destination) != DeepDomain::Encoded) {
-      return;  // 32-bit documents have no Light
-    }
-  }
-  LightRows rows(light, layer.id(), draw_rect);
+// The same for the layers that also read the picture below them (render/light_render.hpp):
+// Brightness/Contrast's Light version and Clarity.
+template <typename Target, typename Rows>
+void composite_picture_adjustment(Target& destination, const Layer& layer, Rows rows, Rect draw_rect,
+                                  const std::vector<LayerBoundsOverride>* overrides) {
   if (!rows.draws()) {
     return;
   }
@@ -2184,19 +2178,19 @@ void composite_light_adjustment(Target& destination, const Layer& layer, const L
   const auto dissolve = layer.blend_mode() == BlendMode::Dissolve;
   const auto domain = target_domain(destination);
   const auto layer_amount = layer.opacity() * layer_fill_opacity_for_render(layer);
-  LightPixel pixel{rows.transfer(), {}};
+  PicturePixel pixel{rows.transfer(), {}};
   for (std::int32_t y = draw_rect.y; y < draw_rect.y + draw_rect.height; ++y) {
-    const auto mask = rows.row(y);
+    const auto values = rows.row(y);
     for (std::int32_t x = draw_rect.x; x < draw_rect.x + draw_rect.width; ++x) {
       auto amount = layer_mask_alpha_for_render(layer, x, y, layer_mask_bounds) * layer_amount;
       if (amount <= 0.0F) {
         continue;
       }
-      pixel.mask = mask[static_cast<std::size_t>(x - draw_rect.x)];
+      pixel.at = values[static_cast<std::size_t>(x - draw_rect.x)];
       if (has_blend_if) {
         const auto underlying = destination.sample_color(x, y);
         if constexpr (is_deep_target_v<Target>) {
-          const auto adjusted = deep_rgb(pixel.transfer->apply_deep(deep_channels(underlying.color), pixel.mask));
+          const auto adjusted = deep_rgb(adjusted_deep(deep_channels(underlying.color), pixel, domain));
           amount *= blend_if_source_factor_for(blend_if, adjusted, domain) *
                     blend_if_underlying_alpha_factor(blend_if, underlying, domain);
         } else {
@@ -2250,7 +2244,14 @@ void composite_adjustment_layer(Target& destination, const Layer& layer, Rect cl
     return;
   }
   if (adjustment_is_light(*settings)) {
-    composite_light_adjustment(destination, layer, *settings->brightness_contrast.light, draw_rect, overrides);
+    composite_picture_adjustment(destination, layer,
+                                 LightRows(*settings->brightness_contrast.light, layer.id(), draw_rect), draw_rect,
+                                 overrides);
+    return;
+  }
+  if (settings->kind == AdjustmentKind::Clarity) {
+    composite_picture_adjustment(destination, layer, ClarityRows(settings->clarity, layer.id(), draw_rect), draw_rect,
+                                 overrides);
     return;
   }
 
@@ -3744,8 +3745,8 @@ public:
       DeepChannels adjusted;
       if constexpr (std::is_same_v<Adjustment, GrainOffset>) {
         adjusted = apply_grain_deep(color, settings.value, domain_);
-      } else if constexpr (std::is_same_v<Adjustment, LightPixel>) {
-        adjusted = settings.transfer->apply_deep(color, settings.mask);
+      } else if constexpr (std::is_same_v<Adjustment, LightPixel> || std::is_same_v<Adjustment, ClarityPixel>) {
+        adjusted = adjusted_deep(color, settings, domain_);
       } else {
         adjusted = deep_adjuster(settings).apply(color);
       }

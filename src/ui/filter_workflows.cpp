@@ -3,6 +3,7 @@
 #include "ui/measurement_units.hpp"
 
 #include "core/adjustment_deep.hpp"
+#include "core/clarity.hpp"
 #include "core/grain.hpp"
 #include "core/light_adjustment.hpp"
 #include "core/pixel_depth.hpp"
@@ -1604,24 +1605,19 @@ static void apply_grain_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const Q
   for_each_selected_row_span(pixels, bounds, selection, progress, apply_span);
 }
 
-// Brightness/Contrast's Light version on every selected pixel. The layer's own pixels are the
-// picture its sliders read, all of them, whatever is selected.
-static void apply_light_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
-                                       const LightAdjustment& light, const FilterProgress* progress) {
+// An adjustment that reads the picture around a pixel, on every selected one. `read_row(x, y,
+// out)` gives what the picture says along a row, `deep(color, at)` the 16 and 32-bit transfer.
+template <typename Transfer, typename ReadRow, typename Deep>
+static void apply_picture_adjustment_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
+                                          const Transfer& transfer, const ReadRow& read_row, const Deep& deep,
+                                          const FilterProgress* progress) {
   const auto format = pixels.format();
-  if (format.bit_depth == BitDepth::Float32) {
-    return;  // the dialog does not offer Light there
-  }
-  const auto picture = light_reads_picture(light) ? light_picture_from_pixels(pixels) : nullptr;
-  const LightTransfer transfer(light, picture.get());
   const auto pixel_bytes = bytes_per_pixel(format);
   const auto apply_span = [&](std::int32_t y, std::int32_t x_begin, std::int32_t x_end) {
-    std::vector<LightMaskAt> mask(static_cast<std::size_t>(x_end - x_begin));
-    if (picture != nullptr && transfer.uses_mask()) {
-      picture->mask_row(x_begin + 0.5, 1.0, y + 0.5, mask);
-    }
+    std::vector<LightMaskAt> values(static_cast<std::size_t>(x_end - x_begin));
+    read_row(x_begin + 0.5, y + 0.5, values);
     auto* px = pixels.row(y).data() + static_cast<std::size_t>(x_begin) * pixel_bytes;
-    for (const auto& at : mask) {
+    for (const auto& at : values) {
       if (format.bit_depth == BitDepth::UInt8) {
         const auto adjusted = transfer.apply(RgbColor{px[0], px[1], px[2]}, at);
         px[0] = adjusted.red;
@@ -1629,7 +1625,7 @@ static void apply_light_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const Q
         px[2] = adjusted.blue;
       } else {
         auto value = load_pixel(format, px);
-        const auto adjusted = transfer.apply_deep({value[0], value[1], value[2]}, at);
+        const auto adjusted = deep(DeepChannels{value[0], value[1], value[2]}, at);
         value[0] = adjusted[0];
         value[1] = adjusted[1];
         value[2] = adjusted[2];
@@ -1644,6 +1640,38 @@ static void apply_light_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const Q
   for_each_selected_row_span(pixels, bounds, selection, progress, apply_span);
 }
 
+// Brightness/Contrast's Light version. The layer's own pixels are the picture its sliders read,
+// all of them, whatever is selected.
+static void apply_light_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
+                                       const LightAdjustment& light, const FilterProgress* progress) {
+  if (pixels.format().bit_depth == BitDepth::Float32) {
+    return;  // the dialog does not offer Light there
+  }
+  const auto picture = light_reads_picture(light) ? light_picture_from_pixels(pixels) : nullptr;
+  const LightTransfer transfer(light, picture.get());
+  apply_picture_adjustment_hard(
+      pixels, bounds, selection, transfer,
+      [&](double x, double y, std::span<LightMaskAt> out) {
+        if (picture != nullptr && transfer.uses_mask()) {
+          picture->mask_row(x, 1.0, y, out);
+        }
+      },
+      [&](DeepChannels color, LightMaskAt at) { return transfer.apply_deep(color, at); }, progress);
+}
+
+// Clarity the same way; the blur's size goes by the document, as on an adjustment layer.
+static void apply_clarity_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
+                                         const ClarityAdjustment& clarity, const GrainCanvas& canvas,
+                                         const FilterProgress* progress) {
+  const auto picture = light_picture_from_pixels(pixels, std::max(canvas.width, canvas.height));
+  const ClarityTransfer transfer(clarity);
+  const auto domain = deep_domain_for(pixels.format().bit_depth);
+  apply_picture_adjustment_hard(
+      pixels, bounds, selection, transfer,
+      [&](double x, double y, std::span<LightMaskAt> out) { picture->surround_row(x, 1.0, y, out); },
+      [&](DeepChannels color, LightMaskAt at) { return transfer.apply_deep(color, at, domain); }, progress);
+}
+
 static void apply_adjustment_settings_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
                                                     const AdjustmentSettings& adjustment, const GrainCanvas& canvas,
                                                     const FilterProgress* progress) {
@@ -1655,6 +1683,10 @@ static void apply_adjustment_settings_to_pixels_hard(PixelBuffer& pixels, Rect b
   }
   if (adjustment_is_light(adjustment)) {
     apply_light_to_pixels_hard(pixels, bounds, selection, *adjustment.brightness_contrast.light, progress);
+    return;
+  }
+  if (adjustment.kind == AdjustmentKind::Clarity) {
+    apply_clarity_to_pixels_hard(pixels, bounds, selection, adjustment.clarity, canvas, progress);
     return;
   }
   if (pixels.format().bit_depth != BitDepth::UInt8) {

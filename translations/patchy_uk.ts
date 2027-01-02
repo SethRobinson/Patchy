@@ -18033,10 +18033,6 @@ Do you want to replace it?</source>
         <translation>Шар «%1» містить динамічний текст Photoshop на кривій. Він лишається динамічним, коли його переміщують або трансформують, але Patchy не може редагувати його текст.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Деякі коригувальні шари використовують типи корекції, які Patchy поки не підтримує, зокрема «Світло» або «Чіткість і усунення серпанку» з Photoshop. Тут вони не впливають на зображення та зберігаються без змін.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Шорсткість</translation>
     </message>
@@ -18079,6 +18075,18 @@ Do you want to replace it?</source>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>Яскравість/контрастність, Світло: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Деякі коригувальні шари використовують параметри, які Patchy не може застосувати, зокрема «Усунення серпанку» з Photoshop або «Світло» в зображенні CMYK. Тут вони не впливають на зображення та зберігаються без змін.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Чіткість</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Чіткість: %1</translation>
     </message>
 </context>
 <context>
@@ -25261,6 +25269,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Вирівнювання, відступи й інтервали абзацу, марковані й нумеровані списки</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Підсилити або пом&apos;якшити локальну контрастність</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Редагована локальна контрастність, чіткіша або м&apos;якша</translation>
     </message>
 </context>
 <context>
@@ -41038,6 +41054,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>Рівень списку:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Чіткість...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Чіткість</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Чіткість скасовано</translation>
     </message>
 </context>
 <context>

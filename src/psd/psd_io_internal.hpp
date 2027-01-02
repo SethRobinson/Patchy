@@ -130,6 +130,16 @@ constexpr std::size_t kPatchyRecognizedTextMaxValueBytes = 255;
 constexpr std::uint16_t kImageResourcePatchyStarShapes = 4215;
 constexpr std::uint32_t kPatchyStarShapesMagic = 0x50746347U;  // 'PtcG'
 constexpr std::size_t kPatchyStarShapeEntryBytes = 76;
+// Plug-in image resource: 'PtcA', u16 version 1, u16 reserved 0, u32 count, then count
+// entries {u32 Photoshop lyid of a layer, 4-byte block key, u32 byte length, that many
+// bytes}: the adjustment block of each layer whose kind Photoshop has no 32-bit form of
+// (adjustment_block_refused_at_32_bits). Photoshop answers such a block in a 32-bit file with
+// its unknown-data prompt, so the record goes without it and the reader puts it back. Only in
+// 32-bit files. Photoshop may drop the resource when it re-saves: the layer is then empty,
+// which is all Photoshop ever showed of it.
+constexpr std::uint16_t kImageResourcePatchyDeepAdjustments = 4216;
+constexpr std::uint32_t kPatchyDeepAdjustmentsMagic = 0x50746341U;  // 'PtcA'
+constexpr std::size_t kPatchyDeepAdjustmentMaxBytes = std::size_t{1} << 20U;
 constexpr std::int32_t kDefaultGridCycle32 = 576;
 constexpr std::array<char, 4> kPatchyLayerStyleBlockKey{'p', 'l', 'F', 'X'};
 constexpr std::array<char, 4> kPatchyLayerStylePayloadSignature{'P', 'L', 'F', 'X'};
@@ -181,6 +191,7 @@ constexpr std::array<char, 4> kPhotoshopColorLookupBlockKey{'c', 'l', 'r', 'L'};
 constexpr std::array<char, 4> kPhotoshopSelectiveColorBlockKey{'s', 'e', 'l', 'c'};
 constexpr std::array<char, 4> kPhotoshopVibranceBlockKey{'v', 'i', 'b', 'A'};
 constexpr std::array<char, 4> kPhotoshopGrainBlockKey{'g', 'r', 'n', 'A'};
+constexpr std::array<char, 4> kPhotoshopClarityBlockKey{'c', 'l', 'r', 'd'};
 // version u16, colorize u8, pad u8, colorize h/s/l i16 x3, master h/s/l i16 x3,
 // then six band records of four i16 range stops plus an i16 h/s/l triple, then
 // an undocumented 36-byte trailer Photoshop always writes.
@@ -362,6 +373,8 @@ struct EncodedLayer {
   // The rect of an adjustment record's mask when the user painted none: Photoshop still writes
   // one, marked as rendered from other data. Empty means full coverage.
   std::optional<Rect> rendered_mask_bounds;
+  // A 32-bit file: the record goes without the blocks adjustment_block_refused_at_32_bits names.
+  bool omit_blocks_refused_at_32_bits{false};
 };
 
 struct ImageResource {
@@ -830,6 +843,10 @@ std::optional<AdjustmentSettings> parse_photoshop_grain_adjustment(std::span<con
 // The original payload when the settings are unchanged; otherwise the descriptor Photoshop
 // writes, which leaves out every value at its default.
 std::vector<std::uint8_t> photoshop_grain_payload(const GrainAdjustment& settings, const UnknownPsdBlock* original);
+// Photoshop 2027's 'clrd' (Clarity and Dehaze) with Dehaze at 0 and no key Patchy does not
+// know; nullopt for anything else, which stays the "clarity_dehaze" placeholder.
+std::optional<AdjustmentSettings> parse_photoshop_clarity_adjustment(std::span<const std::uint8_t> payload);
+std::vector<std::uint8_t> photoshop_clarity_payload(const ClarityAdjustment& settings, const UnknownPsdBlock* original);
 std::optional<AdjustmentSettings> parse_photoshop_exposure_adjustment(std::span<const std::uint8_t> payload);
 std::vector<std::uint8_t> photoshop_exposure_payload(const ExposureAdjustment& settings,
                                                      const UnknownPsdBlock* original);
@@ -1021,6 +1038,15 @@ std::optional<std::pair<DocumentGridSettings, std::vector<DocumentGuide>>>
 grid_guides_from_resource(std::span<const std::uint8_t> payload);
 void apply_patchy_palette_resource(Document& document, std::span<const std::uint8_t> payload);
 std::optional<Document> prepare_compound_vector_psd(const Document& document);
+// The adjustment kinds Photoshop has no 32-bit form of (Invert, Posterize, Threshold, Vibrance
+// with Color and Vibrance, Gradient Map, Grain, Clarity and Dehaze): a 32-bit file holding such
+// a block opens with the unknown-data prompt and loses the layer's settings.
+bool adjustment_block_key_refused_at_32_bits(std::string_view key) noexcept;
+// The block of such a kind the layer would be written with, edited settings included.
+std::optional<UnknownPsdBlock> adjustment_block_refused_at_32_bits(const Layer& layer);
+// Resource 4216's blocks by native layer id; empty for anything that is not a whole v1 record.
+using DeepAdjustmentBlocks = std::map<std::uint32_t, UnknownPsdBlock>;
+DeepAdjustmentBlocks read_deep_adjustment_resource(std::span<const std::uint8_t> payload);
 void apply_compound_vector_resource(Document& document, std::span<const std::uint8_t> payload);
 // Resource 4212: restores LayerDropShadow::continuous/fade onto the drop
 // shadows already parsed from lfx2, matched by unique 'lyid' and index. Any

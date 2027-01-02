@@ -107,7 +107,7 @@ These entries are in [legal-constraints-adjustments.md](legal-constraints-adjust
 
 - [Black & White: only the user's six weights](legal-constraints-adjustments.md#adjustment-layers)
 - [Vibrance: a fixed function of each pixel's own values](legal-constraints-adjustments.md#adjustment-layers), until 2032-03-22
-- [Photoshop 27's layers](legal-constraints-adjustments.md#adjustment-layers): Temperature and Tint, the newer Vibrance, the eyedropper and Grain built (Grain: no film speed control, until 2035-02-12); Clarity and Dehaze a placeholder
+- [Photoshop 27's layers](legal-constraints-adjustments.md#adjustment-layers): Temperature and Tint, the newer Vibrance, the eyedropper, Grain (no film speed control, until 2035-02-12) and Clarity (one blur, no base remap) built; Dehaze a placeholder
 - [Color Lookup](legal-constraints-adjustments.md#adjustment-layers): the table in the user's file or a LUT the user picks, applied unmodified; Patchy's own formula-sampled looks ([builtin-luts.md](builtin-luts.md))
 
 ## Soft proof and gamut warning

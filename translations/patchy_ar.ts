@@ -18225,10 +18225,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>الطبقة &apos;%1&apos; نص ديناميكي من Photoshop على منحنى. تبقى نصا ديناميكيا عند نقلها أو تحويلها، لكن Patchy لا يستطيع تحرير نصها.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;الضوء&quot; أو &quot;الوضوح وإزالة الضباب&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>الخشونة</translation>
     </message>
@@ -18271,6 +18267,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>السطوع/التباين، الضوء: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>تستخدم بعض طبقات الضبط إعدادات لا يستطيع Patchy تطبيقها (مثل &quot;إزالة الضباب&quot; في Photoshop، أو &quot;الضوء&quot; في صورة CMYK). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>الوضوح</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>الوضوح: %1</translation>
     </message>
 </context>
 <context>
@@ -25528,6 +25536,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>محاذاة الفقرة والمسافات البادئة والتباعد والقوائم النقطية والمرقمة</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>إبراز التباين الموضعي أو تنعيمه</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>تباين موضعي قابل للتحرير، أكثر وضوحا أو أكثر نعومة</translation>
     </message>
 </context>
 <context>
@@ -41494,6 +41510,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>مستوى القائمة:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>الوضوح...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>الوضوح</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>تم إلغاء الوضوح</translation>
     </message>
 </context>
 <context>

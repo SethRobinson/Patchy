@@ -179,6 +179,8 @@ void MainWindow::populate_new_adjustment_layer_menu(QMenu* menu, const QString& 
                  [this] { new_color_lookup_adjustment_layer(); });
   add_adjustment(QT_TR_NOOP("&Selective Color..."), QStringLiteral("SelectiveColorAdjustment"),
                  AdjustmentKind::SelectiveColor, [this] { new_selective_color_adjustment_layer(); });
+  add_adjustment(QT_TR_NOOP("Clarity..."), QStringLiteral("ClarityAdjustment"), AdjustmentKind::Clarity,
+                 [this] { new_clarity_adjustment_layer(); });
   // No mnemonic: every letter of it is taken in Image > Adjustments, which shares this text.
   add_adjustment(QT_TR_NOOP("Grain..."), QStringLiteral("GrainAdjustment"), AdjustmentKind::Grain,
                  [this] { new_grain_adjustment_layer(); });
@@ -581,6 +583,30 @@ void MainWindow::new_vibrance_adjustment_layer() {
   adjustment.kind = AdjustmentKind::Vibrance;
   adjustment.vibrance = *settings;
   create_adjustment_layer(tr("Vibrance"), adjustment);
+}
+
+void MainWindow::new_clarity_adjustment_layer() {
+  std::optional<LayerId> preview_id;
+  const auto restore_active_layer = document().active_layer_id();
+  const auto preview_changed = [this, &preview_id, restore_active_layer](bool enabled, const ClaritySettings& clarity) {
+    AdjustmentSettings settings;
+    settings.kind = AdjustmentKind::Clarity;
+    settings.clarity = clarity;
+    update_adjustment_layer_preview(tr("Clarity"), settings, enabled, preview_id, restore_active_layer);
+  };
+
+  auto preview_edit_lock = lock_preview_dialog_edits();
+  const auto settings = request_clarity_settings(this, preview_changed, kNewClaritySettings);
+  remove_adjustment_layer_preview(preview_id, restore_active_layer);
+  preview_edit_lock.release();
+  if (!settings.has_value()) {
+    statusBar()->showMessage(tr("Cancelled Clarity"));
+    return;
+  }
+  AdjustmentSettings adjustment;
+  adjustment.kind = AdjustmentKind::Clarity;
+  adjustment.clarity = *settings;
+  create_adjustment_layer(tr("Clarity"), adjustment);
 }
 
 void MainWindow::new_grain_adjustment_layer() {
@@ -1131,6 +1157,21 @@ std::optional<AdjustmentSettings> MainWindow::request_adjustment_settings(
       if (result.has_value()) {
         accepted_settings = original;
         accepted_settings->vibrance = *result;
+      }
+      break;
+    }
+    case AdjustmentKind::Clarity: {
+      const auto edited = [&original](const ClaritySettings& clarity) {
+        auto settings = original;
+        settings.clarity = clarity;
+        return settings;
+      };
+      const auto preview_changed = [&preview, &edited](bool enabled, const ClaritySettings& clarity) {
+        preview(enabled ? std::optional<AdjustmentSettings>(edited(clarity)) : std::nullopt);
+      };
+      const auto result = request_clarity_settings(this, preview_changed, original.clarity);
+      if (result.has_value()) {
+        accepted_settings = edited(*result);
       }
       break;
     }

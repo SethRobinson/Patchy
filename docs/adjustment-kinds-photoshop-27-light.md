@@ -69,7 +69,7 @@ The last two rows set all six: exposure, contrast, highlights, shadows, whites, 
 
 ## Rendering
 
-`src/render/light_render.*`. Every other adjustment layer reads its own pixel; this one reads the composite below it.
+`src/render/light_render.*`. Most adjustment layers read their own pixel; this one and [Clarity](adjustment-kinds-photoshop-27-clarity.md#rendering) read the composite below them, through the same pictures.
 
 - `light_pictures(document)` makes the pictures, `light_picture_state(document)` names the state they come from without making them. A picture is kept by the ids and render revisions of everything below its layer (24 kept), so a change above it or of its own sliders never asks for a new one. Settings that read nothing (`light_reads_picture`) ask for none.
 - `make_picture` runs the compositor in up to 16 strips cut by the picture's size, never by the thread count, and stops at the layer: `capture_light_picture` reads the samples from the target. In a group it reads what that layer would have drawn on (an isolated group's own content); inside a clipping group, the clipped content. `LightCapturePause` keeps passes that are not the picture (a styled group's silhouette) out of it. Two stacked layers work from the bottom up: the upper picture contains the lower layer's result.
