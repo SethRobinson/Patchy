@@ -25911,6 +25911,34 @@ Do you want to replace it?</source>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>브러시 도구: 브러시 팁을 1도/15도씩 회전</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>활성 텍스트 레이어 편집. 텍스트 편집 중에는 편집 내용 적용</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>텍스트 편집 중: 커서 위치의 커닝 또는 선택한 글자의 자간 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>텍스트 편집 중: 행간 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>텍스트 편집 중: 글자 작게 / 크게</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>텍스트 편집 중: 왼쪽 정렬 / 가운데 정렬 / 오른쪽 정렬 / 양쪽 맞춤 / 모든 줄 양쪽 맞춤</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>텍스트 편집 중: 굵게 / 기울임꼴 / 밑줄 / 작은 대문자 / 모두 대문자</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>텍스트 편집 중: 자간 0 / 자동 행간</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40613,6 +40641,44 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
         <translation>%1(으)로 변환했습니다. 빛 조정은 설정을 유지하지만 32비트 문서에서는 아무것도 바꾸지 않습니다.</translation>
     </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>커닝: 두 글자 사이에 커서를 놓으세요</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>커닝: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>텍스트 상자 안의 텍스트만 양쪽 맞춤할 수 있습니다</translation>
+    </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>커서 위치의 두 글자 사이 또는 선택한 각 글자 뒤의 간격(1/1000em 단위). 메트릭은 글꼴 자체의 커닝입니다.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>메트릭</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>글꼴 자체의 커닝으로 되돌리기</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>커닝:</translation>
+    </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>병합할 대상 레이어는 Photoshop용으로 보존된 조정 레이어이므로 픽셀을 넣을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>다른 레이어를 선택하세요. 이 조정은 Photoshop용으로 보존만 되며 픽셀을 넣을 수 없습니다.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44893,6 +44959,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 Copy</source>
         <translation>%1 사본</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>시각적</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>메트릭 (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>메트릭</translation>
     </message>
 </context>
 <context>

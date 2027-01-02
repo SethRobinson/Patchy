@@ -2096,6 +2096,9 @@ bool ScriptEngineHost::remove_object_in_selection(std::int64_t session_id, Layer
     throw_js_error(tr("removeObject needs the document's active layer (set doc.activeLayer first)."));
     return false;
   }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
+    return false;
+  }
   auto* canvas = session->canvas;
   if (!canvas->has_selection()) {
     throw_js_error(tr("removeObject needs a selection."));
@@ -2163,6 +2166,9 @@ bool ScriptEngineHost::red_eye(std::int64_t session_id, LayerId layer_id, QPoint
     throw_js_error(tr("redEye needs the document's active layer (set doc.activeLayer first)."));
     return false;
   }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
+    return false;
+  }
   auto* canvas = session->canvas;
   if (!prepare_mutation(session_id)) {
     return false;
@@ -2200,6 +2206,9 @@ CanvasWidget* ScriptEngineHost::eraser_call_canvas(std::int64_t session_id, Laye
   const auto active_id = std::as_const(session->document).active_layer_id();
   if (!active_id.has_value() || *active_id != layer_id) {
     throw_js_error(tr("%1 needs the document's active layer (set doc.activeLayer first).").arg(QLatin1String(function)));
+    return nullptr;
+  }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
     return nullptr;
   }
   return session->canvas;
@@ -2275,6 +2284,9 @@ bool ScriptEngineHost::color_replace(std::int64_t session_id, LayerId layer_id,
   const auto active_id = std::as_const(session->document).active_layer_id();
   if (!active_id.has_value() || *active_id != layer_id) {
     throw_js_error(tr("replaceColor needs the document's active layer (set doc.activeLayer first)."));
+    return false;
+  }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
     return false;
   }
   auto* canvas = session->canvas;
@@ -2977,6 +2989,7 @@ bool ScriptEngineHost::set_text_layer_runs(std::int64_t session_id, LayerId laye
       first.setPosition(0);
       first.setPosition(std::min(1, first.document()->characterCount() - 1), QTextCursor::KeepAnchor);
       base = first.charFormat();
+      clear_text_kerning_number(base);  // the number of one gap, not of the new text
     }
     editor.setTextCursor(cursor);
     insert_text_runs(window_, editor, base, runs, zoom);
@@ -3234,6 +3247,16 @@ std::optional<TextReplaceCounts> ScriptEngineHost::replace_text(std::int64_t ses
   return result;
 }
 
+bool ScriptEngineHost::refuse_adjustment_placeholder_pixels(std::int64_t session_id, LayerId layer_id) {
+  const auto* document = session_document_const(session_id);
+  const auto* layer = document != nullptr ? document->find_layer(layer_id) : nullptr;
+  if (layer == nullptr || !layer_is_adjustment_placeholder(*layer)) {
+    return false;
+  }
+  throw_js_error(adjustment_placeholder_pixels_message());
+  return true;
+}
+
 bool ScriptEngineHost::layer_is_text_layer(std::int64_t session_id, LayerId layer_id) const {
   const auto* document = session_document_const(session_id);
   if (document == nullptr) {
@@ -3333,6 +3356,9 @@ bool ScriptEngineHost::apply_filter_to_layer(std::int64_t session_id, LayerId la
     throw_js_error(tr("applyFilter needs a pixel layer."));
     return false;
   }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
+    return false;
+  }
   if (std::as_const(*layer).pixels().empty()) {
     return true;  // nothing to filter
   }
@@ -3406,6 +3432,9 @@ bool ScriptEngineHost::apply_camera_raw_filter_to_layer(std::int64_t session_id,
     throw_js_error(tr("The layer no longer exists."));
     return false;
   }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
+    return false;
+  }
   if (!editable_rgb_layer_any_depth(layer)) {
     throw_js_error(tr("applyCameraRawFilter needs an RGB pixel layer."));
     return false;
@@ -3459,6 +3488,9 @@ bool ScriptEngineHost::apply_legacy_plugin_to_layer(std::int64_t session_id, Lay
   }
   if (layer->kind() != LayerKind::Pixel) {
     throw_js_error(tr("applyPlugin needs a pixel layer."));
+    return false;
+  }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
     return false;
   }
   if (std::as_const(*layer).pixels().empty()) {
@@ -3796,6 +3828,9 @@ QJSValue ScriptEngineHost::apply_gmic_to_layer(std::int64_t session_id, LayerId 
         return QJSValue();
       }
     }
+  }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
+    return QJSValue();
   }
 
   QString error;

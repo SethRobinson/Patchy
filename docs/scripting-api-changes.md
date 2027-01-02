@@ -17,6 +17,12 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2027-01-02 (behavior): calls that write a layer's pixels (`fill`, `fillRect`, `setPixels`, `drawStrokes`,
+`fillPath`, `strokePath`, `applyFilter`, `applyCameraRawFilter`, `applyPlugin`, `applyGmic`, `replaceColor`,
+`eraseBackground`, `magicErase`, `redEye`, `removeObject`, `addInvisibleWatermark`, `patchy.perspective`) throw on
+a Photoshop adjustment layer Patchy only keeps; before, they painted onto it, and Photoshop did not show the paint
+([adjustment-kinds-placeholders.md](adjustment-kinds-placeholders.md)). Pinned by
+`ui_script_kept_adjustment_pixel_calls_throw`.
 2026-12-28 (behavior): `document.crop`, `perspectiveCrop` and `trim` also crop a folder's own raster and vector
 masks, and `resizeImage` and `resizeCanvas` its vector mask; before, those stayed where they were
 ([crop-tool.md](crop-tool.md)). Pinned by `folder_masks_follow_whole_image_changes` and

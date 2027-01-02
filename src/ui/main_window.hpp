@@ -134,6 +134,7 @@ class ArtboardPresetPicker;
 struct StrokeStylePreset;
 struct ShapePixelOptions;
 enum class LayerCtrlClickTarget;
+enum class TextEditKey : std::uint8_t;  // text_edit_keys.hpp
 // Text recognition (ocr_recognition.hpp, ocr_text_layers.hpp).
 struct OcrLayerOptions;
 struct OcrLayerStyle;
@@ -229,6 +230,7 @@ struct ActionBuildContext;
 class BrushDynamicsButton;
 class CanvasBrushPanel;
 class OpacitySpinBox;
+class TextKerningSpinBox;
 class OptionsFlowContainer;
 class BrushTipLibrary;
 class BrushAutomationLibrary;
@@ -2049,7 +2051,8 @@ private:
   void auto_all_adjustments();
   // Text and shape layers re-render their pixels from their source data, so a
   // destructive pixel edit would silently vanish on the next text/shape edit.
-  // Prompts to convert to a smart object (when offered) or rasterize first.
+  // Prompts to convert to a smart object (when offered) or rasterize first. An adjustment
+  // layer Patchy only keeps is refused: Photoshop never shows pixels put on one.
   // Returns true when the layer is ready for the edit; callers must re-find the
   // layer because it may have been rasterized or replaced by a smart object.
   bool prompt_rasterize_procedural_layer(LayerId layer_id, const QString& operation_name,
@@ -3368,6 +3371,8 @@ private:
   void refresh_reset_rotation_skew_action_state();
   void flatten_image();
   void merge_down();
+  // Merge Down's refusal to put pixels on an adjustment layer Patchy only keeps.
+  void report_merge_onto_adjustment_placeholder();
   void fill_active_layer();
   // Edit > Fill...'s blending (GitHub issue 530). Set, it replaces the Fill tool's Opacity and
   // Soft for a pixel layer fill; mask, channel and Quick Mask fills ignore it like Opacity.
@@ -3880,6 +3885,18 @@ private:
   // (Photoshop's fallback). A second press always turns the axis off, faux included.
   void toggle_text_bold_face();
   void toggle_text_italic_face();
+  // The text editor's own formatting keys (text_edit_keys.hpp, docs/text-edit-keys.md). The steps
+  // are relative: every run of the selection, or of the whole text with nothing selected, moves
+  // from its own value. A leading or tracking step of 0 is automatic leading and tracking 0.
+  void run_text_edit_key(QTextEdit& editor, TextEditKey key);
+  void step_text_size(QTextEdit& editor, double points);
+  void step_text_leading(double points);
+  void step_text_tracking(int step);
+  // The gap at the caret, 1/1000 em; the new number shows in the status bar.
+  void step_text_kerning(int step);
+  // Ctrl+Enter with a text layer active: opens it with all its text selected, as a double-click on
+  // its thumbnail does. False when the active layer is no text layer.
+  bool edit_active_text_layer();
   void apply_text_color_to_active_editor();
   void apply_text_color_to_editor(QTextEdit& editor, QColor color);
   // An options-bar pick during a live session hands the keyboard back to the editor, as
@@ -4086,6 +4103,11 @@ private:
   void apply_text_character_leading_to_active_editor();
   void apply_text_character_tracking_to_active_editor();
   void apply_text_character_baseline_shift_to_active_editor();
+  // Kerning (docs/text-tool-panels.md, "Kerning"): a number, or the font's own without one. In an open
+  // edit it is for the gap at the caret or for every selected letter, else for the selected layers.
+  void apply_text_character_kerning(std::optional<int> number);
+  // `session` is the open edit; without one the field shows `layer_text`, the first selected layer's.
+  void sync_text_character_kerning(const QTextEdit* session, const QTextDocument* layer_text);
   // One of the two glyph scales; every letter keeps its other one.
   void apply_text_character_glyph_scale_to_active_editor(bool vertical);
   // A panel field shows the first selected letter's (or paragraph's) value. That value typed again is
@@ -5105,6 +5127,8 @@ private:
   QDoubleSpinBox* hdr_exposure_spin_{nullptr};
   QCheckBox* text_character_auto_leading_{nullptr};
   UnitSpinBox* text_character_leading_spin_{nullptr};
+  TextKerningSpinBox* text_character_kerning_spin_{nullptr};
+  QPushButton* text_character_metrics_button_{nullptr};
   QSpinBox* text_character_tracking_spin_{nullptr};
   UnitSpinBox* text_character_baseline_shift_spin_{nullptr};
   QSpinBox* text_character_h_scale_spin_{nullptr};

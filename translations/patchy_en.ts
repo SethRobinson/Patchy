@@ -25984,6 +25984,34 @@ Do you want to replace it?</source>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40672,6 +40700,44 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation></translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -44960,6 +45026,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>%1 Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -243,7 +243,9 @@ private:
         node.mergeable = common && (!layer_is_compound_vector(layer) ||
             (layer.opacity() == 1.0F && layer.fill_opacity() == 1.0F));
       } else if (options_.keep_vectors) {
+        // An adjustment Patchy only keeps stays on its own, like the adjustment layers it applies.
         node.mergeable = common && layer.kind() == LayerKind::Pixel && !layer_pixels_are_procedural(layer) &&
+                         !layer_is_adjustment_placeholder(layer) &&
                          !layer_has_vector_shape_marker(layer) && layer.vector_shape() == nullptr;
       } else {
         node.mergeable = selected && !locked && layer.visible() && !clipping;
@@ -270,7 +272,8 @@ private:
         if (!node.rasterize && (layer_has_vector_shape_marker(layer) || layer.vector_shape() != nullptr ||
                                !vector_lock_reason(layer).empty())) {
           ++plan_.vector_layers;
-        } else if (node.rasterize || (layer.kind() == LayerKind::Pixel && !layer_pixels_are_procedural(layer))) {
+        } else if (node.rasterize || (layer.kind() == LayerKind::Pixel && !layer_pixels_are_procedural(layer) &&
+                                      !layer_is_adjustment_placeholder(layer))) {
           ++plan_.bitmap_layers;
         } else {
           ++plan_.kept_layers;

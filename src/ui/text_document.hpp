@@ -186,8 +186,8 @@ struct TextCharacterStyles {
   double diacritic_y_offset{0.0};
   double mark_y_distance{100.0};
   bool justification_alternates{false};
-  // Photoshop's kerning (0 manual with `kerning` in 1/1000 em, 1 Metrics, 2 Optical), kept for
-  // the file the same way; Patchy draws with the font's own pair kerning.
+  // Photoshop's kerning: 0 manual, where `kerning` (1/1000 em) is the gap after each letter of the
+  // run, 1 Metrics, the font's own, 2 Optical, which Patchy keeps and draws as Metrics.
   int kerning_mode{1};
   double kerning{0.0};
   [[nodiscard]] bool any() const noexcept {
@@ -205,6 +205,35 @@ struct TextCharacterStyles {
 };
 TextCharacterStyles text_character_styles_from_format(const QTextCharFormat& format);
 void set_text_character_styles_on_format(QTextCharFormat& format, const TextCharacterStyles& styles);
+// Manual kerning of `format` (TextCharacterStyles::kerning), in the pixels of its size: what each of
+// its letters adds to the gap after it. 0 for Metrics and Optical.
+double text_manual_kerning(const QTextCharFormat& format);
+// The font's own kerning between two letters set in `format`, in the pixels of its size.
+double text_pair_kerning(const QTextCharFormat& format, const QString& letter, const QString& next);
+// The gap after `letter` as a manual number would say it: the letter's own number, or what the
+// font's kerning makes of the pair (0 between two faces or sizes, and between letters that stand
+// upright in a column).
+double text_gap_kerning_number(const QTextCharFormat& format, const QString& letter,
+                               const QTextCharFormat& next_format, const QString& next, bool vertical);
+// The gap between two letters, each a grapheme cluster, which kerning is about.
+struct TextLetterGap {
+  int letter_start{0};     // of the letter before the gap, whose format has the gap's setting
+  int letter_end{0};       // the gap
+  QTextCharFormat format;  // that letter's
+  double number{0.0};      // text_gap_kerning_number
+  double font_number{0.0};  // what the font makes of the pair, whatever the setting
+};
+// The gap at `position`; nullopt at either end of a paragraph and beside a line break.
+std::optional<TextLetterGap> text_letter_gap(const QTextDocument& document, int position, bool vertical);
+// A manual number belongs to one gap, so letters typed after it do not take it over.
+bool clear_text_kerning_number(QTextCharFormat& format);
+// Photoshop draws no font kerning in the gap before a manual letter, whatever the file says, so the
+// letters before one get the number the font's kerning amounts to, back to the first pair the font
+// does not kern. Every program then draws those gaps as the editor shows them.
+void state_font_kerning_before_manual_letters(QTextDocument& document, bool vertical);
+// The way back, for a letter that starts at `position` and lost its manual number: the letters before
+// it that only state the font's kerning are Metrics again.
+void unstate_font_kerning_before(QTextDocument& document, int position, bool vertical);
 QString serialize_text_character_styles(const TextCharacterStyles& styles);
 TextCharacterStyles parse_text_character_styles(const QString& field);
 // Render documents (build_text_render_document): turns the character styles into fonts, baseline

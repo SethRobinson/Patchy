@@ -1,32 +1,18 @@
-# See packaging/linux/README.md.
 app-id: com.rtsoft.patchy
 runtime: org.kde.Platform
-# Qt PDF comes with this runtime since 6.12 (README.md here, "Qt PDF").
 runtime-version: '6.12'
 sdk: org.kde.Sdk
-command: patchy
-# GEGL's catalogs stay in the app: a separate .Locale extension is missing from the
-# single-file bundle, and GEGL's filter names would fall back to English there.
 separate-locales: false
+command: patchy
 finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --share=ipc
-  # Theme and script sounds through paplay (PipeWire serves this socket too).
   - --socket=pulseaudio
-  # Update check and Object Selection's High Quality model download (it lands in the
-  # app's data folder, which `flatpak uninstall --delete-data` removes).
   - --share=network
-  # Recent files, command-line file arguments, brush and palette folders.
   - --filesystem=home
-  # Printing: Qt's CUPS plug-in talks to the host's print service (README.md here).
   - --socket=cups
-  # The GPU, for Mesa and the runtime's GL extensions.
   - --device=dri
-  # USB scanners (SANE) and cameras (libgphoto2) for File > Import > From Scanner or
-  # Camera (docs/import-scanner.md). Network scanners need only --share=network. Flatpak
-  # before 1.19 gives every device instead (README.md here, "Permissions"), and one before
-  # 1.17 cannot build this, so make-flatpak.sh uses org.flatpak.Builder.
   - --device=usb
   - --device-if=all:!has-usb-device
 cleanup:
@@ -34,40 +20,30 @@ cleanup:
   - /lib/cmake
   - /onnxruntime
 modules:
-  # Automatic selection (docs/ai-selection-models.md): ONNX Runtime's CPU library, built from
-  # source without the usage reporting Microsoft's own packages contain (the same page,
-  # "Telemetry"). Keep the version in sync with scripts/setup-ai-deps.sh, which pins
-  # Microsoft's package for every other build.
   - name: onnxruntime
     buildsystem: cmake-ninja
-    builddir: true
+    build-options:
+      arch:
+        aarch64:
+          config-opts:
+            - -Donnxruntime_USE_KLEIDIAI=ON
+            - -Donnxruntime_USE_SVE=ON
     subdir: cmake
+    builddir: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -Donnxruntime_BUILD_SHARED_LIB=ON
       - -Donnxruntime_BUILD_UNIT_TESTS=OFF
       - -Donnxruntime_USE_TELEMETRY=OFF
-      # The libraries it is built from come from external-deps below, never from the SDK, which
-      # the finished app does not have.
       - -Donnxruntime_CMAKE_DEPS_MIRROR_DIR=../../external-deps
       - -DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER
       - --compile-no-warning-as-error
-    build-options:
-      arch:
-        aarch64:
-          # Arm's own kernels, which Microsoft's package uses too.
-          config-opts:
-            - -Donnxruntime_USE_KLEIDIAI=ON
-            - -Donnxruntime_USE_SVE=ON
     post-install:
-      # The layout of Microsoft's package, which the patchy build reads (cmake/patchy_ai.cmake);
-      # cleaned up afterwards. Patchy opens /app/lib/libonnxruntime.so.1 at run time.
       - mkdir -p /app/onnxruntime
       - cp -a /app/include/onnxruntime /app/onnxruntime/include
       - ln -s ../lib /app/onnxruntime/lib
       - cp -a /run/build/onnxruntime/LICENSE /run/build/onnxruntime/ThirdPartyNotices.txt /app/onnxruntime/
     cleanup:
-      # Only for add-on GPU libraries, which Patchy never loads.
       - /lib/libonnxruntime_providers_shared.so
       - /lib/pkgconfig
     sources:
@@ -76,7 +52,6 @@ modules:
         tag: v1.30.0
         commit: f2c39fe2f838cf35ce7da92824f5a5e3ee6e88a7
         disable-submodules: true
-      # The versions and addresses are those of the tag's cmake/deps.txt.
       - type: file
         url: https://github.com/abseil/abseil-cpp/archive/refs/tags/20250814.0.zip
         sha256: b2bdcf6682d8cb53df365bcc5d6c318a22e55821d9978a10fdb61404c026daff
@@ -138,14 +113,13 @@ modules:
         dest: external-deps/github.com/dcleblanc/SafeInt/archive/refs/tags
         dest-filename: 3.0.28.zip
       - type: file
-        only-arches: [aarch64]
         url: https://github.com/ARM-software/kleidiai/archive/refs/tags/v1.20.0.tar.gz
         sha256: e4b84c369f0f39af1660ac71c30f74038d4b89e1f20dde070bb96398382a111f
         dest: external-deps/github.com/ARM-software/kleidiai/archive/refs/tags
         dest-filename: v1.20.0.tar.gz
-  # Scanner and camera acquisition (docs/import-scanner.md): the KDE runtime carries neither SANE
-  # nor libgphoto2, and Patchy dlopens both at run time. SANE's own gphoto2 backend stays
-  # off: cameras go through libgphoto2 directly.
+        only-arches:
+          - aarch64
+
   - name: sane-backends
     buildsystem: autotools
     config-opts:
@@ -153,43 +127,34 @@ modules:
       - --disable-rpath
       - --without-gphoto2
       - --without-api-spec
-    sources:
-      - type: archive
-        url: https://gitlab.com/-/project/429008/uploads/843c156420e211859e974f78f64c3ea3/sane-backends-1.4.0.tar.gz
-        sha256: f99205c903dfe2fb8990f0c531232c9a00ec9c2c66ac7cb0ce50b4af9f407a72
-      # Where the source of both libraries is published (docs/legal-licensing.md,
-      # PatchyLinuxScannerSources.zip from scripts/release/make-linux-scanner-sources.ps1).
-      - type: file
-        path: ../../../packaging/linux/flatpak/scanner-SOURCES.txt
     post-install:
       - install -Dm644 COPYING /app/share/licenses/com.rtsoft.patchy/sane-backends-COPYING.txt
       - install -Dm644 LICENSE /app/share/licenses/com.rtsoft.patchy/sane-backends-LICENSE.txt
-      - install -Dm644 scanner-SOURCES.txt /app/share/licenses/com.rtsoft.patchy/scanner-SOURCES.txt
     cleanup:
       - /bin
       - /sbin
       - /share/man
       - /share/doc
+    sources:
+      - type: archive
+        url: https://gitlab.com/-/project/429008/uploads/843c156420e211859e974f78f64c3ea3/sane-backends-1.4.0.tar.gz
+        sha256: f99205c903dfe2fb8990f0c531232c9a00ec9c2c66ac7cb0ce50b4af9f407a72
+
   - name: libgphoto2
     buildsystem: autotools
     config-opts:
       - --disable-static
-    sources:
-      - type: archive
-        url: https://github.com/gphoto/libgphoto2/releases/download/v2.5.32/libgphoto2-2.5.32.tar.xz
-        sha256: 495a347be21b8f970607a81e739aa91513a8479cbd73b79454a339c73e2b860e
     post-install:
       - install -Dm644 COPYING /app/share/licenses/com.rtsoft.patchy/libgphoto2-COPYING.txt
     cleanup:
       - /bin
       - /share/man
       - /share/doc
-  # Patchy's own GEGL (docs/gegl-filters.md, "Bundled GEGL"): babl and GEGL from gimp.org's
-  # tarballs with every optional dependency off; the runtime supplies GLib and json-glib.
-  # Keep the versions and checksums in sync with scripts/dev/gegl/ (sources.lock). The
-  # cleanups leave the operation modules the Windows bundle ships, GPL-3 module included:
-  # never file loaders and savers, transforms, seamless clone or vector fill
-  # (docs/legal-licensing.md).
+    sources:
+      - type: archive
+        url: https://github.com/gphoto/libgphoto2/releases/download/v2.5.32/libgphoto2-2.5.32.tar.xz
+        sha256: 495a347be21b8f970607a81e739aa91513a8479cbd73b79454a339c73e2b860e
+
   - name: babl
     buildsystem: meson
     config-opts:
@@ -198,10 +163,6 @@ modules:
       - -Dwith-docs=false
       - -Denable-gir=false
       - -Denable-vapi=false
-    sources:
-      - type: archive
-        url: https://download.gimp.org/pub/babl/0.1/babl-0.1.128.tar.xz
-        sha256: e676507b421d414d49db8627415dc1eadbd787536baa7d6fe94a1f1971cbe73e
     post-install:
       - install -Dm644 "$FLATPAK_BUILDER_BUILDDIR/COPYING" /app/share/licenses/com.rtsoft.patchy/babl-COPYING.txt
     cleanup:
@@ -209,6 +170,11 @@ modules:
       - /include
       - /lib/pkgconfig
       - /lib/babl-0.1/cairo.so
+    sources:
+      - type: archive
+        url: https://download.gimp.org/pub/babl/0.1/babl-0.1.128.tar.xz
+        sha256: e676507b421d414d49db8627415dc1eadbd787536baa7d6fe94a1f1971cbe73e
+
   - name: gegl
     buildsystem: meson
     config-opts:
@@ -217,20 +183,9 @@ modules:
       - -Ddocs=false
       - -Dworkshop=false
       - -Dintrospection=false
-    sources:
-      - type: archive
-        url: https://download.gimp.org/pub/gegl/0.4/gegl-0.4.72.tar.xz
-        sha256: ccbb8cdd1db56ecd4ece5dbabae0118ab2c46b5b3439c94f3cec467798ce956d
-      # The operations Patchy's GEGL is built without, as on every platform.
-      - type: file
-        path: ../../../scripts/dev/gegl/common.sh
-      - type: shell
-        commands:
-          - . ./common.sh && patchy_gegl_drop_operations .
     post-install:
       - install -Dm644 "$FLATPAK_BUILDER_BUILDDIR/COPYING.LESSER" /app/share/licenses/com.rtsoft.patchy/gegl-COPYING.LESSER.txt
       - install -Dm644 "$FLATPAK_BUILDER_BUILDDIR/COPYING" /app/share/licenses/com.rtsoft.patchy/gegl-COPYING.txt
-      - sh -c '. "$FLATPAK_BUILDER_BUILDDIR/common.sh" && { echo "Patchy GEGL 0.4.72, babl 0.1.128 (gimp.org tarballs); GLib and json-glib are the runtime'"'"'s."; patchy_gegl_sources_note; }' > /app/share/licenses/com.rtsoft.patchy/gegl-SOURCES.txt
     cleanup:
       - /bin
       - /include
@@ -243,19 +198,29 @@ modules:
       - /lib/gegl-0.4/seamless-clone*
       - /lib/gegl-0.4/vector-fill.so
       - /lib/gegl-0.4/*.json
+    sources:
+      - type: archive
+        url: https://download.gimp.org/pub/gegl/0.4/gegl-0.4.72.tar.xz
+        sha256: ccbb8cdd1db56ecd4ece5dbabae0118ab2c46b5b3439c94f3cec467798ce956d
+      - type: shell
+        commands:
+          - grep -q "'median-blur\.c'" operations/common/meson.build && sed -i "/'median-blur\.c'/d" operations/common/meson.build
+          - grep -q "'focus-blur\.c'" operations/common-cxx/meson.build && sed -i "/'focus-blur\.c'/d" operations/common-cxx/meson.build
+          - grep -q "'red-eye-removal\.c'" operations/common-gpl3+/meson.build && sed -i "/'red-eye-removal\.c'/d" operations/common-gpl3+/meson.build
+
   - name: patchy
     buildsystem: cmake-ninja
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -DPATCHY_BUILD_TESTS=OFF
       - -DPATCHY_REQUIRE_AI_SELECTION=ON
-      # Qt PDF from the runtime; a build without it fails here.
       - -DPATCHY_REQUIRE_PDF_IMPORT=ON
-      # A build host whose SDK lacks a language fails here (README.md here, "Qt's translations").
       - -DPATCHY_REQUIRE_QT_TRANSLATIONS=ON
       - -DPATCHY_GMIC_THREADS=ON
       - -DPATCHY_ONNXRUNTIME_DIR=/app/onnxruntime
       - -DPATCHY_AI_MODELS_DIR=/run/build/patchy/ai-models-pinned
+    post-install:
+      - install -Dm644 -t /app/share/licenses/com.rtsoft.patchy "$FLATPAK_BUILDER_BUILDDIR/packaging/linux/flatpak/gegl-SOURCES.txt" "$FLATPAK_BUILDER_BUILDDIR/packaging/linux/flatpak/scanner-SOURCES.txt"
     sources:
       - type: dir
         path: ../../..
@@ -266,8 +231,6 @@ modules:
           - local-secrets
           - local-test-fixtures
           - test-artifacts
-      # The int8 automatic selection models, pinned like scripts/setup-ai-deps.sh.
-      # Not "ai-models-download": the build clears that folder in the build directory (cmake/patchy_ai.cmake).
       - type: file
         url: https://github.com/SethRobinson/Patchy/releases/download/ai-models-1/mobile_sam_image_encoder_int8.onnx
         sha256: 6af3f249f7a5a6a8a3ef988b6814015e8c3a300977c135d1f9572ed2f2930cd7
@@ -276,6 +239,3 @@ modules:
         url: https://github.com/SethRobinson/Patchy/releases/download/ai-models-1/sam_mask_decoder_multi_int8.onnx
         sha256: aa1410bec8f050b6017fba29ca07f16317029a8f74a98e5998aeed46680c10a6
         dest: ai-models-pinned
-      # birefnet_lite_general_1024_int8.onnx (Select Subject) is left out while
-      # PATCHY_ENABLE_SELECT_SUBJECT is off (held back pending patent review); restore it from
-      # scripts/setup-ai-deps.sh together with -DPATCHY_ENABLE_SELECT_SUBJECT=ON.

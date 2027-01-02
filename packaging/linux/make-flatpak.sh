@@ -134,6 +134,22 @@ fi
 for notice in LICENSE NOTICE-THIRD-PARTY.md; do
   cmp "$ROOT/$notice" "$BUILD_DIR/files/share/licenses/$APP_ID/$notice"
 done
+for notice in gegl-SOURCES.txt scanner-SOURCES.txt; do
+  cmp "$ROOT/packaging/linux/flatpak/$notice" "$BUILD_DIR/files/share/licenses/$APP_ID/$notice"
+done
+# The manifest builds GEGL without the operations the other platforms leave out too
+# (docs/gegl-filters.md, "Legal review"). Every operation built leaves the name of its
+# registration function in its module; Invert is there to show that the names are still found.
+. "$ROOT/scripts/dev/gegl/common.sh"
+gegl_operation_built() { grep -qaF "gegl_op_${1//-/_}_register_type" "$BUILD_DIR"/files/lib/gegl-0.4/*.so; }
+gegl_operation_built invert-linear \
+  || { echo "ERROR: GEGL's operations could not be listed from its modules" >&2; exit 1; }
+for entry in $PATCHY_GEGL_DROPPED; do
+  if gegl_operation_built "${entry#*/}"; then
+    echo "ERROR: the Flatpak's GEGL was built with ${entry#*/}, which Patchy leaves out" >&2
+    exit 1
+  fi
+done
 # GEGL's labels follow Patchy's language from GEGL's own catalogs, inside the app (the
 # manifest's separate-locales: false; a .Locale extension is not in the bundle).
 [ -f "$BUILD_DIR/files/share/locale/de/LC_MESSAGES/gegl-0.4.mo" ] && [ ! -L "$BUILD_DIR/files/share/locale/de" ] \

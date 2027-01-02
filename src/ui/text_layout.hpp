@@ -108,6 +108,9 @@ inline constexpr int kTextFractionsFormatProperty = QTextFormat::UserProperty + 
 // spacing the fragment had before that correction, which the featured shaping uses.
 inline constexpr int kTextRenderFeaturesFormatProperty = QTextFormat::UserProperty + 50;
 inline constexpr int kTextRenderBaseLetterSpacingFormatProperty = QTextFormat::UserProperty + 51;
+// Render documents of vertical text only: the font's own kerning of the gap after this letter, which
+// its letter spacing holds because a manual run follows (apply_manual_kerning_to_document).
+inline constexpr int kTextRenderPairKerningFormatProperty = QTextFormat::UserProperty + 67;
 // Render documents only: the families a fragment is drawn in when its Photoshop language has its
 // own forms in the font (QStringList, text_language_font_families), the same way as the features.
 inline constexpr int kTextRenderLanguageFamiliesFormatProperty = QTextFormat::UserProperty + 63;
@@ -366,7 +369,8 @@ struct VerticalTextCell {
   int length{1};         // characters in the cell (one grapheme cluster)
   double top{0.0};       // cell top in layout space
   double advance{0.0};   // cell height: the em, or a space's horizontal advance
-  double gap{0.0};       // tracking gap after the cell (0 after a column's last cell)
+  double gap{0.0};       // tracking and kerning after the cell (kerning alone after a column's last cell)
+  double kerning{0.0};   // the manual kerning in the gap
   double baseline{0.0};  // glyph baseline y in layout space
   double glyph_start{0.0};  // the cluster's horizontal extent in its QTextLine (cursorToX)
   double glyph_end{0.0};    // ... minus the letter spacing Qt appends after it

@@ -547,6 +547,7 @@ int main(int argc, char* argv[]) {
            drag_edge_scroll_tests,
            space_hand_cursor_tests,
            tool_hover_cursor_tests,
+           adjustment_placeholder_tests,
            view_shortcut_keys_tests,
            tool_palette_customize_tests,
            tool_palette_position_tests,
@@ -699,6 +700,7 @@ int main(int argc, char* argv[]) {
            text_vertical_turned_tests,
            text_session_typing_tests,
            text_glyph_scale_tests,
+           text_edit_shortcut_tests,
            // Last: registers serif and monospaced faces earlier text tests must not see.
            missing_font_type_tests,
        }) {

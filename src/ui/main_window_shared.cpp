@@ -960,6 +960,13 @@ QString select_layer_first_message(const QString& command) {
   return QCoreApplication::translate("patchy::ui::MainWindow", "%1: select a layer first").arg(command);
 }
 
+QString adjustment_placeholder_pixels_message() {
+  //: A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.
+  return QCoreApplication::translate(
+      "patchy::ui::MainWindow",
+      "Select another layer: this adjustment is only kept for Photoshop and can't take pixels.");
+}
+
 int text_smoothing_combo_value(const QComboBox* combo) {
   if (combo == nullptr) {
     return kDefaultTextAntiAlias;
@@ -1130,7 +1137,8 @@ bool layer_can_rasterize(const Layer& layer) {
 }
 
 bool layer_can_rasterize_layer_style(const Layer& layer) {
-  return layer_has_rasterizable_content(layer) && !layer.layer_style().empty();
+  return layer_has_rasterizable_content(layer) && !layer.layer_style().empty() &&
+         !layer_is_adjustment_placeholder(layer);
 }
 
 QString default_file_dialog_directory() {

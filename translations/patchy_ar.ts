@@ -26366,6 +26366,34 @@ Each item&apos;s own View setting still applies.</source>
         <source>Krita-style</source>
         <translation>على نمط Krita</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>تحرير طبقة النص النشطة؛ وأثناء تحرير النص، تطبيق التحرير</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>أثناء تحرير النص: تقليل / زيادة تقنين الأحرف عند المؤشر، أو تتبع الأحرف المحددة</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>أثناء تحرير النص: تقليل / زيادة تباعد الأسطر</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>أثناء تحرير النص: تصغير / تكبير الأحرف</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>أثناء تحرير النص: محاذاة لليسار / توسيط / محاذاة لليمين / ضبط / ضبط كل الأسطر</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>أثناء تحرير النص: غامق / مائل / تسطير / أحرف كبيرة مصغرة / أحرف كبيرة</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>أثناء تحرير النص: تتبع الأحرف 0 / تباعد أسطر تلقائي</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -41373,6 +41401,44 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
         <translation>تم التحويل إلى %1. تحتفظ تعديلات الضوء بإعداداتها لكنها لا تغيّر شيئًا في مستندات 32 بت.</translation>
     </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>تقنين الأحرف: ضع المؤشر بين حرفين</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>تقنين الأحرف: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>يمكن ضبط النص الموجود داخل مربع فقط</translation>
+    </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>المسافة بين الحرفين عند المؤشر، أو بعد كل حرف محدد، بوحدة 1/1000 em. «قياسي» هو تقنين الأحرف الخاص بالخط نفسه.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>قياسي</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>العودة إلى تقنين الأحرف الخاص بالخط</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>تقنين الأحرف:</translation>
+    </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>الطبقة المراد الدمج عليها هي طبقة ضبط محفوظة من أجل Photoshop ولا يمكنها استقبال بكسلات.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>حدد طبقة أخرى: هذا الضبط محفوظ فقط من أجل Photoshop ولا يمكنه استقبال بكسلات.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45688,6 +45754,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 Copy</source>
         <translation>نسخة من %1</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>بصري</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>قياسي (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>قياسي</translation>
     </message>
 </context>
 <context>

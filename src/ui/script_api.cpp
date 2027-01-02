@@ -1397,7 +1397,7 @@ QJSValue ScriptLayerObject::ungroup() {
 void ScriptLayerObject::fill(const QString& color) {
   const ScriptApiCall api_call(host_);
   QColor parsed;
-  if (!parse_color(host_, color, &parsed)) {
+  if (!parse_color(host_, color, &parsed) || host_.refuse_adjustment_placeholder_pixels(session_id_, layer_id_)) {
     return;
   }
   auto* layer = write_layer();
@@ -1469,7 +1469,7 @@ void ScriptLayerObject::fillRect(int x, int y, int width, int height, const QStr
     return;
   }
   QColor parsed;
-  if (!parse_color(host_, color, &parsed)) {
+  if (!parse_color(host_, color, &parsed) || host_.refuse_adjustment_placeholder_pixels(session_id_, layer_id_)) {
     return;
   }
   auto* layer = write_layer();
@@ -2329,6 +2329,9 @@ void ScriptLayerObject::setPixels(const QJSValue& imageData) {
         "setPixels: data must hold width * height * 4 RGBA bytes."));
     return;
   }
+  if (host_.refuse_adjustment_placeholder_pixels(session_id_, layer_id_)) {
+    return;
+  }
   auto* layer = write_layer();
   if (layer == nullptr) {
     return;
@@ -3170,6 +3173,9 @@ QJSValue ScriptDocumentObject::addInvisibleWatermark(const QJSValue& options) {
   const auto* source = active.has_value() ? current->find_layer(*active) : nullptr;
   if (current->color_state().bit_depth != BitDepth::UInt8) {
     host_.throw_js_error(ScriptEngineHost::tr("addInvisibleWatermark needs an 8-bit document."));
+    return {};
+  }
+  if (active.has_value() && host_.refuse_adjustment_placeholder_pixels(session_id_, *active)) {
     return {};
   }
   if (source == nullptr || source->kind() != LayerKind::Pixel || source->pixels().empty() ||

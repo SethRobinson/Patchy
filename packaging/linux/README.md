@@ -119,6 +119,15 @@ when its sources are unchanged, while dependency modules can retain their caches
 (ONNX Runtime alone takes 12 to 27 minutes, so the token goes into the app's module only).
 The committed manifest is never rewritten by packaging.
 
+The manifest follows the layout of Flathub's
+[style guide](https://docs.flathub.org/docs/for-app-authors/requirements#flatpak-builder-manifest-style-guide)
+(its key order, a blank line between modules, lists indented) and has no comments: the reasons
+are here. Apart from the `patchy` module's own source it takes no file from this repository, so
+its modules build anywhere. `patchy_build_graph_tests` checks the layout, that rule and GEGL's
+left-out operations.
+
+- `separate-locales: false` keeps GEGL's catalogs in the app: the single-file bundle has no
+  `.Locale` extension, and GEGL's filter names would be English there.
 - `--filesystem=home` is the deliberate v1 choice (recents, CLI file arguments, and
   brush/palette folders behave like a desktop editor; file dialogs still go through
   the portal).
@@ -131,13 +140,36 @@ The committed manifest is never rewritten by packaging.
   the ones listed; a missing one fails at configure with its name), plus
   `scripts/setup-ai-deps.*`, `cmake/patchy_ai.cmake` and the checks in
   [aarch64](#aarch64) and [ai-selection-models.md](../../docs/ai-selection-models.md#the-flatpaks-own-build).
+  `FETCHCONTENT_TRY_FIND_PACKAGE_MODE=NEVER` keeps it from linking the SDK's copies, which the
+  finished app does not have. `post-install` lays the files out as Microsoft's package does, for
+  `cmake/patchy_ai.cmake`, and the top `cleanup` removes that folder again: Patchy opens
+  `/app/lib/libonnxruntime.so.1`. `libonnxruntime_providers_shared.so` only serves add-on GPU
+  libraries, which Patchy never loads.
 - The `sane-backends` and `libgphoto2` modules are for File > Import >
   From Scanner or Camera (docs/import-scanner.md), with the USB permission
-  [below](#permissions). They are GPL-2+ and LGPL-2.1+, so every
-  release publishes their source as `PatchyLinuxScannerSources.zip` (`release-linux.ps1`
-  runs `scripts/release/make-linux-scanner-sources.ps1`; docs/legal-licensing.md), and
+  [below](#permissions): the runtime has neither library, and Patchy opens both at run time.
+  SANE's own gphoto2 backend is off, since cameras go through libgphoto2 directly. They are
+  GPL-2+ and LGPL-2.1+, so every release publishes their source as
+  `PatchyLinuxScannerSources.zip` (`release-linux.ps1` runs
+  `scripts/release/make-linux-scanner-sources.ps1`; docs/legal-licensing.md), and
   `upload-flatpak-repo-to-rtsoft.bat` puts it and `PatchyGeglSources.zip` beside the repository.
-- `--share=network` exists for the update check (and network scanners). A `-DPATCHY_STORE_BUILD=ON` build
+- The `babl` and `gegl` modules are Patchy's own GEGL (docs/gegl-filters.md, "Bundled GEGL"):
+  keep their versions and checksums those of `scripts/dev/gegl/sources.lock`. The `shell` source
+  removes the operations in `PATCHY_GEGL_DROPPED` (`scripts/dev/gegl/common.sh`) from GEGL's
+  build lists and stops when a list does not name one; `make-flatpak.sh` refuses a package whose
+  GEGL has one. The `cleanup` lists leave the operation modules the Windows bundle ships (GPL-3
+  module included), never file loaders and savers, transforms, seamless clone or vector fill.
+- `flatpak/gegl-SOURCES.txt` and `flatpak/scanner-SOURCES.txt` say what those modules are built
+  from and where the source is published (docs/legal-licensing.md). The `patchy` module installs
+  both, from its own source.
+- The `patchy` module's `PATCHY_REQUIRE_*` options stop the build where a feature would
+  otherwise be left out. Its two Object Selection models are pinned like
+  `scripts/setup-ai-deps.sh`, in `ai-models-pinned`: the build clears `ai-models-download`
+  (`cmake/patchy_ai.cmake`). Select Subject's `birefnet_lite_general_1024_int8.onnx` is left out
+  while `PATCHY_ENABLE_SELECT_SUBJECT` is off; it comes back together with that option.
+- `--share=network` exists for the update check, the download of Object Selection's High Quality
+  model (into the app's data folder, which `flatpak uninstall --delete-data` removes) and network
+  scanners. A `-DPATCHY_STORE_BUILD=ON` build
   has no update check and no preference for it (`update_checks_available()` in
   `src/ui/update_checker.cpp`); `PATCHY_NO_UPDATE_CHECK=1` does the same at run time.
 - `--socket=pulseaudio` carries theme and script sounds (PipeWire serves the same

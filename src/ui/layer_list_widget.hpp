@@ -151,6 +151,9 @@ public:
   void set_drag_blocked_callback(std::function<void()> callback);
   // Plain Escape with the list focused (Select > Deselect Layers).
   void set_escape_callback(std::function<void()> callback);
+  // Ctrl+Enter on the list goes to the canvas, which opens the active text layer unless something
+  // there takes the key first. Returns whether anything did.
+  void set_ctrl_enter_callback(std::function<bool(QKeyEvent*)> callback);
   // A left press that selects by row (plain, Ctrl or Shift), also on a row that is
   // already the selection, which changes nothing the selection signal would report.
   void set_row_pick_callback(std::function<void()> callback);
@@ -352,6 +355,7 @@ private:
   std::function<void()> drop_finished_callback_;
   std::function<void()> drag_blocked_callback_;
   std::function<void()> escape_callback_;
+  std::function<bool(QKeyEvent*)> ctrl_enter_callback_;
   std::function<void()> row_pick_callback_;
   std::function<bool(LayerId, LayerId)> clip_boundary_can_toggle_;
   std::function<void(LayerId)> clip_boundary_toggle_;

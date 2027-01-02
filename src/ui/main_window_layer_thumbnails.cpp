@@ -422,6 +422,7 @@ void MainWindow::delete_from_layers_panel() {
       }
       if (edit_target == CanvasWidget::LayerEditTarget::Mask && layer->mask().has_value()) {
         const bool can_apply = layer->kind() == LayerKind::Pixel && !layer_pixels_are_procedural(*layer) &&
+                               !layer_is_adjustment_placeholder(*layer) &&
                                !layer_id_locks_image_pixels(*active) && layer->pixels().format().channels >= 3;
         if (!can_apply) {
           delete_active_layer_mask();

@@ -126,6 +126,7 @@ void ScriptLayerObject::fillPath(const QJSValue& data, const QJSValue& options) 
     const auto path = parse_path(object(data), false);
     const auto args = object(options, true); keys(args, {"paint", "opacity"});
     const auto opacity = number(args, "opacity", 1, 0, 1);
+    if (host_.refuse_adjustment_placeholder_pixels(session_id_, layer_id_)) { return; }
     const auto& source = layer(host_, session_id_, layer_id_, true);
     if (source.kind() != LayerKind::Pixel || layer_is_text(source) || layer_is_smart_object(source) || source.vector_shape() ||
         source.pixels().format().bit_depth != BitDepth::UInt8 || source.pixels().format().channels < 3) { invalid("layer.pixels"); }

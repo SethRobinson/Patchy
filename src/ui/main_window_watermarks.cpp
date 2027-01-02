@@ -350,6 +350,9 @@ QString MainWindow::invisible_watermark_target_problem() {
   }
   const auto active = doc.active_layer_id();
   const auto* layer = active.has_value() ? std::as_const(doc).find_layer(*active) : nullptr;
+  if (layer != nullptr && layer_is_adjustment_placeholder(*layer)) {
+    return adjustment_placeholder_pixels_message();
+  }
   if (layer == nullptr || layer->kind() != LayerKind::Pixel || std::as_const(*layer).pixels().empty()) {
     return tr("Select a pixel layer for the invisible watermark");
   }

@@ -2432,6 +2432,10 @@ bool MainWindow::prompt_rasterize_procedural_layer(LayerId layer_id,
   if (layer == nullptr) {
     return false;
   }
+  if (layer_is_adjustment_placeholder(*layer)) {
+    show_status_error(adjustment_placeholder_pixels_message());
+    return false;
+  }
   const bool text = layer_is_text(*layer);
   const bool shape = !text && layer_is_vector_shape(*layer);
   if (!text && !shape) {

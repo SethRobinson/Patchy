@@ -1,6 +1,7 @@
 #include "core/adjustment_layer.hpp"
 
 #include "core/blend_math.hpp"
+#include "core/layer_render_utils.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/psd_source_colors.hpp"
 #include "support/translate_noop.hpp"
@@ -965,6 +966,20 @@ const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) no
 
 std::string_view adjustment_placeholder_kind(const Layer& layer) {
   return metadata_string_or(layer, kLayerMetadataAdjustmentPlaceholderKind, {});
+}
+
+bool layer_is_adjustment_placeholder(const Layer& layer) {
+  return layer.kind() == LayerKind::Pixel && !adjustment_placeholder_kind(layer).empty();
+}
+
+bool empty_cleared_adjustment_placeholder(Layer& layer) {
+  const auto& pixels = std::as_const(layer).pixels();
+  if (!layer_is_adjustment_placeholder(layer) || pixels.empty() || pixels.format().channels < 4 ||
+      visible_alpha_local_bounds(std::as_const(layer)).has_value()) {
+    return false;
+  }
+  layer.set_pixels(PixelBuffer(0, 0, pixels.format()));
+  return true;
 }
 
 ChannelMixerRow clamp_channel_mixer_row(ChannelMixerRow row) noexcept {

@@ -1,0 +1,17 @@
+GEGL and babl in Patchy's Flatpak
+
+GEGL 0.4.72 and babl 0.1.128, built from gimp.org's release tarballs; GLib and json-glib are
+the runtime's. They are under the GNU LGPL version 3 or later, except GEGL's GPL-3 operations
+(lib/gegl-0.4/gegl-common-gpl3*), which are under the GNU GPL version 3; see
+gegl-COPYING.LESSER.txt, gegl-COPYING.txt and babl-COPYING.txt.
+
+Modified: GEGL is built without these operations, removed from its build lists by Patchy's
+Flatpak manifest: common/median-blur common-cxx/focus-blur common-gpl3+/red-eye-removal
+
+Source code: the complete corresponding source of both (the release tarballs and the manifest
+that builds them) is PatchyGeglSources.zip, an asset of every Patchy release on GitHub, next
+to the downloads: https://github.com/SethRobinson/Patchy/releases (the release of this Patchy
+version, https://github.com/SethRobinson/Patchy/releases/tag/v<version>). Patchy's own Flatpak
+repository carries the current release's copy too:
+https://rtsoft.com/flatpak/sources/PatchyGeglSources.zip. Patchy's own source, the GEGL
+helper's included, is that release's tag in https://github.com/SethRobinson/Patchy.

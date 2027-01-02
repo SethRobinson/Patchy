@@ -38,6 +38,14 @@ void set_font_face_name_resolver(FontFaceNameResolver resolver);
 // -> "Roboto Mono"), "Arial" when empty.
 [[nodiscard]] std::string family_name_for_photoshop_fallback(std::string_view family);
 
+// One kern run of a text object (/8): the manual number (1/1000 em) of the gap after each of its
+// letters, unset where nothing sets one. This is the number Photoshop draws and shows
+// (docs/txt2-kept-settings.md, "Kerning").
+struct TextKernNumber {
+  int length{0};
+  std::optional<double> kerning;
+};
+
 // What one type layer's text object is authored from (document pixels, the TySh engine units).
 struct TextEngineInputs {
   // Photoshop engine text: '\r' paragraph separators and a trailing '\r'.
@@ -46,6 +54,11 @@ struct TextEngineInputs {
   std::vector<PsdTextParagraphRun> paragraph_runs;
   // Photoshop PostScript names per run (font_index_for_run resolution), parallel to `runs`.
   std::vector<std::string> run_font_names;
+  // The object's kern runs (/8), empty for text without manual kerning (text_object_kerning).
+  std::vector<TextKernNumber> kern_numbers{};
+  // The layer's own runs, before text_object_kerning left a 0 to the next letter in `runs`: what the
+  // TySh is written from, which names every manual gap (runs_with_tysh_kerning).
+  std::vector<PsdTextStyleRun> layer_runs{};
   bool boxed{false};
   double box_width{0.0};
   double box_height{0.0};
@@ -94,11 +107,12 @@ struct TextStyleRunFeatures {
 };
 
 // The kerning one style run of a text object resolves to (style keys /11: 0 manual, 1 Metrics,
-// 2 Optical, and /10 the manual number in 1/1000 em): the run's own sheet, else the character
-// style of the paragraph its first character sits in (the paragraph run's own /32, then its
-// parent ParagraphSheetSet entry's: "Basic Paragraph" says manual 0 in files Photoshop CC wrote),
-// else the run's parent StyleSheetSet entry, else the document's default style sheet (/1/2).
-// Photoshop reads the kerning here and not from the TySh (docs/txt2-kept-settings.md, "Kerning").
+// 2 Optical; /10 is the number Patchy 1.63 to 1.65 put beside a manual mode): the run's own sheet, else the
+// character style of the paragraph its first character sits in (the paragraph run's own /32, then
+// its parent ParagraphSheetSet entry's: "Basic Paragraph" says manual 0 in files Photoshop CC
+// wrote), else the run's parent StyleSheetSet entry, else the document's default style sheet
+// (/1/2). Photoshop reads the kerning here and not from the TySh, and the manual number from the
+// object's kern runs (TextKernNumber; docs/txt2-kept-settings.md, "Kerning").
 struct TextStyleRunKerning {
   int length{0};
   std::optional<int> mode;
@@ -151,6 +165,8 @@ struct TextFrameGeometry {
   std::vector<TextParagraphComposer> paragraph_composers{};
   // One entry per style run of the object; empty when no sheet names a kerning mode.
   std::vector<TextStyleRunKerning> style_kerning{};
+  // The object's kern runs; empty when it has none.
+  std::vector<TextKernNumber> kern_numbers{};
   // One entry per style run of the object; empty when no sheet names a scale.
   std::vector<TextStyleRunScales> style_scales{};
   // Dynamic Text and the line layout Photoshop cached for it (docs/txt2-dynamic-text.md).
@@ -195,6 +211,8 @@ class TextEngineBlock {
   [[nodiscard]] std::vector<TextStyleRunFeatures> object_style_features(std::size_t index) const;
   [[nodiscard]] std::vector<TextParagraphComposer> object_paragraph_composers(std::size_t index) const;
   [[nodiscard]] std::vector<TextStyleRunKerning> object_style_kerning(std::size_t index) const;
+  // The object's kern runs (/8), empty when no letter has a manual number.
+  [[nodiscard]] std::vector<TextKernNumber> object_kern_numbers(std::size_t index) const;
   [[nodiscard]] std::vector<TextStyleRunScales> object_style_scales(std::size_t index) const;
   // The object's Dynamic Text layout; nullopt for ordinary text.
   [[nodiscard]] std::optional<DynamicTextLayout> object_dynamic_layout(std::size_t index) const;

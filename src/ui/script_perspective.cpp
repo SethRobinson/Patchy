@@ -269,6 +269,9 @@ QJSValue ScriptPerspectiveObject::placeLayer(const QJSValue& layer, const QJSVal
   }
   // Place Layer replaces the layer unless a new layer is asked for.
   const bool onto_layer = options.property(QStringLiteral("target")).toString() != QLatin1String("newLayer");
+  if (host_.refuse_adjustment_placeholder_pixels(target->session_id(), target->layer_id())) {
+    return QJSValue();
+  }
   if (!host_.perspective_layer_can_place(target->session_id(), target->layer_id())) {
     host_.throw_js_error(ScriptEngineHost::tr("perspective.placeLayer needs an 8-bit layer with transparency."));
     return QJSValue();
@@ -506,6 +509,9 @@ std::optional<LayerId> ScriptEngineHost::perspective_edit(
   }
   if (const auto problem = check_plane_quad(plane); problem != PlaneQuadProblem::None) {
     throw_js_error(tr("patchy.perspective: the plane's corners cannot be a plane (%1).").arg(problem_token(problem)));
+    return std::nullopt;
+  }
+  if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) {
     return std::nullopt;
   }
   if (window_.layer_id_locks_image_pixels(layer_id)) {

@@ -813,6 +813,15 @@ void set_curve_points_for_channel(CurvesAdjustment& curves, CurvesChannel channe
 [[nodiscard]] const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept;
 // The layer's placeholder kind token, or empty when it is not an adjustment placeholder.
 [[nodiscard]] std::string_view adjustment_placeholder_kind(const Layer& layer);
+// A Photoshop adjustment Patchy keeps without applying it. The model holds it as a pixel layer,
+// but the saved record stays an adjustment and Photoshop shows no pixels put on one, so nothing
+// that writes a layer's pixels may take it (docs/adjustment-kinds-placeholders.md). Its mask,
+// name, opacity, blend mode and place in the stack are edited like any layer's.
+[[nodiscard]] bool layer_is_adjustment_placeholder(const Layer& layer);
+// A placeholder an older Patchy let paint onto whose pixels are now all transparent (Clear, Cut)
+// becomes the empty layer it was read as, so the writer gives it an adjustment record again.
+// False when it changed nothing.
+bool empty_cleared_adjustment_placeholder(Layer& layer);
 [[nodiscard]] std::string adjustment_kind_key(AdjustmentKind kind);
 [[nodiscard]] std::string adjustment_display_name(AdjustmentKind kind);
 [[nodiscard]] std::optional<AdjustmentKind> adjustment_kind_from_key(std::string_view key);

@@ -404,6 +404,9 @@ QString MainWindow::path_paint_target_refusal() const {
   if (layer == nullptr || layer->kind() != LayerKind::Pixel || layer_pixels_are_procedural(*layer)) {
     return tr("Select an editable pixel layer first");
   }
+  if (layer_is_adjustment_placeholder(*layer)) {
+    return adjustment_placeholder_pixels_message();
+  }
   if (layer_id_locks_image_pixels(*active)) {
     return tr("Layer pixels are locked.");
   }
@@ -739,6 +742,10 @@ void MainWindow::fill_active_path() {
       show_status_error(tr("Select an editable pixel layer first"));
       return;
     }
+    if (layer_is_adjustment_placeholder(*layer)) {
+      show_status_error(adjustment_placeholder_pixels_message());
+      return;
+    }
     if (layer_id_locks_image_pixels(*active)) {
       show_status_error(tr("Layer pixels are locked."));
       return;
@@ -871,7 +878,7 @@ void MainWindow::fill_active_path() {
   const auto active = doc.active_layer_id();
   auto* layer = active.has_value() ? doc.find_layer(*active) : nullptr;
   if (layer == nullptr || layer->kind() != LayerKind::Pixel || layer_pixels_are_procedural(*layer) ||
-      layer_id_locks_image_pixels(*active)) {
+      layer_is_adjustment_placeholder(*layer) || layer_id_locks_image_pixels(*active)) {
     show_status_error(tr("Select an editable pixel layer first"));
     return;
   }
@@ -1002,6 +1009,10 @@ void MainWindow::stroke_active_path() {
   auto* layer = active.has_value() ? doc.find_layer(*active) : nullptr;
   if (layer == nullptr || layer->kind() != LayerKind::Pixel || layer_pixels_are_procedural(*layer)) {
     show_status_error(tr("Select an editable pixel layer first"));
+    return;
+  }
+  if (layer_is_adjustment_placeholder(*layer)) {
+    show_status_error(adjustment_placeholder_pixels_message());
     return;
   }
   if (layer_id_locks_image_pixels(*active)) {

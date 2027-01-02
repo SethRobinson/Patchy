@@ -596,10 +596,40 @@ void default_non_group_layer_id_ranks_adjustment_placeholders_with_adjustments()
   CHECK(patchy::default_non_group_layer_id(document.layers()).value() == background_id);
   document.find_layer(background_id)->set_visible(false);
   CHECK(patchy::default_non_group_layer_id(document.layers()).value() == placeholder_id);
-  // Painted on, it is an ordinary pixel layer and ranks as one.
+  // One an older Patchy let paint onto ranks the same: it takes no more paint.
   document.find_layer(background_id)->set_visible(true);
   document.find_layer(placeholder_id)->set_pixels(solid_rgb(2, 2, 40, 50, 60));
-  CHECK(patchy::default_non_group_layer_id(document.layers()).value() == placeholder_id);
+  CHECK(patchy::default_non_group_layer_id(document.layers()).value() == background_id);
+}
+
+// The kept mark makes a layer one that takes no pixels, with or without old paint on it. Once
+// the old paint is all gone the layer is empty again, so a save writes the adjustment record.
+void adjustment_placeholder_empties_once_its_old_paint_is_cleared() {
+  patchy::Document document(4, 4, patchy::PixelFormat::rgba8());
+  patchy::Layer placeholder(document.allocate_layer_id(), "Clarity and dehaze 1", patchy::PixelBuffer{});
+  CHECK(!patchy::layer_is_adjustment_placeholder(placeholder));
+  CHECK(!patchy::empty_cleared_adjustment_placeholder(placeholder));
+  placeholder.metadata()[patchy::kLayerMetadataAdjustmentPlaceholderKind] = "clarity_dehaze";
+  CHECK(patchy::layer_is_adjustment_placeholder(placeholder));
+  CHECK(!patchy::empty_cleared_adjustment_placeholder(placeholder));  // empty already
+
+  patchy::PixelBuffer paint(2, 2, patchy::PixelFormat::rgba8());
+  paint.clear(0);
+  paint.pixel(1, 1)[3] = 1;  // one barely visible pixel is still paint
+  placeholder.set_pixels(paint);
+  CHECK(patchy::layer_is_adjustment_placeholder(placeholder));
+  CHECK(!patchy::empty_cleared_adjustment_placeholder(placeholder));
+  CHECK(!std::as_const(placeholder).pixels().empty());
+  paint.pixel(1, 1)[3] = 0;
+  placeholder.set_pixels(paint);
+  CHECK(patchy::empty_cleared_adjustment_placeholder(placeholder));
+  CHECK(std::as_const(placeholder).pixels().empty());
+  CHECK(patchy::layer_is_adjustment_placeholder(placeholder));
+
+  // An ordinary layer keeps its transparent pixels.
+  patchy::Layer ordinary(document.allocate_layer_id(), "Paint", paint);
+  CHECK(!patchy::empty_cleared_adjustment_placeholder(ordinary));
+  CHECK(!std::as_const(ordinary).pixels().empty());
 }
 
 // Pick tool Sample choices (GitHub issue 321): the layers each composite choice
@@ -1582,6 +1612,8 @@ std::vector<patchy::test::TestCase> document_model_tests() {
        default_non_group_layer_id_uses_visible_adjustment_before_hidden_pixels},
       {"default_non_group_layer_id_ranks_adjustment_placeholders_with_adjustments",
        default_non_group_layer_id_ranks_adjustment_placeholders_with_adjustments},
+      {"adjustment_placeholder_empties_once_its_old_paint_is_cleared",
+       adjustment_placeholder_empties_once_its_old_paint_is_cleared},
       {"sample_layers_excluded_ids_cover_current_and_below_and_no_adjustments",
        sample_layers_excluded_ids_cover_current_and_below_and_no_adjustments},
       {"sample_layers_composites_differ_per_choice", sample_layers_composites_differ_per_choice},

@@ -269,6 +269,9 @@ void apply_brush_preset(CanvasWidget& canvas, const BrushPreset& preset);
 // The refusal every command or tool that needs a target layer shows when none is selected:
 // "<command>: select a layer first" (docs/layer-panel-selection.md, "Deselected state").
 [[nodiscard]] QString select_layer_first_message(const QString& command);
+// The refusal of every tool, command and script call that would write the pixels of an
+// adjustment layer Patchy keeps without applying it (layer_is_adjustment_placeholder).
+[[nodiscard]] QString adjustment_placeholder_pixels_message();
 
 // Default anti-alias strength for the Type tool's Smoothing combo.
 constexpr int kDefaultTextAntiAlias = kTextAntiAliasSmooth;

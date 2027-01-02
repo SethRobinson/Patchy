@@ -559,6 +559,10 @@ preview. PNG export may reserve one extra palette entry for transparency.
 
 ### Layers
 
+A Photoshop adjustment layer that Patchy keeps but cannot apply yet, such as Clarity and Dehaze, takes no
+pixels: every call that writes the layer's pixels throws on it. Its mask, name, opacity, blend mode,
+visibility and place in the stack can be changed.
+
 | Member | Meaning |
 | --- | --- |
 | `layer.name` / `layer.opacity` / `layer.visible` / `layer.locked` | The layer-panel basics. Opacity is 0..100. |

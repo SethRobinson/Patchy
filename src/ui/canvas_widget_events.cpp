@@ -5470,9 +5470,17 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
   // Deliberately after the transform/warp/text-rect handlers so session
   // commit/cancel keys keep priority.
   if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) &&
-      event->modifiers() == Qt::ControlModifier && panel_path_targeted_ &&
+      (event->modifiers() & ~Qt::KeypadModifier) == Qt::ControlModifier && panel_path_targeted_ &&
       path_load_selection_callback_) {
     path_load_selection_callback_();
+    event->accept();
+    return;
+  }
+  // Without one it opens the active text layer. Not on a repeat: the Ctrl+Enter that ended an
+  // edit may still be held.
+  if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) &&
+      (event->modifiers() & ~Qt::KeypadModifier) == Qt::ControlModifier && !event->isAutoRepeat() &&
+      !pointer_gesture_active() && edit_text_layer_callback_ && edit_text_layer_callback_()) {
     event->accept();
     return;
   }
@@ -6470,6 +6478,10 @@ bool CanvasWidget::begin_edit(QString label) {
     return true;
   }
 
+  if (active_layer_is_adjustment_placeholder()) {
+    report_status_error(adjustment_placeholder_pixels_message());
+    return false;
+  }
   auto* layer = active_pixel_layer();
   // Format check through const: the non-const pixels() accessor bumps all
   // three revisions on access, so a REJECTED edit (non-8-bit layer) must not
@@ -6616,6 +6628,12 @@ bool CanvasWidget::can_begin_pixel_edit(bool report) {
   if (active_layer_locks_image_pixels()) {
     if (report) {
       show_layer_pixels_locked_message();
+    }
+    return false;
+  }
+  if (active_layer_is_adjustment_placeholder()) {
+    if (report) {
+      report_status_error(adjustment_placeholder_pixels_message());
     }
     return false;
   }

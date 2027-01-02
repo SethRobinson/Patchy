@@ -26002,6 +26002,34 @@ Voulez-vous le remplacer ?</translation>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>Outils de pinceau : faire pivoter la pointe de forme de 1 degré / 15 degrés</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>Modifier le calque de texte actif ; pendant la modification du texte, valider la modification</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>Pendant la modification du texte : moins / plus de crénage au curseur, ou d&apos;approche des lettres sélectionnées</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>Pendant la modification du texte : moins / plus d&apos;interligne</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>Pendant la modification du texte : lettres plus petites / plus grandes</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>Pendant la modification du texte : aligner à gauche / centrer / aligner à droite / justifier / justifier toutes les lignes</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>Pendant la modification du texte : gras / italique / souligné / petites capitales / tout en capitales</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>Pendant la modification du texte : approche 0 / interligne automatique</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40765,6 +40793,44 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
         <translation>Converti en %1. Les réglages Lumière sont conservés mais ne changent rien dans les documents 32 bits.</translation>
     </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>Crénage : placez le curseur entre deux lettres</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>Crénage : %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>Seul le texte d&apos;un cadre peut être justifié</translation>
+    </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>Espace entre les deux lettres au niveau du curseur, ou après chaque lettre sélectionnée, en 1/1000 de cadratin. Métrique est le crénage propre à la police.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>Métrique</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>Revenir au crénage propre à la police</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>Crénage :</translation>
+    </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>Le calque sur lequel fusionner est un calque de réglage conservé pour Photoshop et ne peut pas recevoir de pixels.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>Sélectionnez un autre calque : ce réglage est seulement conservé pour Photoshop et ne peut pas recevoir de pixels.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45052,6 +45118,24 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>%1 Copy</source>
         <translation>%1 copie</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>Optique</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>Métrique (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>Métrique</translation>
     </message>
 </context>
 <context>

@@ -4,6 +4,7 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -183,8 +184,7 @@ class PackagingManifestTests(unittest.TestCase):
         manifest.parent.mkdir(parents=True)
         (root / "CMakeLists.txt").write_text("project(Fixture NONE)\n", encoding="utf-8")
         original = ("modules:\n  - name: library\n      - -DCMAKE_BUILD_TYPE=Release\n"
-                    "        path: ../../../scripts/dev/gegl/common.sh\n"
-                    "  - name: patchy\n      - -DCMAKE_BUILD_TYPE=Release\n        path: ../../..\n")
+                    "\n  - name: patchy\n      - -DCMAKE_BUILD_TYPE=Release\n        path: ../../..\n")
         manifest.write_text(original, encoding="utf-8")
         spec = importlib.util.spec_from_file_location(
             "prepare_flatpak_manifest", ROOT / "scripts/release/prepare-flatpak-manifest.py")
@@ -199,13 +199,52 @@ class PackagingManifestTests(unittest.TestCase):
         self.assertEqual(app.count("PATCHY_BUILD_STAMP_REFRESH_TOKEN=first"), 1)
         path_lines = [line for line in first.splitlines() if "path:" in line]
         self.assertEqual([json.loads(line.split("path:", 1)[1]) for line in path_lines],
-                         [root.resolve().as_posix() + "/scripts/dev/gegl/common.sh", root.resolve().as_posix()])
+                         [root.resolve().as_posix()])
         module.prepare(root, output, "second")
         self.assertIn("PATCHY_BUILD_STAMP_REFRESH_TOKEN=second", output.read_text(encoding="utf-8"))
         self.assertEqual(original, manifest.read_text(encoding="utf-8"))
-        manifest.write_text(original + "        path: ../../..\n", encoding="utf-8")
-        with self.assertRaises(ValueError):
-            module.prepare(root, output, "ambiguous")
+        # A second copy of the source, and a file of the repository in another module.
+        for text in (original + "        path: ../../..\n",
+                     original.replace("\n\n", "\n        path: ../../../scripts/helper.sh\n\n")):
+            self.assertNotEqual(original, text)
+            manifest.write_text(text, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                module.prepare(root, output, "ambiguous")
+
+    def test_flatpak_manifest_follows_flathubs_layout(self):
+        # packaging/linux/README.md, "The manifest". The key orders are those of Flathub's style guide.
+        text = (ROOT / "packaging/linux/flatpak/com.rtsoft.patchy.yml").read_text(encoding="utf-8")
+        self.assertTrue(text.endswith("\n") and not text.endswith("\n\n"))
+        self.assertFalse([line for line in text.splitlines() if line.lstrip().startswith("#")])
+        head, modules = text.split("modules:\n")
+        top = ("app-id", "runtime", "runtime-version", "sdk", "separate-locales", "command", "finish-args", "cleanup")
+        self.assertEqual(tuple(re.findall(r"(?m)^([a-z-]+):", head)), top)
+        order = ["name", "buildsystem", "build-options", "subdir", "builddir", "config-opts", "post-install",
+                 "cleanup", "sources"]
+        blocks = modules.split("\n\n")
+        self.assertEqual(len(blocks), modules.count("  - name: "))
+        for block in blocks:
+            keys = re.findall(r"(?m)^(?:  - |    )([a-z-]+):", block)
+            self.assertEqual(keys, [key for key in order if key in keys])
+
+    def test_flatpak_gegl_leaves_out_the_same_operations(self):
+        folder = ROOT / "packaging/linux/flatpak"
+        manifest = (folder / "com.rtsoft.patchy.yml").read_text(encoding="utf-8")
+        common = (ROOT / "scripts/dev/gegl/common.sh").read_text(encoding="utf-8")
+        dropped = re.search(r'(?m)^PATCHY_GEGL_DROPPED="([^"]+)"$', common).group(1)
+        expected = []
+        for entry in dropped.split():
+            module, name = entry.split("/")
+            build_list = f"operations/{module}/meson.build"
+            pattern = f"'{name}\\.c'"
+            expected.append(f'          - grep -q "{pattern}" {build_list} && sed -i "/{pattern}/d" {build_list}')
+        self.assertEqual([line for line in manifest.splitlines() if "meson.build" in line], expected)
+        # The notice in the package names them too, with the versions the manifest builds.
+        notice = " ".join((folder / "gegl-SOURCES.txt").read_text(encoding="utf-8").split())
+        self.assertIn(f"Flatpak manifest: {dropped} Source code:", notice)
+        for name, library in (("babl", "babl"), ("gegl", "GEGL")):
+            version = re.search(rf"/{name}-([0-9.]+)\.tar\.xz\n", manifest).group(1)
+            self.assertIn(f"{library} {version}", notice)
 
 
 if __name__ == "__main__":

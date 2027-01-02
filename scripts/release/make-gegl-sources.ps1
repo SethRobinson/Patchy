@@ -108,7 +108,8 @@ source, as the licenses require:
                   Patchy's Flatpak manifest, whose babl and gegl modules build the Linux ones
 
 GEGL is built without a few operations, removed from its build lists by
-build-scripts/scripts/dev/gegl/common.sh before the build; nothing else is changed.
+build-scripts/scripts/dev/gegl/common.sh (in the Flatpak, by its manifest) before the build;
+nothing else is changed.
 Patchy's own source, the GEGL helper (patchy-gegl-host) included, is at
 https://github.com/SethRobinson/Patchy under the tag of the release.
 "@

@@ -371,6 +371,9 @@ type PatchyLayerColorLabel =
   | "none" | "red" | "orange" | "yellow" | "green" | "blue" | "violet" | "gray"
   | "seafoam" | "indigo" | "magenta" | "fuchsia";
 
+/** Calls that write the layer's pixels throw on a Photoshop adjustment layer Patchy only keeps (one it
+ *  cannot apply, such as Clarity and Dehaze): Photoshop shows no pixels there. Its mask, name, opacity,
+ *  blend mode, visibility and place in the stack stay editable. */
 interface PatchyLayer {
   /** Decimal string identity, scoped to this open document. Re-query after undo/reopen. */
   readonly id: string;

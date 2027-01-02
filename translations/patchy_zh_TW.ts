@@ -25911,6 +25911,34 @@ Do you want to replace it?</source>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>筆刷類工具：將筆刷筆尖旋轉 1 度 / 15 度</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>編輯使用中的文字圖層；編輯文字時套用編輯</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>編輯文字時：減少 / 增加游標處的字距微調，或所選字母的字距調整</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>編輯文字時：減少 / 增加行距</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>編輯文字時：縮小 / 放大字母</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>編輯文字時：靠左對齊 / 置中 / 靠右對齊 / 左右對齊 / 每行左右對齊</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>編輯文字時：粗體 / 斜體 / 底線 / 小型大寫字母 / 全部大寫字母</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>編輯文字時：字距調整 0 / 自動行距</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40613,6 +40641,44 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
         <translation>已轉換為 %1。光線調整會保留其設定，但在 32 位元文件中不會改變任何內容。</translation>
     </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>字距微調：請將游標放在兩個字母之間</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>字距微調: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>只有文字方塊中的文字才能左右對齊</translation>
+    </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>游標處兩個字母之間的間距，或每個所選字母之後的間距，單位為 1/1000 em。「度量標準」是字型本身的字距微調。</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>度量標準</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>恢復為字型本身的字距微調</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>字距微調:</translation>
+    </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>要合併到的圖層是為 Photoshop 保留的調整圖層，無法接收像素。</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>請選取其他圖層：此調整僅為 Photoshop 保留，無法接收像素。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44893,6 +44959,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 Copy</source>
         <translation>%1 拷貝</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>視覺</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>度量標準 (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>度量標準</translation>
     </message>
 </context>
 <context>

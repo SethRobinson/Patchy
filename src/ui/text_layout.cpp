@@ -1366,6 +1366,11 @@ std::vector<VerticalTextParagraph> vertical_text_paragraphs(const QTextDocument&
         cell.position = block.position() + cluster_start;
         cell.length = cluster_end - cluster_start;
         cell.gap = std::isfinite(tracking) ? tracking / 1000.0 * exact_size * drawn_size : 0.0;
+        // Kerning runs along the column, so it takes the vertical scale (Photoshop 2027 captures).
+        if (const auto styles = text_character_styles_from_format(format);
+            styles.kerning_mode == psd::kTextKerningManual && std::isfinite(styles.kerning)) {
+          cell.kerning = styles.kerning / 1000.0 * along;
+        }
         cell.glyph_start = std::min(x0, x1);
         cell.glyph_end = std::max(cell.glyph_start, std::max(x0, x1) - letter_spacing);
         cell.rotated = !whitespace && !stands && format.property(kTextRotatedRomanFormatProperty).toBool();
@@ -1377,6 +1382,10 @@ std::vector<VerticalTextParagraph> vertical_text_paragraphs(const QTextDocument&
           cell.scale_across = cell.em / font.pixelSize();
           cell.advance *= cell.scale_along;
         }
+        if (cell.rotated) {
+          cell.gap += format.property(kTextRenderPairKerningFormatProperty).toDouble() * cell.scale_along;
+        }
+        cell.gap += cell.kerning;
         const QFontMetricsF metrics(font);
         cell.baseline = (along - (metrics.ascent() + metrics.descent())) / 2.0 + metrics.ascent();
         auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
@@ -1468,12 +1477,13 @@ VerticalTextColumn VerticalTextParagraph::column(std::size_t first, std::size_t 
       cell.gap = std::min(cell.gap, left - cell.advance);
     }
     if (index + 1U == column.cells.size()) {
-      cell.gap = 0.0;
+      // The last letter's tracking is left out, its kerning counts.
+      cell.gap = cell.space ? 0.0 : cell.kerning;
     }
     cell.top = y;
     cell.baseline += y;
     if (index < letters_end) {
-      run_height = y + cell.advance;
+      run_height = y + cell.advance + (index + 1U == column.cells.size() ? cell.gap : 0.0);
     }
     y += cell.advance + cell.gap;
     column.end = cell.position + cell.length;

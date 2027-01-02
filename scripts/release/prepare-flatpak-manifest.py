@@ -17,18 +17,17 @@ def prepare(root: Path, output: Path, token: str):
     # The token goes into the patchy module alone: in another one it would rebuild that
     # library (ONNX Runtime takes half an hour) for every package.
     dependencies, found, app = text.partition(module_line)
-    if not found or module_line in app or app.count(config_line) != 1 or text.split("\n").count(path_line) != 1:
+    # One path in all: the app's source tree. Everything else the manifest builds is downloaded,
+    # so its modules work anywhere (README.md there, "No files from this repository").
+    paths = [line for line in text.split("\n") if line.strip().startswith(("path:", "- path:"))]
+    if not found or module_line in app or app.count(config_line) != 1 or paths != [path_line] or path_line not in app:
         raise ValueError("The Flatpak source path or release configuration is ambiguous")
     app = app.replace(config_line, config_line + "      - " + json.dumps(
         "-DPATCHY_BUILD_STAMP_REFRESH_TOKEN=" + token) + "\n")
-    lines = (dependencies + module_line + app).split("\n")
-    # The source tree, and any file beneath it (the GEGL module's common.sh), relative to
-    # the manifest's folder: rewritten against the root, since the output lives elsewhere.
-    for index, line in enumerate(lines):
-        if line == path_line or line.startswith(path_line + "/"):
-            lines[index] = "        path: " + json.dumps(root.as_posix() + line[len(path_line):])
+    # Relative to the manifest's folder: written against the root, since the output lives elsewhere.
+    app = app.replace(path_line + "\n", "        path: " + json.dumps(root.as_posix()) + "\n")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text("\n".join(lines), encoding="utf-8")
+    output.write_text(dependencies + module_line + app, encoding="utf-8")
 
 
 if __name__ == "__main__":

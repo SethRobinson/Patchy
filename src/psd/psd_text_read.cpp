@@ -21,6 +21,7 @@
 #include "psd/psd_layer_effects.hpp"
 #include "psd/psd_patterns.hpp"
 #include "psd/psd_smart_objects.hpp"
+#include "psd/psd_text_kerning.hpp"
 #include "render/compositor.hpp"
 #include "support/string_utils.hpp"
 
@@ -1689,12 +1690,10 @@ std::vector<PsdTextStyleRun> runs_with_text_object_features(std::vector<PsdTextS
   return result;
 }
 
-// Lays the 'Txt2' object's kerning (one entry per style run of the object) over the TySh runs,
-// splitting a TySh run where the kerning changes inside it. Photoshop reads the object, not the
-// TySh: Photoshop 2026 writes /AutoKerning true into every TySh run, and an older file's TySh can
-// say manual beside a Metrics object.
-std::vector<PsdTextStyleRun> runs_with_text_object_kerning(std::vector<PsdTextStyleRun> runs,
-                                                           std::span<const TextStyleRunKerning> kerning) {
+// Lays the kerning of a layer's letters (text_gap_kerning) over its runs, splitting a run where
+// the kerning changes inside it.
+std::vector<PsdTextStyleRun> runs_with_gap_kerning(std::vector<PsdTextStyleRun> runs,
+                                                   std::span<const TextStyleRunKerning> kerning) {
   std::vector<PsdTextStyleRun> result;
   result.reserve(runs.size());
   for (auto& run : runs) {
@@ -1730,6 +1729,26 @@ std::vector<PsdTextStyleRun> runs_with_text_object_kerning(std::vector<PsdTextSt
       result.push_back(std::move(rest));
     }
   }
+  if (std::any_of(kerning.begin(), kerning.end(),
+                  [](const TextStyleRunKerning& entry) { return entry.mode == kTextKerningManual; })) {
+    // The records start manual kerning a letter apart, so their runs part letters that are alike
+    // once each says its own gap, and every save would part them once more: join them.
+    std::vector<PsdTextStyleRun> joined;
+    joined.reserve(result.size());
+    for (auto& run : result) {
+      if (!joined.empty() && joined.back().start + joined.back().length == run.start) {
+        auto same = run;
+        same.start = joined.back().start;
+        same.length = joined.back().length;
+        if (same == joined.back()) {
+          joined.back().length += run.length;
+          continue;
+        }
+      }
+      joined.push_back(std::move(run));
+    }
+    return joined;
+  }
   return result;
 }
 
@@ -1742,7 +1761,9 @@ std::optional<std::vector<PsdTextStyleRun>> extract_engine_text_runs(std::span<c
                                                                      const CmykColorConverter& cmyk,
                                                                      std::span<const TextParagraphFontSize> paragraph_font_sizes,
                                                                      std::span<const TextStyleRunFeatures> style_features,
-                                                                     std::span<const TextStyleRunKerning> style_kerning) {
+                                                                     std::span<const TextStyleRunKerning> style_kerning,
+                                                                     std::span<const TextKernNumber> kern_numbers,
+                                                                     bool patchy_signed) {
   const std::string_view engine(reinterpret_cast<const char*>(payload.data()), payload.size());
   const auto style_pos = engine.find("/StyleRun");
   if (style_pos == std::string_view::npos) {
@@ -1765,7 +1786,22 @@ std::optional<std::vector<PsdTextStyleRun>> extract_engine_text_runs(std::span<c
 
   const auto font_names = extract_engine_font_names(payload);
   const auto defaults = extract_engine_text_defaults(payload, static_cast<double>(fallback_size), cmyk);
-  const auto text_utf16_length = static_cast<int>(utf8_to_utf16(text).size());
+  const auto text_utf16 = utf8_to_utf16(text);
+  const auto text_utf16_length = static_cast<int>(text_utf16.size());
+  // Kerning: a TySh run is manual when it says /AutoKerning false, with the number in /Kerning
+  // (0 = no kerning), and it speaks of the gap before each of its letters, so the closing
+  // paragraph mark's run counts too (text_gap_kerning).
+  std::vector<TextStyleRunKerning> tysh_kerning;
+  for (std::size_t index = 0; index < length_values.size() && index < dictionaries.size(); ++index) {
+    TextStyleRunKerning entry;
+    entry.length = std::max(0, static_cast<int>(std::lround(length_values[index])));
+    if (!engine_bool_after_key(dictionaries[index], "/AutoKerning", defaults.auto_kerning)) {
+      entry.mode = kTextKerningManual;
+      const auto kerning = engine_number_after_key(dictionaries[index], "/Kerning").value_or(defaults.kerning);
+      entry.kerning = std::isfinite(kerning) && std::abs(kerning) <= 100000.0 ? kerning : 0.0;
+    }
+    tysh_kerning.push_back(entry);
+  }
   std::vector<PsdTextStyleRun> runs;
   runs.reserve(std::min(length_values.size(), dictionaries.size()));
   int start = 0;
@@ -1832,15 +1868,6 @@ std::optional<std::vector<PsdTextStyleRun>> extract_engine_text_runs(std::span<c
     // /70 names the exact set and overrides this below.
     if (engine_bool_after_key(dictionaries[index], "/HindiNumbers", false)) {
       run.digit_set = 2;
-    }
-    // Kerning: a TySh run is manual when it says /AutoKerning false, with the number in /Kerning
-    // (0 = no kerning). Photoshop 2026 writes true and 0 here whatever the setting is and keeps
-    // the real one (Metrics, Optical, manual) in the Txt2 object, which overrides this below when
-    // the layer has one (docs/txt2-kept-settings.md, "Kerning").
-    if (!engine_bool_after_key(dictionaries[index], "/AutoKerning", defaults.auto_kerning)) {
-      run.kerning_mode = kTextKerningManual;
-      const auto kerning = engine_number_after_key(dictionaries[index], "/Kerning").value_or(defaults.kerning);
-      run.kerning = std::isfinite(kerning) && std::abs(kerning) <= 100000.0 ? kerning : 0.0;
     }
     run.auto_leading = engine_bool_after_key(dictionaries[index], "/AutoLeading", defaults.auto_leading);
     // Photoshop records a stale /Leading value even for auto-leading runs; only a fixed
@@ -1915,8 +1942,12 @@ std::optional<std::vector<PsdTextStyleRun>> extract_engine_text_runs(std::span<c
   if (!style_features.empty()) {
     runs = runs_with_text_object_features(std::move(runs), style_features);
   }
-  if (!style_kerning.empty()) {
-    runs = runs_with_text_object_kerning(std::move(runs), style_kerning);
+  // The 'Txt2' object's kerning when the layer has one, else the TySh's (docs/txt2-kept-settings.md,
+  // "Kerning").
+  if (const auto kerning = text_gap_kerning(
+          text_utf16, TextKerningRecords{tysh_kerning, style_kerning, kern_numbers, patchy_signed});
+      !kerning.empty()) {
+    runs = runs_with_gap_kerning(std::move(runs), kerning);
   }
   return runs;
 }

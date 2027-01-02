@@ -29,6 +29,8 @@ All three options work together. The readout reports output leaf counts and
 removed layers. Merge is disabled only when the choices cannot change anything.
 Cancel leaves revisions, saved bytes, dirty state and history unchanged.
 Bitmap-only Merge Down flattens without a dialog.
+An adjustment Patchy only keeps never receives merged pixels: merging onto one is refused, and the
+preserving planner leaves it as it is ([adjustment-kinds-placeholders.md](adjustment-kinds-placeholders.md)).
 When source layer effects require separate layers, the dialog lists those layers
 and explains that turning off vector preservation rasterizes merged artwork.
 The explanation also applies when every selected layer is a vector.

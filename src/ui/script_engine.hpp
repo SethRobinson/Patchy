@@ -554,6 +554,10 @@ public:
   [[nodiscard]] QString text_layer_font(std::int64_t session_id, LayerId layer_id) const;
   bool set_text_layer_direction(std::int64_t session_id, LayerId layer_id, const QString& direction);
   [[nodiscard]] bool layer_is_text_layer(std::int64_t session_id, LayerId layer_id) const;
+  // Throws and returns true when the layer is an adjustment Patchy only keeps
+  // (layer_is_adjustment_placeholder). Every call that writes a layer's pixels asks first,
+  // before it opens the run's undo entry.
+  bool refuse_adjustment_placeholder_pixels(std::int64_t session_id, LayerId layer_id);
   // Find and Replace Text (docs/text-find-replace.md). `layers` unset searches every text
   // layer; set, those text layers and the ones inside those groups.
   struct TextSearchParams {
