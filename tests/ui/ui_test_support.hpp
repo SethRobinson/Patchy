@@ -856,6 +856,10 @@ int run_script_fallback_fonts_probe();
 // installed `families` when any are named (then every measurement is printed).
 int run_text_glyph_scale_probe(const QStringList& families);
 
+// Child-process body of ui_text_emoji_are_whole_at_every_size and its Windows twin
+// (--text-emoji-probe): emoji in ordinary text on the platform's own font engine.
+int run_text_emoji_probe();
+
 bool color_close(QColor actual, QColor expected, int tolerance);
 
 bool images_equal_rgba(const QImage& left, const QImage& right);

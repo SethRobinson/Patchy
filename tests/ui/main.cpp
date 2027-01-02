@@ -328,6 +328,9 @@ int main(int argc, char* argv[]) {
   if (argc > 1 && std::string(argv[1]) == "--text-glyph-scale-probe") {
     return patchy::test::ui::run_text_glyph_scale_probe(QCoreApplication::arguments().mid(2));
   }
+  if (argc > 1 && std::string(argv[1]) == "--text-emoji-probe") {
+    return patchy::test::ui::run_text_emoji_probe();
+  }
   app.setFont(visual_test_font());
   // The app's style, as main.cpp installs it: captures then draw what the app draws (on
   // Fusion, the offscreen style, the spin box step arrows come from AppStyle; GitHub issue 404).
@@ -705,6 +708,7 @@ int main(int argc, char* argv[]) {
            text_session_typing_tests,
            text_wrap_caret_tests,
            text_glyph_scale_tests,
+           text_emoji_tests,
            text_edit_shortcut_tests,
            // Last: registers serif and monospaced faces earlier text tests must not see.
            missing_font_type_tests,

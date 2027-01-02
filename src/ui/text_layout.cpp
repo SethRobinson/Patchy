@@ -3,6 +3,7 @@
 #include "psd/psd_text_runs.hpp"
 #include "ui/text_document.hpp"
 #include "ui/text_list_markers.hpp"
+#include "ui/text_picture_glyphs.hpp"
 
 #include <QAbstractTextDocumentLayout>
 #include <QFontMetricsF>
@@ -828,18 +829,19 @@ WarpBoxFontFractions warp_box_font_fractions(const QFont& font) {
   }
   WarpBoxFontFractions fractions;
   const auto raw_font = QRawFont::fromFont(font);
-  const auto upem = raw_font.isValid() ? raw_font.unitsPerEm() : 0.0;
+  const auto head = raw_font.isValid() ? raw_font.fontTable("head") : QByteArray();
+  // The units of the tables. Of a face of bitmaps alone (Noto Color Emoji) Qt's own number is the pixels of
+  // its bitmaps.
+  const double upem = head.size() >= 54 ? static_cast<double>((static_cast<unsigned char>(head[18]) << 8) |
+                                                              static_cast<unsigned char>(head[19]))
+                                        : 0.0;
   if (upem > 0.0) {
     const auto read_i16 = [](const QByteArray& table, int offset) {
       const auto* bytes = reinterpret_cast<const unsigned char*>(table.constData());
       return static_cast<qint16>(static_cast<quint16>((bytes[offset] << 8) | bytes[offset + 1]));
     };
-    const auto head = raw_font.fontTable("head");
-    if (head.size() >= 54) {
-      const auto y_min = read_i16(head, 38);
-      if (y_min < 0) {
-        fractions.bbox_descent = -static_cast<double>(y_min) / upem;
-      }
+    if (const auto y_min = read_i16(head, 38); y_min < 0) {
+      fractions.bbox_descent = -static_cast<double>(y_min) / upem;
     }
     std::optional<double> cap;
     const auto os2 = raw_font.fontTable("OS/2");
@@ -954,7 +956,7 @@ std::optional<QRectF> photoshop_warp_box(const QTextDocument& document, bool box
       if (const auto last = line_last_char_format(block, line); last.has_value()) {
         const auto font = last->font();
         if (font.letterSpacingType() == QFont::AbsoluteSpacing) {
-          width -= font.letterSpacing();
+          width -= font.letterSpacing() - text_picture_advance_correction(*last);
         }
       }
       const auto line_left = block_rect.left() + line.naturalTextRect().left();
@@ -1056,7 +1058,7 @@ QRectF glyph_runs_box(const QList<QGlyphRun>& runs, double stretch) {
     const auto indexes = run.glyphIndexes();
     const auto positions = run.positions();
     for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
-      auto box = raw_font.boundingRect(indexes[index]);
+      auto box = drawn_glyph_box(raw_font, indexes[index]);
       if (!box.isValid() || box.isEmpty()) {
         continue;
       }
@@ -1458,7 +1460,9 @@ std::vector<VerticalTextParagraph> vertical_text_paragraphs(const QTextDocument&
                                   ? format.property(kTextTrackingFormatProperty).toDouble()
                                   : 0.0;
         const auto font = format.font();
-        const auto letter_spacing = font.letterSpacingType() == QFont::AbsoluteSpacing ? font.letterSpacing() : 0.0;
+        const auto letter_spacing = font.letterSpacingType() == QFont::AbsoluteSpacing
+                                        ? font.letterSpacing() - text_picture_advance_correction(format)
+                                        : 0.0;
         const auto x0 = line.cursorToX(cluster_start);
         const auto x1 = line.cursorToX(cluster_end);
         const bool whitespace = cluster_is_whitespace(text, cluster_start, cluster_end);

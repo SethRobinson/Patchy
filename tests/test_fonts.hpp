@@ -53,7 +53,8 @@ inline QStringList test_font_candidates(TestFontRole role) {
 #elif defined(Q_OS_MACOS)
       return {QStringLiteral("/System/Library/Fonts/Apple Color Emoji.ttc")};
 #else
-      return {QStringLiteral("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")};
+      return {QStringLiteral("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"),
+              QStringLiteral("/usr/share/fonts/noto-emoji/NotoColorEmoji.ttf")};
 #endif
     case TestFontRole::ScriptFeatures:
 #if defined(Q_OS_WIN)
