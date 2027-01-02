@@ -322,7 +322,9 @@ void psd_dynamic_text_no_shape_mark_is_ordinary_text() {
       if (!patchy::layer_is_text(layer)) continue;
       ++texts;
       CHECK(names(layer, "TxNM"));
-      CHECK(!patchy::layer_is_photoshop_dynamic_text(layer) && !patchy::text_geometry_is_protected(layer));
+      CHECK(!patchy::layer_is_photoshop_dynamic_text(layer));
+      // Skew is an effect of its own, which Patchy does not draw: that text stays as the file has it.
+      CHECK(patchy::text_geometry_is_protected(layer) == (std::string_view(file) == "skew"));
     }
     CHECK(texts > 0);
   }

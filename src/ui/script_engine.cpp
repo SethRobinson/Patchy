@@ -2918,7 +2918,10 @@ std::optional<LayerId> ScriptEngineHost::add_text_layer(std::int64_t session_id,
     auto all = editor->textCursor();
     all.select(QTextCursor::Document);
     editor->setTextCursor(all);
-    window_.apply_text_paragraph_metrics_to_editor(*editor, params.paragraph);
+    (void)window_.apply_text_paragraph_metrics_to_editor(*editor, params.paragraph);
+  }
+  if (params.fit_lines.has_value()) {
+    (void)window_.apply_text_fit_lines_to_editor(*editor, *params.fit_lines);
   }
   QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
   window_.finish_active_text_editor();
@@ -3140,20 +3143,50 @@ TextParagraphMetrics ScriptEngineHost::text_layer_paragraph(std::int64_t session
     }
     break;
   }
+  if (text_layer_fit_lines(session_id, layer_id).has_value()) {
+    // They put each line's letters at the sides of the box: no indent the user set.
+    metrics.first_line_indent = metrics.start_indent = metrics.end_indent = 0.0;
+  }
   return metrics;
 }
 
 bool ScriptEngineHost::set_text_layer_paragraph(std::int64_t session_id, LayerId layer_id,
-                                                const TextParagraphMetrics& metrics) {
+                                                const TextParagraphMetrics& metrics, QString* refusal) {
   if (metrics.empty()) {
     return layer_is_text_layer(session_id, layer_id);
   }
-  return edit_text_layer_session(session_id, layer_id, "layer.textParagraph", [this, metrics](QTextEdit& editor) {
-    auto all = editor.textCursor();
-    all.select(QTextCursor::Document);
-    editor.setTextCursor(all);
-    window_.apply_text_paragraph_metrics_to_editor(editor, metrics);
-  });
+  bool applied = true;
+  const bool edited =
+      edit_text_layer_session(session_id, layer_id, "layer.textParagraph", [&](QTextEdit& editor) {
+        auto all = editor.textCursor();
+        all.select(QTextCursor::Document);
+        editor.setTextCursor(all);
+        applied = window_.apply_text_paragraph_metrics_to_editor(editor, metrics, refusal);
+      });
+  return edited && applied;
+}
+
+std::optional<TextFitLines> ScriptEngineHost::text_layer_fit_lines(std::int64_t session_id, LayerId layer_id) const {
+  const auto* document = session_document_const(session_id);
+  const auto* layer = document != nullptr ? document->find_layer(layer_id) : nullptr;
+  if (layer == nullptr || !layer_is_text(*layer)) {
+    return std::nullopt;
+  }
+  const auto fit = text_fit_lines_for_layer(*layer);
+  return fit.has_value() && fit->on ? fit : std::nullopt;
+}
+
+bool ScriptEngineHost::set_text_layer_fit_lines(std::int64_t session_id, LayerId layer_id,
+                                                const TextFitLinesChange& change, QString* refusal) {
+  if (!change.on.value_or(true) && !text_layer_fit_lines(session_id, layer_id).has_value()) {
+    return layer_is_text_layer(session_id, layer_id);  // off already
+  }
+  bool applied = true;
+  const bool edited =
+      edit_text_layer_session(session_id, layer_id, "layer.textFitLines", [&](QTextEdit& editor) {
+        applied = window_.apply_text_fit_lines_to_editor(editor, change, refusal);
+      });
+  return edited && applied;
 }
 
 bool ScriptEngineHost::set_text_layer_area(std::int64_t session_id, LayerId layer_id,

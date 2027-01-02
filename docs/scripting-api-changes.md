@@ -23,6 +23,9 @@ Every entry below is API 1.
 a Photoshop adjustment layer Patchy only keeps; before, they painted onto it, and Photoshop did not show the paint
 ([adjustment-kinds-placeholders.md](adjustment-kinds-placeholders.md)). Pinned by
 `ui_script_kept_adjustment_pixel_calls_throw`.
+2027-01-02 (addition): `layer.textFitLines` and the `fitLines` option of `addTextLayer`: `true`, or any of `width`,
+`wordGap` and `lineGap` ([text-fit-lines.md](text-fit-lines.md)). Permanent identifiers. Pinned by
+`ui_script_text_fit_lines` and `ui_text_fit_lines_refusals`.
 2027-01-02 (addition): `list` and `listLevel` in `layer.textParagraph` and the `paragraph` option of `addTextLayer`:
 bullets and numbering ([text-lists.md](text-lists.md)). Permanent identifiers: the field names and the style names
 `"none"`, `"number"`, `"number01"`, `"number001"`, `"upperAlpha"`, `"lowerAlpha"`, `"upperRoman"`, `"lowerRoman"`,

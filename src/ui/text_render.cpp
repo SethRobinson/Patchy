@@ -45,7 +45,6 @@ namespace patchy::ui {
 bool document_has_faux_italic(const QTextDocument& document);
 QTransform faux_italic_shear(double baseline_y);
 double dominant_text_run_size(const TextToolSettings& settings, const QString& rich_text_runs);
-double dominant_run_width_residual(const QTextDocument& document, double metric_scale);
 void grow_point_text_rect_to_glyph_ink(QRectF& local_rect, const QRectF& ink);
 void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRenderItem& item,
                                     const QTransform& document_transform, QPainter& painter, bool snap = true,
@@ -650,6 +649,7 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
                                                   : snap_to_pixel_grid(document_transform_in.dx() + kStoredHalfTolerance),
                                 snap_to_pixel_grid(document_transform_in.dy() + kStoredHalfTolerance));
   double fold_scale = 1.0;
+  double magnification = 1.0;  // the part of fold_scale that is there for precision alone
   const bool on_path = text_settings_on_path(settings);
   if (on_path) {
     // The contour places every glyph at a fractional spot of its own, so nothing snaps to the
@@ -671,12 +671,17 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
       // The same applies with no scaling transform at all: FontSize x VerticalScale is
       // fractional as often as not (1086.61 x 0.93 = 1010.55 in issue 20's file), and the
       // fraction it rounds away is a size error the matrix takes back.
-      const auto exact_dominant_size =
-          dominant_text_run_size(settings, rich_text_runs) * fold_scale *
-          (std::isfinite(layout_scale_in) && layout_scale_in > 0.01 ? layout_scale_in : 1.0);
-      const auto whole_dominant_size = std::round(exact_dominant_size);
-      if (whole_dominant_size >= 1.0 && std::abs(exact_dominant_size - whole_dominant_size) > 0.0001) {
-        fold_scale *= whole_dominant_size / exact_dominant_size;
+      const auto size_scale = fold_scale * (std::isfinite(layout_scale_in) && layout_scale_in > 0.01 ? layout_scale_in : 1.0);
+      if (text_settings_fit_lines(settings)) {
+        // Every line has a size of its own, so no one size can be made whole for all of them.
+        magnification = text_layout_magnification(settings, rich_text_runs, size_scale);
+        fold_scale *= magnification;
+      } else {
+        const auto exact_dominant_size = dominant_text_run_size(settings, rich_text_runs) * size_scale;
+        const auto whole_dominant_size = std::round(exact_dominant_size);
+        if (whole_dominant_size >= 1.0 && std::abs(exact_dominant_size - whole_dominant_size) > 0.0001) {
+          fold_scale *= whole_dominant_size / exact_dominant_size;
+        }
       }
       if (std::abs(fold_scale - 1.0) > 1e-9) {
         document_transform =
@@ -694,7 +699,14 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
   result.area = settings.area.has_value();
   result.path = on_path;
   result.built = build_text_render_document(settings, color, max_width, paragraph_runs, rich_text_runs,
-                                            metric_scale, layout_scale, fold_scale);
+                                            metric_scale, layout_scale, fold_scale, magnification);
+  result.magnification = magnification;
+  // Every line stands in the box then: its height follows them, and its own is a whole number.
+  const bool box_follows_lines = text_settings_fit_lines(settings) && settings.fit_lines->on;
+  if (magnification != 1.0 && requested_local_rect.has_value()) {
+    requested_local_rect = QRectF(requested_local_rect->topLeft() * magnification,
+                                  requested_local_rect->size() * magnification);
+  }
   auto& document = *result.built.document;
   const auto& font = result.built.font;
   const auto text_width = result.built.text_width;
@@ -763,14 +775,12 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
         gate_rect = gate_rect.united(requested_local_rect->normalized());
       }
       const QFontMetricsF metrics(font);
-      const qreal top_bleed = 2.0;
-      const qreal bottom_bleed =
-          std::max<qreal>(2.0, std::ceil(std::max<qreal>(metrics.descent(), metrics.leading())) + 2.0);
-      constexpr qreal kHorizontalBleed = 2.0;
+      const qreal bleed = 2.0 * magnification;
       constexpr qreal kLineGateTolerance = 0.01;
       auto united_rect = gate_rect;
-      const auto frame_bottom =
-          settings.keep_overflow_lines ? std::numeric_limits<qreal>::infinity() : local_rect.bottom();
+      const auto frame_bottom = settings.keep_overflow_lines || box_follows_lines
+                                    ? std::numeric_limits<qreal>::infinity()
+                                    : local_rect.bottom();
       bool first_line = true;
       for (auto& item : photoshop_plan.lines) {
         const auto positioned = item.line.rect().translated(item.block_origin);
@@ -779,13 +789,15 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
           break;  // hidden overflow, every later line included
         }
         first_line = false;
-        if (positioned.top() >= gate_rect.bottom() - kLineGateTolerance ||
-            positioned.bottom() <= gate_rect.top() - kLineGateTolerance) {
+        if (!box_follows_lines && (positioned.top() >= gate_rect.bottom() - kLineGateTolerance ||
+                                   positioned.bottom() <= gate_rect.top() - kLineGateTolerance)) {
           continue;
         }
+        // Of the line's own size where every line has one.
+        const auto descent = magnification == 1.0 ? std::max<qreal>(metrics.descent(), metrics.leading()) : item.line.descent();
+        const auto bottom_bleed = std::max<qreal>(bleed, std::ceil(descent) + bleed);
         item.clip_rect = boxed_text_line_clip_rect(document.findBlock(item.block_position), item.line,
-                                                   item.block_origin, gate_rect, top_bleed, bottom_bleed,
-                                                   kHorizontalBleed);
+                                                   item.block_origin, gate_rect, bleed, bottom_bleed, bleed);
         united_rect = united_rect.united(item.clip_rect);
         line_render_items.push_back(item);
       }
@@ -848,9 +860,9 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
       } else if (settings.boxed) {
         // The frame keeps its corner and width: a bar below the last line only grows the bottom,
         // and only the bar of letters lifted over the frame top reaches above it.
-        local_rect.setBottom(std::max(local_rect.bottom(), std::ceil(bar.rect.bottom()) + 1.0));
+        local_rect.setBottom(std::max(local_rect.bottom(), std::ceil(bar.rect.bottom()) + magnification));
         if (bar.rect.top() < local_rect.top()) {
-          local_rect.setTop(std::floor(bar.rect.top()) - 1.0);
+          local_rect.setTop(std::floor(bar.rect.top()) - magnification);
         }
       } else {
         local_rect = local_rect.united(bar.rect.adjusted(-1.0, -1.0, 1.0, 1.0));
@@ -868,7 +880,12 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
   // off at the old right edge. Advances are unchanged, which is why only the bleed moves.
   const bool faux_italic_render = document_has_faux_italic(document);
   if (faux_italic_render) {
-    const auto lean = kFauxItalicSlant * QFontMetricsF(font).ascent() + 2.0;
+    auto lean = kFauxItalicSlant * QFontMetricsF(font).ascent() + 2.0 * magnification;
+    if (magnification != 1.0) {
+      for (const auto& item : line_render_items) {
+        lean = std::max(lean, kFauxItalicSlant * item.line.ascent() + 2.0 * magnification);
+      }
+    }
     local_rect.setRight(local_rect.right() + lean);
     for (auto& item : line_render_items) {
       item.clip_rect.setRight(item.clip_rect.right() + lean);
@@ -926,10 +943,16 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
 // keeps real glyph runs: there the fill turned every letter into a path, so a macOS PDF export
 // held no text to select or search (only the spaces, which have no outline, went out as text;
 // docs/pdf-editable-export.md).
-bool painter_fills_glyph_outlines([[maybe_unused]] const QPainter& painter) {
+// A magnified layout (TextRenderPlan::magnification) fills them everywhere: FreeType takes the matrix
+// of a glyph image in sixteenths of a thousandth, too coarse for one that shrinks 4096 times.
+bool painter_fills_glyph_outlines(const QPainter& painter, bool magnified) {
 #ifndef Q_OS_MACOS
-  return false;
+  if (!magnified) {
+    return false;
+  }
 #else
+  static_cast<void>(magnified);
+#endif
   const auto* engine = painter.paintEngine();
   if (engine == nullptr) {
     return true;
@@ -937,22 +960,22 @@ bool painter_fills_glyph_outlines([[maybe_unused]] const QPainter& painter) {
   switch (engine->type()) {
     case QPaintEngine::Pdf:
     case QPaintEngine::SVG:
+    case QPaintEngine::Picture:
     case QPaintEngine::MacPrinter:
     case QPaintEngine::CoreGraphics:
       return false;
     default:
       return true;
   }
-#endif
 }
 
-void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGlyphRun& run, const QColor& color) {
+void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGlyphRun& run, const QColor& color,
+                             bool magnified = false) {
   painter.setPen(color);
-  if (!painter_fills_glyph_outlines(painter)) {
+  if (!painter_fills_glyph_outlines(painter, magnified)) {
     painter.drawGlyphRun(origin, run);
     return;
   }
-#ifdef Q_OS_MACOS
   const auto raw_font = run.rawFont();
   const auto indexes = run.glyphIndexes();
   const auto positions = run.positions();
@@ -977,7 +1000,6 @@ void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGl
     images.setPositions(image_positions);
     painter.drawGlyphRun(origin, images);
   }
-#endif
 }
 
 // Photoshop rasterizes each glyph with its absolute x rounded to a whole document pixel,
@@ -1006,6 +1028,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
   const int line_end = line_start + line.textLength();
   const double scale_x = document_transform.m11() > 0.0 ? document_transform.m11() : 1.0;
   const double scale_y = document_transform.m22() > 0.0 ? document_transform.m22() : 1.0;
+  const bool magnified = text_layout_magnification_of(*block.document()) != 1.0;
   const auto draw_runs = [&](const QList<QGlyphRun>& runs, const QTextCharFormat& format) {
     const auto color = text_format_color(format);
     const auto outline = glyph_outline_pen(format, color, strong_stroke);
@@ -1060,7 +1083,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
             single.setUnderline(run.underline());
             single.setOverline(run.overline());
             single.setStrikeOut(run.strikeOut());
-            draw_document_glyph_run(painter, QPointF(0.0, 0.0), single, color);
+            draw_document_glyph_run(painter, QPointF(0.0, 0.0), single, color, magnified);
           }
           painter.restore();
         }
@@ -1081,7 +1104,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
         continue;
       }
       run.setPositions(positions);
-      draw_document_glyph_run(painter, item.block_origin, run, color);
+      draw_document_glyph_run(painter, item.block_origin, run, color, magnified);
     }
     painter.restore();
   };
@@ -1293,6 +1316,48 @@ std::vector<PathFragment> path_line_fragments(const QTextBlock& block, const Box
 
 }  // namespace
 
+QRectF text_line_outline_rect(const QTextDocument& document, const BoxTextLineRenderItem& line) {
+  QRectF ink;
+  const auto unite = [&ink](const QRectF& box) { ink = ink.isNull() ? box : ink.united(box); };
+  for (const auto& fragment : path_line_fragments(document.findBlock(line.block_position), line)) {
+    const auto pen = glyph_outline_pen(fragment.format, fragment.color, 0.0);
+    const double pad = pen.style() != Qt::NoPen ? pen.widthF() / 2.0 : 0.0;
+    const bool leans = fragment.format.property(kTextFauxItalicFormatProperty).toBool();
+    for (const auto& glyph : fragment.glyphs) {
+      auto box = glyph.font.boundingRect(glyph.index);
+      if (box.isEmpty()) {
+        continue;
+      }
+      box = QRectF(box.left() * glyph.image_scale, box.top(), box.width() * glyph.image_scale, box.height());
+      if (leans) {
+        // The box's own corners lean further than the letter does.
+        const auto outline = glyph.font.pathForGlyph(glyph.index);
+        if (!outline.isEmpty()) {
+          box = faux_italic_shear(0.0).map(QTransform::fromScale(glyph.image_scale, 1.0).map(outline)).boundingRect();
+        }
+      }
+      unite(box.translated(glyph.position).adjusted(-pad, -pad, pad, pad));
+    }
+  }
+  return ink;
+}
+
+QRectF text_plan_outline_rect(const TextRenderPlan& plan) {
+  QRectF letters;
+  if (plan.built.document == nullptr) {
+    return letters;
+  }
+  const auto& document = *plan.built.document;
+  // Plain natural text has no items: the document draws itself.
+  const auto lines = plan.line_render_items.empty() ? natural_line_items(document, plan.local_rect) : plan.line_render_items;
+  for (const auto& line : lines) {
+    if (const auto ink = text_line_outline_rect(document, line); !ink.isNull()) {
+      letters = letters.isNull() ? ink : letters.united(ink);
+    }
+  }
+  return letters.isNull() ? letters : plan.document_transform.mapRect(letters);
+}
+
 QRectF path_text_ink_rect(const QTextDocument& document, const TextPathLinePlan& plan, double strong_stroke) {
   QRectF ink;
   if (!plan.valid) {
@@ -1392,7 +1457,7 @@ void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter) {
         draw_line_glyphs_pixel_aligned(document.findBlock(item.block_position), item, plan.document_transform,
                                        painter, true, plan.strong_stroke);
       } else if (const auto block = document.findBlock(item.block_position);
-                 painter_fills_glyph_outlines(painter) || plan.strong_stroke > 0.0 ||
+                 painter_fills_glyph_outlines(painter, plan.magnification != 1.0) || plan.strong_stroke > 0.0 ||
                  line_has_render_features(block, item.line)) {
         draw_line_glyphs_pixel_aligned(block, item, plan.document_transform, painter, false, plan.strong_stroke);
       } else {
@@ -1407,7 +1472,7 @@ void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter) {
     }
   } else {
     // Only text with no faux italic run gets here: document_needs_line_items asks for line items.
-    if (painter_fills_glyph_outlines(painter)) {
+    if (painter_fills_glyph_outlines(painter, false)) {
       // The lines drawContents would draw, as outline fills (draw_document_glyph_run). Nothing here
       // needs bars or features, and the plan's placement and bounds stay as they are.
       for (const auto& item : natural_line_items(document, plan.local_rect)) {
@@ -1482,7 +1547,8 @@ TextLayoutMetrics text_layout_metrics_for_plan(const TextRenderPlan& plan, const
     // Point text: from the text-local origin (the transform's), which the PSD writer starts
     // from; the raster begins above it whenever glyph ink overshoots the first line's top
     // (grow_point_text_rect_to_glyph_ink). Box text keeps the raster-top convention.
-    metrics.first_baseline = settings.boxed ? first_baseline - plan.local_rect.top() : first_baseline;
+    metrics.first_baseline =
+        settings.boxed ? (first_baseline - plan.local_rect.top()) / plan.magnification : first_baseline;
     if (!settings.boxed) {
       metrics.raster_top = plan.local_rect.top();
     }

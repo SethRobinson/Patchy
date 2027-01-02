@@ -78,6 +78,7 @@ class ScriptLayerObject : public QObject {
   Q_PROPERTY(QJSValue textPathRange READ text_path_range WRITE set_text_path_range)
   Q_PROPERTY(QString textAlign READ text_align WRITE set_text_align)
   Q_PROPERTY(QJSValue textParagraph READ text_paragraph WRITE set_text_paragraph)
+  Q_PROPERTY(QJSValue textFitLines READ text_fit_lines WRITE set_text_fit_lines)
 
 public:
   ScriptLayerObject(ScriptEngineHost& host, std::int64_t session_id, LayerId layer_id);
@@ -171,6 +172,8 @@ public:
   void set_text_align(const QString& align);
   [[nodiscard]] QJSValue text_paragraph() const;
   void set_text_paragraph(const QJSValue& paragraph);
+  [[nodiscard]] QJSValue text_fit_lines() const;
+  void set_text_fit_lines(const QJSValue& fit);
   Q_INVOKABLE void setTextRuns(const QJSValue& runs);
   // Renders the layer again from its stored text, with no change to the text itself.
   Q_INVOKABLE void rerenderText();

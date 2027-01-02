@@ -296,6 +296,8 @@ add_library(patchy_core
   src/core/stroke_stabilizer.cpp
   src/core/style_contour.cpp
   src/core/style_presets.cpp
+  src/core/text_fit_lines.hpp
+  src/core/text_fit_lines.cpp
   src/core/text_lists.hpp
   src/core/text_lists.cpp
   src/core/text_path.hpp
@@ -568,6 +570,7 @@ add_library(patchy_psd
   src/psd/psd_smart_filter_table.hpp
   src/psd/psd_dynamic_text.cpp
   src/psd/psd_dynamic_text.hpp
+  src/psd/psd_fit_lines.cpp
   src/psd/psd_text_engine_block.cpp
   src/psd/psd_text_engine_block.hpp
   src/psd/psd_text_engine_template.cpp
@@ -2086,6 +2089,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/text_area_layout.hpp
       src/ui/text_edit_keys.cpp
       src/ui/text_edit_keys.hpp
+      src/ui/text_fit_lines.cpp
+      src/ui/text_fit_lines.hpp
       src/ui/text_kerning_spin_box.cpp
       src/ui/text_kerning_spin_box.hpp
       src/ui/text_list_markers.cpp
@@ -2995,6 +3000,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/psd_dynamic_text_tests.cpp
     tests/core/text_engine_block_tests.cpp
     tests/core/text_list_tests.cpp
+    tests/core/text_fit_lines_tests.cpp
     tests/core/text_path_tests.cpp
     tests/core/psd_vector_fixtures_tests.cpp
     tests/core/psd_writer_stability_tests.cpp
@@ -3269,6 +3275,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_vertical_photoshop_tests.cpp
       tests/ui/text_vertical_turned_tests.cpp
       tests/ui/text_list_tests.cpp
+      tests/ui/text_fit_lines_ui_tests.cpp
       tests/ui/text_session_typing_tests.cpp
       tests/ui/text_glyph_scale_tests.cpp
       tests/ui/text_edit_shortcut_tests.cpp

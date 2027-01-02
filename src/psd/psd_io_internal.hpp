@@ -130,6 +130,16 @@ constexpr std::size_t kPatchyRecognizedTextMaxValueBytes = 255;
 constexpr std::uint16_t kImageResourcePatchyStarShapes = 4215;
 constexpr std::uint32_t kPatchyStarShapesMagic = 0x50746347U;  // 'PtcG'
 constexpr std::size_t kPatchyStarShapeEntryBytes = 76;
+// Plug-in image resource: 'PtcW', u16 version 1, u16 reserved 0, u32 count, then count entries
+// {u32 Photoshop lyid of a text layer; f64 word gap; f64 line gap; u32 box width in pixels; u64
+// FNV-1a digest of the text's UTF-16 code units, high byte first, with LF paragraph breaks; u32
+// line count, then the largest font size of each line as f64}, each f64 an IEEE 754 binary64
+// written big-endian. Carries "Fit lines to width" (docs/text-fit-lines.md) of a layer that is
+// otherwise ordinary text with every line's own size; the reader takes an entry only while the
+// layer's text, box width and sizes are still the ones it names. Photoshop may drop the resource
+// when it re-saves: the text then stays as it looks, without the setting.
+constexpr std::uint16_t kImageResourcePatchyFitLines = 4216;
+constexpr std::uint32_t kPatchyFitLinesMagic = 0x50746357U;  // 'PtcW'
 constexpr std::int32_t kDefaultGridCycle32 = 576;
 constexpr std::array<char, 4> kPatchyLayerStyleBlockKey{'p', 'l', 'F', 'X'};
 constexpr std::array<char, 4> kPatchyLayerStylePayloadSignature{'P', 'L', 'F', 'X'};
@@ -302,6 +312,7 @@ struct LayerRecord {
   // A Dynamic Text layer whose text, runs and paragraphs hold Photoshop's line layout: where the
   // geometry's origin (the first baseline) sits in the file's own text space.
   std::optional<std::array<double, 2>> text_dynamic_anchor;
+  std::array<double, 2> text_dynamic_gaps{1.0, 0.25};  // word and line gap, when there is an anchor
   // A Patchy-signed box block's baseline inset (-'bounds' top), folded back out of
   // text_geometry on read: the writer moved the transform origin down by it so Photoshop's
   // first baseline meets Qt's; the frame Patchy edits reopens at the restored origin. Becomes
@@ -1033,6 +1044,13 @@ void apply_recognized_text_resource(Document& document, std::span<const std::uin
 // or its one outline is no longer what the entry generates (live_polygon_matches_group).
 // Run before finalize_vector_layers; the layer's blocks stay as read.
 void apply_star_shape_resource(Document& document, std::span<const std::uint8_t> payload);
+// Resource 4216 (psd_fit_lines.cpp): "Fit lines to width" of the text layers that have it on, keyed
+// by 'lyid'. Empty for a document without one. The reader puts kLayerMetadataTextFitLines back on
+// the layers whose text, box width and line sizes are still the ones saved; any malformed field
+// rejects the whole record.
+bool layer_has_fit_lines_resource(const Layer& layer);
+std::vector<std::uint8_t> fit_lines_resource(const Document& document);
+void apply_fit_lines_resource(Document& document, std::span<const std::uint8_t> payload);
 // File Info (docs/file-info.md): moves the metadata-only resources (XMP, EXIF, IPTC,
 // caption digest, copyright flag/URL, thumbnails, version/print/auto-save info,
 // Patchy's 4213 text) out of metadata().raw_psd_image_resources into file_info(), so

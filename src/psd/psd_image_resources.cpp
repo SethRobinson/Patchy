@@ -1020,9 +1020,9 @@ const LiveShapeParams* star_shape_resource_params(const Layer& layer) {
 
 // Besides compound vectors, this also assigns a native 'lyid' to every layer
 // whose long-shadow fields must travel in resource 4212, to every Recognized
-// Text group for resource 4214 and to every shaped star for resource 4215 (all
-// three resources key by that id), so the prepared copy is the one the resource
-// writer sees.
+// Text group for resource 4214, to every shaped star for resource 4215 and to
+// every text layer with "Fit lines to width" for resource 4216 (they all key by
+// that id), so the prepared copy is the one the resource writer sees.
 std::optional<Document> prepare_compound_vector_psd(const Document& document) {
   std::optional<Document> prepared;
   if (document_has_compound_vectors(document)) { prepared = expand_compound_vectors(document, true); }
@@ -1040,7 +1040,7 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
       if (const auto id = photoshop_layer_id(layer)) { ++native_ids[*id]; }
       if (compound_vector_group_kind(layer) != CompoundVectorGroupKind::None ||
           layer_has_continuous_drop_shadow(layer) || recognized_text_group_value(layer).has_value() ||
-          star_shape_resource_params(layer) != nullptr) {
+          star_shape_resource_params(layer) != nullptr || layer_has_fit_lines_resource(layer)) {
         marked.push_back(layer.id());
       }
       self(self, layer.children());
@@ -1710,6 +1710,16 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
       if (resource.id != kImageResourcePatchyStarShapes || resource.payload.size() < 8) { return false; }
       BigEndianReader reader(resource.payload);
       return reader.read_u32() == kPatchyStarShapesMagic && reader.read_u16() == 1;
+    });
+  }
+  // "Fit lines to width" (resource 4216), keyed the same way.
+  if (auto fit_lines = layered ? fit_lines_resource(document) : std::vector<std::uint8_t>{}; !fit_lines.empty()) {
+    upsert_image_resource(*parsed, kImageResourcePatchyFitLines, std::move(fit_lines));
+  } else {
+    std::erase_if(*parsed, [](const auto& resource) {
+      if (resource.id != kImageResourcePatchyFitLines || resource.payload.size() < 8) { return false; }
+      BigEndianReader reader(resource.payload);
+      return reader.read_u32() == kPatchyFitLinesMagic && reader.read_u16() == 1;
     });
   }
   const auto had_link_resource = std::any_of(parsed->begin(), parsed->end(), [](const ImageResource& resource) {

@@ -25226,6 +25226,10 @@ Do you want to replace it?</source>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Вирівнювання, відступи й інтервали абзацу, марковані й нумеровані списки</translation>
     </message>
+    <message>
+        <source>Size every line of text so that it fills the box from side to side</source>
+        <translation>Дібрати розмір кожного рядка тексту так, щоб він заповнював рамку від краю до краю</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40999,6 +41003,50 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>List level:</source>
         <translation>Рівень списку:</translation>
     </message>
+    <message>
+        <source>Fit lines to width</source>
+        <translation>Припасувати рядки до ширини</translation>
+    </message>
+    <message>
+        <source>Size every line so that its letters are as wide as the text box. A line ends where you press Enter.</source>
+        <translation>Добирає розмір кожного рядка так, щоб його літери були завширшки з текстову рамку. Рядок закінчується там, де ви натиснули Enter.</translation>
+    </message>
+    <message>
+        <source>Word gap:</source>
+        <translation>Проміжок між словами:</translation>
+    </message>
+    <message>
+        <source>Width of the spaces in fitted lines, compared with the font&apos;s own</source>
+        <translation>Ширина пробілів у припасованих рядках порівняно з шириною у шрифті</translation>
+    </message>
+    <message>
+        <source>Line gap:</source>
+        <translation>Проміжок між рядками:</translation>
+    </message>
+    <message>
+        <source>Space between fitted lines, compared with the average height of their letters</source>
+        <translation>Відстань між припасованими рядками порівняно із середньою висотою їхніх літер</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width needs horizontal text that is not in a shape or on a path.</source>
+        <translation>Команді «Припасувати рядки до ширини» потрібен горизонтальний текст не у фігурі й не на контурі.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width does not work with bullets or numbering. Remove the list first.</source>
+        <translation>«Припасувати рядки до ширини» не працює з маркерами й нумерацією. Спершу приберіть список.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before adding bullets or numbering.</source>
+        <translation>Вимкніть «Припасувати рядки до ширини», перш ніж додавати маркери чи нумерацію.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before making the text vertical.</source>
+        <translation>Вимкніть «Припасувати рядки до ширини», перш ніж робити текст вертикальним.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width</source>
+        <translation>Припасувати рядки до ширини</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44877,6 +44925,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
         <translation>%1: paragraph.listLevel має бути цілим числом від 0 до %2.</translation>
+    </message>
+    <message>
+        <source>%1 must be true, false, null or an object with width, wordGap and lineGap.</source>
+        <translation>%1 має бути true, false, null або об&apos;єктом із width, wordGap і lineGap.</translation>
+    </message>
+    <message>
+        <source>%1: unknown option %2. It takes width, wordGap and lineGap.</source>
+        <translation>%1: невідомий параметр %2. Можливі width, wordGap і lineGap.</translation>
+    </message>
+    <message>
+        <source>Set textFitLines to null before making the text vertical.</source>
+        <translation>Задайте textFitLines значення null, перш ніж робити текст вертикальним.</translation>
+    </message>
+    <message>
+        <source>fitLines needs horizontal text without a list, an area or a path.</source>
+        <translation>Для fitLines потрібен горизонтальний текст без списку, області та контуру.</translation>
     </message>
 </context>
 <context>

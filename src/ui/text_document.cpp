@@ -46,7 +46,7 @@ void scale_document_font_widths(QTextDocument& document, double scale);
 QString normalized_rich_text_html(const QTextDocument& source);
 void apply_plain_text_format(QTextDocument& document, const QFont& font, QColor color);
 void resolve_document_font_styles(QTextDocument& document);
-void apply_faux_bold_to_document(QTextDocument& document);
+void apply_faux_bold_to_document(QTextDocument& document, double magnification);
 
 bool is_text_runs_version_line(const QString& line) {
   if (line.size() < 2 || line.front() != QLatin1Char('v')) {
@@ -381,6 +381,8 @@ namespace {
 // text_layout.hpp (UserProperty + 31 to + 63).
 constexpr int kTextDocumentFormatZoomProperty = QTextFormat::UserProperty + 64;
 constexpr int kTextDocumentProgrammaticSerialProperty = QTextFormat::UserProperty + 65;
+constexpr int kTextDocumentFitLinesProperty = QTextFormat::UserProperty + 73;
+constexpr int kTextDocumentFitLinesSerialProperty = QTextFormat::UserProperty + 76;
 }  // namespace
 
 ProgrammaticTextEdit::ProgrammaticTextEdit(QTextDocument& document)
@@ -429,6 +431,37 @@ void set_text_document_format_zoom(QTextDocument& document, double zoom) {
   auto format = root->frameFormat();
   format.setProperty(kTextDocumentFormatZoomProperty, zoom);
   root->setFrameFormat(format);
+}
+
+std::optional<TextFitLines> text_document_fit_lines(const QTextDocument& document) {
+  const auto* root = document.rootFrame();
+  const auto value = root == nullptr ? QVariant() : root->frameFormat().property(kTextDocumentFitLinesProperty);
+  return value.isValid() ? parse_text_fit_lines(value.toString().toStdString()) : std::nullopt;
+}
+
+void set_text_document_fit_lines(QTextDocument& document, const std::optional<TextFitLines>& fit) {
+  auto* root = document.rootFrame();
+  const auto before = text_document_fit_lines(document);
+  if (root == nullptr || before == fit) {
+    return;
+  }
+  auto format = root->frameFormat();
+  if (fit.has_value()) {
+    format.setProperty(kTextDocumentFitLinesProperty, QString::fromStdString(serialize_text_fit_lines(*fit)));
+    if (!before.has_value()) {
+      static int last_serial = 0;
+      format.setProperty(kTextDocumentFitLinesSerialProperty, ++last_serial);
+    }
+  } else {
+    format.clearProperty(kTextDocumentFitLinesProperty);
+    format.clearProperty(kTextDocumentFitLinesSerialProperty);
+  }
+  root->setFrameFormat(format);
+}
+
+int text_document_fit_lines_serial(const QTextDocument& document) {
+  const auto* root = document.rootFrame();
+  return root == nullptr ? 0 : root->frameFormat().property(kTextDocumentFitLinesSerialProperty).toInt();
 }
 
 QTextCharFormat text_format_with_smoothing(QTextCharFormat format, int anti_alias) {
@@ -614,6 +647,9 @@ bool scale_text_char_format(QTextCharFormat& format, double scale) {
   if (std::isfinite(before_exact_size) && before_exact_size > 0.0) {
     const auto scaled_exact = before_exact_size * scale;
     format.setProperty(kTextExactSizeFormatProperty, scaled_exact);
+    if (format.hasProperty(kTextFitSizeFormatProperty)) {
+      format.setProperty(kTextFitSizeFormatProperty, format.property(kTextFitSizeFormatProperty).toDouble() * scale);
+    }
     // Re-derive the int pixel size from the exact value so repeated zoom round trips
     // do not accumulate integer-rounding drift. The exact size is the FontSize basis;
     // the glyph pixel size folds the character panel's vertical scale back in.
@@ -778,6 +814,62 @@ QString normalized_rich_text_html(const QTextDocument& source) {
   return copy.toHtml();
 }
 
+// The vertical-scale-free FontSize basis of a format, tolerating formats whose pixel size
+// already folds an older vertical scale in (photoshop_char_exact_size would double-fold it).
+double character_format_size_basis(const QTextCharFormat& format) {
+  if (format.hasProperty(kTextExactSizeFormatProperty)) {
+    const auto exact = format.property(kTextExactSizeFormatProperty).toDouble();
+    if (std::isfinite(exact) && exact > 0.0) {
+      return exact;
+    }
+  }
+  double old_vertical = 1.0;
+  if (format.hasProperty(kTextVerticalScaleFormatProperty)) {
+    const auto value = format.property(kTextVerticalScaleFormatProperty).toDouble();
+    if (std::isfinite(value) && value > 0.01 && value < 100.0) {
+      old_vertical = value;
+    }
+  }
+  const auto font = format.font();
+  if (font.pixelSize() > 0) {
+    return static_cast<double>(font.pixelSize()) / old_vertical;
+  }
+  return font.pointSizeF() > 0.0 ? font.pointSizeF() : 12.0;
+}
+
+double character_format_scale_property(const QTextCharFormat& format, int property_id) {
+  if (format.hasProperty(property_id)) {
+    const auto value = format.property(property_id).toDouble();
+    if (std::isfinite(value) && value > 0.01 && value < 100.0) {
+      return value;
+    }
+  }
+  return 1.0;
+}
+
+// The font a format's exact size, tracking and glyph scales ask for: V is in the pixel size and the
+// stretch carries the width-to-height ratio.
+void apply_character_format_glyph_scale(QTextCharFormat& format) {
+  const auto exact = character_format_size_basis(format);
+  const auto horizontal = character_format_scale_property(format, kTextHorizontalScaleFormatProperty);
+  const auto vertical = character_format_scale_property(format, kTextVerticalScaleFormatProperty);
+  auto font = format.font();
+  if (font.pixelSize() > 0 || font.pointSizeF() <= 0.0) {
+    font.setPixelSize(std::max(1, static_cast<int>(std::lround(exact * vertical))));
+  }
+  const auto stretch_ratio = horizontal / vertical;
+  set_stretch_for_advance_ratio(
+      font, stretch_ratio,
+      std::clamp(static_cast<int>(std::lround(stretch_ratio * 100.0)), 1, kLargestFontStretch));
+  const auto tracking = format.hasProperty(kTextTrackingFormatProperty)
+                            ? format.property(kTextTrackingFormatProperty).toDouble()
+                            : 0.0;
+  if (std::isfinite(tracking) && std::abs(tracking) > 0.0001) {
+    font.setLetterSpacing(QFont::AbsoluteSpacing, tracking / 1000.0 * exact * horizontal);
+  }
+  format.setFont(font);
+}
+
 std::unique_ptr<QTextDocument> copy_text_document_formats(const QTextDocument& source) {
   auto document = std::make_unique<QTextDocument>();
   document->setDocumentMargin(0);
@@ -826,6 +918,7 @@ std::unique_ptr<QTextDocument> copy_text_document_formats(const QTextDocument& s
       }
     }
   }
+  set_text_document_fit_lines(*document, text_document_fit_lines(source));
   return document;
 }
 
@@ -1566,7 +1659,7 @@ bool substitute_missing_document_font_families(QTextDocument& document, const Te
   return !patches.empty();
 }
 
-void apply_faux_bold_to_document(QTextDocument& document) {
+void apply_faux_bold_to_document(QTextDocument& document, double magnification) {
   struct FauxBoldRange {
     int start{0};
     int length{0};
@@ -1590,7 +1683,7 @@ void apply_faux_bold_to_document(QTextDocument& document) {
       const auto pixel_size = font.pixelSize() > 0 ? static_cast<double>(font.pixelSize())
                                                    : std::max(1.0, font.pointSizeF());
       const auto advance = kFauxBoldAdvanceEmFraction * pixel_size;
-      const auto stroke = std::min(advance, kFauxBoldMaxStrokePixels);
+      const auto stroke = std::min(advance, kFauxBoldMaxStrokePixels * magnification);
       if (!(stroke > 0.0)) {
         continue;
       }
@@ -2230,10 +2323,103 @@ bool text_settings_on_path(const TextToolSettings& settings) {
          valid_text_path(*settings.path);
 }
 
+bool text_settings_fit_lines(const TextToolSettings& settings) {
+  return settings.fit_lines.has_value() && settings.boxed && settings.photoshop_layout && !settings.vertical &&
+         !settings.area.has_value() && !settings.path.has_value();
+}
+
+double text_layout_magnification(const TextToolSettings& settings, const QString& rich_text_runs, double scale) {
+  if (!text_settings_fit_lines(settings) || !std::isfinite(scale) || !(scale > 0.0)) {
+    return 1.0;
+  }
+  // A size is rounded by up to half a layout pixel, so 4096 of them keep a line of 2000 px within a
+  // quarter of a pixel. The rest are Qt's own limits: a face's largest pixel size, and its 26.6
+  // positions, which end at 33 million.
+  constexpr double kFineSize = 4096.0;
+  constexpr double kLargestSize = 32768.0;
+  constexpr double kLargestExtent = 1.0e7;
+  constexpr double kLargestMagnification = 4096.0;
+  double smallest = 0.0;
+  double largest = 0.0;
+  for (const auto& raw_line : rich_text_runs.split(QLatin1Char('\n'))) {
+    const auto fields = raw_line.trimmed().split(QLatin1Char('\t'));
+    if (fields.size() < 7) {
+      continue;  // version header / malformed line
+    }
+    const auto vertical_scale = fields.size() >= 11 ? fields[10].toDouble() : 1.0;
+    const auto size = fields[2].toDouble() * scale *
+                      (std::isfinite(vertical_scale) && vertical_scale > 0.01 && vertical_scale < 100.0 ? vertical_scale : 1.0);
+    if (!std::isfinite(size) || !(size > 0.0)) {
+      continue;
+    }
+    smallest = smallest > 0.0 ? std::min(smallest, size) : size;
+    largest = std::max(largest, size);
+  }
+  if (!(largest > 0.0)) {
+    return 1.0;
+  }
+  const auto line_count = static_cast<double>(settings.text.count(QLatin1Char('\n')) + 1);
+  const auto extent = std::max(settings.box_width * scale, line_count * largest * 1.5);
+  double magnification = 1.0;
+  while (smallest * magnification < kFineSize && largest * magnification * 2.0 <= kLargestSize &&
+         extent * magnification * 2.0 <= kLargestExtent && magnification < kLargestMagnification) {
+    magnification *= 2.0;
+  }
+  return magnification;
+}
+
+double text_layout_magnification_of(const QTextDocument& document) {
+  const auto value = document.property(kTextLayoutMagnificationProperty);
+  const auto magnification = value.isValid() ? value.toDouble() : 1.0;
+  return std::isfinite(magnification) && magnification > 0.0 ? magnification : 1.0;
+}
+
+namespace {
+
+// Qt lays no line out past its frame: a negative margin counts as none. Photoshop does (a paragraph's
+// negative indents widen its lines beyond the box; COM probe, January 2027). So the document's frame
+// widens by the largest of them, every paragraph's margins grow by as much, and what was negative is the
+// rest. The paragraphs remember their own margins, as the items of a list do.
+void let_paragraphs_reach_past_the_box(QTextDocument& document) {
+  double left = 0.0;
+  double right = 0.0;
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    const auto format = block.blockFormat();
+    left = std::max(left, -format.leftMargin());
+    right = std::max(right, -format.rightMargin());
+  }
+  if (!(left > 0.0) && !(right > 0.0)) {
+    return;
+  }
+  left = std::ceil(left);
+  right = std::ceil(right);
+  QTextCursor cursor(&document);
+  cursor.beginEditBlock();
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    cursor.setPosition(block.position());
+    auto format = cursor.blockFormat();
+    if (!format.hasProperty(kTextBlockListOwnMarginsProperty)) {
+      format.setProperty(kTextBlockListOwnMarginsProperty, QPointF(format.leftMargin(), format.rightMargin()));
+    }
+    format.setLeftMargin(format.leftMargin() + left);
+    format.setRightMargin(format.rightMargin() + right);
+    cursor.setBlockFormat(format);
+  }
+  auto frame = document.rootFrame()->frameFormat();
+  frame.setLeftMargin(-left);
+  frame.setRightMargin(-right);
+  frame.setTopMargin(0.0);
+  frame.setBottomMargin(0.0);
+  document.rootFrame()->setFrameFormat(frame);
+  cursor.endEditBlock();
+}
+
+}  // namespace
+
 TextRenderDocument build_text_render_document(const TextToolSettings& settings, QColor color,
                                               std::int32_t max_width, const QString& paragraph_runs,
                                               const QString& rich_text_runs, double metric_scale,
-                                              double layout_scale, double box_scale) {
+                                              double layout_scale, double box_scale, double magnification) {
   TextRenderDocument result;
   metric_scale = std::clamp(std::isfinite(metric_scale) ? metric_scale : 1.0, 0.5, 1.5);
   layout_scale = std::isfinite(layout_scale) && layout_scale > 0.01 ? layout_scale : 1.0;
@@ -2269,12 +2455,17 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
   auto& document = *result.document;
   document.setDocumentMargin(0);
   document.setDefaultFont(result.font);
+  if (text_settings_fit_lines(settings) || magnification != 1.0) {
+    document.setProperty(kTextLayoutMagnificationProperty, magnification);
+  }
   QTextOption option;
   // Vertical text is laid out horizontally with NoWrap for shaping only; the vertical plan
   // wraps it by cells at the frame height.
   // A word longer than the path range breaks inside the word, as Photoshop cuts it.
+  const bool one_line_each = text_settings_fit_lines(settings) && settings.fit_lines->on;
   option.setWrapMode(on_path ? QTextOption::WrapAtWordBoundaryOrAnywhere
-                     : settings.boxed && !settings.vertical ? QTextOption::WordWrap : QTextOption::NoWrap);
+                     : settings.boxed && !settings.vertical && !one_line_each ? QTextOption::WordWrap
+                                                                              : QTextOption::NoWrap);
   option.setUseDesignMetrics(true);
   document.setDefaultTextOption(option);
   if (!rich_text_runs.trimmed().isEmpty()) {
@@ -2309,7 +2500,7 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
   apply_text_character_styles_to_document(document, settings.vertical);
   // Faux bold before any layout: its stroke widens every advance, so the lines have to be laid
   // out with it already in place.
-  apply_faux_bold_to_document(document);
+  apply_faux_bold_to_document(document, magnification);
   // NoWrap point text must size to the tight glyph idealWidth.  Passing an explicit textWidth makes
   // Qt report THAT width from document.size().width() (not the ideal width) whenever it exceeds the
   // content, which -- when max_width is a layer's already-scaled pixel bounds -- inflated the rendered
@@ -2324,6 +2515,9 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
                                    settings.vertical                                         ? TextListFlow::Vertical
                                    : settings.boxed || settings.area.has_value() || on_path ? TextListFlow::Frame
                                                                                              : TextListFlow::Point);
+    if (settings.boxed && !settings.area.has_value() && !settings.vertical) {
+      let_paragraphs_reach_past_the_box(document);
+    }
   }
   if (settings.boxed && !settings.area.has_value() && !settings.vertical) {
     // Before the forced flag below: this relays the document out once more.

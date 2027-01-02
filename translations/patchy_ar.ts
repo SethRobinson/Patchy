@@ -25493,6 +25493,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>محاذاة الفقرة والمسافات البادئة والتباعد والقوائم النقطية والمرقمة</translation>
     </message>
+    <message>
+        <source>Size every line of text so that it fills the box from side to side</source>
+        <translation>ضبط حجم كل سطر من النص ليملأ المربع من جانب إلى آخر</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -41455,6 +41459,50 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>List level:</source>
         <translation>مستوى القائمة:</translation>
     </message>
+    <message>
+        <source>Fit lines to width</source>
+        <translation>ملاءمة الأسطر مع العرض</translation>
+    </message>
+    <message>
+        <source>Size every line so that its letters are as wide as the text box. A line ends where you press Enter.</source>
+        <translation>يُضبط حجم كل سطر بحيث تكون حروفه بعرض مربع النص. ينتهي السطر حيث تضغط Enter.</translation>
+    </message>
+    <message>
+        <source>Word gap:</source>
+        <translation>تباعد الكلمات:</translation>
+    </message>
+    <message>
+        <source>Width of the spaces in fitted lines, compared with the font&apos;s own</source>
+        <translation>عرض المسافات في الأسطر الملاءمة مقارنة بعرضها الأصلي في الخط</translation>
+    </message>
+    <message>
+        <source>Line gap:</source>
+        <translation>تباعد الأسطر:</translation>
+    </message>
+    <message>
+        <source>Space between fitted lines, compared with the average height of their letters</source>
+        <translation>المسافة بين الأسطر الملاءمة مقارنة بمتوسط ارتفاع حروفها</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width needs horizontal text that is not in a shape or on a path.</source>
+        <translation>تحتاج «ملاءمة الأسطر مع العرض» إلى نص أفقي ليس داخل شكل ولا على مسار.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width does not work with bullets or numbering. Remove the list first.</source>
+        <translation>لا تعمل «ملاءمة الأسطر مع العرض» مع التعداد النقطي أو الترقيم. أزل القائمة أولا.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before adding bullets or numbering.</source>
+        <translation>أوقف «ملاءمة الأسطر مع العرض» قبل إضافة التعداد النقطي أو الترقيم.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before making the text vertical.</source>
+        <translation>أوقف «ملاءمة الأسطر مع العرض» قبل جعل النص عموديا.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width</source>
+        <translation>ملاءمة الأسطر مع العرض</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45351,6 +45399,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
         <translation>%1: يجب أن يكون paragraph.listLevel عددا صحيحا من 0 إلى %2.</translation>
+    </message>
+    <message>
+        <source>%1 must be true, false, null or an object with width, wordGap and lineGap.</source>
+        <translation>يجب أن يكون %1 إما true أو false أو null أو كائنا يحتوي على width وwordGap وlineGap.</translation>
+    </message>
+    <message>
+        <source>%1: unknown option %2. It takes width, wordGap and lineGap.</source>
+        <translation>%1: خيار غير معروف %2. الخيارات المقبولة هي width وwordGap وlineGap.</translation>
+    </message>
+    <message>
+        <source>Set textFitLines to null before making the text vertical.</source>
+        <translation>عيّن textFitLines إلى null قبل جعل النص عموديا.</translation>
+    </message>
+    <message>
+        <source>fitLines needs horizontal text without a list, an area or a path.</source>
+        <translation>يحتاج fitLines إلى نص أفقي بلا قائمة أو منطقة أو مسار.</translation>
     </message>
 </context>
 <context>

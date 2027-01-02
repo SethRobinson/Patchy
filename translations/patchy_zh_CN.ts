@@ -25048,6 +25048,10 @@ Do you want to replace it?</source>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>段落对齐、缩进、间距、项目符号和编号列表</translation>
     </message>
+    <message>
+        <source>Size every line of text so that it fills the box from side to side</source>
+        <translation>调整每行文字的大小，使其从左到右填满文本框</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40695,6 +40699,50 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>List level:</source>
         <translation>列表级别:</translation>
     </message>
+    <message>
+        <source>Fit lines to width</source>
+        <translation>使各行适合宽度</translation>
+    </message>
+    <message>
+        <source>Size every line so that its letters are as wide as the text box. A line ends where you press Enter.</source>
+        <translation>调整每行的大小，使其文字与文本框同宽。在按下 Enter 键的位置换行。</translation>
+    </message>
+    <message>
+        <source>Word gap:</source>
+        <translation>单词间隙:</translation>
+    </message>
+    <message>
+        <source>Width of the spaces in fitted lines, compared with the font&apos;s own</source>
+        <translation>适合宽度的行中空格的宽度，以字体自身的宽度为准</translation>
+    </message>
+    <message>
+        <source>Line gap:</source>
+        <translation>行间隙:</translation>
+    </message>
+    <message>
+        <source>Space between fitted lines, compared with the average height of their letters</source>
+        <translation>适合宽度的各行之间的距离，以其文字的平均高度为准</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width needs horizontal text that is not in a shape or on a path.</source>
+        <translation>“使各行适合宽度”需要横排文字，且文字不在形状内或路径上。</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width does not work with bullets or numbering. Remove the list first.</source>
+        <translation>“使各行适合宽度”不能与项目符号或编号一起使用。请先移除列表。</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before adding bullets or numbering.</source>
+        <translation>添加项目符号或编号之前，请先关闭“使各行适合宽度”。</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before making the text vertical.</source>
+        <translation>将文字改为直排之前，请先关闭“使各行适合宽度”。</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width</source>
+        <translation>使各行适合宽度</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44561,6 +44609,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
         <translation>%1: paragraph.listLevel 必须是 0 到 %2 之间的整数。</translation>
+    </message>
+    <message>
+        <source>%1 must be true, false, null or an object with width, wordGap and lineGap.</source>
+        <translation>%1 必须是 true、false、null，或包含 width、wordGap 和 lineGap 的对象。</translation>
+    </message>
+    <message>
+        <source>%1: unknown option %2. It takes width, wordGap and lineGap.</source>
+        <translation>%1：未知选项 %2。可用选项为 width、wordGap 和 lineGap。</translation>
+    </message>
+    <message>
+        <source>Set textFitLines to null before making the text vertical.</source>
+        <translation>将文字改为直排之前，请先将 textFitLines 设为 null。</translation>
+    </message>
+    <message>
+        <source>fitLines needs horizontal text without a list, an area or a path.</source>
+        <translation>fitLines 需要没有列表、区域或路径的横排文字。</translation>
     </message>
 </context>
 <context>

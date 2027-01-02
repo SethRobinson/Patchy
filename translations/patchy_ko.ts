@@ -25048,6 +25048,10 @@ Do you want to replace it?</source>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>단락 정렬, 들여쓰기, 간격, 글머리 기호와 번호 매기기 목록</translation>
     </message>
+    <message>
+        <source>Size every line of text so that it fills the box from side to side</source>
+        <translation>텍스트의 각 줄이 상자를 좌우로 가득 채우도록 크기를 맞춥니다</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40695,6 +40699,50 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>List level:</source>
         <translation>목록 수준:</translation>
     </message>
+    <message>
+        <source>Fit lines to width</source>
+        <translation>줄을 너비에 맞추기</translation>
+    </message>
+    <message>
+        <source>Size every line so that its letters are as wide as the text box. A line ends where you press Enter.</source>
+        <translation>각 줄의 글자가 텍스트 상자만큼 넓어지도록 크기를 정합니다. 줄은 Enter 키를 누른 곳에서 끝납니다.</translation>
+    </message>
+    <message>
+        <source>Word gap:</source>
+        <translation>단어 간격:</translation>
+    </message>
+    <message>
+        <source>Width of the spaces in fitted lines, compared with the font&apos;s own</source>
+        <translation>맞춘 줄의 공백 너비(글꼴 본래 너비 기준)</translation>
+    </message>
+    <message>
+        <source>Line gap:</source>
+        <translation>줄 간격:</translation>
+    </message>
+    <message>
+        <source>Space between fitted lines, compared with the average height of their letters</source>
+        <translation>맞춘 줄 사이의 간격(글자 평균 높이 기준)</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width needs horizontal text that is not in a shape or on a path.</source>
+        <translation>&apos;줄을 너비에 맞추기&apos;는 모양 안이나 패스 위에 있지 않은 가로 텍스트에서만 쓸 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width does not work with bullets or numbering. Remove the list first.</source>
+        <translation>&apos;줄을 너비에 맞추기&apos;는 글머리 기호나 번호 매기기와 함께 쓸 수 없습니다. 먼저 목록을 제거하세요.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before adding bullets or numbering.</source>
+        <translation>글머리 기호나 번호를 추가하기 전에 &apos;줄을 너비에 맞추기&apos;를 끄세요.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before making the text vertical.</source>
+        <translation>텍스트를 세로로 바꾸기 전에 &apos;줄을 너비에 맞추기&apos;를 끄세요.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width</source>
+        <translation>줄을 너비에 맞추기</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44561,6 +44609,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
         <translation>%1: paragraph.listLevel은 0에서 %2 사이의 정수여야 합니다.</translation>
+    </message>
+    <message>
+        <source>%1 must be true, false, null or an object with width, wordGap and lineGap.</source>
+        <translation>%1은(는) true, false, null 또는 width, wordGap, lineGap이 있는 객체여야 합니다.</translation>
+    </message>
+    <message>
+        <source>%1: unknown option %2. It takes width, wordGap and lineGap.</source>
+        <translation>%1: 알 수 없는 옵션 %2. width, wordGap, lineGap을 쓸 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Set textFitLines to null before making the text vertical.</source>
+        <translation>텍스트를 세로로 바꾸기 전에 textFitLines를 null로 설정하세요.</translation>
+    </message>
+    <message>
+        <source>fitLines needs horizontal text without a list, an area or a path.</source>
+        <translation>fitLines에는 목록, 영역, 패스가 없는 가로 텍스트가 필요합니다.</translation>
     </message>
 </context>
 <context>

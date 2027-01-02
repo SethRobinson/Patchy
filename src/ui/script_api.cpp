@@ -270,6 +270,56 @@ bool parse_paragraph_metrics(ScriptEngineHost& host, const QJSValue& value, cons
          read("spaceAfter", &out->space_after);
 }
 
+// "Fit lines to width": true, or {width, wordGap, lineGap} with any of them (a missing one keeps its value);
+// false or null turns it off.
+bool parse_text_fit_lines(ScriptEngineHost& host, const QJSValue& value, const char* verb, TextFitLinesChange* out) {
+  const auto name = QString::fromLatin1(verb);
+  if (value.isNull() || value.isBool()) {
+    out->on = value.toBool();
+    return true;
+  }
+  if (!value.isObject() || value.isArray() || value.isCallable()) {
+    host.throw_js_error(
+        ScriptEngineHost::tr("%1 must be true, false, null or an object with width, wordGap and lineGap.").arg(name));
+    return false;
+  }
+  out->on = true;
+  QJSValueIterator it(value);
+  while (it.hasNext()) {
+    it.next();
+    const auto number = it.value().isNumber() ? it.value().toNumber() : std::numeric_limits<double>::quiet_NaN();
+    const auto read = [&](double smallest, double largest) {
+      if (number >= smallest && number <= largest) {
+        return true;
+      }
+      host.throw_js_error(ScriptEngineHost::tr("%1: %2 must be a number from %3 to %4.")
+                              .arg(name, it.name(), QString::number(smallest), QString::number(largest)));
+      return false;
+    };
+    if (it.name() == QLatin1String("width")) {
+      if (!read(16.0, 30000.0)) {
+        return false;
+      }
+      out->width = static_cast<int>(std::lround(number));
+    } else if (it.name() == QLatin1String("wordGap")) {
+      if (!read(0.0, kTextFitLargestWordGap)) {
+        return false;
+      }
+      out->word_gap = number;
+    } else if (it.name() == QLatin1String("lineGap")) {
+      if (!read(0.0, kTextFitLargestLineGap)) {
+        return false;
+      }
+      out->line_gap = number;
+    } else {
+      host.throw_js_error(ScriptEngineHost::tr("%1: unknown option %2. It takes width, wordGap and lineGap.")
+                              .arg(name, it.name()));
+      return false;
+    }
+  }
+  return true;
+}
+
 bool parse_text_runs(ScriptEngineHost& host, const QJSValue& value, const char* verb,
                      std::vector<ScriptEngineHost::TextRunParams>* runs) {
   if (!value.isArray()) {
@@ -1042,6 +1092,10 @@ void ScriptLayerObject::set_text_orientation(const QString& orientation) {
     host_.throw_js_error(ScriptEngineHost::tr("textOrientation must be 'horizontal' or 'vertical'."));
     return;
   }
+  if (orientation == QLatin1String("vertical") && host_.text_layer_fit_lines(session_id_, layer_id_).has_value()) {
+    host_.throw_js_error(ScriptEngineHost::tr("Set textFitLines to null before making the text vertical."));
+    return;
+  }
   if (!host_.set_text_layer_orientation(session_id_, layer_id_, orientation)) {
     host_.throw_js_error(ScriptEngineHost::tr("Could not edit the text layer."));
   }
@@ -1259,8 +1313,38 @@ void ScriptLayerObject::set_text_paragraph(const QJSValue& paragraph) {
   if (!parse_paragraph_metrics(host_, paragraph, "textParagraph", &metrics)) {
     return;
   }
-  if (!host_.set_text_layer_paragraph(session_id_, layer_id_, metrics)) {
-    host_.throw_js_error(ScriptEngineHost::tr("Could not edit the text layer."));
+  QString refusal;
+  if (!host_.set_text_layer_paragraph(session_id_, layer_id_, metrics, &refusal)) {
+    host_.throw_js_error(refusal.isEmpty() ? ScriptEngineHost::tr("Could not edit the text layer.") : refusal);
+  }
+}
+
+QJSValue ScriptLayerObject::text_fit_lines() const {
+  const ScriptApiCall api_call(host_);
+  const auto fit = host_.text_layer_fit_lines(session_id_, layer_id_);
+  if (!fit.has_value()) {
+    return QJSValue(QJSValue::NullValue);
+  }
+  auto object = host_.engine()->newObject();
+  object.setProperty(QStringLiteral("width"), host_.text_layer_box(session_id_, layer_id_).width());
+  object.setProperty(QStringLiteral("wordGap"), fit->word_gap);
+  object.setProperty(QStringLiteral("lineGap"), fit->line_gap);
+  return object;
+}
+
+void ScriptLayerObject::set_text_fit_lines(const QJSValue& fit) {
+  const ScriptApiCall api_call(host_);
+  if (!host_.layer_is_text_layer(session_id_, layer_id_)) {
+    host_.throw_js_error(ScriptEngineHost::tr("This layer is not a text layer."));
+    return;
+  }
+  TextFitLinesChange change;
+  if (!parse_text_fit_lines(host_, fit, "textFitLines", &change)) {
+    return;
+  }
+  QString refusal;
+  if (!host_.set_text_layer_fit_lines(session_id_, layer_id_, change, &refusal)) {
+    host_.throw_js_error(refusal.isEmpty() ? ScriptEngineHost::tr("Could not edit the text layer.") : refusal);
   }
 }
 
@@ -3715,6 +3799,21 @@ QJSValue ScriptDocumentObject::addTextLayer(const QJSValue& text, const QJSValue
         !paragraph.isUndefined() && !paragraph.isNull()) {
       if (!parse_paragraph_metrics(host_, paragraph, "addTextLayer", &params.paragraph)) {
         return QJSValue();
+      }
+    }
+    if (const auto fit = options.property(QStringLiteral("fitLines")); !fit.isUndefined() && !fit.isNull()) {
+      TextFitLinesChange change;
+      if (!parse_text_fit_lines(host_, fit, "fitLines", &change)) {
+        return QJSValue();
+      }
+      if (change.on.value_or(false)) {
+        if (params.orientation == QLatin1String("vertical") || params.area.has_value() || params.path.has_value() ||
+            params.paragraph.list_style.value_or(TextListStyle::None) != TextListStyle::None) {
+          host_.throw_js_error(ScriptEngineHost::tr(
+              "fitLines needs horizontal text without a list, an area or a path."));
+          return QJSValue();
+        }
+        params.fit_lines = change;
       }
     }
   }

@@ -141,7 +141,7 @@ In [legal-constraints-interface.md](legal-constraints-interface.md#assets-panel)
 
 ## Lines sized to one width
 
-In [legal-constraints-interface.md](legal-constraints-interface.md#lines-sized-to-one-width) (GitHub issue 896, compared 2027-01-02, not built): each line from its own width and the box width only, line breaks by the user, no circle, arch or bow.
+In [legal-constraints-interface.md](legal-constraints-interface.md#lines-sized-to-one-width) (GitHub issue 896, compared and built 2027-01-02): each line from its own width and the box width only, line breaks by the user, no circle, arch or bow.
 
 ## Bullets and numbering
 

@@ -1,6 +1,6 @@
 # Patent research: lines sized to one width (Dynamic Text, GitHub #896)
 
-Engineering record of the search made on 2027-01-01 and 2027-01-02, before any such layout is built. The binding limits are in [legal-constraints-interface.md](legal-constraints-interface.md#lines-sized-to-one-width); how Patchy reads and keeps Photoshop's own Dynamic Text layers is in [txt2-dynamic-text.md](txt2-dynamic-text.md) and adds no layout of its own. Claims were read at the USPTO Patent Public Search service ([method](patent-research.md#reading-patent-text)) on those two days. An end date is the earliest non-provisional filing date plus 20 years plus the term adjustment, before any terminal disclaimer; the service gives no fee or lapse status.
+Engineering record of the search made on 2027-01-01 and 2027-01-02, before such a layout was built. [What was built](#what-was-built) is compared at the end. The binding limits are in [legal-constraints-interface.md](legal-constraints-interface.md#lines-sized-to-one-width); how Patchy reads and keeps Photoshop's own Dynamic Text layers is in [txt2-dynamic-text.md](txt2-dynamic-text.md) and adds no layout of its own. Claims were read at the USPTO Patent Public Search service ([method](patent-research.md#reading-patent-text)) on those two days. An end date is the earliest non-provisional filing date plus 20 years plus the term adjustment, before any terminal disclaimer; the service gives no fee or lapse status.
 
 ## The design compared
 
@@ -39,8 +39,19 @@ Also read, each without a step that sizes lines to one width: Adobe US 9613007 (
 - **d**: kept out. Breaking a paragraph into the number of lines that fills a box best is where US 8484562 sits, to about December 2030. Breaking lines at a fixed width before sizing them compares no candidates, but it has not been compared and waits for its own claim read.
 - **Circle, arch and bow**: kept out; nothing here compares them.
 
+## What was built
+
+Fit Lines to Width ([text-fit-lines.md](text-fit-lines.md), 2027-01-02) is the design above with parts a, b and c, without d and without curves. Step by step:
+
+- `line_changes` takes two numbers for a line's size: the ink width of that line, measured as laid out, and the box width. The factor is the second over the first. The only other inputs are two caps, the largest and the smallest letter size.
+- A box resize writes the new width and runs the same calculation. The old width, the old height and the area are not read, and nothing about the box's use of space is computed or stored: the record holds the switch and the two gaps.
+- The height is an output: the sum of the lines and the gaps. The handles that would set it are hidden.
+- The text is laid out as one line for each paragraph, with the paragraphs the user typed. No other line count is laid out or compared. The up to six passes repeat the same lines to correct rounding.
+- A line without letters has no width to fit. It takes the smaller size of the two lines around it, as the room it keeps free.
+- No picture is read. Lines are straight; Warp Text is applied afterwards to the finished text, as to any text.
+
 ## Queries
 
 USPTO service, US patents and published applications. Claim text: a font size for each line with the same, equal or uniform width; each line scaled to an equal or common width; lines of the same width with font or scale; first line and second line with font size and width. All of these gave no hits. Titles and claims: text with bounding box, shape, fit, fill and resizing; Adobe filings since 2020 with text in the title; the classes G06F40/109 and G06F40/106; the assignees Canva, Figma, Snap, Meta, Microsoft, Google and Apple. No claim on Photoshop's Dynamic Text itself was found; an application filed in 2025 or later may not be published yet.
 
-Re-check before building d or any curved shape, and once after 2027-07 for applications filed when Dynamic Text was in beta. Only US documents were searched, and a keyword sweep cannot prove a negative.
+Re-check before adding d or any curved shape, and once after 2027-07 for applications filed when Dynamic Text was in beta. Only US documents were searched, and a keyword sweep cannot prove a negative.

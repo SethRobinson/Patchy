@@ -69,6 +69,10 @@ inline constexpr const char* kTextLayoutModePhotoshop = "photoshop";
 // model is documented in docs/text-render-calibration-vertical-rtl.md ("Vertical type").
 inline constexpr const char* kLayerMetadataTextOrientation = "patchy.text.orientation";
 inline constexpr const char* kTextOrientationVertical = "vertical";
+// "Fit lines to width" (core/text_fit_lines.hpp, docs/text-fit-lines.md): "v1 <on|off> <word gap> <line gap>".
+// The layer's runs and paragraphs hold the sizes, leadings and indents it came to, and its box_width the
+// width the lines are as wide as.
+inline constexpr const char* kLayerMetadataTextFitLines = "patchy.text.fit_lines";
 inline constexpr const char* kLayerMetadataTextTransform = "patchy.text.transform";
 inline constexpr const char* kLayerMetadataPsdTextTransform = "patchy.psd.text.transform";
 inline constexpr const char* kLayerMetadataPsdTextBounds = "patchy.psd.text.bounds";

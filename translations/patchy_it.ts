@@ -25137,6 +25137,10 @@ Sostituirlo?</translation>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Allineamento, rientri e spaziatura dei paragrafi, elenchi puntati e numerati</translation>
     </message>
+    <message>
+        <source>Size every line of text so that it fills the box from side to side</source>
+        <translation>Dimensiona ogni riga di testo in modo che riempia il riquadro da lato a lato</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40847,6 +40851,50 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <source>List level:</source>
         <translation>Livello elenco:</translation>
     </message>
+    <message>
+        <source>Fit lines to width</source>
+        <translation>Adatta le righe alla larghezza</translation>
+    </message>
+    <message>
+        <source>Size every line so that its letters are as wide as the text box. A line ends where you press Enter.</source>
+        <translation>Dimensiona ogni riga in modo che le sue lettere siano larghe quanto il riquadro di testo. Una riga finisce dove premi Invio.</translation>
+    </message>
+    <message>
+        <source>Word gap:</source>
+        <translation>Spazio tra parole:</translation>
+    </message>
+    <message>
+        <source>Width of the spaces in fitted lines, compared with the font&apos;s own</source>
+        <translation>Larghezza degli spazi nelle righe adattate, rispetto a quella del font</translation>
+    </message>
+    <message>
+        <source>Line gap:</source>
+        <translation>Spazio tra righe:</translation>
+    </message>
+    <message>
+        <source>Space between fitted lines, compared with the average height of their letters</source>
+        <translation>Spazio tra le righe adattate, rispetto all&apos;altezza media delle loro lettere</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width needs horizontal text that is not in a shape or on a path.</source>
+        <translation>Adatta le righe alla larghezza richiede testo orizzontale che non sia in una forma o su un tracciato.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width does not work with bullets or numbering. Remove the list first.</source>
+        <translation>Adatta le righe alla larghezza non funziona con elenchi puntati o numerati. Rimuovi prima l&apos;elenco.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before adding bullets or numbering.</source>
+        <translation>Disattiva Adatta le righe alla larghezza prima di aggiungere punti elenco o numerazione.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before making the text vertical.</source>
+        <translation>Disattiva Adatta le righe alla larghezza prima di rendere verticale il testo.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width</source>
+        <translation>Adatta le righe alla larghezza</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44719,6 +44767,22 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
         <translation>%1: paragraph.listLevel deve essere un numero intero da 0 a %2.</translation>
+    </message>
+    <message>
+        <source>%1 must be true, false, null or an object with width, wordGap and lineGap.</source>
+        <translation>%1 deve essere true, false, null o un oggetto con width, wordGap e lineGap.</translation>
+    </message>
+    <message>
+        <source>%1: unknown option %2. It takes width, wordGap and lineGap.</source>
+        <translation>%1: opzione sconosciuta %2. Accetta width, wordGap e lineGap.</translation>
+    </message>
+    <message>
+        <source>Set textFitLines to null before making the text vertical.</source>
+        <translation>Imposta textFitLines su null prima di rendere verticale il testo.</translation>
+    </message>
+    <message>
+        <source>fitLines needs horizontal text without a list, an area or a path.</source>
+        <translation>fitLines richiede testo orizzontale senza elenco, area o tracciato.</translation>
     </message>
 </context>
 <context>

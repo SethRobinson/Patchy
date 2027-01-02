@@ -1,6 +1,7 @@
 #pragma once
 // Text document construction and run formatting shared by editing and rendering.
 // No window or canvas ownership crosses this interface.
+#include "core/text_fit_lines.hpp"
 #include "core/text_path.hpp"
 #include "core/vector_shape.hpp"
 #include "ui/text_font_service.hpp"
@@ -28,6 +29,10 @@ inline constexpr int kMinimumTextBoxDocumentSize = 16;
   constexpr double kMatrixNoise = 1e-6;
   return std::max(kMinimumTextBoxDocumentSize, static_cast<int>(std::ceil(extent - kMatrixNoise)));
 }
+// The magnification the layout document of `settings` is built at (build_text_render_document), set on
+// the document when the text has a "Fit lines to width" setting; absent for other text.
+inline constexpr const char* kTextLayoutMagnificationProperty = "patchy.layoutMagnification";
+
 // True when the settings describe text along a path (a horizontal story with a valid contour).
 struct TextToolSettings;
 [[nodiscard]] bool text_settings_on_path(const TextToolSettings& settings);
@@ -57,7 +62,13 @@ struct TextToolSettings {
   // Box text normally hides the lines whose baseline is past the frame (GitHub issue 621). The
   // imported-text metric calibration keeps them: a too-wide substituted font shows as extra lines.
   bool keep_overflow_lines{false};
+  // "Fit lines to width" (docs/text-fit-lines.md), for a horizontal box under the Photoshop layout. On: a
+  // paragraph is one line however wide, and no line hides. On or off: every size is drawn exactly
+  // (text_layout_magnification).
+  std::optional<TextFitLines> fit_lines{std::nullopt};
 };
+// Whether the setting applies to what the other settings describe.
+[[nodiscard]] bool text_settings_fit_lines(const TextToolSettings& settings);
 
 
 // The document a text layer is rasterized from, plus the font/width the layout was built against.
@@ -135,6 +146,14 @@ private:
 [[nodiscard]] std::optional<double> text_document_format_zoom(const QTextDocument& document);
 void set_text_document_format_zoom(QTextDocument& document, double zoom);
 
+// "Fit lines to width" for a whole text document (docs/text-fit-lines.md), on its root frame too: an Undo
+// that takes back the sizes the setting led to takes back the setting. Empty for a document without one.
+[[nodiscard]] std::optional<TextFitLines> text_document_fit_lines(const QTextDocument& document);
+void set_text_document_fit_lines(QTextDocument& document, const std::optional<TextFitLines>& fit);
+// Tells one time the setting came to a document from another: a Redo brings back the number of the time an Undo
+// took back. 0 without the setting.
+[[nodiscard]] int text_document_fit_lines_serial(const QTextDocument& document);
+
 void set_text_display_family(QTextCharFormat& format, const QString& family);
 QString text_display_family_from_format(const QTextCharFormat& format, const QString& fallback);
 QTextCharFormat text_format_with_smoothing(QTextCharFormat format, int anti_alias);
@@ -151,6 +170,14 @@ inline constexpr int kLargestFontStretch = 4000;
 // What a stretch of 100 makes of the advances of `font`'s face: 1 for a normal face, 4/3 for a
 // Condensed one (width class 75; Impact, Arial Narrow).
 [[nodiscard]] double font_width_class_stretch(const QFont& font);
+// The FontSize a format asks for, without its vertical scale (kTextExactSizeFormatProperty, or what the
+// font's pixel size says).
+[[nodiscard]] double character_format_size_basis(const QTextCharFormat& format);
+// A glyph scale property of a format, 1 when it has none.
+[[nodiscard]] double character_format_scale_property(const QTextCharFormat& format, int property_id);
+// The font a format's exact size, tracking and glyph scales ask for: the vertical scale is in the pixel size
+// and the stretch carries the width-to-height ratio.
+void apply_character_format_glyph_scale(QTextCharFormat& format);
 void scale_document_font_sizes(QTextDocument& document, double scale);
 // The same for one format: its font, exact size, baseline shift, leading and tracking. False when
 // nothing changed.
@@ -254,10 +281,20 @@ QString document_html_from_text_runs(const QString& text, const QString& rich_te
 // family was replaced.
 bool substitute_missing_document_font_families(QTextDocument& document,
                                                const TextFontReplacements* replacements = nullptr);
+// `magnification` is the part of both scales that is there for precision alone
+// (text_layout_magnification); what is measured in pixels grows by it.
 TextRenderDocument build_text_render_document(const TextToolSettings& settings, QColor color,
                                               std::int32_t max_width, const QString& paragraph_runs,
                                               const QString& rich_text_runs, double metric_scale,
-                                              double layout_scale = 1.0, double box_scale = 1.0);
+                                              double layout_scale = 1.0, double box_scale = 1.0,
+                                              double magnification = 1.0);
+// Qt lays text out at whole pixel sizes only, so lines of many fractional sizes are laid out this many
+// times larger and drawn through the inverse. A power of two; 1 for everything but text with
+// TextToolSettings::fit_lines. `scale` is what the run sizes are multiplied by otherwise.
+[[nodiscard]] double text_layout_magnification(const TextToolSettings& settings, const QString& rich_text_runs,
+                                               double scale);
+// The magnification `document` was built at.
+[[nodiscard]] double text_layout_magnification_of(const QTextDocument& document);
 // The face stored runs open with: the first run's bold and italic (nullopt without a run), and the
 // first recorded style name.
 std::optional<TextStyleFlags> first_text_run_flags(const QString& rich_text_runs);

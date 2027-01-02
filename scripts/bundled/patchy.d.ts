@@ -257,6 +257,16 @@ interface PatchyLayerMask extends PatchyMaskData {
   disabled: boolean;
 }
 
+/** "Fit lines to width" (see PatchyLayer.textFitLines); every field is optional. */
+interface PatchyTextFitLines {
+  /** The box's width in document pixels, 16 to 30000. */
+  width?: number;
+  /** The width of the spaces: 1 is the font's own, 0 to 3. */
+  wordGap?: number;
+  /** The space between lines as a share of their average height, 0 to 2. */
+  lineGap?: number;
+}
+
 /** What is drawn in front of a list's paragraphs at level 0 (see PatchyLayer.textParagraph): 1. 01. 001. A. a. I. i. or a sign. */
 type PatchyTextListStyle = 'none' | 'number' | 'number01' | 'number001' | 'upperAlpha' | 'lowerAlpha' |
   'upperRoman' | 'lowerRoman' | 'bullet' | 'dash' | 'circle' | 'square';
@@ -566,6 +576,19 @@ interface PatchyLayer {
     firstLineIndent: number; startIndent: number; endIndent: number; spaceBefore: number; spaceAfter: number;
     list: PatchyTextListStyle; listLevel: number;
   } | null;
+  /**
+   * Text layers: "Fit lines to width". While it is on, every line ends at a "\n" and is sized so that
+   * its letters are as wide as the text box: `width` in document pixels, `wordGap` the width of the
+   * spaces (1 is the font's own, 0 to 3), `lineGap` the space between lines as a share of their
+   * average height (0.25 to start with, 0 to 2). Reads as an object with all three, or null when it is
+   * off and for other layers.
+   * Assign true or an object with any of the three to turn it on (what is left out keeps its value;
+   * point text takes the width of its widest line), and null or false to turn it off, which keeps the
+   * sizes the lines have. The sizes, leading and side indents are then set by the layout, not by you:
+   * sizes you give only count beside each other inside a line. Throws for vertical text, text with a
+   * list, and text in a shape or on a path.
+   */
+  textFitLines: PatchyTextFitLines | boolean | null;
   /**
    * Text layers: replaces the content with formatted runs the way retyping
    * does. Every run starts from the first character's current formatting and
@@ -1423,6 +1446,8 @@ interface PatchyDocument {
       firstLineIndent?: number; startIndent?: number; endIndent?: number; spaceBefore?: number; spaceAfter?: number;
       list?: PatchyTextListStyle; listLevel?: number;
     };
+    /** Size every line to the width of the box, like layer.textFitLines. Without box or width, to the widest line. */
+    fitLines?: PatchyTextFitLines | boolean;
   }): PatchyLayer;
   /**
    * Find and Replace Text: counts where `find` occurs in the text of the document's text

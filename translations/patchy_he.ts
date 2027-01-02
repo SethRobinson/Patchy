@@ -25137,6 +25137,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>יישור פסקה, הזחות, מרווחים, תבליטים ורשימות ממוספרות</translation>
     </message>
+    <message>
+        <source>Size every line of text so that it fills the box from side to side</source>
+        <translation>קביעת הגודל של כל שורת טקסט כך שתמלא את התיבה מצד לצד</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -40847,6 +40851,50 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>List level:</source>
         <translation>רמה ברשימה:</translation>
     </message>
+    <message>
+        <source>Fit lines to width</source>
+        <translation>התאמת שורות לרוחב</translation>
+    </message>
+    <message>
+        <source>Size every line so that its letters are as wide as the text box. A line ends where you press Enter.</source>
+        <translation>קובע את הגודל של כל שורה כך שהאותיות שלה יהיו ברוחב תיבת הטקסט. שורה מסתיימת במקום שבו לוחצים Enter.</translation>
+    </message>
+    <message>
+        <source>Word gap:</source>
+        <translation>רווח בין מילים:</translation>
+    </message>
+    <message>
+        <source>Width of the spaces in fitted lines, compared with the font&apos;s own</source>
+        <translation>רוחב הרווחים בשורות המותאמות, ביחס לרוחב שלהם בגופן</translation>
+    </message>
+    <message>
+        <source>Line gap:</source>
+        <translation>רווח בין שורות:</translation>
+    </message>
+    <message>
+        <source>Space between fitted lines, compared with the average height of their letters</source>
+        <translation>הרווח בין השורות המותאמות, ביחס לגובה הממוצע של האותיות שלהן</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width needs horizontal text that is not in a shape or on a path.</source>
+        <translation>&apos;התאמת שורות לרוחב&apos; דורשת טקסט אופקי שאינו בתוך צורה או על נתיב.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width does not work with bullets or numbering. Remove the list first.</source>
+        <translation>&apos;התאמת שורות לרוחב&apos; לא פועלת עם תבליטים או מספור. יש להסיר קודם את הרשימה.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before adding bullets or numbering.</source>
+        <translation>יש לכבות את &apos;התאמת שורות לרוחב&apos; לפני הוספת תבליטים או מספור.</translation>
+    </message>
+    <message>
+        <source>Turn off Fit Lines to Width before making the text vertical.</source>
+        <translation>יש לכבות את &apos;התאמת שורות לרוחב&apos; לפני הפיכת הטקסט לאנכי.</translation>
+    </message>
+    <message>
+        <source>Fit Lines to Width</source>
+        <translation>התאמת שורות לרוחב</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44719,6 +44767,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
         <translation>%1: paragraph.listLevel חייב להיות מספר שלם בין 0 ל-%2.</translation>
+    </message>
+    <message>
+        <source>%1 must be true, false, null or an object with width, wordGap and lineGap.</source>
+        <translation>%1 חייב להיות true, false, null או אובייקט עם width, wordGap ו-lineGap.</translation>
+    </message>
+    <message>
+        <source>%1: unknown option %2. It takes width, wordGap and lineGap.</source>
+        <translation>%1: אפשרות לא מוכרת %2. האפשרויות הן width, wordGap ו-lineGap.</translation>
+    </message>
+    <message>
+        <source>Set textFitLines to null before making the text vertical.</source>
+        <translation>יש להגדיר את textFitLines ל-null לפני הפיכת הטקסט לאנכי.</translation>
+    </message>
+    <message>
+        <source>fitLines needs horizontal text without a list, an area or a path.</source>
+        <translation>fitLines דורש טקסט אופקי בלי רשימה, אזור או נתיב.</translation>
     </message>
 </context>
 <context>

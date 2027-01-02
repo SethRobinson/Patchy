@@ -150,6 +150,15 @@ inline constexpr int kTextScaledWhenDrawnFormatProperty = QTextFormat::UserPrope
 // format; nothing renders from it (GitHub issue 683).
 inline constexpr int kTextBlockPhotoshopSettingsProperty = QTextFormat::UserProperty + 62;
 
+// "Fit lines to width" in an editor document (ui/text_fit_lines.hpp); none of them is stored.
+// The horizontal scale of the letters beside a space whose own the word gap changed.
+inline constexpr int kTextFitLetterScaleFormatProperty = QTextFormat::UserProperty + 72;
+// What a letter's size is to the others of its line, whatever the line came to, and the size (as
+// kTextExactSizeFormatProperty) the line gave it: another exact size is one the user chose since. So the
+// letters of two lines that are joined have one size, and those of a line with several keep them apart.
+inline constexpr int kTextFitShareFormatProperty = QTextFormat::UserProperty + 74;
+inline constexpr int kTextFitSizeFormatProperty = QTextFormat::UserProperty + 75;
+
 enum class TextJustifyLastLine { Left = 0, Center = 1, Right = 2, All = 3 };
 
 // One visual line as the renderer draws it: the line, the origin it is drawn at, and the
@@ -660,6 +669,13 @@ private:
   // The column a point belongs to by the columns' own strips, and with shifted letters considered.
   [[nodiscard]] std::size_t unshifted_column_under(QPointF local_point) const;
   [[nodiscard]] std::size_t column_under(QPointF local_point) const;
+
+  // Layout pixels per document pixel (text_layout_magnification_of): the members above are in layout
+  // pixels, what the public functions take and return in document pixels.
+  double magnification_{1.0};
+  bool fitted_lines_{false};  // each line has the size that makes it as wide as the box
+  [[nodiscard]] std::vector<QRectF> in_document_pixels(std::vector<QRectF> rects) const;
+  [[nodiscard]] QRectF in_document_pixels(QRectF rect) const;
 };
 
 }  // namespace patchy::ui

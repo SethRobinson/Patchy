@@ -49,6 +49,7 @@ std::string dynamic_text_content_digest(const Layer& layer) {
 struct DynamicTextMark {
   std::array<double, 2> anchor{};
   std::string digest;
+  std::optional<std::array<double, 2>> gaps;  // of lines that were read
 };
 
 std::optional<DynamicTextMark> dynamic_text_mark(const Layer& layer) {
@@ -64,6 +65,10 @@ std::optional<DynamicTextMark> dynamic_text_mark(const Layer& layer) {
   if (!(stream >> shape >> layout >> mark.anchor[0] >> mark.anchor[1] >> mark.digest) ||
       !std::isfinite(mark.anchor[0]) || !std::isfinite(mark.anchor[1])) {
     return std::nullopt;
+  }
+  if (std::array<double, 2> gaps{}; layout == kPsdTextDynamicLinesRead && stream >> gaps[0] >> gaps[1] &&
+                                    std::isfinite(gaps[0]) && std::isfinite(gaps[1])) {
+    mark.gaps = gaps;
   }
   return mark;
 }
@@ -222,7 +227,8 @@ DynamicTextLayout dynamic_text_layout(const EngineNode& object, const EngineNode
   const auto* shape = frame.at_path({"0", "2", "16"});
   layout.block = shape != nullptr && shape->integer() == 1;
   // The gaps are there only when they are not the defaults.
-  layout.word_gap = node_number(frame, {"0", "2", "18", "1"}, 1.0);
+  layout.word_gap = node_number(frame, {"0", "2", "18", "1"}, layout.word_gap);
+  layout.line_gap = node_number(frame, {"0", "2", "18", "0"}, layout.line_gap);
   layout.lines = cached_dynamic_text_lines(object);
   return layout;
 }
@@ -381,6 +387,7 @@ void apply_dynamic_block_layout(LayerRecord& record, const std::vector<PsdTextSt
   record.text_size = std::clamp(static_cast<int>(std::lround(converted->runs.front().size)), 1, kMaxTextSizePixels);
   record.text_box.reset();
   record.text_dynamic_anchor = converted->anchor;
+  record.text_dynamic_gaps = {layout.word_gap, layout.line_gap};
   // Point text has its origin on the first baseline, a Block at its corner.
   const auto [dx, dy] = converted->anchor;
   auto& geometry = *record.text_geometry;
@@ -400,11 +407,18 @@ void apply_dynamic_block_layout(LayerRecord& record, const std::vector<PsdTextSt
   }
 }
 
-void mark_layer_dynamic_text(Layer& layer, std::string_view shape, bool lines_read, std::array<double, 2> anchor) {
+std::optional<std::array<double, 2>> dynamic_text_gaps(const Layer& layer) {
+  const auto mark = dynamic_text_mark(layer);
+  return mark.has_value() ? mark->gaps : std::nullopt;
+}
+
+void mark_layer_dynamic_text(Layer& layer, std::string_view shape, bool lines_read, std::array<double, 2> anchor,
+                             std::array<double, 2> gaps) {
   std::ostringstream stream;
   stream.imbue(std::locale::classic());
   stream << shape << ' ' << (lines_read ? kPsdTextDynamicLinesRead : kPsdTextDynamicLinesUnread) << ' '
-         << std::setprecision(17) << anchor[0] << ' ' << anchor[1] << ' ' << dynamic_text_content_digest(layer);
+         << std::setprecision(17) << anchor[0] << ' ' << anchor[1] << ' ' << dynamic_text_content_digest(layer)
+         << ' ' << gaps[0] << ' ' << gaps[1];
   layer.metadata()[kLayerMetadataPsdTextDynamic] = stream.str();
 }
 

@@ -6,6 +6,7 @@
 #include <QImage>
 #include "ui/canvas_types.hpp"
 #include "ui/script_stroke.hpp"
+#include "ui/text_fit_lines.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/text_document.hpp"
 #include "ui/text_find_replace.hpp"
@@ -507,6 +508,7 @@ public:
     std::optional<TextPathFrame> path;  // text along this contour (document pixels) and its range
     QString align;        // "left" / "center" / "right" / "justify"; empty = the default
     TextParagraphMetrics paragraph;  // indents and spacing in document px; unset fields keep the defaults
+    std::optional<TextFitLinesChange> fit_lines;  // "Fit lines to width" (docs/text-fit-lines.md)
   };
   // A stored run read back in text order (see text_layer_runs).
   struct TextRunInfo {
@@ -541,7 +543,13 @@ public:
   // The first paragraph's indents and spacing in document pixels (every field set, 0 when
   // nothing is recorded); the setter merges the given fields into every paragraph.
   [[nodiscard]] TextParagraphMetrics text_layer_paragraph(std::int64_t session_id, LayerId layer_id) const;
-  bool set_text_layer_paragraph(std::int64_t session_id, LayerId layer_id, const TextParagraphMetrics& metrics);
+  // False with a message in `refusal` when the text cannot take the change.
+  bool set_text_layer_paragraph(std::int64_t session_id, LayerId layer_id, const TextParagraphMetrics& metrics,
+                                QString* refusal);
+  // "Fit lines to width": the setting when it is on, and a change of it (the same `refusal`).
+  [[nodiscard]] std::optional<TextFitLines> text_layer_fit_lines(std::int64_t session_id, LayerId layer_id) const;
+  bool set_text_layer_fit_lines(std::int64_t session_id, LayerId layer_id, const TextFitLinesChange& change,
+                                QString* refusal);
   [[nodiscard]] QString text_layer_text(std::int64_t session_id, LayerId layer_id) const;
   // Vertical type and paragraph direction, through the same hidden session as `text`.
   [[nodiscard]] QString text_layer_orientation(std::int64_t session_id, LayerId layer_id) const;

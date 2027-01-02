@@ -515,7 +515,7 @@ bool layer_dynamic_text_lines_unread(const Layer& layer) {
 }
 
 void clear_layer_text_metadata(Layer& layer) {
-  static constexpr std::array<const char*, 36> kTextMetadataKeys = {
+  static constexpr std::array<const char*, 37> kTextMetadataKeys = {
       kLayerMetadataTextArea,
       kLayerMetadataTextPath,
       kLayerMetadataTextPathRange,
@@ -536,6 +536,7 @@ void clear_layer_text_metadata(Layer& layer) {
       kLayerMetadataTextAntiAlias,
       kLayerMetadataTextRasterStatus,
       kLayerMetadataTextLayoutMode,
+      kLayerMetadataTextFitLines,
       kLayerMetadataTextTransform,
       kLayerMetadataTextWarp,
       kLayerMetadataPsdTextTransform,

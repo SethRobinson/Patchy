@@ -2684,6 +2684,16 @@ void MainWindow::build_tool_palette(ActionBuildContext& ctx) {
                   "typeOrientationVerticalAction", "type.orientation_vertical", 1);
   connect(orientation_group, &QActionGroup::triggered, this,
           [this](QAction* action) { apply_text_orientation(action->data().toInt() != 0); });
+  // Lines sized to the width of the text (docs/text-fit-lines.md): the Character panel's switch. No default
+  // key; the id is permanent.
+  type_fit_lines_action_ =
+      add_type_action(type_menu, QT_TR_NOOP("Fit Lines to Width"), "typeFitLinesAction", "type.fit_lines_to_width");
+  type_fit_lines_action_->setCheckable(true);
+  // The new state comes from the text, not from the check the trigger flipped (see OpenType below).
+  connect(type_fit_lines_action_, &QAction::triggered, this, [this] {
+    toggle_text_fit_lines();
+    refresh_type_menu_states();
+  });
   type_menu->addSeparator();
 
   // Anti-aliasing: the Character panel's Anti-alias list, in its order.

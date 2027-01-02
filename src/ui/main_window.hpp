@@ -42,6 +42,7 @@
 #include "ui/wheel_input.hpp"
 #include "ui/stress_test.hpp"
 #include "ui/text_find_replace.hpp"
+#include "ui/text_fit_lines.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/tool_palette_customization.hpp"
 #include "ui/tool_palette_position.hpp"
@@ -4100,6 +4101,16 @@ private:
   // this computer lacks it (GitHub issue 652).
   void show_text_family_in_options_bar(const QString& family);
   void apply_text_character_leading_to_active_editor();
+  // "Fit lines to width" (docs/text-fit-lines.md) for the open edit or the selected layers; what the change
+  // leaves out stays. One undo step, and a plain message where the setting cannot apply.
+  void apply_text_fit_lines(const TextFitLinesChange& change);
+  // The same for one session. False when it was refused; the message goes to `refusal`, or to the status bar.
+  bool apply_text_fit_lines_to_editor(QTextEdit& editor, const TextFitLinesChange& change,
+                                      QString* refusal = nullptr);
+  // The switch of the Type menu: on, or off when the text has it.
+  void toggle_text_fit_lines();
+  // The setting of the text the panels show; empty without one.
+  [[nodiscard]] std::optional<TextFitLines> shown_text_fit_lines() const;
   void apply_text_character_tracking_to_active_editor();
   void apply_text_character_baseline_shift_to_active_editor();
   // Kerning (docs/text-tool-panels.md, "Kerning"): a number, or the font's own without one. In an open
@@ -4142,7 +4153,9 @@ private:
   // `metrics` for the paragraphs under edit: the live session's, or every one of the selected layers'.
   void apply_text_paragraph_metrics(const TextParagraphMetrics& metrics);
   // Merges the metrics (document px) into the block formats under the editor's selection.
-  void apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const TextParagraphMetrics& metrics);
+  // False when the text refused a list ("Fit lines to width" is on), with the message as above.
+  bool apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const TextParagraphMetrics& metrics,
+                                              QString* refusal = nullptr);
   // The options-bar font-style picker, the only face control in the bar (like Photoshop).
   // `refresh_text_style_combo` rebuilds the list for a family, keeping `preferred` selected
   // when that family offers it and falling back to the face the caller's bold/italic flags
@@ -4175,6 +4188,8 @@ private:
   [[nodiscard]] QString upright_layer_problem_message(const Document& document, LayerId id,
                                                       const QString& parent_document_dir) const;
   void relayout_text_editor(QTextEdit* editor, bool allow_point_auto_expand);
+  // "Fit lines to width" (docs/text-fit-lines.md): sizes the session's lines again, outside the user's edits.
+  void refit_text_editor(QTextEdit& editor);
   void update_text_editor_handles(QTextEdit* editor);
   void remove_text_editor_handles(QTextEdit* editor);
   // The overflow marker on the bottom right handle (GitHub issue 631): set from a render's
@@ -5132,6 +5147,9 @@ private:
   QDoubleSpinBox* hdr_exposure_spin_{nullptr};
   QCheckBox* text_character_auto_leading_{nullptr};
   UnitSpinBox* text_character_leading_spin_{nullptr};
+  QCheckBox* text_character_fit_lines_{nullptr};
+  QSpinBox* text_character_word_gap_spin_{nullptr};
+  QSpinBox* text_character_line_gap_spin_{nullptr};
   TextKerningSpinBox* text_character_kerning_spin_{nullptr};
   QPushButton* text_character_metrics_button_{nullptr};
   QSpinBox* text_character_tracking_spin_{nullptr};
@@ -5353,6 +5371,7 @@ private:
   QMenu* type_alignment_menu_{nullptr};
   QMenu* type_direction_menu_{nullptr};
   QMenu* type_orientation_menu_{nullptr};
+  QAction* type_fit_lines_action_{nullptr};
   QMenu* type_anti_alias_menu_{nullptr};
   QMenu* type_opentype_menu_{nullptr};
   QActionGroup* tool_action_group_{nullptr};

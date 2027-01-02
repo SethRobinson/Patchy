@@ -406,6 +406,8 @@ constexpr CommandDescription kCommandDescriptions[] = {
     {"type.direction_auto", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Let the first letter set the reading direction")},
     {"type.direction_left_to_right", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Paragraphs read from the left side")},
     {"type.direction_right_to_left", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Paragraphs read from the right side, as in Arabic or Hebrew")},
+    {"type.fit_lines_to_width",
+     QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Size every line of text so that it fills the box from side to side")},
     {"type.orientation_horizontal", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Set the text in rows")},
     {"type.orientation_vertical", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Set the text in columns, top to bottom")},
     {"type.anti_alias_none", QT_TRANSLATE_NOOP("patchy::ui::CommandSearch", "Hard, jagged letter edges")},

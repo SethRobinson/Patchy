@@ -583,7 +583,10 @@ PhotoshopLineMetrics photoshop_line_metrics(const QTextBlock& block, const QText
     found_format = true;
   }
   if (!found_format) {
-    const auto format = block.charFormat();
+    // A blank paragraph is its own paragraph break, whose format Qt keeps as the next block's. The last
+    // one has none: it goes on in the format before it.
+    const auto next = block.next();
+    const auto format = next.isValid() ? next.charFormat() : block.charFormat();
     metrics.leading = photoshop_char_leading(format, paragraph_fraction);
     metrics.first_baseline = photoshop_ascender_fraction(format.font()) * photoshop_char_exact_size(format);
   }
@@ -608,9 +611,16 @@ QRectF boxed_text_line_clip_rect(const QTextBlock& block, const QTextLine& line,
               std::max<qreal>(1.0, line_rect.height() + top_bleed + bottom_bleed));
   const auto shifted = line_shifted_glyph_ink_rect(block, line, line_origin);
   if (!shifted.isNull()) {
-    constexpr qreal kShiftedInkBleed = 2.0;
-    clip.setTop(std::min(clip.top(), shifted.top() - kShiftedInkBleed));
-    clip.setBottom(std::max(clip.bottom(), shifted.bottom() + kShiftedInkBleed));
+    const qreal shifted_ink_bleed = 2.0 * text_layout_magnification_of(*block.document());
+    clip.setTop(std::min(clip.top(), shifted.top() - shifted_ink_bleed));
+    clip.setBottom(std::max(clip.bottom(), shifted.bottom() + shifted_ink_bleed));
+  }
+  // A negative indent takes the line past the box's side, where Photoshop draws it too.
+  if (const auto own = own_paragraph_format(block); own.leftMargin() < 0.0 || own.rightMargin() < 0.0) {
+    if (const auto ink = line_glyph_ink_rect(block, line, line_origin); !ink.isNull()) {
+      clip.setLeft(std::min(clip.left(), ink.left() - horizontal_bleed));
+      clip.setRight(std::max(clip.right(), ink.right() + horizontal_bleed));
+    }
   }
   return clip;
 }
@@ -2008,6 +2018,8 @@ TextLineGeometry TextLineGeometry::from_lines(const QTextDocument& document,
                                               const std::vector<BoxTextLineRenderItem>& lines) {
   TextLineGeometry geometry;
   geometry.maximum_position_ = std::max(0, document.characterCount() - 1);
+  geometry.magnification_ = text_layout_magnification_of(document);
+  geometry.fitted_lines_ = document.property(kTextLayoutMagnificationProperty).isValid();
   geometry.lines_.reserve(lines.size());
   // The shifted letters of the block the previous line came from: one walk of its fragments
   // serves all its lines.
@@ -2094,6 +2106,19 @@ TextLineGeometry::Band TextLineGeometry::band_of(const Line& line, const Shifted
           glyph_height};
 }
 
+QRectF TextLineGeometry::in_document_pixels(QRectF rect) const {
+  return magnification_ == 1.0 ? rect
+                               : QRectF(rect.left() / magnification_, rect.top() / magnification_,
+                                        rect.width() / magnification_, rect.height() / magnification_);
+}
+
+std::vector<QRectF> TextLineGeometry::in_document_pixels(std::vector<QRectF> rects) const {
+  for (auto& rect : rects) {
+    rect = in_document_pixels(rect);
+  }
+  return rects;
+}
+
 QRectF TextLineGeometry::bounding_rect() const {
   if (vertical_) {
     return vertical_rect_;
@@ -2103,7 +2128,7 @@ QRectF TextLineGeometry::bounding_rect() const {
     const auto rect = entry.line.rect().translated(entry.block_origin);
     bounds = bounds.isNull() ? rect : bounds.united(rect);
   }
-  return bounds;
+  return in_document_pixels(bounds);
 }
 
 std::optional<double> TextLineGeometry::first_baseline() const {
@@ -2111,7 +2136,7 @@ std::optional<double> TextLineGeometry::first_baseline() const {
     return std::nullopt;
   }
   const auto& first = lines_.front();
-  return first.block_origin.y() + first.line.y() + first.line.ascent();
+  return (first.block_origin.y() + first.line.y() + first.line.ascent()) / magnification_;
 }
 
 const TextLineGeometry::Line* TextLineGeometry::line_holding(int position) const {
@@ -2159,21 +2184,23 @@ QRectF TextLineGeometry::caret_rect(int position) const {
   const auto relative =
       std::clamp(position - entry.block_position, line_start, line_start + entry.line.textLength());
   const auto x = entry.line.cursorToX(relative);
+  const auto caret = [this, left = entry.block_origin.x() + x](qreal top, qreal glyph_height) {
+    return QRectF(left / magnification_, top / magnification_, 1.0, std::ceil(glyph_height / magnification_));
+  };
   if (!entry.shifted.empty()) {
     const auto here = entry.block_position + relative;
     if (const auto* letters = shifted_letters_at(entry.shifted, relative > line_start ? here - 1 : here);
         letters != nullptr) {
       const auto band = band_of(entry, letters);
-      return QRectF(entry.block_origin.x() + x, band.top, 1.0, std::ceil(band.glyph_height));
+      return caret(band.top, band.glyph_height);
     }
   }
   // The glyphs draw with their baseline at the line top + ascent; the font's line gap, which
   // QTextLine::height() counts once leading is included, lies below the descent. Centering
   // the caret in that height dropped it by half the gap (GitHub issue 384: about 7 px on
   // Myriad Pro at 67 px, whose gap is 0.2 em).
-  const auto glyph_height = std::max<qreal>(
-      1.0, std::ceil(std::max<qreal>(1.0, entry.line.ascent()) + std::max<qreal>(0.0, entry.line.descent())));
-  return QRectF(entry.block_origin.x() + x, entry.block_origin.y() + entry.line.y(), 1.0, glyph_height);
+  return caret(entry.block_origin.y() + entry.line.y(),
+               std::max<qreal>(1.0, entry.line.ascent()) + std::max<qreal>(0.0, entry.line.descent()));
 }
 
 std::vector<TextLineGeometry::LinePlace> TextLineGeometry::line_places() const {
@@ -2186,8 +2213,9 @@ std::vector<TextLineGeometry::LinePlace> TextLineGeometry::line_places() const {
     place.end = place.start + entry.line.textLength() - (entry.breaks ? 1 : 0);
     place.wraps = !entry.breaks && index + 1 < lines_.size() &&
                   lines_[index + 1].block_position == entry.block_position;
-    place.middle = entry.block_origin.y() + entry.line.y() + (entry.line.ascent() + entry.line.descent()) / 2.0;
-    place.start_x = entry.block_origin.x() + entry.line.cursorToX(entry.line.textStart());
+    place.middle = (entry.block_origin.y() + entry.line.y() + (entry.line.ascent() + entry.line.descent()) / 2.0) /
+                   magnification_;
+    place.start_x = (entry.block_origin.x() + entry.line.cursorToX(entry.line.textStart())) / magnification_;
     places.push_back(place);
   }
   return places;
@@ -2240,7 +2268,7 @@ std::vector<QRectF> TextLineGeometry::selection_rects(int start, int end) const 
                        run.letters < 0 ? nullptr : &entry.shifted[static_cast<std::size_t>(run.letters)], rects);
     }
   }
-  return rects;
+  return in_document_pixels(std::move(rects));
 }
 
 std::vector<TextLineGeometry::HighlightRun> TextLineGeometry::highlight_runs(
@@ -2353,7 +2381,7 @@ std::vector<QRectF> TextLineGeometry::shifted_letter_rects() const {
                  }
                });
   }
-  return rects;
+  return in_document_pixels(std::move(rects));
 }
 
 int TextLineGeometry::position_at(QPointF local_point) const {
@@ -2363,6 +2391,7 @@ int TextLineGeometry::position_at(QPointF local_point) const {
   if (lines_.empty()) {
     return 0;
   }
+  local_point *= magnification_;
   const auto& best = has_shifted_letters_ ? line_under(local_point) : unshifted_line_under(local_point);
   const auto relative = best.line.xToCursor(local_point.x() - best.block_origin.x());
   return std::clamp(best.block_position + relative, 0, maximum_position_);
@@ -2372,6 +2401,14 @@ const TextLineGeometry::Line& TextLineGeometry::unshifted_line_under(QPointF loc
   const auto* best = &lines_.front();
   qreal best_distance = std::numeric_limits<qreal>::max();
   qreal best_horizontal_distance = std::numeric_limits<qreal>::max();
+  const auto glyph_height = [](const Line& entry) {
+    return std::max<qreal>(1.0, entry.line.ascent()) + std::max<qreal>(0.0, entry.line.descent());
+  };
+  // How far the point is from the middle of the line's letters, in heights of those letters.
+  const auto from_middle = [&](const Line& entry) {
+    const auto height = glyph_height(entry);
+    return std::abs(local_point.y() - (entry.block_origin.y() + entry.line.y() + height / 2.0)) / height;
+  };
   for (const auto& entry : lines_) {
     const auto top = entry.block_origin.y() + entry.line.y();
     const auto bottom = top + std::max<qreal>(1.0, entry.line.height());
@@ -2383,15 +2420,19 @@ const TextLineGeometry::Line& TextLineGeometry::unshifted_line_under(QPointF loc
     const qreal horizontal = std::max({left - local_point.x(), local_point.x() - right, 0.0});
     const auto baseline = top + entry.line.ascent();
     const auto best_baseline = best->block_origin.y() + best->line.y() + best->line.ascent();
-    // Area spans share a baseline. Keep ordinary overlapping lines' existing
-    // vertical tie-break, and use x only to distinguish spans of the same row.
+    // Area spans share a baseline: x tells the spans of one row apart. Of other overlapping lines the
+    // first one has the point, but not where every line has its own size ("Fit lines to width"): under
+    // much larger letters a line stands almost whole in their band, so there the nearer middle decides.
     const bool same_row = std::abs(baseline - best_baseline) < 0.01;
-    if (distance < best_distance ||
-        (distance == best_distance && same_row && horizontal < best_horizontal_distance)) {
+    const bool nearer = distance != best_distance ? distance < best_distance
+                        : same_row                ? horizontal < best_horizontal_distance
+                                                  : fitted_lines_ && distance == 0.0 &&
+                                                        from_middle(entry) < from_middle(*best);
+    if (nearer) {
       best_distance = distance;
       best_horizontal_distance = horizontal;
       best = &entry;
-      if (distance == 0.0 && horizontal == 0.0) {
+      if (!fitted_lines_ && distance == 0.0 && horizontal == 0.0) {
         break;
       }
     }

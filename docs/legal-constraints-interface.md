@@ -43,9 +43,9 @@ Split from [legal-constraints.md](legal-constraints.md): the binding entries for
 
 ## Lines sized to one width
 
-- **Each line is sized from its own width and the box width, and the user breaks the lines** (GitHub issue 896, claims read 2027-01-02, nothing built, [record](patent-research-dynamic-text.md)). Patchy has no such layout today; it reads, draws and keeps Photoshop's own Dynamic Text layers ([txt2-dynamic-text.md](txt2-dynamic-text.md)), which takes the sizes from the file. A layout of Patchy's own keeps these limits:
+- **Each line is sized from its own width and the box width, and the user breaks the lines** (GitHub issue 896, claims read 2027-01-02, built the same day as Fit Lines to Width, [record](patent-research-dynamic-text.md), [design](text-fit-lines.md)). Photoshop's own Dynamic Text layers are only read, drawn and kept ([txt2-dynamic-text.md](txt2-dynamic-text.md)), with the sizes from the file. Fit Lines to Width keeps these limits:
   - **A box resize uses the new width only.** Never measure, store or restore how much of a frame's area the text covers (Adobe US 11436404, claims 1, 12 and 17, to about 2039-10).
-  - **No automatic choice of the number of lines.** No comparing of layouts with other line counts to fill a box (Apple US 8484562, claims 1, 9, 12 and 18, to about 2030-12). Automatic breaks of any kind need a new claim read.
+  - **No automatic choice of the number of lines.** A line ends where the user ended it, and a long one gets small. No comparing of layouts with other line counts to fill a box (Apple US 8484562, claims 1, 9, 12 and 18, to about 2030-12). Automatic breaks of any kind need a new claim read.
   - **No placement from a picture.** No region of an image is searched for to size or place the text (Adobe US 10964024, to about 2039-08; US 11657510, to about 2039-12).
   - **Straight lines only.** Text in a circle, an arch or a bow has not been compared (Canva US 12494006 is the closest seen).
 

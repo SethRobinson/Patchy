@@ -135,7 +135,7 @@ inline std::vector<std::uint8_t> dynamic_text_fixture_psd(const std::vector<psd:
   }
   layer.metadata()[kLayerMetadataTextRasterStatus] = "psd_raster_preview";
   // Marked Dynamic, so that its record goes out as it is.
-  psd::mark_layer_dynamic_text(layer, psd::kDynamicTextBlockShape, false, {0.0, 0.0});
+  psd::mark_layer_dynamic_text(layer, psd::kDynamicTextBlockShape, false, {0.0, 0.0}, {1.0, 0.25});
   return psd::DocumentIo::write_layered_rgb8(saved);
 }
 

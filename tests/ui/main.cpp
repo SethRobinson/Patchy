@@ -698,6 +698,7 @@ int main(int argc, char* argv[]) {
            text_vertical_photoshop_tests,
            text_vertical_turned_tests,
            text_list_tests,
+           text_fit_lines_ui_tests,
            text_session_typing_tests,
            text_glyph_scale_tests,
            text_edit_shortcut_tests,

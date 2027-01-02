@@ -104,6 +104,9 @@ struct TextRenderPlan {
   std::vector<TextDecorationRect> decorations;
   QTransform document_transform;  // post-fold residual (identity when none was supplied)
   bool has_document_transform{false};
+  // text_layout_magnification of the layout: local_rect, the lines and the bars are this many times
+  // larger than the text, and document_transform takes it back.
+  double magnification{1.0};
   bool faux_italic_render{false};
   // Photoshop layout through an axis-aligned transform: every glyph origin is moved onto
   // the document pixel grid as it is drawn (draw_line_glyphs_pixel_aligned).
@@ -133,6 +136,14 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
                                       const QString& paragraph_runs, const QString& rich_text_runs,
                                       std::optional<QRectF> requested_local_rect, double metric_scale,
                                       const QTransform& document_transform_in, double layout_scale_in);
+// What the letters of a line cover, faux bold's stroke and faux italic's lean included: from the glyph
+// outlines, so to a fraction of a layout pixel (line_glyph_ink_rect rounds outward). The document and the
+// line's origin are in layout pixels. Null without a visible letter.
+[[nodiscard]] QRectF text_line_outline_rect(const QTextDocument& document, const BoxTextLineRenderItem& line);
+// The same for all lines of straight horizontal text, where its plan draws them.
+[[nodiscard]] QRectF text_plan_outline_rect(const TextRenderPlan& plan);
+// How much wider than its layout text has to be drawn: what a whole-percent stretch leaves out.
+[[nodiscard]] double dominant_run_width_residual(const QTextDocument& document, double metric_scale);
 void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter);
 RenderedTextPixels render_text_pixels_with_local_rect(const TextToolSettings& settings, QColor color,
                                                       std::int32_t max_width,

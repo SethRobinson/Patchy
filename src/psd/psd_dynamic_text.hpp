@@ -41,6 +41,8 @@ struct DynamicTextLayout {
   bool block{false};
   // The width of a space in natural spaces (1 by default, 0 for none).
   double word_gap{1.0};
+  // The space between lines, as a share of their height.
+  double line_gap{0.25};
   // The cached layout's lines; empty when the object has none.
   std::vector<DynamicTextLine> lines;
 };
@@ -70,8 +72,12 @@ struct DynamicTextAsPointText {
 
 // Marks an imported layer as Dynamic Text (kLayerMetadataPsdTextDynamic), once its other text metadata is
 // in place: `anchor` is where its text-local origin sits in the file's own text space, and `lines_read`
-// says whether the metadata describes Photoshop's line layout or only the words at their nominal size.
-void mark_layer_dynamic_text(Layer& layer, std::string_view shape, bool lines_read, std::array<double, 2> anchor);
+// says whether the metadata describes Photoshop's line layout or only the words at their nominal size. `gaps`
+// are a Block's word and line gap.
+void mark_layer_dynamic_text(Layer& layer, std::string_view shape, bool lines_read, std::array<double, 2> anchor,
+                             std::array<double, 2> gaps);
+// The word and line gap of a Block whose lines were read, which is what "Fit lines to width" starts from.
+[[nodiscard]] std::optional<std::array<double, 2>> dynamic_text_gaps(const Layer& layer);
 // True while the layer's text is the text it was read with, so the file's own records still describe it.
 [[nodiscard]] bool layer_keeps_dynamic_text(const Layer& layer);
 // Whether a Txt2 object holding `object_text` is the one the layer's TySh was written with.

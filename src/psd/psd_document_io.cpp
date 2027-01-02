@@ -1435,7 +1435,8 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
         if (!record.text_geometry->dynamic_shape.empty()) {
           // Last: it takes a digest of the text settings above.
           mark_layer_dynamic_text(layer, record.text_geometry->dynamic_shape, record.text_dynamic_anchor.has_value(),
-                                  record.text_dynamic_anchor.value_or(std::array<double, 2>{}));
+                                  record.text_dynamic_anchor.value_or(std::array<double, 2>{}),
+                                  record.text_dynamic_gaps);
         }
       }
     }
@@ -2068,6 +2069,9 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
   collapse_compound_vector_groups(document);
   parse_document_path_resources(document, image_resources);
   import_text_frame_geometry(document);
+  if (const auto fit_lines = find_image_resource_payload(image_resources, kImageResourcePatchyFitLines)) {
+    apply_fit_lines_resource(document, *fit_lines);
+  }
 
   document.metadata().values["psd.version"] = header.large_document ? "PSB" : "PSD";
   document.metadata().values["psd.color_mode"] = color_mode_name(header.color_mode);
