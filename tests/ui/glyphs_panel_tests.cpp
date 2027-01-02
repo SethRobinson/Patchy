@@ -122,6 +122,15 @@ int ink_columns(const QImage& image) {
   return std::max(0, last - first + 1);
 }
 
+// A double-click's second half on a cell. QTest::mouseDClick on a widget sends no release, and Qt then
+// counts the button as held in every later test: a text opened by a click there does not stay open.
+void double_click_cell(const GlyphGrid& grid, int index) {
+  const auto point = grid.cell_rect(index).center();
+  QTest::mouseDClick(grid.viewport(), Qt::LeftButton, Qt::NoModifier, point);
+  QTest::mouseRelease(grid.viewport(), Qt::LeftButton, Qt::NoModifier, point);
+  CHECK(QGuiApplication::mouseButtons() == Qt::NoButton);
+}
+
 struct Widgets {
   GlyphsPanel* panel{nullptr};
   patchy::ui::FontPickerCombo* font{nullptr};
@@ -180,7 +189,7 @@ struct Widgets {
     CHECK(grid->viewport()->rect().contains(point));
     QTest::mouseClick(grid->viewport(), Qt::LeftButton, Qt::NoModifier, point);
     if (twice) {
-      QTest::mouseDClick(grid->viewport(), Qt::LeftButton, Qt::NoModifier, point);
+      double_click_cell(*grid, index);
     }
     QApplication::processEvents();
   }
@@ -856,7 +865,7 @@ void ui_glyphs_panel_gives_a_letter_another_form() {
   CHECK(panel.grid->current_index() == 0);  // the form in use
   save_widget_artifact("ui_glyphs_panel_other_forms", *panel.panel);
   const auto pick = [&panel](int index) {
-    QTest::mouseDClick(panel.grid->viewport(), Qt::LeftButton, Qt::NoModifier, panel.grid->cell_rect(index).center());
+    double_click_cell(*panel.grid, index);
   };
   pick(1);
   scene.settle();
@@ -913,11 +922,11 @@ void ui_glyphs_panel_form_is_drawn_and_kept() {
   panel.panel->show_forms(true);
   scene.open(0, 1);
   CHECK(panel.grid->cells().size() == 3U);
-  QTest::mouseDClick(panel.grid->viewport(), Qt::LeftButton, Qt::NoModifier, panel.grid->cell_rect(1).center());
+  double_click_cell(*panel.grid, 1);
   scene.settle();
   scene.select(1, 2);
   CHECK(panel.grid->cells().size() == 7U);
-  QTest::mouseDClick(panel.grid->viewport(), Qt::LeftButton, Qt::NoModifier, panel.grid->cell_rect(5).center());  // sups
+  double_click_cell(*panel.grid, 5);  // sups
   scene.settle();
   scene.commit();
   CHECK(stored_form(scene.layer(), 0) == "glyph:94:salt:1" && stored_form(scene.layer(), 1) == "glyph:1148:sups:1");
@@ -983,7 +992,7 @@ void ui_glyphs_panel_form_in_columns_and_raised_letters() {
       scene.settle();
     }
     CHECK(panel.grid->cells().size() == 3U);
-    QTest::mouseDClick(panel.grid->viewport(), Qt::LeftButton, Qt::NoModifier, panel.grid->cell_rect(1).center());
+    double_click_cell(*panel.grid, 1);
     scene.settle();
     scene.commit();
     CHECK(stored_form(scene.layer(), 0) == "glyph:94:salt:1" && stored_form(scene.layer(), 1) == "-");
