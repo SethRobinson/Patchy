@@ -45,7 +45,7 @@ Free Transform and Image Size scale the block. Scaled evenly the lines are fitte
 
 ## Files
 
-- **PSD and PSB** hold ordinary text: each line's own size, leading and break, nothing Photoshop calls Dynamic. The setting goes into plug-in image resource 4216 (`psd_fit_lines.cpp`, layout in psd_io_internal.hpp), keyed by the layer's `lyid`, with the text's digest, the box width and the largest size of each line. **It comes back only while those still match the layer.** After an edit in another program the file's text is what opens, as ordinary text. Crash recovery files are PSDs and keep the setting too.
+- **PSD and PSB** hold ordinary text: each line's own size, leading and break, nothing Photoshop calls Dynamic. The setting goes into plug-in image resource 4217 (`psd_fit_lines.cpp`, layout in psd_io_internal.hpp), keyed by the layer's `lyid`, with the text's digest, the box width and the largest size of each line. **It comes back only while those still match the layer.** After an edit in another program the file's text is what opens, as ordinary text. Crash recovery files are PSDs and keep the setting too.
 - The box written is as wide as the lines, and the indents of a line are negative on the far side, so a program that lays the text out again has room and does not break a line over a fraction of a pixel.
 - **A Photoshop Block** opens with the setting off. Turning it on starts from the lines as they were read, the widest of them and the Block's own two gaps (`psd::dynamic_text_gaps`). The layer is then ordinary text, no longer Photoshop's Dynamic Text.
 - No other format Patchy writes stores live text. PDF with editable layers gets the letters at their sizes.

@@ -19560,7 +19560,7 @@ void MainWindow::update_document_action_state() {
                            QStringLiteral("image.exposure"), QStringLiteral("image.channel_mixer"),
                            QStringLiteral("image.photo_filter"), QStringLiteral("image.gradient_map"),
                            QStringLiteral("image.selective_color"), QStringLiteral("image.color_lookup"),
-                           QStringLiteral("image.grain")}) {
+                           QStringLiteral("image.clarity"), QStringLiteral("image.grain")}) {
       set_command_enabled(id, false);
     }
     for (const auto& command : hotkey_registry_.commands()) {

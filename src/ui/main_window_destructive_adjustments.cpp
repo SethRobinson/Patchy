@@ -15,6 +15,7 @@
 #include "ui/main_window_shared.hpp"
 
 #include "core/palette.hpp"
+#include "render/light_render.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/camera_raw_filter_dialog.hpp"
@@ -638,6 +639,21 @@ void MainWindow::black_white_dialog() {
   });
 }
 
+// The command kept its id and its place, and runs the adjustment layer's versions (#894); the
+// catalog filter of the same name, which scripts and Saved Looks use, has its own formula.
+void MainWindow::brightness_contrast_dialog() {
+  direct_adjustment_dialog(tr("Brightness/Contrast"), [this](const DirectAdjustmentPreview& preview,
+                                                             const PixelBuffer&) {
+    constexpr auto kind = AdjustmentKind::BrightnessContrast;
+    constexpr auto member = &AdjustmentSettings::brightness_contrast;
+    const auto light_use =
+        document_draws_light(std::as_const(document())) ? LightVersionUse::Offered : LightVersionUse::NotOffered;
+    return wrap_adjustment(kind, member,
+                           request_brightness_contrast_settings(
+                               this, wrap_adjustment_preview(kind, member, preview), {}, light_use));
+  });
+}
+
 void MainWindow::vibrance_dialog() {
   direct_adjustment_dialog(tr("Vibrance"), [this](const DirectAdjustmentPreview& preview, const PixelBuffer& source) {
     constexpr auto kind = AdjustmentKind::Vibrance;
@@ -714,6 +730,15 @@ void MainWindow::selective_color_dialog() {
     constexpr auto member = &AdjustmentSettings::selective_color;
     return wrap_adjustment(kind, member,
                            request_selective_color_settings(this, wrap_adjustment_preview(kind, member, preview)));
+  });
+}
+
+void MainWindow::clarity_dialog() {
+  direct_adjustment_dialog(tr("Clarity"), [this](const DirectAdjustmentPreview& preview, const PixelBuffer&) {
+    constexpr auto kind = AdjustmentKind::Clarity;
+    constexpr auto member = &AdjustmentSettings::clarity;
+    return wrap_adjustment(
+        kind, member, request_clarity_settings(this, wrap_adjustment_preview(kind, member, preview), kNewClaritySettings));
   });
 }
 

@@ -266,6 +266,9 @@ bool should_skip_layer_block(const EncodedLayer& encoded, const UnknownPsdBlock&
       is_native_adjustment_block_key(block.key)) {
     return true;
   }
+  if (encoded.omit_blocks_refused_at_32_bits && adjustment_block_key_refused_at_32_bits(block.key)) {
+    return true;
+  }
   // The Brightness/Contrast emitter owns 'CgEd' (preserved, regenerated, or
   // deliberately absent); re-emitting the raw block beside it would leave a
   // stale descriptor Photoshop reads as authoritative over the new values.
@@ -1313,20 +1316,11 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
           photoshop_hue2_payload(settings->hue_saturation, find_layer_block(*encoded.layer, "hue2")),
           large_document);
     }
-    if (settings.has_value() && settings->kind == AdjustmentKind::Invert) {
-      write_additional_layer_block(extra, kPhotoshopInvertBlockKey, {}, large_document);
-    }
-    if (settings.has_value() && settings->kind == AdjustmentKind::Posterize) {
-      write_additional_layer_block(
-          extra, kPhotoshopPosterizeBlockKey,
-          photoshop_posterize_payload(settings->posterize, find_layer_block(*encoded.layer, "post")),
-          large_document);
-    }
-    if (settings.has_value() && settings->kind == AdjustmentKind::Threshold) {
-      write_additional_layer_block(
-          extra, kPhotoshopThresholdBlockKey,
-          photoshop_threshold_payload(settings->threshold, find_layer_block(*encoded.layer, "thrs")),
-          large_document);
+    // Invert, Posterize, Threshold, Vibrance, Grain, Clarity and Gradient Map: a 32-bit file
+    // carries them in image resource 4216 instead.
+    if (const auto block = adjustment_block_refused_at_32_bits(*encoded.layer);
+        block.has_value() && !encoded.omit_blocks_refused_at_32_bits) {
+      write_additional_layer_block(extra, *block_key_from_string(block->key), block->payload, large_document);
     }
     if (settings.has_value() && settings->kind == AdjustmentKind::Exposure) {
       write_additional_layer_block(
@@ -1370,16 +1364,6 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
           photoshop_selective_color_payload(settings->selective_color, find_layer_block(*encoded.layer, "selc")),
           large_document);
     }
-    if (settings.has_value() && settings->kind == AdjustmentKind::Vibrance) {
-      write_additional_layer_block(
-          extra, kPhotoshopVibranceBlockKey,
-          photoshop_vibrance_payload(settings->vibrance, find_layer_block(*encoded.layer, "vibA")), large_document);
-    }
-    if (settings.has_value() && settings->kind == AdjustmentKind::Grain) {
-      write_additional_layer_block(
-          extra, kPhotoshopGrainBlockKey,
-          photoshop_grain_payload(settings->grain, find_layer_block(*encoded.layer, "grnA")), large_document);
-    }
     if (settings.has_value() && settings->kind == AdjustmentKind::ColorLookup) {
       write_additional_layer_block(
           extra, kPhotoshopColorLookupBlockKey,
@@ -1390,13 +1374,6 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
       write_additional_layer_block(
           extra, kPhotoshopBlackWhiteBlockKey,
           photoshop_black_white_payload(settings->black_white, find_layer_block(*encoded.layer, "blwh")),
-          large_document);
-    }
-    if (settings.has_value() && settings->kind == AdjustmentKind::GradientMap) {
-      write_additional_layer_block(
-          extra, kPhotoshopGradientMapBlockKey,
-          photoshop_gradient_map_payload(settings->gradient_map, find_layer_block(*encoded.layer, "grdm"),
-                                         encoded.layer->psd_native_colors() != nullptr),
           large_document);
     }
     // Every adjustment kind is native-block only (2026-07). The private plAD
@@ -1653,6 +1630,51 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
     extra.write_u8(0);
   }
   write_length_prefixed_block(writer, extra.bytes());
+}
+
+bool adjustment_block_key_refused_at_32_bits(std::string_view key) noexcept {
+  // Photoshop 2027 with each of Patchy's kinds alone in a 32-bit file (docs/high-bit-depth-formats.md,
+  // "Adjustment layers in 32-bit files"); it opens the other keys.
+  static constexpr std::array<std::string_view, 7> kKeys{"nvrt", "post", "thrs", "vibA", "grdm", "grnA", "clrd"};
+  return std::find(kKeys.begin(), kKeys.end(), key) != kKeys.end();
+}
+
+std::optional<UnknownPsdBlock> adjustment_block_refused_at_32_bits(const Layer& layer) {
+  if (layer.kind() == LayerKind::Adjustment) {
+    const auto settings = adjustment_settings_from_layer(layer);
+    if (!settings.has_value()) {
+      return std::nullopt;
+    }
+    const auto block = [&layer](const char* key, auto&& payload) {
+      return UnknownPsdBlock{key, payload(find_layer_block(layer, key))};
+    };
+    switch (settings->kind) {
+      case AdjustmentKind::Invert:
+        return UnknownPsdBlock{"nvrt", {}};
+      case AdjustmentKind::Posterize:
+        return block("post", [&](const auto* original) { return photoshop_posterize_payload(settings->posterize, original); });
+      case AdjustmentKind::Threshold:
+        return block("thrs", [&](const auto* original) { return photoshop_threshold_payload(settings->threshold, original); });
+      case AdjustmentKind::Vibrance:
+        return block("vibA", [&](const auto* original) { return photoshop_vibrance_payload(settings->vibrance, original); });
+      case AdjustmentKind::Grain:
+        return block("grnA", [&](const auto* original) { return photoshop_grain_payload(settings->grain, original); });
+      case AdjustmentKind::Clarity:
+        return block("clrd", [&](const auto* original) { return photoshop_clarity_payload(settings->clarity, original); });
+      case AdjustmentKind::GradientMap:
+        return block("grdm", [&](const auto* original) {
+          return photoshop_gradient_map_payload(settings->gradient_map, original, layer.psd_native_colors() != nullptr);
+        });
+      default:
+        return std::nullopt;
+    }
+  }
+  // A placeholder keeps its block as it came.
+  const auto& blocks = layer.unknown_psd_blocks();
+  const auto found = std::find_if(blocks.begin(), blocks.end(), [](const UnknownPsdBlock& block) {
+    return adjustment_block_key_refused_at_32_bits(block.key);
+  });
+  return found != blocks.end() ? std::optional<UnknownPsdBlock>(*found) : std::nullopt;
 }
 
 void append_encoded_layers(const Layer& layer, std::vector<EncodedLayer>& encoded_layers, bool large_document,

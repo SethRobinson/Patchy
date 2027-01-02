@@ -140,6 +140,9 @@ inline constexpr const char* kLayerMetadataAdjustmentSelectiveColor = "patchy.ad
 // Photoshop's newer-algorithm mark.
 inline constexpr const char* kLayerMetadataAdjustmentVibrance = "patchy.adjustment.vibrance";
 inline constexpr const char* kLayerMetadataAdjustmentGrain = "patchy.adjustment.grain";
+inline constexpr const char* kLayerMetadataAdjustmentClarity = "patchy.adjustment.clarity";
+// "exposure;contrast;highlights;shadows;whites;blacks" of a Light layer; absent for the others.
+inline constexpr const char* kLayerMetadataAdjustmentLight = "patchy.adjustment.brightness_contrast.light";
 inline constexpr const char* kLayerMetadataAdjustmentThresholdLevel = "patchy.adjustment.threshold.level";
 inline constexpr const char* kLayerMetadataAdjustmentExposureValue = "patchy.adjustment.exposure.value";
 inline constexpr const char* kLayerMetadataAdjustmentExposureOffset = "patchy.adjustment.exposure.offset";
@@ -170,7 +173,8 @@ enum class AdjustmentKind {
   ColorLookup,
   SelectiveColor,
   Vibrance,
-  Grain
+  Grain,
+  Clarity
 };
 
 enum class LevelsChannel {
@@ -639,6 +643,18 @@ struct GrainAdjustment {
 // of its own.
 [[nodiscard]] std::int32_t grain_seed_from_bits(std::uint64_t bits) noexcept;
 
+// Clarity, -100 to 100: the Clarity half of Photoshop 2027's Clarity and Dehaze ('clrd'). It
+// compares a pixel with a blur of the picture around it, so it has no color-only transfer:
+// core/clarity.hpp (docs/adjustment-kinds-photoshop-27-clarity.md). There is no Dehaze, and
+// docs/legal-constraints-adjustments.md says why none may be added.
+inline constexpr int kClarityRange = 100;
+struct ClarityAdjustment {
+  int clarity{0};
+  [[nodiscard]] bool has_effect() const noexcept { return clarity != 0; }
+  friend bool operator==(const ClarityAdjustment&, const ClarityAdjustment&) = default;
+};
+[[nodiscard]] ClarityAdjustment clamp_clarity(ClarityAdjustment settings) noexcept;
+
 // Both Photoshop algorithms are modeled. Modern mode (Photoshop's default,
 // use_legacy false) takes brightness -150..150 and contrast -50..100; legacy
 // mode takes -100..100 for both. Old Patchy documents and 'brit'-only PSDs
@@ -647,10 +663,29 @@ inline constexpr int kBrightnessContrastLegacyRange = 100;
 inline constexpr int kModernBrightnessRange = 150;
 inline constexpr int kModernContrastMin = -50;
 inline constexpr int kModernContrastMax = 100;
+// Brightness/Contrast's newest version, Light (Photoshop 2027): Exposure in hundredths of a stop
+// (-5 to 5 stops) and five sliders of -100 to 100. It depends on the picture under the layer
+// (core/light_adjustment.hpp) and exists only in 8 and 16-bit RGB.
+inline constexpr int kLightExposureRange = 500;
+inline constexpr int kLightSliderRange = 100;
+struct LightAdjustment {
+  int exposure_hundredths{0};
+  int contrast{0};
+  int highlights{0};
+  int shadows{0};
+  int whites{0};
+  int blacks{0};
+  [[nodiscard]] bool has_effect() const noexcept { return *this != LightAdjustment{}; }
+  friend bool operator==(const LightAdjustment&, const LightAdjustment&) = default;
+};
+[[nodiscard]] LightAdjustment clamp_light(LightAdjustment settings) noexcept;
 struct BrightnessContrastAdjustment {
   int brightness{0};
   int contrast{0};
   bool use_legacy{false};
+  // Set: this is the Light version and the three fields above take no part.
+  std::optional<LightAdjustment> light{};
+  friend bool operator==(const BrightnessContrastAdjustment&, const BrightnessContrastAdjustment&) = default;
 };
 // Clamps both sliders into the active mode's Photoshop range.
 [[nodiscard]] BrightnessContrastAdjustment clamp_brightness_contrast(BrightnessContrastAdjustment settings);
@@ -673,6 +708,7 @@ struct AdjustmentSettings {
   SelectiveColorAdjustment selective_color{};
   VibranceAdjustment vibrance{};
   GrainAdjustment grain{};
+  ClarityAdjustment clarity{};
   // Set for an adjustment layer that came from a CMYK document whose profile could be
   // read: the channel-wise kinds (Levels, Curves, Invert, Posterize, Brightness/Contrast,
   // Exposure) then run on the four inks instead of on RGB. See core/ink_space.hpp.
@@ -682,6 +718,9 @@ struct AdjustmentSettings {
 // Display RGB on the 0..255 scale, for the stored native gradient of these settings.
 [[nodiscard]] std::array<double, 3> apply_native_gradient_map(const AdjustmentSettings& settings,
                                                              double red, double green, double blue);
+// True for Brightness/Contrast's Light version. No color-only function can apply it: it reads
+// the picture (core/light_adjustment.hpp, render/light_render.hpp).
+[[nodiscard]] bool adjustment_is_light(const AdjustmentSettings& settings) noexcept;
 // True when `settings` runs in its ink space (it has one and its kind is channel-wise).
 [[nodiscard]] bool adjustment_runs_in_ink_space(const AdjustmentSettings& settings) noexcept;
 // True when Photoshop evaluates `settings` in the source CMYK or gray space, so an RGB save
@@ -781,10 +820,11 @@ void set_curve_points_for_channel(CurvesAdjustment& curves, CurvesChannel channe
 // The placeholder kind token ("vibrance", "black_white", "photo_filter", "channel_mixer",
 // "color_lookup", "gradient_map", "selective_color") for a Photoshop adjustment block key
 // whose block Patchy keeps but could not read, or nullptr; a Grain ('grnA') block holding a
-// key Patchy does not know gives "grain". Photoshop 27's Clarity and Dehaze ('clrd') block,
-// which Patchy never applies, gives "clarity_dehaze" (GitHub issue 802). The PSD reader also sets
+// key Patchy does not know gives "grain". A Clarity and Dehaze ('clrd') block that uses Dehaze
+// or holds such a key gives "clarity_dehaze" (GitHub issue 802). The PSD reader also sets
 // "color_vibrance" for a readable 'vibA' block holding a key Patchy does not know, and "light"
-// for a Brightness/Contrast descriptor in Photoshop 27's Light mode (GitHub issue 894).
+// for a Brightness/Contrast descriptor in Photoshop 27's Light mode that holds such a key or
+// sits in a CMYK, Grayscale or Lab file, where Photoshop has no Light (GitHub issue 894).
 [[nodiscard]] const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept;
 // The layer's placeholder kind token, or empty when it is not an adjustment placeholder.
 [[nodiscard]] std::string_view adjustment_placeholder_kind(const Layer& layer);
@@ -802,7 +842,8 @@ bool empty_cleared_adjustment_placeholder(Layer& layer);
 [[nodiscard]] std::optional<AdjustmentKind> adjustment_kind_from_key(std::string_view key);
 [[nodiscard]] std::optional<AdjustmentSettings> adjustment_settings_from_layer(const Layer& layer);
 void configure_adjustment_layer(Layer& layer, const AdjustmentSettings& settings);
-// Grain has no color-only form and leaves the color as it is here (apply_grain, core/grain.hpp).
+// Grain and Clarity have no color-only form and leave the color as it is here (apply_grain,
+// core/grain.hpp; ClarityTransfer, core/clarity.hpp).
 [[nodiscard]] RgbColor apply_adjustment_to_color(RgbColor color, const AdjustmentSettings& settings);
 void apply_adjustment_to_pixels(PixelBuffer& pixels, const AdjustmentSettings& settings);
 [[nodiscard]] bool adjustment_has_effect(const AdjustmentSettings& settings);

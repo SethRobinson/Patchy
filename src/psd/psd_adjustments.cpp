@@ -1102,6 +1102,39 @@ bool photoshop_brightness_contrast_block_is_light(std::span<const std::uint8_t> 
   return mode != nullptr && mode->type == DescriptorValue::Type::Enum && mode->enum_value == "brightnessModeLight";
 }
 
+std::optional<AdjustmentSettings> parse_photoshop_light_adjustment(std::span<const std::uint8_t> payload) {
+  const auto descriptor = read_adjustment_descriptor(payload);
+  if (!descriptor.has_value() || !photoshop_brightness_contrast_block_is_light(payload)) {
+    return std::nullopt;
+  }
+  AdjustmentSettings settings;
+  settings.kind = AdjustmentKind::BrightnessContrast;
+  auto& light = settings.brightness_contrast.light.emplace();
+  for (const auto& [key, value] : descriptor->values) {
+    const bool whole = value.type == DescriptorValue::Type::Integer;
+    if (whole && key == "Cntr") {
+      light.contrast = value.integer_value;
+    } else if (whole && key == "brightnessWhites") {
+      light.whites = value.integer_value;
+    } else if (whole && key == "brightnessBlacks") {
+      light.blacks = value.integer_value;
+    } else if (whole && key == "brightnessHighlights") {
+      light.highlights = value.integer_value;
+    } else if (whole && key == "brightnessShadows") {
+      light.shadows = value.integer_value;
+    } else if (key == "brightnessExposure" && value.type == DescriptorValue::Type::Double &&
+               std::isfinite(value.double_value)) {
+      const auto stops = std::clamp(value.double_value, -kLightExposureRange / 100.0, kLightExposureRange / 100.0);
+      light.exposure_hundredths = static_cast<int>(std::lround(stops * 100.0));
+    } else if (key != "brightnessMode" && key != "Vrsn" && key != "Brgh" && key != "means" && key != "Lab " &&
+               key != "useLegacy" && key != "Auto") {
+      return std::nullopt;
+    }
+  }
+  light = clamp_light(light);
+  return settings;
+}
+
 std::vector<AdjustmentPlaceholderValue> adjustment_placeholder_values(const Layer& layer) {
   // Photoshop leaves a slider at its default out of the descriptor (docs/adjustment-kinds.md,
   // "Placeholders"; Light writes all six); every one of these blocks is u32 version 16 plus a
@@ -1222,6 +1255,46 @@ std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& s
   return std::move(writer.bytes());
 }
 
+namespace {
+
+// A descriptor of sliders in Photoshop's layout and order, as its own files carry them (see
+// photoshop_vibrance_payload): longs only, and only those that are not at their default.
+struct SliderEntry {
+  std::string_view key;
+  std::int32_t value;
+  std::int32_t fallback;
+};
+std::vector<std::uint8_t> slider_descriptor_payload(std::span<const SliderEntry> entries) {
+  BigEndianWriter writer;
+  const auto write_text = [&writer](std::string_view text) {
+    for (const char c : text) {
+      writer.write_u8(static_cast<std::uint8_t>(c));
+    }
+  };
+  writer.write_u32(16);
+  writer.write_u32(1);
+  writer.write_u16(0);
+  writer.write_u32(0);
+  write_text("null");
+  writer.write_u32(static_cast<std::uint32_t>(
+      std::count_if(entries.begin(), entries.end(), [](const SliderEntry& entry) { return entry.value != entry.fallback; })));
+  for (const auto& entry : entries) {
+    if (entry.value == entry.fallback) {
+      continue;
+    }
+    writer.write_u32(static_cast<std::uint32_t>(entry.key.size()));
+    write_text(entry.key);
+    write_text("long");
+    writer.write_u32(static_cast<std::uint32_t>(entry.value));
+  }
+  while (writer.bytes().size() % 4U != 0U) {
+    writer.write_u8(0);
+  }
+  return std::move(writer.bytes());
+}
+
+}  // namespace
+
 // 'grnA' (docs/adjustment-kinds-photoshop-27.md, "Grain"): u32 descriptor version 16 and a
 // descriptor of longs holding only the values that differ from Photoshop's defaults: Amount 0,
 // Size 25, Roughness 50, and the 32-bit signed seed.
@@ -1260,43 +1333,45 @@ std::vector<std::uint8_t> photoshop_grain_payload(const GrainAdjustment& setting
       return original->payload;
     }
   }
-  // Photoshop's layout and order, as its own files carry them (see photoshop_vibrance_payload).
   constexpr GrainAdjustment defaults;
-  struct Entry {
-    std::string_view key;
-    std::int32_t value;
-    std::int32_t fallback;
-  };
-  const std::array<Entry, 4> entries{{{"grainAmount", clamped.amount, defaults.amount},
-                                      {"grainSize", clamped.size, defaults.size},
-                                      {"grainRoughness", clamped.roughness, defaults.roughness},
-                                      {"grainSeed", clamped.seed, defaults.seed}}};
-  BigEndianWriter writer;
-  const auto write_text = [&writer](std::string_view text) {
-    for (const char c : text) {
-      writer.write_u8(static_cast<std::uint8_t>(c));
-    }
-  };
-  writer.write_u32(16);
-  writer.write_u32(1);
-  writer.write_u16(0);
-  writer.write_u32(0);
-  write_text("null");
-  writer.write_u32(static_cast<std::uint32_t>(
-      std::count_if(entries.begin(), entries.end(), [](const Entry& entry) { return entry.value != entry.fallback; })));
-  for (const auto& entry : entries) {
-    if (entry.value == entry.fallback) {
-      continue;
-    }
-    writer.write_u32(static_cast<std::uint32_t>(entry.key.size()));
-    write_text(entry.key);
-    write_text("long");
-    writer.write_u32(static_cast<std::uint32_t>(entry.value));
+  return slider_descriptor_payload(std::array<SliderEntry, 4>{{{"grainAmount", clamped.amount, defaults.amount},
+                                                               {"grainSize", clamped.size, defaults.size},
+                                                               {"grainRoughness", clamped.roughness, defaults.roughness},
+                                                               {"grainSeed", clamped.seed, defaults.seed}}});
+}
+
+// 'clrd' (docs/adjustment-kinds-photoshop-27-clarity.md): the same layout with two longs,
+// clarity and dehaze, each left out at 0.
+std::optional<AdjustmentSettings> parse_photoshop_clarity_adjustment(std::span<const std::uint8_t> payload) {
+  const auto descriptor = read_adjustment_descriptor(payload);
+  if (!descriptor.has_value()) {
+    return std::nullopt;
   }
-  while (writer.bytes().size() % 4U != 0U) {
-    writer.write_u8(0);
+  AdjustmentSettings settings;
+  settings.kind = AdjustmentKind::Clarity;
+  for (const auto& [key, value] : descriptor->values) {
+    if (value.type != DescriptorValue::Type::Integer) {
+      return std::nullopt;
+    }
+    if (key == "clarity") {
+      settings.clarity.clarity = value.integer_value;
+    } else if (key != "dehaze" || value.integer_value != 0) {
+      return std::nullopt;
+    }
   }
-  return std::move(writer.bytes());
+  settings.clarity = clamp_clarity(settings.clarity);
+  return settings;
+}
+
+std::vector<std::uint8_t> photoshop_clarity_payload(const ClarityAdjustment& settings, const UnknownPsdBlock* original) {
+  const auto clamped = clamp_clarity(settings);
+  if (original != nullptr) {
+    if (const auto parsed = parse_photoshop_clarity_adjustment(original->payload);
+        parsed.has_value() && parsed->clarity == clamped) {
+      return original->payload;
+    }
+  }
+  return slider_descriptor_payload(std::array<SliderEntry, 1>{{{"clarity", clamped.clarity, 0}}});
 }
 
 // 'clrL' (docs/adjustment-kinds.md, "Color Lookup"): u16 version 1, u32 descriptor version
@@ -1739,6 +1814,9 @@ std::optional<BrightnessContrastAdjustment> original_brightness_contrast_state(c
     }
   }
   if (descriptor != nullptr) {
+    if (const auto light = parse_photoshop_light_adjustment(descriptor->payload); light.has_value()) {
+      return light->brightness_contrast;
+    }
     if (const auto parsed = parse_photoshop_brightness_contrast_descriptor(descriptor->payload);
         parsed.has_value()) {
       return parsed->settings.brightness_contrast;
@@ -1754,6 +1832,9 @@ std::optional<BrightnessContrastAdjustment> original_brightness_contrast_state(c
 
 bool brightness_contrast_settings_match(const BrightnessContrastAdjustment& a,
                                         const BrightnessContrastAdjustment& b) {
+  if (a.light.has_value() || b.light.has_value()) {
+    return a.light == b.light;  // Light has its own Contrast and no Brightness
+  }
   return a.brightness == b.brightness && a.contrast == b.contrast && a.use_legacy == b.use_legacy;
 }
 
@@ -1771,9 +1852,9 @@ std::vector<std::uint8_t> photoshop_brightness_contrast_payload(const Brightness
     }
   }
   BigEndianWriter writer;
-  if (!clamped.use_legacy) {
-    // Photoshop writes an all-zero compatibility 'brit' beside a modern CgEd
-    // (byte-verified on PS 2026 files); the descriptor carries the values.
+  if (!clamped.use_legacy || clamped.light.has_value()) {
+    // Photoshop writes an all-zero compatibility 'brit' beside a modern or Light CgEd
+    // (byte-verified on PS 2026 and 2027 files); the descriptor carries the values.
     writer.write_u16(0);
     writer.write_u16(0);
     writer.write_u16(0);
@@ -1806,12 +1887,13 @@ std::optional<std::vector<std::uint8_t>> photoshop_brightness_contrast_descripto
     // Legacy brit-only file, untouched: keep it descriptor-free.
     return std::nullopt;
   }
-  if (clamped.use_legacy && original_block == nullptr) {
+  if (clamped.use_legacy && !clamped.light.has_value() && original_block == nullptr) {
     // Edited legacy settings on a file that never had a descriptor stay
     // brit-only, the historical Patchy output Photoshop reads as legacy.
     return std::nullopt;
   }
-  // Regenerate Photoshop 2026's native 7-item shape: null descriptor with
+  // Light: Photoshop 2027's 13 items. Otherwise regenerate Photoshop 2026's native 7-item
+  // shape, which 2027 reads as the same version: null descriptor with
   // Vrsn/Brgh/Cntr/means/Lab/useLegacy/Auto ('means' and 'useLegacy' are
   // stringIDs, the rest charIDs). 'means' is inert at render time (dark- and
   // light-context COM probes render identically); preserve an imported value,
@@ -1852,15 +1934,49 @@ std::optional<std::vector<std::uint8_t>> photoshop_brightness_contrast_descripto
     descriptor.key_order.push_back({key, long_form});
   };
   add_integer("Vrsn", false, 1);
-  add_integer("Brgh", false, clamped.brightness);
-  add_integer("Cntr", false, clamped.contrast);
-  add_integer("means", true, means);
-  add_bool("Lab ", false, lab);
-  add_bool("useLegacy", true, clamped.use_legacy);
-  add_bool("Auto", false, auto_flag);
+  if (clamped.light.has_value()) {
+    const auto& light = *clamped.light;
+    DescriptorValue exposure;
+    exposure.type = DescriptorValue::Type::Double;
+    // Photoshop keeps the stops as a float32.
+    exposure.double_value = static_cast<double>(static_cast<float>(light.exposure_hundredths / 100.0));
+    descriptor.values.emplace("brightnessExposure", std::move(exposure));
+    descriptor.key_order.push_back({"brightnessExposure", true});
+    add_integer("Brgh", false, 0);
+    add_integer("Cntr", false, light.contrast);
+    add_integer("brightnessWhites", true, light.whites);
+    add_integer("brightnessBlacks", true, light.blacks);
+    add_integer("brightnessHighlights", true, light.highlights);
+    add_integer("brightnessShadows", true, light.shadows);
+    add_integer("means", true, means);
+    add_bool("Lab ", false, false);
+    DescriptorValue mode;
+    mode.type = DescriptorValue::Type::Enum;
+    mode.enum_type = "brightnessModeType";
+    mode.enum_type_long_form = true;
+    mode.enum_value = "brightnessModeLight";
+    mode.enum_value_long_form = true;
+    descriptor.values.emplace("brightnessMode", std::move(mode));
+    descriptor.key_order.push_back({"brightnessMode", true});
+    add_bool("useLegacy", true, false);
+    add_bool("Auto", false, auto_flag);
+  } else {
+    add_integer("Brgh", false, clamped.brightness);
+    add_integer("Cntr", false, clamped.contrast);
+    add_integer("means", true, means);
+    add_bool("Lab ", false, lab);
+    add_bool("useLegacy", true, clamped.use_legacy);
+    add_bool("Auto", false, auto_flag);
+  }
   BigEndianWriter writer;
   writer.write_u32(16);
   write_descriptor(writer, descriptor);
+  if (clamped.light.has_value()) {
+    // Photoshop 2027 fills the block up to a multiple of 4.
+    while (writer.bytes().size() % 4U != 0U) {
+      writer.write_u8(0);
+    }
+  }
   return writer.bytes();
 }
 

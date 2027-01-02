@@ -17969,16 +17969,60 @@ Each item&apos;s own View setting still applies.</source>
         <translation>השכבה &apos;%1&apos; היא טקסט דינמי של Photoshop על עקומה. היא נשארת טקסט דינמי כשמזיזים או משנים אותה, אבל Patchy לא יכול לערוך את הטקסט שלה.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון אור או צלילות והסרת אובך של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>חספוס</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>גרעיניות: כמות %1, גודל %2, חספוס %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>אור (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>חשיפה, ניגודיות וארבעה מחוונים לטווחי גוונים נפרדים</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>לפני 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>בהירות וניגודיות כמו ב-Photoshop מ-CS3 עד 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>לפני 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>הגרסה הישנה ביותר, שמזיזה ומותחת את כל הגוונים באותה מידה</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>גרסה</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>אור פועל רק במסמכים של 8 ו-16 סיביות. השכבה הזו שומרת על ההגדרות שלה אבל לא משנה דבר כאן.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>בהירות/ניגודיות, אור: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>חלק משכבות ההתאמה משתמשות בהגדרות ש-Patchy אינו יכול להחיל (כגון הסרת אובך של Photoshop, או אור בתמונת CMYK). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>צלילות</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>צלילות: %1</translation>
     </message>
 </context>
 <context>
@@ -25136,6 +25180,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>יישור פסקה, הזחות, מרווחים, תבליטים ורשימות ממוספרות</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>הדגשה או ריכוך של הניגודיות המקומית</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>ניגודיות מקומית הניתנת לעריכה, חדה יותר או רכה יותר</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -40758,6 +40810,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>בוטל: גרעיניות</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>הומר ל-%1. התאמות אור שומרות על ההגדרות שלהן אבל לא משנות דבר במסמכים של 32 סיביות.</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>קרנינג: יש להציב את הסמן בין שתי אותיות</translation>
     </message>
@@ -40850,6 +40906,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>רמה ברשימה:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>צלילות...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>צלילות</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>בוטל: צלילות</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

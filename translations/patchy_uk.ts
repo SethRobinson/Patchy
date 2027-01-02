@@ -18033,16 +18033,60 @@ Do you want to replace it?</source>
         <translation>Шар «%1» містить динамічний текст Photoshop на кривій. Він лишається динамічним, коли його переміщують або трансформують, але Patchy не може редагувати його текст.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Деякі коригувальні шари використовують типи корекції, які Patchy поки не підтримує, зокрема «Світло» або «Чіткість і усунення серпанку» з Photoshop. Тут вони не впливають на зображення та зберігаються без змін.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Шорсткість</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Зерно: величина %1, розмір %2, шорсткість %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Світло (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Експозиція, контрастність і чотири повзунки для окремих діапазонів тонів</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>До 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Яскравість і контрастність як у Photoshop від CS3 до 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>До 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>Найстаріша версія: однаково зсуває й розтягує всі тони</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Версія</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Світло працює лише у 8- та 16-бітних документах. Цей шар зберігає налаштування, але тут нічого не змінює.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Яскравість/контрастність, Світло: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Деякі коригувальні шари використовують параметри, які Patchy не може застосувати, зокрема «Усунення серпанку» з Photoshop або «Світло» в зображенні CMYK. Тут вони не впливають на зображення та зберігаються без змін.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Чіткість</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Чіткість: %1</translation>
     </message>
 </context>
 <context>
@@ -25225,6 +25269,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Вирівнювання, відступи й інтервали абзацу, марковані й нумеровані списки</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Підсилити або пом&apos;якшити локальну контрастність</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Редагована локальна контрастність, чіткіша або м&apos;якша</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -40910,6 +40962,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>Зерно скасовано</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>Перетворено на %1. Коригування «Світло» зберігають налаштування, але у 32-бітних документах нічого не змінюють.</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>Кернінг: поставте курсор між двома літерами</translation>
     </message>
@@ -41002,6 +41058,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>Рівень списку:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Чіткість...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Чіткість</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Чіткість скасовано</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

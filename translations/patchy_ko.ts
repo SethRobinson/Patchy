@@ -17905,16 +17905,60 @@ Do you want to replace it?</source>
         <translation>레이어 &apos;%1&apos;은(는) 곡선을 따라 놓인 Photoshop 동적 텍스트입니다. 이동하거나 변형해도 동적 텍스트로 유지되지만, Patchy에서 텍스트를 편집할 수 없습니다.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>일부 조정 레이어는 Patchy가 아직 적용할 수 없는 종류(Photoshop의 빛, 명료도 및 디헤이즈 등)를 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>거칠기</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>그레인: 양 %1, 크기 %2, 거칠기 %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>빛 (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>노출, 대비, 그리고 개별 색조 범위용 슬라이더 4개</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>2026 이전</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Photoshop CS3부터 2026까지의 밝기와 대비</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>2007 이전</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>모든 색조를 똑같이 옮기고 늘리는 가장 오래된 버전</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>버전</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>빛은 8비트와 16비트 문서에서만 작동합니다. 이 레이어는 설정을 유지하지만 여기서는 아무것도 바꾸지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>밝기/대비, 빛: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>일부 조정 레이어는 Patchy가 적용할 수 없는 설정(Photoshop의 디헤이즈, CMYK 이미지의 빛 등)을 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>명료도</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>명료도: %1</translation>
     </message>
 </context>
 <context>
@@ -25047,6 +25091,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>단락 정렬, 들여쓰기, 간격, 글머리 기호와 번호 매기기 목록</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>국부 대비를 살리거나 부드럽게 하기</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>편집 가능한 국부 대비, 더 또렷하게 또는 더 부드럽게</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -40606,6 +40658,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>그레인을 취소했습니다</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>%1(으)로 변환했습니다. 빛 조정은 설정을 유지하지만 32비트 문서에서는 아무것도 바꾸지 않습니다.</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>커닝: 두 글자 사이에 커서를 놓으세요</translation>
     </message>
@@ -40698,6 +40754,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>목록 수준:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>명료도...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>명료도</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>명료도를 취소했습니다</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

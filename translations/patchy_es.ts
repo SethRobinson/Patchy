@@ -17969,16 +17969,60 @@ Do you want to replace it?</source>
         <translation>La capa &apos;%1&apos; es texto dinámico de Photoshop sobre una curva. Sigue siendo texto dinámico al moverla o transformarla, pero Patchy no puede editar su texto.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Algunas capas de ajuste usan tipos que Patchy aún no puede aplicar (como Luz o Claridad y borrar neblina de Photoshop). Aquí no tienen efecto y se guardan sin cambios.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Rugosidad</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Grano: cantidad %1, tamaño %2, rugosidad %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Luz (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Exposición, Contraste y cuatro controles para rangos tonales concretos</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>Anterior a 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Brillo y Contraste como en Photoshop CS3 a 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>Anterior a 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>La versión más antigua, que desplaza y estira todos los tonos por igual</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Versión</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Luz solo funciona en documentos de 8 y 16 bits. Esta capa conserva sus ajustes, pero aquí no cambia nada.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Brillo/contraste, Luz: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Algunas capas de ajuste usan opciones que Patchy no puede aplicar (como Borrar neblina de Photoshop, o Luz en una imagen CMYK). Aquí no tienen efecto y se guardan sin cambios.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Claridad</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Claridad: %1</translation>
     </message>
 </context>
 <context>
@@ -25136,6 +25180,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Alineación, sangrías y espaciado de párrafo, viñetas y listas numeradas</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Realzar o suavizar el contraste local</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Contraste local editable, más nítido o más suave</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -40758,6 +40810,10 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <translation>Grano cancelado</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>Convertido a %1. Los ajustes de Luz se conservan, pero no cambian nada en documentos de 32 bits.</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>Kerning: coloque el cursor entre dos letras</translation>
     </message>
@@ -40850,6 +40906,18 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>List level:</source>
         <translation>Nivel de lista:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Claridad...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Claridad</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Claridad cancelada</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

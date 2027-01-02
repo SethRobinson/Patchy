@@ -1,4 +1,6 @@
+#include "core/adjustment_layer.hpp"
 #include "core/brush_tip.hpp"
+#include "core/document_depth.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/pixel_tools.hpp"
 #include "core/layer_render_utils.hpp"
@@ -36,6 +38,7 @@
 #include "ui/style_library.hpp"
 
 #include <QAction>
+#include <QSlider>
 #include <QApplication>
 #include <QByteArray>
 #include <QCheckBox>
@@ -4843,6 +4846,180 @@ void big_brush_stroke_perf() {
                 << " size=" << brush_size << " move_ms " << summary(move_ms) << " paint_ms " << summary(paint_ms)
                 << '\n';
     }
+  }
+}
+
+void wait_event_loop_ms(int milliseconds);
+
+// Brightness/Contrast's Light version and Clarity over a large picture (GitHub issues 894 and
+// 895): brush strokes on the picture below the layer, the frame that follows each, and its dialog's slider. "none" is
+// the document without an adjustment and "pre2026" the same layer in the older version, which
+// reads nothing but its own pixel. PATCHY_PERF_LIGHT_SIZE=<width>x<height>, 6000x4000 unless
+// set; PATCHY_PERF_LIGHT_DEEP=1 makes the document 16-bit.
+void light_adjustment_perf() {
+  isolate_perf_settings();
+  std::int32_t width = 6000;
+  std::int32_t height = 4000;
+  if (const auto parts = qEnvironmentVariable("PATCHY_PERF_LIGHT_SIZE").split(QLatin1Char('x')); parts.size() == 2) {
+    width = std::max(512, parts[0].toInt());
+    height = std::max(512, parts[1].toInt());
+  }
+  const auto summary = [](std::vector<double> values) {
+    std::sort(values.begin(), values.end());
+    std::ostringstream text;
+    text << std::fixed << std::setprecision(1) << "median=" << values[values.size() / 2]
+         << " p95=" << values[values.size() * 95U / 100U] << " max=" << values.back();
+    return text.str();
+  };
+  for (const std::string_view kind : {"none", "pre2026", "light", "clarity"}) {
+    patchy::PixelBuffer pixels(width, height, patchy::PixelFormat::rgba8());
+    for (std::int32_t y = 0; y < height; ++y) {
+      auto* pixel = pixels.pixel(0, y);
+      const auto down = y * 100 / height;
+      for (std::int32_t x = 0; x < width; ++x, pixel += 4) {
+        const auto noise = (x * 37 + y * 71 + x * y) % 24;
+        const bool sky = down < 50 + (x * 100 / width) % 20;
+        pixel[0] = static_cast<std::uint8_t>(sky ? 130 + down + noise / 4 : 30 + down / 3 + noise);
+        pixel[1] = static_cast<std::uint8_t>(sky ? 170 + down / 2 + noise / 4 : 42 + down / 3 + noise);
+        pixel[2] = static_cast<std::uint8_t>(sky ? 228 + noise / 4 : 20 + down / 4 + noise);
+        pixel[3] = 255;
+      }
+    }
+    patchy::Document document(width, height, patchy::PixelFormat::rgba8());
+    const auto photo_id = document.add_pixel_layer("Photo", std::move(pixels)).id();
+    std::optional<patchy::LayerId> adjustment_id;
+    if (kind != "none") {
+      patchy::AdjustmentSettings settings;
+      settings.kind = patchy::AdjustmentKind::BrightnessContrast;
+      if (kind == "light") {
+        settings.brightness_contrast.light = patchy::LightAdjustment{70, 20, -60, 40, 15, -10};
+      } else if (kind == "clarity") {
+        settings.kind = patchy::AdjustmentKind::Clarity;
+        settings.clarity.clarity = 60;
+      } else {
+        settings.brightness_contrast.brightness = 20;
+        settings.brightness_contrast.contrast = 15;
+      }
+      patchy::Layer layer(document.allocate_layer_id(), "Adjustment", patchy::LayerKind::Adjustment);
+      layer.set_bounds(patchy::Rect::from_size(width, height));
+      patchy::configure_adjustment_layer(layer, settings);
+      adjustment_id = layer.id();
+      document.add_layer(std::move(layer));
+    }
+    if (qEnvironmentVariableIntValue("PATCHY_PERF_LIGHT_DEEP") == 1) {
+      patchy::convert_document_depth(document, patchy::BitDepth::UInt16);
+    }
+    document.set_active_layer(photo_id);
+    patchy::ui::MainWindow window;
+    window.resize(1600, 1000);
+    window.show();
+    window.add_document_session(std::move(document), QStringLiteral("Light Perf"));
+    QApplication::processEvents();
+    auto* canvas = active_canvas(window);
+    CHECK(canvas != nullptr);
+    canvas->fit_to_view();
+    const auto settle_ms = [canvas] {
+      return elapsed_ms([canvas] {
+        const auto deadline = Clock::now() + std::chrono::seconds(60);
+        while (!canvas->render_settled() && Clock::now() < deadline) {
+          QApplication::processEvents(QEventLoop::AllEvents, 5);
+          canvas->repaint();
+        }
+      });
+    };
+    (void)settle_ms();
+    const auto& shown = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+    std::vector<double> full;
+    for (int run = 0; run < 3; ++run) {
+      full.push_back(elapsed_ms([&] { (void)patchy::ui::qimage_from_document(shown, true); }));
+    }
+    std::cout << "[perf] light " << kind << " full_render_ms " << summary(full) << '\n';
+
+    canvas->set_tool(patchy::ui::CanvasTool::Brush);
+    canvas->set_primary_color(Qt::white);
+    canvas->set_brush_softness(0);
+    for (const int brush_size : {40, 300}) {
+      canvas->set_brush_size(brush_size);
+      std::vector<double> moves;
+      std::vector<double> paints;
+      std::vector<double> releases;
+      std::vector<double> settles;
+      for (int stroke = 0; stroke < 4; ++stroke) {
+        const auto at = [&](int index) {
+          const auto angle = stroke + index * 0.2;
+          const auto radius = std::min(canvas->width(), canvas->height()) * 0.3;
+          return QPointF(canvas->width() / 2.0 + radius * std::cos(angle),
+                         canvas->height() / 2.0 + radius * std::sin(angle));
+        };
+        const auto send = [canvas](QEvent::Type type, QPointF position, Qt::MouseButton button,
+                                   Qt::MouseButtons buttons) {
+          QMouseEvent event(type, position, canvas->mapToGlobal(position), button, buttons, Qt::NoModifier);
+          QApplication::sendEvent(canvas, &event);
+        };
+        send(QEvent::MouseButtonPress, at(0), Qt::LeftButton, Qt::LeftButton);
+        for (int index = 1; index <= 30; ++index) {
+          moves.push_back(elapsed_ms([&] { send(QEvent::MouseMove, at(index), Qt::NoButton, Qt::LeftButton); }));
+          paints.push_back(elapsed_ms([&] { canvas->repaint(); }));
+          QApplication::processEvents();
+        }
+        releases.push_back(
+            elapsed_ms([&] { send(QEvent::MouseButtonRelease, at(30), Qt::LeftButton, Qt::NoButton); }));
+        settles.push_back(settle_ms());
+      }
+      std::cout << "[perf] light " << kind << " stroke size=" << brush_size << " move_ms " << summary(moves)
+                << " paint_ms " << summary(paints) << " release_ms " << summary(releases) << " settle_ms "
+                << summary(settles) << '\n';
+    }
+    if (!adjustment_id.has_value()) {
+      continue;
+    }
+
+    // The dialog: each step is one slider value, blocked while the event loop is busy with it.
+    patchy::ui::MainWindowTestAccess::document(window).set_active_layer(*adjustment_id);
+    const auto dialog_name = kind == "clarity" ? QStringLiteral("patchyClarityDialog")
+                                               : QStringLiteral("patchyBrightnessContrastDialog");
+    bool dragged = false;
+    QTimer::singleShot(0, [&] {
+      try {
+        QWidget* dialog = nullptr;
+        for (auto* widget : QApplication::topLevelWidgets()) {
+          if (widget->objectName() == dialog_name && widget->isVisible()) {
+            dialog = widget;
+          }
+        }
+        CHECK(dialog != nullptr);
+        auto* slider = dialog->findChild<QSlider*>(kind == "light"     ? QStringLiteral("lightHighlightsSlider")
+                                                   : kind == "clarity" ? QStringLiteral("clarityAmountSlider")
+                                                                       : QStringLiteral("brightnessContrastContrastSlider"));
+        CHECK(slider != nullptr);
+        (void)settle_ms();
+        std::vector<double> steps;
+        std::vector<double> shown_after;
+        for (int step = 0; step < 24; ++step) {
+          steps.push_back(elapsed_ms([&] { slider->setValue(-40 + step * 3); }));
+          wait_event_loop_ms(2);
+          shown_after.push_back(settle_ms());
+        }
+        std::cout << "[perf] light " << kind << " slider step_ms " << summary(steps) << " shown_after_ms "
+                  << summary(shown_after) << '\n';
+        dragged = true;
+        dialog->close();
+      } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        for (auto* widget : QApplication::topLevelWidgets()) {
+          if (widget->objectName() == dialog_name) {
+            widget->close();
+          }
+        }
+      }
+    });
+    for (auto* action : window.findChildren<QAction*>()) {
+      if (action->objectName() == QStringLiteral("layerEditAdjustmentAction")) {
+        action->trigger();
+        break;
+      }
+    }
+    CHECK(dragged);
   }
 }
 
@@ -10122,6 +10299,11 @@ int main(int argc, char* argv[]) {
     // Explicit only: a 6000x4000 image through every Gaussian line filter (GitHub issue 564).
     if (argc > 1 && std::string_view(argv[1]) == "gaussian") {
       run_scenario("gaussian", gaussian_blur_perf);
+      return 0;
+    }
+    // Explicit only: Brightness/Contrast's Light version on a 24-megapixel picture (#894).
+    if (argc > 1 && std::string_view(argv[1]) == "light") {
+      run_scenario("light", light_adjustment_perf);
       return 0;
     }
     if (argc > 1 && std::string_view(argv[1]) == "duplicate") {

@@ -98,7 +98,7 @@ const Document& CanvasWidget::move_patch_source(const Document& base, int level,
   if (!move_nest_preview_document_.has_value() || moves != move_nest_preview_moves_ ||
       move_nest_preview_document_level_ != level || move_nest_preview_document_base_ != &base) {
     reset_move_preview_sources();  // the placed masks may copy the document replaced here
-    move_nest_preview_document_.emplace(base);
+    move_nest_preview_document_.emplace(with_frame_light(base));
     static_cast<void>(apply_artboard_nest_moves(*move_nest_preview_document_, moves));
     move_nest_preview_moves_ = std::move(moves);
     move_nest_preview_document_level_ = level;
@@ -151,7 +151,7 @@ bool CanvasWidget::move_proxy_allowed_for_artboards() const {
 }
 
 Document CanvasWidget::move_proxy_snapshot_source(const Document& source) const {
-  Document snapshot = source;
+  Document snapshot = with_frame_light(source);
   if (!document_has_artboards(source)) {
     return snapshot;
   }

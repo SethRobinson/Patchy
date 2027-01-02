@@ -48,7 +48,7 @@ std::optional<std::vector<std::uint8_t>> fit_resource(const std::vector<std::uin
   patchy::psd::BigEndianReader reader(file);
   (void)patchy::psd::read_header(reader);
   reader.skip(reader.read_u32());
-  return patchy::psd::find_image_resource_payload(reader.read_bytes(reader.read_u32()), 4216);
+  return patchy::psd::find_image_resource_payload(reader.read_bytes(reader.read_u32()), 4217);
 }
 
 std::string setting_of(const patchy::Layer& layer) {
@@ -82,7 +82,7 @@ void text_fit_lines_setting_round_trips() {
   CHECK(setting_of(point) == "-");
 }
 
-// The file holds ordinary text with the size of every line, and the setting beside it in resource 4216.
+// The file holds ordinary text with the size of every line, and the setting beside it in resource 4217.
 void psd_fit_lines_setting_returns_with_its_text() {
   const TextFitLines fit{true, 0.8, 1.0 / 3.0};
   patchy::Document document(240, 160, patchy::PixelFormat::rgb8());

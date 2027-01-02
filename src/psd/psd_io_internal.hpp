@@ -138,8 +138,18 @@ constexpr std::size_t kPatchyStarShapeEntryBytes = 76;
 // otherwise ordinary text with every line's own size; the reader takes an entry only while the
 // layer's text, box width and sizes are still the ones it names. Photoshop may drop the resource
 // when it re-saves: the text then stays as it looks, without the setting.
-constexpr std::uint16_t kImageResourcePatchyFitLines = 4216;
+constexpr std::uint16_t kImageResourcePatchyFitLines = 4217;
 constexpr std::uint32_t kPatchyFitLinesMagic = 0x50746357U;  // 'PtcW'
+// Plug-in image resource: 'PtcA', u16 version 1, u16 reserved 0, u32 count, then count
+// entries {u32 Photoshop lyid of a layer, 4-byte block key, u32 byte length, that many
+// bytes}: the adjustment block of each layer whose kind Photoshop has no 32-bit form of
+// (adjustment_block_refused_at_32_bits). Photoshop answers such a block in a 32-bit file with
+// its unknown-data prompt, so the record goes without it and the reader puts it back. Only in
+// 32-bit files. Photoshop may drop the resource when it re-saves: the layer is then empty,
+// which is all Photoshop ever showed of it.
+constexpr std::uint16_t kImageResourcePatchyDeepAdjustments = 4216;
+constexpr std::uint32_t kPatchyDeepAdjustmentsMagic = 0x50746341U;  // 'PtcA'
+constexpr std::size_t kPatchyDeepAdjustmentMaxBytes = std::size_t{1} << 20U;
 constexpr std::int32_t kDefaultGridCycle32 = 576;
 constexpr std::array<char, 4> kPatchyLayerStyleBlockKey{'p', 'l', 'F', 'X'};
 constexpr std::array<char, 4> kPatchyLayerStylePayloadSignature{'P', 'L', 'F', 'X'};
@@ -175,8 +185,8 @@ constexpr std::array<char, 4> kPhotoshopExposureBlockKey{'e', 'x', 'p', 'A'};
 // modern mode writes an all-zero 'brit' plus a 'CgEd' descriptor (u32 version
 // 16, class "null", items Vrsn=1, Brgh, Cntr, means=127, "Lab "=false,
 // useLegacy, Auto=false). A parseable CgEd is authoritative over brit. Photoshop 27
-// adds a brightnessMode enum; brightnessModeLight is its Light adjustment, kept as a
-// placeholder (photoshop_brightness_contrast_block_is_light).
+// adds a brightnessMode enum; brightnessModeLight is its Light adjustment, 13 items with the
+// six sliders (docs/adjustment-kinds-photoshop-27-light.md).
 constexpr std::array<char, 4> kPhotoshopBrightnessContrastBlockKey{'b', 'r', 'i', 't'};
 constexpr std::array<char, 4> kPhotoshopBrightnessContrastDescriptorBlockKey{'C', 'g', 'E', 'd'};
 // Color Balance: 20 bytes (PS 2026 capture) - shadows i16 x3, midtones i16 x3,
@@ -191,6 +201,7 @@ constexpr std::array<char, 4> kPhotoshopColorLookupBlockKey{'c', 'l', 'r', 'L'};
 constexpr std::array<char, 4> kPhotoshopSelectiveColorBlockKey{'s', 'e', 'l', 'c'};
 constexpr std::array<char, 4> kPhotoshopVibranceBlockKey{'v', 'i', 'b', 'A'};
 constexpr std::array<char, 4> kPhotoshopGrainBlockKey{'g', 'r', 'n', 'A'};
+constexpr std::array<char, 4> kPhotoshopClarityBlockKey{'c', 'l', 'r', 'd'};
 // version u16, colorize u8, pad u8, colorize h/s/l i16 x3, master h/s/l i16 x3,
 // then six band records of four i16 range stops plus an i16 h/s/l triple, then
 // an undocumented 36-byte trailer Photoshop always writes.
@@ -373,6 +384,8 @@ struct EncodedLayer {
   // The rect of an adjustment record's mask when the user painted none: Photoshop still writes
   // one, marked as rendered from other data. Empty means full coverage.
   std::optional<Rect> rendered_mask_bounds;
+  // A 32-bit file: the record goes without the blocks adjustment_block_refused_at_32_bits names.
+  bool omit_blocks_refused_at_32_bits{false};
 };
 
 struct ImageResource {
@@ -841,6 +854,10 @@ std::optional<AdjustmentSettings> parse_photoshop_grain_adjustment(std::span<con
 // The original payload when the settings are unchanged; otherwise the descriptor Photoshop
 // writes, which leaves out every value at its default.
 std::vector<std::uint8_t> photoshop_grain_payload(const GrainAdjustment& settings, const UnknownPsdBlock* original);
+// Photoshop 2027's 'clrd' (Clarity and Dehaze) with Dehaze at 0 and no key Patchy does not
+// know; nullopt for anything else, which stays the "clarity_dehaze" placeholder.
+std::optional<AdjustmentSettings> parse_photoshop_clarity_adjustment(std::span<const std::uint8_t> payload);
+std::vector<std::uint8_t> photoshop_clarity_payload(const ClarityAdjustment& settings, const UnknownPsdBlock* original);
 std::optional<AdjustmentSettings> parse_photoshop_exposure_adjustment(std::span<const std::uint8_t> payload);
 std::vector<std::uint8_t> photoshop_exposure_payload(const ExposureAdjustment& settings,
                                                      const UnknownPsdBlock* original);
@@ -855,9 +872,12 @@ std::optional<BrightnessContrastDescriptorParse> parse_photoshop_brightness_cont
     std::span<const std::uint8_t> payload);
 // True for a 'CgEd' descriptor whose brightnessMode is brightnessModeLight: Photoshop 27's
 // Light (Exposure, Contrast, Highlights, Shadows, Whites, Blacks), stored under the
-// Brightness/Contrast keys with Brgh 0 and Light's own Contrast in Cntr. It is not a
-// Brightness/Contrast setting: the reader keeps it as the "light" placeholder (GitHub issue 894).
+// Brightness/Contrast keys with Brgh 0 and Light's own Contrast in Cntr (GitHub issue 894):
+// parse_photoshop_light_adjustment reads it, never the Brightness/Contrast parser below.
 bool photoshop_brightness_contrast_block_is_light(std::span<const std::uint8_t> payload);
+// The settings of such a block. nullopt when it holds a key or a value Patchy does not know:
+// the layer then stays a placeholder, which is written back unchanged.
+std::optional<AdjustmentSettings> parse_photoshop_light_adjustment(std::span<const std::uint8_t> payload);
 // Re-emits the imported 'brit' bytes when the layer's settings still match the
 // imported state (CgEd authoritative); regenerates on a real edit - the
 // value-carrying legacy 8-byte shape, or Photoshop's all-zero compatibility
@@ -1029,6 +1049,15 @@ std::optional<std::pair<DocumentGridSettings, std::vector<DocumentGuide>>>
 grid_guides_from_resource(std::span<const std::uint8_t> payload);
 void apply_patchy_palette_resource(Document& document, std::span<const std::uint8_t> payload);
 std::optional<Document> prepare_compound_vector_psd(const Document& document);
+// The adjustment kinds Photoshop has no 32-bit form of (Invert, Posterize, Threshold, Vibrance
+// with Color and Vibrance, Gradient Map, Grain, Clarity and Dehaze): a 32-bit file holding such
+// a block opens with the unknown-data prompt and loses the layer's settings.
+bool adjustment_block_key_refused_at_32_bits(std::string_view key) noexcept;
+// The block of such a kind the layer would be written with, edited settings included.
+std::optional<UnknownPsdBlock> adjustment_block_refused_at_32_bits(const Layer& layer);
+// Resource 4216's blocks by native layer id; empty for anything that is not a whole v1 record.
+using DeepAdjustmentBlocks = std::map<std::uint32_t, UnknownPsdBlock>;
+DeepAdjustmentBlocks read_deep_adjustment_resource(std::span<const std::uint8_t> payload);
 void apply_compound_vector_resource(Document& document, std::span<const std::uint8_t> payload);
 // Resource 4212: restores LayerDropShadow::continuous/fade onto the drop
 // shadows already parsed from lfx2, matched by unique 'lyid' and index. Any
@@ -1044,7 +1073,7 @@ void apply_recognized_text_resource(Document& document, std::span<const std::uin
 // or its one outline is no longer what the entry generates (live_polygon_matches_group).
 // Run before finalize_vector_layers; the layer's blocks stay as read.
 void apply_star_shape_resource(Document& document, std::span<const std::uint8_t> payload);
-// Resource 4216 (psd_fit_lines.cpp): "Fit lines to width" of the text layers that have it on, keyed
+// Resource 4217 (psd_fit_lines.cpp): "Fit lines to width" of the text layers that have it on, keyed
 // by 'lyid'. Empty for a document without one. The reader puts kLayerMetadataTextFitLines back on
 // the layers whose text, box width and line sizes are still the ones saved; any malformed field
 // rejects the whole record.

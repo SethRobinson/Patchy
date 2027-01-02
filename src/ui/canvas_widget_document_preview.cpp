@@ -183,7 +183,8 @@ void CanvasWidget::start_document_preview_render() {
   auto* app = QApplication::instance();
   QPointer<CanvasWidget> widget(this);
   run_tracked_background_worker(
-      [app, widget, preview, areas, level, palette, generation = document_preview_generation_] {
+      [app, widget, preview, areas, level, palette, generation = document_preview_generation_,
+       light_source = frame_light_document(*preview)] {
         std::optional<DocumentPreview> rendered;
         try {
           ZoomTraceScope trace("document_preview", 0.0);
@@ -193,7 +194,7 @@ void CanvasWidget::start_document_preview_render() {
             pixels += static_cast<std::int64_t>(area.width()) * area.height();
           }
           for (const auto& area : areas) {
-            auto patch = render_document_preview_area(*preview, area, pixels <= kExactPreviewMaxPixels);
+            auto patch = render_document_preview_area(*light_source, area, pixels <= kExactPreviewMaxPixels);
             if (level > 0 && !palette) {
               patch.image = preview_mip(std::move(patch.image), level);
             }

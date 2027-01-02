@@ -95,6 +95,7 @@ using ColorLookupSettings = ColorLookupAdjustment;
 using SelectiveColorSettings = SelectiveColorAdjustment;
 using VibranceSettings = VibranceAdjustment;
 using GrainSettings = GrainAdjustment;
+using ClaritySettings = ClarityAdjustment;
 class GradientLibrary;
 using BrightnessContrastSettings = BrightnessContrastAdjustment;
 
@@ -264,6 +265,13 @@ void blend_by_selection_coverage(PixelBuffer& result, const PixelBuffer& origina
 // Grain to these three controls).
 [[nodiscard]] std::optional<GrainSettings> request_grain_settings(
     QWidget* parent, std::function<void(bool, const GrainSettings&)> preview_changed = {}, GrainSettings initial = {});
+// What a new Clarity layer's dialog opens with: halfway, so the picture changes at once
+// (Photoshop starts at 0, where a new layer shows nothing).
+inline constexpr ClaritySettings kNewClaritySettings{50};
+// One slider: docs/legal-constraints-adjustments.md rules out a Dehaze beside it.
+[[nodiscard]] std::optional<ClaritySettings> request_clarity_settings(
+    QWidget* parent, std::function<void(bool, const ClaritySettings&)> preview_changed = {},
+    ClaritySettings initial = {});
 // Load LUT picks a .cube or .3dl file the user owns (docs/legal-constraints.md); without
 // one the lookup is identity.
 [[nodiscard]] std::optional<ColorLookupSettings> request_color_lookup_settings(
@@ -278,9 +286,16 @@ void blend_by_selection_coverage(PixelBuffer& result, const PixelBuffer& origina
     QWidget* parent, std::function<void(bool, const GradientMapSettings&)> preview_changed = {},
     GradientMapSettings initial = {}, GradientLibrary* library = nullptr, RgbColor foreground = {0, 0, 0},
     RgbColor background = {255, 255, 255});
+// Whether the dialog lists Brightness/Contrast's Light version, which only 8 and 16-bit
+// documents have. A layer that is Light already keeps its entry either way.
+enum class LightVersionUse {
+  Offered,
+  NotOffered,
+  NoEffect,  // a layer of a 32-bit document: the dialog says that Light changes nothing there
+};
 [[nodiscard]] std::optional<BrightnessContrastSettings> request_brightness_contrast_settings(
     QWidget* parent, std::function<void(bool, const BrightnessContrastSettings&)> preview_changed = {},
-    BrightnessContrastSettings initial = {});
+    BrightnessContrastSettings initial = {}, LightVersionUse light_use = LightVersionUse::Offered);
 // When a blur-family filter grows the layer (see build_filter_preview_pixels), the
 // returned buffer is larger than `original` and `result_bounds`, if provided,
 // receives the new document-space bounds (origin shifted, size grown). For other
@@ -321,7 +336,7 @@ void apply_color_balance_to_pixels(PixelBuffer& pixels, Rect bounds, const Filte
 // Vibrance, Exposure, Channel Mixer, Photo Filter, Gradient Map, Selective Color, Color
 // Lookup; #528): the adjustment layer's own transfer (its 8-bit LUT or per-pixel core math,
 // the deep path at 16/32 bits) on every selected pixel; alpha is left untouched. Grain reads
-// each pixel's place on the document, whose size is `canvas`.
+// each pixel's place on the document, whose size is `canvas`, and Clarity sizes its blur by it.
 void apply_adjustment_settings_to_pixels(PixelBuffer& pixels, Rect bounds, const FilterSelection& selection,
                                          const AdjustmentSettings& settings, const GrainCanvas& canvas,
                                          const FilterProgress* progress = nullptr);

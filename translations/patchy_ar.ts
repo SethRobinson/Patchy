@@ -18225,16 +18225,60 @@ Each item&apos;s own View setting still applies.</source>
         <translation>الطبقة &apos;%1&apos; نص ديناميكي من Photoshop على منحنى. تبقى نصا ديناميكيا عند نقلها أو تحويلها، لكن Patchy لا يستطيع تحرير نصها.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;الضوء&quot; أو &quot;الوضوح وإزالة الضباب&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>الخشونة</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>الحبيبات: المقدار %1، الحجم %2، الخشونة %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>الضوء (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>التعريض والتباين وأربعة منزلقات لنطاقات درجات منفردة</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>قبل 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>السطوع والتباين كما في Photoshop من CS3 إلى 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>قبل 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>أقدم إصدار، يزيح كل الدرجات ويمدّها بالقدر نفسه</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>الإصدار</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>يعمل الضوء في مستندات 8 و16 بت فقط. تحتفظ هذه الطبقة بإعداداتها لكنها لا تغيّر شيئًا هنا.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>السطوع/التباين، الضوء: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>تستخدم بعض طبقات الضبط إعدادات لا يستطيع Patchy تطبيقها (مثل &quot;إزالة الضباب&quot; في Photoshop، أو &quot;الضوء&quot; في صورة CMYK). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>الوضوح</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>الوضوح: %1</translation>
     </message>
 </context>
 <context>
@@ -25492,6 +25536,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>محاذاة الفقرة والمسافات البادئة والتباعد والقوائم النقطية والمرقمة</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>إبراز التباين الموضعي أو تنعيمه</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>تباين موضعي قابل للتحرير، أكثر وضوحا أو أكثر نعومة</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -41366,6 +41418,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>تم إلغاء الحبيبات</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>تم التحويل إلى %1. تحتفظ تعديلات الضوء بإعداداتها لكنها لا تغيّر شيئًا في مستندات 32 بت.</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>تقنين الأحرف: ضع المؤشر بين حرفين</translation>
     </message>
@@ -41458,6 +41514,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>مستوى القائمة:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>الوضوح...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>الوضوح</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>تم إلغاء الوضوح</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

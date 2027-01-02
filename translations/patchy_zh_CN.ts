@@ -17905,16 +17905,60 @@ Do you want to replace it?</source>
         <translation>图层“%1”是沿曲线排列的 Photoshop 动态文本。移动或变换时它仍是动态文本，但 Patchy 无法编辑其文本。</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>部分调整图层使用了 Patchy 尚无法应用的类型（例如 Photoshop 的光线、清晰度和去除薄雾）。它们在此处不起作用，并会原样保存。</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>粗糙度</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>颗粒: 数量 %1，大小 %2，粗糙度 %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>光线 (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>曝光、对比度以及四个针对单独色调范围的滑块</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>2026 之前</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>与 Photoshop CS3 至 2026 相同的亮度和对比度</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>2007 之前</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>最旧的版本，对所有色调作相同的平移和拉伸</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>版本</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>光线仅在 8 位和 16 位文档中起作用。此图层保留其设置，但在这里不会改变任何内容。</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>亮度/对比度，光线：%1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>部分调整图层使用了 Patchy 无法应用的设置（例如 Photoshop 的去除薄雾，或 CMYK 图像中的光线）。它们在此处不起作用，并会原样保存。</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>清晰度</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>清晰度: %1</translation>
     </message>
 </context>
 <context>
@@ -25047,6 +25091,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>段落对齐、缩进、间距、项目符号和编号列表</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>增强或柔化局部对比度</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>可编辑的局部对比度，更清晰或更柔和</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -40606,6 +40658,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>已取消颗粒</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>已转换为 %1。光线调整会保留其设置，但在 32 位文档中不会改变任何内容。</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>字偶间距：请将光标放在两个字母之间</translation>
     </message>
@@ -40698,6 +40754,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>列表级别:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>清晰度...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>清晰度</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>已取消清晰度</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

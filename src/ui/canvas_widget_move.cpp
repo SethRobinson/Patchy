@@ -1318,7 +1318,7 @@ const Document& CanvasWidget::moved_masks_source(const Document& base, int level
   const bool copied = move_mask_preview_document_.has_value() && move_mask_preview_document_level_ == level &&
                       move_mask_preview_document_base_ == &base && !move_external_change_during_drag_;
   if (!copied) {
-    move_mask_preview_document_.emplace(base);
+    move_mask_preview_document_.emplace(with_frame_light(base));
     move_mask_preview_document_level_ = level;
     move_mask_preview_document_base_ = &base;
   }
@@ -1843,7 +1843,7 @@ bool CanvasWidget::request_move_preview() {
   const auto generation = ++move_preview_generation_;
   const auto level = preview_composite_level_for_zoom(view_zoom());
   const auto key = move_live_latch_key();
-  auto snapshot = std::make_shared<const Document>(*document_);
+  auto snapshot = std::make_shared<const Document>(with_frame_light(*document_));
   auto scaled = std::make_shared<std::optional<Document>>();
   auto scale_cache = preview_scale_cache_ ? std::make_shared<PreviewScaleCache>(*preview_scale_cache_)
                                         : std::make_shared<PreviewScaleCache>();
@@ -1915,7 +1915,7 @@ bool CanvasWidget::request_move_preview() {
       // Built even when the gesture is already over: the scaled surfaces it leaves in the
       // cache are most of a cold preparation, and the next drag of any layer reuses them.
       if (level >= 1 && !*scaled) {
-        scaled->emplace(build_preview_scaled_document(*snapshot, level, scale_cache.get()));
+        scaled->emplace(light_scaled_document(*snapshot, level, scale_cache.get()));
         scaled_built = true;
       }
       const auto& source = *scaled ? **scaled : *snapshot;
@@ -2259,8 +2259,8 @@ Document* CanvasWidget::preview_scaled_document_for_level(int level) {
   }
   if (!preview_scale_cache_) preview_scale_cache_ = std::make_shared<PreviewScaleCache>();
   reset_move_preview_sources();  // they may copy the document rebuilt here
-  preview_scaled_document_.emplace(build_preview_scaled_document(std::as_const(*document_), level,
-                                                                preview_scale_cache_.get()));
+  preview_scaled_document_.emplace(
+      light_scaled_document(*frame_light_document(std::as_const(*document_)), level, preview_scale_cache_.get()));
   preview_scaled_document_level_ = level;
   return &*preview_scaled_document_;
 }

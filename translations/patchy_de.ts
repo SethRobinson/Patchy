@@ -17969,16 +17969,60 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Die Ebene „%1“ ist dynamischer Text aus Photoshop auf einer Kurve. Sie bleibt dynamischer Text, wenn sie verschoben oder transformiert wird, aber Patchy kann ihren Text nicht bearbeiten.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Einige Einstellungsebenen verwenden Arten, die Patchy noch nicht anwenden kann (etwa Licht oder Klarheit und Dunst entfernen aus Photoshop). Sie haben hier keine Wirkung und werden unverändert gespeichert.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Rauigkeit</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Körnung: Stärke %1, Größe %2, Rauigkeit %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Licht (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Belichtung, Kontrast und vier Regler für einzelne Tonbereiche</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>Vor 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Helligkeit und Kontrast wie in Photoshop CS3 bis 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>Vor 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>Die älteste Version, die alle Töne gleich verschiebt und spreizt</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Licht wirkt nur in Dokumenten mit 8 und 16 Bit. Diese Ebene behält ihre Einstellungen, ändert hier aber nichts.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Helligkeit/Kontrast, Licht: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Einige Einstellungsebenen verwenden Einstellungen, die Patchy nicht anwenden kann (etwa Dunst entfernen aus Photoshop oder Licht in einem CMYK-Bild). Sie haben hier keine Wirkung und werden unverändert gespeichert.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Klarheit</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Klarheit: %1</translation>
     </message>
 </context>
 <context>
@@ -25136,6 +25180,14 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Absatzausrichtung, Einzüge, Abstände, Aufzählungen und nummerierte Listen</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Lokalen Kontrast hervorheben oder abschwächen</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Bearbeitbarer lokaler Kontrast, klarer oder weicher</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -40758,6 +40810,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <translation>Körnung abgebrochen</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>In %1 konvertiert. Licht-Einstellungen bleiben erhalten, ändern in 32-Bit-Dokumenten aber nichts.</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>Kerning: Setzen Sie die Einfügemarke zwischen zwei Buchstaben</translation>
     </message>
@@ -40850,6 +40906,18 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>List level:</source>
         <translation>Listenebene:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Klarheit...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Klarheit</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Klarheit abgebrochen</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

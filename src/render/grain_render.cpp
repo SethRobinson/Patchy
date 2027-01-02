@@ -12,8 +12,6 @@
 namespace patchy::render_detail {
 namespace {
 
-thread_local const GrainCanvas* current_canvas = nullptr;
-
 constexpr std::int32_t kRowsAtOnce = 32;
 
 // The canvas a composite on this thread draws for. A render without a scope has no picture
@@ -28,7 +26,7 @@ GrainCanvas active_canvas() {
     }
     return canvas;
   }
-  return current_canvas != nullptr ? *current_canvas : GrainCanvas{};
+  return render_document != nullptr ? grain_canvas_for(*render_document) : GrainCanvas{};
 }
 
 // A preview pixel averages a whole block of document pixels, and a preview is drawn again at
@@ -113,13 +111,6 @@ GrainCanvas grain_canvas_for(const Document& document) noexcept {
   }
   return GrainCanvas{document.width(), document.height(), 0};
 }
-
-ScopedGrainCanvas::ScopedGrainCanvas(const Document& document) noexcept
-    : previous_(current_canvas), canvas_(grain_canvas_for(document)) {
-  current_canvas = &canvas_;
-}
-
-ScopedGrainCanvas::~ScopedGrainCanvas() { current_canvas = previous_; }
 
 GrainRows::GrainRows(const GrainAdjustment& settings, Rect rect)
     : rect_(rect), canvas_(active_canvas()), field_(settings, canvas_), settings_(settings), first_row_(rect.y) {}

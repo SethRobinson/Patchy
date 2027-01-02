@@ -33,6 +33,7 @@
 #include "formats/rttex_document_io.hpp"
 #include "ui/app_settings.hpp"
 #include "render/compositor.hpp"
+#include "render/light_render.hpp"
 #include "ui/brush_tip_manager_dialog.hpp"
 #include "ui/image_save_options_dialog.hpp"
 #include "ui/filter_workflows.hpp"
@@ -1064,6 +1065,12 @@ void MainWindow::convert_document_bit_depth(BitDepth depth) {
   refresh_bit_depth_actions();
   refresh_hdr_exposure_control();
   update_document_action_state();
+  if (depth == BitDepth::Float32 && document_has_light_layer(std::as_const(doc))) {
+    statusBar()->showMessage(tr("Converted to %1. Light adjustments keep their settings but change nothing in 32-bit "
+                                "documents.")
+                                 .arg(label));
+    return;
+  }
   statusBar()->showMessage(tr("Converted to %1").arg(label));
 }
 

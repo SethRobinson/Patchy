@@ -2957,6 +2957,18 @@ std::optional<GrainSettings> request_grain_settings(
       build_settings, std::move(preview_changed));
 }
 
+std::optional<ClaritySettings> request_clarity_settings(
+    QWidget* parent, std::function<void(bool, const ClaritySettings&)> preview_changed, ClaritySettings initial) {
+  const auto build_settings = [](const std::vector<QSpinBox*>& spins) {
+    return clamp_clarity(ClaritySettings{spins[0]->value()});
+  };
+  return request_adjustment_settings_dialog<ClaritySettings>(
+      parent, QStringLiteral("patchyClarityDialog"), QObject::tr("Clarity"), QStringLiteral("clarityPreviewCheck"),
+      {{QObject::tr("Clarity"), QStringLiteral("clarityAmount"), -kClarityRange, kClarityRange,
+        clamp_clarity(initial).clarity, {}}},
+      build_settings, std::move(preview_changed));
+}
+
 namespace {
 
 // A built-in look's table, built from its formula: the same bytes as its shipped .cube file
@@ -4046,11 +4058,70 @@ std::optional<GradientMapSettings> request_gradient_map_settings(
       });
 }
 
+namespace {
+
+// The dialog's version list (GitHub issue 894): each version has sliders of its own, and the
+// values of the ones not shown are kept until the dialog closes.
+enum class BrightnessContrastVersion { Light, Modern, Legacy };
+
+struct BrightnessContrastRows {
+  QComboBox* version{nullptr};
+  std::array<QWidget*, 2> older{};  // Brightness and Contrast of the two older versions
+  std::vector<QWidget*> light;
+  QSlider* exposure_slider{nullptr};
+  QDoubleSpinBox* exposure{nullptr};
+  QSpinBox* contrast{nullptr};
+  QSpinBox* whites{nullptr};
+  QSpinBox* highlights{nullptr};
+  QSpinBox* shadows{nullptr};
+  QSpinBox* blacks{nullptr};
+
+  [[nodiscard]] BrightnessContrastVersion chosen() const {
+    return static_cast<BrightnessContrastVersion>(version->currentData().toInt());
+  }
+};
+
+// Exposure is the one slider with decimals: hundredths of a stop on the slider, stops in the field.
+void add_light_exposure_row(QDialog& dialog, QFormLayout* form, BrightnessContrastRows& rows, int hundredths) {
+  auto* row = new QWidget(&dialog);
+  auto* row_layout = new QHBoxLayout(row);
+  row_layout->setContentsMargins(0, 0, 0, 0);
+  rows.exposure_slider = new QSlider(Qt::Horizontal, row);
+  rows.exposure_slider->setObjectName(QStringLiteral("lightExposureSlider"));
+  rows.exposure_slider->setRange(-kLightExposureRange, kLightExposureRange);
+  rows.exposure_slider->setSingleStep(10);
+  rows.exposure_slider->setPageStep(50);
+  rows.exposure_slider->setValue(hundredths);
+  rows.exposure = new QDoubleSpinBox(row);
+  rows.exposure->setObjectName(QStringLiteral("lightExposureSpin"));
+  rows.exposure->setDecimals(2);
+  rows.exposure->setRange(-kLightExposureRange / 100.0, kLightExposureRange / 100.0);
+  rows.exposure->setSingleStep(0.1);
+  rows.exposure->setValue(hundredths / 100.0);
+  configure_dialog_spinbox(rows.exposure, 72);
+  row_layout->addWidget(rows.exposure_slider, 1);
+  row_layout->addWidget(rows.exposure);
+  form->addRow(QObject::tr("Exposure"), row);
+  rows.light.push_back(row);
+  // The slider's echo of a typed value never rewrites the field (ui-conventions.md#number-fields).
+  QObject::connect(rows.exposure_slider, &QSlider::valueChanged, rows.exposure, [spin = rows.exposure](int position) {
+    if (static_cast<int>(std::lround(spin->value() * 100.0)) != position) {
+      spin->setValue(position / 100.0);
+    }
+  });
+  QObject::connect(rows.exposure, qOverload<double>(&QDoubleSpinBox::valueChanged), rows.exposure_slider,
+                   [slider = rows.exposure_slider](double stops) {
+                     slider->setValue(static_cast<int>(std::lround(stops * 100.0)));
+                   });
+}
+
+}  // namespace
+
 std::optional<BrightnessContrastSettings> request_brightness_contrast_settings(
     QWidget* parent, std::function<void(bool, const BrightnessContrastSettings&)> preview_changed,
-    BrightnessContrastSettings initial) {
+    BrightnessContrastSettings initial, LightVersionUse light_use) {
   initial = clamp_brightness_contrast(initial);
-  auto legacy_check = std::make_shared<QCheckBox*>(nullptr);
+  auto rows = std::make_shared<BrightnessContrastRows>();
 
   // Photoshop's slider ranges differ per algorithm: modern takes brightness
   // -150..150 and contrast -50..100, legacy -100..100 for both.
@@ -4064,25 +4135,41 @@ std::optional<BrightnessContrastSettings> request_brightness_contrast_settings(
                                        contrast_low, contrast_high, value.contrast, {}}};
   };
 
-  const auto build_settings = [legacy_check](const std::vector<QSpinBox*>& spins) {
-    BrightnessContrastSettings settings{spins[0]->value(), spins[1]->value(),
-                                        *legacy_check != nullptr && (*legacy_check)->isChecked()};
+  const auto build_settings = [rows, initial](const std::vector<QSpinBox*>& spins) {
+    if (rows->version == nullptr) {
+      return initial;
+    }
+    BrightnessContrastSettings settings;
+    if (rows->chosen() == BrightnessContrastVersion::Light) {
+      LightAdjustment light;
+      light.exposure_hundredths = static_cast<int>(std::lround(rows->exposure->value() * 100.0));
+      light.contrast = rows->contrast->value();
+      light.highlights = rows->highlights->value();
+      light.shadows = rows->shadows->value();
+      light.whites = rows->whites->value();
+      light.blacks = rows->blacks->value();
+      settings.light = light;
+    } else {
+      settings.brightness = spins[0]->value();
+      settings.contrast = spins[1]->value();
+      settings.use_legacy = rows->chosen() == BrightnessContrastVersion::Legacy;
+    }
     return clamp_brightness_contrast(settings);
   };
 
   const auto retarget = [rows_for](QDialog& dialog, const BrightnessContrastSettings& value,
                                    const std::vector<QSpinBox*>& spins) {
-    const auto rows = rows_for(value);
-    for (std::size_t index = 0; index < spins.size() && index < rows.size(); ++index) {
-      auto* slider = dialog.findChild<QSlider*>(rows[index].object_prefix + QStringLiteral("Slider"));
+    const auto specs = rows_for(value);
+    for (std::size_t index = 0; index < spins.size() && index < specs.size(); ++index) {
+      auto* slider = dialog.findChild<QSlider*>(specs[index].object_prefix + QStringLiteral("Slider"));
       if (slider != nullptr) {
         const QSignalBlocker block_slider(slider);
-        slider->setRange(rows[index].minimum, rows[index].maximum);
-        slider->setValue(rows[index].value);
+        slider->setRange(specs[index].minimum, specs[index].maximum);
+        slider->setValue(specs[index].value);
       }
       const QSignalBlocker block_spin(spins[index]);
-      spins[index]->setRange(rows[index].minimum, rows[index].maximum);
-      spins[index]->setValue(rows[index].value);
+      spins[index]->setRange(specs[index].minimum, specs[index].maximum);
+      spins[index]->setValue(specs[index].value);
     }
   };
 
@@ -4092,20 +4179,85 @@ std::optional<BrightnessContrastSettings> request_brightness_contrast_settings(
       parent, QStringLiteral("patchyBrightnessContrastDialog"), QObject::tr("Brightness/Contrast"),
       QStringLiteral("brightnessContrastPreviewCheck"), rows_for(initial), build_settings,
       std::move(preview_changed), {},
-      [initial, legacy_check, retarget](QDialog& dialog, QFormLayout* form, const std::vector<QSpinBox*>& spins,
-                                        const std::function<void()>& flush_preview) {
-        auto* check = new QCheckBox(QObject::tr("Use Legacy"), &dialog);
-        check->setObjectName(QStringLiteral("brightnessContrastUseLegacyCheck"));
-        check->setChecked(initial.use_legacy);
-        *legacy_check = check;
-        form->addRow(QString(), check);
-        QObject::connect(check, &QCheckBox::toggled, &dialog,
-                         [&dialog, spins, retarget, flush_preview](bool use_legacy) {
-                           // Photoshop clamps the sliders into the incoming
-                           // mode's range when the algorithm is switched.
-                           const auto clamped = clamp_brightness_contrast(
-                               BrightnessContrastSettings{spins[0]->value(), spins[1]->value(), use_legacy});
-                           retarget(dialog, clamped, spins);
+      [initial, rows, retarget, light_use](QDialog& dialog, QFormLayout* form, const std::vector<QSpinBox*>& spins,
+                                           const std::function<void()>& flush_preview) {
+        auto* version = new QComboBox(&dialog);
+        version->setObjectName(QStringLiteral("brightnessContrastVersionCombo"));
+        const auto add_version = [version](const QString& name, BrightnessContrastVersion value, const QString& tip) {
+          version->addItem(name, static_cast<int>(value));
+          version->setItemData(version->count() - 1, tip, Qt::ToolTipRole);
+        };
+        // An existing Light layer keeps its entry where new ones are not offered.
+        if (light_use == LightVersionUse::Offered || initial.light.has_value()) {
+          add_version(QObject::tr("Light (Photoshop 2027)"), BrightnessContrastVersion::Light,
+                      QObject::tr("Exposure, Contrast and four sliders for single tone ranges"));
+        }
+        add_version(QObject::tr("Pre-2026"), BrightnessContrastVersion::Modern,
+                    QObject::tr("Brightness and Contrast as in Photoshop CS3 to 2026"));
+        add_version(QObject::tr("Pre-2007"), BrightnessContrastVersion::Legacy,
+                    QObject::tr("The oldest version, which shifts and stretches all tones alike"));
+        const auto current = initial.light.has_value() ? BrightnessContrastVersion::Light
+                             : initial.use_legacy      ? BrightnessContrastVersion::Legacy
+                                                       : BrightnessContrastVersion::Modern;
+        version->setCurrentIndex(version->findData(static_cast<int>(current)));
+        form->insertRow(0, QObject::tr("Version"), version);
+        rows->version = version;
+        rows->older = {spins[0]->parentWidget(), spins[1]->parentWidget()};
+
+        // Light's sliders, from the whole picture to its tones from bright to dark.
+        const auto light = initial.light.value_or(LightAdjustment{});
+        add_light_exposure_row(dialog, form, *rows, light.exposure_hundredths);
+        QObject::connect(rows->exposure, qOverload<double>(&QDoubleSpinBox::valueChanged), &dialog,
+                         [flush_preview](double) { flush_preview(); });
+        const auto add_row = [&dialog, form, rows, flush_preview](const QString& label, const QString& prefix,
+                                                                  int value) {
+          auto* spin = add_slider_row(
+              dialog, form, SliderRowSpec{label, prefix, -kLightSliderRange, kLightSliderRange, value, {}});
+          rows->light.push_back(spin->parentWidget());
+          QObject::connect(spin, qOverload<int>(&QSpinBox::valueChanged), &dialog,
+                           [flush_preview](int) { flush_preview(); });
+          return spin;
+        };
+        rows->contrast = add_row(QObject::tr("Contrast"), QStringLiteral("lightContrast"), light.contrast);
+        rows->whites = add_row(QObject::tr("Whites"), QStringLiteral("lightWhites"), light.whites);
+        rows->highlights = add_row(QObject::tr("Highlights"), QStringLiteral("lightHighlights"), light.highlights);
+        rows->shadows = add_row(QObject::tr("Shadows"), QStringLiteral("lightShadows"), light.shadows);
+        rows->blacks = add_row(QObject::tr("Blacks"), QStringLiteral("lightBlacks"), light.blacks);
+        if (light_use == LightVersionUse::NoEffect) {
+          auto* note = new QLabel(
+              QObject::tr("Light works in 8 and 16-bit documents only. This layer keeps its settings but changes "
+                          "nothing here."),
+              &dialog);
+          note->setObjectName(QStringLiteral("lightNoEffectLabel"));
+          note->setWordWrap(true);
+          form->addRow(note);
+          rows->light.push_back(note);
+        }
+
+        const auto show_rows = [form, rows] {
+          const bool is_light = rows->chosen() == BrightnessContrastVersion::Light;
+          for (auto* row : rows->older) {
+            form->setRowVisible(row, !is_light);
+          }
+          for (auto* row : rows->light) {
+            form->setRowVisible(row, is_light);
+          }
+        };
+        show_rows();
+        QObject::connect(version, &QComboBox::currentIndexChanged, &dialog,
+                         [&dialog, rows, spins, show_rows, retarget, flush_preview](int) {
+                           if (const auto chosen = rows->chosen(); chosen != BrightnessContrastVersion::Light) {
+                             // The two older versions share their values, clamped into the
+                             // range of the one that comes in.
+                             const bool legacy = chosen == BrightnessContrastVersion::Legacy;
+                             retarget(dialog,
+                                      clamp_brightness_contrast(BrightnessContrastSettings{
+                                          spins[0]->value(), spins[1]->value(), legacy, std::nullopt}),
+                                      spins);
+                           }
+                           show_rows();
+                           dialog.layout()->activate();
+                           dialog.resize(dialog.width(), dialog.sizeHint().height());
                            flush_preview();
                          });
       });

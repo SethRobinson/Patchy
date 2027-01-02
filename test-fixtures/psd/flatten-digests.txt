@@ -171,6 +171,7 @@ ee806d4eb5f0e8e5 photoshop-text-kerning.psd
 f0bc2cd0203e62a1 photoshop-text-point-fixed-leading.psd
 70d3b3aea07a5ee5 photoshop-text-point-transformed.psd
 2970b043cbe68d1f photoshop-text-rtl-hebrew.psd
+d1cbdee90115106a photoshop-text-surrogates.psd
 7d68e3bf711f3c2c photoshop-text-track-box-bold-shift-m8.psd
 1dd8a90067f08d2b photoshop-text-track-box-center-m80.psd
 4cbeb2ed326c2a48 photoshop-text-track-box-center-p200.psd

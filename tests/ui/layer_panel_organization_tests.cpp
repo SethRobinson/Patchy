@@ -3022,7 +3022,7 @@ void ui_layer_panel_button_menus_show_icons() {
 
   // The fill layers, a separator, then the adjustments, each with its own icon, always shown.
   const auto adjustment_entries = entries_of(*adjustment_menu);
-  const std::array<const char*, 19> menu_bar_names{
+  const std::array<const char*, 21> menu_bar_names{
       "layerNewSolidColorFillAction",          "layerNewGradientFillAction",
       "layerNewPatternFillAction",             "layerNewBrightnessContrastAdjustmentAction",
       "layerNewLevelsAdjustmentAction",        "layerNewCurvesAdjustmentAction",
@@ -3032,7 +3032,8 @@ void ui_layer_panel_button_menus_show_icons() {
       "layerNewVibranceAdjustmentAction",      "layerNewChannelMixerAdjustmentAction",
       "layerNewPhotoFilterAdjustmentAction",   "layerNewGradientMapAdjustmentAction",
       "layerNewBlackWhiteAdjustmentAction",    "layerNewColorLookupAdjustmentAction",
-      "layerNewSelectiveColorAdjustmentAction"};
+      "layerNewSelectiveColorAdjustmentAction", "layerNewClarityAdjustmentAction",
+      "layerNewGrainAdjustmentAction"};
   CHECK(adjustment_entries.size() == static_cast<qsizetype>(menu_bar_names.size()));
   check_entries_have_distinct_icons(adjustment_entries);
   for (qsizetype index = 0; index < adjustment_entries.size(); ++index) {

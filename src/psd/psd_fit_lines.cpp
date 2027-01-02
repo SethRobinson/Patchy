@@ -1,4 +1,4 @@
-// Image resource 4216: "Fit lines to width" (docs/text-fit-lines.md) of the text layers that have it on. The
+// Image resource 4217: "Fit lines to width" (docs/text-fit-lines.md) of the text layers that have it on. The
 // layer itself is ordinary text with the size every line came to. The setting comes back only while the text,
 // the box and those sizes are still the ones Patchy saved: text another program changed is what the file says.
 #include "psd/psd_io_internal.hpp"

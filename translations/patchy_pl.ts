@@ -18033,16 +18033,60 @@ Czy chcesz go zastąpić?</translation>
         <translation>Warstwa &apos;%1&apos; to tekst dynamiczny z Photoshopa na krzywej. Pozostaje tekstem dynamicznym po przesunięciu lub przekształceniu, ale Patchy nie może edytować jej tekstu.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Światło albo Przejrzystość i usuwanie zamglenia z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Chropowatość</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Ziarno: wartość %1, rozmiar %2, chropowatość %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Światło (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Ekspozycja, Kontrast i cztery suwaki dla pojedynczych zakresów tonów</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>Sprzed 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Jasność i Kontrast jak w Photoshopie od CS3 do 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>Sprzed 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>Najstarsza wersja, która jednakowo przesuwa i rozciąga wszystkie tony</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Wersja</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Światło działa tylko w dokumentach 8- i 16-bitowych. Ta warstwa zachowuje ustawienia, ale tutaj niczego nie zmienia.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Jasność/Kontrast, Światło: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Niektóre warstwy dopasowania używają ustawień, których Patchy nie potrafi zastosować (np. usuwania zamglenia z Photoshopa albo Światła w obrazie CMYK). Nie działają tutaj i są zapisywane bez zmian.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Przejrzystość</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Przejrzystość: %1</translation>
     </message>
 </context>
 <context>
@@ -25225,6 +25269,14 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Wyrównanie, wcięcia i odstępy akapitów, listy punktowane i numerowane</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Uwydatnij lub zmiękcz lokalny kontrast</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Edytowalny lokalny kontrast, wyraźniejszy lub łagodniejszy</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -40910,6 +40962,10 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <translation>Anulowano ziarno</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>Przekonwertowano na %1. Dopasowania Światło zachowują ustawienia, ale w dokumentach 32-bitowych niczego nie zmieniają.</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>Kerning: umieść kursor między dwiema literami</translation>
     </message>
@@ -41002,6 +41058,18 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>List level:</source>
         <translation>Poziom listy:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Przejrzystość...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Przejrzystość</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Anulowano przejrzystość</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

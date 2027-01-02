@@ -17905,16 +17905,60 @@ Do you want to replace it?</source>
         <translation>レイヤー「%1」は曲線に沿った Photoshop のダイナミックテキストです。移動や変形をしてもダイナミックテキストのままですが、Patchy ではテキストを編集できません。</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>一部の調整レイヤーは、Patchy がまだ適用できない種類（Photoshop のライト、明瞭度とかすみの除去など）を使用しています。ここでは効果がなく、変更されずに保存されます。</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>粗さ</translation>
     </message>
     <message>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>粒子: 量 %1、サイズ %2、粗さ %3</translation>
+    </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>ライト (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>露出、コントラスト、および階調範囲ごとの 4 つのスライダー</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>2026 より前</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Photoshop CS3 から 2026 までの明るさとコントラスト</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>2007 より前</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>すべての階調を一様にずらして広げる最も古いバージョン</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>バージョン</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>ライトは 8 ビットと 16 ビットのドキュメントでのみ機能します。このレイヤーは設定を保持しますが、ここでは何も変更しません。</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>明るさ・コントラスト、ライト: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>一部の調整レイヤーは、Patchy が適用できない設定（Photoshop のかすみの除去、CMYK 画像でのライトなど）を使用しています。ここでは効果がなく、変更されずに保存されます。</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>明瞭度</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>明瞭度: %1</translation>
     </message>
 </context>
 <context>
@@ -25047,6 +25091,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>段落の配置、インデント、間隔、箇条書き、番号付きリスト</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>局所コントラストを強める、または和らげる</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>編集可能な局所コントラスト、くっきりまたは柔らかく</translation>
     </message>
     <message>
         <source>Size every line of text so that it fills the box from side to side</source>
@@ -40606,6 +40658,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <translation>粒子をキャンセルしました</translation>
     </message>
     <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>%1 に変換しました。ライトの調整は設定を保持しますが、32 ビットのドキュメントでは何も変更しません。</translation>
+    </message>
+    <message>
         <source>Kerning: put the caret between two letters</source>
         <translation>カーニング: 2 つの文字の間にカーソルを置いてください</translation>
     </message>
@@ -40698,6 +40754,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>リストのレベル:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>明瞭度...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>明瞭度</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>明瞭度をキャンセルしました</translation>
     </message>
     <message>
         <source>Fit lines to width</source>

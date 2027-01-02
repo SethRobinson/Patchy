@@ -155,9 +155,12 @@ if(NOT MSVC)
     PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
   )
   # The Grain adjustment's offsets are double lattice math, the same on every toolchain
-  # (grain_field_values_are_pinned).
+  # (grain_field_values_are_pinned); so are Light's mask and tables (light_*_is_pinned) and
+  # Clarity's blur (clarity_values_are_pinned).
   set_source_files_properties(
+    src/core/clarity.cpp
     src/core/grain.cpp
+    src/core/light_adjustment.cpp
     PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
   )
   # Aseprite's component modes truncate after a luminance calculation. A fused
@@ -203,7 +206,12 @@ add_library(patchy_core
   src/core/adjustment_deep.cpp
   src/core/adjustment_layer.cpp
   src/core/adjustment_temperature_tint.cpp
+  src/core/clarity.cpp
+  src/core/clarity.hpp
   src/core/grain.cpp
+  src/core/light_adjustment.cpp
+  src/core/light_adjustment.hpp
+  src/core/light_adjustment_tables.hpp
   src/core/ink_space.cpp
   src/core/invisible_watermark.cpp
   src/core/trustmark_payload.cpp
@@ -354,6 +362,9 @@ add_library(patchy_render
   src/render/composite_targets.hpp
   src/render/grain_render.cpp
   src/render/grain_render.hpp
+  src/render/light_render.cpp
+  src/render/light_render.hpp
+  src/render/render_document_scope.hpp
   src/render/layer_compositor.hpp
   src/render/layer_compositor.cpp
   src/render/layer_compositor_deep.cpp
@@ -2931,6 +2942,8 @@ if(PATCHY_BUILD_TESTS)
     tests/core/psd_test_support.cpp
     tests/core/smart_filter_descriptors_test_support.cpp
     tests/core/adjustments_curves_tests.cpp
+    tests/core/clarity_adjustment_tests.cpp
+    tests/core/light_adjustment_tests.cpp
     tests/core/builtin_color_lookups_tests.cpp
     tests/core/adjustment_preset_files_tests.cpp
     tests/core/af_tests.cpp
@@ -2998,6 +3011,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/psd_text_tests.cpp
     tests/core/psd_legacy_text_tests.cpp
     tests/core/psd_dynamic_text_tests.cpp
+    tests/core/psd_text_surrogates_tests.cpp
     tests/core/text_engine_block_tests.cpp
     tests/core/text_list_tests.cpp
     tests/core/text_fit_lines_tests.cpp
@@ -3208,6 +3222,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/color_window_tests.cpp
       tests/ui/text_character_styles_tests.cpp
       tests/ui/text_run_language_tests.cpp
+      tests/ui/text_surrogate_tests.cpp
       tests/ui/text_options_bar_toggles_tests.cpp
       tests/ui/flat_image_format_tests.cpp
       tests/ui/smart_filter_tests.cpp
@@ -3257,6 +3272,8 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/folder_open_export_tests.cpp
       tests/ui/artboard_tests.cpp
       tests/ui/image_adjustments_curves_tests.cpp
+      tests/ui/clarity_adjustment_tests.cpp
+      tests/ui/light_adjustment_tests.cpp
       tests/ui/builtin_luts_tests.cpp
       tests/ui/adjustment_presets_tests.cpp
       tests/ui/contour_editor_tests.cpp

@@ -220,6 +220,7 @@ using ColorLookupSettings = ColorLookupAdjustment;
 using SelectiveColorSettings = SelectiveColorAdjustment;
 using VibranceSettings = VibranceAdjustment;
 using GrainSettings = GrainAdjustment;
+using ClaritySettings = ClarityAdjustment;
 using BrightnessContrastSettings = BrightnessContrastAdjustment;
 struct ScannerAcquireResult;
 struct UpdateInfo;
@@ -2174,6 +2175,7 @@ private:
   // each opens that kind's adjustment-layer dialog, previews on the active pixel layer and
   // applies the layer's transfer as one undo step (direct_adjustment_dialog).
   void black_white_dialog();
+  void brightness_contrast_dialog();
   void vibrance_dialog();
   void exposure_dialog();
   void channel_mixer_dialog();
@@ -2181,6 +2183,7 @@ private:
   void gradient_map_dialog();
   void selective_color_dialog();
   void color_lookup_dialog();
+  void clarity_dialog();
   void grain_dialog();
   // `request` runs the dialog with a preview callback taking the live settings and the layer's
   // original pixels, and returns the accepted settings, or nullopt on Cancel.
@@ -2200,6 +2203,7 @@ private:
   void new_color_lookup_adjustment_layer();
   void new_selective_color_adjustment_layer();
   void new_vibrance_adjustment_layer();
+  void new_clarity_adjustment_layer();
   void new_grain_adjustment_layer();
   void apply_threshold_adjustment(const ThresholdSettings& settings, bool allow_identity = false);
   void new_exposure_adjustment_layer();

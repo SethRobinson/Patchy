@@ -191,6 +191,8 @@ QString localized_adjustment_display_name(AdjustmentKind kind) {
       return QObject::tr("Vibrance");
     case AdjustmentKind::Grain:
       return QObject::tr("Grain");
+    case AdjustmentKind::Clarity:
+      return QObject::tr("Clarity");
   }
   return QObject::tr("Adjustment");
 }
