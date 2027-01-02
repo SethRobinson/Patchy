@@ -4,7 +4,8 @@
 # The operations Patchy's GEGL is built without (docs/gegl-filters.md, "Legal review"):
 # each is one source file in GEGL's operation build lists, removed from the list by its
 # file name before the build (the files themselves are never opened). Patchy's offered set
-# leaves the same names out (excluded_by_name in src/ui/gegl_filters.cpp).
+# leaves the same names out (excluded_by_name in src/ui/gegl_filters.cpp). The Flatpak manifest
+# builds its own GEGL and removes them itself (tests/build_graph_tests.py compares the two).
 PATCHY_GEGL_DROPPED="common/median-blur common-cxx/focus-blur common-gpl3+/red-eye-removal"
 
 # patchy_gegl_drop_operations <gegl source dir>
