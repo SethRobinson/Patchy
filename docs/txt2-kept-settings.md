@@ -28,10 +28,8 @@ November 2026: one throwaway box layer per setting, set through Action Manager o
   paragraph run. Photoshop 2026 writes false (Single-line) for a new layer and in every default
   sheet. Patchy breaks lines one at a time. See [Line composer](#line-composer) for where
   Photoshop takes the value from.
-- **Kerning** (`autoKern`: Metrics, Optical or manual with its number): Txt2 style `/11` and
-  `/10`, and for manual the TySh `/AutoKerning false /Kerning <n>`. Where Photoshop takes it
-  from, and why a run that states nothing is unkerned in an older file, is under
-  [Kerning](#kerning). Patchy draws with the font's own pair kerning either way.
+- **Kerning** (`autoKern`: Metrics, Optical or manual with its number), see [Kerning](#kerning).
+  Manual is drawn; Optical is kept and drawn as Metrics.
 - **Digit set, diacritic offsets, mark distance, Justification Alternates**: Txt2 style `/70`,
   `/72`, `/73`, `/87`, `/75`. Photoshop 2026 writes no TySh key for any of them; older versions
   wrote `/HindiNumbers` (true for Hindi and Farsi digits), which Patchy writes back for a run
@@ -107,31 +105,50 @@ Tests: `text_engine_line_composer_round_trips`, `text_engine_line_composer_reads
 ## Kerning
 
 Photoshop's kerning setting (the Character panel's V/A field; Action Manager `textStyle` key
-`autoKern`: `metricsKern`, `opticalKern`, `manual`) is the Txt2 style key `/11`: 0 manual, 1
-Metrics, 2 Optical, with the manual number in `/10` (1/1000 em). Photoshop 2026 writes `/AutoKerning
-true /Kerning 0` into the TySh run whatever the setting is (COM captures on This PC, November
-2026: one layer per setting, "AV To Wa" in Arial 40 px is 172 px wide with Metrics, 173 with
-Optical and 182 with manual 0), and a manual 0 run carries `/11 0` with no `/10`. Older files do
-use the TySh: `/AutoKerning false` with `/Kerning` for a manual run.
+`autoKern`: `metricsKern`, `opticalKern`, `manual`, with the numbers in the text key's
+`kerningRange`). How it is drawn: [text-render-calibration-kerning.md](text-render-calibration-kerning.md).
 
-Where Photoshop takes it from, for a layer with a Txt2 object: the style run's own `/11`; a run
+Three records hold it, and they disagree by a letter (`src/psd/psd_text_kerning.hpp`):
+
+- **The object's kern runs**, the Txt2 model's `/8` (between the style runs `/6` and `/10`): `<< /0
+  [ << /0 << /0 200 >> /1 1 >> ... ] >>`, one entry per letter with a number (1/1000 em, the gap
+  **after** it) and `<< /0 << >> /1 n >>` for a stretch without. Absent in text without numbers.
+- **The style run's `/11`**: 0 manual, 1 Metrics, 2 Optical, of the gap **before** a letter. A number
+  after "A" in "HAVH" makes "HA" manual.
+- **The TySh run's `/AutoKerning false /Kerning <n>`**: also of the gap before a letter, so the number
+  of the last letter is on the closing paragraph mark. Photoshop writes `/AutoKerning true /Kerning 0`
+  there in most files and reads it only for a layer without a Txt2 object (older files).
+
+A style run's `/10` is the **character rotation** in degrees (Action Manager `characterRotation`), never
+kerning. Patchy 1.63 to 1.65 wrote the kerning number there: Photoshop shows such a run as manual 0 and
+turns its letters by that many degrees once it lays the text out again. The reader takes the number from
+it only in a file Patchy signed that has no `/8`.
+
+Where Photoshop takes `/11` from: the style run's own; a run
 that leaves it out takes the character style (`/32`) of its paragraph's parent ParagraphSheetSet
 entry, ahead of the run's parent style sheet, like the type size ([txt2.md](txt2.md#key-map-pinned-by-single-setting-captures)). "Basic Paragraph" says
 `/11 0` in files Photoshop CC wrote and `/11 1` in Photoshop 2026's, so a run that states
 nothing is UNKERNED in such an older file (the psd-tools `effect-stroke-gradient.psd`: 85.8 px
 wide, 82.3 px once a save stated Metrics). The reader (`object_style_kerning`) goes run, the
 paragraph run's own `/32`, the parent paragraph sheet's `/32`, the parent StyleSheetSet entry,
-`/1/2`; the result overrides the TySh run (`runs_with_text_object_kerning`), which serves a
-layer without an object (and a file whose block is the old named-key engine).
+`/1/2`.
 
-Patchy keeps it as `PsdTextStyleRun::kerning_mode` and `kerning`, runs v9 column 16 tokens
-`kern:optical` and `kern:<number>` (manual), written only off Metrics; the editor carries them
-with the Middle Eastern settings (`kTextMiddleEasternFormatProperty`). Patchy draws with the
-font's own pair kerning whatever the setting is, so a manual 0 run is a little narrower in
-Patchy than in Photoshop. The writer puts the mode into `/11` (and a non-zero number into `/10`)
-and, for manual only, `/AutoKerning false /Kerning <n>` into the TySh run; the normal sheets stay
-Metrics. Tests:
-`text_engine_kerning_round_trips`, `text_engine_kerning_reads_photoshop_sheets`,
+Patchy keeps it as `PsdTextStyleRun::kerning_mode` and `kerning`, always the gap after each letter:
+runs v9 column 16 tokens `kern:optical` and `kern:<number>` (manual), written only off Metrics; the
+editor carries them with the Middle Eastern settings (`kTextMiddleEasternFormatProperty`).
+
+- **Reading** (`text_gap_kerning`): the number of `/8`, else manual 0 before a manual letter (what
+  Photoshop draws), else `/11`. In a file Patchy signed the TySh names every manual gap and decides,
+  so a gap whose font kerning only Photoshop drops keeps it; without `/8` both records are an older
+  Patchy's, on the letter itself.
+- **Writing**: `text_object_kerning` gives `/8` and the style runs, `runs_with_tysh_kerning` the TySh
+  runs. In Photoshop the gap before a kerned letter loses the font's kerning once the text is laid out
+  again there, unless it has a number, so edited text [states one](text-render-calibration-kerning.md#how-patchy-draws-it).
+  A 0 between a Metrics and a manual letter is left to the
+  next letter's `/11`, or the loss would creep one gap along on every save.
+
+Tests: `text_engine_kerning_round_trips`, `text_engine_kerning_reads_photoshop_sheets`,
+`text_engine_kerning_matches_photoshop_files`, `text_kerning_records_speak_of_letters`,
 `ui_update_all_text_layers_keeps_photoshop_anchor_kerning_and_anti_aliasing`.
 
 ## Paragraph settings not kept yet

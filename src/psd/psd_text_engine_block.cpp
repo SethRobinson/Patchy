@@ -83,11 +83,12 @@ EngineNode style_sheet(const PsdTextStyleRun& run, int font_index, double auto_l
   const auto leading = fixed_leading ? *run.leading : size * auto_leading_fraction;
   const auto tracking = std::isfinite(run.tracking) ? static_cast<long long>(std::lround(run.tracking)) : 0LL;
   const auto scale = [](double value) { return std::isfinite(value) && value > 0.0 ? value : 1.0; };
-  // Kerning, kept from the file: /11 0 manual, 1 Metrics, 2 Optical.
+  // Kerning: /11 0 manual, 1 Metrics, 2 Optical; the numbers are the object's kern runs (author_object).
+  // Never /10: that is Photoshop's character rotation, in degrees.
   const auto kerning_mode = run.kerning_mode == kTextKerningManual || run.kerning_mode == kTextKerningOptical
                                 ? run.kerning_mode
                                 : kTextKerningMetrics;
-  auto sheet = engine_dict_of({
+  return engine_dict_of({
       {"0", engine_integer(std::max(0, font_index))},
       {"1", engine_number(size)},
       {"2", engine_bool(run.faux_bold)},
@@ -147,18 +148,6 @@ EngineNode style_sheet(const PsdTextStyleRun& run, int font_index, double auto_l
       {"88", engine_bool(false)},
       {"92", engine_number(0.0)},
   });
-  if (kerning_mode == kTextKerningManual && std::isfinite(run.kerning) && run.kerning != 0.0) {
-    // The manual number, before the mode as Photoshop orders the keys; a manual run without one
-    // is manual 0, which Photoshop 2026 writes with no /10 at all.
-    EngineDictEntry entry;
-    entry.key_ws = " ";
-    entry.key = "10";
-    entry.value = engine_number(run.kerning);
-    const auto mode = std::find_if(sheet.dict.begin(), sheet.dict.end(),
-                                   [](const EngineDictEntry& candidate) { return candidate.key == "11"; });
-    sheet.dict.insert(mode, std::move(entry));
-  }
-  return sheet;
 }
 
 // Run lengths that cover the engine text exactly (the TySh writer's normalization).
@@ -712,7 +701,8 @@ std::vector<TextStyleRunKerning> TextEngineBlock::object_style_kerning(std::size
       if (!mode || *mode < kTextKerningManual || *mode > kTextKerningOptical) continue;
       entry.mode = static_cast<int>(*mode);
       if (*mode == kTextKerningManual) {
-        // The number sits beside the mode that names it; a sheet without one means 0.
+        // Patchy 1.63 to 1.65 wrote the number here, in Photoshop's character rotation; the kern runs
+        // have it otherwise (text_gap_kerning uses this one only in such a file).
         const auto* number = candidate->find("10");
         const auto value = number != nullptr ? number->number() : std::nullopt;
         entry.kerning = value && std::isfinite(*value) && std::abs(*value) <= 100000.0 ? *value : 0.0;
@@ -720,6 +710,28 @@ std::vector<TextStyleRunKerning> TextEngineBlock::object_style_kerning(std::size
       break;
     }
     any = any || entry.mode.has_value();
+    result.push_back(entry);
+  }
+  if (!any) result.clear();
+  return result;
+}
+
+std::vector<TextKernNumber> TextEngineBlock::object_kern_numbers(std::size_t index) const {
+  std::vector<TextKernNumber> result;
+  const auto* list = objects();
+  const auto* runs = list != nullptr && index < list->list.size() ? list->list[index].at_path({"0", "8", "0"}) : nullptr;
+  if (runs == nullptr || !runs->is_list()) return result;
+  bool any = false;
+  for (const auto& run : runs->list) {
+    const auto* length = run.at_path({"1"});
+    TextKernNumber entry;
+    entry.length = static_cast<int>(std::clamp<long long>(length ? length->integer().value_or(0) : 0, 0, 1 << 30));
+    const auto* number = run.at_path({"0", "0"});
+    if (const auto value = number != nullptr ? number->number() : std::nullopt;
+        value && std::isfinite(*value) && std::abs(*value) <= 100000.0) {
+      entry.kerning = value;
+      any = true;
+    }
     result.push_back(entry);
   }
   if (!any) result.clear();
@@ -755,6 +767,7 @@ std::vector<TextFrameGeometry> read_text_frame_geometries(std::span<const std::u
       geometry.style_features = engine->object_style_features(i);
       geometry.paragraph_composers = engine->object_paragraph_composers(i);
       geometry.style_kerning = engine->object_style_kerning(i);
+      geometry.kern_numbers = engine->object_kern_numbers(i);
       geometry.style_scales = engine->object_style_scales(i);
       result.push_back(std::move(geometry));
     }
@@ -987,8 +1000,34 @@ EngineNode TextEngineBlock::author_object(const TextEngineInputs& inputs, std::s
                              });
   auto model = engine_dict_of({{"0", engine_string(inputs.text)},
                                {"5", engine_dict_of({{"0", std::move(paragraph_runs)}})},
-                               {"6", engine_dict_of({{"0", std::move(style_runs)}})},
-                               {"10", engine_dict_of({{"0", engine_integer(rotated_roman ? 4 : 1)}, {"2", engine_bool(true)}})}});
+                               {"6", engine_dict_of({{"0", std::move(style_runs)}})}});
+  if (!inputs.kern_numbers.empty()) {
+    // The kern runs: the number of the gap after each letter, an empty entry where none is set.
+    auto kern_runs = engine_list();
+    int covered = 0;
+    const auto add = [&kern_runs, &covered](int length, std::optional<double> kerning) {
+      auto value = engine_dict();
+      if (kerning.has_value()) {
+        value.set("0", engine_integer(std::lround(*kerning)));
+      }
+      kern_runs.list.push_back(engine_dict_of({{"0", std::move(value)}, {"1", engine_integer(length)}}));
+      covered += length;
+    };
+    for (const auto& run : inputs.kern_numbers) {
+      if (run.length > 0 && covered + run.length <= units) {
+        add(run.length, run.kerning);
+      }
+    }
+    if (covered < units) {
+      if (!kern_runs.list.empty() && !inputs.kern_numbers.back().kerning.has_value()) {
+        kern_runs.list.back().set("1", engine_integer(inputs.kern_numbers.back().length + units - covered));
+      } else {
+        add(units - covered, std::nullopt);
+      }
+    }
+    model.set("8", engine_dict_of({{"0", std::move(kern_runs)}}));
+  }
+  model.set("10", engine_dict_of({{"0", engine_integer(rotated_roman ? 4 : 1)}, {"2", engine_bool(true)}}));
   auto view = engine_dict_of({{"4", engine_version_node()},
                               {"5", engine_integer(0)},
                               {"0", engine_list_of({engine_dict_of({{"0", engine_integer(static_cast<long long>(frame_index))}})})},

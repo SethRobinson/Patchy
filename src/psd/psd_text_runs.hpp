@@ -101,15 +101,16 @@ struct PsdTextStyleRun {
   double diacritic_y_offset{0.0};
   double mark_y_distance{100.0};
   bool justification_alternates{false};
-  // Photoshop's kerning (the Character panel's V/A field; Action Manager `autoKern`), kept so a
-  // Photoshop file's run keeps it through an edit and a save; Patchy draws with the font's own
-  // pair kerning whatever this says. kerning_mode: 0 manual (`kerning` is the number, in 1/1000
-  // em; 0 is "no kerning"), 1 Metrics (what a new layer has), 2 Optical. Txt2 style keys /11 (the
-  // mode) and /10 (the number); the TySh has /AutoKerning false and /Kerning for manual only
-  // (docs/txt2-kept-settings.md, "Kerning"). Runs v9 column 16 tokens `kern:optical` and `kern:<number>`
+  // Photoshop's kerning (the Character panel's V/A field; Action Manager `autoKern`): how the gap
+  // after each letter of the run is set. kerning_mode: 0 manual (`kerning`, in 1/1000 em, takes the
+  // place of the font's pair kerning; 0 is "no kerning"), 1 Metrics (the font's pair kerning, what
+  // a new layer has), 2 Optical (drawn as Metrics). Photoshop's files say it of the gap before a
+  // letter: psd_text_kerning.hpp translates (docs/txt2-kept-settings.md, "Kerning"). Runs v9 column 16 tokens `kern:optical` and `kern:<number>`
   // (manual), written only off Metrics.
   int kerning_mode{1};
   double kerning{0.0};
+
+  friend bool operator==(const PsdTextStyleRun&, const PsdTextStyleRun&) = default;
 };
 
 inline constexpr int kTextKerningManual = 0;

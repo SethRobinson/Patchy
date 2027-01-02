@@ -36,6 +36,7 @@
 #include "psd/engine_data.hpp"
 #include "psd/psd_document_io.hpp"
 #include "psd/psd_text_engine_block.hpp"
+#include "psd/psd_text_kerning.hpp"
 #include "core_test_support.hpp"
 #include "psd_test_support.hpp"
 #include <algorithm>
@@ -1692,6 +1693,167 @@ std::string run_styles_of(const patchy::Layer& layer) {
 
 }  // namespace
 
+namespace {
+
+// The kern runs (/8) of a text object as "length:number", "-" for none; empty without them.
+std::string kern_runs_of(const patchy::psd::TextEngineBlock& block, std::int32_t object) {
+  std::string joined;
+  for (const auto& run : block.object_kern_numbers(static_cast<std::size_t>(object))) {
+    joined += (joined.empty() ? "" : " ") + std::to_string(run.length) + ":" +
+              (run.kerning.has_value() ? std::to_string(std::lround(*run.kerning)) : std::string("-"));
+  }
+  return joined;
+}
+
+}  // namespace
+
+// Photoshop 2027's own file with manual kerning (scripts/dev/text-tracking/capture-kerning.jsx with
+// FIXTURE). It says a gap's number on the letter before it and "manual" on the letter after, and it
+// draws the gap before a manual letter without the font's kerning. Patchy reads every gap as
+// Photoshop draws it, leaves the records of a file nobody edited alone, and writes the same kern
+// runs and modes after an edit, on every save.
+void text_engine_kerning_matches_photoshop_files() {
+  const auto original = read_all(patchy::test::committed_psd_fixture_path("photoshop-text-kerning.psd"));
+  struct Case {
+    const char* name;
+    const char* runs;
+    const char* kern_runs;
+  };
+  const Case cases[] = {
+      {"metrics", "4 -", ""},
+      {"none", "4 kern:0", "1:0 1:0 1:0 1:0 1:-"},
+      {"A-200", "1 kern:0|1 kern:-200|2 -", "1:- 1:-200 3:-"},
+      {"A+200", "1 kern:0|1 kern:200|2 -", "1:- 1:200 3:-"},
+      {"V+200", "2 kern:0|1 kern:200|1 -", "2:- 1:200 2:-"},  // "A" is manual there, so "HA" is unkerned
+      {"all+100 tracked", "4 kern:100", "1:100 1:100 1:100 1:100 1:-"},
+      {"all+100 wide", "4 kern:100", "1:100 1:100 1:100 1:100 1:-"},
+      {"all+100 subscript", "4 kern:100", "1:100 1:100 1:100 1:100 1:-"},
+      {"A+200 half size", "1 kern:0|1 kern:200|2 -", "1:- 1:200 3:-"},
+      {"center", "4 -", ""},
+      {"center last+500", "1 -|2 kern:0|1 kern:500", "3:- 1:500 1:-"},
+      {"vertical", "4 -", ""},
+      {"vertical A+200", "1 kern:0|1 kern:200|2 -", "1:- 1:200 3:-"},
+  };
+  const auto check = [&cases](const std::vector<std::uint8_t>& bytes, const char* when, bool photoshop) {
+    const auto document = patchy::psd::DocumentIo::read(bytes);
+    const auto payload = text_engine_payload(bytes);
+    const auto block = payload.has_value() ? patchy::psd::TextEngineBlock::parse(*payload) : std::nullopt;
+    CHECK(block.has_value());
+    if (!block.has_value()) {
+      return;
+    }
+    bool right = true;
+    for (const auto& item : cases) {
+      const auto index = layer_index_named(document, item.name);
+      CHECK(index >= 0);
+      if (index < 0) {
+        continue;
+      }
+      // The letters and the kept settings of each run: a 0 that moves to a neighbour shows.
+      const auto& layer = document.layers()[static_cast<std::size_t>(index)];
+      const auto lengths = metadata_run_column(layer, patchy::kLayerMetadataTextRuns, 1);
+      const auto styles = metadata_run_column(layer, patchy::kLayerMetadataTextRuns, 16);
+      std::string runs;
+      for (std::size_t run = 0; run < lengths.size() && run < styles.size(); ++run) {
+        auto style = styles[run];
+        if (const auto at = style.find("subscript,"); at != std::string::npos) {
+          style.erase(at, std::string_view("subscript,").size());
+        }
+        runs += (runs.empty() ? "" : "|") + lengths[run] + " " + (style.empty() ? "-" : style);
+      }
+      const auto object = text_index_of(bytes, index);
+      CHECK(object.has_value());
+      const auto kern_runs = object.has_value() ? kern_runs_of(*block, *object) : std::string("no object");
+      // Patchy states some of the 0s Photoshop leaves to the next letter, which draws the same.
+      if (runs != item.runs || (photoshop && kern_runs != item.kern_runs) ||
+          kern_runs.empty() != std::string_view(item.kern_runs).empty()) {
+        std::printf("  %s, %s: runs \"%s\", kern runs \"%s\"\n", when, item.name, runs.c_str(), kern_runs.c_str());
+        right = false;
+      }
+    }
+    CHECK(right);
+  };
+  check(original, "as Photoshop wrote it", true);
+
+  // Opened and saved: the kern runs stay as they are and the type records are the file's own bytes.
+  auto document = patchy::psd::DocumentIo::read(original);
+  const auto saved = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  check(saved, "opened and saved", true);
+  for (int index = 0; index < static_cast<int>(document.layers().size()); ++index) {
+    CHECK(tysh_text(saved, index) == tysh_text(original, index));
+  }
+
+  // Edited twice: nothing creeps along the letters.
+  for (int pass = 1; pass <= 2; ++pass) {
+    mark_text_layers_edited(document);
+    const auto written = patchy::psd::DocumentIo::write_layered_rgb8(document);
+    write_artifact(pass == 1 ? "text-engine-kerning-photoshop.psd" : "text-engine-kerning-photoshop-again.psd", written);
+    check(written, pass == 1 ? "after an edit" : "after another edit", false);
+    document = patchy::psd::DocumentIo::read(written);
+  }
+}
+
+// The records' disagreement by a letter, on letters of more than one unit and over line breaks.
+void text_kerning_records_speak_of_letters() {
+  using patchy::psd::PsdTextStyleRun;
+  const auto run = [](int start, int length, int mode, double number) {
+    PsdTextStyleRun result;
+    result.start = start;
+    result.length = length;
+    result.kerning_mode = mode;
+    result.kerning = number;
+    return result;
+  };
+  const auto described = [](const auto& entries) {
+    std::string text;
+    for (const auto& entry : entries) {
+      text += (text.empty() ? "" : " ") + std::to_string(entry.length) + ":";
+      if constexpr (requires { entry.kerning_mode; }) {
+        text += entry.kerning_mode == 0 ? std::to_string(std::lround(entry.kerning)) : "-";
+      } else if constexpr (requires { entry.mode; }) {
+        text += entry.mode == 0 ? std::to_string(std::lround(entry.kerning.value_or(0.0))) : "-";
+      } else {
+        text += entry.kerning.has_value() ? std::to_string(std::lround(*entry.kerning)) : "-";
+      }
+    }
+    return text;
+  };
+  // A, an emoji of two units, e with a combining accent, a break, B and the closing mark.
+  const std::vector<std::uint16_t> text = {'A', 0xD83D, 0xDE00, 'e', 0x0301, '\r', 'B', '\r'};
+  const std::vector<PsdTextStyleRun> runs = {run(0, 1, 1, 0.0), run(1, 4, 0, 50.0), run(5, 2, 1, 0.0)};
+  const auto object = patchy::psd::text_object_kerning(runs, text);
+  CHECK(described(object.runs) == "1:- 4:50 2:-");
+  CHECK(described(object.numbers) == "2:- 1:50 1:- 1:50 3:-");
+  const auto tysh = patchy::psd::runs_with_tysh_kerning(runs, text);
+  CHECK(described(tysh) == "1:- 2:- 2:50 1:50 2:-" || described(tysh) == "1:- 2:- 1:50 1:- 1:50 2:-");
+
+  // Read back from both records, and from the TySh alone.
+  std::vector<patchy::psd::TextStyleRunKerning> tysh_entries;
+  for (const auto& entry : tysh) {
+    tysh_entries.push_back({entry.length, entry.kerning_mode, entry.kerning});
+  }
+  std::vector<patchy::psd::TextStyleRunKerning> object_entries;
+  for (const auto& entry : object.runs) {
+    object_entries.push_back({entry.length, entry.kerning_mode, entry.kerning});
+  }
+  const auto ours = patchy::psd::text_gap_kerning(text, {tysh_entries, object_entries, object.numbers, true});
+  CHECK(described(ours) == "1:- 5:50 2:-");
+  const auto tysh_only = patchy::psd::text_gap_kerning(text, {tysh_entries, {}, {}, false});
+  CHECK(described(tysh_only) == "1:- 5:50 2:-");
+  // Photoshop's reading of the same file: the gap before the first manual letter loses the font's
+  // kerning.
+  const auto foreign = patchy::psd::text_gap_kerning(text, {{}, object_entries, object.numbers, false});
+  CHECK(described(foreign) == "1:0 5:50 2:-");
+
+  // A Patchy before the kern runs said it on the letter itself, in both records.
+  const auto older = patchy::psd::text_gap_kerning(text, {object_entries, object_entries, {}, true});
+  CHECK(described(older) == "1:- 5:50 2:-");
+  // No manual kerning: nothing to say and the runs as they are.
+  const std::vector<PsdTextStyleRun> plain = {run(0, 7, 1, 0.0)};
+  CHECK(patchy::psd::text_object_kerning(plain, text).numbers.empty());
+  CHECK(patchy::psd::runs_with_tysh_kerning(plain, text).size() == 1U);
+}
+
 // Kerning is the file's own (Testy's text-save leg, November 2026): Patchy wrote "/AutoKerning
 // true /Kerning 0" and Txt2 /11 1 (Metrics) into every run it rewrote, which kerned a Photoshop
 // run that was manual 0. A run keeps manual (with its number) and Optical in both blocks, through
@@ -1726,21 +1888,26 @@ void text_engine_kerning_round_trips() {
     const auto sheets = txt2_run_sheets(*block, *kept_index, "6");
     CHECK(sheets.size() == 4U);
     if (sheets.size() == 4U) {
-      // Manual 0: the mode alone, as Photoshop 2026 writes it.
+      // The mode alone: /10 is Photoshop's character rotation, and a number there turned the letters.
       CHECK(sheet_integer(sheets[0], "11") == 0 && sheets[0]->find("10") == nullptr);
-      CHECK(sheet_integer(sheets[1], "11") == 0 && sheet_number(sheets[1], "10") == -25.0);
+      CHECK(sheet_integer(sheets[1], "11") == 0 && sheets[1]->find("10") == nullptr);
       CHECK(sheet_integer(sheets[1], "16") == 2);  // the underline beside it
       CHECK(sheet_integer(sheets[2], "11") == 2 && sheets[2]->find("10") == nullptr);
       CHECK(sheet_integer(sheets[3], "11") == 1 && sheets[3]->find("10") == nullptr);
     }
-    // The TySh twin can only say manual: false with the number. Metrics and Optical read true,
-    // and so does the normal style sheet (twice: the ResourceDict and its DocumentResources twin).
+    // The kern runs: one entry for each letter with a number, one for the stretch without.
+    CHECK(kern_runs_of(*block, *new_index).empty());
+    CHECK(kern_runs_of(*block, *kept_index) ==
+          "1:0 1:0 1:0 1:0 1:0 1:0 1:0 1:-25 1:-25 1:-25 1:-25 1:-25 1:-25 1:-25 14:-");
+    // The TySh twin can only say manual: false with the number, and it says it of the gap before a
+    // letter, so each setting starts and ends a letter late. Metrics and Optical read true, and so
+    // does the normal style sheet (twice: the ResourceDict and its DocumentResources twin).
     CHECK(count_of(tysh_text(written, 0), "/AutoKerning true /Kerning 0 ") == 3U);
     CHECK(count_of(tysh_text(written, 0), "/AutoKerning false") == 0U);
     const auto tysh = tysh_text(written, 1);
-    CHECK(count_of(tysh, "/AutoKerning false /Kerning 0 ") == 1U);
-    CHECK(count_of(tysh, "/AutoKerning false /Kerning -25 ") == 1U);
-    CHECK(count_of(tysh, "/AutoKerning true /Kerning 0 ") == 4U);
+    CHECK(count_of(tysh, "/AutoKerning false /Kerning 0 ") == 2U);
+    CHECK(count_of(tysh, "/AutoKerning false /Kerning -25 ") == 2U);
+    CHECK(count_of(tysh, "/AutoKerning true /Kerning 0 ") == 5U);
   };
   check_written(bytes);
 
@@ -1750,7 +1917,11 @@ void text_engine_kerning_round_trips() {
     return;
   }
   CHECK(read.layers()[0].metadata().at(patchy::kLayerMetadataTextRuns).find("kern") == std::string::npos);
-  CHECK(run_styles_of(read.layers()[1]) == "kern:0|underline,kern:-25|kern:optical|-");
+  const auto reread = run_styles_of(read.layers()[1]);
+  if (reread != "kern:0|underline,kern:-25|kern:optical|-") {
+    std::printf("  read back as \"%s\"\n", reread.c_str());
+  }
+  CHECK(reread == "kern:0|underline,kern:-25|kern:optical|-");
   mark_text_layers_edited(read);
   check_written(patchy::psd::DocumentIo::write_layered_rgb8(read));
 
@@ -2187,6 +2358,8 @@ std::vector<patchy::test::TestCase> text_engine_block_tests() {
       {"text_engine_box_keeps_the_files_fractional_size", text_engine_box_keeps_the_files_fractional_size},
       {"text_engine_qt_natural_box_frame_keeps_the_cap_height_rule",
        text_engine_qt_natural_box_frame_keeps_the_cap_height_rule},
+      {"text_engine_kerning_matches_photoshop_files", text_engine_kerning_matches_photoshop_files},
+      {"text_kerning_records_speak_of_letters", text_kerning_records_speak_of_letters},
       {"text_engine_kerning_round_trips", text_engine_kerning_round_trips},
       {"text_engine_kerning_reads_photoshop_sheets", text_engine_kerning_reads_photoshop_sheets},
       {"text_engine_anti_alias_reads_the_descriptor_method", text_engine_anti_alias_reads_the_descriptor_method},

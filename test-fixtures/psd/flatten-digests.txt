@@ -165,6 +165,7 @@ d04a366077fb616d photoshop-text-anchor-whole.psd
 2f3b1c215f64bb53 photoshop-text-end-spaces-point-center.psd
 3b209cebcaf90a57 photoshop-text-end-spaces-point-right-tracked.psd
 05f817208a548c31 photoshop-text-hv-scale.psd
+ee806d4eb5f0e8e5 photoshop-text-kerning.psd
 4bf5676db6606dc1 photoshop-text-point-anchors.psd
 0aae12782dc13be1 photoshop-text-point-auto-leading.psd
 f0bc2cd0203e62a1 photoshop-text-point-fixed-leading.psd

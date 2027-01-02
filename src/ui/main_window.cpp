@@ -857,10 +857,22 @@ protected:
   }
 
 private:
+  // The kerning number of the letter before the caret is that gap's own: what is typed next is
+  // kerned by the font.
+  void leave_kerning_number_behind() {
+    const auto cursor = textCursor();
+    if (auto format = cursor.charFormat(); !cursor.hasSelection() && clear_text_kerning_number(format)) {
+      set_text_editor_typing_format(*this, format);
+    }
+  }
+
   // Qt's own handling, except that composed text put in place of a selection takes the first
   // selected letter's format (replace_text_editor_selection) and text committed at the caret the
   // format waiting there: Qt inserts both in the format of the letter before.
   void insert_composition(QInputMethodEvent& event) {
+    if (!event.preeditString().isEmpty() || !event.commitString().isEmpty()) {
+      leave_kerning_number_behind();
+    }
     const auto before = textCursor();
     const bool replaces = before.hasSelection();
     const auto committed = static_cast<int>(event.commitString().size());
@@ -870,7 +882,8 @@ private:
       QTextEdit::inputMethodEvent(&event);
       return;
     }
-    const auto format = replaces ? text_editor_reference_format(*this) : currentCharFormat();
+    auto format = replaces ? text_editor_reference_format(*this) : currentCharFormat();
+    clear_text_kerning_number(format);
     // Read now: `before` moves along with the letters that go in at it.
     const int place = (replaces ? before.selectionStart() : before.position()) + event.replacementStart();
     auto* text = document();
@@ -1076,6 +1089,8 @@ protected:
         event->accept();
         return;
       }
+    } else if (!isReadOnly() && !replacement_for_key(*event).value_or(QString()).isEmpty()) {
+      leave_kerning_number_behind();
     }
     if (text_editor_is_vertical(*this)) {
       int remapped = 0;
@@ -1301,6 +1316,7 @@ std::unique_ptr<QTextDocument> document_from_editor_in_document_units(const QTex
     cursor.insertText(preedit, editor.currentCharFormat());
   }
   scale_document_font_sizes(*document, zoom > 0.0 ? 1.0 / zoom : 1.0);
+  state_font_kerning_before_manual_letters(*document, text_editor_is_vertical(editor));
   return document;
 }
 
@@ -3421,7 +3437,8 @@ void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& for
 // letter's after a drag forward, the letter's in front of the selection after a drag backward.
 void replace_text_editor_selection(QTextEdit& editor, const QString& text) {
   auto cursor = editor.textCursor();
-  const auto format = cursor.hasSelection() ? text_editor_reference_format(editor) : cursor.charFormat();
+  auto format = cursor.hasSelection() ? text_editor_reference_format(editor) : cursor.charFormat();
+  clear_text_kerning_number(format);
   if (text.isEmpty()) {
     cursor.removeSelectedText();
   } else {
@@ -3851,6 +3868,20 @@ QString layer_shown_alignment_name(const Layer& layer) {
     return stored;
   }
   return shown_paragraph_alignment_name(stored, first.direction, layer_text_alignment_flow(layer));
+}
+
+// Whether some letters are wider or narrower than the editor's own document has them: capitals,
+// superscripts, subscripts and manual kerning exist only in the render document.
+bool text_document_widths_need_render_layout(const QTextDocument& document) {
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+      const auto styles = text_character_styles_from_format(it.fragment().charFormat());
+      if (styles.caps != 0 || styles.baseline != 0 || styles.kerning_mode == psd::kTextKerningManual) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 bool text_document_has_non_left_alignment(const QTextDocument& document) {
@@ -15467,15 +15498,16 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
       return layout_document != nullptr ? text_editor_line_geometry(*editor, *layout_document).bounding_rect()
                                         : QRectF();
     };
-    std::optional<QRectF> floor_font_layout;
-    if (static_cast<double>(document_text_size) * zoom < 8.0) {
+    const bool floor_font = static_cast<double>(document_text_size) * zoom < 8.0;
+    std::optional<QRectF> glyph_layout;
+    if (floor_font || text_document_widths_need_render_layout(*editor->document())) {
       if (const auto bounds = glyph_layout_bounds(); bounds.isValid() && bounds.width() > 0.0) {
-        floor_font_layout = bounds;
+        glyph_layout = bounds;
       }
     }
     const auto content_width =
-        (floor_font_layout.has_value() ? static_cast<int>(std::ceil(floor_font_layout->right() * zoom))
-                                       : static_cast<int>(std::ceil(editor->document()->idealWidth()))) +
+        (glyph_layout.has_value() ? static_cast<int>(std::ceil(glyph_layout->right() * zoom))
+                                  : static_cast<int>(std::ceil(editor->document()->idealWidth()))) +
         6;
     if (text_document_has_non_left_alignment(*editor->document())) {
       // QTextEdit lays aligned NoWrap text out against the viewport width, so any slack between
@@ -15504,7 +15536,9 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
     // session instead.
     auto text_height = std::max(
         height_floor,
-        floor_font_layout.has_value() ? 0 : static_cast<int>(std::ceil(editor->document()->size().height())) + 2);
+        floor_font && glyph_layout.has_value()
+            ? 0
+            : static_cast<int>(std::ceil(editor->document()->size().height())) + 2);
     if (const auto layout_bounds = glyph_layout_bounds(); layout_bounds.isValid() && layout_bounds.height() > 0.0) {
       text_height = std::max(text_height, static_cast<int>(std::ceil(layout_bounds.bottom() * zoom)) + 2);
     }

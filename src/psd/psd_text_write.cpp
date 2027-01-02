@@ -22,6 +22,7 @@
 #include "psd/psd_layer_effects.hpp"
 #include "psd/psd_patterns.hpp"
 #include "psd/psd_smart_objects.hpp"
+#include "psd/psd_text_kerning.hpp"
 #include "render/compositor.hpp"
 #include "support/string_utils.hpp"
 
@@ -1887,9 +1888,9 @@ std::string engine_style_sheet_data(const PsdTextStyleRun& run, int font_index, 
   if (run.digit_set != 0) {
     style += run.digit_set == 1 ? " /HindiNumbers false" : " /HindiNumbers true";
   }
-  // Kerning is the file's own: "/AutoKerning true /Kerning 0" on every run turned a manual
-  // (unkerned) Photoshop run into Metrics. The TySh can only say manual (false, with the number);
-  // Metrics and Optical both read true here and the Txt2 /11 tells them apart.
+  // The TySh can only say manual (false, with the number), of the gap before each letter of the
+  // run (runs_with_tysh_kerning); Metrics and Optical both read true here and the Txt2 /11 tells
+  // them apart.
   if (run.kerning_mode == kTextKerningManual) {
     style += " /AutoKerning false /Kerning ";
     style += std::to_string(static_cast<long long>(std::lround(std::isfinite(run.kerning) ? run.kerning : 0.0)));
@@ -1998,6 +1999,8 @@ std::vector<std::uint8_t> engine_data_for_text(std::string_view text, std::span<
   const auto engine_text = photoshop_engine_text(text);
   const auto engine_utf16 = utf8_to_utf16(engine_text);
   const auto engine_units = static_cast<int>(engine_utf16.size());
+  const auto kerned_runs = runs_with_tysh_kerning(runs, engine_utf16);
+  runs = kerned_runs;
   std::vector<PsdTextStyleRun> cut_runs;
   std::vector<bool> standing;
   if (vertical) {
@@ -2456,6 +2459,12 @@ std::optional<TextEngineInputs> text_engine_inputs_for_layer(const Layer& layer,
   }
   inputs.photoshop_layout =
       layer_metadata_value(layer, kLayerMetadataTextLayoutMode).value_or(std::string_view{}) == kTextLayoutModePhotoshop;
+  {
+    auto kerning = text_object_kerning(runs, utf8_to_utf16(inputs.text));
+    inputs.layer_runs = std::move(runs);
+    runs = std::move(kerning.runs);
+    inputs.kern_numbers = std::move(kerning.numbers);
+  }
   inputs.run_font_names.reserve(runs.size());
   for (const auto& run : runs) {
     inputs.run_font_names.push_back(photoshop_font_name_for_run(run.family, run.style, run.bold, run.italic));
@@ -2491,7 +2500,7 @@ std::optional<std::vector<std::uint8_t>> photoshop_type_tool_payload_for_layer(c
   if (!inputs.has_value()) {
     return std::nullopt;
   }
-  const auto& runs = inputs->runs;
+  const auto& runs = inputs->layer_runs;
   const auto& paragraph_runs = inputs->paragraph_runs;
   auto text_bounds = bounds;
   const auto boxed_text = inputs->boxed;

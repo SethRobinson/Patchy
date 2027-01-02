@@ -558,6 +558,8 @@ add_library(patchy_psd
   src/psd/psd_text_engine_block.cpp
   src/psd/psd_text_engine_block.hpp
   src/psd/psd_text_engine_template.cpp
+  src/psd/psd_text_kerning.cpp
+  src/psd/psd_text_kerning.hpp
   src/psd/psd_text_legacy.cpp
   src/psd/psd_text_read.cpp
   src/psd/psd_text_write.cpp

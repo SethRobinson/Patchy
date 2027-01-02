@@ -871,7 +871,10 @@ LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
                   text_object != nullptr ? std::span<const TextStyleRunFeatures>(text_object->style_features)
                                          : std::span<const TextStyleRunFeatures>{},
                   text_object != nullptr ? std::span<const TextStyleRunKerning>(text_object->style_kerning)
-                                         : std::span<const TextStyleRunKerning>{});
+                                         : std::span<const TextStyleRunKerning>{},
+                  text_object != nullptr ? std::span<const TextKernNumber>(text_object->kern_numbers)
+                                         : std::span<const TextKernNumber>{},
+                  patchy_signed);
               runs.has_value()) {
             if (!runs->empty()) {
               const auto& first_run = runs->front();
