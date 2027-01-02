@@ -1,16 +1,17 @@
 # Photoshop adjustment kinds (#250)
 
-Codec and calibration record for the Photoshop adjustment kinds added under #250, and for the placeholders that stand in for kinds Patchy cannot apply yet. Shared conventions (PS = Photoshop 2026, the COM probe workflow, fixtures) are in [adjustments-calibration.md](adjustments-calibration.md); the probes use a 64x68 image holding a 256-step gray ramp plus a 16-level RGB cube. Unchanged native blocks are written back byte for byte; new kinds append to `AdjustmentKind`.
+Codec and calibration record for the Photoshop adjustment kinds added under #250, and for the placeholders of what Patchy cannot apply. Shared conventions (PS = Photoshop 2026, the COM probe workflow, fixtures) are in [adjustments-calibration.md](adjustments-calibration.md); the probes use a 64x68 image holding a 256-step gray ramp plus a 16-level RGB cube. Unchanged native blocks are written back byte for byte; new kinds append to `AdjustmentKind`.
 
 Related documents:
 
-- [adjustment-kinds-photoshop-27.md](adjustment-kinds-photoshop-27.md): the adjustment layers Photoshop 27 added (Color and Vibrance with Temperature and Tint, Clarity and Dehaze, Grain): how they are stored, what Photoshop renders, and the Temperature and Tint and the Grain models with their tolerance.
+- [adjustment-kinds-photoshop-27.md](adjustment-kinds-photoshop-27.md): Photoshop 27's adjustment layers (Color and Vibrance with Temperature and Tint, Clarity and Dehaze, Grain): storage, what Photoshop renders, and the Temperature and Tint and the Grain models.
 - [adjustment-kinds-placeholders.md](adjustment-kinds-placeholders.md): why a placeholder takes no pixels, where that is checked, and paint an older Patchy left on one.
 - [adjustment-kinds-photoshop-27-light.md](adjustment-kinds-photoshop-27-light.md): Brightness/Contrast's Light version: format, model, rendering.
+- [adjustment-kinds-photoshop-27-clarity.md](adjustment-kinds-photoshop-27-clarity.md): Clarity, the same.
 
 ## Placeholders
 
-Adjustment blocks Patchy cannot apply import as empty pixel layers marked `patchy.adjustment.placeholder_kind`: the Layers panel draws the kind's symbol on a muted frame and a tooltip says it is kept but not applied (with its slider values when `psd::adjustment_placeholder_values` reads the block), one import notice covers the file, and the native block is written back byte for byte in an [adjustment record](psd-layer-blocks.md#adjustment-records). `photoshop_placeholder_adjustment_kind` maps `vibA`, `mixr`, `phfl`, `grdm`, `blwh`, `clrL` and `selc` blocks their parsers cannot read to a placeholder, and a readable `vibA` with an unknown key becomes the `color_vibrance` placeholder (see Vibrance). Photoshop 27's Clarity and Dehaze (`clrd`) is always the `clarity_dehaze` placeholder (#802); a Grain (`grnA`) block is the `grain` placeholder only when unreadable or with an unknown key. A `CgEd` in Light mode is the `light` placeholder only with an unknown key or outside RGB. Nothing may put pixels on a placeholder: [the rule](adjustment-kinds-placeholders.md).
+Adjustment blocks Patchy cannot apply import as empty pixel layers marked `patchy.adjustment.placeholder_kind`: the Layers panel draws the kind's symbol on a muted frame and a tooltip says it is kept but not applied (with its slider values when `psd::adjustment_placeholder_values` reads the block), one import notice covers the file, and the native block is written back byte for byte in an [adjustment record](psd-layer-blocks.md#adjustment-records). `photoshop_placeholder_adjustment_kind` maps `vibA`, `mixr`, `phfl`, `grdm`, `blwh`, `clrL` and `selc` blocks their parsers cannot read to a placeholder, and a readable `vibA` with an unknown key becomes the `color_vibrance` placeholder (see Vibrance). A `clrd` with Dehaze set is the `clarity_dehaze` placeholder, as it and Grain (`grnA`, `grain`) are when unreadable or with an unknown key. A `CgEd` in Light mode is the `light` placeholder only with an unknown key or outside RGB. Nothing may put pixels on a placeholder: [the rule](adjustment-kinds-placeholders.md).
 
 ## Channel Mixer
 

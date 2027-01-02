@@ -3221,13 +3221,12 @@ void color_balance_tones_round_trip_metadata_and_blnc() {
   CHECK(!short_settings->color_balance.preserve_luminosity);
 }
 
-// Photoshop adjustment kinds Patchy cannot apply yet import as empty placeholder layers that
+// Photoshop adjustment settings Patchy cannot apply import as empty placeholder layers that
 // name their kind, raise one import notice, render nothing, and write their native block
 // back byte for byte (#250).
 void psd_unsupported_adjustments_import_as_placeholders_and_round_trip() {
   // Every #250 kind has a real implementation now, but a block its parser does not read
-  // (this 8-byte stub) still imports as a placeholder. Photoshop 27's Clarity and Dehaze is a
-  // placeholder whatever it holds (GitHub issue 802).
+  // (this 8-byte stub) still imports as a placeholder.
   const std::array<std::pair<std::array<char, 4>, const char*>, 9> kinds{{
       {{'c', 'l', 'r', 'd'}, "clarity_dehaze"},
       {{'g', 'r', 'n', 'A'}, "grain"},
@@ -3251,7 +3250,7 @@ void psd_unsupported_adjustments_import_as_placeholders_and_round_trip() {
     CHECK(layer.kind() == patchy::LayerKind::Pixel);
     CHECK(patchy::adjustment_placeholder_kind(layer) == kind);
     CHECK(std::count_if(notices.begin(), notices.end(), [](const std::string& notice) {
-            return notice.find("cannot apply yet") != std::string::npos;
+            return notice.find("Patchy cannot apply") != std::string::npos;
           }) == 1);
 
     const auto resaved = patchy::psd::DocumentIo::write_layered_rgb8(document);
@@ -3268,7 +3267,7 @@ void psd_unsupported_adjustments_import_as_placeholders_and_round_trip() {
   const auto plain = patchy::psd::DocumentIo::read(single_adjustment_layer_psd({}), options);
   CHECK(patchy::adjustment_placeholder_kind(plain.layers().front()).empty());
   CHECK(std::none_of(notices.begin(), notices.end(), [](const std::string& notice) {
-    return notice.find("cannot apply yet") != std::string::npos;
+    return notice.find("Patchy cannot apply") != std::string::npos;
   }));
 }
 
@@ -3461,7 +3460,7 @@ void psd_light_opens_as_editable_layer_and_round_trips() {
     CHECK(!patchy::adjustment_settings_from_layer(layer).has_value());
     CHECK(patchy::adjustment_placeholder_kind(layer) == "light");
     CHECK(std::any_of(notices.begin(), notices.end(), [](const std::string& notice) {
-      return notice.find("cannot apply yet") != std::string::npos && notice.find("Light") != std::string::npos;
+      return notice.find("Patchy cannot apply") != std::string::npos && notice.find("Light") != std::string::npos;
     }));
     const auto values = patchy::psd::adjustment_placeholder_values(layer);
     CHECK(values.size() >= keys.size());
@@ -4095,8 +4094,10 @@ void psd_grain_reads_and_writes_grna() {
   CHECK(block_of(wild_document) == wild);
 }
 
-// Photoshop 27's Clarity and Dehaze ('clrd') adjustment layer (GitHub issue 802), and a Grain
-// ('grnA') block holding a key Patchy does not know, open as named placeholders: not applied,
+// Photoshop 27's Clarity and Dehaze ('clrd') adjustment layer with Dehaze set or a key Patchy
+// does not know (GitHub issue 802), and a Grain ('grnA') block holding such a key, open as
+// named placeholders (Clarity alone is a real layer, #895:
+// psd_clarity_reads_edits_and_writes_photoshops_block): not applied,
 // one notice, their sliders readable for the Layers panel (a key left out is at its default),
 // the block written back byte for byte. The blocks are the documented layout written out by
 // hand: u32 version 16, an empty name, class 'null', then one long per slider that is off its
@@ -4137,18 +4138,20 @@ void psd_clarity_dehaze_and_unknown_grain_open_as_named_placeholders() {
     std::vector<std::pair<std::string_view, std::int32_t>> expected;
   };
   const std::vector<Case> cases{
-      {{'c', 'l', 'r', 'd'}, "clarity_dehaze", descriptor_block({}), {{"clarity", 0}, {"dehaze", 0}}},
+      {{'c', 'l', 'r', 'd'}, "clarity_dehaze", descriptor_block({{"dehaze", 30}}), {{"clarity", 0}, {"dehaze", 30}}},
       {{'c', 'l', 'r', 'd'},
        "clarity_dehaze",
        descriptor_block({{"clarity", 40}, {"dehaze", -30}}),
        {{"clarity", 40}, {"dehaze", -30}}},
+      {{'c', 'l', 'r', 'd'},
+       "clarity_dehaze",
+       descriptor_block({{"clarity", 40}, {"clarityRadius", 1}}),
+       {{"clarity", 40}, {"dehaze", 0}}},
       {{'g', 'r', 'n', 'A'},
        "grain",
        descriptor_block({{"grainAmount", 40}, {"grainRoughness", 20}, {"grainSeed", 802}, {"grainMonochrome", 1}}),
        {{"grainAmount", 40}, {"grainSize", 25}, {"grainRoughness", 20}}},
   };
-  // The empty descriptor is Photoshop's own new-layer block, 24 bytes.
-  CHECK(cases.front().payload.size() == 24U);
   for (const auto& entry : cases) {
     std::vector<std::string> notices;
     patchy::psd::ReadOptions options;
@@ -4160,8 +4163,8 @@ void psd_clarity_dehaze_and_unknown_grain_open_as_named_placeholders() {
     CHECK(layer.kind() == patchy::LayerKind::Pixel);
     CHECK(!patchy::adjustment_settings_from_layer(layer).has_value());
     CHECK(patchy::adjustment_placeholder_kind(layer) == entry.kind);
-    CHECK(notices.size() == 1U && notices.front().find("cannot apply yet") != std::string::npos &&
-          notices.front().find("Clarity and Dehaze") != std::string::npos &&
+    CHECK(notices.size() == 1U && notices.front().find("Patchy cannot apply") != std::string::npos &&
+          notices.front().find("Dehaze") != std::string::npos &&
           notices.front().find("Grain") == std::string::npos);
     const auto values = patchy::psd::adjustment_placeholder_values(layer);
     CHECK(values.size() == entry.expected.size());
@@ -5644,7 +5647,7 @@ void psd_vibrance_reads_and_writes_viba() {
     const auto placeholder = read_document(block, &notices);
     CHECK(placeholder.layers().front().kind() == patchy::LayerKind::Pixel);
     CHECK(patchy::adjustment_placeholder_kind(placeholder.layers().front()) == "color_vibrance");
-    CHECK(notices.size() == 1U && notices.front().find("cannot apply yet") != std::string::npos);
+    CHECK(notices.size() == 1U && notices.front().find("Patchy cannot apply") != std::string::npos);
     CHECK(psd_layer_block_payload(psd_layer_extra_data(patchy::psd::DocumentIo::write_layered_rgb8(placeholder), 0),
                                   "vibA") == block);
   }

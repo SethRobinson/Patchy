@@ -17969,10 +17969,6 @@ Sostituirlo?</translation>
         <translation>Il livello &apos;%1&apos; è testo dinamico di Photoshop su una curva. Resta testo dinamico quando viene spostato o trasformato, ma Patchy non può modificarne il testo.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Alcuni livelli di regolazione usano tipi che Patchy non sa ancora applicare (come Luce o Chiarezza e rimozione foschia di Photoshop). Qui non hanno effetto e vengono salvati invariati.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Irregolarità</translation>
     </message>
@@ -18015,6 +18011,18 @@ Sostituirlo?</translation>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>Luminosità/contrasto, Luce: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Alcuni livelli di regolazione usano impostazioni che Patchy non può applicare (come la rimozione foschia di Photoshop, o Luce in un&apos;immagine CMYK). Qui non hanno effetto e vengono salvati invariati.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Chiarezza</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Chiarezza: %1</translation>
     </message>
 </context>
 <context>
@@ -25172,6 +25180,14 @@ Sostituirlo?</translation>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Allineamento, rientri e spaziatura dei paragrafi, elenchi puntati e numerati</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Accentua o ammorbidisci il contrasto locale</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Contrasto locale modificabile, più nitido o più morbido</translation>
     </message>
 </context>
 <context>
@@ -40886,6 +40902,18 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>List level:</source>
         <translation>Livello elenco:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Chiarezza...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Chiarezza</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Chiarezza annullata</translation>
     </message>
 </context>
 <context>

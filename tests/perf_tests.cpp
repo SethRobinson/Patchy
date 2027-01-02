@@ -4851,8 +4851,8 @@ void big_brush_stroke_perf() {
 
 void wait_event_loop_ms(int milliseconds);
 
-// Brightness/Contrast's Light version over a large picture (GitHub issue 894): brush strokes on
-// the picture below the layer, the frame that follows each, and its dialog's slider. "none" is
+// Brightness/Contrast's Light version and Clarity over a large picture (GitHub issues 894 and
+// 895): brush strokes on the picture below the layer, the frame that follows each, and its dialog's slider. "none" is
 // the document without an adjustment and "pre2026" the same layer in the older version, which
 // reads nothing but its own pixel. PATCHY_PERF_LIGHT_SIZE=<width>x<height>, 6000x4000 unless
 // set; PATCHY_PERF_LIGHT_DEEP=1 makes the document 16-bit.
@@ -4871,7 +4871,7 @@ void light_adjustment_perf() {
          << " p95=" << values[values.size() * 95U / 100U] << " max=" << values.back();
     return text.str();
   };
-  for (const std::string_view kind : {"none", "pre2026", "light"}) {
+  for (const std::string_view kind : {"none", "pre2026", "light", "clarity"}) {
     patchy::PixelBuffer pixels(width, height, patchy::PixelFormat::rgba8());
     for (std::int32_t y = 0; y < height; ++y) {
       auto* pixel = pixels.pixel(0, y);
@@ -4893,6 +4893,9 @@ void light_adjustment_perf() {
       settings.kind = patchy::AdjustmentKind::BrightnessContrast;
       if (kind == "light") {
         settings.brightness_contrast.light = patchy::LightAdjustment{70, 20, -60, 40, 15, -10};
+      } else if (kind == "clarity") {
+        settings.kind = patchy::AdjustmentKind::Clarity;
+        settings.clarity.clarity = 60;
       } else {
         settings.brightness_contrast.brightness = 20;
         settings.brightness_contrast.contrast = 15;
@@ -4973,18 +4976,21 @@ void light_adjustment_perf() {
 
     // The dialog: each step is one slider value, blocked while the event loop is busy with it.
     patchy::ui::MainWindowTestAccess::document(window).set_active_layer(*adjustment_id);
+    const auto dialog_name = kind == "clarity" ? QStringLiteral("patchyClarityDialog")
+                                               : QStringLiteral("patchyBrightnessContrastDialog");
     bool dragged = false;
     QTimer::singleShot(0, [&] {
       try {
         QWidget* dialog = nullptr;
         for (auto* widget : QApplication::topLevelWidgets()) {
-          if (widget->objectName() == QStringLiteral("patchyBrightnessContrastDialog") && widget->isVisible()) {
+          if (widget->objectName() == dialog_name && widget->isVisible()) {
             dialog = widget;
           }
         }
         CHECK(dialog != nullptr);
-        auto* slider = dialog->findChild<QSlider*>(kind == "light" ? QStringLiteral("lightHighlightsSlider")
-                                                                   : QStringLiteral("brightnessContrastContrastSlider"));
+        auto* slider = dialog->findChild<QSlider*>(kind == "light"     ? QStringLiteral("lightHighlightsSlider")
+                                                   : kind == "clarity" ? QStringLiteral("clarityAmountSlider")
+                                                                       : QStringLiteral("brightnessContrastContrastSlider"));
         CHECK(slider != nullptr);
         (void)settle_ms();
         std::vector<double> steps;
@@ -5001,7 +5007,7 @@ void light_adjustment_perf() {
       } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         for (auto* widget : QApplication::topLevelWidgets()) {
-          if (widget->objectName() == QStringLiteral("patchyBrightnessContrastDialog")) {
+          if (widget->objectName() == dialog_name) {
             widget->close();
           }
         }

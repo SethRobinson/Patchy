@@ -17969,10 +17969,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Le calque « %1 » est du texte dynamique Photoshop sur une courbe. Il le reste quand il est déplacé ou transformé, mais Patchy ne peut pas modifier son texte.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Lumière ou Clarté et correction du voile de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Cassure</translation>
     </message>
@@ -18015,6 +18011,18 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>Luminosité/Contraste, Lumière : %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Certains calques de réglage utilisent des paramètres que Patchy ne peut pas appliquer (comme la correction du voile de Photoshop, ou Lumière dans une image CMJN). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Clarté</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Clarté : %1</translation>
     </message>
 </context>
 <context>
@@ -25172,6 +25180,14 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Alignement, retraits et espacement des paragraphes, listes à puces et numérotées</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Accentuer ou adoucir le contraste local</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Contraste local modifiable, plus net ou plus doux</translation>
     </message>
 </context>
 <context>
@@ -40886,6 +40902,18 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>List level:</source>
         <translation>Niveau de liste :</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Clarté...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Clarté</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Clarté annulée</translation>
     </message>
 </context>
 <context>

@@ -4,7 +4,7 @@ Engineering research record for the Photoshop adjustment kinds added under #250 
 
 Related documents:
 
-- [patent-research-adjustments-photoshop-27.md](patent-research-adjustments-photoshop-27.md): the Photoshop 27 adjustment layers (Temperature and Tint, the newer Vibrance, the White Balance eyedropper, Clarity and Dehaze), read 2026-12-10 and 2026-12-14; the first three are built.
+- [patent-research-adjustments-photoshop-27.md](patent-research-adjustments-photoshop-27.md): the Photoshop 27 adjustment layers (Temperature and Tint, the newer Vibrance, the White Balance eyedropper, Clarity and Dehaze), read 2026-12-10, 2026-12-14 and 2027-01-02; all but Dehaze are built.
 - [patent-research-adjustments-grain.md](patent-research-adjustments-grain.md): Photoshop 27's Grain and Patchy's built form, read 2026-12-10 and 2027-01-02.
 - [patent-research-adjustments-light.md](patent-research-adjustments-light.md): Photoshop 27's Light (Exposure, Contrast, Highlights, Shadows, Whites, Blacks).
 

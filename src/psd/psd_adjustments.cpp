@@ -1255,6 +1255,46 @@ std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& s
   return std::move(writer.bytes());
 }
 
+namespace {
+
+// A descriptor of sliders in Photoshop's layout and order, as its own files carry them (see
+// photoshop_vibrance_payload): longs only, and only those that are not at their default.
+struct SliderEntry {
+  std::string_view key;
+  std::int32_t value;
+  std::int32_t fallback;
+};
+std::vector<std::uint8_t> slider_descriptor_payload(std::span<const SliderEntry> entries) {
+  BigEndianWriter writer;
+  const auto write_text = [&writer](std::string_view text) {
+    for (const char c : text) {
+      writer.write_u8(static_cast<std::uint8_t>(c));
+    }
+  };
+  writer.write_u32(16);
+  writer.write_u32(1);
+  writer.write_u16(0);
+  writer.write_u32(0);
+  write_text("null");
+  writer.write_u32(static_cast<std::uint32_t>(
+      std::count_if(entries.begin(), entries.end(), [](const SliderEntry& entry) { return entry.value != entry.fallback; })));
+  for (const auto& entry : entries) {
+    if (entry.value == entry.fallback) {
+      continue;
+    }
+    writer.write_u32(static_cast<std::uint32_t>(entry.key.size()));
+    write_text(entry.key);
+    write_text("long");
+    writer.write_u32(static_cast<std::uint32_t>(entry.value));
+  }
+  while (writer.bytes().size() % 4U != 0U) {
+    writer.write_u8(0);
+  }
+  return std::move(writer.bytes());
+}
+
+}  // namespace
+
 // 'grnA' (docs/adjustment-kinds-photoshop-27.md, "Grain"): u32 descriptor version 16 and a
 // descriptor of longs holding only the values that differ from Photoshop's defaults: Amount 0,
 // Size 25, Roughness 50, and the 32-bit signed seed.
@@ -1293,43 +1333,45 @@ std::vector<std::uint8_t> photoshop_grain_payload(const GrainAdjustment& setting
       return original->payload;
     }
   }
-  // Photoshop's layout and order, as its own files carry them (see photoshop_vibrance_payload).
   constexpr GrainAdjustment defaults;
-  struct Entry {
-    std::string_view key;
-    std::int32_t value;
-    std::int32_t fallback;
-  };
-  const std::array<Entry, 4> entries{{{"grainAmount", clamped.amount, defaults.amount},
-                                      {"grainSize", clamped.size, defaults.size},
-                                      {"grainRoughness", clamped.roughness, defaults.roughness},
-                                      {"grainSeed", clamped.seed, defaults.seed}}};
-  BigEndianWriter writer;
-  const auto write_text = [&writer](std::string_view text) {
-    for (const char c : text) {
-      writer.write_u8(static_cast<std::uint8_t>(c));
-    }
-  };
-  writer.write_u32(16);
-  writer.write_u32(1);
-  writer.write_u16(0);
-  writer.write_u32(0);
-  write_text("null");
-  writer.write_u32(static_cast<std::uint32_t>(
-      std::count_if(entries.begin(), entries.end(), [](const Entry& entry) { return entry.value != entry.fallback; })));
-  for (const auto& entry : entries) {
-    if (entry.value == entry.fallback) {
-      continue;
-    }
-    writer.write_u32(static_cast<std::uint32_t>(entry.key.size()));
-    write_text(entry.key);
-    write_text("long");
-    writer.write_u32(static_cast<std::uint32_t>(entry.value));
+  return slider_descriptor_payload(std::array<SliderEntry, 4>{{{"grainAmount", clamped.amount, defaults.amount},
+                                                               {"grainSize", clamped.size, defaults.size},
+                                                               {"grainRoughness", clamped.roughness, defaults.roughness},
+                                                               {"grainSeed", clamped.seed, defaults.seed}}});
+}
+
+// 'clrd' (docs/adjustment-kinds-photoshop-27-clarity.md): the same layout with two longs,
+// clarity and dehaze, each left out at 0.
+std::optional<AdjustmentSettings> parse_photoshop_clarity_adjustment(std::span<const std::uint8_t> payload) {
+  const auto descriptor = read_adjustment_descriptor(payload);
+  if (!descriptor.has_value()) {
+    return std::nullopt;
   }
-  while (writer.bytes().size() % 4U != 0U) {
-    writer.write_u8(0);
+  AdjustmentSettings settings;
+  settings.kind = AdjustmentKind::Clarity;
+  for (const auto& [key, value] : descriptor->values) {
+    if (value.type != DescriptorValue::Type::Integer) {
+      return std::nullopt;
+    }
+    if (key == "clarity") {
+      settings.clarity.clarity = value.integer_value;
+    } else if (key != "dehaze" || value.integer_value != 0) {
+      return std::nullopt;
+    }
   }
-  return std::move(writer.bytes());
+  settings.clarity = clamp_clarity(settings.clarity);
+  return settings;
+}
+
+std::vector<std::uint8_t> photoshop_clarity_payload(const ClarityAdjustment& settings, const UnknownPsdBlock* original) {
+  const auto clamped = clamp_clarity(settings);
+  if (original != nullptr) {
+    if (const auto parsed = parse_photoshop_clarity_adjustment(original->payload);
+        parsed.has_value() && parsed->clarity == clamped) {
+      return original->payload;
+    }
+  }
+  return slider_descriptor_payload(std::array<SliderEntry, 1>{{{"clarity", clamped.clarity, 0}}});
 }
 
 // 'clrL' (docs/adjustment-kinds.md, "Color Lookup"): u16 version 1, u32 descriptor version

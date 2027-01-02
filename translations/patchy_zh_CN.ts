@@ -17905,10 +17905,6 @@ Do you want to replace it?</source>
         <translation>图层“%1”是沿曲线排列的 Photoshop 动态文本。移动或变换时它仍是动态文本，但 Patchy 无法编辑其文本。</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>部分调整图层使用了 Patchy 尚无法应用的类型（例如 Photoshop 的光线、清晰度和去除薄雾）。它们在此处不起作用，并会原样保存。</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>粗糙度</translation>
     </message>
@@ -17951,6 +17947,18 @@ Do you want to replace it?</source>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>亮度/对比度，光线：%1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>部分调整图层使用了 Patchy 无法应用的设置（例如 Photoshop 的去除薄雾，或 CMYK 图像中的光线）。它们在此处不起作用，并会原样保存。</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>清晰度</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>清晰度: %1</translation>
     </message>
 </context>
 <context>
@@ -25083,6 +25091,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>段落对齐、缩进、间距、项目符号和编号列表</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>增强或柔化局部对比度</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>可编辑的局部对比度，更清晰或更柔和</translation>
     </message>
 </context>
 <context>
@@ -40734,6 +40750,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>列表级别:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>清晰度...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>清晰度</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>已取消清晰度</translation>
     </message>
 </context>
 <context>

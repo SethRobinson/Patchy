@@ -8,6 +8,7 @@
 // RasterViewContext::grain_view.
 
 #include "core/adjustment_layer.hpp"
+#include "core/clarity.hpp"
 #include "core/document.hpp"
 #include "core/grain.hpp"
 #include "core/light_adjustment.hpp"
@@ -25,14 +26,18 @@ namespace patchy::render_detail {
 struct GrainOffset {
   float value{0.0F};
 };
-// One pixel's Light (render/light_render.hpp), handed over the same way.
-struct LightPixel {
-  const LightTransfer* transfer{nullptr};
-  LightMaskAt mask;
+// One pixel of a layer that reads the picture below it (render/light_render.hpp), handed over
+// the same way: the settings worked out, and what the picture says at this pixel.
+template <typename Transfer>
+struct PicturePixel {
+  const Transfer* transfer{nullptr};
+  LightMaskAt at;
 };
+using LightPixel = PicturePixel<LightTransfer>;
+using ClarityPixel = PicturePixel<ClarityTransfer>;
 template <typename Adjustment>
 concept ColorAdjustment = std::same_as<Adjustment, AdjustmentSettings> || std::same_as<Adjustment, GrainOffset> ||
-                          std::same_as<Adjustment, LightPixel>;
+                          std::same_as<Adjustment, LightPixel> || std::same_as<Adjustment, ClarityPixel>;
 
 [[nodiscard]] inline RgbColor adjusted_color(RgbColor color, const AdjustmentSettings& settings) {
   return apply_adjustment_to_color(color, settings);
@@ -40,8 +45,15 @@ concept ColorAdjustment = std::same_as<Adjustment, AdjustmentSettings> || std::s
 [[nodiscard]] inline RgbColor adjusted_color(RgbColor color, GrainOffset grain) {
   return apply_grain(color, grain.value);
 }
-[[nodiscard]] inline RgbColor adjusted_color(RgbColor color, LightPixel light) {
-  return light.transfer->apply(color, light.mask);
+template <typename Transfer>
+[[nodiscard]] RgbColor adjusted_color(RgbColor color, PicturePixel<Transfer> pixel) {
+  return pixel.transfer->apply(color, pixel.at);
+}
+[[nodiscard]] inline DeepChannels adjusted_deep(DeepChannels color, LightPixel light, DeepDomain /*domain*/) {
+  return light.transfer->apply_deep(color, light.at);
+}
+[[nodiscard]] inline DeepChannels adjusted_deep(DeepChannels color, ClarityPixel clarity, DeepDomain domain) {
+  return clarity.transfer->apply_deep(color, clarity.at, domain);
 }
 
 // The picture `document` stands for: its own canvas, or the full-size one a preview copy

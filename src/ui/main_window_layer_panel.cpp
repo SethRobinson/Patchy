@@ -1012,6 +1012,8 @@ QColor adjustment_kind_thumbnail_accent(std::optional<AdjustmentKind> kind) {
       return QColor(255, 115, 150);
     case AdjustmentKind::Grain:
       return QColor(205, 190, 165);  // color-literal-ok: each kind has its own symbol color
+    case AdjustmentKind::Clarity:
+      return QColor(120, 185, 205);  // color-literal-ok: each kind has its own symbol color
   }
   return QColor(145, 175, 215);
 }
@@ -1214,6 +1216,8 @@ QString adjustment_settings_summary(const Layer& layer) {
           .arg(settings->grain.amount)
           .arg(settings->grain.size)
           .arg(settings->grain.roughness);
+    case AdjustmentKind::Clarity:
+      return QObject::tr("Clarity: %1").arg(settings->clarity.clarity);
     case AdjustmentKind::Vibrance:
       if (settings->vibrance.temperature != 0 || settings->vibrance.tint != 0) {
         return QObject::tr("Vibrance: vibrance %1, saturation %2, temperature %3, tint %4")
@@ -1586,6 +1590,16 @@ QString adjustment_placeholder_values_text(const Layer& layer) {
   return {};
 }
 
+// A peak with a lit and a shaded face that meet in one hard ridge.
+void draw_clarity_thumbnail_symbol(QPainter& painter) {
+  painter.setPen(Qt::NoPen);
+  const QPointF top(13.5, 6.0);
+  painter.setBrush(QColor(236, 242, 248));  // color-literal-ok: thumbnail symbol art
+  painter.drawPolygon(QPolygonF({top, QPointF(5.0, 22.0), QPointF(13.0, 22.0), QPointF(11.0, 15.0)}));
+  painter.setBrush(QColor(52, 104, 138));  // color-literal-ok: thumbnail symbol art
+  painter.drawPolygon(QPolygonF({top, QPointF(11.0, 15.0), QPointF(13.0, 22.0), QPointF(23.0, 22.0)}));
+}
+
 void draw_placeholder_adjustment_thumbnail_symbol(QPainter& painter, std::string_view kind) {
   painter.setPen(Qt::NoPen);
   if (kind == "vibrance" || kind == "color_vibrance") {
@@ -1765,6 +1779,9 @@ void draw_adjustment_kind_thumbnail_symbol(QPainter& painter, const AdjustmentSe
       break;
     case AdjustmentKind::Grain:
       draw_placeholder_adjustment_thumbnail_symbol(painter, "grain");
+      break;
+    case AdjustmentKind::Clarity:
+      draw_clarity_thumbnail_symbol(painter);
       break;
   }
 }

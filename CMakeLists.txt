@@ -155,8 +155,10 @@ if(NOT MSVC)
     PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
   )
   # The Grain adjustment's offsets are double lattice math, the same on every toolchain
-  # (grain_field_values_are_pinned); so are Light's mask and tables (light_*_is_pinned).
+  # (grain_field_values_are_pinned); so are Light's mask and tables (light_*_is_pinned) and
+  # Clarity's blur (clarity_values_are_pinned).
   set_source_files_properties(
+    src/core/clarity.cpp
     src/core/grain.cpp
     src/core/light_adjustment.cpp
     PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
@@ -204,6 +206,8 @@ add_library(patchy_core
   src/core/adjustment_deep.cpp
   src/core/adjustment_layer.cpp
   src/core/adjustment_temperature_tint.cpp
+  src/core/clarity.cpp
+  src/core/clarity.hpp
   src/core/grain.cpp
   src/core/light_adjustment.cpp
   src/core/light_adjustment.hpp
@@ -2933,6 +2937,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/psd_test_support.cpp
     tests/core/smart_filter_descriptors_test_support.cpp
     tests/core/adjustments_curves_tests.cpp
+    tests/core/clarity_adjustment_tests.cpp
     tests/core/light_adjustment_tests.cpp
     tests/core/builtin_color_lookups_tests.cpp
     tests/core/adjustment_preset_files_tests.cpp
@@ -3259,6 +3264,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/folder_open_export_tests.cpp
       tests/ui/artboard_tests.cpp
       tests/ui/image_adjustments_curves_tests.cpp
+      tests/ui/clarity_adjustment_tests.cpp
       tests/ui/light_adjustment_tests.cpp
       tests/ui/builtin_luts_tests.cpp
       tests/ui/adjustment_presets_tests.cpp

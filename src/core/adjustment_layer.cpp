@@ -944,7 +944,7 @@ RgbColor apply_color_balance(RgbColor color, const ColorBalanceAdjustment& setti
 
 const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept {
   // Every kind stays listed for blocks its parser cannot read. Photoshop 27's Clarity and
-  // Dehaze ('clrd') has no Patchy kind: always a placeholder.
+  // Dehaze ('clrd') is one whenever Dehaze is set.
   static constexpr std::array<std::pair<std::string_view, const char*>, 9> kKinds{{
       {"clrd", "clarity_dehaze"},
       {"grnA", "grain"},
@@ -2556,6 +2556,11 @@ double modern_contrast_value(int c, double v) {
 
 }  // namespace
 
+ClarityAdjustment clamp_clarity(ClarityAdjustment settings) noexcept {
+  settings.clarity = std::clamp(settings.clarity, -kClarityRange, kClarityRange);
+  return settings;
+}
+
 LightAdjustment clamp_light(LightAdjustment settings) noexcept {
   settings.exposure_hundredths = std::clamp(settings.exposure_hundredths, -kLightExposureRange, kLightExposureRange);
   for (auto* slider : {&settings.contrast, &settings.highlights, &settings.shadows, &settings.whites, &settings.blacks}) {
@@ -2944,6 +2949,8 @@ std::string adjustment_kind_key(AdjustmentKind kind) {
       return "vibrance";
     case AdjustmentKind::Grain:
       return "grain";
+    case AdjustmentKind::Clarity:
+      return "clarity";
   }
   return "levels";
 }
@@ -2984,6 +2991,8 @@ std::string adjustment_display_name(AdjustmentKind kind) {
       return "Vibrance";
     case AdjustmentKind::Grain:
       return "Grain";
+    case AdjustmentKind::Clarity:
+      return "Clarity";
   }
   return "Adjustment";
 }
@@ -3039,6 +3048,9 @@ std::optional<AdjustmentKind> adjustment_kind_from_key(std::string_view key) {
   }
   if (key == "grain") {
     return AdjustmentKind::Grain;
+  }
+  if (key == "clarity") {
+    return AdjustmentKind::Clarity;
   }
   return std::nullopt;
 }
@@ -3219,6 +3231,7 @@ std::optional<AdjustmentSettings> adjustment_settings_from_layer(const Layer& la
       grain.has_value()) {
     settings.grain = clamp_grain(GrainAdjustment{(*grain)[0], (*grain)[1], (*grain)[2], (*grain)[3]});
   }
+  settings.clarity = clamp_clarity(ClarityAdjustment{metadata_int_or(layer, kLayerMetadataAdjustmentClarity, 0)});
   settings.color_lookup.table =
       find_color_lookup_table(metadata_string_or(layer, kLayerMetadataAdjustmentColorLookupTable, {}));
   settings.color_lookup.name = std::string(metadata_string_or(layer, kLayerMetadataAdjustmentColorLookupName, {}));
@@ -3414,6 +3427,10 @@ void configure_adjustment_layer(Layer& layer, const AdjustmentSettings& settings
                           std::to_string(grain.amount) + ';' + std::to_string(grain.size) + ';' +
                               std::to_string(grain.roughness) + ';' + std::to_string(grain.seed));
     }
+    if (settings.kind == AdjustmentKind::Clarity) {
+      set_metadata_string(layer, kLayerMetadataAdjustmentClarity,
+                          std::to_string(clamp_clarity(settings.clarity).clarity));
+    }
     set_metadata_string(layer, kLayerMetadataAdjustmentBlackWhiteTintColor,
                         std::to_string(bw.tint_color.red) + ';' + std::to_string(bw.tint_color.green) + ';' +
                             std::to_string(bw.tint_color.blue));
@@ -3559,6 +3576,7 @@ bool adjustment_runs_in_ink_space(const AdjustmentSettings& settings) noexcept {
     case AdjustmentKind::SelectiveColor:
     case AdjustmentKind::Vibrance:
     case AdjustmentKind::Grain:
+    case AdjustmentKind::Clarity:
       return false;
   }
   return false;
@@ -3686,6 +3704,8 @@ RgbColor apply_adjustment_on_rgb(RgbColor color, const AdjustmentSettings& setti
     }
     case AdjustmentKind::Grain:
       return color;  // needs the pixel's position: apply_grain (core/grain.hpp)
+    case AdjustmentKind::Clarity:
+      return color;  // needs the pixel's surround: ClarityTransfer (core/clarity.hpp)
   }
   return color;
 }
@@ -3728,7 +3748,7 @@ std::optional<AdjustmentLut> build_adjustment_lut(const AdjustmentSettings& sett
       settings.kind == AdjustmentKind::GradientMap || settings.kind == AdjustmentKind::BlackWhite ||
       settings.kind == AdjustmentKind::ColorLookup || settings.kind == AdjustmentKind::SelectiveColor ||
       settings.kind == AdjustmentKind::Vibrance || settings.kind == AdjustmentKind::Grain ||
-      adjustment_is_light(settings)) {
+      settings.kind == AdjustmentKind::Clarity || adjustment_is_light(settings)) {
     return std::nullopt;
   }
   if (settings.kind == AdjustmentKind::Curves) {
@@ -3803,6 +3823,8 @@ bool adjustment_has_effect(const AdjustmentSettings& settings) {
       return settings.vibrance.has_effect();
     case AdjustmentKind::Grain:
       return settings.grain.has_effect();
+    case AdjustmentKind::Clarity:
+      return settings.clarity.has_effect();
   }
   return false;
 }

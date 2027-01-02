@@ -17951,10 +17951,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17996,6 +17992,18 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -25153,6 +25161,14 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -40794,6 +40810,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>List level:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

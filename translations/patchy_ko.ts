@@ -17905,10 +17905,6 @@ Do you want to replace it?</source>
         <translation>레이어 &apos;%1&apos;은(는) 곡선을 따라 놓인 Photoshop 동적 텍스트입니다. 이동하거나 변형해도 동적 텍스트로 유지되지만, Patchy에서 텍스트를 편집할 수 없습니다.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>일부 조정 레이어는 Patchy가 아직 적용할 수 없는 종류(Photoshop의 빛, 명료도 및 디헤이즈 등)를 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>거칠기</translation>
     </message>
@@ -17951,6 +17947,18 @@ Do you want to replace it?</source>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>밝기/대비, 빛: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>일부 조정 레이어는 Patchy가 적용할 수 없는 설정(Photoshop의 디헤이즈, CMYK 이미지의 빛 등)을 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>명료도</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>명료도: %1</translation>
     </message>
 </context>
 <context>
@@ -25083,6 +25091,14 @@ Do you want to replace it?</source>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>단락 정렬, 들여쓰기, 간격, 글머리 기호와 번호 매기기 목록</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>국부 대비를 살리거나 부드럽게 하기</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>편집 가능한 국부 대비, 더 또렷하게 또는 더 부드럽게</translation>
     </message>
 </context>
 <context>
@@ -40734,6 +40750,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>List level:</source>
         <translation>목록 수준:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>명료도...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>명료도</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>명료도를 취소했습니다</translation>
     </message>
 </context>
 <context>

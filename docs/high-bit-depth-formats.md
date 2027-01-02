@@ -69,3 +69,12 @@ The 8-bit-only writers for BMP, TGA, DDS, GIF, PCX, ICO/CUR, IFF, RTTEX and JPEG
 Float JPEG XR opens as 32-bit scRGB. PQ and HLG AVIF open as 32-bit linear sRGB, as do PQ and HLG HEIF on macOS and Linux and PQ HEIF on Windows. Other high-depth HEIF opens at 16 bits where the decoder provides it. With deep editing disabled, HDR JPEG XR and AVIF tone map to 8 bits. HEIF uses its platform-specific 8-bit path. [JPEG XR](jxr.md), [AVIF](avif.md), [HEIF](heif.md), [PQ and HLG conversion](hdr-formats.md#pq-and-hlg).
 
 DDS narrows 16-bit channels and tone maps float sources. Windows WIC returns 10-bit SDR HEIF as 8-bit pixels. Other open precision gaps include integer 16-bit JPEG XR, HEIF gain maps, camera raw output and Affinity raster import. [DDS](dds.md), [camera raw precision](camera-raw.md#decoder-and-precision), [Affinity import](af-format.md).
+
+## Adjustment layers in 32-bit files
+
+Photoshop 2027 (28.0) has no 32-bit form of Invert, Posterize, Threshold, Vibrance (Color and Vibrance), Gradient Map, Grain, and Clarity and Dehaze. A 32-bit file that holds `nvrt`, `post`, `thrs`, `vibA`, `grdm`, `grnA` or `clrd` opens with its unknown-data prompt and loses the layer's settings (January 2027, `photoshop-open-check.ps1` with each of Patchy's kinds alone); every other adjustment key opens clean.
+
+- **Saving.** Such a record is written without its block, and the block goes to plug-in image resource 4216 (`PtcA`, layout in psd_io_internal.hpp), keyed by the layer's `lyid`, which `prepare_compound_vector_psd` assigns. Kept placeholders follow the same rule. 8 and 16-bit files hold the block as always and never the resource.
+- **Opening.** `restore_deep_adjustment_block` puts the block back on its record, as long as the record is still empty, before the layer is built. Older 32-bit files that hold the block itself read as before.
+- **In Photoshop** the file opens without a prompt, the stored merged picture shows the adjustment, and the layer is an empty pixel layer. Photoshop drops the resource when it saves, so the adjustment is gone from that copy. Its own conversion of a document to 32 bits loses these layers too.
+- `adjustment_block_key_refused_at_32_bits` holds the keys; `psd_32_bit_files_keep_adjustments_photoshop_refuses` covers every kind, PSD and PSB, and the way back to 8 bits.

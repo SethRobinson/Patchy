@@ -18033,10 +18033,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Warstwa &apos;%1&apos; to tekst dynamiczny z Photoshopa na krzywej. Pozostaje tekstem dynamicznym po przesunięciu lub przekształceniu, ale Patchy nie może edytować jej tekstu.</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
-        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Światło albo Przejrzystość i usuwanie zamglenia z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
-    </message>
-    <message>
         <source>Roughness</source>
         <translation>Chropowatość</translation>
     </message>
@@ -18079,6 +18075,18 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Brightness/Contrast, Light: %1</source>
         <translation>Jasność/Kontrast, Światło: %1</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use settings Patchy cannot apply (such as Photoshop&apos;s Dehaze, or Light in a CMYK picture). They have no effect here and are saved unchanged.</source>
+        <translation>Niektóre warstwy dopasowania używają ustawień, których Patchy nie potrafi zastosować (np. usuwania zamglenia z Photoshopa albo Światła w obrazie CMYK). Nie działają tutaj i są zapisywane bez zmian.</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Przejrzystość</translation>
+    </message>
+    <message>
+        <source>Clarity: %1</source>
+        <translation>Przejrzystość: %1</translation>
     </message>
 </context>
 <context>
@@ -25261,6 +25269,14 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation>Wyrównanie, wcięcia i odstępy akapitów, listy punktowane i numerowane</translation>
+    </message>
+    <message>
+        <source>Bring out or soften local contrast</source>
+        <translation>Uwydatnij lub zmiękcz lokalny kontrast</translation>
+    </message>
+    <message>
+        <source>Editable local contrast, crisper or softer</source>
+        <translation>Edytowalny lokalny kontrast, wyraźniejszy lub łagodniejszy</translation>
     </message>
 </context>
 <context>
@@ -41038,6 +41054,18 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>List level:</source>
         <translation>Poziom listy:</translation>
+    </message>
+    <message>
+        <source>Clarity...</source>
+        <translation>Przejrzystość...</translation>
+    </message>
+    <message>
+        <source>Clarity</source>
+        <translation>Przejrzystość</translation>
+    </message>
+    <message>
+        <source>Cancelled Clarity</source>
+        <translation>Anulowano przejrzystość</translation>
     </message>
 </context>
 <context>

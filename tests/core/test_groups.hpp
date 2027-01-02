@@ -33,6 +33,7 @@ std::vector<patchy::test::TestCase> pattern_resolution_tests();
 std::vector<patchy::test::TestCase> pattern_sampler_tests();
 std::vector<patchy::test::TestCase> adjustments_curves_tests();
 std::vector<patchy::test::TestCase> light_adjustment_tests();
+std::vector<patchy::test::TestCase> clarity_adjustment_tests();
 std::vector<patchy::test::TestCase> builtin_color_lookups_tests();
 std::vector<patchy::test::TestCase> adjustment_preset_files_tests();
 std::vector<patchy::test::TestCase> psd_structure_tests();
