@@ -40980,6 +40980,18 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>Se attivo, digitando -, *, 1. o a. e uno spazio all&apos;inizio di un paragrafo inizia un elenco. %CTRL%+Z subito dopo ripristina ciò che hai digitato. Se disattivo, gli elenchi iniziano solo dal pannello Paragrafo.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>Il numero che vuoi dare a questo elemento. Gli elementi successivi contano a partire da esso, e non cambia quando cambia l&apos;elenco sopra. Anche lettere e numeri romani accettano un numero: 3 è C o III. Con più elementi selezionati lo riceve il primo.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>Togli il numero iniziale: l&apos;elemento viene contato di nuovo</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Numero iniziale:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44868,6 +44880,10 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines richiede testo orizzontale senza elenco, area o tracciato.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart deve essere un numero intero da 1 a %2, oppure 0 per automatico.</translation>
     </message>
 </context>
 <context>

@@ -951,7 +951,10 @@ private:
     const auto committed = static_cast<int>(event.commitString().size());
     const bool inserts = committed > 0 || event.replacementLength() > 0 ||
                          event.preeditString() != property(kTextEditorPreeditTextProperty).toString();
-    if (!inserts || !(replaces || text_editor_waiting_format(*this).has_value())) {
+    const bool divides_started_item =
+        text_list_of_block(before.blockFormat()).start > 0 &&
+        (event.commitString().contains(QLatin1Char('\n')) || event.commitString().contains(QChar::ParagraphSeparator));
+    if (!inserts || !(replaces || divides_started_item || text_editor_waiting_format(*this).has_value())) {
       QTextEdit::inputMethodEvent(&event);
       return;
     }
@@ -982,6 +985,7 @@ private:
       if (letters.hasSelection()) {
         letters.setCharFormat(format);
       }
+      keep_list_start_with_first_paragraph(*text, start, start + committed);
       step.endEditBlock();
     }
     if (committed == 0 || event.commitString().back() == QLatin1Char('\n')) {
@@ -1187,12 +1191,19 @@ protected:
       return;
     } else if (!isReadOnly() && !replacement_for_key(*event).value_or(QString()).isEmpty()) {
       leave_kerning_number_behind();
-      if (event->matches(QKeySequence::InsertParagraphSeparator) && textCursor().block().text().isEmpty()) {
-        // Qt's own Return takes the formats off an empty paragraph instead of adding one.
+      auto paragraph = textCursor().blockFormat();
+      auto list = text_list_of_block(paragraph);
+      if (event->matches(QKeySequence::InsertParagraphSeparator) &&
+          (textCursor().block().text().isEmpty() || list.start > 0)) {
+        // Qt's own Return takes the formats off an empty paragraph instead of adding one, and gives the
+        // new item the start number of the one it came from.
         auto cursor = textCursor();
         const auto format = currentCharFormat();
-        cursor.insertBlock(cursor.blockFormat(), format);
+        list.start = 0;
+        set_text_list_of_block(paragraph, list);
+        cursor.insertBlock(paragraph, format);
         setTextCursor(cursor);
+        ensureCursorVisible();
         event->accept();
         return;
       }
@@ -1857,7 +1868,8 @@ bool step_text_list_item_out(QTextEdit& editor) {
   if (list.none()) {
     return false;
   }
-  set_text_list_of_block(format, list.level > 0 ? TextList{list.style, list.level - 1} : TextList{});
+  set_text_list_of_block(
+      format, list.level > 0 ? TextList{.style = list.style, .level = list.level - 1, .start = list.start} : TextList{});
   cursor.setBlockFormat(format);
   emit editor.cursorPositionChanged();  // the Paragraph panel shows the caret's paragraph
   return true;
@@ -3761,7 +3773,16 @@ void replace_text_editor_selection(QTextEdit& editor, const QString& text) {
   if (text.isEmpty()) {
     cursor.removeSelectedText();
   } else {
+    const int start = cursor.selectionStart();
+    const bool start_numbers = list_start_reading(*editor.document(), start, cursor.selectionEnd()).any;
+    if (start_numbers) {
+      cursor.beginEditBlock();
+    }
     cursor.insertText(text, format);
+    if (start_numbers) {
+      keep_list_start_with_first_paragraph(*editor.document(), start, cursor.position());
+      cursor.endEditBlock();
+    }
   }
   const auto ends_line = [](QChar last) {
     return last == QChar::ParagraphSeparator || last == QLatin1Char('\n') || last == QLatin1Char('\r');
@@ -12230,6 +12251,32 @@ void configure_text_character_spin(Spin* spin) {
   spin->setAccelerated(true);
 }
 
+// A click into the word a field shows for its lowest value takes all of it, so the number typed next
+// replaces it.
+class SpecialValueSelector final : public QObject {
+ public:
+  explicit SpecialValueSelector(QSpinBox& spin) : QObject(&spin), spin_(spin) {}
+
+ protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (auto* line = qobject_cast<QLineEdit*>(watched); line != nullptr &&
+        event->type() == QEvent::MouseButtonRelease && !line->hasSelectedText() &&
+        line->text() == spin_.specialValueText()) {
+      line->selectAll();
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+ private:
+  QSpinBox& spin_;
+};
+
+void select_special_value_on_click(QSpinBox& spin) {
+  if (auto* line = spin.findChild<QLineEdit*>(); line != nullptr) {
+    line->installEventFilter(new SpecialValueSelector(spin));
+  }
+}
+
 }  // namespace
 
 void MainWindow::open_text_character_dialog() {
@@ -13680,6 +13727,54 @@ void MainWindow::open_text_paragraph_dialog() {
         },
         apply_level);
     connect(text_paragraph_list_level_spin_, &QSpinBox::valueChanged, this, apply_level);
+
+    // The number an item has by the user's own word, and the button for the way back to the count. The row
+    // says nothing of other lists or items (docs/legal-constraints-interface.md, "Bullets and numbering").
+    auto* start_row = new QWidget(dialog);
+    start_row->setObjectName(QStringLiteral("textParagraphListStartRow"));
+    auto* start_layout = new QHBoxLayout(start_row);
+    start_layout->setContentsMargins(0, 0, 0, 0);
+    start_layout->setSpacing(6);
+    text_paragraph_list_start_spin_ = new QSpinBox(start_row);
+    text_paragraph_list_start_spin_->setObjectName(QStringLiteral("textParagraphListStartSpin"));
+    text_paragraph_list_start_spin_->setRange(0, kTextListLargestStart);
+    text_paragraph_list_start_spin_->setSpecialValueText(tr("Automatic"));
+    text_paragraph_list_start_spin_->setToolTip(readable_tooltip_html(
+        tr("The number you want this item to have. The items after it count on from it, and it stays as it is when "
+           "the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items "
+           "selected, the first one gets it.")));
+    configure_dialog_spinbox(text_paragraph_list_start_spin_);
+    configure_text_character_spin(text_paragraph_list_start_spin_);
+    select_special_value_on_click(*text_paragraph_list_start_spin_);
+    start_layout->addWidget(text_paragraph_list_start_spin_, 1);
+    text_paragraph_list_start_button_ = new QPushButton(tr("Automatic"), start_row);
+    text_paragraph_list_start_button_->setObjectName(QStringLiteral("textParagraphListStartButton"));
+    text_paragraph_list_start_button_->setAutoDefault(false);
+    text_paragraph_list_start_button_->setFocusPolicy(Qt::TabFocus);  // a click leaves the keyboard in the text
+    text_paragraph_list_start_button_->setToolTip(tr("Take the start number off: the item is counted again"));
+    // Aligned, or the button's own height would keep the field lower than the others.
+    start_layout->addWidget(text_paragraph_list_start_button_, 0, Qt::AlignVCenter);
+    auto* start_label = new QLabel(tr("Start number:"), dialog);
+    start_label->setBuddy(text_paragraph_list_start_spin_);
+    layout->addRow(start_label, start_row);
+    const auto apply_start = [this] {
+      apply_text_list_to_active_editor(std::nullopt, std::nullopt, text_paragraph_list_start_spin_->value());
+    };
+    apply_text_value_typed_again(
+        *text_paragraph_list_start_spin_,
+        [this] {
+          bool differ = false;
+          visit_text_under_panel_edit(
+              [&differ, value = text_paragraph_list_start_spin_->value()](const QTextDocument& text, int start, int end) {
+                const auto reading = list_start_reading(text, start, end);
+                differ = differ || (reading.numbered && (value == 0 ? reading.any : reading.first != value));
+              });
+          return differ;
+        },
+        apply_start);
+    connect(text_paragraph_list_start_spin_, &QSpinBox::valueChanged, this, apply_start);
+    connect(text_paragraph_list_start_button_, &QPushButton::clicked, this,
+            [this] { apply_text_list_to_active_editor(std::nullopt, std::nullopt, 0); });
   }
 
   connect(text_paragraph_align_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -13728,6 +13823,8 @@ void MainWindow::open_text_paragraph_dialog() {
   text_paragraph_numbers_button_ = nullptr;
   text_paragraph_list_combo_ = nullptr;
   text_paragraph_list_level_spin_ = nullptr;
+  text_paragraph_list_start_spin_ = nullptr;
+  text_paragraph_list_start_button_ = nullptr;
 }
 
 void MainWindow::sync_text_paragraph_dialog_from_editor() {
@@ -13750,7 +13847,9 @@ void MainWindow::sync_text_paragraph_dialog_from_editor() {
                            static_cast<QWidget*>(text_paragraph_bullets_button_),
                            static_cast<QWidget*>(text_paragraph_numbers_button_),
                            static_cast<QWidget*>(text_paragraph_list_combo_),
-                           static_cast<QWidget*>(text_paragraph_list_level_spin_)}) {
+                           static_cast<QWidget*>(text_paragraph_list_level_spin_),
+                           static_cast<QWidget*>(text_paragraph_list_start_spin_),
+                           static_cast<QWidget*>(text_paragraph_list_start_button_)}) {
     if (control != nullptr) {
       control->setEnabled(enabled);
     }
@@ -13769,6 +13868,7 @@ void MainWindow::sync_text_paragraph_dialog_from_editor() {
     return;
   }
   QTextBlockFormat format;
+  ListStartReading start_numbers;
   QString alignment_name;
   // The justify entries are off for point text and text on a path (one line, no justify choice).
   bool justify_available = true;
@@ -13777,6 +13877,8 @@ void MainWindow::sync_text_paragraph_dialog_from_editor() {
   if (session_open) {
     // The caret's paragraph, the one a bare-caret edit changes.
     format = editor->textCursor().blockFormat();
+    start_numbers = list_start_reading(*editor->document(), editor->textCursor().selectionStart(),
+                                       editor->textCursor().selectionEnd());
     alignment_name = text_editor_shown_alignment_name(*editor);
     justify_available = text_editor_alignment_flow(*editor) == TextAlignmentFlow::Box;
     zoom = std::max(0.0001, canvas_->zoom());
@@ -13785,6 +13887,7 @@ void MainWindow::sync_text_paragraph_dialog_from_editor() {
     const auto built = build_text_render_document(inputs->settings, inputs->color, inputs->max_width,
                                                   inputs->paragraph_runs, inputs->rich_text_runs, 1.0);
     format = own_paragraph_format(built.document->begin());
+    start_numbers = list_start_reading(*built.document, 0, built.document->characterCount());
     alignment_name = layer_shown_alignment_name(*layer);
     justify_available = layer_text_alignment_flow(*layer) == TextAlignmentFlow::Box;
     if (const auto affine = canonical_text_affine_transform_for_layer(*layer); affine.has_value()) {
@@ -13832,6 +13935,13 @@ void MainWindow::sync_text_paragraph_dialog_from_editor() {
     text_paragraph_list_level_spin_->setValue(list.level + 1);
     text_paragraph_list_level_spin_->setEnabled(!list.none());
   }
+  if (text_paragraph_list_start_spin_ != nullptr && text_paragraph_list_start_button_ != nullptr) {
+    // The item a typed number goes to, which need not be the caret's or the layer's first paragraph.
+    const QSignalBlocker block_start(text_paragraph_list_start_spin_);
+    text_paragraph_list_start_spin_->setValue(start_numbers.first);
+    text_paragraph_list_start_spin_->setEnabled(start_numbers.numbered);
+    text_paragraph_list_start_button_->setEnabled(start_numbers.any);
+  }
 }
 
 void MainWindow::apply_text_paragraph_alignment_from_dialog() {
@@ -13862,12 +13972,14 @@ void MainWindow::apply_text_paragraph_metrics_to_active_editor(const QObject* ch
   apply_text_paragraph_metrics(metrics);
 }
 
-void MainWindow::apply_text_list_to_active_editor(std::optional<TextListStyle> style, std::optional<int> level) {
+void MainWindow::apply_text_list_to_active_editor(std::optional<TextListStyle> style, std::optional<int> level,
+                                                  std::optional<int> start) {
   TextParagraphMetrics metrics;
   metrics.list_style = style;
   metrics.list_level = level;
+  metrics.list_start = start;
   apply_text_paragraph_metrics(metrics);
-  // The panel's four list controls show one setting.
+  // The panel's list controls show one setting.
   sync_text_paragraph_dialog_from_editor();
 }
 
@@ -13981,13 +14093,21 @@ bool MainWindow::apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const
   if (metrics.has_list()) {
     // One paragraph at a time: the list shares its property with settings that stay as they are.
     const auto last = cursor.selectionEnd();
+    bool start_given = false;
     for (auto block = editor.document()->findBlock(cursor.selectionStart());
          block.isValid() && block.position() <= last; block = block.next()) {
       auto paragraph = block.blockFormat();
       const auto before = text_list_of_block(paragraph);
       auto list = before;
       list.style = metrics.list_style.value_or(list.style);
-      list.level = list.none() ? 0 : metrics.list_level.value_or(list.level);
+      list.level = metrics.list_level.value_or(list.level);
+      if (metrics.list_start == 0) {
+        list.start = 0;
+      } else if (metrics.list_start.has_value() && !start_given && text_list_style_is_numbered(list.style)) {
+        list.start = *metrics.list_start;
+        start_given = true;
+      }
+      list = normalized_text_list(list);
       if (list != before) {
         set_text_list_of_block(paragraph, list);
         QTextCursor(block).setBlockFormat(paragraph);

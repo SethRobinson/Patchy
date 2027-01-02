@@ -4,6 +4,7 @@
 #include "core/layer_metadata.hpp"
 #include "core/layer_tree.hpp"
 #include "core/text_area.hpp"
+#include "ui/text_list_markers.hpp"
 
 #include <QChar>
 #include <QTextCursor>
@@ -141,6 +142,7 @@ void replace_text_range(QTextDocument& document, int start, int length, const QS
     cursor.removeSelectedText();
   } else {
     cursor.insertText(replacement, format);
+    keep_list_start_with_first_paragraph(document, start, cursor.position());
   }
   cursor.endEditBlock();
 }

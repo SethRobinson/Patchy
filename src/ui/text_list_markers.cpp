@@ -47,13 +47,37 @@ TextList text_list_of_block(const QTextBlockFormat& format) {
 void set_text_list_of_block(QTextBlockFormat& format, TextList list) {
   psd::PsdTextParagraphRun run;
   psd::parse_paragraph_run_settings(format.property(kTextBlockPhotoshopSettingsProperty).toString().toStdString(), run);
-  run.list = list.none() ? TextList{} : TextList{list.style, std::clamp(list.level, 0, kTextListLevelCount - 1)};
+  run.list = normalized_text_list(list);
   const auto tokens = psd::serialize_paragraph_run_settings(run);
   if (tokens == "-") {
     format.clearProperty(kTextBlockPhotoshopSettingsProperty);
   } else {
     format.setProperty(kTextBlockPhotoshopSettingsProperty, QString::fromStdString(tokens));
   }
+}
+
+void keep_list_start_with_first_paragraph(QTextDocument& document, int start, int end) {
+  for (auto block = document.findBlock(start).next(); block.isValid() && block.position() <= end; block = block.next()) {
+    auto format = block.blockFormat();
+    if (auto list = text_list_of_block(format); list.start > 0) {
+      list.start = 0;
+      set_text_list_of_block(format, list);
+      QTextCursor(block).setBlockFormat(format);
+    }
+  }
+}
+
+ListStartReading list_start_reading(const QTextDocument& document, int start, int end) {
+  ListStartReading reading;
+  for (auto block = document.findBlock(start); block.isValid() && block.position() <= end; block = block.next()) {
+    const auto list = text_list_of_block(block.blockFormat());
+    if (text_list_style_is_numbered(list.style)) {
+      reading.first = reading.numbered ? reading.first : list.start;
+      reading.numbered = true;
+      reading.any = reading.any || list.start > 0;
+    }
+  }
+  return reading;
 }
 
 QString text_of_document(const QTextDocument& document) {

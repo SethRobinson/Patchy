@@ -40828,6 +40828,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>开启时，在段落开头键入 -、*、1. 或 a. 再加一个空格，就会开始一个列表。紧接着按 %CTRL%+Z 可恢复键入的内容。关闭时，只能从“段落”面板开始列表。</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>您希望此项目使用的编号。后面的项目从它继续编号，上方的列表改变时它保持不变。字母和罗马数字也用数字输入：3 即 C 或 III。选择了多个项目时，第一个项目使用它。</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>去掉起始编号：项目重新自动编号</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>起始编号:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44710,6 +44722,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines 需要没有列表、区域或路径的横排文字。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart 必须是 1 到 %2 之间的整数，或用 0 表示自动。</translation>
     </message>
 </context>
 <context>

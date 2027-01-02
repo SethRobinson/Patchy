@@ -40828,6 +40828,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>オンにすると、段落の先頭で -、*、1.、a. などに続けてスペースを入力したときにリストが始まります。直後に %CTRL%+Z を押すと、入力した文字に戻ります。オフにすると、リストは段落パネルからだけ開始できます。</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>この項目に付けたい番号です。後の項目はこの番号から続き、上のリストが変わってもこの番号は変わりません。文字やローマ数字にも番号で指定します (3 は C や III)。複数の項目を選択しているときは、最初の項目に付きます。</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>開始番号を外します。項目は再び自動で数えられます</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>開始番号:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44710,6 +44722,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines には、リスト、エリア、パスのない横書きテキストが必要です。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart は 1 から %2 までの整数、または自動を表す 0 にしてください。</translation>
     </message>
 </context>
 <context>

@@ -40980,6 +40980,18 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>Si cette option est activée, saisir -, *, 1. ou a. puis une espace au début d’un paragraphe commence une liste. %CTRL%+Z juste après rétablit ce que vous avez saisi. Si elle est désactivée, les listes ne commencent que depuis le panneau Paragraphe.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>Le numéro que vous voulez donner à cet élément. Les éléments suivants comptent à partir de lui, et il ne change pas quand la liste au-dessus change. Les lettres et les chiffres romains prennent aussi un numéro : 3 donne C ou III. Si plusieurs éléments sont sélectionnés, le premier le reçoit.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>Retirer le numéro de départ : l&apos;élément est de nouveau compté</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Numéro de départ :</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44868,6 +44880,10 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines demande un texte horizontal sans liste, zone ni tracé.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1 : paragraph.listStart doit être un nombre entier de 1 à %2, ou 0 pour automatique.</translation>
     </message>
 </context>
 <context>

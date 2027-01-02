@@ -2110,6 +2110,9 @@ Document read_document(std::span<const std::uint8_t> bytes, ReadOptions options)
   if (const auto fit_lines = find_image_resource_payload(image_resources, kImageResourcePatchyFitLines)) {
     apply_fit_lines_resource(document, *fit_lines);
   }
+  if (const auto starts = find_image_resource_payload(image_resources, kImageResourcePatchyListStarts)) {
+    apply_list_starts_resource(document, *starts);
+  }
 
   document.metadata().values["psd.version"] = header.large_document ? "PSB" : "PSD";
   document.metadata().values["psd.color_mode"] = color_mode_name(header.color_mode);

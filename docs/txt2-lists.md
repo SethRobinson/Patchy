@@ -64,3 +64,5 @@ A marker takes the font, size, color, horizontal scale and baseline shift of the
 ## Counting
 
 Photoshop counts on past a plain paragraph and past a bullet of any level (`gap_plain.psd`, `gap_bullet.psd`). Patchy does not ([text-lists.md](text-lists.md#counting)).
+
+**No start number was found in Photoshop's files.** In the 113 captures the two paragraph keys and the ListStyleSet above are all a list adds, and no entry holds a first number. In `gap_plain.psd` the item after the plain paragraph, which Photoshop draws as 3, has the same sheet as the first one. Patchy keeps its [start numbers](text-lists.md#start-numbers) in an image resource of its own (4218) and writes no key of its own into these records.
