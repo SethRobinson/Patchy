@@ -40918,6 +40918,22 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Only text in a box can be justified</source>
         <translation>Wyjustować można tylko tekst w ramce</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>Odstęp między dwiema literami przy kursorze albo po każdej zaznaczonej literze, w 1/1000 firetu. Metryczny to kerning samego fontu.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>Metryczny</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>Wróć do kerningu samego fontu</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>Kerning:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45212,6 +45228,24 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>%1 Copy</source>
         <translation>%1 kopia</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>Optyczny</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>Metryczny (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>Metryczny</translation>
     </message>
 </context>
 <context>

@@ -40766,6 +40766,22 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <source>Only text in a box can be justified</source>
         <translation>Seul le texte d&apos;un cadre peut être justifié</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>Espace entre les deux lettres au niveau du curseur, ou après chaque lettre sélectionnée, en 1/1000 de cadratin. Métrique est le crénage propre à la police.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>Métrique</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>Revenir au crénage propre à la police</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>Crénage :</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45053,6 +45069,24 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>%1 Copy</source>
         <translation>%1 copie</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>Optique</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>Métrique (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>Métrique</translation>
     </message>
 </context>
 <context>

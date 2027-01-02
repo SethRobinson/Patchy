@@ -40614,6 +40614,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Only text in a box can be justified</source>
         <translation>只有文本框中的文字才能两端对齐</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>光标处两个字母之间的间距，或每个所选字母之后的间距，单位为 1/1000 em。“度量标准”是字体自带的字偶间距。</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>度量标准</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>恢复为字体自带的字偶间距</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>字偶间距:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44894,6 +44910,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 Copy</source>
         <translation>%1 拷贝</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>视觉</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>度量标准 (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>度量标准</translation>
     </message>
 </context>
 <context>

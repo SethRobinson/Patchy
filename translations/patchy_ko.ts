@@ -40614,6 +40614,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Only text in a box can be justified</source>
         <translation>텍스트 상자 안의 텍스트만 양쪽 맞춤할 수 있습니다</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>커서 위치의 두 글자 사이 또는 선택한 각 글자 뒤의 간격(1/1000em 단위). 메트릭은 글꼴 자체의 커닝입니다.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>메트릭</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>글꼴 자체의 커닝으로 되돌리기</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>커닝:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44894,6 +44910,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 Copy</source>
         <translation>%1 사본</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>시각적</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>메트릭 (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>메트릭</translation>
     </message>
 </context>
 <context>

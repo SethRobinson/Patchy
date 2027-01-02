@@ -40766,6 +40766,22 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <source>Only text in a box can be justified</source>
         <translation>È possibile giustificare solo il testo in una casella</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>Spazio tra le due lettere al cursore, o dopo ogni lettera selezionata, in 1/1000 em. Metrica è la crenatura propria del font.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>Metrica</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>Torna alla crenatura propria del font</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>Crenatura:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45053,6 +45069,24 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>%1 Copy</source>
         <translation>%1 copia</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>Ottica</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>Metrica (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>Metrica</translation>
     </message>
 </context>
 <context>

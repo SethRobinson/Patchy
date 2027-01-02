@@ -230,6 +230,7 @@ struct ActionBuildContext;
 class BrushDynamicsButton;
 class CanvasBrushPanel;
 class OpacitySpinBox;
+class TextKerningSpinBox;
 class OptionsFlowContainer;
 class BrushTipLibrary;
 class BrushAutomationLibrary;
@@ -4098,6 +4099,11 @@ private:
   void apply_text_character_leading_to_active_editor();
   void apply_text_character_tracking_to_active_editor();
   void apply_text_character_baseline_shift_to_active_editor();
+  // Kerning (docs/text-tool-panels.md, "Kerning"): a number, or the font's own without one. In an open
+  // edit it is for the gap at the caret or for every selected letter, else for the selected layers.
+  void apply_text_character_kerning(std::optional<int> number);
+  // `session` is the open edit; without one the field shows `layer_text`, the first selected layer's.
+  void sync_text_character_kerning(const QTextEdit* session, const QTextDocument* layer_text);
   // One of the two glyph scales; every letter keeps its other one.
   void apply_text_character_glyph_scale_to_active_editor(bool vertical);
   // A panel field shows the first selected letter's (or paragraph's) value. That value typed again is
@@ -5117,6 +5123,8 @@ private:
   QDoubleSpinBox* hdr_exposure_spin_{nullptr};
   QCheckBox* text_character_auto_leading_{nullptr};
   UnitSpinBox* text_character_leading_spin_{nullptr};
+  TextKerningSpinBox* text_character_kerning_spin_{nullptr};
+  QPushButton* text_character_metrics_button_{nullptr};
   QSpinBox* text_character_tracking_spin_{nullptr};
   UnitSpinBox* text_character_baseline_shift_spin_{nullptr};
   QSpinBox* text_character_h_scale_spin_{nullptr};

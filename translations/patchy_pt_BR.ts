@@ -40766,6 +40766,22 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
         <source>Only text in a box can be justified</source>
         <translation>Só é possível justificar o texto de uma caixa</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>Espaço entre as duas letras no cursor, ou depois de cada letra selecionada, em 1/1000 de em. Métrico é o kerning da própria fonte.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>Métrico</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>Voltar ao kerning da própria fonte</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>Kerning:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45053,6 +45069,24 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>%1 Copy</source>
         <translation>%1 Cópia</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>Óptico</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>Métrico (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>Métrico</translation>
     </message>
 </context>
 <context>

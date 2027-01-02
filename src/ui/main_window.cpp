@@ -29,6 +29,7 @@
 #include "ui/text_font_service.hpp"
 #include "ui/text_document.hpp"
 #include "ui/text_edit_keys.hpp"
+#include "ui/text_kerning_spin_box.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/text_render.hpp"
 
@@ -206,6 +207,7 @@
 #include "core/pixel_depth.hpp"
 #include "ui/animation_preview_window.hpp"
 #include "ui/tile_preview_window.hpp"
+#include "ui/title_button_group_box.hpp"
 #include "ui/warp_text_dialog.hpp"
 #include "ui/qt_geometry.hpp"
 #include "ui/splash_dialog.hpp"
@@ -11609,7 +11611,8 @@ void mutate_text_editor_paragraph_formats(
     }
   }
   if (!ranges.empty()) {
-    QTextCursor step(document);  // one step for Undo, however many formats the letters have
+    // One step for Undo, however many formats the letters have; it puts the caret back where it was.
+    auto step = selection;
     step.beginEditBlock();
     for (const auto& range : ranges) {
       QTextCursor cursor(document);
@@ -11852,6 +11855,34 @@ void MainWindow::open_text_character_dialog() {
   text_character_auto_leading_->setObjectName(QStringLiteral("textCharacterAutoLeading"));
   layout->addRow(QString(), text_character_auto_leading_);
 
+  // The space between two letters: a number, and the button for the way back to the font's own.
+  {
+    auto* row = new QWidget(dialog);
+    row->setObjectName(QStringLiteral("textCharacterKerningRow"));
+    auto* row_layout = new QHBoxLayout(row);
+    row_layout->setContentsMargins(0, 0, 0, 0);
+    row_layout->setSpacing(6);
+    text_character_kerning_spin_ = new TextKerningSpinBox(row);
+    text_character_kerning_spin_->setObjectName(QStringLiteral("textCharacterKerningSpin"));
+    text_character_kerning_spin_->setSingleStep(10);
+    text_character_kerning_spin_->setToolTip(readable_tooltip_html(
+        tr("Space between the two letters at the caret, or after each selected letter, in 1/1000 em. "
+           "Metrics is the font's own kerning.")));
+    configure_dialog_spinbox(text_character_kerning_spin_);
+    configure_text_character_spin(text_character_kerning_spin_);
+    row_layout->addWidget(text_character_kerning_spin_, 1);
+    text_character_metrics_button_ = new QPushButton(tr("Metrics"), row);
+    text_character_metrics_button_->setObjectName(QStringLiteral("textCharacterMetricsButton"));
+    text_character_metrics_button_->setAutoDefault(false);
+    text_character_metrics_button_->setFocusPolicy(Qt::TabFocus);  // a click leaves the keyboard in the text
+    text_character_metrics_button_->setToolTip(tr("Go back to the font's own kerning"));
+    // Aligned, or the button's own height would keep the field lower than the others.
+    row_layout->addWidget(text_character_metrics_button_, 0, Qt::AlignVCenter);
+    auto* label = new QLabel(tr("Kerning:"), dialog);
+    label->setBuddy(text_character_kerning_spin_);
+    layout->addRow(label, row);
+  }
+
   text_character_tracking_spin_ = new QSpinBox(dialog);
   text_character_tracking_spin_->setObjectName(QStringLiteral("textCharacterTrackingSpin"));
   text_character_tracking_spin_->setRange(-1000, 1000);
@@ -11954,6 +11985,15 @@ void MainWindow::open_text_character_dialog() {
       },
       apply_leading);
   connect(text_character_leading_spin_, &QDoubleSpinBox::valueChanged, this, apply_leading);
+  apply_text_value_typed_again(
+      *text_character_kerning_spin_, [this] { return text_character_kerning_spin_->take_typed_number(); },
+      [this] { apply_text_character_kerning(text_character_kerning_spin_->value()); });
+  connect(text_character_kerning_spin_, &QSpinBox::valueChanged, this,
+          [this](int number) { apply_text_character_kerning(number); });
+  connect(text_character_metrics_button_, &QPushButton::clicked, this, [this] {
+    apply_text_character_kerning(std::nullopt);
+    return_keyboard_to_text_editor();
+  });
   apply_text_value_typed_again(*text_character_tracking_spin_, differ_in(kTextTrackingFormatProperty),
                                [this] { apply_text_character_tracking_to_active_editor(); });
   connect(text_character_tracking_spin_, &QSpinBox::valueChanged, this,
@@ -11980,6 +12020,8 @@ void MainWindow::open_text_character_dialog() {
   text_character_hint_label_ = nullptr;
   text_character_auto_leading_ = nullptr;
   text_character_leading_spin_ = nullptr;
+  text_character_kerning_spin_ = nullptr;
+  text_character_metrics_button_ = nullptr;
   text_character_tracking_spin_ = nullptr;
   text_character_h_scale_spin_ = nullptr;
   text_character_v_scale_spin_ = nullptr;
@@ -12294,6 +12336,7 @@ void MainWindow::sync_text_character_dialog_from_editor() {
   }
   if (!enabled) {
     text_character_leading_spin_->setEnabled(false);
+    sync_text_character_kerning(nullptr, nullptr);
     return;
   }
   QTextCharFormat format;
@@ -12303,10 +12346,12 @@ void MainWindow::sync_text_character_dialog_from_editor() {
     format = text_editor_reference_format(*editor);
     zoom = std::max(0.0001, canvas_->zoom());
     display_scale = text_editor_size_display_scale(*editor);
+    sync_text_character_kerning(editor, nullptr);
   } else {
     const auto built = build_text_render_document(inputs->settings, inputs->color, inputs->max_width,
                                                    inputs->paragraph_runs, inputs->rich_text_runs, 1.0);
     format = QTextCursor(built.document.get()).charFormat();
+    sync_text_character_kerning(nullptr, built.document.get());
     if (const auto affine = canonical_text_affine_transform_for_layer(*layer); affine.has_value()) {
       const auto scale = std::hypot((*affine)[2], (*affine)[3]);
       if (std::isfinite(scale) && scale > 0.01) {
@@ -12618,46 +12663,151 @@ void MainWindow::step_text_tracking(int step) {
   });
 }
 
+namespace {
+
+// The gap at the caret, which kerning acts on with nothing selected.
+std::optional<TextLetterGap> text_editor_caret_gap(const QTextEdit& editor) {
+  return text_letter_gap(*editor.document(), editor.textCursor().position(), text_editor_is_vertical(editor));
+}
+
+// A manual number, or the font's own kerning without one.
+void set_text_format_kerning(QTextCharFormat& format, std::optional<double> number) {
+  auto styles = text_character_styles_from_format(format);
+  styles.kerning_mode = number.has_value() ? psd::kTextKerningManual : psd::kTextKerningMetrics;
+  styles.kerning = number.value_or(0.0);
+  set_text_character_styles_on_format(format, styles);
+}
+
+bool text_format_has_kerning(const QTextCharFormat& format, std::optional<double> number) {
+  const auto styles = text_character_styles_from_format(format);
+  return number.has_value() ? styles.kerning_mode == psd::kTextKerningManual && styles.kerning == *number
+                            : styles.kerning_mode == psd::kTextKerningMetrics;
+}
+
+// Whether every letter from `start` to `end` has this kerning.
+bool text_letters_have_kerning(const QTextDocument& text, int start, int end, std::optional<double> number) {
+  for (auto block = text.findBlock(start); block.isValid() && block.position() < end; block = block.next()) {
+    for (auto part = block.begin(); !part.atEnd(); ++part) {
+      const auto fragment = part.fragment();
+      if (fragment.position() < end && fragment.position() + fragment.length() > start &&
+          !text_format_has_kerning(fragment.charFormat(), number)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+void set_text_gap_kerning(QTextEdit& editor, const TextLetterGap& gap, std::optional<double> number) {
+  auto format = gap.format;
+  set_text_format_kerning(format, number);
+  QTextCursor letter(editor.document());
+  letter.setPosition(gap.letter_start);
+  letter.setPosition(gap.letter_end, QTextCursor::KeepAnchor);
+  letter.setCharFormat(format);
+}
+
+}  // namespace
+
+void MainWindow::sync_text_character_kerning(const QTextEdit* session, const QTextDocument* layer_text) {
+  if (text_character_kerning_spin_ == nullptr || text_character_metrics_button_ == nullptr) {
+    return;
+  }
+  TextKerningReading reading;
+  bool metrics = true;
+  const auto read = [&reading](const QTextCharFormat& format) {
+    const auto styles = text_character_styles_from_format(format);
+    reading.kind = styles.kerning_mode == psd::kTextKerningManual    ? TextKerningReading::Kind::Manual
+                   : styles.kerning_mode == psd::kTextKerningOptical ? TextKerningReading::Kind::Optical
+                                                                     : TextKerningReading::Kind::Metrics;
+    reading.number = static_cast<int>(
+        std::lround(std::isfinite(styles.kerning) ? std::clamp(styles.kerning, -1000.0, 10000.0) : 0.0));
+  };
+  if (session != nullptr && !session->textCursor().hasSelection()) {
+    if (const auto gap = text_editor_caret_gap(*session); gap.has_value()) {
+      read(gap->format);
+      reading.number = static_cast<int>(std::lround(std::clamp(gap->number, -1000.0, 10000.0)));
+      reading.one_gap = true;
+      metrics = reading.kind == TextKerningReading::Kind::Metrics;
+    }
+  } else if (session != nullptr) {
+    const auto selection = session->textCursor();
+    read(text_editor_reference_format(*session));
+    metrics = text_letters_have_kerning(*session->document(), selection.selectionStart(), selection.selectionEnd(),
+                                        std::nullopt);
+  } else if (layer_text != nullptr) {
+    for (auto block = layer_text->begin(); block.isValid(); block = block.next()) {
+      if (const auto part = block.begin(); !part.atEnd()) {
+        read(part.fragment().charFormat());
+        // The other layers are not laid out just to look: there the button may find nothing to do.
+        metrics = text_character_target_layer_ids().size() < 2U &&
+                  text_letters_have_kerning(*layer_text, 0, layer_text->characterCount(), std::nullopt);
+        break;
+      }
+    }
+  }
+  text_character_kerning_spin_->show_reading(reading);
+  text_character_kerning_spin_->setEnabled(reading.kind != TextKerningReading::Kind::None);
+  text_character_metrics_button_->setEnabled(!metrics);
+}
+
+void MainWindow::apply_text_character_kerning(std::optional<int> number) {
+  if (canvas_ == nullptr) {
+    return;
+  }
+  const auto wanted = number.has_value() ? std::optional(static_cast<double>(*number)) : std::nullopt;
+  const auto* open = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  const bool session_open = open != nullptr && !open->property(kTextEditorFinishedProperty).toBool();
+  const bool at_caret = session_open && !open->textCursor().hasSelection();
+  bool same = true;
+  if (at_caret) {
+    const auto gap = text_editor_caret_gap(*open);
+    same = !gap.has_value() || text_format_has_kerning(gap->format, wanted);
+  } else {
+    visit_text_under_panel_edit([&same, wanted](const QTextDocument& text, int start, int end) {
+      same = same && text_letters_have_kerning(text, start, end, wanted);
+    });
+  }
+  if (same) {
+    sync_text_character_dialog_from_editor();
+    return;
+  }
+  statusBar()->clearMessage();  // the number Alt+Left or Alt+Right left there
+  apply_text_character_edit([at_caret, wanted](QTextEdit& editor) {
+    const bool vertical = text_editor_is_vertical(editor);
+    auto step = editor.textCursor();  // one step for Undo, which puts the caret back here
+    step.beginEditBlock();
+    int first = editor.textCursor().selectionStart();
+    if (at_caret) {
+      if (const auto gap = text_editor_caret_gap(editor); gap.has_value()) {
+        set_text_gap_kerning(editor, *gap, wanted);
+        first = gap->letter_start;
+      }
+    } else {
+      mutate_text_editor_character_formats(
+          editor, [wanted](QTextCharFormat& format) { set_text_format_kerning(format, wanted); });
+    }
+    if (!wanted.has_value()) {
+      // An applied edit stated the font's kerning in front of the number that is gone now.
+      unstate_font_kerning_before(*editor.document(), first, vertical);
+    }
+    step.endEditBlock();
+    return true;
+  });
+}
+
 void MainWindow::step_text_kerning(int step) {
   QString message;
   apply_text_character_edit([step, &message](QTextEdit& editor) {
-    const auto caret = editor.textCursor();
-    const auto block = caret.block();
-    const auto text = block.text();
-    const auto place = caret.positionInBlock();
-    const auto at_edge = [&text](int index) {
-      return index < 0 || index >= text.size() || text.at(index) == QChar::LineSeparator;
-    };
-    if (at_edge(place - 1) || at_edge(place)) {
+    const auto gap = text_editor_caret_gap(editor);
+    if (!gap.has_value()) {
       message = tr("Kerning: put the caret between two letters");
       return false;
     }
-    QTextBoundaryFinder letters(QTextBoundaryFinder::Grapheme, text);
-    letters.setPosition(place);
-    const auto next_end = static_cast<int>(letters.toNextBoundary());
-    letters.setPosition(place);
-    const auto start = static_cast<int>(letters.toPreviousBoundary());
-    if (start < 0 || next_end <= place) {
-      return false;
-    }
-    QTextCursor letter(editor.document());
-    letter.setPosition(block.position() + start);
-    letter.setPosition(block.position() + place, QTextCursor::KeepAnchor);
-    QTextCursor next(editor.document());
-    next.setPosition(block.position() + next_end);
-    auto format = letter.charFormat();
     // The first press starts from where the font has the two letters, so they always move the way
     // the arrow points.
-    const auto kerning = std::clamp(
-        text_gap_kerning_number(format, text.mid(start, place - start), next.charFormat(),
-                                text.mid(place, next_end - place), text_editor_is_vertical(editor)) +
-            step,
-        -1000.0, 10000.0);
-    auto styles = text_character_styles_from_format(format);
-    styles.kerning_mode = psd::kTextKerningManual;
-    styles.kerning = kerning;
-    set_text_character_styles_on_format(format, styles);
-    letter.setCharFormat(format);
+    const auto kerning = std::clamp(gap->number + step, -1000.0, 10000.0);
+    set_text_gap_kerning(editor, *gap, kerning);
     //: Status bar. Kerning is the space between two letters, in thousandths of the text size.
     message = tr("Kerning: %1").arg(static_cast<int>(std::lround(kerning)));
     return true;

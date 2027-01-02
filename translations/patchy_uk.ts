@@ -40918,6 +40918,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Only text in a box can be justified</source>
         <translation>По ширині можна вирівняти лише текст у рамці</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>Відстань між двома літерами біля курсора або після кожної виділеної літери, в тисячних частках em. «Метричний» — власний кернінг шрифту.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>Метричний</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>Повернути власний кернінг шрифту</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>Кернінг:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45212,6 +45228,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 Copy</source>
         <translation>%1 — копія</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>Оптичний</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>Метричний (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>Метричний</translation>
     </message>
 </context>
 <context>

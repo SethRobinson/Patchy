@@ -40766,6 +40766,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Only text in a box can be justified</source>
         <translation>אפשר ליישר לשני הצדדים רק טקסט בתוך תיבה</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>המרווח בין שתי האותיות שליד הסמן, או אחרי כל אות שנבחרה, ב-1/1000 em. ״מטרי״ הוא הקרנינג של הגופן עצמו.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>מטרי</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>חזרה לקרנינג של הגופן עצמו</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>קרנינג:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45053,6 +45069,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 Copy</source>
         <translation>עותק של %1</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>אופטי</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>מטרי (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>מטרי</translation>
     </message>
 </context>
 <context>

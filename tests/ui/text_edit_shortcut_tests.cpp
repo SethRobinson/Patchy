@@ -11,24 +11,34 @@
 #include "test_fonts.hpp"
 #include "test_harness.hpp"
 #include "ui/canvas_widget.hpp"
+#include "ui/dialog_utils.hpp"
 #include "ui/edit_conversions.hpp"
+#include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/text_document.hpp"
 #include "ui/text_edit_keys.hpp"
+#include "ui/text_kerning_spin_box.hpp"
 #include "ui/text_layout.hpp"
 #include "ui/text_path_layout.hpp"
 #include "ui/text_render.hpp"
+#include "ui/theme_manager.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
 #include "ui_test_support.hpp"
 
 #include <QAction>
 #include <QApplication>
+#include <QDialog>
+#include <QDir>
 #include <QFile>
 #include <QFontDatabase>
+#include <QFormLayout>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QPushButton>
+#include <QScopeGuard>
 #include <QStatusBar>
 #include <QTest>
 #include <QTextBlock>
@@ -36,6 +46,7 @@
 #include <QTextDocument>
 #include <QTextEdit>
 #include <QTextLayout>
+#include <QTimer>
 #include <QTransform>
 
 #include <algorithm>
@@ -636,6 +647,492 @@ void ui_text_kerning_keys_move_the_letters_at_the_caret() {
   findings.finish();
 }
 
+// Where ink starts and ends along the text, letter by letter (letters that touch are one piece).
+std::vector<std::pair<int, int>> ink_pieces(const QImage& image, bool down) {
+  std::vector<std::pair<int, int>> pieces;
+  bool inside = false;
+  for (int along = 0; along < (down ? image.height() : image.width()); ++along) {
+    bool ink = false;
+    for (int across = 0; !ink && across < (down ? image.width() : image.height()); ++across) {
+      const auto pixel = down ? image.pixel(across, along) : image.pixel(along, across);
+      ink = qAlpha(pixel) > 127;
+    }
+    if (ink && inside) {
+      pieces.back().second = along + 1;
+    } else if (ink) {
+      pieces.emplace_back(along, along + 1);
+    }
+    inside = ink;
+  }
+  return pieces;
+}
+
+// The Character panel's Kerning field, used in its own event loop.
+struct KerningField {
+  Scene& scene;
+  patchy::ui::TextKerningSpinBox& spin;
+  QPushButton& metrics;
+
+  // Runs `work` with the panel open.
+  static void use(Scene& scene, const std::function<void(KerningField&)>& work) {
+    auto* button = scene.window.findChild<QPushButton*>(QStringLiteral("textCharacterButton"));
+    CHECK(button != nullptr);
+    bool done = false;
+    QTimer::singleShot(0, &scene.window, [&] {
+      try {
+        auto* dialog = find_top_level_dialog(QStringLiteral("textCharacterDialog"));
+        CHECK(dialog != nullptr);
+        auto* spin = dialog->findChild<patchy::ui::TextKerningSpinBox*>(QStringLiteral("textCharacterKerningSpin"));
+        auto* metrics = dialog->findChild<QPushButton*>(QStringLiteral("textCharacterMetricsButton"));
+        CHECK(spin != nullptr && metrics != nullptr);
+        scene.settle();
+        KerningField field{scene, *spin, *metrics};
+        work(field);
+        scene.settle();
+        done = true;
+        dialog->reject();
+      } catch (...) {
+        patchy::ui::unwind_non_modal_dialog_loop(std::current_exception());
+      }
+    });
+    button->click();
+    CHECK(done);
+    scene.settle();
+  }
+
+  [[nodiscard]] std::string shows() const {
+    return spin.text().toStdString() + (spin.isEnabled() ? "" : " (off)") + (metrics.isEnabled() ? ", button" : "");
+  }
+  void enter(const char* number) {
+    spin.setFocus();
+    spin.selectAll();
+    QTest::keyClicks(&spin, QLatin1String(number));
+    QTest::keyClick(&spin, Qt::Key_Return);
+    scene.settle();
+  }
+  void press_metrics() {
+    metrics.click();
+    scene.settle();
+  }
+};
+
+std::string kerning_of(const Scene& scene) {
+  std::string out;
+  for (const auto& run : scene.runs()) {
+    out += (out.empty() ? "" : " ") + std::to_string(run.length) + ":" + run.kept;
+  }
+  return out;
+}
+
+// With nothing selected the field is the gap at the caret: what it says there, live with the caret and
+// with the keys, and what a number typed in it changes.
+void ui_text_kerning_field_is_the_gap_at_the_caret() {
+  Findings findings;
+  Scene scene(QStringLiteral("HHAV\nHH"), {{7, 100.0}});
+  auto* editor = scene.open();
+  const auto caret = [&scene](int position) { scene.select(position, position); };
+  KerningField::use(scene, [&](KerningField& field) {
+    const auto expect = [&](const std::string& shown, const std::string& runs, const std::string& what) {
+      findings.expect(field.shows() == shown, what + ": the field shows \"" + field.shows() + "\", not \"" + shown +
+                                                  "\" with the caret at " +
+                                                  std::to_string(editor->textCursor().position()));
+      findings.expect(kerning_of(scene) == runs, what + " gives \"" + kerning_of(scene) + "\", not \"" + runs + "\"");
+    };
+    const std::string plain = "6:-";
+    caret(1);
+    expect("Metrics (0)", plain, "a pair the font leaves alone");
+    caret(3);
+    const auto by_font = field.spin.value();
+    const auto font_word = "Metrics (" + std::to_string(by_font) + ")";
+    findings.expect(by_font < -20, "A and V show " + std::to_string(by_font));
+    expect(font_word, plain, "A and V");
+    for (const double zoom : {0.25, 0.37, 2.0}) {
+      scene.canvas->set_zoom(zoom);
+      scene.settle();
+      caret(3);
+      expect(font_word, plain, "A and V at zoom " + std::to_string(zoom));
+    }
+    scene.canvas->set_zoom(1.0);
+    scene.settle();
+    for (const int position : {0, 4, 5, 7}) {
+      caret(position);
+      expect(" (off)", plain, "no gap at " + std::to_string(position));
+    }
+    scene.select(0, 4);
+    expect("Metrics", plain, "a selection");
+
+    // Looking at the field, leaving it, emptying it and putting its word back change nothing.
+    caret(3);
+    const auto revision = editor->document()->revision();
+    auto* line = field.spin.findChild<QLineEdit*>();
+    CHECK(line != nullptr);
+    QTest::mouseClick(line, Qt::LeftButton, Qt::NoModifier, QPoint(4, line->height() / 2));
+    findings.expect(line->selectedText() == line->text(), "a click selects \"" + line->selectedText().toStdString() + "\"");
+    QTest::keyClick(&field.spin, Qt::Key_Return);
+    field.spin.setFocus();
+    field.metrics.setFocus();
+    field.spin.setFocus();
+    field.spin.selectAll();
+    QTest::keyClick(&field.spin, Qt::Key_Backspace);
+    findings.expect(field.spin.text().isEmpty(), "the word cannot be erased");
+    field.metrics.setFocus();
+    scene.settle();
+    expect(font_word, plain, "an emptied field left");
+    field.spin.setFocus();
+    line->setCursorPosition(static_cast<int>(line->text().size()));
+    QTest::keyClicks(&field.spin, "abc M-");
+    findings.expect(field.spin.text().toStdString() == font_word, "the field takes letters: " + field.spin.text().toStdString());
+    line->setCursorPosition(1);
+    QTest::keyClick(&field.spin, Qt::Key_Backspace);
+    QTest::keyClick(&field.spin, Qt::Key_Return);
+    expect(font_word, plain, "a letter taken off the word");
+    findings.expect(editor->document()->revision() == revision, "only looking wrote something");
+
+    // A number, by typing, one Undo step each; 0 is not Metrics.
+    field.enter("50");
+    expect("50, button", "2:- 1:kern:50 3:-", "50 typed");
+    const auto steps = editor->document()->availableUndoSteps();
+    field.enter("50");
+    findings.expect(editor->document()->availableUndoSteps() == steps, "the same number again is an Undo step");
+    field.enter("0");
+    expect("0, button", "2:- 1:kern:0 3:-", "0 typed");
+    field.press_metrics();
+    expect(font_word, plain, "the Metrics button");
+    scene.undo();
+    expect("0, button", "2:- 1:kern:0 3:-", "Undo");
+    scene.undo();
+    expect("50, button", "2:- 1:kern:50 3:-", "a second Undo");
+    scene.undo();
+    expect(font_word, plain, "a third Undo");
+    // The number behind the word is a setting of its own once it is typed.
+    field.enter(std::to_string(by_font).c_str());
+    expect(std::to_string(by_font) + ", button", "2:- 1:kern:" + std::to_string(by_font) + " 3:-", "the font's number typed");
+    field.press_metrics();
+    field.spin.stepBy(1);
+    scene.settle();
+    expect(std::to_string(by_font + 10) + ", button", "2:- 1:kern:" + std::to_string(by_font + 10) + " 3:-", "the + button");
+    field.press_metrics();
+
+    // The keys and the field are one setting.
+    scene.press(Qt::Key_Right, kSpacing);
+    expect(std::to_string(by_font + 20) + ", button", "2:- 1:kern:" + std::to_string(by_font + 20) + " 3:-", "the key");
+    findings.expect(scene.message() == QStringLiteral("Kerning: %1").arg(by_font + 20), "the key's message is gone");
+    field.enter("-300");
+    findings.expect(!scene.message().startsWith(QStringLiteral("Kerning")), "the status bar still has the key's number");
+    scene.press(Qt::Key_Left, kSpacing);
+    expect("-320, button", "2:- 1:kern:-320 3:-", "the key after the field");
+
+    // What is typed in that gap does not take its number.
+    editor->setFocus();
+    scene.press(Qt::Key_H);
+    findings.expect(kerning_of(scene) == "2:- 1:kern:-320 4:-", "a typed letter gives " + kerning_of(scene));
+    editor->selectAll();
+    editor->textCursor().removeSelectedText();
+    scene.settle();
+    findings.expect(field.shows() == " (off)", "an empty text shows " + field.shows());
+  });
+  send_key(*editor, Qt::Key_Escape);
+
+  // Letters of several characters, and a column.
+  Scene marked(QString::fromUtf8("He\xCC\x81V"), {{4, 100.0}});
+  editor = marked.open();
+  KerningField::use(marked, [&](KerningField& field) {
+    marked.select(3, 3);
+    field.enter("-80");
+    findings.expect(kerning_of(marked) == "1:- 2:kern:-80 1:-", "an accented letter gives " + kerning_of(marked));
+  });
+  send_key(*editor, Qt::Key_Escape);
+  Scene column(QStringLiteral("AVAV"), {{4, 60.0}}, true);
+  editor = column.open();
+  KerningField::use(column, [&](KerningField& field) {
+    column.select(1, 1);
+    findings.expect(field.shows() == "Metrics (0)", "upright letters in a column show " + field.shows());
+    field.enter("150");
+    findings.expect(field.shows() == "150, button" && kerning_of(column) == "1:kern:150 3:-",
+                    "a column shows " + field.shows() + " and gives " + kerning_of(column));
+  });
+  send_key(*editor, Qt::Key_Escape);
+  Scene path(QStringLiteral("gone"), {{4}});
+  CHECK(run_script(path.window,
+                   QStringLiteral("const d = app.activeDocument; d.activeLayer.remove();\n"
+                                  "d.addTextLayer('AVAV', {font: 'Carlito', size: 60, path: {subpaths: [{closed: false,"
+                                  " anchors: [{x: 60, y: 300, outX: 200, outY: 60}, {x: 640, y: 300, inX: 480, inY: 60}]"
+                                  "}]}}).name = 'Title';")));
+  path.settle();
+  editor = path.open();
+  KerningField::use(path, [&](KerningField& field) {
+    path.select(1, 1);
+    findings.expect(field.shows().starts_with("Metrics (-"), "on a path A and V show " + field.shows());
+    field.enter("120");
+    findings.expect(field.shows() == "120, button" && kerning_of(path) == "1:kern:120 3:-",
+                    "on a path the field shows " + field.shows() + " and gives " + kerning_of(path));
+  });
+  send_key(*editor, Qt::Key_Escape);
+  findings.finish();
+}
+
+// Selected letters all take the number, and so do the selected layers with no edit open. The field
+// shows the first letter's setting, as the panel's other fields do.
+void ui_text_kerning_field_is_every_selected_letter() {
+  Findings findings;
+  const std::vector<Run> mixed{{2, 60.0, 0.0, 0.0, "kern:40"}, {1, 60.0, 0.0, 0.0, "kern:optical"}, {2, 60.0}};
+  const std::string as_opened = "2:kern:40 1:kern:optical 2:-";
+  Scene scene(QStringLiteral("HHAVA"), mixed);
+  auto* editor = scene.open();
+  KerningField::use(scene, [&](KerningField& field) {
+    const auto expect = [&](const std::string& shown, const std::string& runs, const std::string& what) {
+      findings.expect(field.shows() == shown, what + ": the field shows \"" + field.shows() + "\", not \"" + shown + "\"");
+      findings.expect(kerning_of(scene) == runs, what + " gives \"" + kerning_of(scene) + "\", not \"" + runs + "\"");
+    };
+    scene.select(0, 5);
+    expect("40, button", as_opened, "all letters");
+    // Optical is shown and kept, also by a visit to the field.
+    scene.select(2, 3);
+    expect("Optical, button", as_opened, "an optical letter");
+    scene.select(3, 3);
+    expect("Optical, button", as_opened, "the gap after it");
+    field.spin.setFocus();
+    QTest::keyClick(&field.spin, Qt::Key_Return);
+    field.spin.setFocus();
+    field.metrics.setFocus();
+    scene.settle();
+    expect("Optical, button", as_opened, "a visit");
+    // A selection that starts with Metrics can still be set back to it.
+    scene.select(5, 1);
+    expect("40, button", as_opened, "a selection made backward");
+    const auto steps = editor->document()->availableUndoSteps();
+    scene.select(0, 5);
+    field.enter("40");
+    expect("40, button", "5:kern:40", "the first letter's number typed again");
+    findings.expect(editor->document()->availableUndoSteps() > steps, "a number for all cannot be undone");
+    scene.undo();
+    findings.expect(kerning_of(scene) == as_opened && editor->textCursor().position() == 5,
+                    "Undo gives " + kerning_of(scene) + " with the caret at " +
+                        std::to_string(editor->textCursor().position()));
+    scene.select(0, 1);
+    field.press_metrics();
+    scene.select(0, 5);
+    expect("Metrics, button", "1:- 1:kern:40 1:kern:optical 2:-", "a selection that starts with Metrics");
+    field.press_metrics();
+    expect("Metrics", "5:-", "the button for all");
+    // A number for the whole text is no setting for what is typed after it.
+    field.enter("25");
+    editor->setFocus();
+    scene.select(5, 5);
+    scene.press(Qt::Key_H);
+    findings.expect(kerning_of(scene) == "5:kern:25 1:-", "a letter typed at the end gives " + kerning_of(scene));
+  });
+  send_key(*editor, Qt::Key_Escape);
+
+  // No edit open: the whole layer, one step each, and none where nothing changes.
+  Scene layers(QStringLiteral("HHAVA"), mixed);
+  MainWindowTestAccess::refresh_layer_ui(layers.window);
+  const auto steps = MainWindowTestAccess::active_session_undo_depth(layers.window);
+  const auto taken = [&] { return MainWindowTestAccess::active_session_undo_depth(layers.window) - steps; };
+  const auto stored = [&layers] {
+    layers.open();
+    const auto runs = kerning_of(layers);
+    send_key(*layers.editor(), Qt::Key_Escape);
+    layers.settle();
+    return runs;
+  };
+  KerningField::use(layers, [&](KerningField& field) {
+    findings.expect(field.shows() == "40, button", "the layer shows " + field.shows());
+    field.spin.setFocus();
+    QTest::keyClick(&field.spin, Qt::Key_Return);
+    field.metrics.setFocus();
+    layers.settle();
+    findings.expect(taken() == 0U, "a visit is a history step");
+    field.enter("-60");
+    findings.expect(field.shows() == "-60, button" && taken() == 1U,
+                    "-60 shows " + field.shows() + " after " + std::to_string(taken()) + " steps");
+    field.enter("-60");
+    findings.expect(taken() == 1U, "-60 typed again is a history step");
+  });
+  findings.expect(stored() == "5:kern:-60", "-60 for the layer gives " + stored());
+  KerningField::use(layers, [&](KerningField& field) {
+    field.press_metrics();
+    findings.expect(field.shows() == "Metrics" && taken() == 2U,
+                    "the button shows " + field.shows() + " after " + std::to_string(taken()) + " steps");
+    // No text layer, no setting: the field is not a default for new text.
+    layers.document().set_active_layer(layers.document().layers().front().id());
+    MainWindowTestAccess::refresh_layer_ui(layers.window);
+    layers.settle();
+    findings.expect(field.shows() == " (off)", "a pixel layer shows " + field.shows());
+  });
+  layers.document().set_active_layer(layers.layer().id());
+  findings.expect(stored() == "5:-", "the button for the layer gives " + stored());
+  findings.finish();
+}
+
+// An applied edit states the font's kerning in the gaps before a kerned letter. Setting the kerned
+// gap back to Metrics takes those numbers away again; a gap set back beside one that stays kerned is
+// stated by the next Apply. Neither moves a letter, and a saved PSD says the same.
+void ui_text_kerning_field_back_to_metrics_leaves_no_numbers() {
+  Findings findings;
+  Scene scene(QStringLiteral("HAVA"), {{4, 100.0}});
+  // Where the letters' ink starts and ends.
+  const auto picture = [&scene] {
+    const auto& layer = scene.layer();
+    std::vector<int> edges;
+    for (const auto& [from, to] :
+         ink_pieces(patchy::ui::qimage_from_pixel_buffer(layer.pixels()).convertToFormat(QImage::Format_ARGB32), false)) {
+      edges.push_back(layer.bounds().x + from);
+      edges.push_back(layer.bounds().x + to);
+    }
+    return edges;
+  };
+  // To the pixel an edge may round to.
+  const auto expect_picture = [&](const std::vector<int>& wanted, const std::string& what) {
+    const auto edges = picture();
+    bool same = !edges.empty() && edges.size() == wanted.size();
+    std::string both;
+    for (std::size_t index = 0; index < std::min(edges.size(), wanted.size()); ++index) {
+      same = same && std::abs(edges[index] - wanted[index]) <= 1;
+      both += " " + std::to_string(edges[index]) + " (" + std::to_string(wanted[index]) + ")";
+    }
+    findings.expect(same, what + both);
+  };
+  const auto plain = picture();
+  int by_font = 0;
+  auto* editor = scene.open();
+  KerningField::use(scene, [&](KerningField& field) {
+    scene.select(2, 2);
+    by_font = field.spin.value();
+    scene.select(3, 3);
+    field.enter("200");
+  });
+  scene.commit();
+  const auto kerned = picture();
+  findings.expect(!plain.empty() && !kerned.empty() && kerned.back() - plain.back() > 15, "200 moves nothing");
+  const auto stated = "1:- 1:kern:" + std::to_string(by_font) + " 1:kern:200 1:-";
+  editor = scene.open();
+  KerningField::use(scene, [&](KerningField& field) {
+    findings.expect(kerning_of(scene) == stated, "the applied text has " + kerning_of(scene));
+    // Beside the kerned gap Metrics holds until the next Apply, which states it again.
+    scene.select(2, 2);
+    findings.expect(field.shows() == std::to_string(by_font) + ", button", "the stated gap shows " + field.shows());
+    field.press_metrics();
+    findings.expect(field.shows() == "Metrics (" + std::to_string(by_font) + ")", "set back it shows " + field.shows());
+  });
+  scene.commit();
+  expect_picture(kerned, "Metrics beside a kerned gap moves letters:");
+  editor = scene.open();
+  KerningField::use(scene, [&](KerningField& field) {
+    findings.expect(kerning_of(scene) == stated, "applied again the text has " + kerning_of(scene));
+    scene.select(3, 3);
+    field.press_metrics();
+    findings.expect(kerning_of(scene) == "4:-", "the kerned gap set back leaves " + kerning_of(scene));
+    scene.undo();
+    findings.expect(kerning_of(scene) == stated, "its Undo gives " + kerning_of(scene));
+    // The same through a selection.
+    scene.select(2, 4);
+    field.press_metrics();
+    findings.expect(kerning_of(scene) == "4:-", "the selected letters set back leave " + kerning_of(scene));
+  });
+  scene.commit();
+  expect_picture(plain, "Metrics again does not look as at first:");
+
+  // A number beside it that is the user's own stays.
+  editor = scene.open();
+  KerningField::use(scene, [&](KerningField& field) {
+    scene.select(2, 2);
+    field.enter("-5");
+    scene.select(3, 3);
+    field.enter("70");
+    field.press_metrics();
+    findings.expect(kerning_of(scene) == "1:- 1:kern:-5 2:-", "the user's own number becomes " + kerning_of(scene));
+    scene.select(3, 3);
+    field.enter("-240");
+  });
+  scene.commit();
+  const QString path = QDir(QStringLiteral("test-artifacts")).absoluteFilePath(QStringLiteral("text-kerning-field.psd"));
+  ensure_artifact_dir();
+  CHECK(run_script(scene.window, QStringLiteral("app.activeDocument.saveAs('%1'); app.open('%1');").arg(path)));
+  scene.canvas = require_canvas(scene.window);
+  scene.settle();
+  editor = scene.open();
+  KerningField::use(scene, [&](KerningField& field) {
+    scene.select(3, 3);
+    findings.expect(field.shows() == "-240, button", "the reopened PSD shows " + field.shows());
+    scene.select(2, 2);
+    findings.expect(field.shows() == "-5, button", "the reopened PSD shows " + field.shows() + " before it");
+  });
+  send_key(*editor, Qt::Key_Escape);
+  findings.finish();
+}
+
+// The row is whole in every language, in the dark and the light scheme, and a number typed over the word
+// is read there too.
+void ui_text_kerning_field_fits_the_panel_in_every_language() {
+  Findings findings;
+  auto& languages = patchy::ui::LocalizationManager::instance();
+  auto& theme = patchy::ui::ThemeManager::instance();
+  const auto scheme = theme.preference();
+  const auto restore = qScopeGuard([&] {
+    (void)languages.set_language(QStringLiteral("en"), false);
+    theme.set_preference(scheme, false);
+  });
+  Scene scene(QStringLiteral("HAVA"), {{4, 100.0}});
+  auto* editor = scene.open();
+  int index = 0;
+  for (const auto* code : {"en", "ar", "de", "es", "fr", "he", "it", "ja", "ko", "pl", "pt_BR", "ru", "uk", "zh_CN",
+                           "zh_TW"}) {
+    const auto name = std::string(code);
+    CHECK(languages.set_language(QLatin1String(code), false));
+    theme.set_preference(index++ % 2 == 0 ? patchy::ui::ColorSchemePreference::Dark
+                                          : patchy::ui::ColorSchemePreference::Light,
+                         false);
+    scene.select(2, 2);
+    KerningField::use(scene, [&](KerningField& field) {
+      auto* line = field.spin.findChild<QLineEdit*>();
+      auto* dialog = field.spin.window();
+      CHECK(line != nullptr && dialog != nullptr);
+      const auto word = field.spin.text();
+      const auto by_font = field.spin.value();
+      findings.expect(by_font < 0 && word.contains(QString::number(by_font)) &&
+                          word.startsWith(QStringLiteral("Metrics")) == (name == "en"),
+                      name + " shows " + word.toStdString());
+      const auto text_width = line->fontMetrics().horizontalAdvance(word) + 4;
+      findings.expect(text_width <= line->width(), name + ": the word needs " + std::to_string(text_width) + " px of " +
+                                                       std::to_string(line->width()));
+      findings.expect(field.metrics.sizeHint().width() <= field.metrics.width(), name + ": the button is cut");
+      const auto* tracking = dialog->findChild<QSpinBox*>(QStringLiteral("textCharacterTrackingSpin"));
+      CHECK(tracking != nullptr);
+      findings.expect(std::abs(field.spin.height() - tracking->height()) <= 1,
+                      name + ": the field is " + std::to_string(field.spin.height()) + " px high, Tracking " +
+                          std::to_string(tracking->height()));
+      auto* form = qobject_cast<QFormLayout*>(dialog->layout());
+      CHECK(form != nullptr);
+      const auto wide = form->minimumSize().width();
+      form->setRowVisible(field.metrics.parentWidget(), false);
+      const auto without = form->minimumSize().width();
+      form->setRowVisible(field.metrics.parentWidget(), true);
+      scene.settle();
+      std::printf("  %s: word %d of %d px, panel %d, %d without the row\n", code, text_width, line->width(), wide, without);
+      // Japanese has the longest words beside the shortest labels.
+      findings.expect(wide <= std::max(without, 320),
+                      name + ": the row makes the panel " + std::to_string(wide - without) + " px wider");
+      save_widget_artifact("text_kerning_field_" + name, *dialog);
+      // In front of the word, as after a click that placed the caret there.
+      field.spin.setFocus();
+      line->setCursorPosition(static_cast<int>(word.size()));
+      for (int key = 0; key < 9; ++key) {
+        QTest::keyClick(line, Qt::Key_Backspace);
+      }
+      QTest::keyClicks(line, "75");
+      QTest::keyClick(line, Qt::Key_Return);
+      scene.settle();
+      findings.expect(field.spin.text() == QStringLiteral("75"), name + ": 75 typed after the word shows " +
+                                                                     field.spin.text().toStdString());
+      field.press_metrics();
+      findings.expect(field.spin.text() == word, name + ": back to Metrics shows " + field.spin.text().toStdString());
+    });
+  }
+  send_key(*editor, Qt::Key_Escape);
+  findings.finish();
+}
+
 // The dashed frame holds the letters as they are drawn: kerning and capitals are not in the
 // editor's own document, and a frame sized from that one ended inside the last letter.
 void ui_text_edit_frame_holds_kerned_and_capital_letters() {
@@ -776,26 +1273,6 @@ void ui_ctrl_enter_edits_the_active_text_layer() {
   scene.press(*scene.canvas, Qt::Key_Return, kCtrl);
   findings.expect(scene.editor() == nullptr && scene.canvas->has_selection(), "the chosen path does not come first");
   findings.finish();
-}
-
-// Where ink starts and ends along the text, letter by letter (letters that touch are one piece).
-std::vector<std::pair<int, int>> ink_pieces(const QImage& image, bool down) {
-  std::vector<std::pair<int, int>> pieces;
-  bool inside = false;
-  for (int along = 0; along < (down ? image.height() : image.width()); ++along) {
-    bool ink = false;
-    for (int across = 0; !ink && across < (down ? image.width() : image.height()); ++across) {
-      const auto pixel = down ? image.pixel(across, along) : image.pixel(along, across);
-      ink = qAlpha(pixel) > 127;
-    }
-    if (ink && inside) {
-      pieces.back().second = along + 1;
-    } else if (ink) {
-      pieces.emplace_back(along, along + 1);
-    }
-    inside = ink;
-  }
-  return pieces;
 }
 
 // Photoshop 2027's own file (scripts/dev/text-tracking/capture-kerning.jsx with FIXTURE): each
@@ -983,6 +1460,12 @@ std::vector<patchy::test::TestCase> text_edit_shortcut_tests() {
        ui_text_edit_keys_step_each_selected_run_from_its_own_value},
       {"ui_text_edit_keys_align_and_style", ui_text_edit_keys_align_and_style},
       {"ui_text_kerning_keys_move_the_letters_at_the_caret", ui_text_kerning_keys_move_the_letters_at_the_caret},
+      {"ui_text_kerning_field_is_the_gap_at_the_caret", ui_text_kerning_field_is_the_gap_at_the_caret},
+      {"ui_text_kerning_field_fits_the_panel_in_every_language",
+       ui_text_kerning_field_fits_the_panel_in_every_language},
+      {"ui_text_kerning_field_is_every_selected_letter", ui_text_kerning_field_is_every_selected_letter},
+      {"ui_text_kerning_field_back_to_metrics_leaves_no_numbers",
+       ui_text_kerning_field_back_to_metrics_leaves_no_numbers},
       {"ui_text_edit_frame_holds_kerned_and_capital_letters", ui_text_edit_frame_holds_kerned_and_capital_letters},
       {"ui_text_edit_keys_leave_application_commands_alone", ui_text_edit_keys_leave_application_commands_alone},
       {"ui_ctrl_enter_edits_the_active_text_layer", ui_ctrl_enter_edits_the_active_text_layer},
