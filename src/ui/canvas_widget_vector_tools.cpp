@@ -1564,6 +1564,10 @@ void CanvasWidget::set_path_load_selection_callback(std::function<void()> callba
   path_load_selection_callback_ = std::move(callback);
 }
 
+void CanvasWidget::set_edit_text_layer_callback(std::function<bool()> callback) {
+  edit_text_layer_callback_ = std::move(callback);
+}
+
 void CanvasWidget::set_path_edited_callback(std::function<void()> callback) {
   path_edited_callback_ = std::move(callback);
 }

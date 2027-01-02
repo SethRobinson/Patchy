@@ -5470,9 +5470,17 @@ void CanvasWidget::keyPressEvent(QKeyEvent* event) {
   // Deliberately after the transform/warp/text-rect handlers so session
   // commit/cancel keys keep priority.
   if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) &&
-      event->modifiers() == Qt::ControlModifier && panel_path_targeted_ &&
+      (event->modifiers() & ~Qt::KeypadModifier) == Qt::ControlModifier && panel_path_targeted_ &&
       path_load_selection_callback_) {
     path_load_selection_callback_();
+    event->accept();
+    return;
+  }
+  // Without one it opens the active text layer. Not on a repeat: the Ctrl+Enter that ended an
+  // edit may still be held.
+  if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) &&
+      (event->modifiers() & ~Qt::KeypadModifier) == Qt::ControlModifier && !event->isAutoRepeat() &&
+      !pointer_gesture_active() && edit_text_layer_callback_ && edit_text_layer_callback_()) {
     event->accept();
     return;
   }

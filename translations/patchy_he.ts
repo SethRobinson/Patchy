@@ -25933,6 +25933,34 @@ Each item&apos;s own View setting still applies.</source>
         <source>Krita-style</source>
         <translation>בסגנון Krita</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>עריכת שכבת הטקסט הפעילה; בזמן עריכת טקסט, החלת העריכה</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>בזמן עריכת טקסט: פחות / יותר קרנינג במקום הסמן, או ריווח של האותיות שנבחרו</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>בזמן עריכת טקסט: פחות / יותר מרווח שורות</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>בזמן עריכת טקסט: אותיות קטנות / גדולות יותר</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>בזמן עריכת טקסט: יישור לשמאל / מרכוז / יישור לימין / יישור לשני הצדדים / יישור כל השורות לשני הצדדים</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>בזמן עריכת טקסט: מודגש / נטוי / קו תחתון / רישיות קטנות / אותיות רישיות</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>בזמן עריכת טקסט: ריווח אותיות 0 / מרווח שורות אוטומטי</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40671,6 +40699,19 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>מסכת השכבה של &quot;%1&quot; מולאה מתוך &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>קרנינג: יש להציב את הסמן בין שתי אותיות</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>קרנינג: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>אפשר ליישר לשני הצדדים רק טקסט בתוך תיבה</translation>
     </message>
 </context>
 <context>

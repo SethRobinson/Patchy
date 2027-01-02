@@ -25933,6 +25933,34 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>Pinselwerkzeuge: Pinselspitze um 1 Grad / 15 Grad drehen</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>Aktive Textebene bearbeiten; während der Textbearbeitung die Bearbeitung übernehmen</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>Während der Textbearbeitung: weniger / mehr Kerning an der Einfügemarke oder Laufweite der ausgewählten Buchstaben</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>Während der Textbearbeitung: kleinerer / größerer Zeilenabstand</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>Während der Textbearbeitung: kleinere / größere Buchstaben</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>Während der Textbearbeitung: linksbündig / zentriert / rechtsbündig / Blocksatz / Blocksatz in jeder Zeile</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>Während der Textbearbeitung: fett / kursiv / unterstrichen / Kapitälchen / Großbuchstaben</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>Während der Textbearbeitung: Laufweite 0 / automatischer Zeilenabstand</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40671,6 +40699,19 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Ebenenmaske auf &quot;%1&quot; aus &quot;%2&quot; gefüllt</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>Kerning: Setzen Sie die Einfügemarke zwischen zwei Buchstaben</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>Kerning: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>Nur Text in einem Textrahmen kann im Blocksatz stehen</translation>
     </message>
 </context>
 <context>

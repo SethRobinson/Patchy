@@ -25933,6 +25933,34 @@ Do you want to replace it?</source>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>Herramientas de pincel: girar la punta de pincel 1 grado / 15 grados</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>Editar la capa de texto activa; durante la edición de texto, aplicar la edición</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>Durante la edición de texto: menos / más kerning en el cursor, o tracking de las letras seleccionadas</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>Durante la edición de texto: menos / más interlineado</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>Durante la edición de texto: letras más pequeñas / más grandes</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>Durante la edición de texto: alinear a la izquierda / centrar / a la derecha / justificar / justificar todas las líneas</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>Durante la edición de texto: negrita / cursiva / subrayado / versalitas / todo mayúsculas</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>Durante la edición de texto: tracking 0 / interlineado automático</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40671,6 +40699,19 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Máscara de capa de &quot;%1&quot; rellenada desde &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>Kerning: coloque el cursor entre dos letras</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>Kerning: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>Solo se puede justificar el texto de un cuadro</translation>
     </message>
 </context>
 <context>

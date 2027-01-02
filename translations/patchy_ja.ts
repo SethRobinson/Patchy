@@ -25842,6 +25842,34 @@ Do you want to replace it?</source>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>ブラシ系ツール: ブラシ先端を 1 度 / 15 度回転</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>アクティブなテキストレイヤーを編集。テキスト編集中は編集を確定</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>テキスト編集中: カーソル位置のカーニング、または選択した文字のトラッキングを減らす / 増やす</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>テキスト編集中: 行送りを減らす / 増やす</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>テキスト編集中: 文字を小さく / 大きくする</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>テキスト編集中: 左揃え / 中央揃え / 右揃え / 均等配置 / すべての行を均等配置</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>テキスト編集中: 太字 / 斜体 / 下線 / スモールキャップス / すべて大文字</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>テキスト編集中: トラッキング 0 / 自動行送り</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40519,6 +40547,19 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>&quot;%2&quot; の内容を &quot;%1&quot; のレイヤーマスクに入れました</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>カーニング: 2 つの文字の間にカーソルを置いてください</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>カーニング: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>均等配置にできるのはテキストボックス内のテキストだけです</translation>
     </message>
 </context>
 <context>
