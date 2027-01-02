@@ -76,11 +76,14 @@ place and `line_end` changes nothing.
 - **A selection's cursor stands at the selected letters**: at its end on the earlier line, at its start on
   the later one.
 - **A line that wraps after a space ends in front of that space**, for clicks and End, as in Qt. So only a
-  wrap without one (a long word, Chinese, Japanese) needs the mark.
+  wrap without one needs the mark: after a hyphen, in Chinese and Japanese, inside a long word in vertical
+  text (horizontal boxes never break a word; it runs over the edge).
 
 Read the place with `text_editor_caret_place`, and hand both halves to `caret_rect`, `line_range_at` and
 `column_axis_at`. `place_at` answers a click with the place on the line that was clicked; `xToCursor` alone
-does not, since it steps back a letter past the right end of every line but a paragraph's last.
+does not, since it steps back a letter past the right end of every line but a paragraph's last. In
+right-to-left text its rounding is off on every line: a click a few pixels inside a letter already names the
+letter's far side. Columns of a vertical area that share an axis are told apart by y.
 
 **Home, End, Up and Down go by the drawn lines** in all horizontal text but text on a path
 (`text_editor_drawn_line_target`), with Shift too: the widget's own document can wrap elsewhere (a list, a
