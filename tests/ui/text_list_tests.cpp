@@ -23,6 +23,8 @@
 #include "ui_test_support.hpp"
 
 #include <QApplication>
+#include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
@@ -31,8 +33,12 @@
 #include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QImage>
+#include <QInputMethodEvent>
+#include <QKeyEvent>
+#include <QMimeData>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QSettings>
 #include <QSpinBox>
 #include <QStringList>
 #include <QTest>
@@ -40,6 +46,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextEdit>
+#include <QTextLayout>
 #include <QTimer>
 #include <QTransform>
 #if defined(PATCHY_HAVE_QT_PDF)
@@ -52,6 +59,7 @@
 #include <cstdio>
 #include <functional>
 #include <initializer_list>
+#include <limits>
 #include <optional>
 #include <string>
 #include <utility>
@@ -360,7 +368,7 @@ void ui_text_list_markers_are_drawn_in_every_kind_of_text() {
   Findings findings;
   constexpr int kSize = 100;
   const std::vector<Kind> kinds = {{"point"},
-                                   {"box", true},
+                                   {"text box", true},
                                    {"Photoshop point", false, true},
                                    {"Photoshop box", true, true},
                                    {"turned point", false, false, false, QTransform().rotate(90.0)},
@@ -560,6 +568,28 @@ struct Scene {
       }
     }
     return ink;
+  }
+
+  // The pixels drawn in the letters' own #1040c0: nothing of the session's frame or handles. The caret
+  // has that color too, so this looks until the caret has blinked away.
+  [[nodiscard]] int letter_ink() const {
+    const auto flash_time = QApplication::cursorFlashTime();
+    const auto restore = qScopeGuard([flash_time] { QApplication::setCursorFlashTime(flash_time); });
+    QApplication::setCursorFlashTime(240);  // 80 ms on, 80 ms off
+    int least = std::numeric_limits<int>::max();
+    for (int look = 0; look < 9; ++look) {
+      const auto image = canvas->grab().toImage().convertToFormat(QImage::Format_RGB32);
+      int ink = 0;
+      for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+          const auto pixel = image.pixel(x, y);
+          ink += std::abs(qRed(pixel) - 0x10) < 8 && std::abs(qGreen(pixel) - 0x40) < 8 && std::abs(qBlue(pixel) - 0xc0) < 8;
+        }
+      }
+      least = std::min(least, ink);
+      QTest::qWait(25);
+    }
+    return least;
   }
 
   // Runs `body` in the open Paragraph panel.
@@ -944,6 +974,414 @@ void ui_text_list_panel_sets_selected_layers() {
   findings.finish();
 }
 
+// Typing into a session that holds one empty paragraph without a list, over and over.
+struct Typing {
+  Scene& scene;
+
+  // One key a character, whatever the letter: QTest's own clicks know Latin letters only.
+  void keys(const QString& text) const {
+    for (const auto character : text) {
+      QKeyEvent press(QEvent::KeyPress, 0, Qt::NoModifier, QString(character));
+      QApplication::sendEvent(scene.editor(), &press);
+      QKeyEvent release(QEvent::KeyRelease, 0, Qt::NoModifier, QString(character));
+      QApplication::sendEvent(scene.editor(), &release);
+    }
+    QApplication::processEvents();
+  }
+  void compose(const QString& preedit, const QString& committed) const {
+    QInputMethodEvent event(preedit, {});
+    event.setCommitString(committed);
+    QApplication::sendEvent(scene.editor(), &event);
+    QApplication::processEvents();
+  }
+  void paste(const QString& text) const {
+    auto* data = new QMimeData;
+    data->setText(text);
+    QApplication::clipboard()->setMimeData(data);
+    QTest::keyClick(scene.editor(), Qt::Key_V, Qt::ControlModifier);
+    QApplication::processEvents();
+  }
+  void key(Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) const {
+    QTest::keyClick(scene.editor(), key, modifiers);
+    QApplication::processEvents();
+  }
+  void undo() const { key(Qt::Key_Z, Qt::ControlModifier); }
+  // By keys, so that what is typed next keeps the format of the letters that go.
+  void clear() const {
+    key(Qt::Key_A, Qt::ControlModifier);
+    key(Qt::Key_Backspace);
+    QTextCursor cursor(scene.editor()->document()->firstBlock());
+    auto plain = cursor.blockFormat();
+    patchy::ui::set_text_list_of_block(plain, {});
+    cursor.setBlockFormat(plain);
+    QApplication::processEvents();
+  }
+  // The text with a bar at the caret, and the lists.
+  [[nodiscard]] QString now() const { return scene.shown() + QStringLiteral("  ") + scene.lists(); }
+};
+
+// A mark and a space at the start of a paragraph are taken out and the paragraph gets the mark's list.
+// Everything else that is typed stays as it is.
+void ui_text_list_starts_from_a_typed_mark() {
+  Findings findings;
+  Scene scene(QStringLiteral("One"), {{"-"}});
+  scene.open();
+  const Typing typing{scene};
+  const std::vector<std::pair<QString, const char*>> marks = {
+      {QStringLiteral("-"), "dash"},        {QStringLiteral("*"), "bullet"},      {QString(QChar(0x2022)), "bullet"},
+      {QStringLiteral("1."), "number"},     {QStringLiteral("1)"), "number"},     {QStringLiteral("01."), "number01"},
+      {QStringLiteral("001)"), "number001"}, {QStringLiteral("a."), "lowerAlpha"}, {QStringLiteral("a)"), "lowerAlpha"},
+      {QStringLiteral("A)"), "upperAlpha"}, {QStringLiteral("i."), "lowerRoman"}, {QStringLiteral("I)"), "upperRoman"},
+  };
+  for (const auto& [mark, style] : marks) {
+    const auto list = QLatin1String(style) + QStringLiteral(":0");
+    typing.clear();
+    typing.keys(mark);
+    findings.expect_text(typing.now(), mark + QStringLiteral("|  -"), mark.toStdString() + " alone");
+    typing.keys(QStringLiteral(" "));
+    findings.expect_text(typing.now(), QStringLiteral("|  ") + list, mark.toStdString() + " and a space");
+    typing.keys(QStringLiteral("- b"));
+    findings.expect_text(typing.now(), QStringLiteral("- b|  ") + list, mark.toStdString() + " and more");
+  }
+  for (const auto& text :
+       {QStringLiteral("2. x"), QStringLiteral("4. x"), QStringLiteral("10. x"), QStringLiteral("b. x"),
+        QStringLiteral("A. Smith"), QStringLiteral("I. Newton"), QStringLiteral("+ x"), QStringLiteral("> x"),
+        QStringLiteral("-- x"), QStringLiteral("1 x"), QStringLiteral("(1) x"), QStringLiteral("1.5 x"),
+        QStringLiteral(" - x"), QStringLiteral("-x - y"), QStringLiteral("a b"), QStringLiteral("\t- x"),
+        QString(QChar(0x2013)) + QStringLiteral(" x"), QString(QChar(0xff11)) + QChar(0xff0e) + QStringLiteral(" x"),
+        QString(QChar(0x30fb)) + QStringLiteral(" x"), QStringLiteral("-") + QChar(0x3000) + QStringLiteral("x")}) {
+    typing.clear();
+    typing.keys(text);
+    findings.expect_text(typing.now(), text + QStringLiteral("|  -"), "\"" + text.toStdString() + "\"");
+  }
+  // A mark that was corrected is still a typed one.
+  typing.clear();
+  typing.keys(QStringLiteral("2"));
+  typing.key(Qt::Key_Backspace);
+  typing.keys(QStringLiteral("1. x"));
+  findings.expect_text(typing.now(), QStringLiteral("x|  number:0"), "a corrected mark");
+  // The next paragraph starts anew, also after a list has ended.
+  typing.key(Qt::Key_Return);
+  typing.key(Qt::Key_Return);
+  typing.keys(QStringLiteral("plain"));
+  typing.key(Qt::Key_Return);
+  typing.keys(QStringLiteral("* y"));
+  findings.expect_text(typing.now(), QStringLiteral("x/plain/y|  number:0 - bullet:0"), "the next paragraphs");
+  // In front of words, and never inside a paragraph, behind a line break or in an item.
+  scene.select(2, 2);
+  typing.keys(QStringLiteral("- "));
+  findings.expect_text(typing.now(), QStringLiteral("x/|plain/y  number:0 dash:0 bullet:0"), "in front of words");
+  scene.select(0, 0);
+  typing.keys(QStringLiteral("- "));
+  findings.expect_text(typing.now(), QStringLiteral("- |x/plain/y  number:0 dash:0 bullet:0"), "in an item");
+  typing.clear();
+  typing.keys(QStringLiteral("ab"));
+  typing.key(Qt::Key_Left);
+  typing.keys(QStringLiteral("- "));
+  typing.key(Qt::Key_End);
+  typing.key(Qt::Key_Return, Qt::ShiftModifier);
+  typing.keys(QStringLiteral("- "));
+  findings.expect_text(scene.lists(), QStringLiteral("-"), "inside a paragraph and behind a line break");
+  // Over selected letters it is typed as well.
+  typing.clear();
+  typing.keys(QStringLiteral("word"));
+  scene.select(0, 4);
+  typing.keys(QStringLiteral("1. x"));
+  findings.expect_text(typing.now(), QStringLiteral("x|  number:0"), "typed over a word");
+
+  // The look of the mark stays for what is typed next and for the marker of an item without letters.
+  typing.clear();
+  auto bold = scene.editor()->currentCharFormat();
+  bold.setFontUnderline(true);
+  bold.setForeground(QColor(200, 30, 30));
+  scene.editor()->setCurrentCharFormat(bold);
+  typing.keys(QStringLiteral("- "));
+  const auto marker = scene.editor()->document()->begin().charFormat();
+  findings.expect(marker.fontUnderline() && marker.foreground().color() == QColor(200, 30, 30),
+                  "the empty item's marker lost the look");
+  typing.keys(QStringLiteral("x"));
+  const auto letter = scene.editor()->textCursor().charFormat();
+  findings.expect(letter.fontUnderline() && letter.foreground().color() == QColor(200, 30, 30) &&
+                      letter.font().pixelSize() == bold.font().pixelSize(),
+                  "the first letter lost the look");
+
+  // What the layer and a PSD get.
+  typing.clear();
+  typing.keys(QStringLiteral("1. Milk"));
+  typing.key(Qt::Key_Return);
+  typing.keys(QStringLiteral("Bread"));
+  scene.commit();
+  const auto stored = [&] {
+    return QString::fromStdString(scene.layer().metadata().at(patchy::kLayerMetadataText)).replace(QLatin1Char('\n'), QLatin1Char('/')) +
+           QStringLiteral("  ") + scene.stored_lists();
+  };
+  findings.expect_text(stored(), QStringLiteral("Milk/Bread  number:0 number:0"), "the layer");
+  ensure_artifact_dir();
+  const auto path = QDir(QStringLiteral("test-artifacts")).absoluteFilePath(QStringLiteral("text_list_typed.psd"));
+  CHECK(run_script(scene.window, QStringLiteral("if (!app.activeDocument.saveAs('%1')) throw new Error('psd');\n"
+                                                "app.open('%1');")
+                                     .arg(path)));
+  scene.settle();
+  findings.expect_text(stored(), QStringLiteral("Milk/Bread  number:0 number:0"), "the saved file");
+  findings.finish();
+}
+
+// One Undo brings back what was typed, without a list, and typing on starts none. The mark typed anew does.
+void ui_text_list_undo_brings_the_typed_mark_back() {
+  Findings findings;
+  Scene scene(QStringLiteral("One"), {{"-"}});
+  scene.open();
+  const Typing typing{scene};
+  typing.clear();
+  typing.keys(QStringLiteral("- "));
+  findings.expect_text(typing.now(), QStringLiteral("|  dash:0"), "the list");
+  typing.undo();
+  findings.expect_text(typing.now(), QStringLiteral("- |  -"), "one Undo");
+  typing.key(Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+  findings.expect_text(typing.now(), QStringLiteral("|  dash:0"), "Redo");
+  typing.undo();
+  findings.expect_text(typing.now(), QStringLiteral("- |  -"), "Undo again");
+  typing.keys(QStringLiteral(" x - y"));
+  findings.expect_text(typing.now(), QStringLiteral("-  x - y|  -"), "typing on");
+
+  typing.clear();
+  typing.keys(QStringLiteral("1. "));
+  typing.undo();
+  typing.key(Qt::Key_Backspace);
+  typing.keys(QStringLiteral(" "));
+  findings.expect_text(typing.now(), QStringLiteral("1. |  -"), "the space typed again");
+  typing.key(Qt::Key_Return);
+  typing.keys(QStringLiteral("1. "));
+  findings.expect_text(typing.now(), QStringLiteral("1. /|  - number:0"), "a mark in the next paragraph");
+  typing.undo();
+  typing.undo();
+  findings.expect(!typing.now().contains(QStringLiteral("number")), "two Undos leave a list");
+
+  typing.clear();
+  typing.keys(QStringLiteral("* "));
+  typing.undo();
+  typing.key(Qt::Key_Backspace);
+  typing.key(Qt::Key_Backspace);
+  typing.keys(QStringLiteral("* "));
+  findings.expect_text(typing.now(), QStringLiteral("|  bullet:0"), "the mark typed anew");
+  // Backspace in the new item is the usual key: out of the list.
+  typing.key(Qt::Key_Backspace);
+  findings.expect_text(typing.now(), QStringLiteral("|  -"), "Backspace in the new item");
+
+  // Undone and applied, the layer has the characters.
+  typing.clear();
+  typing.keys(QStringLiteral("* "));
+  typing.undo();
+  typing.keys(QStringLiteral("Terms apply"));
+  scene.commit();
+  findings.expect_text(QString::fromStdString(scene.layer().metadata().at(patchy::kLayerMetadataText)),
+                       QStringLiteral("* Terms apply"), "the layer's text");
+  findings.expect_text(scene.stored_lists(), QStringLiteral("-"), "the layer's lists");
+  findings.finish();
+}
+
+// Pasted, composed and programmatic text starts no list; what an input method commits letter by letter does,
+// and a composition is left alone.
+void ui_text_list_starts_from_typed_letters_only() {
+  Findings findings;
+  Scene scene(QStringLiteral("One"), {{"-"}});
+  scene.open();
+  const Typing typing{scene};
+  typing.clear();
+  typing.paste(QStringLiteral("- "));
+  findings.expect_text(typing.now(), QStringLiteral("- |  -"), "a pasted mark and space");
+  typing.clear();
+  typing.paste(QStringLiteral("1. Milk\n2. Bread"));
+  findings.expect_text(typing.now(), QStringLiteral("1. Milk/2. Bread|  - -"), "a pasted list");
+  typing.clear();
+  typing.paste(QStringLiteral("-"));
+  typing.keys(QStringLiteral(" x"));
+  findings.expect_text(typing.now(), QStringLiteral("- x|  -"), "a space behind a pasted mark");
+  typing.clear();
+  typing.keys(QStringLiteral("1"));
+  typing.paste(QStringLiteral("."));
+  typing.keys(QStringLiteral(" x"));
+  findings.expect_text(typing.now(), QStringLiteral("1. x|  -"), "a mark pasted in part");
+  typing.clear();
+  scene.editor()->insertPlainText(QStringLiteral("-"));
+  typing.keys(QStringLiteral(" x"));
+  findings.expect_text(typing.now(), QStringLiteral("- x|  -"), "a space behind an inserted mark");
+
+  typing.clear();
+  typing.compose(QString(), QStringLiteral("-"));
+  typing.compose(QString(), QStringLiteral(" "));
+  findings.expect_text(typing.now(), QStringLiteral("|  dash:0"), "an input method's letters");
+  typing.undo();
+  findings.expect_text(typing.now(), QStringLiteral("- |  -"), "and Undo");
+  typing.clear();
+  typing.compose(QStringLiteral("1."), QString());
+  typing.compose(QString(), QStringLiteral("1."));
+  typing.keys(QStringLiteral(" "));
+  findings.expect_text(typing.now(), QStringLiteral("|  number:0"), "a composed mark and a space key");
+  typing.clear();
+  typing.compose(QString(), QStringLiteral("- "));
+  findings.expect_text(typing.now(), QStringLiteral("- |  -"), "a phrase committed whole");
+  for (const auto& mark : {QString(QChar(0xff11)) + QChar(0xff0e), QString(QChar(0x30fb)), QString(QChar(0xff0d))}) {
+    for (const auto space : {QChar(0x3000), QChar(0x0020)}) {
+      typing.clear();
+      typing.compose(QString(), mark);
+      typing.compose(QString(), QString(space));
+      findings.expect_text(typing.now(), mark + space + QStringLiteral("|  -"), "a full-width mark");
+    }
+  }
+  // A composition that goes on behind the space keeps its letters.
+  typing.clear();
+  typing.keys(QStringLiteral("-"));
+  typing.compose(QStringLiteral("k"), QStringLiteral(" "));
+  findings.expect_text(typing.now(), QStringLiteral("- |  -"), "a space with a composition behind it");
+  findings.expect(scene.editor()->textCursor().block().layout()->preeditAreaText() == QStringLiteral("k"),
+                  "the composition is gone");
+  typing.compose(QString(), QString(QChar(0x304b)));
+  findings.expect_text(typing.now(), QStringLiteral("- ") + QChar(0x304b) + QStringLiteral("|  -"), "its end");
+  findings.finish();
+}
+
+// The same in every kind of text, except a fitted one, which has no lists: there the characters stay.
+void ui_text_list_starts_while_typing_in_every_kind_of_text() {
+  Findings findings;
+  const std::vector<std::pair<QString, const char*>> kinds = {
+      {QStringLiteral(", box: {width: 360, height: 300}"), "box"},
+      {QStringLiteral(", orientation: 'vertical'"), "vertical"},
+      {QStringLiteral(", box: {width: 360, height: 300}, paragraph: {direction: 'rtl'}"), "right to left"},
+      {QStringLiteral(", path: {subpaths: [{closed: false, anchors: [{x: 60, y: 300}, {x: 600, y: 200}]}]}"), "path"},
+      {QStringLiteral(", fitLines: true"), "fitted"},
+  };
+  for (const auto& [options, name] : kinds) {
+    const bool fitted = name == std::string("fitted");
+    const bool rtl = name == std::string("right to left");
+    Scene scene(QStringLiteral("One"), {{"-", "left", rtl ? "rtl" : "auto"}}, options);
+    scene.open();
+    const Typing typing{scene};
+    typing.clear();
+    scene.settle();
+    findings.expect(scene.letter_ink() == 0, std::string(name) + ": letters are left in the emptied text");
+    typing.keys(QStringLiteral("1. "));
+    findings.expect_text(typing.now(), fitted ? QStringLiteral("1. |  -") : QStringLiteral("|  number:0"), name);
+    // The marker is all there is to see, in the color the letters have.
+    scene.settle();
+    const auto ink = scene.letter_ink();
+    findings.expect(ink > 40, std::string(name) + ": an item without letters shows " + std::to_string(ink) + " px");
+    typing.undo();
+    typing.undo();
+    typing.clear();
+    typing.keys(QStringLiteral("1. Word"));
+    scene.commit();
+    findings.expect_text(QString::fromStdString(scene.layer().metadata().at(patchy::kLayerMetadataText)),
+                         fitted ? QStringLiteral("1. Word") : QStringLiteral("Word"), std::string(name) + ": the text");
+    findings.expect_text(scene.stored_lists(), fitted ? QStringLiteral("-") : QStringLiteral("number:0"),
+                         std::string(name) + ": the lists");
+  }
+
+  {
+    Scene scene(QStringLiteral("One"), {{"-"}});
+    scene.open();
+    const Typing typing{scene};
+    typing.clear();
+    typing.keys(QStringLiteral("1. "));
+    scene.settle();
+    const auto alone = scene.caret();
+    const auto marker = scene.letter_ink();
+    typing.keys(QStringLiteral("o"));
+    scene.settle();
+    findings.expect_near(scene.caret().center().x() - alone.center().x(), advance_of(QStringLiteral("o"), 40.0), 2.5,
+                         "from the caret beside the only marker to the one after a letter");
+    findings.expect_near(scene.caret().center().y(), alone.center().y(), 2.0, "its line");
+    findings.expect(marker > 0 && scene.letter_ink() > marker, "the marker is gone or has another color beside the first letter");
+  }
+
+  // The Type Mask tool takes the marker into its selection, as from the panel.
+  Scene scene(QStringLiteral("One"), {{"-"}});
+  require_action(scene.window, "toolTypeMaskAction")->trigger();
+  const auto place = scene.canvas->widget_position_for_document_point(QPoint(100, 250));
+  send_mouse(*scene.canvas, QEvent::MouseButtonPress, place, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*scene.canvas, QEvent::MouseButtonRelease, place, Qt::LeftButton, Qt::NoButton);
+  scene.settle();
+  CHECK(scene.editor() != nullptr);
+  if (scene.editor() != nullptr) {
+    Typing{scene}.keys(QStringLiteral("- Word"));
+    scene.settle();
+    findings.expect_text(scene.lists(), QStringLiteral("dash:0"), "the Type Mask session");
+    scene.commit();
+    findings.expect(scene.canvas->has_selection(), "the Type Mask tool selected nothing");
+  }
+  findings.finish();
+}
+
+// Preferences > Tools "Start bulleted and numbered lists while typing" (input/startListsWhileTyping): on
+// unless it was turned off, stored, and read again by the next window. The Paragraph panel shows a list
+// that began while it was open.
+void ui_text_list_typing_preference() {
+  Findings findings;
+  const auto key = QStringLiteral("input/startListsWhileTyping");
+  SettingsValueRestorer restore(key);
+  {
+    auto settings = patchy::ui::app_settings();
+    settings.remove(key);
+    settings.sync();
+  }
+  const auto typed = [](Scene& scene) {
+    scene.open();
+    const Typing typing{scene};
+    typing.clear();
+    typing.keys(QStringLiteral("1. x"));
+    const auto now = typing.now();
+    scene.commit();
+    return now;
+  };
+  // What the box showed before it was set to `on`.
+  const auto set_preference = [&](Scene& scene, bool on, const char* picture) {
+    std::optional<bool> shown;
+    QTimer::singleShot(0, guarded([&] {
+      auto* dialog = find_top_level_dialog(QStringLiteral("patchyPreferencesDialog"));
+      CHECK(dialog != nullptr);
+      if (dialog == nullptr) {
+        return;
+      }
+      const auto close = qScopeGuard([dialog] { dialog->accept(); });
+      CHECK(select_preferences_page(*dialog, QStringLiteral("Tools")));
+      auto* check = dialog->findChild<QCheckBox*>(QStringLiteral("preferencesStartListsWhileTypingCheck"));
+      CHECK(check != nullptr);
+      if (check != nullptr) {
+        shown = check->isChecked();
+        check->setChecked(on);
+        QApplication::processEvents();
+        save_widget_artifact(picture, *dialog);
+      }
+    }));
+    require_action(scene.window, "filePreferencesAction")->trigger();
+    scene.settle();
+    return shown;
+  };
+  {
+    Scene scene(QStringLiteral("One"), {{"-"}});
+    findings.expect_text(typed(scene), QStringLiteral("x|  number:0"), "a clean profile");
+    scene.open();
+    Typing{scene}.clear();
+    scene.with_panel([&](QDialog& dialog) {
+      Typing{scene}.keys(QStringLiteral("* x"));
+      scene.settle();
+      findings.expect_text(Panel(dialog).shown(), QStringLiteral("bullets bullet 1"), "the open panel");
+    });
+    scene.commit();
+    findings.expect(set_preference(scene, false, "text_list_preference") == std::optional(true), "the box is not ticked");
+    findings.expect_text(typed(scene), QStringLiteral("1. x|  -"), "turned off");
+    findings.expect(patchy::ui::app_settings().value(key, true).toBool() == false, "off is not stored");
+  }
+  {
+    Scene scene(QStringLiteral("One"), {{"-"}});
+    findings.expect_text(typed(scene), QStringLiteral("1. x|  -"), "turned off, in the next window");
+    findings.expect(set_preference(scene, true, "text_list_preference_again") == std::optional(false),
+                    "the next window's box is ticked");
+    findings.expect_text(typed(scene), QStringLiteral("x|  number:0"), "turned on again");
+  }
+  findings.finish();
+}
+
 void ui_script_text_paragraph_lists() {
   Scene scene(QStringLiteral("One\nTwo"), {{"-"}});
   CHECK(run_script(scene.window, QStringLiteral(R"JS(
@@ -1057,6 +1495,12 @@ std::vector<patchy::test::TestCase> text_list_tests() {
       {"ui_text_list_line_keys_follow_the_drawn_lines", ui_text_list_line_keys_follow_the_drawn_lines},
       {"ui_text_list_panel_sets_the_touched_paragraphs", ui_text_list_panel_sets_the_touched_paragraphs},
       {"ui_text_list_panel_sets_selected_layers", ui_text_list_panel_sets_selected_layers},
+      {"ui_text_list_starts_from_a_typed_mark", ui_text_list_starts_from_a_typed_mark},
+      {"ui_text_list_undo_brings_the_typed_mark_back", ui_text_list_undo_brings_the_typed_mark_back},
+      {"ui_text_list_starts_from_typed_letters_only", ui_text_list_starts_from_typed_letters_only},
+      {"ui_text_list_starts_while_typing_in_every_kind_of_text",
+       ui_text_list_starts_while_typing_in_every_kind_of_text},
+      {"ui_text_list_typing_preference", ui_text_list_typing_preference},
       {"ui_script_text_paragraph_lists", ui_script_text_paragraph_lists},
       {"ui_text_list_markers_stay_in_what_is_saved_and_converted",
        ui_text_list_markers_stay_in_what_is_saved_and_converted},

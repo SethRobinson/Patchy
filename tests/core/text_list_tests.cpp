@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <initializer_list>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -347,8 +348,33 @@ void text_list_styles_are_added_to_a_block_without_them() {
   CHECK(layer_lists(again.layers().front()) == "square:1 none:0");
 }
 
+// The whole table: a mark that is not in it is text, and only a first value is one.
+void text_list_typed_marks_are_a_fixed_table_of_first_values() {
+  const auto styles_of = [](std::initializer_list<std::string_view> marks) {
+    std::string out;
+    for (const auto mark : marks) {
+      const auto style = patchy::text_list_style_for_typed_mark(mark);
+      out += (out.empty() ? "" : " ") +
+             (style.has_value() ? std::string(patchy::text_list_style_name(*style)) : std::string("-"));
+    }
+    return out;
+  };
+  CHECK(styles_of({"-", "*", "\xE2\x80\xA2"}) == "dash bullet bullet");
+  CHECK(styles_of({"1.", "1)", "01.", "01)", "001.", "001)"}) == "number number number01 number01 number001 number001");
+  CHECK(styles_of({"a.", "a)", "A)", "i.", "i)", "I)"}) ==
+        "lowerAlpha lowerAlpha upperAlpha lowerRoman lowerRoman upperRoman");
+  // A later value, a name's first letter, a mark Patchy has no list for, more or less than the mark.
+  CHECK(styles_of({"2.", "4.", "0.", "10.", "02.", "b.", "B)", "ii.", "v."}) == "- - - - - - - - -");
+  CHECK(styles_of({"A.", "I.", "+", ">", "o", "#"}) == "- - - - - -");
+  CHECK(styles_of({"", "1", ".", "1:", "(1)", "1.1", " -", "- ", "--", "**", "a", "0001."}) == "- - - - - - - - - - - -");
+  // En and em dashes, and the full-width forms of 1. - and the katakana middle dot.
+  CHECK(styles_of({"\xE2\x80\x93", "\xE2\x80\x94", "\xEF\xBC\x91\xEF\xBC\x8E", "\xEF\xBC\x8D", "\xE3\x83\xBB"}) ==
+        "- - - - -");
+}
+
 std::vector<patchy::test::TestCase> text_list_tests() {
   return {
+      {"text_list_typed_marks_are_a_fixed_table_of_first_values", text_list_typed_marks_are_a_fixed_table_of_first_values},
       {"text_list_markers_follow_their_level_rows", text_list_markers_follow_their_level_rows},
       {"text_list_counter_starts_again_after_a_plain_paragraph", text_list_counter_starts_again_after_a_plain_paragraph},
       {"text_list_setting_is_a_paragraph_token", text_list_setting_is_a_paragraph_token},

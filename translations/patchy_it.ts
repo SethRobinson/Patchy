@@ -40963,6 +40963,14 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <source>Fit Lines to Width</source>
         <translation>Adatta le righe alla larghezza</translation>
     </message>
+    <message>
+        <source>Start bulleted and numbered lists while typing</source>
+        <translation>Inizia elenchi puntati e numerati durante la digitazione</translation>
+    </message>
+    <message>
+        <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation>Se attivo, digitando -, *, 1. o a. e uno spazio all&apos;inizio di un paragrafo inizia un elenco. %CTRL%+Z subito dopo ripristina ciò che hai digitato. Se disattivo, gli elenchi iniziano solo dal pannello Paragrafo.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

@@ -424,7 +424,8 @@ std::vector<PsdTextParagraphRun> paragraph_runs_from_text_line_breaks(std::strin
   std::vector<PsdTextParagraphRun> runs;
   const auto text_length = static_cast<int>(utf8_to_utf16(text).size());
   if (text_length <= 0) {
-    runs.push_back(PsdTextParagraphRun{.start = 0, .length = 1, .justification = justification, .direction = {}});
+    runs.push_back(PsdTextParagraphRun{.start = 0, .length = 1,
+                                       .justification = justification, .direction = {}, .list = {}});
     return runs;
   }
 
@@ -438,7 +439,7 @@ std::vector<PsdTextParagraphRun> paragraph_runs_from_text_line_breaks(std::strin
     const auto length = static_cast<int>(utf8_to_utf16(segment).size());
     if (length > 0) {
       runs.push_back(PsdTextParagraphRun{.start = start_units, .length = length,
-                                         .justification = justification, .direction = {}});
+                                         .justification = justification, .direction = {}, .list = {}});
       start_units += length;
     }
     segment_start = index + 1U;
@@ -448,12 +449,12 @@ std::vector<PsdTextParagraphRun> paragraph_runs_from_text_line_breaks(std::strin
     const auto length = static_cast<int>(utf8_to_utf16(text.substr(segment_start)).size());
     if (length > 0) {
       runs.push_back(PsdTextParagraphRun{.start = start_units, .length = length,
-                                         .justification = justification, .direction = {}});
+                                         .justification = justification, .direction = {}, .list = {}});
     }
   }
   if (runs.empty()) {
     runs.push_back(PsdTextParagraphRun{.start = 0, .length = text_length,
-                                       .justification = justification, .direction = {}});
+                                       .justification = justification, .direction = {}, .list = {}});
   }
   return runs;
 }
@@ -552,7 +553,7 @@ std::vector<PsdTextParagraphRun> parse_patchy_paragraph_runs_metadata(std::strin
   });
   if (runs.empty()) {
     runs.push_back(PsdTextParagraphRun{.start = 0, .length = std::max(1, text_length),
-                                       .justification = 0, .direction = {}});
+                                       .justification = 0, .direction = {}, .list = {}});
   }
   return runs;
 }

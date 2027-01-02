@@ -1434,6 +1434,13 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
          "Cancel button discards the edit. When off, Esc cancels the edit.")));
   escape_commits_text_check->setChecked(escape_commits_text_);
   tools_form->addRow(escape_commits_text_check);
+  auto* typed_lists_check = new WrappingCheckBox(tr("Start bulleted and numbered lists while typing"), tools_group);
+  typed_lists_check->setObjectName(QStringLiteral("preferencesStartListsWhileTypingCheck"));
+  typed_lists_check->setToolTip(resolve_modifier_names(
+      tr("When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right "
+         "after brings back what you typed. When off, lists start only from the Paragraph panel.")));
+  typed_lists_check->setChecked(starts_lists_while_typing_);
+  tools_form->addRow(typed_lists_check);
   auto* preview_fonts_check = new WrappingCheckBox(tr("Preview fonts and styles on the canvas"), tools_group);
   preview_fonts_check->setObjectName(QStringLiteral("preferencesPreviewFontsOnCanvasCheck"));
   preview_fonts_check->setToolTip(
@@ -2841,6 +2848,7 @@ void MainWindow::show_preferences(PreferencesPage page, const QString& hotkey_se
     show_transform_drag_values_ = transform_values_check->isChecked();
     snap_transforms_to_pixel_grid_ = transform_snap_check->isChecked();
     escape_commits_text_ = escape_commits_text_check->isChecked();
+    starts_lists_while_typing_ = typed_lists_check->isChecked();
     set_previews_fonts_on_canvas(preview_fonts_check->isChecked());
     if (ocr_picker != nullptr) {
       ocr_picker->store();
@@ -3802,6 +3810,7 @@ void MainWindow::load_pen_input_settings() {
   snap_transforms_to_pixel_grid_ =
       settings.value(QStringLiteral("input/snapTransformsToPixelGrid"), true).toBool();
   escape_commits_text_ = settings.value(QStringLiteral("input/escapeCommitsText"), true).toBool();
+  starts_lists_while_typing_ = settings.value(QStringLiteral("input/startListsWhileTyping"), true).toBool();
   previews_fonts_on_canvas_ = settings.value(QStringLiteral("view/previewFontsOnCanvas"), true).toBool();
   apply_pen_input_settings(canvas_);
 }
@@ -3829,6 +3838,7 @@ void MainWindow::save_pen_input_settings() const {
   settings.setValue(QStringLiteral("view/showTransformValues"), show_transform_drag_values_);
   settings.setValue(QStringLiteral("input/snapTransformsToPixelGrid"), snap_transforms_to_pixel_grid_);
   settings.setValue(QStringLiteral("input/escapeCommitsText"), escape_commits_text_);
+  settings.setValue(QStringLiteral("input/startListsWhileTyping"), starts_lists_while_typing_);
   settings.setValue(QStringLiteral("view/previewFontsOnCanvas"), previews_fonts_on_canvas_);
 }
 

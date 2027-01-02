@@ -28,6 +28,8 @@ GitHub issue 899. Lists in the Paragraph panel, in text sessions, in scripts and
 - the margins the user set stay in `kTextBlockListOwnMarginsProperty`. **Read indents from a render document through `own_paragraph_format`**, never from `leftMargin`.
 - Vertical text has no margins for it: the column plan puts `marker_cells` above the first column and starts the next ones at the offset.
 
+A text without letters is drawn in a session when it has a list, so the marker of its only item shows while nothing else is typed yet (`update_text_editor_preview`). No run says how that marker looks, so it takes the format waiting at the caret (`style_lone_list_marker`).
+
 `list_marker_on_line(block, line)` gives the marker's glyph runs in front of a line. Everything that draws or measures a line asks it: the glyph draw, ink rectangles, the raster's extent, the warp box, text on a path. A new consumer of line items has to ask too, or markers go missing there. The marker's look is `list_marker_format`.
 
 The editor's own document has no markers and wraps later than the drawn text. Carets, selections and clicks come from the render layout anyway ([text-tool-layout.md](text-tool-layout.md)); `text_document_widths_need_render_layout` is true for a text with a list, and Up, Down, Home and End follow the drawn lines, as in [all horizontal text](text-tool-layout.md#where-a-line-wraps).
@@ -38,7 +40,30 @@ The editor's own document has no markers and wraps later than the drawn text. Ca
 - **Backspace** at an item's start does the same: up one level, then out of the list, then it joins the line above as in any text.
 - **Shift+Return** breaks the line inside the item, without a marker.
 - **Return in an empty paragraph without a list** adds one with the same formats, in every text: Qt's own handling takes the formats off the empty paragraph instead of adding one, so the editor inserts the block itself.
-- Nothing starts a list from what is typed.
+- A mark typed at the start of a paragraph and a space start a list: next section.
+
+## Lists from typed marks
+
+On unless Preferences > Tools "Start bulleted and numbered lists while typing" is off (`input/startListsWhileTyping`). A space typed straight after a mark that begins its paragraph takes the mark and the space out and gives the paragraph the mark's list, through the function the panel uses (`MainWindow::start_typed_text_list`, `apply_text_paragraph_metrics_to_editor`).
+
+| Typed | List |
+| --- | --- |
+| `-` | dash |
+| `*` or a typed bullet | bullet |
+| `1.` `1)` | number (drawn `1.`: no style begins with `1)`) |
+| `01.` `01)`, `001.` `001)` | number01, number001 |
+| `a.` `a)`, `A)` | lowerAlpha, upperAlpha |
+| `i.` `i)`, `I)` | lowerRoman, upperRoman |
+
+- **The table is fixed and has first values only** (`text_list_style_for_typed_mark`, core). `4.` stays text: a list cannot start at 4. `A.` and `I.` stay text because names begin with them (A. Smith), `+` and `>` because Patchy has no such marker. Full-width marks and the ideographic space stay text too.
+- **Only what was just typed counts.** `InlineTextEdit` keeps one run, the letters typed each straight after the one before (`typed_run_`); the mark and the space must be in it, from the paragraph's first letter on. Keys add to it, and so does what an input method commits, but never while a composition goes on. A paste, a drop, Return, Undo and Redo empty it. So nothing starts from pasted or inserted text, scripts, opened files, Find and Replace or Lorem Ipsum.
+- **Only a space starts it**, not Tab (it lines lists up by hand) or Return. Words may follow the caret. Never inside a paragraph, behind a line break, or in an item, whose text may begin with a dash.
+- **One Undo brings the mark and the space back** without the list. That is the edit's ordinary undo step. Typing on starts nothing, and neither does the space typed again; the mark typed anew does. Nothing notes or counts what was undone *(legal)*.
+- Nothing is shown for it: no button, highlight or message *(legal)*.
+- The next letters keep the mark's format, and an item without letters draws its marker in it (the block's character format).
+- Every kind of text has it, the Type Mask tool too, except [Fit Lines to Width](text-fit-lines.md), which has no lists: there the characters stay, without the panel's message.
+
+Photoshop 2027, measured on 2027-01-02 (`autoListDetection`, on by default): a space or a Tab; `-` `*` `+` `>` `1.` `1)` `01.` `001.` `a.` `a)` `A.` `A)` `i.` `i)` `I.` `I)`; the marker keeps the typed character; one Undo takes the whole typing away, the mark included. It needs about 45 ms between keys: scripted typing that is faster starts no list.
 
 ## Paragraph panel
 

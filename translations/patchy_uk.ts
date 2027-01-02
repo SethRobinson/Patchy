@@ -41115,6 +41115,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Fit Lines to Width</source>
         <translation>Припасувати рядки до ширини</translation>
     </message>
+    <message>
+        <source>Start bulleted and numbered lists while typing</source>
+        <translation>Починати марковані та нумеровані списки під час введення</translation>
+    </message>
+    <message>
+        <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation>Якщо ввімкнено, введення -, *, 1. або a. і пробілу на початку абзацу починає список. %CTRL%+Z одразу після цього повертає введені символи. Якщо вимкнено, списки починаються лише з панелі «Абзац».</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

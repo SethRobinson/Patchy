@@ -2514,6 +2514,13 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
                         : settings.boxed && !settings.vertical ? static_cast<qreal>(result.text_width) : -1.0);
   if (!paragraph_runs.trimmed().isEmpty()) {
     apply_paragraph_runs_to_document(document, paragraph_runs, layout_scale);
+    if (settings.text.isEmpty() && text_document_has_list(document)) {
+      // No letter carries the format a lone marker is drawn in.
+      QTextCharFormat format;
+      format.setFont(result.font);
+      format.setForeground(QBrush(color));
+      QTextCursor(&document).setBlockCharFormat(format);
+    }
     // Before anything that depends on where the lines break.
     apply_list_markers_to_document(document, layout_scale,
                                    settings.vertical                                         ? TextListFlow::Vertical

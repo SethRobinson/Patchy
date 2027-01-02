@@ -40811,6 +40811,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Fit Lines to Width</source>
         <translation>使各行适合宽度</translation>
     </message>
+    <message>
+        <source>Start bulleted and numbered lists while typing</source>
+        <translation>键入时开始项目符号列表和编号列表</translation>
+    </message>
+    <message>
+        <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation>开启时，在段落开头键入 -、*、1. 或 a. 再加一个空格，就会开始一个列表。紧接着按 %CTRL%+Z 可恢复键入的内容。关闭时，只能从“段落”面板开始列表。</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
