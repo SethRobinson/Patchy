@@ -144,6 +144,9 @@ string in the template:
   "...")` with a literal context. A context held in a constant or a pointer call such as
   `window->tr(...)` (through `QPointer`) is invisible to lupdate; use `MainWindow::tr(...)`
   or spell the context literal. A local lambda named `tr` hides everything it wraps.
+  An `enum class X : type` nested in a class or struct makes lupdate miss every class after it
+  in that header ("Qualifying with unknown namespace/class"): the text is extracted without
+  `patchy::ui::` and stays English. Leave the type out, or put the enum outside.
 - Text bound for retranslation (`bind_action_text`, `bind_widget_text`, `bind_tooltip`,
   `bind_translated_text`, the `{action, "text"}` tables in `main_window_actions.cpp`,
   `tool_action_source`, `tool_tooltip_detail_source`, helper lambdas taking `const char*`):

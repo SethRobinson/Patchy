@@ -40766,6 +40766,22 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <source>Only text in a box can be justified</source>
         <translation>Solo se puede justificar el texto de un cuadro</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>Espacio entre las dos letras del cursor, o después de cada letra seleccionada, en 1/1000 de eme. Métrico es el kerning propio de la fuente.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>Métrico</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>Volver al kerning propio de la fuente</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>Kerning:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45053,6 +45069,24 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>%1 Copy</source>
         <translation>%1 copia</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>Óptico</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>Métrico (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>Métrico</translation>
     </message>
 </context>
 <context>

@@ -41374,6 +41374,22 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Only text in a box can be justified</source>
         <translation>يمكن ضبط النص الموجود داخل مربع فقط</translation>
     </message>
+    <message>
+        <source>Space between the two letters at the caret, or after each selected letter, in 1/1000 em. Metrics is the font&apos;s own kerning.</source>
+        <translation>المسافة بين الحرفين عند المؤشر، أو بعد كل حرف محدد، بوحدة 1/1000 em. «قياسي» هو تقنين الأحرف الخاص بالخط نفسه.</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <translation>قياسي</translation>
+    </message>
+    <message>
+        <source>Go back to the font&apos;s own kerning</source>
+        <translation>العودة إلى تقنين الأحرف الخاص بالخط</translation>
+    </message>
+    <message>
+        <source>Kerning:</source>
+        <translation>تقنين الأحرف:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45689,6 +45705,24 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>%1 Copy</source>
         <translation>نسخة من %1</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::TextKerningSpinBox</name>
+    <message>
+        <source>Optical</source>
+        <extracomment>Character panel, Kerning field: kerning by the letters&apos; shapes.</extracomment>
+        <translation>بصري</translation>
+    </message>
+    <message>
+        <source>Metrics (%1)</source>
+        <extracomment>Character panel, Kerning field: the kerning built into the font. %1 is its number for the two letters at the caret, as in &quot;Metrics (-111)&quot;.</extracomment>
+        <translation>قياسي (%1)</translation>
+    </message>
+    <message>
+        <source>Metrics</source>
+        <extracomment>Character panel, Kerning field and its button: the kerning built into the font.</extracomment>
+        <translation>قياسي</translation>
     </message>
 </context>
 <context>

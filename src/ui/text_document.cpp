@@ -1759,14 +1759,14 @@ void turn_scales_of_letters_on_their_side(QTextDocument& document) {
 
 }  // namespace
 
-double text_pair_kerning(const QTextCharFormat& format, const QString& letter, const QString& next) {
-  const auto styles = text_character_styles_from_format(format);
-  auto font = format.font();
+namespace {
+
+double font_pair_kerning(QFont font, int caps, const QString& letter, const QString& next) {
   font.setLetterSpacing(QFont::AbsoluteSpacing, 0.0);
   font.setWordSpacing(0.0);
   font.setKerning(true);
   font.setFeature(kContextualAlternatesFeature, 0);  // as the render document shapes
-  if (styles.caps == 2) {
+  if (caps == 2) {
     font.setCapitalization(QFont::AllUppercase);
   }
   const auto first = shape_text_line(letter, font);
@@ -1780,6 +1780,12 @@ double text_pair_kerning(const QTextCharFormat& format, const QString& letter, c
   return std::isfinite(kerning) && std::abs(kerning) > 1.0 / 128.0 ? kerning : 0.0;
 }
 
+}  // namespace
+
+double text_pair_kerning(const QTextCharFormat& format, const QString& letter, const QString& next) {
+  return font_pair_kerning(format.font(), format_choice(format, kTextFontCapsFormatProperty), letter, next);
+}
+
 double text_gap_kerning_number(const QTextCharFormat& format, const QString& letter,
                                const QTextCharFormat& next_format, const QString& next, bool vertical) {
   const auto styles = text_character_styles_from_format(format);
@@ -1791,9 +1797,59 @@ double text_gap_kerning_number(const QTextCharFormat& format, const QString& let
   if (!text_formats_share_font(format, next_format) || (vertical && !on_its_side)) {
     return 0.0;
   }
-  const auto horizontal = format.property(kTextHorizontalScaleFormatProperty).toDouble();
-  const auto scale = std::isfinite(horizontal) && horizontal > 0.01 && horizontal < 100.0 ? horizontal : 1.0;
-  return std::round(text_pair_kerning(format, letter, next) * 1000.0 / (photoshop_char_exact_size(format) * scale));
+  // Measured at 1000 px and without the scales: the letters' own size is a whole number of editor pixels,
+  // which would make the number depend on the zoom.
+  auto font = format.font();
+  font.setPixelSize(1000);
+  for (const auto property : {kTextHorizontalScaleFormatProperty, kTextVerticalScaleFormatProperty}) {
+    if (const auto scale = format.property(property).toDouble(); scale != 0.0 && scale != 1.0) {
+      font.setStretch(QFont::AnyStretch);
+    }
+  }
+  return std::round(font_pair_kerning(font, styles.caps, letter, next));
+}
+
+std::optional<TextLetterGap> text_letter_gap(const QTextDocument& document, int position, bool vertical) {
+  const auto block = document.findBlock(position);
+  if (!block.isValid()) {
+    return std::nullopt;
+  }
+  const auto text = block.text();
+  const auto place = position - block.position();
+  const auto at_edge = [&text](int index) {
+    return index < 0 || index >= text.size() || text.at(index) == QChar::LineSeparator;
+  };
+  if (at_edge(place - 1) || at_edge(place)) {
+    return std::nullopt;
+  }
+  QTextBoundaryFinder letters(QTextBoundaryFinder::Grapheme, text);
+  letters.setPosition(place);
+  const auto next_end = static_cast<int>(letters.toNextBoundary());
+  letters.setPosition(place);
+  const auto start = static_cast<int>(letters.toPreviousBoundary());
+  if (start < 0 || next_end <= place) {
+    return std::nullopt;
+  }
+  const auto format_at = [&](int end) {  // of the letter that ends there
+    QTextCursor cursor(block);
+    cursor.setPosition(block.position() + end);
+    return cursor.charFormat();
+  };
+  const auto next_format = format_at(next_end);
+  TextLetterGap gap;
+  gap.letter_start = block.position() + start;
+  gap.letter_end = position;
+  gap.format = format_at(place);
+  const auto letter = text.mid(start, place - start);
+  const auto next = text.mid(place, next_end - place);
+  gap.number = text_gap_kerning_number(gap.format, letter, next_format, next, vertical);
+  auto by_font = gap.format;
+  auto styles = text_character_styles_from_format(by_font);
+  styles.kerning_mode = psd::kTextKerningMetrics;
+  styles.kerning = 0.0;
+  set_text_character_styles_on_format(by_font, styles);
+  gap.font_number = text_gap_kerning_number(by_font, letter, next_format, next, vertical);
+  return gap;
 }
 
 bool clear_text_kerning_number(QTextCharFormat& format) {
@@ -1877,6 +1933,19 @@ void state_font_kerning_before_manual_letters(QTextDocument& document, bool vert
     cursor.setPosition(number.start);
     cursor.setPosition(number.start + number.length, QTextCursor::KeepAnchor);
     cursor.setCharFormat(number.format);
+  }
+}
+
+void unstate_font_kerning_before(QTextDocument& document, int position, bool vertical) {
+  for (auto gap = text_letter_gap(document, position, vertical); gap.has_value();
+       gap = text_letter_gap(document, gap->letter_start, vertical)) {
+    if (gap->number != gap->font_number || !clear_text_kerning_number(gap->format)) {
+      return;
+    }
+    QTextCursor letter(&document);
+    letter.setPosition(gap->letter_start);
+    letter.setPosition(gap->letter_end, QTextCursor::KeepAnchor);
+    letter.setCharFormat(gap->format);
   }
 }
 

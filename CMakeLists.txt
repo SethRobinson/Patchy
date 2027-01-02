@@ -2084,6 +2084,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/text_area_layout.hpp
       src/ui/text_edit_keys.cpp
       src/ui/text_edit_keys.hpp
+      src/ui/text_kerning_spin_box.cpp
+      src/ui/text_kerning_spin_box.hpp
       src/ui/text_path_layout.cpp
       src/ui/text_path_layout.hpp
       src/ui/tile_preview_window.hpp

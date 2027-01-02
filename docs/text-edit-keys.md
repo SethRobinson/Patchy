@@ -37,7 +37,7 @@ GitHub issues 897 and 898. Child of [text-tool.md](text-tool.md). `text_edit_key
 
 ## Kerning at the caret
 
-`MainWindow::step_text_kerning` sets a manual number on the letter before the caret: that is the gap after it. A letter is a grapheme cluster, so an emoji or an accented letter of several characters is one. The status bar shows the number.
+`MainWindow::step_text_kerning` sets a manual number on the letter before the caret: that is the gap after it. A letter is a grapheme cluster, so an emoji or an accented letter of several characters is one. The status bar shows the number, and so does the Character panel's [Kerning field](text-tool-panels.md#kerning), which sets the same gap.
 
 - **The first press starts from the font's own kerning of the pair** (`text_gap_kerning_number`), so the letters move the way the arrow points. Photoshop starts from 0, which first pushes a pair like "AV" apart on Alt+Left.
 - **The gaps before it keep the font's kerning**, which Photoshop drops there: applying the edit states it as numbers ([why](text-render-calibration-kerning.md#how-patchy-draws-it)).

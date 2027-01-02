@@ -1,6 +1,6 @@
 # Manual kerning: how it is drawn
 
-GitHub issue 897. Split from [text-render-calibration.md](text-render-calibration.md). Where the files keep it: [txt2-kept-settings.md](txt2-kept-settings.md#kerning). The keys that set it: [text-edit-keys.md](text-edit-keys.md).
+GitHub issue 897. Split from [text-render-calibration.md](text-render-calibration.md). Where the files keep it: [txt2-kept-settings.md](txt2-kept-settings.md#kerning). What sets it: the [keys](text-edit-keys.md) and the Character panel's [Kerning field](text-tool-panels.md#kerning).
 
 ## What Photoshop draws
 
@@ -15,7 +15,7 @@ Photoshop 2027 captures, 60 single-setting files in `local-test-fixtures/psd/ps2
 
 ## How Patchy draws it
 
-The model is the left-letter one: a run with `kern:<n>` sets the gap after each of its letters, and a Metrics letter keeps the font's kerning also right before a manual one. Photoshop takes it away there even when the file says Metrics, so applied text states that gap: `state_font_kerning_before_manual_letters` gives the letters before a manual one the number the font's kerning amounts to, back to the first pair the font does not kern. Only the gap at the caret moves, and Photoshop draws the same. Like every manual number, a stated one stays when the font changes.
+The model is the left-letter one: a run with `kern:<n>` sets the gap after each of its letters, and a Metrics letter keeps the font's kerning also right before a manual one. Photoshop takes it away there even when the file says Metrics, so applied text states that gap: `state_font_kerning_before_manual_letters` gives the letters before a manual one the number the font's kerning amounts to, back to the first pair the font does not kern. Only the gap at the caret moves, and Photoshop draws the same. Like every manual number, a stated one stays when the font changes; it goes when the kerned gap it was stated for is set back to Metrics (`unstate_font_kerning_before`).
 
 - **Horizontal text**: `apply_manual_kerning_to_document` (`src/ui/text_document.cpp`), called by `build_text_render_document`, turns the font kerning of each manual run off and adds the number to its letter spacing. The raster, the caret, the outlines (Convert to Shape, Create Work Path), the PDF's text, path text and warped and rotated text all come from that document, so they agree. Text without manual kerning is not touched.
 - Qt shapes each format on its own, so a pair across the start of a manual run would lose the font's kerning there; it is measured on the pair and put back as letter spacing (`text_pair_kerning`).
