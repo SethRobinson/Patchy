@@ -40811,6 +40811,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Fit Lines to Width</source>
         <translation>줄을 너비에 맞추기</translation>
     </message>
+    <message>
+        <source>Start bulleted and numbered lists while typing</source>
+        <translation>입력하는 동안 글머리 기호 목록과 번호 매기기 목록 시작</translation>
+    </message>
+    <message>
+        <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation>켜면 단락의 시작 부분에 -, *, 1. 또는 a.와 공백을 입력할 때 목록이 시작됩니다. 바로 %CTRL%+Z를 누르면 입력한 내용으로 돌아갑니다. 끄면 단락 패널에서만 목록을 시작할 수 있습니다.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

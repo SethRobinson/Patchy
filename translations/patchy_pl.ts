@@ -41115,6 +41115,14 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Fit Lines to Width</source>
         <translation>Dopasuj wiersze do szerokości</translation>
     </message>
+    <message>
+        <source>Start bulleted and numbered lists while typing</source>
+        <translation>Rozpoczynaj listy punktowane i numerowane podczas pisania</translation>
+    </message>
+    <message>
+        <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation>Gdy włączone, wpisanie -, *, 1. lub a. i spacji na początku akapitu rozpoczyna listę. %CTRL%+Z zaraz potem przywraca wpisany tekst. Gdy wyłączone, listy można rozpocząć tylko w panelu Akapit.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

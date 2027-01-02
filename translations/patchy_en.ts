@@ -40872,6 +40872,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Fit Lines to Width</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Start bulleted and numbered lists while typing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

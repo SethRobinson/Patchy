@@ -4154,6 +4154,9 @@ private:
   // their kind of list on, or off when every one of the paragraphs has it.
   void apply_text_list_to_active_editor(std::optional<TextListStyle> style, std::optional<int> level);
   void toggle_text_list_in_active_editor(bool numbered);
+  // The caret is behind a mark typed at the start of its paragraph and a space: takes both out and gives
+  // the paragraph the mark's list, as the panel would (docs/text-lists.md, "Lists from typed marks").
+  void start_typed_text_list(QTextEdit& editor, TextListStyle style);
   // `metrics` for the paragraphs under edit: the live session's, or every one of the selected layers'.
   void apply_text_paragraph_metrics(const TextParagraphMetrics& metrics);
   // Merges the metrics (document px) into the block formats under the editor's selection.
@@ -5966,6 +5969,9 @@ private:
   // "Use ESC key to commit text", GitHub issue 173). On by default (issue 415). Persisted
   // identifier.
   bool escape_commits_text_{true};
+  // input/startListsWhileTyping: "- ", "1. " and the like at the start of a paragraph become a list
+  // (GitHub issue 899). Persisted identifier.
+  bool starts_lists_while_typing_{true};
   // view/previewFontsOnCanvas: the options bar's open font and style lists show the entry pointed
   // at on the canvas (GitHub issue 887). Persisted identifier.
   bool previews_fonts_on_canvas_{true};

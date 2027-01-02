@@ -56,6 +56,12 @@ struct TextList {
 
 [[nodiscard]] bool text_list_style_is_numbered(TextListStyle style) noexcept;
 
+// The list a mark typed at the start of a paragraph begins: "-", "*", "1." and a few more, a fixed table
+// of whole marks. Only a first value is one, and "A." and "I." are not: a name begins with them as often
+// (docs/text-lists.md, "Lists from typed marks"). Never for text that was not just typed
+// (docs/legal-constraints-interface.md, "Bullets and numbering").
+[[nodiscard]] std::optional<TextListStyle> text_list_style_for_typed_mark(std::string_view mark) noexcept;
+
 // The marker (UTF-8) of item `number` (1 is the first). Each style has its own row of kinds over the
 // levels, as Photoshop draws them: a Number list goes 1. A. I. a. i. 1) A) I) a).
 [[nodiscard]] std::string text_list_marker(TextList list, int number);

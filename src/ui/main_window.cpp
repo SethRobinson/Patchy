@@ -469,6 +469,8 @@ QString text_editor_preedit_text(const QTextEdit& editor);
 int text_editor_caret_position(const QTextEdit& editor);
 bool text_editor_box_hidden(const QTextEdit& editor);
 QTextCharFormat text_editor_reference_format(const QTextEdit& editor);
+int document_text_size_from_editor_format(const QTextCharFormat& format, double zoom, int fallback) noexcept;
+std::optional<QColor> text_color_from_format(const QTextCharFormat& format);
 std::optional<QTextCharFormat> text_editor_waiting_format(const QTextEdit& editor);
 void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& format);
 void replace_text_editor_selection(QTextEdit& editor, const QString& text);
@@ -857,6 +859,8 @@ protected:
   // (document_from_editor_in_document_units) and re-preview, exactly like a keystroke: the
   // preedit is not document text, so textChanged never fires for it.
   void inputMethodEvent(QInputMethodEvent* event) override {
+    const auto committed = event->commitString();
+    const int typed_at = textCursor().selectionStart() + event->replacementStart();
     insert_composition(*event);
     const auto preedit = event->preeditString();
     int cursor = static_cast<int>(preedit.size());
@@ -872,9 +876,48 @@ protected:
     if (changed && composition_changed_ && !property(kTextEditorFinishedProperty).toBool()) {
       composition_changed_();
     }
+    if (event->replacementLength() != 0) {
+      typed_run_.reset();
+    }
+    if (!committed.isEmpty()) {
+      note_typed_text(committed, typed_at);
+    }
   }
 
 private:
+  // Letters that were typed at [start, end), each straight after the one before.
+  struct TypedRun {
+    int start{0};
+    int end{0};
+  };
+
+  // `text` was typed, or committed by an input method, at `start`. A space straight after a mark that was
+  // typed at the start of its paragraph starts a list (docs/text-lists.md, "Lists from typed marks"). Only
+  // the letters of one typed run are looked at, so a mark that was pasted, or that Undo brought back,
+  // starts nothing, and the run knows nothing of Undo.
+  void note_typed_text(const QString& text, int start) {
+    const auto cursor = textCursor();
+    const int end = start + static_cast<int>(text.size());
+    const auto last = text.back();
+    if (isReadOnly() || cursor.hasSelection() || cursor.position() != end || last == QChar::ParagraphSeparator ||
+        last == QChar::LineSeparator || last == QLatin1Char('\n')) {
+      typed_run_.reset();
+      return;
+    }
+    typed_run_ = TypedRun{typed_run_.has_value() && typed_run_->end == start ? typed_run_->start : start, end};
+    const auto block = cursor.block();
+    if (text != QStringLiteral(" ") || typed_run_->start != block.position() ||
+        !text_editor_preedit_text(*this).isEmpty()) {
+      return;
+    }
+    const auto mark = block.text().left(start - block.position()).toUtf8();
+    const auto style = text_list_style_for_typed_mark({mark.constData(), static_cast<std::size_t>(mark.size())});
+    if (style.has_value() && mark_typed_) {
+      typed_run_.reset();
+      mark_typed_(*style);
+    }
+  }
+
   // The kerning number of the letter before the caret is that gap's own: what is typed next is
   // kerned by the font.
   void leave_kerning_number_behind() {
@@ -939,6 +982,8 @@ public:
   void set_composition_changed_callback(std::function<void()> callback) {
     composition_changed_ = std::move(callback);
   }
+  // Called after the space that follows a mark typed at the start of a paragraph, with the mark's list.
+  void set_mark_typed_callback(std::function<void(TextListStyle)> callback) { mark_typed_ = std::move(callback); }
   // Host commands appended to the editor's right-click menu (GitHub issue 323).
   void set_context_actions_callback(std::function<QList<QAction*>()> callback) {
     context_actions_ = std::move(callback);
@@ -959,6 +1004,7 @@ public:
       return;
     }
     setProperty(kTextEditorHistoryStepProperty, true);
+    typed_run_.reset();  // what the walk brings back was not just typed
     // One step of Qt's list; true when it was one of Patchy's own.
     const auto step = [this, text](bool back) {
       const auto serial = programmatic_text_edit_serial(*text);
@@ -1091,6 +1137,23 @@ protected:
   // leftward, and with NoWrap every paragraph is one QTextLine, so Qt's own Down/Up land
   // there). Home/End keep their line meaning (column start/end).
   void keyPressEvent(QKeyEvent* event) override {
+    const auto before = textCursor();
+    const int start = before.selectionStart();
+    const bool selected = before.hasSelection();
+    const auto typed = replacement_for_key(*event);
+    take_key(event);
+    if (!typed.has_value()) {
+      return;
+    }
+    if (!typed->isEmpty()) {
+      note_typed_text(*typed, start);
+    } else if (typed_run_.has_value() && !selected && start == typed_run_->end &&
+               textCursor().position() == start - 1 && start > typed_run_->start) {
+      typed_run_->end = start - 1;  // Backspace over the letter typed last
+    }
+  }
+
+  void take_key(QKeyEvent* event) {
     // Undo and Redo walk the user's own edits, not Qt's raw list (step_history).
     if (event->matches(QKeySequence::Undo) || event->matches(QKeySequence::Redo)) {
       step_history(event->matches(QKeySequence::Undo));
@@ -1177,6 +1240,7 @@ protected:
     if (source == nullptr) {
       return;
     }
+    typed_run_.reset();
     if (!source->hasText()) {
       QTextEdit::insertFromMimeData(source);
       return;
@@ -1353,6 +1417,9 @@ private:
   QElapsedTimer caret_blink_clock_;
   QTimer caret_blink_timer_;
   std::function<void()> composition_changed_;
+  std::function<void(TextListStyle)> mark_typed_;
+  // What was typed last without a break; nothing after a paste, a Return or an Undo.
+  std::optional<TypedRun> typed_run_;
   std::function<QList<QAction*>()> context_actions_;
   // The undo steps the document held after a composition removed the selection it began over.
   int composition_replaced_at_step_{0};
@@ -1445,6 +1512,23 @@ constexpr auto kTextEditorCaretLayoutObjectName = "patchy.caretLayoutDocument";
 constexpr auto kTextEditorCaretLayoutGenerationProperty = "patchy.caretLayoutGeneration";
 constexpr auto kTextEditorCaretLayoutBuiltGenerationProperty = "patchy.caretLayoutBuiltGeneration";
 
+// A text without letters has no run that says how its list marker looks: the format the next letter
+// takes does.
+void style_lone_list_marker(const QTextEdit& editor, TextToolSettings& settings, QColor& color) {
+  if (!settings.text.isEmpty() || !text_document_has_list(*editor.document())) {
+    return;
+  }
+  bool zoom_ok = false;
+  const double zoom = editor.property("patchy.editorZoom").toDouble(&zoom_ok);
+  const auto format = editor.currentCharFormat();
+  settings.family = text_display_family_from_format(format, settings.family);
+  settings.size =
+      document_text_size_from_editor_format(format, zoom_ok && zoom > 0.0 ? zoom : 1.0, settings.size);
+  settings.bold = format.font().bold();
+  settings.italic = format.font().italic();
+  color = text_color_from_format(format).value_or(color);
+}
+
 // Builds the editor's text laid out at document (1:1) resolution -- through the exact same
 // construction the rasterizer uses (build_text_render_document), so caret/selection geometry is
 // computed on the identical document the on-screen glyphs come from.  Copying the editor
@@ -1471,7 +1555,7 @@ std::unique_ptr<QTextDocument> build_text_editor_document_space_layout(const QTe
     family = display_text_family_from_font(editor.font());
   }
   const auto stored_color = editor.property("patchy.documentTextColor").value<QColor>();
-  const auto color = stored_color.isValid() ? stored_color : QColor(Qt::black);
+  auto color = stored_color.isValid() ? stored_color : QColor(Qt::black);
   TextToolSettings settings{text_of_document(*source_units),
                             QString(),
                             family,
@@ -1485,6 +1569,7 @@ std::unique_ptr<QTextDocument> build_text_editor_document_space_layout(const QTe
   settings.photoshop_layout = text_editor_uses_photoshop_layout(editor);
   settings.vertical = text_editor_is_vertical(editor);
   apply_text_editor_contour(settings, editor);
+  style_lone_list_marker(editor, settings, color);
   const auto rich_text_runs = rich_text_runs_from_document(*source_units, settings, color);
   const auto paragraph_runs = paragraph_runs_from_document(*source_units);
   // The scales MUST mirror the render pass (update_text_editor_preview / commit_text_editor).
@@ -10553,6 +10638,11 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
     mark_text_editor_changed(editor);
     resize_editor();
   });
+  editor->set_mark_typed_callback([this, editor = QPointer<QTextEdit>(editor)](TextListStyle style) {
+    if (editor != nullptr && !editor->property(kTextEditorFinishedProperty).toBool()) {
+      start_typed_text_list(*editor, style);
+    }
+  });
   const auto lock_scroll = [editor = QPointer<QTextEdit>(editor)] {
     if (editor != nullptr) {
       reset_text_editor_scroll(editor);
@@ -13707,6 +13797,30 @@ void MainWindow::apply_text_list_to_active_editor(std::optional<TextListStyle> s
   apply_text_paragraph_metrics(metrics);
   // The panel's four list controls show one setting.
   sync_text_paragraph_dialog_from_editor();
+}
+
+void MainWindow::start_typed_text_list(QTextEdit& editor, TextListStyle style) {
+  auto cursor = editor.textCursor();
+  const int paragraph_start = cursor.block().position();
+  if (!starts_lists_while_typing_ || text_editor_fits_lines(editor) ||
+      !text_list_of_block(cursor.blockFormat()).none()) {
+    return;
+  }
+  const auto format = editor.currentCharFormat();
+  TextParagraphMetrics metrics;
+  metrics.list_style = style;
+  // One step for Undo, apart from the typing: it brings the mark and the space back.
+  cursor.beginEditBlock();
+  cursor.setPosition(paragraph_start, QTextCursor::KeepAnchor);
+  cursor.removeSelectedText();
+  if (cursor.block().text().isEmpty()) {
+    cursor.setBlockCharFormat(format);  // the marker of an empty item is drawn in it
+  }
+  apply_text_paragraph_metrics_to_editor(editor, metrics);
+  cursor.endEditBlock();
+  set_text_editor_typing_format(editor, format);
+  mark_text_editor_changed(&editor);  // a lone marker is laid out in the typing format
+  emit editor.cursorPositionChanged();  // the options bar and the Paragraph panel follow
 }
 
 void MainWindow::toggle_text_list_in_active_editor(bool numbered) {
@@ -17832,9 +17946,9 @@ MainWindow::TextEditorPreviewRender MainWindow::render_text_editor_preview(QText
       std::max(kMinimumTextBoxDocumentSize, editor.property("patchy.documentTextHeight").toInt());
   const auto boxed_text =
       text_flow_is_box(editor.property("patchy.documentTextFlow").toString());
-  const auto text_color = editor.property("patchy.documentTextColor").value<QColor>().isValid()
-                              ? editor.property("patchy.documentTextColor").value<QColor>()
-                              : canvas_->primary_color();
+  auto text_color = editor.property("patchy.documentTextColor").value<QColor>().isValid()
+                        ? editor.property("patchy.documentTextColor").value<QColor>()
+                        : canvas_->primary_color();
   const auto text_anti_alias = std::clamp(editor.property("patchy.documentTextAntiAlias").toInt(), 0, 16);
   auto text_family = editor.property("patchy.documentTextFamily").toString();
   if (text_family.trimmed().isEmpty()) {
@@ -17854,6 +17968,7 @@ MainWindow::TextEditorPreviewRender MainWindow::render_text_editor_preview(QText
   settings.photoshop_layout = text_editor_uses_photoshop_layout(editor);
   settings.vertical = text_editor_is_vertical(editor);
   apply_text_editor_contour(settings, editor);
+  style_lone_list_marker(editor, settings, text_color);
   const auto paragraph_runs = paragraph_runs_from_document(document_text);
   const auto rich_text_runs = rich_text_runs_from_document(document_text, settings, text_color);
   settings.html = document_html_from_text_runs(text_of_document(document_text), rich_text_runs, settings, text_color);
@@ -17993,7 +18108,8 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
   // composition is part of it here, so a first kana in an empty session previews too.
   auto document_text = document_from_editor_in_document_units(*editor, canvas_->zoom());
   const auto text = text_of_document(*document_text);
-  if (text.trimmed().isEmpty()) {
+  // A list item without letters still shows its marker.
+  if (text.trimmed().isEmpty() && !text_document_has_list(*document_text)) {
     // As above: consume the vacated region, or an all-deleted session leaves a ghost on screen.
     if (const auto vacated = hide_text_editor_source_layer(editor); !vacated.isEmpty()) {
       canvas_->document_changed_effect_bounds(vacated);

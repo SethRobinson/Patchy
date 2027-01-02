@@ -40963,6 +40963,14 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <source>Fit Lines to Width</source>
         <translation>Zeilen an Breite anpassen</translation>
     </message>
+    <message>
+        <source>Start bulleted and numbered lists while typing</source>
+        <translation>Aufzählungen und nummerierte Listen beim Tippen beginnen</translation>
+    </message>
+    <message>
+        <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation>Wenn aktiviert, beginnt eine Liste, sobald am Anfang eines Absatzes -, *, 1. oder a. und ein Leerzeichen getippt werden. %CTRL%+Z direkt danach bringt das Getippte zurück. Wenn deaktiviert, beginnen Listen nur über das Bedienfeld Absatz.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

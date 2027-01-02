@@ -31,6 +31,28 @@ constexpr BulletRow kDashRow{"-", kSmallSquare, kCircle, kOpenSquare};
 constexpr BulletRow kCircleRow{kCircle, kSmallSquare, kBullet, kOpenSquare};
 constexpr BulletRow kSquareRow{kSmallSquare, kBullet, kCircle, kOpenSquare};
 
+struct TypedMark {
+  std::string_view mark;
+  TextListStyle style;
+};
+constexpr std::array<TypedMark, 15> kTypedMarks{{
+    {"-", TextListStyle::Dash},
+    {"*", TextListStyle::Bullet},
+    {kBullet, TextListStyle::Bullet},
+    {"1.", TextListStyle::Number},
+    {"1)", TextListStyle::Number},
+    {"01.", TextListStyle::Number01},
+    {"01)", TextListStyle::Number01},
+    {"001.", TextListStyle::Number001},
+    {"001)", TextListStyle::Number001},
+    {"a.", TextListStyle::LowerAlpha},
+    {"a)", TextListStyle::LowerAlpha},
+    {"A)", TextListStyle::UpperAlpha},
+    {"i.", TextListStyle::LowerRoman},
+    {"i)", TextListStyle::LowerRoman},
+    {"I)", TextListStyle::UpperRoman},
+}};
+
 // a to z, then aa, bb, cc: the letter again for every round of the alphabet.
 std::string alphabetic(int number, char first) {
   const auto index = number - 1;
@@ -106,6 +128,12 @@ TextListStyle text_list_style_from_index(long long index) noexcept {
 bool text_list_style_is_numbered(TextListStyle style) noexcept {
   return style != TextListStyle::None && style != TextListStyle::Bullet && style != TextListStyle::Dash &&
          style != TextListStyle::Circle && style != TextListStyle::Square;
+}
+
+std::optional<TextListStyle> text_list_style_for_typed_mark(std::string_view mark) noexcept {
+  const auto found =
+      std::find_if(kTypedMarks.begin(), kTypedMarks.end(), [mark](const TypedMark& entry) { return entry.mark == mark; });
+  return found != kTypedMarks.end() ? std::optional(found->style) : std::nullopt;
 }
 
 std::string text_list_marker(TextList list, int number) {

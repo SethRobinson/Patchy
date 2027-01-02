@@ -55,7 +55,10 @@ Split from [legal-constraints.md](legal-constraints.md): the binding entries for
   - **A plain paragraph ends every count; a bullet ends the counts at its own level and deeper.** The next number starts at 1. This holds for a Photoshop file that counts on, too: its settings are kept, and a redraw shows Patchy's count.
   - **Taking the list off leaves a plain paragraph.** No command, key or option keeps it as part of the item above, keeps its item indent, hides only its number, or continues the numbering behind it.
   - **No "continue numbering", "start at" or "restart" control** without a new claim read. Nothing in the interface or the scripting calls a paragraph without a marker part of an item.
-  - **A list starts only where the user sets one.** Nothing is read from typed characters (US 11636260 and US 10430512 are the closest seen; that feature needs its own search).
+  - **A list starts only where the user sets one or types its mark** (searched and compared 2027-01-02, [record](patent-research-text-lists.md#lists-that-start-while-typing), [design](text-lists.md#lists-from-typed-marks)): one of a fixed table of whole marks, just typed at the start of a paragraph, and a space.
+    - Never look for lists in text that is pasted, opened, imported or already there, and never make the table from patterns or rules (Adobe's application US 2026/0099662, filed 2024-10-07: look at its claims as granted first).
+    - Never count, store or react to an Undo of it: only the preference turns it off (US 8732575, to about 2032-10).
+    - No highlight, button or menu at a list that started, and no second way back beside Undo, without a new claim read (US 12204848).
   - **A marker is letters of the font,** never an image with a number over it (Adobe US 11430166, to about 2041-09).
 
 ## Shape drag points

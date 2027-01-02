@@ -41571,6 +41571,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Fit Lines to Width</source>
         <translation>ملاءمة الأسطر مع العرض</translation>
     </message>
+    <message>
+        <source>Start bulleted and numbered lists while typing</source>
+        <translation>بدء القوائم النقطية والمرقمة أثناء الكتابة</translation>
+    </message>
+    <message>
+        <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation>عند التفعيل، تؤدي كتابة - أو * أو 1. أو a. ثم مسافة في بداية الفقرة إلى بدء قائمة. ويعيد %CTRL%+Z بعدها مباشرة ما كتبته. عند التعطيل، لا تبدأ القوائم إلا من لوحة الفقرة.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
