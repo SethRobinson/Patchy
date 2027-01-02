@@ -116,25 +116,19 @@ std::vector<std::uint8_t> unescape_engine_bytes(std::span<const std::uint8_t> by
 
 std::string decode_engine_string(std::span<const std::uint8_t> bytes) {
   const auto unescaped = unescape_engine_bytes(bytes);
-  if (unescaped.size() >= 2 && unescaped[0] == 0xFEU && unescaped[1] == 0xFFU) {
-    std::string decoded;
-    for (std::size_t index = 2; index + 1 < unescaped.size(); index += 2) {
-      const auto codepoint = (static_cast<std::uint32_t>(unescaped[index]) << 8U) |
-                             static_cast<std::uint32_t>(unescaped[index + 1]);
-      append_utf8(decoded, codepoint);
-    }
-    return decoded;
+  const bool big_endian = unescaped.size() >= 2 && unescaped[0] == 0xFEU && unescaped[1] == 0xFFU;
+  const bool little_endian = unescaped.size() >= 2 && unescaped[0] == 0xFFU && unescaped[1] == 0xFEU;
+  if (!big_endian && !little_endian) {
+    return std::string(unescaped.begin(), unescaped.end());
   }
-  if (unescaped.size() >= 2 && unescaped[0] == 0xFFU && unescaped[1] == 0xFEU) {
-    std::string decoded;
-    for (std::size_t index = 2; index + 1 < unescaped.size(); index += 2) {
-      const auto codepoint = (static_cast<std::uint32_t>(unescaped[index + 1]) << 8U) |
-                             static_cast<std::uint32_t>(unescaped[index]);
-      append_utf8(decoded, codepoint);
-    }
-    return decoded;
+  std::vector<std::uint16_t> units;
+  units.reserve(unescaped.size() / 2U);
+  for (std::size_t index = 2; index + 1 < unescaped.size(); index += 2) {
+    const auto high = unescaped[big_endian ? index : index + 1];
+    const auto low = unescaped[big_endian ? index + 1 : index];
+    units.push_back(static_cast<std::uint16_t>((static_cast<unsigned>(high) << 8U) | low));
   }
-  return std::string(unescaped.begin(), unescaped.end());
+  return utf16_units_to_utf8(units);
 }
 
 std::string normalize_photoshop_text(std::string_view text, std::span<const TextParagraphComposer> paragraphs) {

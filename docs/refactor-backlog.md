@@ -87,7 +87,9 @@ prioritize work. Recheck the target's cost in a recent opt-dev Ninja log.
   `metadata_containers.cpp`, `formats/pdf_fonts.cpp`, `formats/svg_xml.cpp`, `psd/csh_io.cpp`,
   `psd/engine_data.cpp`, `psd/psd_descriptor.cpp`, `psd/psd_io_common.cpp`,
   `psd/psd_image_resources.cpp` twice); the PSD reader already has `utf16_units_to_utf8`
-  (`psd_io_internal.hpp`), so compare lone-surrogate handling before sharing one decoder. The
+  (`psd_io_internal.hpp`), which the type records use, so compare lone-surrogate handling before
+  sharing one decoder: the descriptor, layer-name and channel-name readers turn a first half and the
+  unit after it into one `?`, and a second half or a last one into invalid UTF-8. The
   Linux and wasm HEIF readers share the lcms transform setup; Windows HEIF and JXR share the WIC
   colour transform.
 - PSD `document_alpha_mask_layer` resembles

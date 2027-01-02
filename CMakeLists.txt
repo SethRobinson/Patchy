@@ -3001,6 +3001,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/psd_text_tests.cpp
     tests/core/psd_legacy_text_tests.cpp
     tests/core/psd_dynamic_text_tests.cpp
+    tests/core/psd_text_surrogates_tests.cpp
     tests/core/text_engine_block_tests.cpp
     tests/core/text_list_tests.cpp
     tests/core/text_path_tests.cpp
@@ -3210,6 +3211,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/color_window_tests.cpp
       tests/ui/text_character_styles_tests.cpp
       tests/ui/text_run_language_tests.cpp
+      tests/ui/text_surrogate_tests.cpp
       tests/ui/text_options_bar_toggles_tests.cpp
       tests/ui/flat_image_format_tests.cpp
       tests/ui/smart_filter_tests.cpp

@@ -171,6 +171,7 @@ ff816697719a152d 0aae12782dc13be1 photoshop-text-point-auto-leading.psd
 e8b25f1100c4952d f0bc2cd0203e62a1 photoshop-text-point-fixed-leading.psd
 84826573a0d18355 70d3b3aea07a5ee5 photoshop-text-point-transformed.psd
 9f268ff43add0abb 2970b043cbe68d1f photoshop-text-rtl-hebrew.psd
+e0e41ec8ca641d3e d1cbdee90115106a photoshop-text-surrogates.psd
 e13748be2fac3ee4 7d68e3bf711f3c2c photoshop-text-track-box-bold-shift-m8.psd
 d4be90ad4c541777 1dd8a90067f08d2b photoshop-text-track-box-center-m80.psd
 ca68cacc9894d66c 4cbeb2ed326c2a48 photoshop-text-track-box-center-p200.psd

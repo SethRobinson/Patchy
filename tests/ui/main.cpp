@@ -582,6 +582,7 @@ int main(int argc, char* argv[]) {
            color_window_tests,
            text_character_styles_tests,
            text_run_language_tests,
+           text_surrogate_tests,
            text_options_bar_toggles_tests,
            flat_image_format_tests,
            smart_filter_tests,
