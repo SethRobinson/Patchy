@@ -2,6 +2,7 @@
 #include "ui/image_document_io.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui/text_layout.hpp"
+#include "ui/text_list_markers.hpp"
 #include "ui/text_area_layout.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/edit_conversions.hpp"
@@ -176,8 +177,12 @@ bool format_needs_glyph_run_draw(const QTextCharFormat& format) {
          format.property(kTextFauxItalicFormatProperty).toBool() || stretched_face(format).scaled();
 }
 
-// Whether any fragment needs the per-line draw path: a bar to place, or glyph-run drawing.
+// Whether any fragment needs the per-line draw path: a bar to place, or glyph-run drawing. The markers
+// of a list have no other.
 bool document_needs_line_items(const QTextDocument& document) {
+  if (document_has_list_markers(document)) {
+    return true;
+  }
   for (auto block = document.begin(); block.isValid(); block = block.next()) {
     for (auto it = block.begin(); !it.atEnd(); ++it) {
       const auto fragment = it.fragment();
@@ -194,6 +199,9 @@ bool document_needs_line_items(const QTextDocument& document) {
 }
 
 bool line_has_render_features(const QTextBlock& block, const QTextLine& line) {
+  if (line.lineNumber() == 0 && !list_marker_text(block).isEmpty()) {
+    return true;
+  }
   const auto line_start = block.position() + line.textStart();
   const auto line_end = line_start + line.textLength();
   for (auto it = block.begin(); !it.atEnd(); ++it) {
@@ -514,19 +522,21 @@ void grow_vertical_rect_to_wide_letters(QRectF& local_rect, const VerticalTextLa
   auto right = local_rect.right();
   for (const auto& column : plan.columns) {
     const bool cut = column.axis - column.em / 2.0 < local_rect.left();
-    for (const auto& cell : column.cells) {
-      const bool wide = !cell.space && (cut || cell.rotated || cell.em > column.em + 0.01);
-      if ((cell.shift == 0.0 && !wide) || std::abs(cell.shift) > kFurthestShift) {
-        continue;
+    for (const auto* cells : {&column.cells, &column.marker_cells}) {
+      for (const auto& cell : *cells) {
+        const bool wide = !cell.space && (cut || cell.rotated || cell.em > column.em + 0.01);
+        if ((cell.shift == 0.0 && !wide) || std::abs(cell.shift) > kFurthestShift) {
+          continue;
+        }
+        const auto glyph_width = cell.rotated ? 0.0 : cell.glyph_end - cell.glyph_start;
+        // A letter on its side is centred by its cap height, so its descender reaches furthest.
+        const auto room = cell.shift != 0.0 ? std::max(bleed, psd::vertical_text_bleed_for_size(cell.em))
+                                            : (cell.rotated ? 0.2 * cell.em : 1.0);
+        const auto reach = std::max(cell.em, glyph_width) / 2.0 + room;
+        const auto axis = column.axis + cell.shift;
+        left = std::min(left, std::floor(axis - reach));
+        right = std::max(right, std::ceil(axis + reach));
       }
-      const auto glyph_width = cell.rotated ? 0.0 : cell.glyph_end - cell.glyph_start;
-      // A letter on its side is centred by its cap height, so its descender reaches furthest.
-      const auto room = cell.shift != 0.0 ? std::max(bleed, psd::vertical_text_bleed_for_size(cell.em))
-                                          : (cell.rotated ? 0.2 * cell.em : 1.0);
-      const auto reach = std::max(cell.em, glyph_width) / 2.0 + room;
-      const auto axis = column.axis + cell.shift;
-      left = std::min(left, std::floor(axis - reach));
-      right = std::max(right, std::ceil(axis + reach));
     }
   }
   if (left < local_rect.left() || right > local_rect.right()) {
@@ -554,9 +564,8 @@ VerticalRenderPlan vertical_render_plan(const QTextDocument& document, const Tex
     if (result.local_rect.width() * result.local_rect.height() > 16777216.0) {
       QRectF cells;
       for (const auto& column : result.plan.columns) {
-        const double bottom = column.cells.empty() ? column.top + column.em
-            : column.cells.back().top + column.cells.back().advance;
-        const QRectF rect(column.axis-column.em/2.0, column.top, column.em, std::max(1.0,bottom-column.top));
+        const auto [top, bottom] = column.extent();
+        const QRectF rect(column.axis-column.em/2.0, top, column.em, bottom-top);
         cells = cells.isNull() ? rect : cells.united(rect);
       }
       result.local_rect = cells.isEmpty() ? QRectF(result.plan.cell_rect.topLeft(), QSizeF(1.0,1.0))
@@ -990,24 +999,14 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
                                     const QTransform& document_transform, QPainter& painter, bool snap,
                                     double strong_stroke) {
   const auto& line = item.line;
-  if (!line.isValid() || line.textLength() <= 0) {
+  if (!line.isValid()) {
     return;
   }
   const int line_start = block.position() + line.textStart();
   const int line_end = line_start + line.textLength();
   const double scale_x = document_transform.m11() > 0.0 ? document_transform.m11() : 1.0;
   const double scale_y = document_transform.m22() > 0.0 ? document_transform.m22() : 1.0;
-  for (auto it = block.begin(); !it.atEnd(); ++it) {
-    const auto fragment = it.fragment();
-    if (!fragment.isValid() || fragment.length() <= 0) {
-      continue;
-    }
-    const int from = std::max(fragment.position(), line_start);
-    const int to = std::min(fragment.position() + fragment.length(), line_end);
-    if (to <= from) {
-      continue;
-    }
-    const auto format = fragment.charFormat();
+  const auto draw_runs = [&](const QList<QGlyphRun>& runs, const QTextCharFormat& format) {
     const auto color = text_format_color(format);
     const auto outline = glyph_outline_pen(format, color, strong_stroke);
     const bool outlined = outline.style() != Qt::NoPen && outline.widthF() > 0.0;
@@ -1019,7 +1018,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
     }
     // Unstretched runs keep the plain glyph-run draw.
     const auto face = stretched_face(format);
-    for (auto run : fragment_glyph_runs(block, line, from, to, format)) {
+    for (auto run : runs) {
       auto positions = run.positions();
       for (auto& position : positions) {
         // QGlyphRun positions omit QTextCharFormat's baseline offset, unlike
@@ -1085,6 +1084,22 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
       draw_document_glyph_run(painter, item.block_origin, run, color);
     }
     painter.restore();
+  };
+  if (const auto marker = list_marker_on_line(block, line); marker.has_value()) {
+    draw_runs(marker->runs, marker->format);
+  }
+  for (auto it = block.begin(); !it.atEnd(); ++it) {
+    const auto fragment = it.fragment();
+    if (!fragment.isValid() || fragment.length() <= 0) {
+      continue;
+    }
+    const int from = std::max(fragment.position(), line_start);
+    const int to = std::min(fragment.position() + fragment.length(), line_end);
+    if (to <= from) {
+      continue;
+    }
+    const auto format = fragment.charFormat();
+    draw_runs(fragment_glyph_runs(block, line, from, to, format), format);
   }
 }
 
@@ -1098,87 +1113,94 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
 // A baseline shift moves the letter across the column, to the right when raised.
 void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
   for (const auto& column : plan.vertical_plan.columns) {
-    for (const auto& cell : column.cells) {
-      if (cell.length <= 0 || !column.line.isValid()) {
-        continue;
-      }
-      const auto runs = column.line.glyphRuns(cell.position - column.block_position, cell.length);
-      if (runs.isEmpty()) {
-        continue;
-      }
-      const auto axis = column.axis + cell.shift;
-      const auto glyph_center = (cell.glyph_start + cell.glyph_end) / 2.0;
-      QPointF origin(axis - glyph_center, cell.baseline - (column.line.y() + column.line.ascent()));
-      QTransform stretch;
-      painter.save();
-      if (cell.rotated) {
-        // Rotated Roman: the horizontal glyph run turns 90 degrees clockwise so its advance runs
-        // down the column and its ascenders point right, with the cap height centred on the column
-        // axis (Photoshop's Standard Vertical Roman Alignment).
-        const auto font = cell.format.font();
-        const auto cap = photoshop_cap_height_fraction(font) *
-                         (font.pixelSize() > 0 ? font.pixelSize() * cell.scale_across : cell.em);
-        painter.translate(axis - cap / 2.0, cell.top);
-        painter.rotate(90.0);
-        origin = QPointF(-cell.glyph_start, -(column.line.y() + column.line.ascent()));
-        stretch = QTransform::fromScale(cell.scale_along, cell.scale_across);
-      } else if (plan.faux_italic_render && cell.format.property(kTextFauxItalicFormatProperty).toBool()) {
-        painter.setTransform(faux_italic_shear(cell.baseline), true);
-      }
-      auto color = cell.format.foreground().color();
-      if (!color.isValid()) {
-        color = QColor(Qt::black);
-      }
-      const auto outline = glyph_outline_pen(cell.format, color, plan.strong_stroke);
-      const bool outlined = outline.style() != Qt::NoPen && outline.widthF() > 0.0;
-      const auto face = stretched_face(cell.format);
-      if (outlined) {
-        painter.setRenderHint(QPainter::Antialiasing, painter.testRenderHint(QPainter::TextAntialiasing));
-        for (const auto& run : runs) {
-          const auto image_font = face.scaled() ? face.image_font(run.rawFont()) : std::nullopt;
-          const auto raw_font = image_font.has_value() ? *image_font : run.rawFont();
-          const auto indexes = run.glyphIndexes();
-          const auto positions = run.positions();
-          for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
-            auto path = raw_font.pathForGlyph(indexes[index]);
-            if (image_font.has_value()) {
-              path = QTransform::fromScale(face.image_scale, 1.0).map(path);
+    // Cells of `line`, whose text starts at position `start` of theirs.
+    const auto draw_cells = [&](const std::vector<VerticalTextCell>& cells, const QTextLine& line, int start) {
+      for (const auto& cell : cells) {
+        if (cell.length <= 0 || !line.isValid()) {
+          continue;
+        }
+        const auto runs = line.glyphRuns(cell.position - start, cell.length);
+        if (runs.isEmpty()) {
+          continue;
+        }
+        const auto axis = column.axis + cell.shift;
+        const auto glyph_center = (cell.glyph_start + cell.glyph_end) / 2.0;
+        QPointF origin(axis - glyph_center, cell.baseline - (line.y() + line.ascent()));
+        QTransform stretch;
+        painter.save();
+        if (cell.rotated) {
+          // Rotated Roman: the horizontal glyph run turns 90 degrees clockwise so its advance runs
+          // down the column and its ascenders point right, with the cap height centred on the column
+          // axis (Photoshop's Standard Vertical Roman Alignment).
+          const auto font = cell.format.font();
+          const auto cap = photoshop_cap_height_fraction(font) *
+                           (font.pixelSize() > 0 ? font.pixelSize() * cell.scale_across : cell.em);
+          painter.translate(axis - cap / 2.0, cell.top);
+          painter.rotate(90.0);
+          origin = QPointF(-cell.glyph_start, -(line.y() + line.ascent()));
+          stretch = QTransform::fromScale(cell.scale_along, cell.scale_across);
+        } else if (plan.faux_italic_render && cell.format.property(kTextFauxItalicFormatProperty).toBool()) {
+          painter.setTransform(faux_italic_shear(cell.baseline), true);
+        }
+        auto color = cell.format.foreground().color();
+        if (!color.isValid()) {
+          color = QColor(Qt::black);
+        }
+        const auto outline = glyph_outline_pen(cell.format, color, plan.strong_stroke);
+        const bool outlined = outline.style() != Qt::NoPen && outline.widthF() > 0.0;
+        const auto face = stretched_face(cell.format);
+        if (outlined) {
+          painter.setRenderHint(QPainter::Antialiasing, painter.testRenderHint(QPainter::TextAntialiasing));
+          for (const auto& run : runs) {
+            const auto image_font = face.scaled() ? face.image_font(run.rawFont()) : std::nullopt;
+            const auto raw_font = image_font.has_value() ? *image_font : run.rawFont();
+            const auto indexes = run.glyphIndexes();
+            const auto positions = run.positions();
+            for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
+              auto path = raw_font.pathForGlyph(indexes[index]);
+              if (image_font.has_value()) {
+                path = QTransform::fromScale(face.image_scale, 1.0).map(path);
+              }
+              path.translate(origin + positions[index]);
+              if (!stretch.isIdentity()) {
+                path = stretch.map(path);  // not the painter: the stroke stays equally wide all round
+              }
+              painter.fillPath(path, color);
+              painter.strokePath(path, outline);
             }
-            path.translate(origin + positions[index]);
-            if (!stretch.isIdentity()) {
-              path = stretch.map(path);  // not the painter: the stroke stays equally wide all round
+          }
+        } else {
+          if (!stretch.isIdentity()) {
+            painter.setTransform(stretch, true);
+          }
+          for (const auto& run : runs) {
+            const auto image_font = face.scaled() ? face.image_font(run.rawFont()) : std::nullopt;
+            if (!image_font.has_value()) {
+              draw_document_glyph_run(painter, origin, run, color);
+              continue;
             }
-            painter.fillPath(path, color);
-            painter.strokePath(path, outline);
+            const auto indexes = run.glyphIndexes();
+            const auto positions = run.positions();
+            for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
+              QGlyphRun single;
+              single.setRawFont(*image_font);
+              single.setGlyphIndexes({indexes[index]});
+              single.setPositions({QPointF(0.0, 0.0)});
+              painter.save();
+              painter.translate(origin + positions[index]);
+              painter.scale(face.image_scale, 1.0);
+              draw_document_glyph_run(painter, QPointF(0.0, 0.0), single, color);
+              painter.restore();
+            }
           }
         }
-      } else {
-        if (!stretch.isIdentity()) {
-          painter.setTransform(stretch, true);
-        }
-        for (const auto& run : runs) {
-          const auto image_font = face.scaled() ? face.image_font(run.rawFont()) : std::nullopt;
-          if (!image_font.has_value()) {
-            draw_document_glyph_run(painter, origin, run, color);
-            continue;
-          }
-          const auto indexes = run.glyphIndexes();
-          const auto positions = run.positions();
-          for (int index = 0; index < indexes.size() && index < positions.size(); ++index) {
-            QGlyphRun single;
-            single.setRawFont(*image_font);
-            single.setGlyphIndexes({indexes[index]});
-            single.setPositions({QPointF(0.0, 0.0)});
-            painter.save();
-            painter.translate(origin + positions[index]);
-            painter.scale(face.image_scale, 1.0);
-            draw_document_glyph_run(painter, QPointF(0.0, 0.0), single, color);
-            painter.restore();
-          }
-        }
+        painter.restore();
       }
-      painter.restore();
+    };
+    if (column.marker_layout != nullptr && column.marker_layout->lineCount() > 0) {
+      draw_cells(column.marker_cells, column.marker_layout->lineAt(0), 0);
     }
+    draw_cells(column.cells, column.line, column.block_position);
   }
 }
 
@@ -1208,27 +1230,18 @@ struct PathFragment {
 std::vector<PathFragment> path_line_fragments(const QTextBlock& block, const BoxTextLineRenderItem& item) {
   std::vector<PathFragment> fragments;
   const auto& line = item.line;
-  if (!block.isValid() || !line.isValid() || line.textLength() <= 0) {
+  if (!block.isValid() || !line.isValid()) {
     return fragments;
   }
   const int line_start = block.position() + line.textStart();
   const int line_end = line_start + line.textLength();
-  for (auto it = block.begin(); !it.atEnd(); ++it) {
-    const auto fragment = it.fragment();
-    if (!fragment.isValid() || fragment.length() <= 0) {
-      continue;
-    }
-    const int from = std::max(fragment.position(), line_start);
-    const int to = std::min(fragment.position() + fragment.length(), line_end);
-    if (to <= from) {
-      continue;
-    }
+  const auto append_runs = [&](const QList<QGlyphRun>& runs, const QTextCharFormat& format) {
     PathFragment out;
-    out.format = fragment.charFormat();
+    out.format = format;
     out.color = text_format_color(out.format);
     const auto face = stretched_face(out.format);
     const double shift = out.format.property(kTextBaselineShiftFormatProperty).toDouble();
-    for (const auto& run : fragment_glyph_runs(block, line, from, to, out.format)) {
+    for (const auto& run : runs) {
       const auto indexes = run.glyphIndexes();
       const auto positions = run.positions();
       auto glyph_font = run.rawFont();
@@ -1258,6 +1271,22 @@ std::vector<PathFragment> path_line_fragments(const QTextBlock& block, const Box
       }
     }
     fragments.push_back(std::move(out));
+  };
+  if (const auto marker = list_marker_on_line(block, line); marker.has_value()) {
+    append_runs(marker->runs, marker->format);
+  }
+  for (auto it = block.begin(); !it.atEnd(); ++it) {
+    const auto fragment = it.fragment();
+    if (!fragment.isValid() || fragment.length() <= 0) {
+      continue;
+    }
+    const int from = std::max(fragment.position(), line_start);
+    const int to = std::min(fragment.position() + fragment.length(), line_end);
+    if (to <= from) {
+      continue;
+    }
+    const auto format = fragment.charFormat();
+    append_runs(fragment_glyph_runs(block, line, from, to, format), format);
   }
   return fragments;
 }
@@ -1479,7 +1508,9 @@ TextLayoutMetrics text_layout_metrics_for_plan(const TextRenderPlan& plan, const
         // The plan aligned the line without what Qt counts too much; its middle and its end lie there.
         line_rect.setWidth(line_rect.width() - photoshop_line_width_excess(first.block, first.line, false));
       }
-      const auto anchor_x = line_rect.left() + factor * line_rect.width();
+      // Photoshop moves a list item's text away from the anchor by the room of its marker.
+      const auto list_shift = list_text_offset(first.block) * (direction == Qt::RightToLeft ? -1.0 : 1.0);
+      const auto anchor_x = line_rect.left() + factor * line_rect.width() - list_shift;
       if (std::isfinite(anchor_x)) {
         metrics.anchor_x = anchor_x;
       }

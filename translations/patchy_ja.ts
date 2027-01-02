@@ -24653,8 +24653,8 @@ Do you want to replace it?</source>
         <translation>行送り、トラッキング、字形の比率、フォント機能</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>段落の配置、インデント、間隔</translation>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>段落の配置、インデント、間隔、箇条書き、番号付きリスト</translation>
     </message>
     <message>
         <source>Line the text up on its left edge</source>
@@ -40630,6 +40630,62 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>カーニング:</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>箇条書き</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>箇条書き: 各段落の先頭に記号を付けます。もう一度クリックすると外れます</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>番号付きリスト</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>番号付きリスト: 段落を追加、削除、移動すると番号も変わります。もう一度クリックすると外れます</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>リストの種類</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>選択した各段落が属するリストです。深いレベルには別の記号や番号が付きます</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>リストなし</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>黒丸</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>白丸</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>四角</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>ダッシュ</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>リスト:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>リスト内での段落の深さです。各レベルは、1 つ上のレベルの文字が始まる位置から始まります</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>リストのレベル:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44488,6 +44544,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>ビューを反転するドキュメントが開かれていません。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: paragraph.list は %2 のいずれかにしてください。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel は 0 から %2 までの整数にしてください。</translation>
     </message>
 </context>
 <context>

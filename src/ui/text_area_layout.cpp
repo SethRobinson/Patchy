@@ -374,7 +374,7 @@ VerticalTextLayoutPlan vertical_area_text_layout_plan(const QTextDocument& docum
         const auto spans = area.spans(axis, measure);
         for (std::size_t span = 0; span < spans.size() && (next < paragraph.cells.size() || paragraph.cells.empty());
              ++span) {
-          const auto room = spans[span].second - spans[span].first;
+          const auto room = paragraph.room_below_marker(spans[span].second - spans[span].first);
           auto end = paragraph.column_end(next, room, false);
           if (end == next && !paragraph.cells.empty()) {
             // A word too long for this place waits for one further on that holds it. One longer than
@@ -383,7 +383,7 @@ VerticalTextLayoutPlan vertical_area_text_layout_plan(const QTextDocument& docum
             for (auto later = span + 1U; later < spans.size(); ++later) {
               longest = std::max(longest, spans[later].second - spans[later].first);
             }
-            if (paragraph.word_at(next, longest).has_value()) {
+            if (paragraph.word_at(next, paragraph.room_below_marker(longest)).has_value()) {
               continue;
             }
             end = paragraph.column_end(next, room, true);
@@ -394,11 +394,7 @@ VerticalTextLayoutPlan vertical_area_text_layout_plan(const QTextDocument& docum
           auto column = paragraph.column(next, end, room);
           seen.include(column.measure);
           column.axis = axis;
-          column.top += spans[span].first;
-          for (auto& cell : column.cells) {
-            cell.top += spans[span].first;
-            cell.baseline += spans[span].first;
-          }
+          column.move_down(spans[span].first);
           columns.push_back(std::move(column));
           next = end;
           if (paragraph.cells.empty()) {

@@ -24653,8 +24653,8 @@ Do you want to replace it?</source>
         <translation>行距、字距、字形缩放和字体功能</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>段落对齐、缩进和间距</translation>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>段落对齐、缩进、间距、项目符号和编号列表</translation>
     </message>
     <message>
         <source>Line the text up on its left edge</source>
@@ -40630,6 +40630,62 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>字偶间距:</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>项目符号列表</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>项目符号列表：在每个段落前加上项目符号。再次点击可去掉</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>编号列表</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>编号列表：添加、删除或移动段落时编号会随之更新。再次点击可去掉</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>列表样式</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>每个所选段落所属的列表。更深的级别有各自的符号或编号</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>无列表</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>圆点</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>圆圈</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>方形</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>短横线</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>列表:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>段落在列表中的深度。每个级别从上一级文字开始的位置开始</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>列表级别:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44488,6 +44544,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>没有打开的文档可供翻转视图。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: paragraph.list 必须是 %2 之一。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel 必须是 0 到 %2 之间的整数。</translation>
     </message>
 </context>
 <context>

@@ -127,6 +127,15 @@ void psd_dynamic_text_conversion_covers_breaks_gaps_and_sides() {
         near(blank->runs[1].size, 20.0) && near(blank->runs[1].leading.value_or(0.0), 25.0));
   CHECK(blank.has_value() && near(blank->runs[2].size, 20.0) && near(blank->runs[3].leading.value_or(0.0), 30.0));
 
+  // Photoshop draws no list markers in a Block. An item's own line break is a line like any other.
+  auto item = paragraph_run(0, 3);
+  item.list = {patchy::TextListStyle::Number, 0};
+  const auto listed = patchy::psd::dynamic_block_as_point_text("a\xE2\x80\xA8" "b", {style_run(0, 3, 10.0)}, {item},
+                                                               {{0, 2, 0.0, 9.0, 9.0, 1.0}, {2, 1, 0.0, 9.0, 20.0, 1.0}}, 1.0);
+  CHECK(listed.has_value() && listed->text == "a\nb" && listed->paragraphs.size() == 2U);
+  CHECK(listed.has_value() && std::all_of(listed->paragraphs.begin(), listed->paragraphs.end(),
+                                          [](const auto& paragraph) { return paragraph.list.none(); }));
+
   // Centered and right-aligned text keeps its side, with the anchor there.
   const std::vector<DynamicTextLine> two{{0, 2, 0.0, 100.0, 50.0, 1.0}, {2, 1, 4.0, 108.0, 90.0, 1.0}};
   const auto centered = patchy::psd::dynamic_block_as_point_text("a\nb", {style_run(0, 3, 10.0)},

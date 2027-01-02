@@ -23906,8 +23906,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>מרווח שורות, ריווח אותיות, קנה מידה של גליפים ותכונות גופן</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>יישור פסקה, הזחות ומרווחים</translation>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>יישור פסקה, הזחות, מרווחים, תבליטים ורשימות ממוספרות</translation>
     </message>
     <message>
         <source>Line the text up on its left edge</source>
@@ -40782,6 +40782,62 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>קרנינג:</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>רשימת תבליטים</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>רשימת תבליטים: תבליט לפני כל פסקה. לחיצה נוספת מסירה אותו</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>רשימה ממוספרת</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>רשימה ממוספרת: המספרים מתעדכנים כשמוסיפים, מסירים או מזיזים פסקאות. לחיצה נוספת מסירה אותם</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>סגנון רשימה</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>הרשימה שכל פסקה נבחרת שייכת אליה. לרמות עמוקות יותר יש סימנים משלהן</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>ללא רשימה</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>תבליט</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>עיגול</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>ריבוע</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>מקף</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>רשימה:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>כמה עמוק הפסקה נמצאת ברשימה. כל רמה מתחילה במקום שבו מתחיל הטקסט של הרמה שמעליה</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>רמה ברשימה:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44646,6 +44702,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>אין מסמך פתוח שאפשר להפוך את התצוגה שלו.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: paragraph.list חייב להיות אחד מ-%2.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel חייב להיות מספר שלם בין 0 ל-%2.</translation>
     </message>
 </context>
 <context>

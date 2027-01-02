@@ -2,6 +2,7 @@
 
 #include "psd/psd_text_runs.hpp"
 #include "ui/text_document.hpp"
+#include "ui/text_list_markers.hpp"
 
 #include <QAbstractTextDocumentLayout>
 #include <QFontMetricsF>
@@ -932,6 +933,10 @@ std::optional<QRectF> photoshop_warp_box(const QTextDocument& document, bool box
       previous_space_after =
           i == text_layout->lineCount() - 1 ? std::max(0.0, block_format.bottomMargin()) : 0.0;
       last_descent = descent;
+      if (const auto marker = list_marker_on_line(block, line); marker.has_value()) {
+        left = std::min(left, block_rect.left() + marker->left);
+        right = std::max(right, block_rect.left() + marker->left + marker->advance);
+      }
       if (line.textLength() <= 0 || block.text().mid(line.textStart(), line.textLength()).trimmed().isEmpty()) {
         continue;
       }
@@ -1058,14 +1063,42 @@ QRectF glyph_runs_box(const QList<QGlyphRun>& runs, double stretch) {
   return ink;
 }
 
+// Glyphs of one format with their baseline shift and faux-bold stroke: the ones line_shifted_glyph_ink_rect
+// makes room for. Null without a shift, or with one further than that.
+QRectF shifted_runs_ink(const QList<QGlyphRun>& runs, const QTextCharFormat& format, const QRectF& without_outline) {
+  // Letters further off their line than this keep the plain band: the raster stops at 16384 px, and
+  // making room for them would push the rest of the text out of it.
+  constexpr double kFurthestShift = 8192.0;
+  const auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
+  if (shift == 0.0 || !(std::abs(shift) <= kFurthestShift)) {
+    return QRectF();
+  }
+  auto box = glyph_runs_box(runs, glyph_ink_stretch(format.font()));
+  if (box.isNull()) {
+    box = without_outline;
+  }
+  if (box.isNull()) {
+    return QRectF();
+  }
+  const auto outline = format.textOutline();
+  const auto stroke = (outline.style() != Qt::NoPen ? std::max(0.0, outline.widthF() / 2.0) : 0.0) + kEngineBoxSlack;
+  return box.adjusted(-stroke, -stroke, stroke, stroke).translated(0.0, -shift);
+}
+
 }  // namespace
 
 QRectF line_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPointF block_origin) {
-  if (!line.isValid() || line.textLength() <= 0) {
+  const auto marker = list_marker_on_line(block, line);
+  if (!line.isValid() || (line.textLength() <= 0 && !marker.has_value())) {
     return QRectF();
   }
   const auto inflation = glyph_ink_inflation(block, line);
   auto ink = glyph_runs_box(line.glyphRuns(), inflation.stretch);
+  if (marker.has_value()) {
+    // It has the format of the line's first letter, which the inflation covers.
+    const auto marker_ink = glyph_runs_box(marker->runs, inflation.stretch);
+    ink = ink.isNull() ? marker_ink : marker_ink.isNull() ? ink : ink.united(marker_ink);
+  }
   if (ink.isNull()) {
     return QRectF();
   }
@@ -1075,15 +1108,15 @@ QRectF line_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPoin
 }
 
 QRectF line_shifted_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPointF block_origin) {
-  if (!line.isValid() || line.textLength() <= 0) {
+  if (!line.isValid()) {
     return QRectF();
   }
-  // Letters further off their line than this keep the plain band: the raster stops at 16384 px, and
-  // making room for them would push the rest of the text out of it.
-  constexpr double kFurthestShift = 8192.0;
   const auto line_start = block.position() + line.textStart();
   const auto line_end = line_start + line.textLength();
   QRectF ink;
+  if (const auto marker = list_marker_on_line(block, line); marker.has_value()) {
+    ink = shifted_runs_ink(marker->runs, marker->format, QRectF());
+  }
   for (auto it = block.begin(); !it.atEnd(); ++it) {
     const auto fragment = it.fragment();
     if (!fragment.isValid()) {
@@ -1095,27 +1128,23 @@ QRectF line_shifted_glyph_ink_rect(const QTextBlock& block, const QTextLine& lin
       continue;
     }
     const auto format = fragment.charFormat();
-    const auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
-    if (shift == 0.0 || !(std::abs(shift) <= kFurthestShift)) {
+    if (format.property(kTextBaselineShiftFormatProperty).toDouble() == 0.0) {
       continue;
     }
     const auto from_in_block = from - block.position();
-    auto box = glyph_runs_box(line.glyphRuns(from_in_block, to - from), glyph_ink_stretch(format.font()));
-    if (box.isNull()) {
-      if (block.text().mid(from_in_block, to - from).trimmed().isEmpty()) {
-        continue;
-      }
-      // Glyphs with no outline box (a colour font): the face's own line box.
+    QRectF line_box;
+    if (!block.text().mid(from_in_block, to - from).trimmed().isEmpty()) {
+      // For glyphs with no outline box (a colour font): the face's own line box.
       const QFontMetricsF metrics(format.font());
       const auto baseline = line.y() + line.ascent();
-      box = QRectF(QPointF(line.cursorToX(from_in_block), baseline - metrics.ascent()),
-                   QPointF(line.cursorToX(to - block.position()), baseline + metrics.descent()))
-                .normalized();
+      line_box = QRectF(QPointF(line.cursorToX(from_in_block), baseline - metrics.ascent()),
+                        QPointF(line.cursorToX(to - block.position()), baseline + metrics.descent()))
+                     .normalized();
     }
-    const auto outline = format.textOutline();
-    const auto stroke = (outline.style() != Qt::NoPen ? std::max(0.0, outline.widthF() / 2.0) : 0.0) + kEngineBoxSlack;
-    box = box.adjusted(-stroke, -stroke, stroke, stroke).translated(0.0, -shift);
-    ink = ink.isNull() ? box : ink.united(box);
+    const auto box = shifted_runs_ink(line.glyphRuns(from_in_block, to - from), format, line_box);
+    if (!box.isNull()) {
+      ink = ink.isNull() ? box : ink.united(box);
+    }
   }
   return ink.isNull() ? ink : ink.translated(block_origin);
 }
@@ -1155,32 +1184,51 @@ QRectF document_glyph_ink_rect(const QTextDocument& document) {
   return ink;
 }
 
+void VerticalTextColumn::move_down(double distance) {
+  top += distance;
+  for (auto* list : {&cells, &marker_cells}) {
+    for (auto& cell : *list) {
+      cell.top += distance;
+      cell.baseline += distance;
+    }
+  }
+}
+
+std::pair<double, double> VerticalTextColumn::extent() const {
+  auto first = top;
+  auto last = cells.empty() ? top + em : cells.back().top + cells.back().advance;
+  if (!marker_cells.empty()) {
+    first = std::min(first, marker_cells.front().top);
+    last = std::max(last, marker_cells.back().top + marker_cells.back().advance);
+  }
+  return {first, std::max(first + 1.0, last)};
+}
+
 void VerticalTextLayoutPlan::translate(double dx, double dy) {
   for (auto& column : columns) {
     column.axis += dx;
-    column.top += dy;
-    for (auto& cell : column.cells) {
-      cell.top += dy;
-      cell.baseline += dy;
-    }
+    column.move_down(dy);
   }
   cell_rect.translate(dx, dy);
   anchor += QPointF(dx, dy);
 }
 
 bool VerticalTextLayoutPlan::has_shifted_letters() const {
-  return std::any_of(columns.begin(), columns.end(), [](const VerticalTextColumn& column) {
-    return std::any_of(column.cells.begin(), column.cells.end(),
-                       [](const VerticalTextCell& cell) { return cell.shift != 0.0; });
+  const auto shifted = [](const VerticalTextCell& cell) { return cell.shift != 0.0; };
+  return std::any_of(columns.begin(), columns.end(), [&shifted](const VerticalTextColumn& column) {
+    return std::any_of(column.cells.begin(), column.cells.end(), shifted) ||
+           std::any_of(column.marker_cells.begin(), column.marker_cells.end(), shifted);
   });
 }
 
 QRectF VerticalTextLayoutPlan::letters_rect() const {
   auto rect = cell_rect;
   for (const auto& column : columns) {
-    for (const auto& cell : column.cells) {
-      if (cell.shift != 0.0) {
-        rect = rect.united(QRectF(column.axis + cell.shift - cell.em / 2.0, cell.top, cell.em, cell.advance));
+    for (const auto* cells : {&column.cells, &column.marker_cells}) {
+      for (const auto& cell : *cells) {
+        if (cell.shift != 0.0) {
+          rect = rect.united(QRectF(column.axis + cell.shift - cell.em / 2.0, cell.top, cell.em, cell.advance));
+        }
       }
     }
   }
@@ -1257,7 +1305,47 @@ VerticalColumnMeasure vertical_measure_of(const QTextCharFormat& format, double 
 
 constexpr double kVerticalFitTolerance = 0.01;
 
+// The marker of a list item as cells from y = 0 on, each letter upright in its em.
+void add_vertical_list_marker(VerticalTextParagraph& paragraph, const QTextBlock& block, double paragraph_fraction) {
+  const auto text = list_marker_text(block);
+  if (text.isEmpty()) {
+    return;
+  }
+  const auto format = list_marker_format(block);
+  const auto layout = std::make_shared<QTextLayout>(text, format.font());
+  lay_out_list_marker(*layout, false);
+  if (layout->lineCount() == 0) {
+    return;
+  }
+  const auto line = layout->lineAt(0);
+  const auto along = vertical_marker_cell_advance(format);
+  const QFontMetricsF metrics(format.font());
+  const auto shift = format.property(kTextBaselineShiftFormatProperty).toDouble();
+  for (int index = 0; index < text.size(); ++index) {
+    VerticalTextCell cell;
+    cell.position = index;
+    cell.top = index * along;
+    cell.advance = along;
+    cell.baseline = cell.top + (along - (metrics.ascent() + metrics.descent())) / 2.0 + metrics.ascent();
+    cell.glyph_start = line.cursorToX(index);
+    cell.glyph_end = std::max(cell.glyph_start, line.cursorToX(index + 1) - format.font().letterSpacing());
+    cell.shift = std::isfinite(shift) ? shift : 0.0;
+    cell.em = std::max(1.0, photoshop_char_exact_size(format) *
+                                glyph_scale_property(format, kTextHorizontalScaleFormatProperty));
+    cell.measure = vertical_measure_of(format, paragraph_fraction);
+    cell.format = format;
+    paragraph.marker_cells.push_back(std::move(cell));
+  }
+  paragraph.marker_distance = list_marker_distance(block);
+  paragraph.marker_layout = layout;
+}
+
 }  // namespace
+
+double vertical_marker_cell_advance(const QTextCharFormat& format) {
+  return std::max(1.0, photoshop_char_exact_size(format) *
+                           glyph_scale_property(format, kTextVerticalScaleFormatProperty));
+}
 
 bool vertical_cluster_stands(const QString& text, int start, int end) {
   for (int index = start; index < end && index < text.size(); ++index) {
@@ -1327,6 +1415,10 @@ std::vector<VerticalTextParagraph> vertical_text_paragraphs(const QTextDocument&
       paragraph.space_before = first_of_block ? std::max(0.0, block_format.topMargin()) : 0.0;
       paragraph.last_of_block = line_index + 1 == line_count;
       paragraph.space_after = paragraph.last_of_block ? std::max(0.0, block_format.bottomMargin()) : 0.0;
+      paragraph.inset = list_text_offset(block);
+      if (first_of_block) {
+        add_vertical_list_marker(paragraph, block, paragraph_fraction);
+      }
       first_of_block = false;
 
       // Grapheme clusters of the line: one cell each.
@@ -1408,6 +1500,10 @@ std::vector<VerticalTextParagraph> vertical_text_paragraphs(const QTextDocument&
     }
   }
   return paragraphs;
+}
+
+double VerticalTextParagraph::room_below_marker(double room) const {
+  return std::max(0.0, room - inset);
 }
 
 std::optional<VerticalTextParagraph::Word> VerticalTextParagraph::word_at(std::size_t index, double room) const {
@@ -1507,6 +1603,17 @@ VerticalTextColumn VerticalTextParagraph::column(std::size_t first, std::size_t 
       cell.advance = *room - cell.top;
     }
   }
+  if (first == 0 && !marker_cells.empty()) {
+    column.marker_cells = marker_cells;
+    column.marker_layout = marker_layout;
+    for (auto& cell : column.marker_cells) {
+      cell.top += column.top - marker_distance;
+      cell.baseline += column.top - marker_distance;
+    }
+  }
+  if (inset != 0.0) {
+    column.move_down(inset);
+  }
   return column;
 }
 
@@ -1534,19 +1641,19 @@ VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, 
   // (0, 0) top-left corner is applied after.
   VerticalColumnFlow flow;
   flow.side = box_width;
-  const auto room = boxed ? std::optional<double>(box_height) : std::nullopt;
   double previous_space_after = 0.0;
   const auto paragraphs = vertical_text_paragraphs(document);
   if (!paragraphs.empty()) {
     plan.alignment = paragraphs.front().alignment;
   }
   for (const auto& paragraph : paragraphs) {
+    const auto room = boxed ? std::optional<double>(paragraph.room_below_marker(box_height)) : std::nullopt;
     std::size_t index = 0;
     do {
       auto end = paragraph.cells.size();
-      if (boxed && index < end) {
+      if (room.has_value() && index < end) {
         // A box shorter than a letter still takes one per column.
-        end = std::max(paragraph.column_end(index, box_height, true), index + 1U);
+        end = std::max(paragraph.column_end(index, *room, true), index + 1U);
       }
       auto column = paragraph.column(index, end, room);
       if (!flow.started) {
@@ -1576,9 +1683,9 @@ VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, 
   plan.columns.back().last_in_block = true;
   QRectF cells;
   for (const auto& column : plan.columns) {
-    const auto bottom = column.cells.empty() ? column.top + column.em : column.cells.back().top + column.cells.back().advance;
+    const auto [top, bottom] = column.extent();
     const auto width = std::max(column.em, column.across);
-    const QRectF rect(column.axis - width / 2.0, column.top, width, std::max(1.0, bottom - column.top));
+    const QRectF rect(column.axis - width / 2.0, top, width, bottom - top);
     cells = cells.isNull() ? rect : cells.united(rect);
   }
   if (boxed) {
@@ -1912,10 +2019,12 @@ TextLineGeometry TextLineGeometry::from_lines(const QTextDocument& document,
     }
     const auto block = document.findBlock(item.block_position);
     auto& entry = geometry.lines_.emplace_back(Line{item.line, item.block_origin, item.block_position,
-                                                    block.isValid() ? std::max(1, block.length()) : 1, {}, {}});
+                                                    block.isValid() ? std::max(1, block.length()) : 1, false, {}, {}});
     if (!block.isValid()) {
       continue;
     }
+    const auto line_last = item.line.textStart() + item.line.textLength() - 1;
+    entry.breaks = item.line.textLength() > 0 && block.text().at(line_last) == QChar::LineSeparator;
     if (block_shifted_position != item.block_position) {
       block_shifted_position = item.block_position;
       block_shifted.clear();
@@ -2005,15 +2114,10 @@ std::optional<double> TextLineGeometry::first_baseline() const {
   return first.block_origin.y() + first.line.y() + first.line.ascent();
 }
 
-QRectF TextLineGeometry::caret_rect(int position) const {
-  if (vertical_) {
-    return vertical_caret_rect(position);
-  }
+const TextLineGeometry::Line* TextLineGeometry::line_holding(int position) const {
   if (lines_.empty()) {
-    return {};
+    return nullptr;
   }
-  position = std::clamp(position, 0, maximum_position_);
-
   // Resolve the owning block FIRST, the way QTextDocument::findBlock does. A block's last
   // line ends before the paragraph separator, so a document-wide scan would answer the
   // previous block's last line for a position sitting at the start of the next block.
@@ -2024,7 +2128,6 @@ QRectF TextLineGeometry::caret_rect(int position) const {
       break;
     }
   }
-
   for (std::size_t index = 0; index < lines_.size(); ++index) {
     const auto& entry = lines_[index];
     if (entry.block_position != target_block) {
@@ -2034,29 +2137,60 @@ QRectF TextLineGeometry::caret_rect(int position) const {
     const auto line_end = line_start + entry.line.textLength();
     const bool last_line_of_block =
         index + 1 >= lines_.size() || lines_[index + 1].block_position != entry.block_position;
-    if (position < line_start || (position > line_end && !last_line_of_block)) {
-      continue;
+    const bool past_it = position > line_end || (position == line_end && entry.breaks);
+    if (position >= line_start && (!past_it || last_line_of_block)) {
+      return &entry;
     }
-    const auto relative = std::clamp(position - entry.block_position, entry.line.textStart(),
-                                     entry.line.textStart() + entry.line.textLength());
-    const auto x = entry.line.cursorToX(relative);
-    if (!entry.shifted.empty()) {
-      const auto here = entry.block_position + relative;
-      if (const auto* letters = shifted_letters_at(entry.shifted, here > line_start ? here - 1 : here);
-          letters != nullptr) {
-        const auto band = band_of(entry, letters);
-        return QRectF(entry.block_origin.x() + x, band.top, 1.0, std::ceil(band.glyph_height));
-      }
-    }
-    // The glyphs draw with their baseline at the line top + ascent; the font's line gap, which
-    // QTextLine::height() counts once leading is included, lies below the descent. Centering
-    // the caret in that height dropped it by half the gap (GitHub issue 384: about 7 px on
-    // Myriad Pro at 67 px, whose gap is 0.2 em).
-    const auto glyph_height = std::max<qreal>(
-        1.0, std::ceil(std::max<qreal>(1.0, entry.line.ascent()) + std::max<qreal>(0.0, entry.line.descent())));
-    return QRectF(entry.block_origin.x() + x, entry.block_origin.y() + entry.line.y(), 1.0, glyph_height);
   }
-  return {};
+  return nullptr;
+}
+
+QRectF TextLineGeometry::caret_rect(int position) const {
+  if (vertical_) {
+    return vertical_caret_rect(position);
+  }
+  position = std::clamp(position, 0, maximum_position_);
+  const auto* found = line_holding(position);
+  if (found == nullptr) {
+    return {};
+  }
+  const auto& entry = *found;
+  const auto line_start = entry.line.textStart();
+  const auto relative =
+      std::clamp(position - entry.block_position, line_start, line_start + entry.line.textLength());
+  const auto x = entry.line.cursorToX(relative);
+  if (!entry.shifted.empty()) {
+    const auto here = entry.block_position + relative;
+    if (const auto* letters = shifted_letters_at(entry.shifted, relative > line_start ? here - 1 : here);
+        letters != nullptr) {
+      const auto band = band_of(entry, letters);
+      return QRectF(entry.block_origin.x() + x, band.top, 1.0, std::ceil(band.glyph_height));
+    }
+  }
+  // The glyphs draw with their baseline at the line top + ascent; the font's line gap, which
+  // QTextLine::height() counts once leading is included, lies below the descent. Centering
+  // the caret in that height dropped it by half the gap (GitHub issue 384: about 7 px on
+  // Myriad Pro at 67 px, whose gap is 0.2 em).
+  const auto glyph_height = std::max<qreal>(
+      1.0, std::ceil(std::max<qreal>(1.0, entry.line.ascent()) + std::max<qreal>(0.0, entry.line.descent())));
+  return QRectF(entry.block_origin.x() + x, entry.block_origin.y() + entry.line.y(), 1.0, glyph_height);
+}
+
+std::vector<TextLineGeometry::LinePlace> TextLineGeometry::line_places() const {
+  std::vector<LinePlace> places;
+  places.reserve(lines_.size());
+  for (std::size_t index = 0; index < lines_.size(); ++index) {
+    const auto& entry = lines_[index];
+    LinePlace place;
+    place.start = entry.block_position + entry.line.textStart();
+    place.end = place.start + entry.line.textLength() - (entry.breaks ? 1 : 0);
+    place.wraps = !entry.breaks && index + 1 < lines_.size() &&
+                  lines_[index + 1].block_position == entry.block_position;
+    place.middle = entry.block_origin.y() + entry.line.y() + (entry.line.ascent() + entry.line.descent()) / 2.0;
+    place.start_x = entry.block_origin.x() + entry.line.cursorToX(entry.line.textStart());
+    places.push_back(place);
+  }
+  return places;
 }
 
 std::optional<std::pair<int, int>> TextLineGeometry::line_range_at(int position) const {
@@ -2068,35 +2202,12 @@ std::optional<std::pair<int, int>> TextLineGeometry::line_range_at(int position)
     const auto& column = columns_[column_index_at(position)];
     return std::make_pair(column.start, std::max(column.start, column.end));
   }
-  if (lines_.empty()) {
+  const auto* entry = line_holding(position);
+  if (entry == nullptr) {
     return std::nullopt;
   }
-
-  // Same block-first resolution as caret_rect: a block's last line ends before the paragraph
-  // separator, so a flat scan would hand the previous block's last line to a position at the
-  // start of the next block.
-  int target_block = lines_.back().block_position;
-  for (const auto& entry : lines_) {
-    if (position >= entry.block_position && position < entry.block_position + entry.block_length) {
-      target_block = entry.block_position;
-      break;
-    }
-  }
-  for (std::size_t index = 0; index < lines_.size(); ++index) {
-    const auto& entry = lines_[index];
-    if (entry.block_position != target_block) {
-      continue;
-    }
-    const auto line_start = entry.block_position + entry.line.textStart();
-    const auto line_end = line_start + entry.line.textLength();
-    const bool last_line_of_block =
-        index + 1 >= lines_.size() || lines_[index + 1].block_position != entry.block_position;
-    if (position < line_start || (position > line_end && !last_line_of_block)) {
-      continue;
-    }
-    return std::make_pair(line_start, std::max(line_start, line_end));
-  }
-  return std::nullopt;
+  const auto line_start = entry->block_position + entry->line.textStart();
+  return std::make_pair(line_start, line_start + std::max(0, entry->line.textLength()));
 }
 
 std::vector<QRectF> TextLineGeometry::selection_rects(int start, int end) const {

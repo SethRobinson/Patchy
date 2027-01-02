@@ -31,8 +31,42 @@ EngineNode triple(double a, double b, double c) {
   return engine_list_of({engine_number(a), engine_number(b), engine_number(c)});
 }
 
+// Photoshop's names of the list styles, in the order of TextListStyle.
+constexpr std::array<std::string_view, kTextListStyleCount> kPhotoshopListStyleNames{
+    "kPredefinedNumericListStyleTag",
+    "kPredefinedUppercaseAlphaListStyleTag",
+    "kPredefinedLowercaseAlphaListStyleTag",
+    "kPredefinedUppercaseRomanNumListStyleTag",
+    "kPredefinedLowercaseRomanNumListStyleTag",
+    "kPredefinedBulletListStyleTag",
+    "kPredefinedDashBulletListStyleTag",
+    "kPredefinedEmptyCircleBulletListStyleTag",
+    "kPredefinedFilledSquareBulletListStyleTag",
+    "kPredefinedSingleZeroPrefixNumericListStyleTag",
+    "kPredefinedDoubleZeroPrefixNumericListStyleTag",
+};
+
+// The style an entry of the document's list styles is: by its name, else by its kind of numbering
+// (/6: 1 to 5 as in TextListStyle, 6 a bullet, 7 and 8 the two with zeros in front).
+TextListStyle list_style_of(const EngineNode& entry) {
+  const auto* name = entry.at_path({"0", "0"});
+  if (const auto text = name != nullptr ? name->string_utf8() : std::nullopt; text.has_value()) {
+    const auto found = std::find(kPhotoshopListStyleNames.begin(), kPhotoshopListStyleNames.end(), *text);
+    if (found != kPhotoshopListStyleNames.end()) {
+      return static_cast<TextListStyle>(found - kPhotoshopListStyleNames.begin());
+    }
+  }
+  const auto* kind_node = entry.at_path({"0", "6"});
+  const auto kind = kind_node != nullptr ? kind_node->integer().value_or(0) : 0;
+  return kind >= 1 && kind <= 6  ? text_list_style_from_index(kind - 1)
+         : kind == 7             ? TextListStyle::Number01
+         : kind == 8             ? TextListStyle::Number001
+                                 : TextListStyle::None;
+}
+
 // The sparse paragraph sheet Photoshop 2026 writes for a layer of ours (30 keys, docs/txt2.md).
-EngineNode paragraph_sheet(const PsdTextParagraphRun& run) {
+// `list_index` is the run's list style in the document's list styles.
+EngineNode paragraph_sheet(const PsdTextParagraphRun& run, std::optional<std::size_t> list_index) {
   const auto fraction = std::isfinite(run.auto_leading_fraction) && run.auto_leading_fraction > 0.01 &&
                                 run.auto_leading_fraction < 10.0
                             ? run.auto_leading_fraction
@@ -68,8 +102,8 @@ EngineNode paragraph_sheet(const PsdTextParagraphRun& run) {
       {"29", engine_bool(run.every_line_composer)},
       {"33", engine_integer(run.direction == "rtl" ? 1 : 0)},
       {"35", engine_integer(std::clamp(run.composer, 0, 2))},
-      {"36", engine_nil()},
-      {"37", engine_integer(0)},
+      {"36", list_index.has_value() ? engine_integer(static_cast<long long>(*list_index)) : engine_nil()},
+      {"37", engine_integer(list_index.has_value() ? std::clamp(run.list.level, 0, kTextListLevelCount - 1) : 0)},
       // Kashida width (0 none to 4 stylistic, 2 medium by default), kept from the file.
       {"40", engine_integer(std::clamp(run.kashida_width, 0, 4))},
   });
@@ -245,6 +279,44 @@ std::optional<std::size_t> TextEngineBlock::object_frame_index(std::size_t index
     return std::nullopt;
   }
   return static_cast<std::size_t>(*value);
+}
+
+std::optional<std::size_t> TextEngineBlock::list_style_index(TextListStyle style) {
+  if (style == TextListStyle::None) {
+    return std::nullopt;
+  }
+  const auto find_style = [this, style]() -> std::optional<std::size_t> {
+    const auto* styles = root_.at_path({"0", "9", "0"});
+    if (styles == nullptr || !styles->is_list()) {
+      return std::nullopt;
+    }
+    for (std::size_t index = 0; index < styles->list.size(); ++index) {
+      if (list_style_of(styles->list[index]) == style) {
+        return index;
+      }
+    }
+    return std::nullopt;
+  };
+  if (const auto found = find_style(); found.has_value()) {
+    return found;
+  }
+  // A block written before Photoshop had lists has none of its styles: it gets the whole set.
+  const auto source = from_template();
+  const auto* set = source.root_.at_path({"0", "9"});
+  auto* resources = root_.at_path({"0"});
+  if (set == nullptr || resources == nullptr || !resources->is_dict()) {
+    return std::nullopt;
+  }
+  auto* styles = root_.at_path({"0", "9", "0"});
+  auto* order = root_.at_path({"0", "9", "1"});
+  const auto* entry = set->at_path({"0"});
+  if (styles == nullptr || !styles->is_list() || styles->list.empty() || order == nullptr || !order->is_list()) {
+    resources->set("9", *set);
+  } else if (entry != nullptr && entry->is_list() && static_cast<std::size_t>(style) < entry->list.size()) {
+    order->list.push_back(engine_dict_of({{"0", engine_integer(static_cast<long long>(styles->list.size()))}}));
+    styles->list.push_back(entry->list[static_cast<std::size_t>(style)]);
+  }
+  return find_style();
 }
 
 int TextEngineBlock::font_index(const std::string& postscript_name) {
@@ -602,6 +674,25 @@ std::vector<TextParagraphComposer> TextEngineBlock::object_paragraph_composers(s
         break;
       }
     }
+    for (const auto* candidate : {own, parent_sheet, document_sheet}) {
+      const auto* node = candidate != nullptr ? candidate->find("36") : nullptr;
+      if (node == nullptr) {
+        continue;
+      }
+      // /nil says that the paragraph is no list entry.
+      const auto* styles = root_.at_path({"0", "9", "0"});
+      const auto style_index = node->integer();
+      TextList paragraph_list;
+      if (style_index && *style_index >= 0 && styles != nullptr && styles->is_list() &&
+          static_cast<std::size_t>(*style_index) < styles->list.size()) {
+        paragraph_list.style = list_style_of(styles->list[static_cast<std::size_t>(*style_index)]);
+      }
+      if (!paragraph_list.none()) {
+        paragraph_list.level = resolve("37", kTextListLevelCount - 1).value_or(0);
+      }
+      entry.list = paragraph_list;
+      break;
+    }
     entry.hyphenated_word_size = key_value(own, "10", 1000);
     entry.pre_hyphen = key_value(own, "11", 1000);
     entry.post_hyphen = key_value(own, "12", 1000);
@@ -618,7 +709,7 @@ std::vector<TextParagraphComposer> TextEngineBlock::object_paragraph_composers(s
           entry.kashida_width.has_value() || entry.hyphenated_word_size.has_value() || entry.pre_hyphen.has_value() ||
           entry.post_hyphen.has_value() || entry.consecutive_hyphens.has_value() ||
           entry.hyphenation_zone.has_value() || entry.hyphenate_capitalized.has_value() ||
-          entry.every_line_composer.has_value();
+          entry.every_line_composer.has_value() || entry.list.has_value();
     result.push_back(entry);
   }
   if (!any) result.clear();
@@ -965,7 +1056,9 @@ EngineNode TextEngineBlock::author_object(const TextEngineInputs& inputs, std::s
   auto view_runs = engine_list();
   for (const auto& [run, length] : paragraphs) {
     // /6 = 0: the paragraph metrics are document pixels, like the style runs' /5 below.
-    auto sheet = engine_dict_of({{"0", engine_string("")}, {"5", paragraph_sheet(*run)}, {"6", engine_integer(0)}});
+    auto sheet = engine_dict_of({{"0", engine_string("")},
+                                 {"5", paragraph_sheet(*run, list_style_index(run->list.style))},
+                                 {"6", engine_integer(0)}});
     paragraph_runs.list.push_back(engine_dict_of(
         {{"0", engine_dict_of({{"0", std::move(sheet)}})}, {"1", engine_integer(length)}}));
     view_runs.list.push_back(

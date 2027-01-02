@@ -1,7 +1,7 @@
 # Reads back, through Photoshop, what each type layer of the given files says and how Photoshop
 # lays it out afresh (docs/txt2.md): per file <name>.json with every type layer's anchor (the
-# text click point in pixels), transform, anti-aliasing, kerning per style range, old-text flag,
-# textWarningLevel, box first-baseline rule and its bounds before and after a re-layout, and
+# text click point in pixels), transform, anti-aliasing, kerning per style range, list per paragraph,
+# old-text flag, textWarningLevel, box first-baseline rule and its bounds before and after a re-layout, and
 # <name>-relaid.png, the flattened document after Photoshop laid every type layer out again
 # (the layer's own textClickPoint set alone, which changes no paragraph or character setting:
 # docs/txt2-kept-settings.md, "Line composer"). Compare an original with a Patchy save of it
@@ -41,6 +41,18 @@ function boundsOf(ld) {
   var b = ld.getObjectValue(tid('bounds'));
   return '[' + [b.getUnitDoubleValue(tid('left')), b.getUnitDoubleValue(tid('top')), b.getUnitDoubleValue(tid('right')), b.getUnitDoubleValue(tid('bottom'))].join(',') + ']';
 }
+// "<numbering or bullet tag>/<tier>" of a paragraph's list (docs/txt2-lists.md), "none" without one.
+function listOf(ps) {
+  if (!ps.hasKey(tid('listStyle'))) { return 'none'; }
+  var ls = ps.getObjectValue(tid('listStyle')), name = '';
+  var keys = ['listStylePredefinedTag', 'bulletListStyleTag'];
+  for (var i = 0; i < keys.length; i++) {
+    if (!ls.hasKey(tid(keys[i]))) { continue; }
+    var tag = keyName(ls.getEnumerationValue(tid(keys[i])));
+    if (tag != 'listStylePredefinedTagNone') { name = tag; }
+  }
+  return name === '' ? 'none' : name + '/' + (ps.hasKey(tid('listTier')) ? ps.getInteger(tid('listTier')) : 0);
+}
 function describe(doc, L, path) {
   var ld = layerDesc(L.id);
   var d = ld.getObjectValue(tid('textKey'));
@@ -72,15 +84,17 @@ function describe(doc, L, path) {
     }
   } catch (e3) {}
   parts.push('"kerning":[' + kern.join(',') + ']');
-  var just = [];
+  var just = [], lists = [];
   try {
     var pr = d.getList(tid('paragraphStyleRange'));
     for (var p = 0; p < pr.count; p++) {
       var ps = pr.getObjectValue(p).getObjectValue(tid('paragraphStyle'));
       just.push(quote(ps.hasKey(tid('align')) ? keyName(ps.getEnumerationValue(tid('align'))) : '(not stated)'));
+      lists.push(quote(listOf(ps)));
     }
   } catch (e4) {}
   parts.push('"align":[' + just.join(',') + ']');
+  parts.push('"lists":[' + lists.join(',') + ']');
   try {
     var shapes = d.getList(tid('textShape'));
     if (shapes.count > 0) {

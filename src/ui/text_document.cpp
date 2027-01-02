@@ -2,6 +2,7 @@
 #include "ui/text_font_service.hpp"
 #include "ui/text_language_font.hpp"
 #include "ui/text_layout.hpp"
+#include "ui/text_list_markers.hpp"
 #include "ui/text_area_layout.hpp"
 #include "ui/text_path_layout.hpp"
 #include "ui/dialog_utils.hpp"
@@ -782,7 +783,7 @@ std::unique_ptr<QTextDocument> copy_text_document_formats(const QTextDocument& s
   document->setDocumentMargin(0);
   document->setDefaultFont(source.defaultFont());
   document->setDefaultTextOption(source.defaultTextOption());
-  document->setPlainText(source.toPlainText());
+  document->setPlainText(text_of_document(source));
 
   const int plain_length = static_cast<int>(document->toPlainText().size());
   for (auto block = source.begin(); block.isValid(); block = block.next()) {
@@ -2318,6 +2319,11 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
                         : settings.boxed && !settings.vertical ? static_cast<qreal>(result.text_width) : -1.0);
   if (!paragraph_runs.trimmed().isEmpty()) {
     apply_paragraph_runs_to_document(document, paragraph_runs, layout_scale);
+    // Before anything that depends on where the lines break.
+    apply_list_markers_to_document(document, layout_scale,
+                                   settings.vertical                                         ? TextListFlow::Vertical
+                                   : settings.boxed || settings.area.has_value() || on_path ? TextListFlow::Frame
+                                                                                             : TextListFlow::Point);
   }
   if (settings.boxed && !settings.area.has_value() && !settings.vertical) {
     // Before the forced flag below: this relays the document out once more.

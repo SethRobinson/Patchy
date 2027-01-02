@@ -7,7 +7,7 @@ These docs and the records they link are engineering comparisons: each states wh
 Related documents:
 
 - [legal-constraints-scanning.md](legal-constraints-scanning.md): the Divide Scanned Photos, Scan a Book to PDF, text recognition (OCR) and Find Matching Font entries.
-- [legal-constraints-interface.md](legal-constraints-interface.md): the canvas context menu, Layers panel filter, Home Screen recent files, Assets panel, Painted Pixel Outline, Font and style preview, Lines sized to one width, Shape drag points and alignment snapping entries.
+- [legal-constraints-interface.md](legal-constraints-interface.md): the canvas context menu, Layers panel filter, Home Screen recent files, Assets panel, Painted Pixel Outline, Font and style preview, Lines sized to one width, Bullets and numbering, Shape drag points and alignment snapping entries.
 - [legal-constraints-filters.md](legal-constraints-filters.md): the filter, Smart Object, retouching and G'MIC entries.
 - [legal-constraints-adjustments.md](legal-constraints-adjustments.md): the adjustment layer entries.
 - [legal-constraints-selection.md](legal-constraints-selection.md): the selection tool and command entries (Quick Select, automatic selection, Magnetic Lasso, Selection Brush, Color Range), the Color Replacement tool and the Background Eraser.
@@ -142,6 +142,10 @@ In [legal-constraints-interface.md](legal-constraints-interface.md#assets-panel)
 ## Lines sized to one width
 
 In [legal-constraints-interface.md](legal-constraints-interface.md#lines-sized-to-one-width) (GitHub issue 896, compared 2027-01-02, not built): each line from its own width and the box width only, line breaks by the user, no circle, arch or bow.
+
+## Bullets and numbering
+
+In [legal-constraints-interface.md](legal-constraints-interface.md#bullets-and-numbering) (GitHub issue 899, compared 2027-01-02): one item is one paragraph, no number goes on past a paragraph without one, no lists that start while typing.
 
 ## Shape drag points
 

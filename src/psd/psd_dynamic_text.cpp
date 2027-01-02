@@ -226,7 +226,8 @@ DynamicTextLayout dynamic_text_layout(const EngineNode& object, const EngineNode
 std::optional<DynamicTextAsPointText> dynamic_block_as_point_text(
     std::string_view text, const std::vector<PsdTextStyleRun>& runs, const std::vector<PsdTextParagraphRun>& paragraphs,
     const std::vector<DynamicTextLine>& cached_lines, double word_gap) {
-  const auto units = utf8_to_utf16(text);
+  auto units = utf8_to_utf16(text);
+  std::replace(units.begin(), units.end(), std::uint16_t{0x2028U}, std::uint16_t{u'\n'});  // kTextListLineBreak
   const auto text_length = static_cast<int>(units.size());
   if (text_length == 0 || runs.empty() || cached_lines.empty() || !std::isfinite(word_gap)) {
     return std::nullopt;
@@ -338,6 +339,7 @@ std::optional<DynamicTextAsPointText> dynamic_block_as_point_text(
     paragraph.start = line_begin;
     paragraph.length = static_cast<int>(new_units.size()) - line_begin;
     paragraph.justification = justification_for_side(side, paragraph);
+    paragraph.list = {};  // Photoshop keeps a list's setting here, but draws no markers
     paragraph.first_line_indent = 0.0;
     paragraph.space_before = 0.0;
     paragraph.space_after = 0.0;

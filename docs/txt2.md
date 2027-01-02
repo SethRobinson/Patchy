@@ -12,6 +12,7 @@ contour encoding and measured flow rules are in [area-text.md](area-text.md).
 Related documents:
 
 - [txt2-dynamic-text.md](txt2-dynamic-text.md): Photoshop 2027's Dynamic Text layers: where the file has the line sizes, what Patchy reads from them, and the one case where a layout cache is kept.
+- [txt2-lists.md](txt2-lists.md): bullets and numbering: the records, every marker, and where Photoshop puts them.
 - [txt2-kept-settings.md](txt2-kept-settings.md): the settings Patchy keeps and does not draw (Hyphenate and its numbers, the Kashida width, the line composer, kerning, the Middle Eastern character settings), where Photoshop takes each from, and the Action Manager `set` that changes a layer's line composer.
 - [text-render-calibration-kerning.md](text-render-calibration-kerning.md): manual kerning, the one of those settings that Patchy does draw; the kept-settings page has its records.
 
@@ -159,8 +160,8 @@ Paragraph sheet (`/1/1[i]/0/5/0[j]/0/0/5`, and `/0/6`, `/1/3`):
 | `/33` | ParagraphDirection | 0 ltr, 1 rtl (`directionType` in Action Manager); Photoshop's only record of it, read before any TySh key; `/Justification` is relative to it ([text-render-calibration-vertical-rtl.md](text-render-calibration-vertical-rtl.md#paragraph-direction-right-to-left)) |
 | `/35` | composer | 0 Latin and East Asian, 1 World-Ready (`textOptycaComposer`; default, also for a file with no Txt2), 2 unnamed; read run, its sheet, then `/1/3`. 1 and 2 kern a paragraph's end ([text-render-calibration.md](text-render-calibration.md#tracking-and-alignment), COM byte-edits) |
 | `/32` | the paragraph style's character style | sparse style sheet; see below |
-| `/36` | list style | `/nil` none, else an index into `/0/9/0[]`: 0 numeric, 1 uppercase alpha, 5 bullet |
-| `/37` | listTier | 0, 1, 2 |
+| `/36` | list style | `/nil` none, else an index into `/0/9/0[]` ([txt2-lists.md](txt2-lists.md#records)) |
+| `/37` | listTier | the list level, 0 to 8 |
 | `/40` | Kashida width (`kashidaWidthType`) | 0 none, 2 medium (the default), 3 long, 4 stylistic (1 short, by position: its Action Manager enum name did not take); kept |
 
 **Paragraph-style type size (GitHub issue 345).** "Basic Paragraph" (`/0/6/0[1]`) carries a
@@ -311,17 +312,9 @@ paragraph matched it pixel for pixel. A file with no block at all stays World-Re
 
 ## Lists
 
-Photoshop 25.11+ bulleted and numbered lists live only here (`/36`, `/37`); the TySh
-EngineData has no list keys, so a layer read through the old-text path can never carry a
-list. Setting them over COM: `set` on the `textLayer` `paragraphStyle` property with a
-`listStyle` object of class `listStyleDetails` holding `listStylePredefinedTag`
-(`predefinedBulletListStyleTag`, `predefinedNumericListStyleTag`,
-`predefinedUppercaseAlphaListStyleTag`, ...) and `bulletListStyleTag`, plus integer
-`listTier`. The DOM `textItem` indent setters did not reach the file; the Action Manager
-`paragraphStyle` set with `pixelsUnit` values did. Render: the marker sits at the box's left
-edge and the text hangs at a fixed offset (a 24 px Arial bullet: text starts 25 px in; "A."
-numbering: 58 px), the text itself is unchanged, and the tier changes the bullet glyph
-(0 disc, 1 filled square, 2 empty circle) or numbering scheme (numeric tier 1 renders "A.").
+Photoshop 25.11+ bulleted and numbered lists live only here (`/36`, `/37`): [txt2-lists.md](txt2-lists.md).
+Over COM the DOM `textItem` indent setters did not reach the file; the Action Manager
+`paragraphStyle` set with `pixelsUnit` values did.
 
 ## Not yet known
 

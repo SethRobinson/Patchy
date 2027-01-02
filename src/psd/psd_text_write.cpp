@@ -538,7 +538,10 @@ std::vector<PsdTextParagraphRun> parse_patchy_paragraph_runs_metadata(std::strin
     if (fields.size() >= 12U) {
       parse_paragraph_run_settings(fields[11], run);
     }
-    if (run.length <= 0 || run.start >= text_length) {
+    // A last list item without a letter: Photoshop draws its marker too.
+    const bool empty_last_item =
+        run.start == text_length && !run.list.none() && !plain_text.empty() && plain_text.back() == '\n';
+    if ((run.length <= 0 || run.start >= text_length) && !empty_last_item) {
       continue;
     }
     run.length = std::min(run.length, text_length - run.start);
@@ -792,6 +795,10 @@ std::wstring windows_text_line_breaks(std::wstring text) {
   std::wstring normalized;
   normalized.reserve(text.size() + 8U);
   for (std::size_t index = 0; index < text.size(); ++index) {
+    if (text[index] == L'\x2028') {  // kTextListLineBreak
+      normalized += L"\r\n";
+      continue;
+    }
     if (text[index] == L'\n' && (index == 0U || text[index - 1U] != L'\r')) {
       normalized.push_back(L'\r');
     }
@@ -951,12 +958,17 @@ std::optional<PixelBuffer> render_regenerated_imported_text_pixels(const LayerRe
 
 namespace {
 
+// Leaves a text it has made alone.
 std::string photoshop_engine_text(std::string_view text) {
   std::string converted(text);
   for (auto& ch : converted) {
     if (ch == '\n') {
       ch = '\r';
     }
+  }
+  for (auto found = converted.find(kTextListLineBreak); found != std::string::npos;
+       found = converted.find(kTextListLineBreak, found + 1U)) {
+    converted.replace(found, kTextListLineBreak.size(), 1U, '\x03');
   }
   if (converted.empty() || (converted.back() != '\r' && converted.back() != '\n')) {
     converted.push_back('\r');
@@ -2381,6 +2393,30 @@ void override_text_index_in_payload(std::vector<std::uint8_t>& payload, std::int
 
 }  // namespace
 
+namespace {
+
+// Each line of an item that has a line break in it gets a paragraph run of its own, as in Photoshop's files:
+// with one run over both lines Photoshop lays them out as one.
+void split_paragraph_runs_at_line_breaks(std::vector<PsdTextParagraphRun>& runs, const std::vector<std::uint16_t>& text) {
+  std::vector<PsdTextParagraphRun> split;
+  for (const auto& run : runs) {
+    const auto end = std::min(run.start + run.length, static_cast<int>(text.size()));
+    auto line = run;
+    for (int at = run.start; at + 1 < end; ++at) {
+      if (text[static_cast<std::size_t>(at)] == 3U) {
+        line.length = at + 1 - line.start;
+        split.push_back(line);
+        line.start = at + 1;
+      }
+    }
+    line.length = run.start + run.length - line.start;
+    split.push_back(line);
+  }
+  runs = std::move(split);
+}
+
+}  // namespace
+
 std::optional<TextEngineInputs> text_engine_inputs_for_layer(const Layer& layer, const Rect& bounds) {
   const auto text = layer_metadata_value(layer, kLayerMetadataText);
   if (!text.has_value() || (text->empty() && !text_layer_has_contour(layer))) {
@@ -2438,6 +2474,12 @@ std::optional<TextEngineInputs> text_engine_inputs_for_layer(const Layer& layer,
   }
   TextEngineInputs inputs;
   inputs.text = photoshop_engine_text(*text);
+  if (!paragraph_runs.empty() && paragraph_runs.back().length == 0) {
+    // A last list item without a letter: its paragraph break is all there is of it.
+    inputs.text.push_back('\r');
+    paragraph_runs.back().length = 1;
+  }
+  split_paragraph_runs_at_line_breaks(paragraph_runs, utf8_to_utf16(inputs.text));
   inputs.boxed = layer_metadata_value(layer, kLayerMetadataTextFlow).value_or(std::string_view{}) == "box";
   inputs.box_width = bounds.width;
   inputs.box_height = bounds.height;
@@ -2555,9 +2597,9 @@ std::optional<std::vector<std::uint8_t>> photoshop_type_tool_payload_for_layer(c
   const auto anti_alias = anti_alias_metadata.has_value() ? parse_int_or(*anti_alias_metadata, 3) : 3;
   const bool photoshop_layout =
       layer_metadata_value(layer, kLayerMetadataTextLayoutMode).value_or(std::string_view{}) == kTextLayoutModePhotoshop;
-  const auto engine_data = engine_data_for_text(*text, runs, paragraph_runs, boxed_text, geometry.box_bounds,
+  const auto engine_data = engine_data_for_text(inputs->text, runs, paragraph_runs, boxed_text, geometry.box_bounds,
                                                 anti_alias, geometry.vertical, photoshop_layout);
-  const auto descriptor_text = photoshop_engine_text(*text);
+  const auto& descriptor_text = inputs->text;
 
   const auto build_payload = [&](std::span<const std::uint8_t> engine_bytes) {
     BigEndianWriter writer;

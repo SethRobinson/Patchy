@@ -24262,8 +24262,8 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تباعد الأسطر وتتبع الأحرف ومقاييس المحارف وميزات الخط</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>محاذاة الفقرة والمسافات البادئة والتباعد</translation>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>محاذاة الفقرة والمسافات البادئة والتباعد والقوائم النقطية والمرقمة</translation>
     </message>
     <message>
         <source>Line the text up on its left edge</source>
@@ -41390,6 +41390,62 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>تقنين الأحرف:</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>قائمة نقطية</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>قائمة نقطية: نقطة قبل كل فقرة. انقر مرة أخرى لإزالتها</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>قائمة مرقمة</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>قائمة مرقمة: تتغير الأرقام عند إضافة الفقرات أو إزالتها أو نقلها. انقر مرة أخرى لإزالتها</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>نمط القائمة</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>القائمة التي تنتمي إليها كل فقرة محددة. للمستويات الأعمق علاماتها الخاصة</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>بلا قائمة</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>نقطة</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>دائرة</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>مربع</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>شرطة</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>القائمة:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>عمق الفقرة في قائمتها. يبدأ كل مستوى حيث يبدأ نص المستوى الذي فوقه</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>مستوى القائمة:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45278,6 +45334,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>لا يوجد مستند مفتوح لعكس عرضه.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: يجب أن يكون paragraph.list إحدى القيم التالية: %2.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: يجب أن يكون paragraph.listLevel عددا صحيحا من 0 إلى %2.</translation>
     </message>
 </context>
 <context>

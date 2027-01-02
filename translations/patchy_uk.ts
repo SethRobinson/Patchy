@@ -24831,8 +24831,8 @@ Do you want to replace it?</source>
         <translation>Інтерліньяж, трекінг, масштаб гліфів і можливості шрифту</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>Вирівнювання, відступи й інтервали абзацу</translation>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>Вирівнювання, відступи й інтервали абзацу, марковані й нумеровані списки</translation>
     </message>
     <message>
         <source>Line the text up on its left edge</source>
@@ -40934,6 +40934,62 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>Кернінг:</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>Маркований список</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>Маркований список: маркер перед кожним абзацом. Клацніть ще раз, щоб прибрати</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>Нумерований список</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>Нумерований список: номери оновлюються, коли абзаци додають, видаляють або переміщують. Клацніть ще раз, щоб прибрати</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>Стиль списку</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>Список, до якого належить кожен виділений абзац. Глибші рівні мають власні маркери</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>Без списку</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>Маркер</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Коло</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>Квадрат</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>Тире</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>Список:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>Глибина абзацу в списку. Кожен рівень починається там, де починається текст рівня вище</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>Рівень списку:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44804,6 +44860,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>Немає відкритого документа, подання якого можна віддзеркалити.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: значення paragraph.list має бути одним із таких: %2.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel має бути цілим числом від 0 до %2.</translation>
     </message>
 </context>
 <context>

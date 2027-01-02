@@ -53,6 +53,9 @@ QIcon distribute_mode_icon(DistributeMode mode);
 // or Qt::AlignJustify (four full lines); `vertical` turns the lines into columns aligned top,
 // center, or bottom, for vertical type.
 QIcon text_alignment_icon(Qt::Alignment alignment, bool vertical);
+// The Paragraph panel's two list buttons: three lines of text behind dots, or behind the digits
+// 1, 2 and 3 (`numbered`).
+QIcon text_list_icon(bool numbered);
 // The Type options bar's Vertical and RTL toggles: a capital T with an arrow pointing down
 // beside it (`vertical`) or pointing left under it (right to left).
 QIcon text_flow_toggle_icon(bool vertical);

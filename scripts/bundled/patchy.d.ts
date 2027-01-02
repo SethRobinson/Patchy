@@ -257,6 +257,10 @@ interface PatchyLayerMask extends PatchyMaskData {
   disabled: boolean;
 }
 
+/** What is drawn in front of a list's paragraphs at level 0 (see PatchyLayer.textParagraph): 1. 01. 001. A. a. I. i. or a sign. */
+type PatchyTextListStyle = 'none' | 'number' | 'number01' | 'number001' | 'upperAlpha' | 'lowerAlpha' |
+  'upperRoman' | 'lowerRoman' | 'bullet' | 'dash' | 'circle' | 'square';
+
 /** One run of formatted text: the layer options apply unless a field overrides them. */
 interface PatchyTextRun {
   text: string;
@@ -503,7 +507,8 @@ interface PatchyLayer {
    * text setter here, it logs a console warning (never a dialog) when a font is not
    * installed or has no glyphs for the text; a missing font is replaced by the
    * substitute it was drawn in, which textFont then reports. Compact family spellings
-   * such as LiberationSans resolve to Liberation Sans without a substitution warning. */
+   * such as LiberationSans resolve to Liberation Sans without a substitution warning.
+   * Lines end in "\n". In a list item (see textParagraph) "\u2028" breaks the line and stays in the item. */
   text: string;
   /** Text layers: "horizontal" or "vertical" (columns top to bottom, right to left). Setting it re-renders. */
   textOrientation: 'horizontal' | 'vertical';
@@ -550,8 +555,14 @@ interface PatchyLayer {
    * paragraph and re-renders; a field left out keeps its value. A negative
    * firstLineIndent with a positive startIndent is a hanging indent. null for
    * other layers.
+   * list puts a bullet or a number in front of every paragraph, and listLevel
+   * (0 to 8) how deep it is; each level has its own kind of marker. The markers
+   * are drawn, never part of `text`. A paragraph without a list ends the count.
    */
-  textParagraph: { firstLineIndent: number; startIndent: number; endIndent: number; spaceBefore: number; spaceAfter: number } | null;
+  textParagraph: {
+    firstLineIndent: number; startIndent: number; endIndent: number; spaceBefore: number; spaceAfter: number;
+    list: PatchyTextListStyle; listLevel: number;
+  } | null;
   /**
    * Text layers: replaces the content with formatted runs the way retyping
    * does. Every run starts from the first character's current formatting and
@@ -1372,8 +1383,8 @@ interface PatchyDocument {
    * "justifyAll" spreads it like the others; point text sets every justify
    * mode flush left) sets every paragraph's alignment;
    * paragraph ({firstLineIndent, startIndent, endIndent, spaceBefore,
-   * spaceAfter}, document pixels, each optional) sets every paragraph's
-   * indents and spacing, like layer.textParagraph.
+   * spaceAfter} in document pixels, list, listLevel; each optional) sets every
+   * paragraph's indents, spacing and list, like layer.textParagraph.
    * size is the text height in DOCUMENT PIXELS, independent of the canvas
    * zoom and the document PPI (the Character panel shows the pt equivalent).
    * orientation "vertical" stacks upright glyphs in columns that advance right
@@ -1405,7 +1416,10 @@ interface PatchyDocument {
     /** With path: the start and end on the contour, in segment units (see layer.textPathRange). Default: all of it. */
     pathRange?: { start: number; end: number };
     align?: 'left' | 'center' | 'right' | 'justify' | 'justifyCenter' | 'justifyRight' | 'justifyAll';
-    paragraph?: { firstLineIndent?: number; startIndent?: number; endIndent?: number; spaceBefore?: number; spaceAfter?: number };
+    paragraph?: {
+      firstLineIndent?: number; startIndent?: number; endIndent?: number; spaceBefore?: number; spaceAfter?: number;
+      list?: PatchyTextListStyle; listLevel?: number;
+    };
   }): PatchyLayer;
   /**
    * Find and Replace Text: counts where `find` occurs in the text of the document's text

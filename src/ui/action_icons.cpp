@@ -977,6 +977,41 @@ QIcon text_alignment_icon(Qt::Alignment alignment, bool vertical) {
                            &ThemePalette::icon_ink, std::move(glyph));
 }
 
+QIcon text_list_icon(bool numbered) {
+  // Drawn in a 22-unit square in the bars of text_alignment_icon: three items, their lines even at
+  // the left, behind dots or behind digits from the interface font.
+  auto glyph = [numbered](QPainter& painter, const QColor& ink) {
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(ink);
+    auto font = QApplication::font();
+    font.setBold(true);
+    font.setPixelSize(100);
+    for (int item = 0; item < 3; ++item) {
+      const double middle = 5.0 + item * 6.0;
+      painter.drawRect(QRectF(9.0, middle - 1.0, item == 1 ? 8.0 : 11.0, 2.0));
+      if (!numbered) {
+        painter.drawEllipse(QPointF(4.0, middle), 1.8, 1.8);
+        continue;
+      }
+      QPainterPath digit;
+      digit.addText(0.0, 0.0, font, QString::number(item + 1));
+      const auto bounds = digit.boundingRect();
+      if (bounds.height() <= 0.0) {
+        continue;
+      }
+      const double scale = 5.2 / bounds.height();
+      QTransform place;
+      place.translate(4.0, middle);
+      place.scale(scale, scale);
+      place.translate(-bounds.center().x(), -bounds.center().y());
+      painter.fillPath(place.map(digit), ink);
+    }
+  };
+  return themed_glyph_icon(QStringLiteral("text-list-%1").arg(numbered ? 1 : 0), 22.0, &ThemePalette::icon_ink,
+                           std::move(glyph));
+}
+
 QIcon text_flow_toggle_icon(bool vertical) {
   // Drawn in a 22-unit square (GitHub issue 673 follow-up): a serifed capital T and an arrow
   // for the way the text runs. Vertical: the arrow points down beside the T. Right to left: the

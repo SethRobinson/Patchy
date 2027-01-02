@@ -24653,8 +24653,8 @@ Do you want to replace it?</source>
         <translation>행간, 자간, 글리프 비율, 글꼴 기능</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>단락 정렬, 들여쓰기, 간격</translation>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>단락 정렬, 들여쓰기, 간격, 글머리 기호와 번호 매기기 목록</translation>
     </message>
     <message>
         <source>Line the text up on its left edge</source>
@@ -40630,6 +40630,62 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>커닝:</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>글머리 기호 목록</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>글머리 기호 목록: 각 단락 앞에 글머리 기호를 붙입니다. 다시 클릭하면 없어집니다</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>번호 매기기 목록</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>번호 매기기 목록: 단락을 추가, 제거하거나 옮기면 번호도 따라 바뀝니다. 다시 클릭하면 없어집니다</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>목록 스타일</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>선택한 각 단락이 속한 목록입니다. 더 깊은 수준에는 고유한 기호나 번호가 있습니다</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>목록 없음</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>글머리 기호</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>원</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>정사각형</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>대시</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>목록:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>목록 안에서 단락의 깊이입니다. 각 수준은 바로 위 수준의 텍스트가 시작하는 곳에서 시작합니다</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>목록 수준:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44488,6 +44544,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>보기를 뒤집을 문서가 열려 있지 않습니다.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: paragraph.list는 %2 중 하나여야 합니다.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel은 0에서 %2 사이의 정수여야 합니다.</translation>
     </message>
 </context>
 <context>

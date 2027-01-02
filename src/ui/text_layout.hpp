@@ -29,6 +29,7 @@
 #include <QTextFormat>
 
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -36,6 +37,7 @@
 class QTextBlock;
 class QTextCharFormat;
 class QTextDocument;
+class QTextLayout;
 class QTextLine;
 
 #include <QTextLine>
@@ -342,6 +344,8 @@ struct PhotoshopLineMetrics {
 //   letter whole outside its edge.
 // - A superscript or subscript takes a cell of its drawn size (58.3%) and moves 0.333 x FontSize x
 //   horizontal scale across the column; one standing upright then sits half that further left.
+// - The marker of a list item stands upright above its first column, one em a letter, and the columns
+//   of the item all start below it (docs/text-lists.md).
 // The document is laid out horizontally with NoWrap (one QTextLine per paragraph) purely for
 // shaping and per-character formats; the plan below re-places each grapheme cluster into its
 // cell and the renderer draws the cluster's glyph runs there. Layout space: (0, 0) is the
@@ -402,7 +406,18 @@ struct VerticalTextColumn {
   bool last_in_block{false};
   VerticalColumnMeasure measure;
   std::vector<VerticalTextCell> cells;
+  // The marker of a list item above its first column. The cells' positions count its own letters, in
+  // the layout that shaped it; none of them is a place in the text.
+  std::vector<VerticalTextCell> marker_cells;
+  std::shared_ptr<const QTextLayout> marker_layout;
+
+  void move_down(double distance);
+  // From the top of the marker, or of the first cell, to the bottom of the last one.
+  [[nodiscard]] std::pair<double, double> extent() const;
 };
+
+// The cell of one letter of a marker: the em along the column.
+[[nodiscard]] double vertical_marker_cell_advance(const QTextCharFormat& format);
 
 // One shaped line of a story (a paragraph, or what a forced line break leaves of it) before it is cut
 // into columns: every cell at the top of its own, with no column's place in it.
@@ -424,14 +439,22 @@ struct VerticalTextParagraph {
   VerticalColumnMeasure blank;  // a line without cells
   double blank_across{0.0};
   std::vector<VerticalTextCell> cells;
+  // A list item: how far down its columns start, and the marker above the first one.
+  double inset{0.0};
+  double marker_distance{0.0};
+  std::vector<VerticalTextCell> marker_cells;  // from y = 0
+  std::shared_ptr<const QTextLayout> marker_layout;
 
+  // What is left of a column's room below the marker.
+  [[nodiscard]] double room_below_marker(double room) const;
   // The word that starts at cell `index`, or what is left of it there; empty when its letters are
   // longer than `room`.
   [[nodiscard]] std::optional<Word> word_at(std::size_t index, double room) const;
   // The end of the cells that fill `room` from `index` on: whole words, or with `split` the letters that
   // fit of a first word that does not. `index` when nothing fits.
   [[nodiscard]] std::size_t column_end(std::size_t index, double room, bool split) const;
-  // Cells [first, end) as a column at axis 0, aligned in `room`, or about y = 0 for point text.
+  // Cells [first, end) as a column at axis 0, aligned in `room` (room_below_marker), or about y = 0 for
+  // point text, and then moved down by the inset.
   [[nodiscard]] VerticalTextColumn column(std::size_t first, std::size_t end, std::optional<double> room) const;
 };
 
@@ -537,6 +560,17 @@ public:
   // never included. Empty when the geometry has no lines.
   [[nodiscard]] std::optional<std::pair<int, int>> line_range_at(int position) const;
 
+  // The lines of horizontal text from the top, for the keys that go by lines. Document positions
+  // [start, end); a line `wraps` when its end is the start of the next one.
+  struct LinePlace {
+    int start{0};
+    int end{0};
+    bool wraps{false};
+    double middle{0.0};   // its height
+    double start_x{0.0};  // the caret at `start`
+  };
+  [[nodiscard]] std::vector<LinePlace> line_places() const;
+
   // Vertical text: the axis of the column holding `position`, in document space. Empty otherwise.
   [[nodiscard]] std::optional<double> column_axis_at(int position) const;
 
@@ -565,6 +599,7 @@ private:
     QPointF block_origin;
     int block_position{0};
     int block_length{1};
+    bool breaks{false};  // ends in a line break inside the paragraph (QChar::LineSeparator)
     std::vector<ShiftedLetters> shifted;  // in text order; empty for nearly every line
     std::vector<HighlightRun> highlight;  // the whole line in text order; empty while shifted is
   };
@@ -585,6 +620,9 @@ private:
   [[nodiscard]] static const ShiftedLetters* shifted_letters_at(const std::vector<ShiftedLetters>& shifted,
                                                                 int position);
   [[nodiscard]] static Band band_of(const Line& line, const ShiftedLetters* letters);
+  // The line caret_rect and line_range_at resolve `position` to, null without one: where the text wraps
+  // the earlier line, after a line break the next.
+  [[nodiscard]] const Line* line_holding(int position) const;
   // How a line [line_start, line_end) with shifted letters is highlighted; `text` is its block's.
   [[nodiscard]] static std::vector<HighlightRun> highlight_runs(int line_start, int line_end,
                                                                 const std::vector<ShiftedLetters>& shifted,

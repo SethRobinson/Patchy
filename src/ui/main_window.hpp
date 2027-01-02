@@ -4132,6 +4132,12 @@ private:
   void apply_text_paragraph_alignment_from_dialog();
   // `changed` is the field the value came from: the paragraphs keep their other metrics.
   void apply_text_paragraph_metrics_to_active_editor(const QObject* changed);
+  // The panel's list controls: a style or a level for the paragraphs under edit. The two buttons turn
+  // their kind of list on, or off when every one of the paragraphs has it.
+  void apply_text_list_to_active_editor(std::optional<TextListStyle> style, std::optional<int> level);
+  void toggle_text_list_in_active_editor(bool numbered);
+  // `metrics` for the paragraphs under edit: the live session's, or every one of the selected layers'.
+  void apply_text_paragraph_metrics(const TextParagraphMetrics& metrics);
   // Merges the metrics (document px) into the block formats under the editor's selection.
   void apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const TextParagraphMetrics& metrics);
   // The options-bar font-style picker, the only face control in the bar (like Photoshop).
@@ -5152,6 +5158,10 @@ private:
   UnitSpinBox* text_paragraph_end_indent_spin_{nullptr};
   UnitSpinBox* text_paragraph_space_before_spin_{nullptr};
   UnitSpinBox* text_paragraph_space_after_spin_{nullptr};
+  QPushButton* text_paragraph_bullets_button_{nullptr};
+  QPushButton* text_paragraph_numbers_button_{nullptr};
+  QComboBox* text_paragraph_list_combo_{nullptr};
+  QSpinBox* text_paragraph_list_level_spin_{nullptr};
   // Session apply/cancel for the inline text editor (Photoshop's options-bar
   // commit/cancel); visible only while an editor is open, managed by
   // refresh_options_bar(), never registered as per-tool option widgets.

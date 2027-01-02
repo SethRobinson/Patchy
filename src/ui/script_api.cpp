@@ -218,7 +218,7 @@ bool text_align_name_is_valid(const QString& align) {
 // An array of {text, font?, size?, bold?, italic?, color?} objects (a bare string counts as a
 // run with no overrides). False after throwing on a malformed run.
 // Paragraph metrics object ({firstLineIndent, startIndent, endIndent, spaceBefore, spaceAfter},
-// document pixels; a missing field stays unset so the setter leaves it alone).
+// document pixels, list and listLevel; a missing field stays unset so the setter leaves it alone).
 bool parse_paragraph_metrics(ScriptEngineHost& host, const QJSValue& value, const char* verb,
                              TextParagraphMetrics* out) {
   if (!value.isObject() || value.isArray() || value.isCallable()) {
@@ -240,6 +240,31 @@ bool parse_paragraph_metrics(ScriptEngineHost& host, const QJSValue& value, cons
     *field = property.toNumber();
     return true;
   };
+  const auto list = value.property(QStringLiteral("list"));
+  if (!list.isUndefined() && !list.isNull()) {
+    out->list_style = list.isString() ? text_list_style_from_name(list.toString().toStdString()) : std::nullopt;
+    if (!out->list_style.has_value()) {
+      QStringList names{QStringLiteral("none")};
+      for (int index = 0; index < kTextListStyleCount; ++index) {
+        const auto name = text_list_style_name(text_list_style_from_index(index));
+        names << QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size()));
+      }
+      host.throw_js_error(ScriptEngineHost::tr("%1: paragraph.list must be one of %2.")
+                              .arg(QString::fromLatin1(verb), names.join(QStringLiteral(", "))));
+      return false;
+    }
+  }
+  const auto level = value.property(QStringLiteral("listLevel"));
+  if (!level.isUndefined() && !level.isNull()) {
+    const auto number = level.isNumber() ? level.toNumber() : -1.0;
+    if (!(number >= 0.0 && number < kTextListLevelCount) || number != std::floor(number)) {
+      host.throw_js_error(ScriptEngineHost::tr("%1: paragraph.listLevel must be a whole number from 0 to %2.")
+                              .arg(QString::fromLatin1(verb))
+                              .arg(kTextListLevelCount - 1));
+      return false;
+    }
+    out->list_level = static_cast<int>(number);
+  }
   return read("firstLineIndent", &out->first_line_indent) && read("startIndent", &out->start_indent) &&
          read("endIndent", &out->end_indent) && read("spaceBefore", &out->space_before) &&
          read("spaceAfter", &out->space_after);
@@ -1218,6 +1243,9 @@ QJSValue ScriptLayerObject::text_paragraph() const {
   object.setProperty(QStringLiteral("endIndent"), metrics.end_indent.value_or(0.0));
   object.setProperty(QStringLiteral("spaceBefore"), metrics.space_before.value_or(0.0));
   object.setProperty(QStringLiteral("spaceAfter"), metrics.space_after.value_or(0.0));
+  const auto list = text_list_style_name(metrics.list_style.value_or(TextListStyle::None));
+  object.setProperty(QStringLiteral("list"), QString::fromUtf8(list.data(), static_cast<qsizetype>(list.size())));
+  object.setProperty(QStringLiteral("listLevel"), metrics.list_level.value_or(0));
   return object;
 }
 

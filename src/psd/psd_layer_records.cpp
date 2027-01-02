@@ -809,6 +809,7 @@ LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
                   paragraph.kashida_width = entry.kashida_width.value_or(paragraph.kashida_width);
                   paragraph.every_line_composer =
                       entry.every_line_composer.value_or(paragraph.every_line_composer);
+                  paragraph.list = entry.list.value_or(paragraph.list);
                   paragraph.hyphenated_word_size =
                       entry.hyphenated_word_size.value_or(paragraph.hyphenated_word_size);
                   paragraph.pre_hyphen = entry.pre_hyphen.value_or(paragraph.pre_hyphen);
@@ -849,7 +850,7 @@ LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
           const bool native_area = has_text_engine &&
               (frame.kind == TextFrameGeometry::Kind::Area || frame.kind == TextFrameGeometry::Kind::Path ||
                frame.kind == TextFrameGeometry::Kind::Unsupported);
-          record.text = extract_engine_data_text(text_payload, native_area);
+          record.text = extract_engine_data_text(text_payload, native_area, frame.paragraph_composers);
         }
         if (!record.text_size.has_value()) {
           record.text_size = extract_engine_data_font_size(text_payload);

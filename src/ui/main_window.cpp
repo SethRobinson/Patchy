@@ -30,6 +30,7 @@
 #include "ui/text_document.hpp"
 #include "ui/text_edit_keys.hpp"
 #include "ui/text_kerning_spin_box.hpp"
+#include "ui/text_list_markers.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/text_render.hpp"
 
@@ -462,6 +463,9 @@ QTextCharFormat text_editor_reference_format(const QTextEdit& editor);
 std::optional<QTextCharFormat> text_editor_waiting_format(const QTextEdit& editor);
 void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& format);
 void replace_text_editor_selection(QTextEdit& editor, const QString& text);
+bool step_text_list_item_out(QTextEdit& editor);
+std::optional<int> text_editor_drawn_line_target(const QTextEdit& editor, QKeySequence::StandardKey move,
+                                                 std::optional<double>& along);
 std::vector<QRect> text_editor_viewport_selection_rects(const QTextEdit& editor, int start, int end);
 std::vector<QRect> text_editor_viewport_shifted_letter_rects(const QTextEdit& editor);
 double text_editor_metric_scale(const QTextEdit& editor);
@@ -1093,8 +1097,24 @@ protected:
         event->accept();
         return;
       }
+    } else if (!isReadOnly() && leaves_list_item(*event) && step_text_list_item_out(*this)) {
+      event->accept();
+      return;
     } else if (!isReadOnly() && !replacement_for_key(*event).value_or(QString()).isEmpty()) {
       leave_kerning_number_behind();
+      if (event->matches(QKeySequence::InsertParagraphSeparator) && textCursor().block().text().isEmpty()) {
+        // Qt's own Return takes the formats off an empty paragraph instead of adding one.
+        auto cursor = textCursor();
+        const auto format = currentCharFormat();
+        cursor.insertBlock(cursor.blockFormat(), format);
+        setTextCursor(cursor);
+        event->accept();
+        return;
+      }
+    }
+    if (move_by_drawn_line(*event)) {
+      event->accept();
+      return;
     }
     if (text_editor_is_vertical(*this)) {
       int remapped = 0;
@@ -1204,6 +1224,55 @@ protected:
   }
 
 private:
+  // Return in an empty paragraph, and Backspace at a paragraph's start: in a list they end the item
+  // before they do anything to the text.
+  [[nodiscard]] bool leaves_list_item(const QKeyEvent& event) const {
+    const auto cursor = textCursor();
+    if (event.matches(QKeySequence::InsertParagraphSeparator)) {
+      return cursor.block().text().isEmpty();
+    }
+    return event.key() == Qt::Key_Backspace && cursor.atBlockStart() &&
+           (event.modifiers() & ~(Qt::ShiftModifier | Qt::KeypadModifier)) == Qt::NoModifier;
+  }
+
+  // This widget's own document breaks the lines of a list item later than the drawn text does, whose
+  // lines are shorter by the room of the marker. So in a text with a list the keys that go by lines
+  // follow the drawn ones.
+  bool move_by_drawn_line(const QKeyEvent& event) {
+    struct Move {
+      QKeySequence::StandardKey key;
+      QKeySequence::StandardKey move;
+      bool select;
+    };
+    constexpr std::array<Move, 8> kMoves{{
+        {QKeySequence::MoveToPreviousLine, QKeySequence::MoveToPreviousLine, false},
+        {QKeySequence::MoveToNextLine, QKeySequence::MoveToNextLine, false},
+        {QKeySequence::MoveToStartOfLine, QKeySequence::MoveToStartOfLine, false},
+        {QKeySequence::MoveToEndOfLine, QKeySequence::MoveToEndOfLine, false},
+        {QKeySequence::SelectPreviousLine, QKeySequence::MoveToPreviousLine, true},
+        {QKeySequence::SelectNextLine, QKeySequence::MoveToNextLine, true},
+        {QKeySequence::SelectStartOfLine, QKeySequence::MoveToStartOfLine, true},
+        {QKeySequence::SelectEndOfLine, QKeySequence::MoveToEndOfLine, true},
+    }};
+    const auto found = std::find_if(kMoves.begin(), kMoves.end(),
+                                    [&event](const Move& entry) { return event.matches(entry.key); });
+    if (found == kMoves.end() || !text_document_has_list(*document())) {
+      return false;
+    }
+    auto cursor = textCursor();
+    // Going on up or down keeps to the place across the lines where it began.
+    auto along = cursor.position() == line_key_position_ ? line_key_along_ : std::nullopt;
+    const auto target = text_editor_drawn_line_target(*this, found->move, along);
+    if (!target.has_value()) {
+      return false;
+    }
+    cursor.setPosition(*target, found->select ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
+    setTextCursor(cursor);
+    line_key_position_ = cursor.position();
+    line_key_along_ = along;
+    return true;
+  }
+
   void paint_selection_highlight(QPainter& painter) const {
     const auto selection = textCursor();
     if (!selection.hasSelection()) {
@@ -1277,6 +1346,9 @@ private:
   std::function<QList<QAction*>()> context_actions_;
   // The undo steps the document held after a composition removed the selection it began over.
   int composition_replaced_at_step_{0};
+  // Where the last key that went by drawn lines left the caret, and its place across the lines.
+  int line_key_position_{-1};
+  std::optional<double> line_key_along_;
 };
 
 // scale_font_size lives in dialog_utils.hpp; every derived font size in the UI
@@ -1355,7 +1427,7 @@ std::unique_ptr<QTextDocument> build_text_editor_document_space_layout(const QTe
   }
   const auto stored_color = editor.property("patchy.documentTextColor").value<QColor>();
   const auto color = stored_color.isValid() ? stored_color : QColor(Qt::black);
-  TextToolSettings settings{source_units->toPlainText(),
+  TextToolSettings settings{text_of_document(*source_units),
                             QString(),
                             family,
                             text_size,
@@ -1602,6 +1674,69 @@ bool text_editor_press_completes_triple_click(QTextEdit& editor, QPointF global_
   const auto delta = global_point - point.toPointF();
   const auto slop = static_cast<qreal>(QApplication::startDragDistance());
   return std::abs(delta.x()) <= slop && std::abs(delta.y()) <= slop;
+}
+
+// The item under the caret goes up one level; one at the first level is an ordinary paragraph again.
+// False when the caret is in no list.
+bool step_text_list_item_out(QTextEdit& editor) {
+  auto cursor = editor.textCursor();
+  auto format = cursor.blockFormat();
+  const auto list = text_list_of_block(format);
+  if (list.none()) {
+    return false;
+  }
+  set_text_list_of_block(format, list.level > 0 ? TextList{list.style, list.level - 1} : TextList{});
+  cursor.setBlockFormat(format);
+  emit editor.cursorPositionChanged();  // the Paragraph panel shows the caret's paragraph
+  return true;
+}
+
+// Where Up, Down, Home or End (`move`) takes the caret by the lines as they are drawn. `along` is the
+// place across the lines to keep to, set from the caret when empty. The caret's own position when there
+// is no line further that way; nullopt when this text has no such lines (vertical text, a path).
+std::optional<int> text_editor_drawn_line_target(const QTextEdit& editor, QKeySequence::StandardKey move,
+                                                 std::optional<double>& along) {
+  if (text_editor_is_vertical(editor) || !editor.property(kTextEditorPathProperty).toString().isEmpty() ||
+      !text_editor_preedit_text(editor).isEmpty()) {
+    return std::nullopt;
+  }
+  double zoom = 1.0;
+  const auto* layout = text_editor_document_space_layout(editor, zoom);
+  if (layout == nullptr) {
+    return std::nullopt;
+  }
+  const auto geometry = text_editor_line_geometry(editor, *layout);
+  const auto position = editor.textCursor().position();
+  const auto lines = geometry.line_places();
+  // At a place the text wraps at, the caret is on the later line.
+  const auto next = std::find_if(lines.begin(), lines.end(), [position](const auto& line) { return line.start > position; });
+  if (next == lines.begin()) {
+    return std::nullopt;
+  }
+  const auto line = std::prev(next);
+  // The last place on a line that wraps is before its last letter, most often the space it wraps at.
+  const auto end_of = [&editor](const TextLineGeometry::LinePlace& place) {
+    if (!place.wraps) {
+      return place.end;
+    }
+    QTextCursor cursor(editor.document());
+    cursor.setPosition(place.end);
+    cursor.movePosition(QTextCursor::PreviousCharacter);
+    return std::max(place.start, cursor.position());
+  };
+  if (move == QKeySequence::MoveToStartOfLine || move == QKeySequence::MoveToEndOfLine) {
+    along.reset();
+    return move == QKeySequence::MoveToStartOfLine ? line->start : end_of(*line);
+  }
+  if (!along.has_value()) {
+    along = position == line->start ? line->start_x : geometry.caret_rect(position).center().x();
+  }
+  const bool down = move == QKeySequence::MoveToNextLine;
+  if (down ? next == lines.end() : line == lines.begin()) {
+    return position;
+  }
+  const auto& other = down ? *next : *std::prev(line);
+  return std::clamp(geometry.position_at(QPointF(*along, other.middle)), other.start, end_of(other));
 }
 
 // The document positions [start, end) a triple click at `position` selects: the visual line
@@ -3874,9 +4009,13 @@ QString layer_shown_alignment_name(const Layer& layer) {
   return shown_paragraph_alignment_name(stored, first.direction, layer_text_alignment_flow(layer));
 }
 
-// Whether some letters are wider or narrower than the editor's own document has them: capitals,
-// superscripts, subscripts and manual kerning exist only in the render document.
+// Whether some lines are wider or narrower than the editor's own document has them: capitals,
+// superscripts, subscripts, manual kerning and the room of a list's markers exist only in the render
+// document.
 bool text_document_widths_need_render_layout(const QTextDocument& document) {
+  if (text_document_has_list(document)) {
+    return true;
+  }
   for (auto block = document.begin(); block.isValid(); block = block.next()) {
     for (auto it = block.begin(); !it.atEnd(); ++it) {
       const auto styles = text_character_styles_from_format(it.fragment().charFormat());
@@ -4053,7 +4192,7 @@ std::optional<double> calibrated_box_text_metric_scale_for_editor(const QTextEdi
   // The layer text is stored untrimmed: rich-text-run and paragraph-run offsets index the full
   // document text, so trimming here would shift every run when the text starts or ends with
   // whitespace (old PSDs often begin with a blank line).  Trim only for the emptiness check.
-  const auto text = editor.toPlainText();
+  const auto text = text_of_document(*editor.document());
   if (text.trimmed().isEmpty() || !text_flow_is_box(editor.property("patchy.documentTextFlow").toString())) {
     return std::nullopt;
   }
@@ -4086,7 +4225,7 @@ std::optional<double> calibrated_box_text_metric_scale_for_editor(const QTextEdi
   apply_text_editor_contour(settings, editor);
   const auto rich_text_runs = rich_text_runs_from_document(*document_text, settings, text_color);
   const auto paragraph_runs = paragraph_runs_from_document(*document_text);
-  settings.html = document_html_from_text_runs(document_text->toPlainText(), rich_text_runs, settings, text_color);
+  settings.html = document_html_from_text_runs(text_of_document(*document_text), rich_text_runs, settings, text_color);
   const auto frame_layout_scale = settings.photoshop_layout && editor.property("patchy.usesPsdTextFrame").toBool()
                                       ? text_editor_size_display_scale(editor)
                                       : 1.0;
@@ -4472,7 +4611,7 @@ std::optional<RenderedTextPixels> render_text_editor_pixels_for_source_anchor(co
                                                                               bool box_frame = false,
                                                                               bool level_letters = false) {
   // Untrimmed: run offsets index the full document text (see calibrated_box_text_metric_scale_for_editor).
-  const auto text = editor.toPlainText();
+  const auto text = text_of_document(*editor.document());
   if (text.trimmed().isEmpty()) {
     return std::nullopt;
   }
@@ -4517,7 +4656,7 @@ std::optional<RenderedTextPixels> render_text_editor_pixels_for_source_anchor(co
   apply_text_editor_contour(settings, editor);
   const auto rich_text_runs = rich_text_runs_from_document(*document_text, settings, text_color);
   const auto paragraph_runs = paragraph_runs_from_document(*document_text);
-  settings.html = document_html_from_text_runs(document_text->toPlainText(), rich_text_runs, settings, text_color);
+  settings.html = document_html_from_text_runs(text_of_document(*document_text), rich_text_runs, settings, text_color);
   // The same render arguments as commit_text_editor (a point session has no render rect and unit
   // scales, so it renders as before).
   const auto frame_layout_scale = settings.photoshop_layout && editor.property("patchy.usesPsdTextFrame").toBool()
@@ -10410,7 +10549,7 @@ std::optional<MainWindow::TextEditorCommitRender> MainWindow::render_text_editor
                                                   display_text_family_from_font(editor.font()));
   }
   auto document_text = document_from_editor_in_document_units(editor, canvas_->zoom());
-  TextToolSettings settings{editor.toPlainText(),
+  TextToolSettings settings{text_of_document(*editor.document()),
                             QString(),
                             text_family,
                             text_size,
@@ -10425,7 +10564,7 @@ std::optional<MainWindow::TextEditorCommitRender> MainWindow::render_text_editor
   apply_text_editor_contour(settings, editor);
   const auto rich_text_runs = rich_text_runs_from_document(*document_text, settings, text_color);
   const auto paragraph_runs = paragraph_runs_from_document(*document_text);
-  settings.html = document_html_from_text_runs(document_text->toPlainText(), rich_text_runs, settings, text_color);
+  settings.html = document_html_from_text_runs(text_of_document(*document_text), rich_text_runs, settings, text_color);
   // A PSD-frame box session works in a document-space frame while its runs stay in raw engine
   // units; fold the transform's vertical scale into the glyph sizes for the render.
   const auto frame_layout_scale = settings.photoshop_layout && editor.property("patchy.usesPsdTextFrame").toBool()
@@ -10647,7 +10786,7 @@ void MainWindow::commit_text_editor(QTextEdit* editor, QPoint document_point, st
   // Untrimmed: the stored text must keep indexing the rich-text/paragraph runs, which are
   // extracted from the full editor document -- old PSDs often start with a blank line, and
   // trimming here shifted every run on the next edit session.  Trim only for the emptiness test.
-  const auto text = editor->toPlainText();
+  const auto text = text_of_document(*editor->document());
   // Applying always keeps what the session showed.  A box/PSD-frame session still displays
   // Photoshop's raster (kTextEditorSourceRasterPreviewProperty), so an unchanged apply keeps that
   // raster; a point-text session shows the live render from entry, so applying commits it even
@@ -12287,7 +12426,7 @@ bool MainWindow::edited_paragraphs_differ(const std::function<double(const QText
   bool differ = false;
   visit_text_under_panel_edit([&](const QTextDocument& text, int start, int end) {
     for (auto block = text.findBlock(start); block.isValid() && block.position() <= end; block = block.next()) {
-      const auto value = value_of(block.blockFormat());
+      const auto value = value_of(own_paragraph_format(block));
       differ = differ || std::abs(value - first.value_or(value)) > 1e-6;
       first = first.value_or(value);
     }
@@ -12939,6 +13078,89 @@ void MainWindow::open_text_paragraph_dialog() {
   text_paragraph_space_after_spin_ =
       make_metric_spin("textParagraphSpaceAfterSpin", tr("Space after:"), tr("Extra space below each paragraph"));
 
+  // Bullets and numbering (GitHub issue 899, docs/text-lists.md): the two common lists are one click,
+  // the field beside them names every style.
+  {
+    auto* row = new QWidget(dialog);
+    auto* row_layout = new QHBoxLayout(row);
+    row_layout->setContentsMargins(0, 0, 0, 0);
+    row_layout->setSpacing(4);
+    const auto make_list_button = [this, row, row_layout](const char* object_name, bool numbered, const QString& name,
+                                                          const QString& tooltip) {
+      auto* button = new QPushButton(row);
+      button->setObjectName(QLatin1String(object_name));
+      button->setCheckable(true);
+      button->setFocusPolicy(Qt::NoFocus);
+      button->setIcon(text_list_icon(numbered));
+      button->setIconSize(QSize(20, 20));
+      button->setFixedSize(30, 26);
+      button->setToolTip(tooltip);
+      button->setAccessibleName(name);
+      row_layout->addWidget(button);
+      connect(button, &QPushButton::clicked, this, [this, numbered] { toggle_text_list_in_active_editor(numbered); });
+      return button;
+    };
+    text_paragraph_bullets_button_ =
+        make_list_button("textParagraphBulletsButton", false, tr("Bulleted list"),
+                         tr("Bulleted list: a bullet in front of each paragraph. Click again to take it off"));
+    text_paragraph_numbers_button_ = make_list_button(
+        "textParagraphNumbersButton", true, tr("Numbered list"),
+        tr("Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off"));
+    text_paragraph_list_combo_ = new QComboBox(row);
+    text_paragraph_list_combo_->setObjectName(QStringLiteral("textParagraphListCombo"));
+    text_paragraph_list_combo_->setAccessibleName(tr("List style"));
+    text_paragraph_list_combo_->setToolTip(
+        tr("The list each selected paragraph belongs to. Deeper levels have markers of their own"));
+    const auto add_style = [combo = text_paragraph_list_combo_](const QString& text, TextListStyle style) {
+      combo->addItem(text, static_cast<int>(style));
+    };
+    const auto marker = [](TextListStyle style, int number) {
+      return QString::fromStdString(text_list_marker(TextList{style, 0}, number));
+    };
+    add_style(tr("No list"), TextListStyle::None);
+    for (const auto& [style, name] : {std::pair(TextListStyle::Bullet, tr("Bullet")),
+                                      std::pair(TextListStyle::Circle, tr("Circle")),
+                                      std::pair(TextListStyle::Square, tr("Square")),
+                                      std::pair(TextListStyle::Dash, tr("Dash"))}) {
+      add_style(marker(style, 1) + QStringLiteral("  ") + name, style);
+    }
+    for (const auto style : {TextListStyle::Number, TextListStyle::Number01, TextListStyle::Number001,
+                             TextListStyle::UpperAlpha, TextListStyle::LowerAlpha, TextListStyle::UpperRoman,
+                             TextListStyle::LowerRoman}) {
+      add_style(QStringList{marker(style, 1), marker(style, 2), marker(style, 3)}.join(QLatin1Char(' ')), style);
+    }
+    row_layout->addWidget(text_paragraph_list_combo_, 1);
+    layout->addRow(tr("List:"), row);
+    connect(text_paragraph_list_combo_, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
+      if (index >= 0 && text_paragraph_list_combo_ != nullptr) {
+        apply_text_list_to_active_editor(
+            text_list_style_from_index(text_paragraph_list_combo_->itemData(index).toInt()), std::nullopt);
+      }
+    });
+
+    text_paragraph_list_level_spin_ = new QSpinBox(dialog);
+    text_paragraph_list_level_spin_->setObjectName(QStringLiteral("textParagraphListLevelSpin"));
+    text_paragraph_list_level_spin_->setRange(1, kTextListLevelCount);
+    text_paragraph_list_level_spin_->setToolTip(
+        tr("How deep the paragraph is in its list. Each level starts where the text of the one above it does"));
+    configure_dialog_spinbox(text_paragraph_list_level_spin_);
+    configure_text_character_spin(text_paragraph_list_level_spin_);
+    layout->addRow(tr("List level:"), text_paragraph_list_level_spin_);
+    const auto apply_level = [this] {
+      apply_text_list_to_active_editor(std::nullopt, text_paragraph_list_level_spin_->value() - 1);
+    };
+    apply_text_value_typed_again(
+        *text_paragraph_list_level_spin_,
+        [this] {
+          return edited_paragraphs_differ([](const QTextBlockFormat& format) {
+            const auto list = text_list_of_block(format);
+            return list.none() ? -1.0 : static_cast<double>(list.level);
+          });
+        },
+        apply_level);
+    connect(text_paragraph_list_level_spin_, &QSpinBox::valueChanged, this, apply_level);
+  }
+
   connect(text_paragraph_align_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this](int) { apply_text_paragraph_alignment_from_dialog(); });
   connect(text_direction_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
@@ -12981,6 +13203,10 @@ void MainWindow::open_text_paragraph_dialog() {
   text_paragraph_end_indent_spin_ = nullptr;
   text_paragraph_space_before_spin_ = nullptr;
   text_paragraph_space_after_spin_ = nullptr;
+  text_paragraph_bullets_button_ = nullptr;
+  text_paragraph_numbers_button_ = nullptr;
+  text_paragraph_list_combo_ = nullptr;
+  text_paragraph_list_level_spin_ = nullptr;
 }
 
 void MainWindow::sync_text_paragraph_dialog_from_editor() {
@@ -12999,7 +13225,11 @@ void MainWindow::sync_text_paragraph_dialog_from_editor() {
   text_paragraph_hint_label_->setVisible(!enabled);
   text_paragraph_align_combo_->setEnabled(enabled);
   for (QWidget* control : {static_cast<QWidget*>(text_direction_combo_),
-                           static_cast<QWidget*>(text_paragraph_vertical_check_)}) {
+                           static_cast<QWidget*>(text_paragraph_vertical_check_),
+                           static_cast<QWidget*>(text_paragraph_bullets_button_),
+                           static_cast<QWidget*>(text_paragraph_numbers_button_),
+                           static_cast<QWidget*>(text_paragraph_list_combo_),
+                           static_cast<QWidget*>(text_paragraph_list_level_spin_)}) {
     if (control != nullptr) {
       control->setEnabled(enabled);
     }
@@ -13028,7 +13258,7 @@ void MainWindow::sync_text_paragraph_dialog_from_editor() {
   } else {
     const auto built = build_text_render_document(inputs->settings, inputs->color, inputs->max_width,
                                                   inputs->paragraph_runs, inputs->rich_text_runs, 1.0);
-    format = built.document->begin().blockFormat();
+    format = own_paragraph_format(built.document->begin());
     alignment_name = layer_shown_alignment_name(*layer);
     justify_available = layer_text_alignment_flow(*layer) == TextAlignmentFlow::Box;
     if (const auto affine = canonical_text_affine_transform_for_layer(*layer); affine.has_value()) {
@@ -13062,6 +13292,20 @@ void MainWindow::sync_text_paragraph_dialog_from_editor() {
   set_metric(text_paragraph_end_indent_spin_, format.rightMargin());
   set_metric(text_paragraph_space_before_spin_, format.topMargin());
   set_metric(text_paragraph_space_after_spin_, format.bottomMargin());
+
+  if (text_paragraph_list_combo_ != nullptr && text_paragraph_list_level_spin_ != nullptr &&
+      text_paragraph_bullets_button_ != nullptr && text_paragraph_numbers_button_ != nullptr) {
+    const auto list = text_list_of_block(format);
+    const QSignalBlocker block_list(text_paragraph_list_combo_);
+    const QSignalBlocker block_level(text_paragraph_list_level_spin_);
+    const bool numbered = text_list_style_is_numbered(list.style);
+    text_paragraph_list_combo_->setCurrentIndex(
+        std::max(0, text_paragraph_list_combo_->findData(static_cast<int>(list.style))));
+    text_paragraph_bullets_button_->setChecked(!list.none() && !numbered);
+    text_paragraph_numbers_button_->setChecked(numbered);
+    text_paragraph_list_level_spin_->setValue(list.level + 1);
+    text_paragraph_list_level_spin_->setEnabled(!list.none());
+  }
 }
 
 void MainWindow::apply_text_paragraph_alignment_from_dialog() {
@@ -13089,6 +13333,36 @@ void MainWindow::apply_text_paragraph_metrics_to_active_editor(const QObject* ch
   metrics.end_indent = value_of(text_paragraph_end_indent_spin_);
   metrics.space_before = value_of(text_paragraph_space_before_spin_);
   metrics.space_after = value_of(text_paragraph_space_after_spin_);
+  apply_text_paragraph_metrics(metrics);
+}
+
+void MainWindow::apply_text_list_to_active_editor(std::optional<TextListStyle> style, std::optional<int> level) {
+  TextParagraphMetrics metrics;
+  metrics.list_style = style;
+  metrics.list_level = level;
+  apply_text_paragraph_metrics(metrics);
+  // The panel's four list controls show one setting.
+  sync_text_paragraph_dialog_from_editor();
+}
+
+void MainWindow::toggle_text_list_in_active_editor(bool numbered) {
+  bool all = true;
+  visit_text_under_panel_edit([&all, numbered](const QTextDocument& text, int start, int end) {
+    for (auto block = text.findBlock(start); block.isValid() && block.position() <= end; block = block.next()) {
+      const auto style = text_list_of_block(block.blockFormat()).style;
+      all = all && style != TextListStyle::None && text_list_style_is_numbered(style) == numbered;
+    }
+  });
+  apply_text_list_to_active_editor(all        ? TextListStyle::None
+                                   : numbered ? TextListStyle::Number
+                                              : TextListStyle::Bullet,
+                                   std::nullopt);
+}
+
+void MainWindow::apply_text_paragraph_metrics(const TextParagraphMetrics& metrics) {
+  if (canvas_ == nullptr || applying_text_options_to_layers_ || !has_active_document()) {
+    return;
+  }
   auto* editor = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   if (editor != nullptr && !editor->property(kTextEditorFinishedProperty).toBool()) {
     // The live session: the selection's paragraphs (a bare caret edits its own paragraph).
@@ -13137,7 +13411,25 @@ void MainWindow::apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const
   }
   // mergeBlockFormat covers every block the selection touches, the caret's block alone otherwise.
   auto cursor = editor.textCursor();
+  cursor.beginEditBlock();
   cursor.mergeBlockFormat(format);
+  if (metrics.has_list()) {
+    // One paragraph at a time: the list shares its property with settings that stay as they are.
+    const auto last = cursor.selectionEnd();
+    for (auto block = editor.document()->findBlock(cursor.selectionStart());
+         block.isValid() && block.position() <= last; block = block.next()) {
+      auto paragraph = block.blockFormat();
+      const auto before = text_list_of_block(paragraph);
+      auto list = before;
+      list.style = metrics.list_style.value_or(list.style);
+      list.level = list.none() ? 0 : metrics.list_level.value_or(list.level);
+      if (list != before) {
+        set_text_list_of_block(paragraph, list);
+        QTextCursor(block).setBlockFormat(paragraph);
+      }
+    }
+  }
+  cursor.endEditBlock();
   mark_text_editor_changed(&editor);
 }
 
@@ -14751,7 +15043,12 @@ void MainWindow::lay_out_raster_less_imported_text(Document& target) {
       line_rect.setWidth(line_rect.width() - photoshop_line_width_excess(block, first.line, false));
     }
     const double baseline = first.block_origin.y() + first.line.y() + first.line.ascent();
-    const QPointF anchor(line_rect.left() + layer_anchor_alignment_factor(layer) * line_rect.width(), baseline);
+    // A list item's text stands away from the anchor by the room of its marker.
+    const auto first_block = plan.built.document->findBlock(first.block_position);
+    const auto list_shift =
+        list_text_offset(first_block) * (first_block.textDirection() == Qt::RightToLeft ? -1.0 : 1.0);
+    const QPointF anchor(line_rect.left() + layer_anchor_alignment_factor(layer) * line_rect.width() - list_shift,
+                         baseline);
     if (!std::isfinite(anchor.x()) || !std::isfinite(anchor.y())) {
       return std::nullopt;
     }
@@ -16267,7 +16564,7 @@ bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom) {
   }
   // Color does not move a line, so the preview's fallback (the primary color) is not needed.
   const QColor text_color(Qt::black);  // color-literal-ok: layout input only, never drawn
-  TextToolSettings settings{document_text->toPlainText(),
+  TextToolSettings settings{text_of_document(*document_text),
                             QString(),
                             text_family,
                             std::max(1, editor.property("patchy.documentTextSize").toInt()),
@@ -16286,7 +16583,7 @@ bool text_editor_render_hides_lines(const QTextEdit& editor, double zoom) {
   }
   const auto paragraph_runs = paragraph_runs_from_document(*document_text);
   const auto rich_text_runs = rich_text_runs_from_document(*document_text, settings, text_color);
-  settings.html = document_html_from_text_runs(document_text->toPlainText(), rich_text_runs, settings, text_color);
+  settings.html = document_html_from_text_runs(text_of_document(*document_text), rich_text_runs, settings, text_color);
   const auto frame_layout_scale = settings.photoshop_layout && editor.property("patchy.usesPsdTextFrame").toBool()
                                       ? text_editor_size_display_scale(editor)
                                       : 1.0;
@@ -17126,7 +17423,7 @@ MainWindow::TextEditorPreviewRender MainWindow::render_text_editor_preview(QText
     text_family = text_display_family_from_format(text_editor_reference_format(editor),
                                                   display_text_family_from_font(editor.font()));
   }
-  TextToolSettings settings{document_text.toPlainText(),
+  TextToolSettings settings{text_of_document(document_text),
                             QString(),
                             text_family,
                             text_size,
@@ -17141,7 +17438,7 @@ MainWindow::TextEditorPreviewRender MainWindow::render_text_editor_preview(QText
   apply_text_editor_contour(settings, editor);
   const auto paragraph_runs = paragraph_runs_from_document(document_text);
   const auto rich_text_runs = rich_text_runs_from_document(document_text, settings, text_color);
-  settings.html = document_html_from_text_runs(document_text.toPlainText(), rich_text_runs, settings, text_color);
+  settings.html = document_html_from_text_runs(text_of_document(document_text), rich_text_runs, settings, text_color);
   const auto frame_layout_scale = settings.photoshop_layout && editor.property("patchy.usesPsdTextFrame").toBool()
                                       ? text_editor_size_display_scale(editor)
                                       : 1.0;
@@ -17277,7 +17574,7 @@ void MainWindow::update_text_editor_preview(QTextEdit* editor) {
   // Untrimmed: run offsets index the full document text (see commit_text_editor). The
   // composition is part of it here, so a first kana in an empty session previews too.
   auto document_text = document_from_editor_in_document_units(*editor, canvas_->zoom());
-  const auto text = document_text->toPlainText();
+  const auto text = text_of_document(*document_text);
   if (text.trimmed().isEmpty()) {
     // As above: consume the vacated region, or an all-deleted session leaves a ghost on screen.
     if (const auto vacated = hide_text_editor_source_layer(editor); !vacated.isEmpty()) {

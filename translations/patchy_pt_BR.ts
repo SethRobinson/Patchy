@@ -24742,8 +24742,8 @@ Deseja substituí-lo?</translation>
         <translation>Entrelinha, espaçamento, escala dos glifos e recursos da fonte</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>Alinhamento, recuos e espaçamento de parágrafos</translation>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>Alinhamento, recuos e espaçamento de parágrafos, listas com marcadores e numeradas</translation>
     </message>
     <message>
         <source>Line the text up on its left edge</source>
@@ -40782,6 +40782,62 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
         <source>Kerning:</source>
         <translation>Kerning:</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>Lista com marcadores</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>Lista com marcadores: um marcador antes de cada parágrafo. Clique novamente para remover</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>Lista numerada</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>Lista numerada: os números acompanham quando parágrafos são adicionados, removidos ou movidos. Clique novamente para remover</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>Estilo de lista</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>A lista à qual cada parágrafo selecionado pertence. Níveis mais profundos têm marcadores próprios</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>Sem lista</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>Marcador</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>Quadrado</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>Traço</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>Lista:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>A profundidade do parágrafo na lista. Cada nível começa onde começa o texto do nível acima</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>Nível da lista:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44646,6 +44702,14 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>Nenhum documento está aberto para espelhar a vista.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: paragraph.list deve ser um destes valores: %2.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel deve ser um número inteiro de 0 a %2.</translation>
     </message>
 </context>
 <context>
