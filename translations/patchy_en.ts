@@ -24724,10 +24724,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Line the text up on its left edge</source>
         <translation type="unfinished"></translation>
     </message>
@@ -25117,6 +25113,10 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Editable film-like grain</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -40700,6 +40700,62 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44563,6 +44619,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>No document is open to flip the view of.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

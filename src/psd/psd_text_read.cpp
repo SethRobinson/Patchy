@@ -137,25 +137,50 @@ std::string decode_engine_string(std::span<const std::uint8_t> bytes) {
   return std::string(unescaped.begin(), unescaped.end());
 }
 
-std::string normalize_photoshop_text(std::string_view text) {
+std::string normalize_photoshop_text(std::string_view text, std::span<const TextParagraphComposer> paragraphs) {
+  // The paragraphs' lengths count UTF-16 units of the file's text.
+  const auto in_list_item = [paragraphs](int unit) {
+    int end = 0;
+    for (const auto& paragraph : paragraphs) {
+      end += paragraph.length;
+      if (unit < end) {
+        return paragraph.list.has_value() && !paragraph.list->none();
+      }
+    }
+    return false;
+  };
   std::string normalized;
   normalized.reserve(text.size());
+  std::vector<int> ending_breaks;  // where the line breaks at the end of `normalized` stood
+  int unit = 0;
   for (std::size_t index = 0; index < text.size(); ++index) {
     const auto ch = text[index];
-    if (ch == '\r') {
+    const auto place = unit;
+    if ((static_cast<unsigned char>(ch) & 0xC0U) != 0x80U) {
+      unit += static_cast<unsigned char>(ch) >= 0xF0U ? 2 : 1;
+    }
+    if (ch == '\x03' && in_list_item(place)) {
+      normalized += kTextListLineBreak;
+      ending_breaks.clear();
+      continue;
+    }
+    if (ch == '\r' || ch == '\n' || ch == '\x03') {
       normalized.push_back('\n');
-      if (index + 1 < text.size() && text[index + 1] == '\n') {
+      ending_breaks.push_back(place);
+      if (ch == '\r' && index + 1 < text.size() && text[index + 1] == '\n') {
         ++index;
+        ++unit;
       }
       continue;
     }
-    if (ch == '\n' || ch == '\x03') {
-      normalized.push_back('\n');
-      continue;
-    }
     normalized.push_back(ch);
+    ending_breaks.clear();
   }
-  while (!normalized.empty() && normalized.back() == '\n') {
+  // The last one only ends the last paragraph. Each one before it has an empty paragraph after it.
+  for (auto index = ending_breaks.size(); index > 0U; --index) {
+    if (index < ending_breaks.size() && in_list_item(ending_breaks[index])) {
+      break;
+    }
     normalized.pop_back();
   }
   return normalized;
@@ -164,7 +189,8 @@ std::string normalize_photoshop_text(std::string_view text) {
 }  // namespace
 
 std::optional<std::string> extract_engine_data_text(std::span<const std::uint8_t> payload,
-                                                  bool allow_descriptor_fallback) {
+                                                  bool allow_descriptor_fallback,
+                                                  std::span<const TextParagraphComposer> paragraphs) {
   constexpr std::string_view marker = "/Text";
   const auto begin = reinterpret_cast<const char*>(payload.data());
   const auto end = begin + payload.size();
@@ -199,7 +225,7 @@ std::optional<std::string> extract_engine_data_text(std::span<const std::uint8_t
         auto text =
             decode_engine_string(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(text_begin),
                                                                static_cast<std::size_t>(cursor - text_begin)));
-        text = normalize_photoshop_text(text);
+        text = normalize_photoshop_text(text, paragraphs);
         if (!text.empty()) {
           return text;
         }
@@ -219,7 +245,7 @@ std::optional<std::string> extract_engine_data_text(std::span<const std::uint8_t
         const auto descriptor = read_descriptor(reader);
         if (const auto* text = descriptor_value(descriptor, "Txt ");
             text && text->type == DescriptorValue::Type::String) {
-          return normalize_photoshop_text(text->string_value);
+          return normalize_photoshop_text(text->string_value, paragraphs);
         }
       }
     }
@@ -1974,7 +2000,8 @@ std::optional<std::vector<PsdTextParagraphRun>> extract_engine_paragraph_runs(st
     return std::nullopt;
   }
 
-  const auto text_utf16_length = static_cast<int>(utf8_to_utf16(text).size());
+  const auto text_utf16 = utf8_to_utf16(text);
+  const auto text_utf16_length = static_cast<int>(text_utf16.size());
   const auto resource_pos = engine.find("/ResourceDict");
   const auto resources = resource_pos == std::string_view::npos ? std::string_view{} : engine.substr(resource_pos);
   const auto default_auto_leading_fraction = engine_normal_paragraph_auto_leading_fraction(resources);
@@ -1987,8 +2014,16 @@ std::optional<std::vector<PsdTextParagraphRun>> extract_engine_paragraph_runs(st
     if (length <= 0) {
       continue;
     }
-    if (start >= text_utf16_length) {
+    // Only a last list item without a letter starts at the end (extract_engine_data_text).
+    if (start > text_utf16_length || (start == text_utf16_length && (text.empty() || text.back() != '\n'))) {
       break;
+    }
+    if (!runs.empty() && start > 0 && text_utf16[static_cast<std::size_t>(start) - 1U] == 0x2028U) {
+      // The next line of a list item (kTextListLineBreak): a run of its own in the file, one paragraph here.
+      const auto line_length = std::min(length, text_utf16_length - start);
+      runs.back().length += line_length;
+      start += length;
+      continue;
     }
     PsdTextParagraphRun run;
     run.start = start;
@@ -2691,6 +2726,10 @@ std::string serialize_paragraph_run_settings(const PsdTextParagraphRun& run) {
   }
   if (run.kashida_width != 2) add("kashida:" + std::to_string(run.kashida_width));
   if (run.every_line_composer) add("everyline");
+  if (!run.list.none()) {
+    add("list:" + std::string(text_list_style_name(run.list.style)) + ':' +
+        std::to_string(std::clamp(run.list.level, 0, kTextListLevelCount - 1)));
+  }
   return tokens.empty() ? std::string("-") : tokens;
 }
 
@@ -2704,6 +2743,7 @@ void copy_paragraph_run_settings(const PsdTextParagraphRun& from, PsdTextParagra
   to.hyphenate_capitalized = from.hyphenate_capitalized;
   to.kashida_width = from.kashida_width;
   to.every_line_composer = from.every_line_composer;
+  to.list = from.list;
 }
 
 void parse_paragraph_run_settings(std::string_view field, PsdTextParagraphRun& run) {
@@ -2750,6 +2790,14 @@ void parse_paragraph_run_settings(std::string_view field, PsdTextParagraphRun& r
       }
     } else if (token == "everyline") {
       run.every_line_composer = true;
+    } else if (token.starts_with("list:")) {
+      const auto rest = token.substr(5);
+      const auto colon = rest.find(':');
+      const auto style = text_list_style_from_name(rest.substr(0, colon));
+      const auto level = colon != std::string_view::npos ? number(rest.substr(colon + 1U)) : std::optional<double>(0.0);
+      if (style && *style != TextListStyle::None && level && *level < kTextListLevelCount) {
+        run.list = TextList{*style, static_cast<int>(*level)};
+      }
     }
   }
 }
@@ -2771,6 +2819,7 @@ void append_html_escaped(std::string& output, std::uint32_t codepoint) {
       output += "&quot;";
       return;
     case '\n':
+    case 0x2028U:  // kTextListLineBreak
       output += "<br />";
       return;
     default:

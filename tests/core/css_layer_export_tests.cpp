@@ -473,6 +473,30 @@ void css_text_layer_falls_back_to_its_font_keys_and_names_styles() {
         "}\n");
 }
 
+// The markers of a list are not in the text, so the rule names them (docs/text-lists.md).
+void css_text_layer_names_its_list_markers() {
+  Document document(300, 200, PixelFormat::rgba8());
+  const auto id = document.add_layer(text_layer(document, "Items", "One\nTwo", Rect{5, 6, 50, 40})).id();
+  const auto list_css = [&](patchy::TextListStyle style, int level) {
+    std::array<patchy::psd::PsdTextParagraphRun, 1> paragraphs{};
+    paragraphs[0].length = 7;
+    paragraphs[0].list = {style, level};
+    document.find_layer(id)->metadata()[patchy::kLayerMetadataTextParagraphRuns] =
+        patchy::psd::serialize_patchy_paragraph_runs(paragraphs);
+    const auto css = css_of(document, {id});
+    const auto at = css.find("  list-style-type: ");
+    return at == std::string::npos ? std::string() : css.substr(at + 19U, css.find(';', at) - at - 19U);
+  };
+  using Style = patchy::TextListStyle;
+  CHECK(list_css(Style::None, 0).empty());
+  CHECK(list_css(Style::Number, 0) == "decimal" && list_css(Style::Number, 1) == "upper-alpha");
+  CHECK(list_css(Style::Number, 2) == "upper-roman" && list_css(Style::Number, 3) == "lower-alpha");
+  CHECK(list_css(Style::LowerRoman, 0) == "lower-roman" && list_css(Style::UpperAlpha, 3) == "decimal");
+  CHECK(list_css(Style::Number01, 0) == "decimal-leading-zero");
+  CHECK(list_css(Style::Bullet, 0) == "disc" && list_css(Style::Bullet, 1) == "square");
+  CHECK(list_css(Style::Bullet, 2) == "circle" && list_css(Style::Dash, 0) == "\"- \"");
+}
+
 void css_drop_shadow_follows_angle_distance_size_and_spread() {
   auto document = read_svg("<svg width=\"300\" height=\"200\">"
                            "<rect id=\"Panel\" x=\"10\" y=\"20\" width=\"100\" height=\"60\" fill=\"#ffffff\"/>"
@@ -644,6 +668,7 @@ std::vector<patchy::test::TestCase> css_layer_export_tests() {
        css_text_layer_gives_font_properties_from_the_first_run},
       {"css_text_layer_falls_back_to_its_font_keys_and_names_styles",
        css_text_layer_falls_back_to_its_font_keys_and_names_styles},
+      {"css_text_layer_names_its_list_markers", css_text_layer_names_its_list_markers},
       {"css_drop_shadow_follows_angle_distance_size_and_spread",
        css_drop_shadow_follows_angle_distance_size_and_spread},
       {"css_hidden_layers_are_skipped_and_folders_give_their_bounds",

@@ -24653,10 +24653,6 @@ Do you want to replace it?</source>
         <translation>行距、字距、字形縮放和字型功能</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>段落對齊、縮排和間距</translation>
-    </message>
-    <message>
         <source>Line the text up on its left edge</source>
         <translation>將文字沿左邊緣對齊</translation>
     </message>
@@ -25047,6 +25043,10 @@ Do you want to replace it?</source>
     <message>
         <source>Editable film-like grain</source>
         <translation>可編輯的類似底片的顆粒</translation>
+    </message>
+    <message>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>段落對齊、縮排、間距、項目符號和編號清單</translation>
     </message>
 </context>
 <context>
@@ -40639,6 +40639,62 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
         <translation>請選取其他圖層：此調整僅為 Photoshop 保留，無法接收像素。</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>項目符號清單</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>項目符號清單：在每個段落前加上項目符號。再按一下即可移除</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>編號清單</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>編號清單：新增、移除或移動段落時編號會隨之更新。再按一下即可移除</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>清單樣式</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>每個所選段落所屬的清單。更深的層級有各自的符號或編號</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>無清單</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>圓點</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>圓圈</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>方形</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>短橫線</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>清單:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>段落在清單中的深度。每個層級從上一層文字開始的位置開始</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>清單層級:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44497,6 +44553,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>沒有可翻轉檢視的開啟文件。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: paragraph.list 必須是 %2 之一。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel 必須是 0 到 %2 之間的整數。</translation>
     </message>
 </context>
 <context>

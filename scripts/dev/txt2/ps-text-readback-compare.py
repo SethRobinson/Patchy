@@ -4,7 +4,7 @@
 
 Type layers are matched by their index path, then by name. For each one it prints what differs
 of: the anchor (text click point, pixels), the anti-aliasing method, the kerning of each style
-range, the old-text flag, textWarningLevel, the box first-baseline rule, and the layer's bounds
+range, the lists, the old-text flag, textWarningLevel, the box first-baseline rule, and the layer's bounds
 after Photoshop laid it out again. With --png it also counts the pixels of the two -relaid.png
 renders that differ by more than 6 of 255 in any channel (Pillow and numpy needed). Exit code 1
 when anything differs.
@@ -54,7 +54,7 @@ def compare(original, save, png):
         notes = []
         if not near(layer.get('click'), other.get('click'), 0.01):
             notes.append(f"anchor {layer.get('click')} -> {other.get('click')}")
-        for key in ('antiAlias', 'oldText', 'warning', 'frameBaseline', 'shape', 'align'):
+        for key in ('antiAlias', 'oldText', 'warning', 'frameBaseline', 'shape', 'align', 'lists'):
             if layer.get(key) != other.get(key):
                 notes.append(f"{key} {layer.get(key)} -> {other.get(key)}")
         if stated(layer.get('kerning', [])) != stated(other.get('kerning', [])):

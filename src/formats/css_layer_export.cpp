@@ -406,6 +406,23 @@ double text_scale(const Layer& layer) {
   return 1.0;
 }
 
+// The CSS name for the markers of a list, by the counter its level has; the brackets and the longer
+// zeros of some levels have no keyword.
+std::string css_list_style_type(TextList list) {
+  const auto marker = text_list_marker(list, 1);
+  if (!text_list_style_is_numbered(list.style)) {
+    const auto is = [&marker](TextListStyle style) { return marker == text_list_marker(TextList{style, 0}, 1); };
+    return is(TextListStyle::Bullet) ? "disc" : is(TextListStyle::Square) ? "square"
+           : is(TextListStyle::Circle) ? "circle" : css_string(marker + " ");
+  }
+  if (marker.find('0') != std::string::npos) return "decimal-leading-zero";
+  if (marker.find('A') != std::string::npos) return "upper-alpha";
+  if (marker.find('a') != std::string::npos) return "lower-alpha";
+  if (marker.find('I') != std::string::npos) return "upper-roman";
+  if (marker.find('i') != std::string::npos) return "lower-roman";
+  return "decimal";
+}
+
 void append_text(Declarations& declarations, const Layer& layer) {
   const auto runs = psd::text_style_runs_from_layer(layer);
   if (runs.empty()) {
@@ -462,6 +479,10 @@ void append_text(Declarations& declarations, const Layer& layer) {
   if (paragraph.direction == "rtl") {
     declarations.emplace_back("direction", "rtl");
   }
+  if (!paragraph.list.none()) {
+    // Inherited, so the rule also works on the <ul> or <ol> around the items.
+    declarations.emplace_back("list-style-type", css_list_style_type(paragraph.list));
+  }
   if (run.font_caps == 2) {
     declarations.emplace_back("text-transform", "uppercase");
   } else if (run.font_caps == 1) {
@@ -479,7 +500,8 @@ void append_text(Declarations& declarations, const Layer& layer) {
   if (metadata_value(layer, kLayerMetadataTextFlow).value_or(std::string_view{}) != "box") {
     // Point text never wraps, and the box is exactly as wide as the ink.
     const auto text = metadata_value(layer, kLayerMetadataText).value_or(std::string_view{});
-    declarations.emplace_back("white-space", text.find('\n') != std::string_view::npos ? "pre" : "nowrap");
+    const bool one_line = text.find('\n') == std::string_view::npos && text.find(kTextListLineBreak) == std::string_view::npos;
+    declarations.emplace_back("white-space", one_line ? "nowrap" : "pre");
   }
 }
 

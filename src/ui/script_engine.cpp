@@ -25,6 +25,7 @@
 #include "core/palette.hpp"
 #include "core/smart_object.hpp"
 #include "filters/filter_engine.hpp"
+#include "psd/psd_text_runs.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/color_panel.hpp"
 #include "ui/dialog_utils.hpp"
@@ -3102,6 +3103,8 @@ TextParagraphMetrics ScriptEngineHost::text_layer_paragraph(std::int64_t session
   metrics.end_indent = 0.0;
   metrics.space_before = 0.0;
   metrics.space_after = 0.0;
+  metrics.list_style = TextListStyle::None;
+  metrics.list_level = 0;
   const auto* document = session_document_const(session_id);
   const auto* layer = document != nullptr ? document->find_layer(layer_id) : nullptr;
   if (layer == nullptr || !layer_is_text(*layer)) {
@@ -3128,6 +3131,12 @@ TextParagraphMetrics ScriptEngineHost::text_layer_paragraph(std::int64_t session
       metrics.end_indent = metric(5);
       metrics.space_before = metric(6);
       metrics.space_after = metric(7);
+    }
+    if (fields.size() >= 12) {
+      psd::PsdTextParagraphRun run;
+      psd::parse_paragraph_run_settings(fields[11].trimmed().toStdString(), run);
+      metrics.list_style = run.list.style;
+      metrics.list_level = run.list.level;
     }
     break;
   }

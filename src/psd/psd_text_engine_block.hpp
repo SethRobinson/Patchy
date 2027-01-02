@@ -134,7 +134,8 @@ struct TextStyleRunScales {
 // width (/40) and the line composer (/29: true Every-line) resolve the same way; the hyphenation settings (/10 word size, /11 and /12 letters
 // before and after, /13 limit, /14 zone, /15 capitalized words) come from the run's own sheet
 // only, because Photoshop writes the effective ones into the TySh run and leaves its default
-// sheets at other values (/13 0 beside a TySh /ConsecutiveHyphens 8).
+// sheets at other values (/13 0 beside a TySh /ConsecutiveHyphens 8). The list (/36, an index into the
+// document's list styles /0/9, and /37 its level) resolves like the composer.
 struct TextParagraphComposer {
   int length{0};
   std::optional<int> composer;
@@ -148,6 +149,7 @@ struct TextParagraphComposer {
   std::optional<double> hyphenation_zone;
   std::optional<bool> hyphenate_capitalized;
   std::optional<bool> every_line_composer;
+  std::optional<TextList> list;
 };
 
 struct TextFrameGeometry {
@@ -244,6 +246,8 @@ class TextEngineBlock {
   };
   [[nodiscard]] std::vector<StyleRunSheets> style_run_sheets(std::size_t index) const;
   int font_index(const std::string& postscript_name);
+  // Where the document's list styles (/0/9) hold `style`, added when they do not; empty for None.
+  std::optional<std::size_t> list_style_index(TextListStyle style);
   [[nodiscard]] EngineNode author_object(const TextEngineInputs& inputs, std::size_t frame_index);
   [[nodiscard]] EngineNode author_frame(const TextEngineInputs& inputs) const;
 

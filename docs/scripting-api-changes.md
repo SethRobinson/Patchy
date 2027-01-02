@@ -23,6 +23,10 @@ Every entry below is API 1.
 a Photoshop adjustment layer Patchy only keeps; before, they painted onto it, and Photoshop did not show the paint
 ([adjustment-kinds-placeholders.md](adjustment-kinds-placeholders.md)). Pinned by
 `ui_script_kept_adjustment_pixel_calls_throw`.
+2027-01-02 (addition): `list` and `listLevel` in `layer.textParagraph` and the `paragraph` option of `addTextLayer`:
+bullets and numbering ([text-lists.md](text-lists.md)). Permanent identifiers: the field names and the style names
+`"none"`, `"number"`, `"number01"`, `"number001"`, `"upperAlpha"`, `"lowerAlpha"`, `"upperRoman"`, `"lowerRoman"`,
+`"bullet"`, `"dash"`, `"circle"`, `"square"`. Pinned by `ui_script_text_paragraph_lists`.
 2026-12-28 (behavior): `document.crop`, `perspectiveCrop` and `trim` also crop a folder's own raster and vector
 masks, and `resizeImage` and `resizeCanvas` its vector mask; before, those stayed where they were
 ([crop-tool.md](crop-tool.md)). Pinned by `folder_masks_follow_whole_image_changes` and

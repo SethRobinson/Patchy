@@ -167,6 +167,7 @@ std::vector<patchy::test::TestCase> text_box_baseline_shift_tests();
 std::vector<patchy::test::TestCase> text_vertical_baseline_shift_tests();
 std::vector<patchy::test::TestCase> text_vertical_photoshop_tests();
 std::vector<patchy::test::TestCase> text_vertical_turned_tests();
+std::vector<patchy::test::TestCase> text_list_tests();
 std::vector<patchy::test::TestCase> text_session_typing_tests();
 std::vector<patchy::test::TestCase> text_glyph_scale_tests();
 std::vector<patchy::test::TestCase> text_edit_shortcut_tests();

@@ -24742,10 +24742,6 @@ Do you want to replace it?</source>
         <translation>Interlineado, tracking, escala de glifos y funciones de fuente</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>Alineación, sangrías y espaciado de párrafo</translation>
-    </message>
-    <message>
         <source>Line the text up on its left edge</source>
         <translation>Alinear el texto por su borde izquierdo</translation>
     </message>
@@ -25136,6 +25132,10 @@ Do you want to replace it?</source>
     <message>
         <source>Editable film-like grain</source>
         <translation>Grano similar al de película, editable</translation>
+    </message>
+    <message>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>Alineación, sangrías y espaciado de párrafo, viñetas y listas numeradas</translation>
     </message>
 </context>
 <context>
@@ -40791,6 +40791,62 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
         <translation>Seleccione otra capa: este ajuste solo se conserva para Photoshop y no puede recibir píxeles.</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>Lista con viñetas</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>Lista con viñetas: una viñeta delante de cada párrafo. Haz clic de nuevo para quitarla</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>Lista numerada</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>Lista numerada: los números se actualizan al añadir, quitar o mover párrafos. Haz clic de nuevo para quitarla</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>Estilo de lista</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>La lista a la que pertenece cada párrafo seleccionado. Los niveles más profundos tienen sus propios marcadores</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>Sin lista</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>Viñeta</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>Cuadrado</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>Guion</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>Lista:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>Profundidad del párrafo en su lista. Cada nivel empieza donde empieza el texto del nivel superior</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>Nivel de lista:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44655,6 +44711,14 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>No hay ningún documento abierto cuya vista voltear.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: paragraph.list debe ser uno de %2.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel debe ser un número entero de 0 a %2.</translation>
     </message>
 </context>
 <context>

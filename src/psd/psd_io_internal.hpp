@@ -1063,8 +1063,11 @@ void apply_layer_link_resource(std::vector<Layer>& layers, std::span<const std::
 // (runs metadata v1-v3 are persistence contracts), the placeholder preview
 // renderer, and TySh descriptor-geometry extraction (definitions in
 // psd_text_read.cpp).
+// `paragraphs`: those of the layer's Txt2 object. In a list item a line break inside the paragraph stays
+// one (kTextListLineBreak), and the empty items a text ends with stay; other text has neither.
 std::optional<std::string> extract_engine_data_text(std::span<const std::uint8_t> payload,
-                                                  bool allow_descriptor_fallback = false);
+                                                  bool allow_descriptor_fallback = false,
+                                                  std::span<const TextParagraphComposer> paragraphs = {});
 std::optional<int> extract_engine_data_font_size(std::span<const std::uint8_t> payload);
 std::optional<RgbColor> extract_engine_data_fill_color(std::span<const std::uint8_t> payload,
                                                        const CmykColorConverter& cmyk);

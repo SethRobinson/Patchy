@@ -26,6 +26,7 @@ GitHub issues 897 and 898. Child of [text-tool.md](text-tool.md). `text_edit_key
 - **Linux.** Ctrl+Shift+U starts Unicode entry in some input methods (IBus without a desktop that turns it off). The input method sees the key first, so there it never reaches Patchy; the Character panel's underline button is the other way.
 - Text without a box has no edges to justify to: Ctrl+Shift+J and Ctrl+Shift+F say so and change nothing.
 - A held key repeats the steps and leaves the on and off settings alone.
+- Return and Backspace at the edge of a list item, and the arrows in a text with a list: [text-lists.md](text-lists.md#keys-in-an-edit).
 
 ## Steps move each run from its own value
 

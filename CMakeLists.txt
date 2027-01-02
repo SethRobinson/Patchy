@@ -296,6 +296,8 @@ add_library(patchy_core
   src/core/stroke_stabilizer.cpp
   src/core/style_contour.cpp
   src/core/style_presets.cpp
+  src/core/text_lists.hpp
+  src/core/text_lists.cpp
   src/core/text_path.hpp
   src/core/text_path.cpp
   src/core/text_warp.cpp
@@ -2086,6 +2088,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/text_edit_keys.hpp
       src/ui/text_kerning_spin_box.cpp
       src/ui/text_kerning_spin_box.hpp
+      src/ui/text_list_markers.cpp
+      src/ui/text_list_markers.hpp
       src/ui/text_path_layout.cpp
       src/ui/text_path_layout.hpp
       src/ui/tile_preview_window.hpp
@@ -2990,6 +2994,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/psd_legacy_text_tests.cpp
     tests/core/psd_dynamic_text_tests.cpp
     tests/core/text_engine_block_tests.cpp
+    tests/core/text_list_tests.cpp
     tests/core/text_path_tests.cpp
     tests/core/psd_vector_fixtures_tests.cpp
     tests/core/psd_writer_stability_tests.cpp
@@ -3263,6 +3268,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_vertical_baseline_shift_tests.cpp
       tests/ui/text_vertical_photoshop_tests.cpp
       tests/ui/text_vertical_turned_tests.cpp
+      tests/ui/text_list_tests.cpp
       tests/ui/text_session_typing_tests.cpp
       tests/ui/text_glyph_scale_tests.cpp
       tests/ui/text_edit_shortcut_tests.cpp

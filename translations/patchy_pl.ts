@@ -24831,10 +24831,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Interlinia, światło, skala glifów i funkcje czcionki</translation>
     </message>
     <message>
-        <source>Paragraph alignment, indents and spacing</source>
-        <translation>Wyrównanie, wcięcia i odstępy akapitów</translation>
-    </message>
-    <message>
         <source>Line the text up on its left edge</source>
         <translation>Wyrównaj tekst do lewej krawędzi</translation>
     </message>
@@ -25225,6 +25221,10 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Editable film-like grain</source>
         <translation>Edytowalne ziarno podobne do filmowego</translation>
+    </message>
+    <message>
+        <source>Paragraph alignment, indents, spacing, bullets and numbered lists</source>
+        <translation>Wyrównanie, wcięcia i odstępy akapitów, listy punktowane i numerowane</translation>
     </message>
 </context>
 <context>
@@ -40943,6 +40943,62 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
         <translation>Zaznacz inną warstwę: to dopasowanie jest tylko zachowane dla Photoshopa i nie może przyjąć pikseli.</translation>
     </message>
+    <message>
+        <source>Bulleted list</source>
+        <translation>Lista punktowana</translation>
+    </message>
+    <message>
+        <source>Bulleted list: a bullet in front of each paragraph. Click again to take it off</source>
+        <translation>Lista punktowana: punktor przed każdym akapitem. Kliknij ponownie, aby ją usunąć</translation>
+    </message>
+    <message>
+        <source>Numbered list</source>
+        <translation>Lista numerowana</translation>
+    </message>
+    <message>
+        <source>Numbered list: the numbers follow when paragraphs are added, removed or moved. Click again to take it off</source>
+        <translation>Lista numerowana: numery zmieniają się po dodaniu, usunięciu lub przeniesieniu akapitów. Kliknij ponownie, aby ją usunąć</translation>
+    </message>
+    <message>
+        <source>List style</source>
+        <translation>Styl listy</translation>
+    </message>
+    <message>
+        <source>The list each selected paragraph belongs to. Deeper levels have markers of their own</source>
+        <translation>Lista, do której należy każdy zaznaczony akapit. Głębsze poziomy mają własne znaczniki</translation>
+    </message>
+    <message>
+        <source>No list</source>
+        <translation>Bez listy</translation>
+    </message>
+    <message>
+        <source>Bullet</source>
+        <translation>Punktor</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Okrąg</translation>
+    </message>
+    <message>
+        <source>Square</source>
+        <translation>Kwadrat</translation>
+    </message>
+    <message>
+        <source>Dash</source>
+        <translation>Kreska</translation>
+    </message>
+    <message>
+        <source>List:</source>
+        <translation>Lista:</translation>
+    </message>
+    <message>
+        <source>How deep the paragraph is in its list. Each level starts where the text of the one above it does</source>
+        <translation>Jak głęboko akapit leży na swojej liście. Każdy poziom zaczyna się tam, gdzie tekst poziomu wyżej</translation>
+    </message>
+    <message>
+        <source>List level:</source>
+        <translation>Poziom listy:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44813,6 +44869,14 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>No document is open to flip the view of.</source>
         <translation>Żaden dokument nie jest otwarty do odbicia widoku.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.list must be one of %2.</source>
+        <translation>%1: paragraph.list musi być jedną z wartości: %2.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listLevel must be a whole number from 0 to %2.</source>
+        <translation>%1: paragraph.listLevel musi być liczbą całkowitą od 0 do %2.</translation>
     </message>
 </context>
 <context>
