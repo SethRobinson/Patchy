@@ -41,11 +41,20 @@ enum class TestFontRole {
   CourierNew,      // .af mixed-run text fixture face
   FranklinGothicMedium,  // a GDI family DirectWrite files as "Franklin Gothic" + face "Medium"
   BalmoralLet,     // the issue 16/20 reporter's script face, from the gitignored local fixtures only
+  ColorEmoji,      // the system's emoji, pictures in their own colours (issue 896)
   ScriptFeatures,  // faces whose swash and contextual alternates change glyphs (Comic Sans, Segoe Script)
 };
 
 inline QStringList test_font_candidates(TestFontRole role) {
   switch (role) {
+    case TestFontRole::ColorEmoji:
+#if defined(Q_OS_WIN)
+      return {QStringLiteral("C:/Windows/Fonts/seguiemj.ttf")};
+#elif defined(Q_OS_MACOS)
+      return {QStringLiteral("/System/Library/Fonts/Apple Color Emoji.ttc")};
+#else
+      return {QStringLiteral("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf")};
+#endif
     case TestFontRole::ScriptFeatures:
 #if defined(Q_OS_WIN)
       return {QStringLiteral("C:/Windows/Fonts/comic.ttf"), QStringLiteral("C:/Windows/Fonts/segoesc.ttf")};

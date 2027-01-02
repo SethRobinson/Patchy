@@ -1409,7 +1409,7 @@ TextFitContext text_editor_fit_context(const QTextEdit& editor, double zoom) {
   settings.box_height = std::max(kMinimumTextBoxDocumentSize, editor.property("patchy.documentTextHeight").toInt());
   settings.photoshop_layout = text_editor_uses_photoshop_layout(editor);
   const auto stored_color = editor.property("patchy.documentTextColor").value<QColor>();
-  context.color = stored_color.isValid() ? stored_color : QColor(Qt::black);
+  context.color = stored_color.isValid() ? stored_color : QColor(Qt::black);  // color-literal-ok: the text's own
   context.zoom = zoom;
   context.layout_scale = settings.photoshop_layout && editor.property("patchy.usesPsdTextFrame").toBool()
                              ? text_editor_size_display_scale(editor)

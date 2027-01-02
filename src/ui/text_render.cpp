@@ -3,6 +3,7 @@
 #include "ui/text_font_service.hpp"
 #include "ui/text_layout.hpp"
 #include "ui/text_list_markers.hpp"
+#include "ui/text_picture_glyphs.hpp"
 #include "ui/text_area_layout.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/edit_conversions.hpp"
@@ -944,7 +945,8 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
 // held no text to select or search (only the spaces, which have no outline, went out as text;
 // docs/pdf-editable-export.md).
 // A magnified layout (TextRenderPlan::magnification) fills them everywhere: FreeType takes the matrix
-// of a glyph image in sixteenths of a thousandth, too coarse for one that shrinks 4096 times.
+// of a glyph image in sixteenths of a thousandth, too coarse for one that shrinks 4096 times. Emoji in it
+// are drawn as the pictures they are (draw_picture_glyph).
 bool painter_fills_glyph_outlines(const QPainter& painter, bool magnified) {
 #ifndef Q_OS_MACOS
   if (!magnified) {
@@ -979,6 +981,12 @@ void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGl
   const auto raw_font = run.rawFont();
   const auto indexes = run.glyphIndexes();
   const auto positions = run.positions();
+  if (magnified && font_draws_pictures(raw_font)) {
+    for (qsizetype index = 0; index < indexes.size() && index < positions.size(); ++index) {
+      draw_picture_glyph(painter, origin + positions[index], raw_font, indexes[index], color);
+    }
+    return;
+  }
   QList<quint32> image_indexes;
   QList<QPointF> image_positions;
   painter.save();
@@ -1032,7 +1040,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
   const auto draw_runs = [&](const QList<QGlyphRun>& runs, const QTextCharFormat& format) {
     const auto color = text_format_color(format);
     const auto outline = glyph_outline_pen(format, color, strong_stroke);
-    const bool outlined = outline.style() != Qt::NoPen && outline.widthF() > 0.0;
+    const bool stroked = outline.style() != Qt::NoPen && outline.widthF() > 0.0;
     // Faux italic is a per-run flag: only this fragment's glyphs lean, sheared about the line's
     // baseline so neighbouring upright runs keep their place (issue 466).
     painter.save();
@@ -1055,6 +1063,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
         position.ry() += (snap_to_pixel_grid(document_point.y()) - document_point.y()) / scale_y;
       }
       const auto indexes = run.glyphIndexes();
+      const bool outlined = stroked && !(magnified && font_draws_pictures(run.rawFont()));
       if (face.scaled()) {
         const auto run_font = run.rawFont();
         const auto image_font = face.image_font(run_font);
@@ -1324,19 +1333,23 @@ QRectF text_line_outline_rect(const QTextDocument& document, const BoxTextLineRe
     const double pad = pen.style() != Qt::NoPen ? pen.widthF() / 2.0 : 0.0;
     const bool leans = fragment.format.property(kTextFauxItalicFormatProperty).toBool();
     for (const auto& glyph : fragment.glyphs) {
-      auto box = glyph.font.boundingRect(glyph.index);
+      const bool picture = font_draws_pictures(glyph.font);
+      auto box = picture ? picture_glyph_ink(glyph.font, glyph.index) : glyph.font.boundingRect(glyph.index);
       if (box.isEmpty()) {
         continue;
       }
       box = QRectF(box.left() * glyph.image_scale, box.top(), box.width() * glyph.image_scale, box.height());
-      if (leans) {
+      if (leans && picture) {
+        box = faux_italic_shear(0.0).mapRect(box);
+      } else if (leans) {
         // The box's own corners lean further than the letter does.
         const auto outline = glyph.font.pathForGlyph(glyph.index);
         if (!outline.isEmpty()) {
           box = faux_italic_shear(0.0).map(QTransform::fromScale(glyph.image_scale, 1.0).map(outline)).boundingRect();
         }
       }
-      unite(box.translated(glyph.position).adjusted(-pad, -pad, pad, pad));
+      const double around = picture ? 0.0 : pad;
+      unite(box.translated(glyph.position).adjusted(-around, -around, around, around));
     }
   }
   return ink;

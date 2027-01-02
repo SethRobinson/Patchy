@@ -2108,6 +2108,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/text_list_markers.hpp
       src/ui/text_path_layout.cpp
       src/ui/text_path_layout.hpp
+      src/ui/text_picture_glyphs.cpp
+      src/ui/text_picture_glyphs.hpp
       src/ui/tile_preview_window.hpp
       src/ui/tile_preview_window.cpp
       src/ui/animation_preview_window.hpp

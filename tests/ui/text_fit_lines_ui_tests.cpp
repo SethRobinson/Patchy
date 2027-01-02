@@ -423,6 +423,58 @@ void ui_text_fit_lines_measure_what_is_drawn() {
 }
 
 // Every edit sizes its own line and no other; the caret and a click are where the letters are.
+// An emoji is a picture in its own colours, not an outline in the text's, and as wide as its picture is. Qt's
+// FreeType engine gives a wrong advance for a large one, which put the next letter over it.
+void ui_text_fit_lines_draw_emoji_in_color() {
+  const auto fonts = patchy::test::test_font_candidates(patchy::test::TestFontRole::ColorEmoji);
+  if (std::none_of(fonts.begin(), fonts.end(), [](const QString& path) { return QFile::exists(path); })) {
+    patchy::test::skip(patchy::test::SkipKind::platform, "no emoji font on this machine");
+  }
+  patchy::test::register_test_fonts(patchy::test::TestFontRole::ColorEmoji);
+  Findings findings;
+  Scene scene(poster(QString::fromUtf8("HI \xF0\x9F\x98\x80 YOU\n\xF0\x9F\x98\x80\xF0\x9F\x98\x80\n\xF0\x9F\x98\x80"),
+                     QStringLiteral(", box: {width: 300, height: 200}, fitLines: true")));
+  const auto check = [&](const std::string& what) {
+    auto lines = scene.lines();
+    if (lines.size() != 3U) {
+      findings.expect(false, what + " shows" + described(lines));
+      return;
+    }
+    // No letter gets larger than the box is wide, and a picture is a little smaller than its letter.
+    findings.expect(lines[2].width() > 280 && lines[2].width() <= 300, what + ", the lone emoji:" + described({lines[2]}));
+    findings.expect_near(static_cast<double>(lines[2].height()) / lines[2].width(), 1.0, 0.02, what + ", its height to its width");
+    lines.pop_back();
+    expect_lines_fill(findings, lines, 2U, 60, 300, what);
+    const auto& layer = scene.layer();
+    const auto image = patchy::ui::qimage_from_pixel_buffer(layer.pixels()).convertToFormat(QImage::Format_ARGB32);
+    QRect picture;
+    for (int y = lines[0].top() - layer.bounds().y; y <= lines[0].bottom() - layer.bounds().y; ++y) {
+      for (int x = 0; x < image.width(); ++x) {
+        const auto pixel = image.pixel(x, y);
+        if (qAlpha(pixel) > 200 && qRed(pixel) > 200 && qBlue(pixel) < 120) {
+          picture |= QRect(x, y, 1, 1);
+        }
+      }
+    }
+    findings.expect(picture.width() > 30, what + ", the emoji's yellow is" + described({picture}));
+    int letters = 0;
+    for (int y = picture.top(); y <= picture.bottom(); ++y) {
+      for (int x = picture.left(); x <= picture.right(); ++x) {
+        const auto pixel = image.pixel(x, y);
+        letters += qAlpha(pixel) > 200 && qRed(pixel) < 60 && qBlue(pixel) > 160 ? 1 : 0;
+      }
+    }
+    findings.expect(letters == 0, what + ": " + std::to_string(letters) + " pixels of letters over the emoji");
+  };
+  check("fitted");
+  scene.open();
+  scene.select(2, 2);
+  scene.type(QStringLiteral("GH"));
+  scene.commit();
+  check("after typing");
+  findings.finish();
+}
+
 void ui_text_fit_lines_follow_typing() {
   Findings findings;
   Scene scene(poster(kThreeLines, kInBox));
@@ -845,6 +897,7 @@ std::vector<patchy::test::TestCase> text_fit_lines_ui_tests() {
       {"ui_text_fit_lines_are_as_wide_as_the_box", ui_text_fit_lines_are_as_wide_as_the_box},
       {"ui_text_fit_lines_keep_short_and_empty_lines_in_bounds", ui_text_fit_lines_keep_short_and_empty_lines_in_bounds},
       {"ui_text_fit_lines_measure_what_is_drawn", ui_text_fit_lines_measure_what_is_drawn},
+      {"ui_text_fit_lines_draw_emoji_in_color", ui_text_fit_lines_draw_emoji_in_color},
       {"ui_text_fit_lines_follow_typing", ui_text_fit_lines_follow_typing},
       {"ui_text_fit_lines_follow_the_box", ui_text_fit_lines_follow_the_box},
       {"ui_text_fit_lines_gaps", ui_text_fit_lines_gaps},

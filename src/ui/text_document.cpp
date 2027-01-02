@@ -5,6 +5,7 @@
 #include "ui/text_list_markers.hpp"
 #include "ui/text_area_layout.hpp"
 #include "ui/text_path_layout.hpp"
+#include "ui/text_picture_glyphs.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/edit_conversions.hpp"
 #include "core/pixel_grid.hpp"
@@ -2501,6 +2502,9 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
   // Faux bold before any layout: its stroke widens every advance, so the lines have to be laid
   // out with it already in place.
   apply_faux_bold_to_document(document, magnification);
+  if (magnification != 1.0) {
+    correct_picture_glyph_advances(document);
+  }
   // NoWrap point text must size to the tight glyph idealWidth.  Passing an explicit textWidth makes
   // Qt report THAT width from document.size().width() (not the ideal width) whenever it exceeds the
   // content, which -- when max_width is a layer's already-scaled pixel bounds -- inflated the rendered

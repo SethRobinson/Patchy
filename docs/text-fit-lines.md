@@ -23,6 +23,7 @@ GitHub issue 896. A switch on a text layer that sizes every line so that its let
 - **Line gap**, 0 to 2, is the same distance between all lines: this share of the average capital height of the lines. It runs from the lowest ink of one line to the top of the next, so nothing touches at 0.
 - Alignment only shows on lines that stay short of the width. The justify modes mean nothing for one line and become plain sides.
 - Warp Text bends the fitted lines, so their ends follow the warp.
+- **Emoji** are pictures, which the magnified layout cannot draw or measure: no font engine gives one thousands of pixels large, and filling its outline gives a silhouette. `src/ui/text_picture_glyphs.cpp` takes them at a size the engines do draw (up to 400 px, enlarged past that), measures the ink of that picture, and makes up for the advance that Qt's FreeType engine cuts off past 512 px. Bold and Strong smoothing leave them as they are.
 - Missing fonts: the lines are fitted to the font that is drawn. When the real font is there again the next edit fits them to it.
 
 ## In a session
