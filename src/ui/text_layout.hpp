@@ -508,6 +508,16 @@ struct VerticalTextLayoutPlan {
 [[nodiscard]] VerticalTextLayoutPlan vertical_text_layout_plan(const QTextDocument& document, bool boxed,
                                                                double box_width, double box_height);
 
+// A place for the caret. Where a line wraps by itself, its end and the start of the next line are one
+// position: `line_end` names the end of the earlier line, and without it the start of the later one is
+// meant. Everywhere else a position is one place and `line_end` says nothing.
+struct TextPlace {
+  int position{0};
+  bool line_end{false};
+
+  [[nodiscard]] bool operator==(const TextPlace&) const = default;
+};
+
 // Caret, selection and hit-test geometry over the line plan the renderer draws, in the
 // document's own coordinate space. Read the file header comment on lifetime.
 class TextLineGeometry {
@@ -547,8 +557,9 @@ public:
   // Zero-width caret rect (height = ascent + descent, centred in the line box) for a
   // character position. Empty when the position cannot be placed. Beside letters off their line
   // (a baseline shift, a superscript or subscript) it stands at them: the letter before the
-  // position, whose format typing there continues, or the first one of a paragraph.
-  [[nodiscard]] QRectF caret_rect(int position) const;
+  // position, whose format typing there continues, or the first one of a paragraph. `line_end` here
+  // and below is TextPlace's.
+  [[nodiscard]] QRectF caret_rect(int position, bool line_end = false) const;
 
   // One rect per visual line covered by [start, end), split where the letters' shift changes:
   // shifted letters get their own font's height about the baseline they are drawn on. Spaces off
@@ -559,29 +570,33 @@ public:
   // They may stand outside bounding_rect() and the text's box.
   [[nodiscard]] std::vector<QRectF> shifted_letter_rects() const;
 
-  // Nearest character position to a point. Clamps to the first/last line vertically and to
-  // the line ends horizontally, so a click anywhere always lands somewhere sensible. Shifted
-  // letters are hit where they are drawn (line_under).
-  [[nodiscard]] int position_at(QPointF local_point) const;
+  // Nearest place to a point, always on the line the point belongs to. Clamps to the first/last
+  // line vertically and to the line ends horizontally, so a click anywhere always lands somewhere
+  // sensible. A line that wraps after a space ends in front of it. Shifted letters are hit where
+  // they are drawn (line_under).
+  [[nodiscard]] TextPlace place_at(QPointF local_point) const;
+  [[nodiscard]] int position_at(QPointF local_point) const {
+    return place_at(local_point).position;
+  }
 
   // Document positions [start, end) of the visual line (vertical text: the column) that
   // holds `position`, resolved the way caret_rect resolves it. The paragraph separator is
   // never included. Empty when the geometry has no lines.
-  [[nodiscard]] std::optional<std::pair<int, int>> line_range_at(int position) const;
+  [[nodiscard]] std::optional<std::pair<int, int>> line_range_at(int position, bool line_end = false) const;
 
-  // The lines of horizontal text from the top, for the keys that go by lines. Document positions
-  // [start, end); a line `wraps` when its end is the start of the next one.
+  // The lines of horizontal text from the top, for the keys that go by lines.
   struct LinePlace {
     int start{0};
-    int end{0};
-    bool wraps{false};
-    double middle{0.0};   // its height
-    double start_x{0.0};  // the caret at `start`
+    TextPlace end;  // the last place on it: in front of a space it wraps after or its line break
+    double middle{0.0};  // its height
+    double baseline{0.0};  // the spans of one row of area text share it
   };
   [[nodiscard]] std::vector<LinePlace> line_places() const;
+  // Which of them holds `place`, the way caret_rect resolves it. Empty without lines.
+  [[nodiscard]] std::optional<std::size_t> line_index_at(TextPlace place) const;
 
   // Vertical text: the axis of the column holding `position`, in document space. Empty otherwise.
-  [[nodiscard]] std::optional<double> column_axis_at(int position) const;
+  [[nodiscard]] std::optional<double> column_axis_at(int position, bool line_end = false) const;
 
 private:
   // Neighbouring letters drawn off their line by one shift (layout pixels, up positive), with the
@@ -609,6 +624,8 @@ private:
     int block_position{0};
     int block_length{1};
     bool breaks{false};  // ends in a line break inside the paragraph (QChar::LineSeparator)
+    bool wraps{false};  // its end is the start of the next line
+    bool ends_in_space{false};
     std::vector<ShiftedLetters> shifted;  // in text order; empty for nearly every line
     std::vector<HighlightRun> highlight;  // the whole line in text order; empty while shifted is
   };
@@ -620,8 +637,9 @@ private:
     qreal glyph_height{0.0};
   };
 
-  // What vertical text adds to columns_[i]; empty members while the column has no shifted letters.
+  // What vertical text adds to columns_[i]; empty lists while the column has no shifted letters.
   struct ColumnLetters {
+    bool wraps{false};  // Line::wraps
     std::vector<ShiftedLetters> shifted;
     std::vector<HighlightRun> highlight;
   };
@@ -630,8 +648,8 @@ private:
                                                                 int position);
   [[nodiscard]] static Band band_of(const Line& line, const ShiftedLetters* letters);
   // The line caret_rect and line_range_at resolve `position` to, null without one: where the text wraps
-  // the earlier line, after a line break the next.
-  [[nodiscard]] const Line* line_holding(int position) const;
+  // the later line, with `line_end` the earlier one; after a line break always the later.
+  [[nodiscard]] const Line* line_holding(int position, bool line_end) const;
   // How a line [line_start, line_end) with shifted letters is highlighted; `text` is its block's.
   [[nodiscard]] static std::vector<HighlightRun> highlight_runs(int line_start, int line_end,
                                                                 const std::vector<ShiftedLetters>& shifted,
@@ -654,11 +672,11 @@ private:
   bool vertical_{false};
   int maximum_position_{0};
 
-  [[nodiscard]] QRectF vertical_caret_rect(int position) const;
+  [[nodiscard]] QRectF vertical_caret_rect(int position, bool line_end) const;
   [[nodiscard]] std::vector<QRectF> vertical_selection_rects(int start, int end) const;
-  [[nodiscard]] int vertical_position_at(QPointF local_point) const;
+  [[nodiscard]] TextPlace vertical_place_at(QPointF local_point) const;
   // The column caret_rect resolves a position to, as an index into columns_ (which is not empty).
-  [[nodiscard]] std::size_t column_index_at(int position) const;
+  [[nodiscard]] std::size_t column_index_at(int position, bool line_end) const;
   // The strip shifted letters of a column stand in, or the column's own for null: left and width.
   [[nodiscard]] static std::pair<double, double> strip_of(const VerticalTextColumn& column,
                                                           const ShiftedLetters* letters);

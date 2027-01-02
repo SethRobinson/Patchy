@@ -173,6 +173,7 @@ std::vector<patchy::test::TestCase> text_vertical_turned_tests();
 std::vector<patchy::test::TestCase> text_list_tests();
 std::vector<patchy::test::TestCase> text_fit_lines_ui_tests();
 std::vector<patchy::test::TestCase> text_session_typing_tests();
+std::vector<patchy::test::TestCase> text_wrap_caret_tests();
 std::vector<patchy::test::TestCase> text_glyph_scale_tests();
 std::vector<patchy::test::TestCase> text_edit_shortcut_tests();
 std::vector<patchy::test::TestCase> changed_file_reload_tests();

@@ -467,14 +467,16 @@ QRect text_editor_viewport_caret_rect(const QTextEdit& editor);
 std::optional<QRect> text_editor_input_method_rect(const QTextEdit& editor);
 QString text_editor_preedit_text(const QTextEdit& editor);
 int text_editor_caret_position(const QTextEdit& editor);
+TextPlace text_editor_caret_place(const QTextEdit& editor);
+void set_text_editor_cursor(QTextEdit& editor, const QTextCursor& cursor, TextPlace place);
 bool text_editor_box_hidden(const QTextEdit& editor);
 QTextCharFormat text_editor_reference_format(const QTextEdit& editor);
 std::optional<QTextCharFormat> text_editor_waiting_format(const QTextEdit& editor);
 void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& format);
 void replace_text_editor_selection(QTextEdit& editor, const QString& text);
 bool step_text_list_item_out(QTextEdit& editor);
-std::optional<int> text_editor_drawn_line_target(const QTextEdit& editor, QKeySequence::StandardKey move,
-                                                 std::optional<double>& along);
+std::optional<TextPlace> text_editor_drawn_line_target(const QTextEdit& editor, QKeySequence::StandardKey move,
+                                                       std::optional<double>& along);
 std::vector<QRect> text_editor_viewport_selection_rects(const QTextEdit& editor, int start, int end);
 std::vector<QRect> text_editor_viewport_shifted_letter_rects(const QTextEdit& editor);
 double text_editor_metric_scale(const QTextEdit& editor);
@@ -824,6 +826,10 @@ protected:
 // session's textChanged, cursor and selection handlers wait for the walk to end.
 constexpr auto kTextEditorHistoryStepProperty = "patchy.textHistoryStepping";
 
+// The cursor position that is meant as the end of a line that wraps there, not as the start of the
+// next one (TextPlace::line_end). set_text_editor_cursor sets it, and the cursor's next move clears it.
+constexpr auto kTextEditorCaretLineEndProperty = "patchy.textCaretLineEnd";
+
 class InlineTextEdit final : public QTextEdit {
 public:
   explicit InlineTextEdit(QWidget* parent = nullptr) : QTextEdit(parent), caret_blink_timer_(this) {
@@ -837,6 +843,12 @@ public:
       }
     });
     caret_blink_timer_.start();
+    connect(this, &QTextEdit::cursorPositionChanged, this, [this] {
+      if (const auto marked = property(kTextEditorCaretLineEndProperty);
+          marked.isValid() && marked.toInt() != textCursor().position()) {
+        setProperty(kTextEditorCaretLineEndProperty, QVariant());
+      }
+    });
   }
 
   bool caret_visible() const {
@@ -1245,9 +1257,9 @@ private:
            (event.modifiers() & ~(Qt::ShiftModifier | Qt::KeypadModifier)) == Qt::NoModifier;
   }
 
-  // This widget's own document breaks the lines of a list item later than the drawn text does, whose
-  // lines are shorter by the room of the marker. So in a text with a list the keys that go by lines
-  // follow the drawn ones.
+  // The keys that go by lines follow the drawn ones. This widget's own document can break its lines
+  // elsewhere (beside a list's markers, in a shape, at another zoom), and it has one place where a line
+  // wraps, not two (TextPlace).
   bool move_by_drawn_line(const QKeyEvent& event) {
     struct Move {
       QKeySequence::StandardKey key;
@@ -1266,19 +1278,19 @@ private:
     }};
     const auto found = std::find_if(kMoves.begin(), kMoves.end(),
                                     [&event](const Move& entry) { return event.matches(entry.key); });
-    if (found == kMoves.end() || !text_document_has_list(*document())) {
+    if (found == kMoves.end()) {
       return false;
     }
-    auto cursor = textCursor();
     // Going on up or down keeps to the place across the lines where it began.
-    auto along = cursor.position() == line_key_position_ ? line_key_along_ : std::nullopt;
+    auto along = text_editor_caret_place(*this) == line_key_place_ ? line_key_along_ : std::nullopt;
     const auto target = text_editor_drawn_line_target(*this, found->move, along);
     if (!target.has_value()) {
       return false;
     }
-    cursor.setPosition(*target, found->select ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
-    setTextCursor(cursor);
-    line_key_position_ = cursor.position();
+    auto cursor = textCursor();
+    cursor.setPosition(target->position, found->select ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
+    set_text_editor_cursor(*this, cursor, *target);
+    line_key_place_ = text_editor_caret_place(*this);
     line_key_along_ = along;
     return true;
   }
@@ -1357,7 +1369,7 @@ private:
   // The undo steps the document held after a composition removed the selection it began over.
   int composition_replaced_at_step_{0};
   // Where the last key that went by drawn lines left the caret, and its place across the lines.
-  int line_key_position_{-1};
+  TextPlace line_key_place_{-1, false};
   std::optional<double> line_key_along_;
 };
 
@@ -1390,6 +1402,31 @@ int text_editor_caret_position(const QTextEdit& editor) {
   }
   return position + std::clamp(editor.property(kTextEditorPreeditCursorProperty).toInt(), 0,
                                static_cast<int>(preedit.size()));
+}
+
+// Which of its two places the cursor means where a line wraps by itself. Beside a selection it stands
+// at the selected letters. Alone it stands at the start of the later line, where the next letter goes,
+// unless a click or a key put it at the end of the earlier one.
+TextPlace text_editor_caret_place(const QTextEdit& editor) {
+  const auto cursor = editor.textCursor();
+  if (cursor.hasSelection()) {
+    return {cursor.position(), cursor.position() == cursor.selectionEnd()};
+  }
+  const auto marked = editor.property(kTextEditorCaretLineEndProperty);
+  return {cursor.position(), marked.isValid() && marked.toInt() == cursor.position()};
+}
+
+// Puts the cursor where a click or a line key named `place`.
+void set_text_editor_cursor(QTextEdit& editor, const QTextCursor& cursor, TextPlace place) {
+  const auto before = text_editor_caret_place(editor);
+  editor.setProperty(kTextEditorCaretLineEndProperty, place.line_end && cursor.position() == place.position
+                                                          ? QVariant(place.position)
+                                                          : QVariant());
+  editor.setTextCursor(cursor);
+  const auto after = text_editor_caret_place(editor);
+  if (after.position == before.position && after.line_end != before.line_end) {
+    emit editor.cursorPositionChanged();  // Qt sees no move from one line to the other
+  }
 }
 
 // What "Fit lines to width" lays the session's lines out with; `zoom` is that of the document's sizes.
@@ -1583,15 +1620,16 @@ bool text_editor_holds_first_baseline(const QTextEdit& editor) {
 // present lines can (a large letter makes its line taller).
 QRectF text_editor_caret_document_rect(const QTextEdit& editor, const TextLineGeometry& geometry) {
   const auto position = text_editor_caret_position(editor);
-  auto caret = geometry.caret_rect(position);
   if (!text_editor_preedit_text(editor).isEmpty()) {
-    return caret;
+    return geometry.caret_rect(position);
   }
+  const bool line_end = text_editor_caret_place(editor).line_end;
+  auto caret = geometry.caret_rect(position, line_end);
   const auto waiting = text_editor_waiting_format(editor);
   if (!waiting.has_value() || text_editor_fits_lines(editor)) {
     return caret;  // a fitted line gives the next letter its size
   }
-  const auto axis = geometry.column_axis_at(position);
+  const auto axis = geometry.column_axis_at(position, line_end);
   if (geometry.vertical()) {
     // In a column only a shift or a script stands the next letter elsewhere.
     const bool next_letter_aside = waiting->property(kTextBaselineShiftFormatProperty).toDouble() != 0.0 ||
@@ -1618,12 +1656,13 @@ QRectF text_editor_caret_document_rect(const QTextEdit& editor, const TextLineGe
     typed->setProperty(kFormatProperty, QVariant::fromValue<QTextFormat>(*waiting));
   }
   const auto typed_geometry = text_editor_line_geometry(editor, *typed);
-  auto after = typed_geometry.caret_rect(position + 1);
+  // Behind the letter, on its line where the text wraps there too.
+  auto after = typed_geometry.caret_rect(position + 1, true);
   if (after.isEmpty()) {
     return caret;
   }
   if (geometry.vertical()) {
-    const auto typed_axis = typed_geometry.column_axis_at(position + 1);
+    const auto typed_axis = typed_geometry.column_axis_at(position + 1, true);
     return typed_axis.has_value() ? QRectF(after.left() + *axis - *typed_axis, caret.top(), after.width(), caret.height())
                                   : caret;
   }
@@ -1632,23 +1671,23 @@ QRectF text_editor_caret_document_rect(const QTextEdit& editor, const TextLineGe
     after.translate(0.0, *baseline - *typed_baseline);  // the origin will move by this
   }
   const auto letter = typed_geometry.selection_rects(position, position + 1);
-  const auto line = geometry.line_range_at(position);
-  const auto typed_line = typed_geometry.line_range_at(position + 1);
+  const auto line = geometry.line_range_at(position, line_end);
+  const auto typed_line = typed_geometry.line_range_at(position + 1, true);
   const bool same_line = line.has_value() && typed_line.has_value() && line->first == typed_line->first;
   const auto left = same_line || letter.empty() ? caret.left() : letter.front().left();
   return QRectF(left, after.top(), after.width(), after.height());
 }
 
-// Character position under a point given in the text's own document (1:1) space. Clicks resolve
+// The place in the text under a point given in the text's own document (1:1) space. Clicks resolve
 // through the same line plan the glyphs and the caret come from, so a click always lands on the
 // glyph it looks like it landed on. QTextEdit::cursorForPosition cannot: it hit-tests against
 // the editor widget's internal layout, which is laid out at an integer pixel size of
 // round(size * zoom) and so is a different layout from the one that drew the text.
-int text_editor_position_at_local_point(const QTextEdit& editor, QPointF local_point) {
+TextPlace text_editor_place_at_local_point(const QTextEdit& editor, QPointF local_point) {
   double zoom = 1.0;
   const auto* layout_document = text_editor_document_space_layout(editor, zoom);
   if (layout_document == nullptr) {
-    return editor.textCursor().position();
+    return text_editor_caret_place(editor);
   }
   if (const auto plan = text_editor_path_line_plan(editor, *layout_document)) {
     // The click resolves from the nearest point of the contour.
@@ -1669,29 +1708,30 @@ int text_editor_position_at_local_point(const QTextEdit& editor, QPointF local_p
         const bool first_is_nearer = std::abs(x - first_x) <= std::abs(x - last_x);
         const qreal near_x = first_is_nearer ? first_x : last_x;
         if (std::abs(line.cursorToX(line.xToCursor(x)) - near_x) > 0.5) {
-          return std::clamp(plan->line.block_position + (first_is_nearer ? first : last), 0,
-                            std::max(0, layout_document->characterCount() - 1));
+          return {std::clamp(plan->line.block_position + (first_is_nearer ? first : last), 0,
+                             std::max(0, layout_document->characterCount() - 1)),
+                  false};
         }
       }
     }
   }
-  return text_editor_line_geometry(editor, *layout_document).position_at(local_point);
+  return text_editor_line_geometry(editor, *layout_document).place_at(local_point);
 }
 
 // Same, for a point in the editor viewport's own pixels (the inverse of
-// scale_document_rect_to_viewport). It goes through text_editor_position_at_local_point, so
+// scale_document_rect_to_viewport). It goes through text_editor_place_at_local_point, so
 // every caret-from-a-point answer, path text's unbending included, comes from one place: the
 // press that opens a session used to skip the unbending and put the caret of text on a curve
 // somewhere else than a second click did (GitHub issue 717 follow-up).
-int text_editor_position_at_viewport_point(const QTextEdit& editor, QPointF viewport_point) {
+TextPlace text_editor_place_at_viewport_point(const QTextEdit& editor, QPointF viewport_point) {
   double zoom = 1.0;
   const auto* layout_document = text_editor_document_space_layout(editor, zoom);
   if (layout_document == nullptr || !(zoom > 0.0)) {
-    return editor.textCursor().position();
+    return text_editor_caret_place(editor);
   }
   const QPointF scroll_offset(editor.horizontalScrollBar()->value(), editor.verticalScrollBar()->value());
-  return text_editor_position_at_local_point(editor, QPointF((viewport_point.x() + scroll_offset.x()) / zoom,
-                                                             (viewport_point.y() + scroll_offset.y()) / zoom));
+  return text_editor_place_at_local_point(editor, QPointF((viewport_point.x() + scroll_offset.x()) / zoom,
+                                                          (viewport_point.y() + scroll_offset.y()) / zoom));
 }
 
 // GitHub issue 74: a third click, within the double-click interval of a double-click and near
@@ -1739,10 +1779,10 @@ bool step_text_list_item_out(QTextEdit& editor) {
 }
 
 // Where Up, Down, Home or End (`move`) takes the caret by the lines as they are drawn. `along` is the
-// place across the lines to keep to, set from the caret when empty. The caret's own position when there
+// place across the lines to keep to, set from the caret when empty. The caret's own place when there
 // is no line further that way; nullopt when this text has no such lines (vertical text, a path).
-std::optional<int> text_editor_drawn_line_target(const QTextEdit& editor, QKeySequence::StandardKey move,
-                                                 std::optional<double>& along) {
+std::optional<TextPlace> text_editor_drawn_line_target(const QTextEdit& editor, QKeySequence::StandardKey move,
+                                                       std::optional<double>& along) {
   if (text_editor_is_vertical(editor) || !editor.property(kTextEditorPathProperty).toString().isEmpty() ||
       !text_editor_preedit_text(editor).isEmpty()) {
     return std::nullopt;
@@ -1753,51 +1793,54 @@ std::optional<int> text_editor_drawn_line_target(const QTextEdit& editor, QKeySe
     return std::nullopt;
   }
   const auto geometry = text_editor_line_geometry(editor, *layout);
-  const auto position = editor.textCursor().position();
+  const auto place = text_editor_caret_place(editor);
   const auto lines = geometry.line_places();
-  // At a place the text wraps at, the caret is on the later line.
-  const auto next = std::find_if(lines.begin(), lines.end(), [position](const auto& line) { return line.start > position; });
-  if (next == lines.begin()) {
+  const auto line = geometry.line_index_at(place);
+  if (!line.has_value()) {
     return std::nullopt;
   }
-  const auto line = std::prev(next);
-  // The last place on a line that wraps is before its last letter, most often the space it wraps at.
-  const auto end_of = [&editor](const TextLineGeometry::LinePlace& place) {
-    if (!place.wraps) {
-      return place.end;
-    }
-    QTextCursor cursor(editor.document());
-    cursor.setPosition(place.end);
-    cursor.movePosition(QTextCursor::PreviousCharacter);
-    return std::max(place.start, cursor.position());
-  };
   if (move == QKeySequence::MoveToStartOfLine || move == QKeySequence::MoveToEndOfLine) {
     along.reset();
-    return move == QKeySequence::MoveToStartOfLine ? line->start : end_of(*line);
+    return move == QKeySequence::MoveToStartOfLine ? TextPlace{lines[*line].start, false} : lines[*line].end;
   }
   if (!along.has_value()) {
-    along = position == line->start ? line->start_x : geometry.caret_rect(position).center().x();
+    along = geometry.caret_rect(place.position, place.line_end).left();
   }
+  // The next line that way stands above or below this one: spans of area text can share a row.
+  const auto same_row = [&lines](std::size_t one, std::size_t two) {
+    return std::abs(lines[one].baseline - lines[two].baseline) < 0.01;
+  };
   const bool down = move == QKeySequence::MoveToNextLine;
-  if (down ? next == lines.end() : line == lines.begin()) {
-    return position;
+  auto other = *line;
+  do {
+    if (down ? other + 1U >= lines.size() : other == 0U) {
+      return place;
+    }
+    other = down ? other + 1U : other - 1U;
+  } while (same_row(other, *line));
+  const auto hit = geometry.place_at(QPointF(*along, lines[other].middle));
+  if (const auto span = geometry.line_index_at(hit); span.has_value() && same_row(*span, other)) {
+    other = *span;
   }
-  const auto& other = down ? *next : *std::prev(line);
-  return std::clamp(geometry.position_at(QPointF(*along, other.middle)), other.start, end_of(other));
+  const auto& target = lines[other];
+  if (hit.position >= target.end.position) {
+    return target.end;
+  }
+  return TextPlace{std::max(hit.position, target.start), false};
 }
 
-// The document positions [start, end) a triple click at `position` selects: the visual line
+// The document positions [start, end) a triple click at `place` selects: the visual line
 // from the same line plan clicks resolve with (QTextCursor::LineUnderCursor would answer from
 // the widget's own differently spaced layout), minus trailing whitespace and soft line
 // separators so the highlight ends with the glyphs.
-std::pair<int, int> text_editor_line_range_at(const QTextEdit& editor, int position) {
+std::pair<int, int> text_editor_line_range_at(const QTextEdit& editor, TextPlace place) {
   const auto* document = editor.document();
   const auto maximum = std::max(0, document->characterCount() - 1);
-  position = std::clamp(position, 0, maximum);
+  const auto position = std::clamp(place.position, 0, maximum);
   double zoom = 1.0;
   std::optional<std::pair<int, int>> range;
   if (const auto* layout_document = text_editor_document_space_layout(editor, zoom); layout_document != nullptr) {
-    range = text_editor_line_geometry(editor, *layout_document).line_range_at(position);
+    range = text_editor_line_geometry(editor, *layout_document).line_range_at(position, place.line_end);
   }
   if (!range.has_value()) {
     const auto block = document->findBlock(position);
@@ -2228,7 +2271,7 @@ public:
 
   // Caret index under a canvas point for a drag that began outside the session (the press that
   // opened it). Unlike a click, a drag keeps tracking once it leaves the text's rectangle.
-  [[nodiscard]] std::optional<int> drag_cursor_position_for_canvas_point(QPointF canvas_point) const {
+  [[nodiscard]] std::optional<TextPlace> drag_cursor_place_for_canvas_point(QPointF canvas_point) const {
     if (editor_ == nullptr) {
       return std::nullopt;
     }
@@ -2236,7 +2279,7 @@ public:
     if (!editor_point.has_value()) {
       return std::nullopt;
     }
-    return text_editor_position_at_local_point(*editor_, *editor_point / zoom());
+    return text_editor_place_at_local_point(*editor_, *editor_point / zoom());
   }
 
   [[nodiscard]] bool has_resize_handle_at_canvas_point(QPointF canvas_point) const {
@@ -2374,8 +2417,8 @@ protected:
       return;
     }
 
-    const auto position = cursor_position_for_overlay_point(event->position());
-    if (!position.has_value()) {
+    const auto place = cursor_place_for_overlay_point(event->position());
+    if (!place.has_value()) {
       event->ignore();
       return;
     }
@@ -2385,7 +2428,7 @@ protected:
     const bool shift = (event->modifiers() & Qt::ShiftModifier) != 0;
     const bool triple_click = text_editor_press_completes_triple_click(*editor_, event->globalPosition());
     if (triple_click && !shift) {
-      const auto [start, end] = text_editor_line_range_at(*editor_, *position);
+      const auto [start, end] = text_editor_line_range_at(*editor_, *place);
       selection_anchor_ = start;
       cursor.setPosition(start);
       cursor.setPosition(end, QTextCursor::KeepAnchor);
@@ -2398,12 +2441,12 @@ protected:
     if (shift) {
       selection_anchor_ = cursor.position();
       cursor.setPosition(selection_anchor_);
-      cursor.setPosition(*position, QTextCursor::KeepAnchor);
+      cursor.setPosition(place->position, QTextCursor::KeepAnchor);
     } else {
-      selection_anchor_ = *position;
-      cursor.setPosition(*position);
+      selection_anchor_ = place->position;
+      cursor.setPosition(place->position);
     }
-    editor_->setTextCursor(cursor);
+    set_text_editor_cursor(*editor_, cursor, *place);
     selecting_ = true;
     event->accept();
     update();
@@ -2432,16 +2475,16 @@ protected:
       event->ignore();
       return;
     }
-    const auto position = cursor_position_for_overlay_point(event->position());
-    if (!position.has_value()) {
+    const auto place = cursor_place_for_overlay_point(event->position());
+    if (!place.has_value()) {
       event->ignore();
       return;
     }
 
     auto cursor = editor_->textCursor();
     cursor.setPosition(selection_anchor_);
-    cursor.setPosition(*position, QTextCursor::KeepAnchor);
-    editor_->setTextCursor(cursor);
+    cursor.setPosition(place->position, QTextCursor::KeepAnchor);
+    set_text_editor_cursor(*editor_, cursor, *place);
     event->accept();
     update();
   }
@@ -2492,7 +2535,7 @@ protected:
     editor_->setFocus(Qt::MouseFocusReason);
     arm_text_editor_triple_click(*editor_, event->globalPosition());
     auto cursor = editor_->textCursor();
-    cursor.setPosition(text_editor_position_at_local_point(*editor_, *editor_point / zoom()));
+    cursor.setPosition(text_editor_place_at_local_point(*editor_, *editor_point / zoom()).position);
     cursor.select(QTextCursor::WordUnderCursor);
     selection_anchor_ = cursor.selectionStart();
     editor_->setTextCursor(cursor);
@@ -2738,7 +2781,7 @@ private:
     return resize_preview_transform_.value_or(text_transform_);
   }
 
-  [[nodiscard]] std::optional<int> cursor_position_for_overlay_point(QPointF overlay_point) const {
+  [[nodiscard]] std::optional<TextPlace> cursor_place_for_overlay_point(QPointF overlay_point) const {
     if (editor_ == nullptr) {
       return std::nullopt;
     }
@@ -2757,7 +2800,7 @@ private:
     }
     // map_canvas_point_to_editor hands back text-local coordinates scaled by the canvas zoom;
     // the layout the glyphs came from is unscaled document space, so divide the zoom back out.
-    return text_editor_position_at_local_point(*editor_, *editor_point / zoom());
+    return text_editor_place_at_local_point(*editor_, *editor_point / zoom());
   }
 
   [[nodiscard]] QPolygonF map_editor_rect_to_canvas(QRectF rect) const {
@@ -10600,8 +10643,9 @@ void MainWindow::add_text_at(QPoint document_point, QRect requested_text_box, bo
       click_viewport_point = click_widget_point - QPointF(editor->viewport()->mapTo(canvas_, QPoint(0, 0)));
     }
     auto cursor = editor->textCursor();
-    cursor.setPosition(text_editor_position_at_viewport_point(*editor, click_viewport_point));
-    editor->setTextCursor(cursor);
+    const auto place = text_editor_place_at_viewport_point(*editor, click_viewport_point);
+    cursor.setPosition(place.position);
+    set_text_editor_cursor(*editor, cursor, place);
   }
   update_text_editor_handles(editor);
   if (editor->property(kTextEditorPreviewEnabledProperty).toBool() &&
@@ -17278,7 +17322,7 @@ bool MainWindow::handle_text_editor_viewport_mouse_event(QTextEdit* editor, QEve
     return false;
   }
 
-  const auto position = text_editor_position_at_viewport_point(*editor, mouse_event->position());
+  const auto place = text_editor_place_at_viewport_point(*editor, mouse_event->position());
   auto cursor = editor->textCursor();
   switch (event->type()) {
     case QEvent::MouseButtonPress: {
@@ -17286,26 +17330,26 @@ bool MainWindow::handle_text_editor_viewport_mouse_event(QTextEdit* editor, QEve
       const bool shift = (mouse_event->modifiers() & Qt::ShiftModifier) != 0;
       const bool triple_click = text_editor_press_completes_triple_click(*editor, mouse_event->globalPosition());
       if (triple_click && !shift) {
-        const auto [start, end] = text_editor_line_range_at(*editor, position);
+        const auto [start, end] = text_editor_line_range_at(*editor, place);
         cursor.setPosition(start);
         cursor.setPosition(end, QTextCursor::KeepAnchor);
       } else {
-        cursor.setPosition(position, shift ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
+        cursor.setPosition(place.position, shift ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor);
       }
       break;
     }
     case QEvent::MouseMove:
-      cursor.setPosition(position, QTextCursor::KeepAnchor);
+      cursor.setPosition(place.position, QTextCursor::KeepAnchor);
       break;
     case QEvent::MouseButtonDblClick:
       arm_text_editor_triple_click(*editor, mouse_event->globalPosition());
-      cursor.setPosition(position);
+      cursor.setPosition(place.position);
       cursor.select(QTextCursor::WordUnderCursor);
       break;
     default:
       return false;
   }
-  editor->setTextCursor(cursor);
+  set_text_editor_cursor(*editor, cursor, place);
   if (event->type() == QEvent::MouseMove && canvas_ != nullptr) {
     // Wherever the pointer is outside the view (a ruler, a panel, another window) the view
     // scrolls toward it, and each step selects again from the same anchor to the glyph now
@@ -17319,11 +17363,11 @@ bool MainWindow::handle_text_editor_viewport_mouse_event(QTextEdit* editor, QEve
             return false;
           }
           const auto under_pointer =
-              text_editor_position_at_viewport_point(*tracked, tracked->viewport()->mapFromGlobal(global_position));
+              text_editor_place_at_viewport_point(*tracked, tracked->viewport()->mapFromGlobal(global_position));
           auto selection = tracked->textCursor();
-          if (selection.position() != under_pointer) {
-            selection.setPosition(under_pointer, QTextCursor::KeepAnchor);
-            tracked->setTextCursor(selection);
+          if (selection.position() != under_pointer.position) {
+            selection.setPosition(under_pointer.position, QTextCursor::KeepAnchor);
+            set_text_editor_cursor(*tracked, selection, under_pointer);
           }
           return true;
         });
@@ -17351,25 +17395,25 @@ bool MainWindow::extend_text_entry_selection(QPointF canvas_point, bool begin) {
     return false;
   }
 
-  std::optional<int> position;
+  std::optional<TextPlace> place;
   if (editor->property(kTextEditorTransformedOverlayProperty).toBool()) {
     const auto* overlay = transformed_text_edit_overlay_for_canvas(canvas_);
     if (overlay != nullptr && overlay->editor() == editor) {
-      position = overlay->drag_cursor_position_for_canvas_point(canvas_point);
+      place = overlay->drag_cursor_place_for_canvas_point(canvas_point);
     }
   } else if (editor->viewport() != nullptr) {
-    position = text_editor_position_at_viewport_point(
+    place = text_editor_place_at_viewport_point(
         *editor, canvas_point - QPointF(editor->viewport()->mapTo(canvas_, QPoint(0, 0))));
   }
-  if (!position.has_value()) {
+  if (!place.has_value()) {
     return true;  // still this gesture; the pointer just has no answer here
   }
   auto cursor = editor->textCursor();
   const auto anchor = std::clamp(text_entry_selection_anchor_, 0, std::max(0, editor->document()->characterCount() - 1));
-  if (cursor.anchor() != anchor || cursor.position() != *position) {
+  if (cursor.anchor() != anchor || cursor.position() != place->position) {
     cursor.setPosition(anchor);
-    cursor.setPosition(*position, QTextCursor::KeepAnchor);
-    editor->setTextCursor(cursor);
+    cursor.setPosition(place->position, QTextCursor::KeepAnchor);
+    set_text_editor_cursor(*editor, cursor, *place);
   }
   return true;
 }

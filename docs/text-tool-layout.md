@@ -59,6 +59,35 @@ selects the word; a third click inside the double-click interval selects the vis
 is SIZED from that layout too, never `QTextDocument::size()`: its rect is its hit area, and a
 line past a too-short bottom edge clicks through to the canvas (focus-loss auto-commit) (`ui_transformed_text_click_returns_to_the_caret_it_drew`).
 
+## Where a line wraps
+
+Where a line wraps by itself, its end and the start of the next line are one position in the text and two
+places on the page. `TextPlace` is a position plus `line_end`, which names the end of the earlier line;
+without it the start of the later one is meant. Anywhere else, after a line break too, a position is one
+place and `line_end` changes nothing.
+
+- **The cursor stands at the start of the later line**, where the next letter goes: after an arrow key,
+  after typing, in composed text.
+- **It stands at the end of the earlier line where something said so**: a click past that line's end, End,
+  Up and Down that come out there. The session keeps the position in `kTextEditorCaretLineEndProperty`.
+  `set_text_editor_cursor` writes it, and every click or key that names a place on the page goes through
+  that; the cursor's next move clears it. What is typed there still goes where the text flows, most often
+  to the next line.
+- **A selection's cursor stands at the selected letters**: at its end on the earlier line, at its start on
+  the later one.
+- **A line that wraps after a space ends in front of that space**, for clicks and End, as in Qt. So only a
+  wrap without one (a long word, Chinese, Japanese) needs the mark.
+
+Read the place with `text_editor_caret_place`, and hand both halves to `caret_rect`, `line_range_at` and
+`column_axis_at`. `place_at` answers a click with the place on the line that was clicked; `xToCursor` alone
+does not, since it steps back a letter past the right end of every line but a paragraph's last.
+
+**Home, End, Up and Down go by the drawn lines** in all horizontal text but text on a path
+(`text_editor_drawn_line_target`), with Shift too: the widget's own document can wrap elsewhere (a list, a
+shape, another zoom) and knows one place at a wrap. Up and Down pass over the other spans of a row of area
+text. In vertical text clicks and the cursor follow the same rules by columns, but Home and End are still
+Qt's own and go to the ends of the paragraph. Tests: `tests/ui/text_wrap_caret_tests.cpp`.
+
 ## Letters off their line
 
 A baseline shift, a superscript or a subscript draws letters off the line that holds them

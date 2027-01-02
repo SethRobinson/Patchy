@@ -497,7 +497,7 @@ void ui_vertical_baseline_shift_clicks_hit_the_letters() {
   CHECK(geometry.position_at(QPointF(axis - 6.0, y)) == 0);
 }
 
-// What the geometry answered before letters could stand off their column.
+// What the geometry answers without the rules for letters off their column.
 struct PlainColumns {
   const QTextDocument& document;
   const patchy::ui::VerticalTextLayoutPlan& plan;
@@ -559,6 +559,9 @@ struct PlainColumns {
       if (point.y() < cell.top + cell.advance / 2.0) {
         return std::clamp(cell.position, 0, last);
       }
+    }
+    if (!best->last_in_block && !best->cells.empty() && best->cells.back().space) {
+      return std::clamp(best->cells.back().position, 0, last);  // in front of the space it wraps after
     }
     return std::clamp(best->end, 0, last);
   }

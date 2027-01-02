@@ -30,7 +30,7 @@ GitHub issue 899. Lists in the Paragraph panel, in text sessions, in scripts and
 
 `list_marker_on_line(block, line)` gives the marker's glyph runs in front of a line. Everything that draws or measures a line asks it: the glyph draw, ink rectangles, the raster's extent, the warp box, text on a path. A new consumer of line items has to ask too, or markers go missing there. The marker's look is `list_marker_format`.
 
-The editor's own document has no markers and wraps later than the drawn text. Carets, selections and clicks come from the render layout anyway ([text-tool-layout.md](text-tool-layout.md)); `text_document_widths_need_render_layout` is true for a text with a list, and Up, Down, Home and End follow the drawn lines (`text_editor_drawn_line_target`), with Shift too.
+The editor's own document has no markers and wraps later than the drawn text. Carets, selections and clicks come from the render layout anyway ([text-tool-layout.md](text-tool-layout.md)); `text_document_widths_need_render_layout` is true for a text with a list, and Up, Down, Home and End follow the drawn lines, as in [all horizontal text](text-tool-layout.md#where-a-line-wraps).
 
 ## Keys in an edit
 

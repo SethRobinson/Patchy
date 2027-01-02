@@ -652,7 +652,7 @@ void ui_text_box_baseline_shift_clicks_hit_the_letters() {
   }
 }
 
-// What the geometry answered before letters could stand off their line. Text without a shift must
+// What the geometry answers without the rules for letters off their line. Text without a shift must
 // answer this exactly.
 struct PlainGeometry {
   const QTextDocument& document;
@@ -682,7 +682,7 @@ struct PlainGeometry {
       const auto line_start = item.block_position + item.line.textStart();
       const auto line_end = line_start + item.line.textLength();
       const bool last = index + 1 >= lines.size() || lines[index + 1].block_position != item.block_position;
-      if (item.block_position != block.position() || position < line_start || (position > line_end && !last)) {
+      if (item.block_position != block.position() || position < line_start || (position >= line_end && !last)) {
         continue;
       }
       const auto relative = std::clamp(position - item.block_position, item.line.textStart(),
@@ -712,8 +712,13 @@ struct PlainGeometry {
         best = &item;
       }
     }
-    return std::clamp(best->block_position + best->line.xToCursor(point.x() - best->block_origin.x()), 0,
-                      std::max(0, document.characterCount() - 1));
+    // A line that wraps after a space ends in front of it.
+    const auto past = best->line.textStart() + best->line.textLength();
+    const bool wraps = best != &lines.back() && (best + 1)->block_position == best->block_position;
+    const bool after_space =
+        wraps && best->line.textLength() > 0 && document.findBlock(best->block_position).text().at(past - 1).isSpace();
+    const auto relative = std::min(best->line.xToCursor(point.x() - best->block_origin.x()), past - (after_space ? 1 : 0));
+    return std::clamp(best->block_position + relative, 0, std::max(0, document.characterCount() - 1));
   }
 };
 

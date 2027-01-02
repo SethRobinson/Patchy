@@ -3296,6 +3296,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_list_tests.cpp
       tests/ui/text_fit_lines_ui_tests.cpp
       tests/ui/text_session_typing_tests.cpp
+      tests/ui/text_wrap_caret_tests.cpp
       tests/ui/text_glyph_scale_tests.cpp
       tests/ui/text_edit_shortcut_tests.cpp
       tests/ui/changed_file_reload_tests.cpp
