@@ -170,6 +170,7 @@ int main(int argc, char** argv) {
            psd_text_tests,
            psd_legacy_text_tests,
            psd_dynamic_text_tests,
+           psd_text_surrogates_tests,
            text_engine_block_tests,
            text_list_tests,
            text_path_tests,

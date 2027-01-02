@@ -1044,6 +1044,10 @@ std::optional<std::vector<std::uint8_t>> photoshop_type_tool_payload_from_templa
     if (!old_text.has_value()) {
       continue;
     }
+    if (*old_text == new_text && old_text->find("\xEF\xBF\xBD") != std::string::npos) {
+      // U+FFFD stands for half a surrogate pair, whose own unit is in the record: nothing to replace.
+      return block.payload;
+    }
     const auto old_engine_text = photoshop_engine_text(*old_text);
     const auto new_engine_text = photoshop_engine_text(new_text);
     const auto old_units = utf8_to_utf16(old_engine_text);

@@ -92,6 +92,13 @@ escaped, `/name` enums, `true`/`false`, `/nil`, integers and floats. Differences
   tokenizer accepts a NUL-only tail as trailing whitespace and keeps it in the root
   `close_ws`; a NUL anywhere else still fails the parse, which protects every type layer.
 
+Text is UTF-16 and every run length, in TySh and here, counts units: a character outside the basic
+plane (emoji, a rare ideograph) is two, a joined emoji several pairs. The readers join the pairs with
+`utf16_units_to_utf8`. Half a pair, which Photoshop lets a script store, reads as U+FFFD (still one
+unit); a layer nobody edited keeps its record. Until January 2027 the TySh reader left the halves
+apart, and an edit saved six U+FFFD for each such character. Fixture `photoshop-text-surrogates.psd`
+(`ps-capture-surrogates.ps1`); tests `psd_text_surrogate*`, `ui_text_surrogates_survive_an_edit_and_a_save`.
+
 A lexeme-preserving tokenizer round-trips every Photoshop-authored block byte-exact (22 of
 22 fixtures with a document-level block).
 
