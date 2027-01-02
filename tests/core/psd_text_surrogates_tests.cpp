@@ -64,6 +64,7 @@ struct RunSpec {
   int length{0};
   int size{20};
   const char* rest{""};
+  const char* color{"0.0 0.0 0.0"};
 };
 
 // One type layer with these runs; the paragraphs are left, then right aligned. Font 1 is kRareFontName.
@@ -72,7 +73,8 @@ Document engine_text_document(std::u16string_view text, const std::vector<RunSpe
   std::string styles;
   std::string lengths;
   for (const auto& run : runs) {
-    styles += "<< /StyleSheet << /StyleSheetData << /FontSize " + std::to_string(run.size) + " " + run.rest + " >> >> >> ";
+    styles += "<< /StyleSheet << /StyleSheetData << /FontSize " + std::to_string(run.size) +
+              " /FillColor << /Type 1 /Values [ 1.0 " + run.color + " ] >> " + run.rest + " >> >> >> ";
     lengths += std::to_string(run.length) + " ";
   }
   std::string sheets;
@@ -175,7 +177,7 @@ void check_text_objects(const Document& document, const std::vector<std::string>
 void psd_text_surrogate_pairs_read_as_one_character() {
   // U+1F628 and U+1F65C: the second halves DE28 and DE5C hold the byte of a bracket and of a backslash.
   const std::u16string text = u"Hi \U0001F628\U0001F65C red AV\r\U00020BB7 end\r";
-  const std::vector<RunSpec> runs{{3}, {4}, {1}, {3, 30, "/Font 1 /FillColor << /Type 1 /Values [ 1.0 1.0 0.0 0.0 ] >>"},
+  const std::vector<RunSpec> runs{{3}, {4}, {1}, {3, 30, "/Font 1", "1.0 0.0 0.0"},
                                   {2}, {1, 20, "/AutoKerning false /Kerning 300"}, {1}, {2}, {4, 40}};
   for (const bool big_endian : {true, false}) {
     const auto document = engine_text_document(text, runs, {15, 7}, big_endian);
@@ -196,7 +198,7 @@ void psd_text_sequences_keep_every_character() {
   const std::u16string text =
       u"a\U0001F44D\U0001F3FDb\U0001F469\u200D\U0001F469\u200D\U0001F467c\U0001F1EF\U0001F1F5d1\uFE0F\u20E3e\r";
   for (const bool big_endian : {true, false}) {
-    const auto document = engine_text_document(text, {{24}, {2, 30}}, {26}, big_endian);
+    const auto document = engine_text_document(text, {{23}, {2, 30}}, {25}, big_endian);
     const auto& layer = document.layers().front();
     CHECK(text_of(layer) == utf8_string(u8"a\U0001F44D\U0001F3FDb\U0001F469\u200D\U0001F469\u200D\U0001F467c"
                                         u8"\U0001F1EF\U0001F1F5d1\uFE0F\u20E3e"));
