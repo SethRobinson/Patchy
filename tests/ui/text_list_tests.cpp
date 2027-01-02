@@ -14,6 +14,7 @@
 #include "ui/edit_conversions.hpp"
 #include "ui/main_window.hpp"
 #include "ui/text_document.hpp"
+#include "ui/text_find_replace.hpp"
 #include "ui/text_layout.hpp"
 #include "ui/text_list_markers.hpp"
 #include "ui/text_path_layout.hpp"
@@ -35,6 +36,7 @@
 #include <QImage>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QMimeData>
 #include <QPushButton>
 #include <QScopeGuard>
@@ -507,7 +509,7 @@ struct Scene {
     CHECK(editor() == nullptr);
   }
 
-  // The session's paragraphs: "name:level" each, "-" without a list.
+  // The session's paragraphs: "name:level" each and "@3" for a start number, "-" without a list.
   [[nodiscard]] QString lists() const {
     QStringList out;
     for (auto block = editor()->document()->begin(); block.isValid(); block = block.next()) {
@@ -529,7 +531,7 @@ struct Scene {
     }
     const auto name = patchy::text_list_style_name(list.style);
     return QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size())) + QLatin1Char(':') +
-           QString::number(list.level);
+           QString::number(list.level) + (list.start > 0 ? QLatin1Char('@') + QString::number(list.start) : QString());
   }
   // The text with a bar at the caret, or at both ends of a selection.
   [[nodiscard]] QString shown() const {
@@ -621,13 +623,18 @@ struct Panel {
   QPushButton* numbers;
   QComboBox* style;
   QSpinBox* level;
+  QSpinBox* start;
+  QPushButton* automatic;
 
   explicit Panel(QDialog& dialog)
       : bullets(dialog.findChild<QPushButton*>(QStringLiteral("textParagraphBulletsButton"))),
         numbers(dialog.findChild<QPushButton*>(QStringLiteral("textParagraphNumbersButton"))),
         style(dialog.findChild<QComboBox*>(QStringLiteral("textParagraphListCombo"))),
-        level(dialog.findChild<QSpinBox*>(QStringLiteral("textParagraphListLevelSpin"))) {
+        level(dialog.findChild<QSpinBox*>(QStringLiteral("textParagraphListLevelSpin"))),
+        start(dialog.findChild<QSpinBox*>(QStringLiteral("textParagraphListStartSpin"))),
+        automatic(dialog.findChild<QPushButton*>(QStringLiteral("textParagraphListStartButton"))) {
     CHECK(bullets != nullptr && numbers != nullptr && style != nullptr && level != nullptr);
+    CHECK(start != nullptr && automatic != nullptr);
   }
 
   void pick(TextListStyle wanted) const {
@@ -644,6 +651,22 @@ struct Panel {
              numbers->isChecked() ? QStringLiteral("numbers ") : QString(),
              QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size())),
              level->isEnabled() ? QString::number(level->value()) : QStringLiteral("off"));
+  }
+  // The Start number row: what its field says, or "off", and "+" while its button can be clicked.
+  [[nodiscard]] QString start_shown() const {
+    return (start->isEnabled() ? start->text() : QStringLiteral("off")) +
+           (automatic->isEnabled() ? QStringLiteral(" +") : QString());
+  }
+  // As typed into the field and confirmed.
+  void type_start(const QString& text) const {
+    auto* line = start->findChild<QLineEdit*>();
+    CHECK(line != nullptr);
+    if (line != nullptr) {
+      line->selectAll();
+      QTest::keyClicks(line, text);
+      QTest::keyClick(line, Qt::Key_Return);
+      QApplication::processEvents();
+    }
   }
 };
 
@@ -1382,6 +1405,336 @@ void ui_text_list_typing_preference() {
   findings.finish();
 }
 
+// A start number is one item's: no line break, however it is put in, gives it to the next one, and it goes
+// with its item. Each key is one undo step.
+void ui_text_list_start_number_stays_with_its_item() {
+  Findings findings;
+  const auto text = QStringLiteral("One\nTwo\nPlain\nThree\nFour");
+  Scene scene(text, {{"list:number:0"}, {"list:number:0"}, {"-"}, {"list:number:0,liststart:3"}, {"list:number:0"}});
+  scene.open();
+  const auto before = QStringLiteral("number:0 number:0 - number:0@3 number:0");
+  findings.expect_text(scene.lists(), before, "the opened session's lists");
+  const auto undone = [&](const std::string& what) {
+    scene.press(Qt::Key_Z, Qt::ControlModifier);
+    findings.expect_text(scene.lists(), before, "one undo of " + what);
+    findings.expect(scene.editor()->toPlainText() == text, "one undo of " + what + " leaves other text");
+  };
+
+  scene.select(16, 16);  // "Th|ree"
+  scene.press(Qt::Key_Return);
+  findings.expect_text(scene.shown(), QStringLiteral("One/Two/Plain/Th/|ree/Four"), "the text after Return in the item");
+  findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0@3 number:0 number:0"),
+                       "the lists after Return in the item");
+  undone("Return in the item");
+  scene.press(Qt::Key_Y, Qt::ControlModifier);
+  findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0@3 number:0 number:0"), "its redo");
+  // Backspace twice takes the new item out of the list and joins it again.
+  scene.select(17, 17);
+  scene.press(Qt::Key_Backspace);
+  scene.press(Qt::Key_Backspace);
+  findings.expect_text(scene.shown(), QStringLiteral("One/Two/Plain/Th|ree/Four"), "the text of the joined items");
+  findings.expect_text(scene.lists(), before, "the lists of the joined items");
+
+  scene.select(19, 19);  // behind "Three"
+  const auto font = scene.editor()->currentCharFormat().font();
+  scene.press(Qt::Key_Return);
+  findings.expect(scene.editor()->currentCharFormat().font() == font, "the new item lost the font");
+  scene.type(QStringLiteral("New"));
+  findings.expect_text(scene.shown(), QStringLiteral("One/Two/Plain/Three/New|/Four"), "the text after Return behind it");
+  findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0@3 number:0 number:0"),
+                       "the lists after Return behind it");
+  scene.press(Qt::Key_Z, Qt::ControlModifier);
+  undone("Return behind the item");
+
+  // In front of it: the item above is the empty one now, and it has the number.
+  scene.select(14, 14);
+  scene.press(Qt::Key_Return);
+  findings.expect_text(scene.shown(), QStringLiteral("One/Two/Plain//|Three/Four"), "the text after Return in front of it");
+  findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0@3 number:0 number:0"),
+                       "the lists after Return in front of it");
+  undone("Return in front of the item");
+
+  // Out of the list its number is gone, and so it is when its paragraph joins one above.
+  scene.select(14, 14);
+  scene.press(Qt::Key_Backspace);
+  findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - - number:0"), "Backspace at its start");
+  undone("Backspace at its start");
+  scene.select(6, 16);  // "Tw|o" to "Th|ree"
+  scene.press(Qt::Key_Delete);
+  findings.expect_text(scene.shown(), QStringLiteral("One/Tw|ree/Four"), "the text without its first letters");
+  findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 number:0"), "the lists without its first letters");
+  undone("the deletion");
+  scene.select(19, 19);
+  scene.press(Qt::Key_Delete);
+  findings.expect_text(scene.shown(), QStringLiteral("One/Two/Plain/Three|Four"), "the text after Delete behind it");
+  findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0@3"), "the lists after Delete behind it");
+  undone("Delete behind the item");
+
+  // Line breaks that are pasted or committed by an input method, at the caret and over a selection.
+  const Typing typing{scene};
+  for (const int end : {16, 18}) {
+    for (const bool pasted : {true, false}) {
+      const auto what = std::string(pasted ? "pasted" : "composed") + (end == 16 ? " lines" : " lines over letters");
+      scene.select(16, end);
+      if (pasted) {
+        typing.paste(QStringLiteral("x\ny\nz"));
+      } else {
+        typing.compose(QString(), QStringLiteral("x\ny\nz"));
+      }
+      scene.settle();
+      findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0@3 number:0 number:0 number:0"), what);
+      undone(what);
+    }
+  }
+  scene.commit();
+  findings.expect_text(scene.stored_lists(), before, "the layer's lists");
+
+  // Find and Replace puts line breaks in the same way.
+  QTextDocument document;
+  document.setPlainText(QStringLiteral("a-b-c\nd-e"));
+  QTextCursor cursor(&document);
+  auto format = cursor.blockFormat();
+  patchy::ui::set_text_list_of_block(format, TextList{TextListStyle::Number, 0, 7});
+  cursor.setBlockFormat(format);
+  (void)patchy::ui::replace_text_matches(document, QStringLiteral("-"), QStringLiteral("\n"), {});
+  QStringList replaced;
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    replaced << Scene::text_of(patchy::ui::text_list_of_block(block.blockFormat()));
+  }
+  findings.expect_text(replaced.join(QLatin1Char(' ')), QStringLiteral("number:0@7 number:0 number:0 - -"),
+                       "the lists after Find and Replace");
+
+  // A level up takes the number along.
+  Scene deeper(QStringLiteral("One\nTwo"), {{"list:number:0"}, {"list:number:1,liststart:4"}});
+  deeper.open();
+  deeper.select(4, 4);
+  deeper.press(Qt::Key_Backspace);
+  findings.expect_text(deeper.lists(), QStringLiteral("number:0 number:0@4"), "one level up");
+  deeper.press(Qt::Key_Backspace);
+  findings.expect_text(deeper.lists(), QStringLiteral("number:0 -"), "out of the list");
+  findings.finish();
+}
+
+// The Start number row: what it shows is what it would change, the first numbered item under edit, and the
+// button takes the numbers off every item there.
+void ui_text_list_start_number_in_the_panel() {
+  Findings findings;
+  Scene scene(QStringLiteral("One\nTwo\nPlain\nThree\nFour\nDot"),
+              {{"list:number:0"}, {"list:number:0"}, {"-"}, {"list:number:0"}, {"list:number:0"}, {"list:bullet:0"}});
+  scene.open();
+  scene.select(14, 14);
+  scene.with_panel([&](QDialog& dialog) {
+    const Panel panel(dialog);
+    const auto automatic = panel.start->specialValueText();
+    findings.expect_text(panel.start_shown(), automatic, "the row at an item that is counted");
+    panel.type_start(QStringLiteral("3"));
+    scene.settle();
+    findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0@3 number:0 bullet:0"), "3 typed");
+    findings.expect_text(panel.start_shown(), QStringLiteral("3 +"), "the row after it");
+    save_widget_artifact("text_list_start_number_panel", dialog);
+    save_widget_artifact("text_list_start_number_session", *scene.canvas);
+    scene.press(Qt::Key_Z, Qt::ControlModifier);
+    findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0 number:0 bullet:0"), "one undo");
+    scene.select(14, 14);
+    findings.expect_text(panel.start_shown(), automatic, "the row after Undo");
+    panel.start->setValue(3);
+    scene.settle();
+
+    // Nothing to number in a plain paragraph or at a bullet, and the next item says nothing of this one.
+    scene.select(9, 9);
+    findings.expect_text(panel.start_shown(), QStringLiteral("off"), "the row in a plain paragraph");
+    scene.select(26, 26);
+    findings.expect_text(panel.start_shown(), QStringLiteral("off"), "the row at a bullet");
+    scene.select(21, 21);
+    findings.expect_text(panel.start_shown(), automatic, "the row at the next item");
+
+    // Several paragraphs: the first numbered one, from a plain one on too.
+    scene.select(9, 26);
+    findings.expect_text(panel.start_shown(), QStringLiteral("3 +"), "the row with several paragraphs");
+    panel.type_start(QStringLiteral("12"));
+    scene.settle();
+    findings.expect_text(scene.lists(), QStringLiteral("number:0 number:0 - number:0@12 number:0 bullet:0"),
+                         "12 typed for several");
+    scene.select(0, 28);
+    findings.expect_text(panel.start_shown(), automatic + QStringLiteral(" +"), "the row with all paragraphs");
+    panel.type_start(QStringLiteral("5"));
+    scene.settle();
+    findings.expect_text(scene.lists(), QStringLiteral("number:0@5 number:0 - number:0@12 number:0 bullet:0"),
+                         "5 typed for all");
+
+    // A style keeps the number, and so does a level; a bullet has none, and it does not come back.
+    panel.pick(TextListStyle::UpperRoman);
+    scene.settle();
+    findings.expect_text(scene.lists(),
+                         QStringLiteral("upperRoman:0@5 upperRoman:0 upperRoman:0 upperRoman:0@12 upperRoman:0 upperRoman:0"),
+                         "another style");
+    panel.level->setValue(2);
+    scene.settle();
+    findings.expect(scene.lists().startsWith(QStringLiteral("upperRoman:1@5 upperRoman:1 ")), "another level");
+    scene.select(0, 0);
+    panel.pick(TextListStyle::Bullet);
+    scene.settle();
+    findings.expect_text(panel.start_shown(), QStringLiteral("off"), "the row at a new bullet");
+    panel.pick(TextListStyle::Number);
+    scene.settle();
+    findings.expect_text(panel.start_shown(), automatic, "the row at a number again");
+    panel.type_start(QStringLiteral("2"));
+    scene.select(0, 28);
+    panel.automatic->click();
+    scene.settle();
+    findings.expect(!scene.lists().contains(QLatin1Char('@')), "the button leaves " + scene.lists().toStdString());
+    findings.expect_text(panel.start_shown(), automatic, "the row after the button");
+    scene.press(Qt::Key_Z, Qt::ControlModifier);
+    findings.expect(scene.lists().count(QLatin1Char('@')) == 2, "one undo of the button leaves " + scene.lists().toStdString());
+
+    // 0 is the way back as well, and the field takes no minus sign.
+    scene.select(0, 0);
+    findings.expect(scene.lists().startsWith(QStringLiteral("number:1@2 ")), "the first item is " + scene.lists().toStdString());
+    panel.type_start(QStringLiteral("0"));
+    findings.expect(scene.lists().startsWith(QStringLiteral("number:1 ")), "0 typed leaves " + scene.lists().toStdString());
+    panel.type_start(QStringLiteral("-4"));
+    findings.expect(scene.lists().startsWith(QStringLiteral("number:1@4 ")), "-4 typed gives " + scene.lists().toStdString());
+  });
+  findings.finish();
+}
+
+// Without a session: the first numbered item of every selected layer, in one undo step, also the same number
+// typed again when another layer has a different one.
+void ui_text_list_start_number_of_selected_layers() {
+  Findings findings;
+  Scene scene(QStringLiteral("Head\nOne\nTwo"), {{"-"}, {"list:number:0,liststart:4"}, {"list:number:0"}});
+  CHECK(run_script(scene.window, QStringLiteral("app.activeDocument.addTextLayer('Three\\nFour', {font: 'Carlito',"
+                                                " size: 30, x: 60, y: 260, paragraph: {list: 'number'}}).name = 'Other';")));
+  MainWindowTestAccess::select_layers(scene.window, {scene.layer().id(), scene.layer("Other").id()}, scene.layer().id());
+  scene.settle();
+  const auto depth = MainWindowTestAccess::active_session_undo_depth(scene.window);
+  scene.with_panel([&](QDialog& dialog) {
+    const Panel panel(dialog);
+    findings.expect_text(panel.start_shown(), QStringLiteral("4 +"), "the row");
+    panel.type_start(QStringLiteral("4"));
+    scene.settle();
+  });
+  findings.expect_text(scene.stored_lists(), QStringLiteral("- number:0@4 number:0"), "the first layer");
+  findings.expect_text(scene.stored_lists("Other"), QStringLiteral("number:0@4 number:0"), "the other layer");
+  findings.expect(MainWindowTestAccess::active_session_undo_depth(scene.window) == depth + 1U, "not one undo step");
+  scene.with_panel([&](QDialog& dialog) {
+    Panel(dialog).automatic->click();
+    scene.settle();
+  });
+  findings.expect_text(scene.stored_lists(), QStringLiteral("- number:0 number:0"), "the first layer after Automatic");
+  findings.expect_text(scene.stored_lists("Other"), QStringLiteral("number:0 number:0"), "the other layer after it");
+  findings.finish();
+}
+
+// Every kind of text draws the number and counts on from it, and so do a saved file, a PDF and a shape.
+void ui_text_list_start_number_is_drawn_and_saved() {
+  register_carlito();
+  Findings findings;
+  const auto text = QStringLiteral("One\nTwo\nPlain\nThree\nFour\nDeep\nFive");
+  const std::vector<Paragraph> paragraphs = {{"list:number:0"}, {"list:number:0"}, {"-"}, {"list:number:0,liststart:3"},
+                                             {"list:number:0"}, {"list:number:1,liststart:3"}, {"list:number:0"}};
+  for (const auto& kind : {Kind{"point"}, Kind{"box", true}, Kind{"Photoshop box", true, true},
+                           Kind{"vertical", false, false, true}, Kind{"path", false, false, false, {}, true}}) {
+    const auto plan = plan_of(settings_of(kind, text, 40), stored_paragraphs(text, paragraphs));
+    QStringList markers;
+    for (auto block = plan.built.document->begin(); block.isValid(); block = block.next()) {
+      markers << patchy::ui::list_marker_text(block);
+    }
+    findings.expect_text(markers.join(QLatin1Char(' ')), QStringLiteral("1. 2.  3. 4. C. 5."), kind.name);
+  }
+
+  Scene scene(QStringLiteral("One\nTwo\nPlain\nThree\nFour"),
+              {{"list:number:0"}, {"list:number:0"}, {"-"}, {"list:number:0,liststart:3"}, {"list:number:0"}});
+  const auto path_of = [](const char* name) {
+    return QDir(QStringLiteral("test-artifacts")).absoluteFilePath(QLatin1String(name));
+  };
+  const auto psd_path = path_of("text_list_start.psd");
+  const auto pdf_path = path_of("text_list_start.pdf");
+  ensure_artifact_dir();
+  const auto clean_up = qScopeGuard([&] {
+    QFile::remove(psd_path);
+    QFile::remove(pdf_path);
+  });
+  const auto ink = ink_rect(scene.layer());
+  CHECK(run_script(scene.window,
+                   QStringLiteral("const d = app.activeDocument;\n"
+                                  "if (!d.saveAs('%1')) throw new Error('psd');\n"
+                                  "if (!d.exportAs('%2', {editableLayers: true})) throw new Error('pdf');\n"
+                                  "const o = app.open('%1');\n"
+                                  "const t = o.layers.find(l => l.name === 'Title');\n"
+                                  "o.activeLayer = t; t.rerenderText();")
+                       .arg(psd_path, pdf_path)));
+  scene.settle();
+  findings.expect_text(scene.stored_lists(), QStringLiteral("number:0 number:0 - number:0@3 number:0"), "the reopened lists");
+  const auto again = ink_rect(scene.layer());
+  findings.expect(std::abs(again.left() - ink.left()) <= 1 && std::abs(again.right() - ink.right()) <= 1 &&
+                      std::abs(again.top() - ink.top()) <= 1 && std::abs(again.bottom() - ink.bottom()) <= 1,
+                  "the reopened layer is drawn elsewhere");
+#if defined(PATCHY_HAVE_QT_PDF)
+  QPdfDocument reader;
+  CHECK(reader.load(pdf_path) == QPdfDocument::Error::None);
+  findings.expect_text(reader.getAllText(0).text().simplified(), QStringLiteral("1. One 2. Two Plain 3. Three 4. Four"),
+                       "the PDF's text");
+  reader.close();
+#endif
+  CHECK(run_script(scene.window, QStringLiteral("app.activeDocument.activeLayer.convertToShape();")));
+  scene.settle();
+  findings.expect(!patchy::layer_is_text(scene.layer()), "Convert to Shape left a text layer");
+  const auto shape = ink_rect(scene.layer());
+  findings.expect(std::abs(shape.left() - again.left()) <= 1 && std::abs(shape.right() - again.right()) <= 1 &&
+                      std::abs(shape.top() - again.top()) <= 1 && std::abs(shape.bottom() - again.bottom()) <= 1,
+                  "the shape is not where the text was");
+  findings.finish();
+}
+
+void ui_script_text_paragraph_list_start() {
+  Scene scene(QStringLiteral("Head\nOne\nTwo"), {{"-"}});
+  CHECK(run_script(scene.window, QStringLiteral(R"JS(
+    const d = app.activeDocument;
+    const t = d.activeLayer;
+    const show = l => l.textParagraph.list + ':' + l.textParagraph.listStart;
+    console.log('plain=' + show(t));
+    t.textParagraph = {listStart: 3};
+    console.log('no-list=' + show(t));
+    t.textParagraph = {list: 'number', listStart: 3};
+    console.log('set=' + show(t));
+    t.textParagraph = {list: 'upperAlpha', listLevel: 1};
+    console.log('style=' + show(t));
+    t.textParagraph = {listStart: 9999};
+    console.log('largest=' + show(t));
+    for (const bad of [-1, 2.5, 10000, '3', NaN]) {
+      try { t.textParagraph = {listStart: bad}; console.log('accepted ' + bad); }
+      catch (e) { console.log('refused ' + bad); }
+    }
+    console.log('after=' + show(t));
+    t.textParagraph = {listStart: 0};
+    console.log('off=' + show(t));
+    t.textParagraph = {listStart: 6};
+    t.textParagraph = {list: 'bullet'};
+    console.log('bullet=' + show(t));
+    const made = d.addTextLayer('A\nB', {font: 'Carlito', size: 30, x: 60, y: 250, paragraph: {list: 'number', listStart: 7}});
+    made.name = 'Made';
+    console.log('made=' + show(made));
+    made.text = 'A\nB\nC';
+    console.log('longer=' + show(made));
+    const marks = d.addTextLayer('A\nB', {font: 'Carlito', size: 30, x: 400, y: 250, paragraph: {list: 'number', listStart: 7}});
+    marks.text = 'A\nB\nC';
+    marks.name = 'Marks';
+    made.text = 'D';
+    console.log('shorter=' + show(made));
+  )JS")));
+  for (const auto* line : {"plain=none:0", "no-list=none:0", "set=number:3", "style=upperAlpha:3", "largest=upperAlpha:9999",
+                           "refused -1", "refused 2.5", "refused 10000", "refused 3", "refused NaN", "after=upperAlpha:9999",
+                           "off=upperAlpha:0", "bullet=bullet:0", "made=number:7", "longer=number:7", "shorter=number:7"}) {
+    if (!backlog_contains(scene.window, QLatin1String(line))) {
+      std::printf("  missing: %s\n", line);
+      CHECK(false);
+    }
+  }
+  CHECK(scene.stored_lists("Made") == QStringLiteral("number:0@7"));
+  CHECK(scene.stored_lists("Marks") == QStringLiteral("number:0@7 number:0 number:0"));
+}
+
 void ui_script_text_paragraph_lists() {
   Scene scene(QStringLiteral("One\nTwo"), {{"-"}});
   CHECK(run_script(scene.window, QStringLiteral(R"JS(
@@ -1501,6 +1854,11 @@ std::vector<patchy::test::TestCase> text_list_tests() {
       {"ui_text_list_starts_while_typing_in_every_kind_of_text",
        ui_text_list_starts_while_typing_in_every_kind_of_text},
       {"ui_text_list_typing_preference", ui_text_list_typing_preference},
+      {"ui_text_list_start_number_stays_with_its_item", ui_text_list_start_number_stays_with_its_item},
+      {"ui_text_list_start_number_in_the_panel", ui_text_list_start_number_in_the_panel},
+      {"ui_text_list_start_number_of_selected_layers", ui_text_list_start_number_of_selected_layers},
+      {"ui_text_list_start_number_is_drawn_and_saved", ui_text_list_start_number_is_drawn_and_saved},
+      {"ui_script_text_paragraph_list_start", ui_script_text_paragraph_list_start},
       {"ui_script_text_paragraph_lists", ui_script_text_paragraph_lists},
       {"ui_text_list_markers_stay_in_what_is_saved_and_converted",
        ui_text_list_markers_stay_in_what_is_saved_and_converted},

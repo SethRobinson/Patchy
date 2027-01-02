@@ -40889,6 +40889,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44776,6 +44788,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

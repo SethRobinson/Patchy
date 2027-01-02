@@ -218,7 +218,8 @@ bool text_align_name_is_valid(const QString& align) {
 // An array of {text, font?, size?, bold?, italic?, color?} objects (a bare string counts as a
 // run with no overrides). False after throwing on a malformed run.
 // Paragraph metrics object ({firstLineIndent, startIndent, endIndent, spaceBefore, spaceAfter},
-// document pixels, list and listLevel; a missing field stays unset so the setter leaves it alone).
+// document pixels, list, listLevel and listStart; a missing field stays unset so the setter leaves it
+// alone).
 bool parse_paragraph_metrics(ScriptEngineHost& host, const QJSValue& value, const char* verb,
                              TextParagraphMetrics* out) {
   if (!value.isObject() || value.isArray() || value.isCallable()) {
@@ -264,6 +265,18 @@ bool parse_paragraph_metrics(ScriptEngineHost& host, const QJSValue& value, cons
       return false;
     }
     out->list_level = static_cast<int>(number);
+  }
+  const auto start = value.property(QStringLiteral("listStart"));
+  if (!start.isUndefined() && !start.isNull()) {
+    const auto number = start.isNumber() ? start.toNumber() : -1.0;
+    if (!(number >= 0.0 && number <= kTextListLargestStart) || number != std::floor(number)) {
+      host.throw_js_error(
+          ScriptEngineHost::tr("%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.")
+              .arg(QString::fromLatin1(verb))
+              .arg(kTextListLargestStart));
+      return false;
+    }
+    out->list_start = static_cast<int>(number);
   }
   return read("firstLineIndent", &out->first_line_indent) && read("startIndent", &out->start_indent) &&
          read("endIndent", &out->end_indent) && read("spaceBefore", &out->space_before) &&
@@ -1300,6 +1313,7 @@ QJSValue ScriptLayerObject::text_paragraph() const {
   const auto list = text_list_style_name(metrics.list_style.value_or(TextListStyle::None));
   object.setProperty(QStringLiteral("list"), QString::fromUtf8(list.data(), static_cast<qsizetype>(list.size())));
   object.setProperty(QStringLiteral("listLevel"), metrics.list_level.value_or(0));
+  object.setProperty(QStringLiteral("listStart"), metrics.list_start.value_or(0));
   return object;
 }
 

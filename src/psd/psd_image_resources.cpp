@@ -1044,6 +1044,7 @@ std::optional<Document> prepare_compound_vector_psd(const Document& document) {
       if (compound_vector_group_kind(layer) != CompoundVectorGroupKind::None ||
           layer_has_continuous_drop_shadow(layer) || recognized_text_group_value(layer).has_value() ||
           star_shape_resource_params(layer) != nullptr || layer_has_fit_lines_resource(layer) ||
+          layer_has_list_starts_resource(layer) ||
           (float_document && adjustment_block_refused_at_32_bits(layer).has_value())) {
         marked.push_back(layer.id());
       }
@@ -1748,6 +1749,16 @@ std::vector<std::uint8_t> image_resources_for_document(const Document& document,
       if (resource.id != kImageResourcePatchyFitLines || resource.payload.size() < 8) { return false; }
       BigEndianReader reader(resource.payload);
       return reader.read_u32() == kPatchyFitLinesMagic && reader.read_u16() == 1;
+    });
+  }
+  // The start numbers of numbered items (resource 4218), keyed the same way.
+  if (auto starts = layered ? list_starts_resource(document) : std::vector<std::uint8_t>{}; !starts.empty()) {
+    upsert_image_resource(*parsed, kImageResourcePatchyListStarts, std::move(starts));
+  } else {
+    std::erase_if(*parsed, [](const auto& resource) {
+      if (resource.id != kImageResourcePatchyListStarts || resource.payload.size() < 8) { return false; }
+      BigEndianReader reader(resource.payload);
+      return reader.read_u32() == kPatchyListStartsMagic && reader.read_u16() == 1;
     });
   }
   // The adjustment blocks Photoshop refuses in a 32-bit file (resource 4216), keyed by the

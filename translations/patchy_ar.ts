@@ -41588,6 +41588,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>عند التفعيل، تؤدي كتابة - أو * أو 1. أو a. ثم مسافة في بداية الفقرة إلى بدء قائمة. ويعيد %CTRL%+Z بعدها مباشرة ما كتبته. عند التعطيل، لا تبدأ القوائم إلا من لوحة الفقرة.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>الرقم الذي تريده لهذا العنصر. تواصل العناصر التالية العد منه، ويبقى كما هو عندما تتغير القائمة التي فوقه. الحروف والأرقام الرومانية تأخذ رقما أيضا: 3 تعني C أو III. عند تحديد عدة عناصر، يأخذه العنصر الأول.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>إزالة رقم البداية: يُعد العنصر تلقائيا من جديد</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>رقم البداية:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45500,6 +45512,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>يحتاج fitLines إلى نص أفقي بلا قائمة أو منطقة أو مسار.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: يجب أن يكون paragraph.listStart عددا صحيحا من 1 إلى %2، أو 0 للوضع التلقائي.</translation>
     </message>
 </context>
 <context>

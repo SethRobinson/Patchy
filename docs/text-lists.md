@@ -4,7 +4,7 @@ GitHub issue 899. Lists in the Paragraph panel, in text sessions, in scripts and
 
 ## Model
 
-- **A list is a setting of a paragraph**: a style and a level (`TextList`, `src/core/text_lists.hpp`), one token `list:<style>:<level>` in column 11 of `patchy.text.paragraph_runs` v6. In an editor or a render document it is part of the block property `kTextBlockPhotoshopSettingsProperty`, so Return, Undo, copies inside the edit and every re-render carry it. `text_list_of_block` and `set_text_list_of_block` (`src/ui/text_list_markers.hpp`) read and change the list alone.
+- **A list is a setting of a paragraph**: a style and a level (`TextList`, `src/core/text_lists.hpp`), one token `list:<style>:<level>` in column 11 of `patchy.text.paragraph_runs` v6. An item can have a [start number](#start-numbers) as well, a token of its own. In an editor or a render document it is part of the block property `kTextBlockPhotoshopSettingsProperty`, so Return, Undo, copies inside the edit and every re-render carry it. `text_list_of_block` and `set_text_list_of_block` (`src/ui/text_list_markers.hpp`) read and change the list alone.
 - **A marker is never text.** The layer's text, Find and Replace, the clipboard and `layer.text` have the words only.
 - The style names are permanent (files, scripts). Levels are 0 to 8 in files and scripts, 1 to 9 in the panel.
 - **A line break inside an item (Shift+Return) is U+2028 in the layer's text** (`kTextListLineBreak`), `\x03` in a PSD; the item stays one paragraph. Only list items have it: in any other paragraph a session's line break is stored as `\n`, a new paragraph, as ever. `text_of_document` is `toPlainText` with that rule; every path that stores or lays out a session's text goes through it.
@@ -16,9 +16,22 @@ GitHub issue 899. Lists in the Paragraph panel, in text sessions, in scripts and
 `TextListCounter` (core) numbers the paragraphs from the top of the layer, each time the text is laid out:
 
 - an item counts on from the last one of its own style and level, and starts the deeper levels of its style again;
+- an item with a [start number](#start-numbers) has that one instead, and the next ones count on from it;
 - a plain paragraph ends every count; a bullet ends the counts at its own level and deeper.
 
-**Photoshop counts on past plain paragraphs and bullets.** The difference is on purpose, until 2029-07-10. A Photoshop file shows Photoshop's pixels until its text is edited or drawn again; then the numbers after a plain paragraph start at 1. The file's settings are kept, so Photoshop shows its own count when it lays the text out again. There is no "continue" or "start at" setting.
+**Photoshop counts on past plain paragraphs and bullets.** The difference is on purpose, until 2029-07-10. A Photoshop file shows Photoshop's pixels until its text is edited or drawn again; then the numbers after a plain paragraph start at 1. The file's settings are kept, so Photoshop shows its own count when it lays the text out again. There is no "continue the list above" setting *(legal)*.
+
+## Start numbers
+
+GitHub issue 899, the request after the first release. A numbered item can have a number the user typed (`TextList::start`, 1 to 9999; 0 is automatic). After "1, 2, plain paragraph" an item set to 3 shows 3, and the next ones 4 and 5.
+
+**It is a fixed value and nothing else** *(legal: [entry](legal-constraints-interface.md#bullets-and-numbering), [record](patent-research-text-lists.md#a-start-number-the-user-types); Adobe US 7945595, to about 2029-07)*. Items added, removed or turned into plain paragraphs above it leave it as it is, also when the count reaches it: 1, 2, 3, [3]. Nothing suggests a number, says what the list above ended at, or takes one from a file's own count. So there is no "continue" and no "restart" command.
+
+- **It belongs to one item.** Return, a pasted or composed line break, and one put in by Find and Replace or `layer.text` make paragraphs without it: Qt copies the block format, so each of those paths clears it (`keep_list_start_with_first_paragraph`, and `take_key` for Return). **A new path that puts line breaks into an edit has to do that too.** The number stays with the paragraph above the break, also when that one is empty now. An item that is joined onto the one above, or deleted, takes its number along.
+- **Another numbered style and another level keep it**; a bullet, or no list, takes it off for good. Backspace that lifts an item one level keeps it.
+- **Several paragraphs, or whole layers: a typed number goes to the first numbered item** of the selection, in each selected layer. Every item with the same number is never what is meant. "Automatic" takes the numbers off all of them.
+- **The smallest is 1**, as letters and Roman numerals have no zero. Roman numerals end at 3999 and go on in digits; letters stop getting longer at 64 (item 1639), as in any long list.
+- The token is `liststart:<n>`, after `list:...`, and only where there is a number: a version that does not know it keeps the list. In a PSD see [Files](#files-and-conversions).
 
 ## Drawing
 
@@ -36,7 +49,7 @@ The editor's own document has no markers and wraps later than the drawn text. Ca
 
 ## Keys in an edit
 
-- **Return** in an item makes the next one, with the same style and level. In an empty item it goes up one level, and at the first level ends the list.
+- **Return** in an item makes the next one, with the same style and level. In an empty item it goes up one level, and at the first level ends the list. A start number stays behind.
 - **Backspace** at an item's start does the same: up one level, then out of the list, then it joins the line above as in any text.
 - **Shift+Return** breaks the line inside the item, without a marker.
 - **Return in an empty paragraph without a list** adds one with the same formats, in every text: Qt's own handling takes the formats off the empty paragraph instead of adding one, so the editor inserts the block itself.
@@ -55,7 +68,7 @@ On unless Preferences > Tools "Start bulleted and numbered lists while typing" i
 | `a.` `a)`, `A)` | lowerAlpha, upperAlpha |
 | `i.` `i)`, `I)` | lowerRoman, upperRoman |
 
-- **The table is fixed and has first values only** (`text_list_style_for_typed_mark`, core). `4.` stays text: a list cannot start at 4. `A.` and `I.` stay text because names begin with them (A. Smith), `+` and `>` because Patchy has no such marker. Full-width marks and the ideographic space stay text too.
+- **The table is fixed and has first values only** (`text_list_style_for_typed_mark`, core). `4.` stays text: a typed mark never sets a start number *(legal)*. `A.` and `I.` stay text because names begin with them (A. Smith), `+` and `>` because Patchy has no such marker. Full-width marks and the ideographic space stay text too.
 - **Only what was just typed counts.** `InlineTextEdit` keeps one run, the letters typed each straight after the one before (`typed_run_`); the mark and the space must be in it, from the paragraph's first letter on. Keys add to it, and so does what an input method commits, but never while a composition goes on. A paste, a drop, Return, Undo and Redo empty it. So nothing starts from pasted or inserted text, scripts, opened files, Find and Replace or Lorem Ipsum.
 - **Only a space starts it**, not Tab (it lines lists up by hand) or Return. Words may follow the caret. Never inside a paragraph, behind a line break, or in an item, whose text may begin with a dash.
 - **One Undo brings the mark and the space back** without the list. That is the edit's ordinary undo step. Typing on starts nothing, and neither does the space typed again; the mark typed anew does. Nothing notes or counts what was undone *(legal)*.
@@ -69,21 +82,25 @@ Photoshop 2027, measured on 2027-01-02 (`autoListDetection`, on by default): a s
 
 Row **List**: a bullets button, a numbers button and a field with every style; row **List level**: 1 to 9, off without a list. It follows the [panel's rules](text-tool-panels.md#paragraph-panel): in a session the paragraphs the selection touches, otherwise every paragraph of the selected text layers, one undo step, and only the setting that was changed. A style keeps each paragraph's level, a level each one's style. A button takes the list off when all the paragraphs under edit have its kind, else gives them all a bullet or a number. The icons (`text_list_icon`) are Patchy's own.
 
+Row **Start number**: a field that says "Automatic" (its value 0) or the number, and an "Automatic" button. **It shows the item it would change**, the first numbered one under edit, which need not be the caret's paragraph or the layer's first; without a numbered item it is off (`list_start_reading`). The button is on when any item under edit has a number. The same number typed again counts when another selected layer has a different one.
+
 ## Scripts
 
-`layer.textParagraph` and the `paragraph` option of `addTextLayer` take `list` (a style's name or `"none"`) and `listLevel` (0 to 8), for every paragraph like the other fields.
+`layer.textParagraph` and the `paragraph` option of `addTextLayer` take `list` (a style's name or `"none"`) and `listLevel` (0 to 8), for every paragraph like the other fields, and `listStart` (1 to 9999, 0 for automatic) for the first numbered paragraph alone. Reading gives the first paragraph's.
 
 ## Files and conversions
 
 | Where | Markers |
 | --- | --- |
-| PSD, PSB | live lists, `/36` and `/37` of the Txt2 block; a layer whose text was not touched keeps its object |
+| PSD, PSB | live lists, `/36` and `/37` of the Txt2 block; a layer whose text was not touched keeps its object. Start numbers: below |
 | PDF with editable layers | real text in the PDF, in front of the line |
 | Convert to Shape, Create Work Path | outlines, like the letters |
 | Warp Text, text on a path, Rasterize | drawn with the text |
 | SVG, PNG and other pictures | drawn: SVG writes a text layer as pixels |
-| Copy CSS | `list-style-type` from the first paragraph's list ([web-export-copy-css.md](web-export-copy-css.md)) |
+| Copy CSS | `list-style-type` from the first paragraph's list ([web-export-copy-css.md](web-export-copy-css.md)); no start number, which is the `start` attribute of an HTML list and no CSS property |
 | Type Mask | part of the selection |
 | copied text | no markers, the words only |
 
-Tests: `text_list_*` and `css_text_layer_names_its_list_markers` (core), `ui_text_list_*` and `ui_script_text_paragraph_lists` (`tests/ui/text_list_tests.cpp`).
+**Start numbers in a PSD.** Photoshop's records have none ([txt2-lists.md](txt2-lists.md#counting)) and get none from Patchy. They stand in plug-in image resource 4218 (`src/psd/psd_list_starts.cpp`, layout in psd_io_internal.hpp), by the layer's `lyid`, beside the style and level of every paragraph. **They come back only while the layer's paragraphs are still in those lists and levels**: words changed in Photoshop keep the numbers, a changed list does not. A file without a start number is written byte for byte as before. Photoshop shows the picture Patchy saved until it lays the text out again, then its own count. Patchy versions without the feature show that picture too and count from 1 once the text is edited.
+
+Tests: `text_list_*`, `psd_list_start_numbers_return_with_their_paragraphs` and `css_text_layer_names_its_list_markers` (core), `ui_text_list_*` and `ui_script_text_paragraph_list*` (`tests/ui/text_list_tests.cpp`).

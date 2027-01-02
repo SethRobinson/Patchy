@@ -48,6 +48,7 @@
 #include "ui/smart_object_render.hpp"
 #include "ui/sound_effects.hpp"
 #include "ui/text_layout.hpp"
+#include "ui/text_list_markers.hpp"
 #include "ui/theme_qss.hpp"
 #include "ui/theme_palette.hpp"
 
@@ -80,6 +81,7 @@
 #include <QQmlEngine>
 #include <QSpinBox>
 #include <QStatusBar>
+#include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextEdit>
@@ -2822,11 +2824,24 @@ void apply_text_run_to_format(MainWindow& window, QTextCharFormat& format,
 void insert_text_runs(MainWindow& window, QTextEdit& editor, const QTextCharFormat& base,
                       const std::vector<ScriptEngineHost::TextRunParams>& runs, double zoom) {
   auto cursor = editor.textCursor();
+  const int start = cursor.selectionStart();
+  const int start_number = text_list_of_block(editor.document()->findBlock(start).blockFormat()).start;
   cursor.beginEditBlock();
   for (const auto& run : runs) {
     QTextCharFormat format = base;
     apply_text_run_to_format(window, format, run, zoom);
     cursor.insertText(run.text, format);
+  }
+  keep_list_start_with_first_paragraph(*editor.document(), start, cursor.position());
+  // In place of several whole paragraphs Qt leaves the format of the last one. The first one's start
+  // number stays the first one's.
+  QTextCursor first(editor.document());
+  first.setPosition(start);
+  auto paragraph = first.blockFormat();
+  if (auto list = text_list_of_block(paragraph); list.start != start_number) {
+    list.start = start_number;
+    set_text_list_of_block(paragraph, list);
+    first.setBlockFormat(paragraph);
   }
   cursor.endEditBlock();
   editor.setTextCursor(cursor);
@@ -3108,6 +3123,7 @@ TextParagraphMetrics ScriptEngineHost::text_layer_paragraph(std::int64_t session
   metrics.space_after = 0.0;
   metrics.list_style = TextListStyle::None;
   metrics.list_level = 0;
+  metrics.list_start = 0;
   const auto* document = session_document_const(session_id);
   const auto* layer = document != nullptr ? document->find_layer(layer_id) : nullptr;
   if (layer == nullptr || !layer_is_text(*layer)) {
@@ -3140,6 +3156,7 @@ TextParagraphMetrics ScriptEngineHost::text_layer_paragraph(std::int64_t session
       psd::parse_paragraph_run_settings(fields[11].trimmed().toStdString(), run);
       metrics.list_style = run.list.style;
       metrics.list_level = run.list.level;
+      metrics.list_start = run.list.start;
     }
     break;
   }

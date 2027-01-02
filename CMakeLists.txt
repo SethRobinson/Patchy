@@ -582,6 +582,7 @@ add_library(patchy_psd
   src/psd/psd_dynamic_text.cpp
   src/psd/psd_dynamic_text.hpp
   src/psd/psd_fit_lines.cpp
+  src/psd/psd_list_starts.cpp
   src/psd/psd_text_engine_block.cpp
   src/psd/psd_text_engine_block.hpp
   src/psd/psd_text_engine_template.cpp

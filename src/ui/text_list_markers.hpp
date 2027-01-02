@@ -41,6 +41,18 @@ inline constexpr int kTextBlockListOwnMarginsProperty = QTextFormat::UserPropert
 // Changes the list alone: the other kept paragraph settings stay as they are.
 void set_text_list_of_block(QTextBlockFormat& format, TextList list);
 
+// After letters were put in at [start, end): each line break among them began a paragraph with the format
+// of the one it stands in, and a start number belongs to one item. It stays with the first of them.
+void keep_list_start_with_first_paragraph(QTextDocument& document, int start, int end);
+
+// The start numbers of the paragraphs [start, end] touches, as the Paragraph panel shows them.
+struct ListStartReading {
+  bool numbered{false};  // one of them is a numbered item
+  int first{0};          // the start number of the first such item, the one a typed number goes to
+  bool any{false};       // one of them has a start number
+};
+[[nodiscard]] ListStartReading list_start_reading(const QTextDocument& document, int start, int end);
+
 // toPlainText, except that a line break inside a list item (Shift+Return) stays one (kTextListLineBreak).
 // In any other paragraph it starts the next paragraph. Every character keeps its position.
 [[nodiscard]] QString text_of_document(const QTextDocument& document);

@@ -207,7 +207,8 @@ struct PsdTextParagraphRun {
   // Photoshop 2026 writes one. Paragraph runs v6 column 11 token `everyline`.
   bool every_line_composer{false};
   // Bullets and numbering: Txt2 paragraph keys /36 (the style) and /37 (the level), nothing in the
-  // TySh (docs/txt2-lists.md). Paragraph runs v6 column 11 token `list:<name>:<level>`.
+  // TySh (docs/txt2-lists.md). Paragraph runs v6 column 11 token `list:<name>:<level>`, and
+  // `liststart:<n>` for an item's start number, which no Photoshop record has: image resource 4218.
   TextList list;
 };
 
@@ -215,8 +216,9 @@ struct PsdTextParagraphRun {
 // list, or "-" when all are at their defaults: `hyphenate` (Hyphenate on),
 // `hyphenation:<word>:<before>:<after>:<limit>:<zone>:<capitalized 0|1>` (the hyphenation
 // settings, when any differs from 6:2:2:8:36:1), `kashida:<n>` (Kashida width, when not 2),
-// `everyline` (Adobe Every-line Composer) and `list:<name>:<level>` (the list style by
-// text_list_style_name and its level 0 to 8). The tokens are a file-format contract: never rename one.
+// `everyline` (Adobe Every-line Composer), `list:<name>:<level>` (the list style by
+// text_list_style_name and its level 0 to 8) and `liststart:<n>` (the start number of a numbered item,
+// 1 to 9999). The tokens are a file-format contract: never rename one.
 [[nodiscard]] std::string serialize_paragraph_run_settings(const PsdTextParagraphRun& run);
 // Reads a column-11 token list into `run` (unknown tokens are ignored).
 void parse_paragraph_run_settings(std::string_view field, PsdTextParagraphRun& run);

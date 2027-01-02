@@ -23,6 +23,9 @@ Every entry below is API 1.
 a Photoshop adjustment layer Patchy only keeps; before, they painted onto it, and Photoshop did not show the paint
 ([adjustment-kinds-placeholders.md](adjustment-kinds-placeholders.md)). Pinned by
 `ui_script_kept_adjustment_pixel_calls_throw`.
+2027-01-02 (addition): `listStart` in `layer.textParagraph` and the `paragraph` option of `addTextLayer`: the number
+the first numbered paragraph has, 1 to 9999, or 0 for automatic ([text-lists.md](text-lists.md#start-numbers)).
+Permanent identifier. Pinned by `ui_script_text_paragraph_list_start`.
 2027-01-02 (addition): `layer.textFitLines` and the `fitLines` option of `addTextLayer`: `true`, or any of `width`,
 `wordGap` and `lineGap` ([text-fit-lines.md](text-fit-lines.md)). Permanent identifiers. Pinned by
 `ui_script_text_fit_lines` and `ui_text_fit_lines_refusals`.

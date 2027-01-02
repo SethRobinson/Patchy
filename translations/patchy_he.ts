@@ -40980,6 +40980,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>כשהאפשרות מופעלת, הקלדת - או * או 1. או a. ואחריהם רווח בתחילת פסקה מתחילה רשימה. %CTRL%+Z מיד אחר כך מחזיר את מה שהוקלד. כשהיא כבויה, רשימות מתחילות רק מחלונית הפסקה.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>המספר שרוצים שיהיה לפריט הזה. הפריטים שאחריו ממשיכים לספור ממנו, והוא נשאר כפי שהוא כשהרשימה שמעליו משתנה. גם אותיות וספרות רומיות מקבלות מספר: 3 הוא C או III. כשנבחרו כמה פריטים, הראשון מקבל אותו.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>הסרת מספר ההתחלה: הפריט נספר שוב</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>מספר התחלה:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44868,6 +44880,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines דורש טקסט אופקי בלי רשימה, אזור או נתיב.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart חייב להיות מספר שלם בין 1 ל-%2, או 0 לאוטומטי.</translation>
     </message>
 </context>
 <context>

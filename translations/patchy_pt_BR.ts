@@ -40980,6 +40980,18 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>Quando ativado, digitar -, *, 1. ou a. e um espaço no início de um parágrafo inicia uma lista. %CTRL%+Z logo em seguida traz de volta o que você digitou. Quando desativado, as listas só começam pelo painel Parágrafo.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>O número que você quer para este item. Os itens seguintes contam a partir dele, e ele não muda quando a lista acima muda. Letras e algarismos romanos também aceitam um número: 3 é C ou III. Com vários itens selecionados, o primeiro o recebe.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>Remover o número inicial: o item volta a ser contado</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Número inicial:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44868,6 +44880,10 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines precisa de texto horizontal sem lista, área ou caminho.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart deve ser um número inteiro de 1 a %2, ou 0 para automático.</translation>
     </message>
 </context>
 <context>

@@ -40828,6 +40828,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>켜면 단락의 시작 부분에 -, *, 1. 또는 a.와 공백을 입력할 때 목록이 시작됩니다. 바로 %CTRL%+Z를 누르면 입력한 내용으로 돌아갑니다. 끄면 단락 패널에서만 목록을 시작할 수 있습니다.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>이 항목에 붙일 번호입니다. 다음 항목은 이 번호부터 이어서 세고, 위 목록이 바뀌어도 이 번호는 그대로입니다. 문자와 로마 숫자에도 숫자를 입력합니다. 3은 C 또는 III입니다. 여러 항목을 선택하면 첫 번째 항목에 붙습니다.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>시작 번호를 없앱니다. 항목은 다시 자동으로 셉니다</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>시작 번호:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44710,6 +44722,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines에는 목록, 영역, 패스가 없는 가로 텍스트가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart는 1에서 %2 사이의 정수이거나 자동을 뜻하는 0이어야 합니다.</translation>
     </message>
 </context>
 <context>
