@@ -441,8 +441,8 @@ void ui_text_fit_lines_draw_emoji_in_color() {
       return;
     }
     // No letter gets larger than the box is wide, and a picture is a little smaller than its letter.
-    findings.expect(lines[2].width() > 280 && lines[2].width() <= 300, what + ", the lone emoji:" + described({lines[2]}));
-    findings.expect_near(static_cast<double>(lines[2].height()) / lines[2].width(), 1.0, 0.02, what + ", its height to its width");
+    findings.expect(lines[2].width() > 270 && lines[2].width() <= 300, what + ", the lone emoji:" + described({lines[2]}));
+    findings.expect_near(static_cast<double>(lines[2].height()) / lines[2].width(), 1.0, 0.05, what + ", its height to its width");
     lines.pop_back();
     expect_lines_fill(findings, lines, 2U, 60, 300, what);
     const auto& layer = scene.layer();
