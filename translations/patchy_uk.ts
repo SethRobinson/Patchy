@@ -26057,6 +26057,34 @@ Do you want to replace it?</source>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>Інструменти пензля: повернути кінчик пензля на 1° / 15°</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>Редагувати активний текстовий шар; під час редагування тексту застосувати зміни</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>Під час редагування тексту: менший / більший кернінг біля курсора або трекінг виділених літер</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>Під час редагування тексту: менший / більший інтерліньяж</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>Під час редагування тексту: менші / більші літери</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>Під час редагування тексту: ліворуч / по центру / праворуч / по ширині / по ширині кожен рядок</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>Під час редагування тексту: напівжирний / курсив / підкреслення / капітель / усі великі</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>Під час редагування тексту: трекінг 0 / автоматичний інтерліньяж</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40876,6 +40904,19 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>Зерно скасовано</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>Кернінг: поставте курсор між двома літерами</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>Кернінг: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>По ширині можна вирівняти лише текст у рамці</translation>
     </message>
 </context>
 <context>

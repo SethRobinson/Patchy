@@ -738,6 +738,10 @@ void LayerListWidget::set_escape_callback(std::function<void()> callback) {
   escape_callback_ = std::move(callback);
 }
 
+void LayerListWidget::set_ctrl_enter_callback(std::function<bool(QKeyEvent*)> callback) {
+  ctrl_enter_callback_ = std::move(callback);
+}
+
 void LayerListWidget::set_row_pick_callback(std::function<void()> callback) {
   row_pick_callback_ = std::move(callback);
 }
@@ -746,6 +750,12 @@ void LayerListWidget::keyPressEvent(QKeyEvent* event) {
   if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier && !event->isAutoRepeat() &&
       escape_callback_) {
     escape_callback_();
+    event->accept();
+    return;
+  }
+  if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) &&
+      (event->modifiers() & ~Qt::KeypadModifier) == Qt::ControlModifier && ctrl_enter_callback_ &&
+      ctrl_enter_callback_(event)) {
     event->accept();
     return;
   }

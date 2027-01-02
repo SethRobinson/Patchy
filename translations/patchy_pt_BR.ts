@@ -25966,6 +25966,34 @@ Deseja substituí-lo?</translation>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>Ferramentas de pincel: girar a ponta do pincel em 1 grau/15 graus</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>Editar a camada de texto ativa; durante a edição de texto, aplicar a edição</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>Durante a edição de texto: menos / mais kerning no cursor, ou espaçamento das letras selecionadas</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>Durante a edição de texto: menos / mais entrelinha</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>Durante a edição de texto: letras menores / maiores</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>Durante a edição de texto: alinhar à esquerda / centralizar / alinhar à direita / justificar / justificar todas as linhas</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>Durante a edição de texto: negrito / itálico / sublinhado / versalete / tudo em maiúsculas</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>Durante a edição de texto: espaçamento 0 / entrelinha automática</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40724,6 +40752,19 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>Cancelled Grain</source>
         <translation>Granulação cancelada</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>Kerning: coloque o cursor entre duas letras</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>Kerning: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>Só é possível justificar o texto de uma caixa</translation>
     </message>
 </context>
 <context>

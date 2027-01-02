@@ -3,6 +3,7 @@
 #include "ui/dialog_utils.hpp"
 #include "ui/hotkey_sets.hpp"
 #include "ui/localization.hpp"
+#include "ui/text_edit_keys.hpp"
 #include "ui/tool_modifier_style.hpp"
 #include "ui/theme_qss.hpp"
 
@@ -1157,7 +1158,12 @@ void HotkeyEditorPanel::build_rows(QMenuBar* menu_bar) {
   }
 
   auto* built_in_panel = add_category_panel(tr("Built-in canvas keys (not editable)"), true);
-  const std::array<std::pair<QString, QString>, 8> built_ins{{
+  // The text editor's own keys (docs/text-edit-keys.md): a Mac has other ones for some.
+  const bool mac = current_text_key_platform() == TextKeyPlatform::MacOS;
+  const auto text_keys = [mac](const char* keys, const char* mac_keys) {
+    return QString::fromLatin1(mac ? mac_keys : keys);
+  };
+  const std::array<std::pair<QString, QString>, 15> built_ins{{
       {QStringLiteral("Space"), tr("Pan canvas (hold); while dragging, moves the selection or shape")},
       {QStringLiteral("0-9"), tr("Set tool or layer opacity, 0% to 100% (1 = 10%, 0 = 100%, 00 = 0%; type two digits quickly for an exact value)")},
       {QStringLiteral("Arrows / Shift+Arrows"), tr("Nudge layer by 1 px / 10 px")},
@@ -1172,6 +1178,19 @@ void HotkeyEditorPanel::build_rows(QMenuBar* menu_bar) {
        tr("Crop tool, once the crop box has been changed: next overlay / turn overlay / show or hide the cropped area")},
       {QStringLiteral("P"),
        tr("Crop tool, once the crop box has been changed: move the image under the crop box, or the box over the image")},
+      {text_keys("Ctrl+Enter", "Cmd+Return"), tr("Edit the active text layer; while editing text, apply the edit")},
+      {text_keys("Alt+Left / Alt+Right", "Cmd+Option+Left / Cmd+Option+Right"),
+       tr("While editing text: less / more kerning at the caret, or tracking of the selected letters")},
+      {text_keys("Ctrl+Up / Ctrl+Down", "Cmd+Option+Up / Cmd+Option+Down"),
+       tr("While editing text: less / more leading")},
+      {text_keys("Ctrl+Shift+< / Ctrl+Shift+>", "Cmd+Shift+< / Cmd+Shift+>"),
+       tr("While editing text: smaller / larger letters")},
+      {text_keys("Ctrl+Shift+L / C / R / J / F", "Cmd+Shift+L / C / R / J / F"),
+       tr("While editing text: align left / center / right / justify / justify every line")},
+      {text_keys("Ctrl+Shift+B / I / U / H / K", "Cmd+Shift+B / I / U / H / K"),
+       tr("While editing text: bold / italic / underline / small caps / all caps")},
+      {text_keys("Ctrl+Shift+Q / Ctrl+Alt+Shift+A", "Control+Shift+Q / Cmd+Option+Shift+A"),
+       tr("While editing text: tracking 0 / automatic leading")},
   }};
   for (const auto& [keys, description] : built_ins) {
     add_built_in_row(built_in_panel, keys, description);

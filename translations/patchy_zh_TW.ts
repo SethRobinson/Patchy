@@ -25875,6 +25875,34 @@ Do you want to replace it?</source>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>筆刷類工具：將筆刷筆尖旋轉 1 度 / 15 度</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>編輯使用中的文字圖層；編輯文字時套用編輯</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>編輯文字時：減少 / 增加游標處的字距微調，或所選字母的字距調整</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>編輯文字時：減少 / 增加行距</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>編輯文字時：縮小 / 放大字母</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>編輯文字時：靠左對齊 / 置中 / 靠右對齊 / 左右對齊 / 每行左右對齊</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>編輯文字時：粗體 / 斜體 / 底線 / 小型大寫字母 / 全部大寫字母</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>編輯文字時：字距調整 0 / 自動行距</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40572,6 +40600,19 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>已取消顆粒</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>字距微調：請將游標放在兩個字母之間</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>字距微調: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>只有文字方塊中的文字才能左右對齊</translation>
     </message>
 </context>
 <context>

@@ -134,6 +134,7 @@ class ArtboardPresetPicker;
 struct StrokeStylePreset;
 struct ShapePixelOptions;
 enum class LayerCtrlClickTarget;
+enum class TextEditKey : std::uint8_t;  // text_edit_keys.hpp
 // Text recognition (ocr_recognition.hpp, ocr_text_layers.hpp).
 struct OcrLayerOptions;
 struct OcrLayerStyle;
@@ -3879,6 +3880,18 @@ private:
   // (Photoshop's fallback). A second press always turns the axis off, faux included.
   void toggle_text_bold_face();
   void toggle_text_italic_face();
+  // The text editor's own formatting keys (text_edit_keys.hpp, docs/text-edit-keys.md). The steps
+  // are relative: every run of the selection, or of the whole text with nothing selected, moves
+  // from its own value. A leading or tracking step of 0 is automatic leading and tracking 0.
+  void run_text_edit_key(QTextEdit& editor, TextEditKey key);
+  void step_text_size(QTextEdit& editor, double points);
+  void step_text_leading(double points);
+  void step_text_tracking(int step);
+  // The gap at the caret, 1/1000 em; the new number shows in the status bar.
+  void step_text_kerning(int step);
+  // Ctrl+Enter with a text layer active: opens it with all its text selected, as a double-click on
+  // its thumbnail does. False when the active layer is no text layer.
+  bool edit_active_text_layer();
   void apply_text_color_to_active_editor();
   void apply_text_color_to_editor(QTextEdit& editor, QColor color);
   // An options-bar pick during a live session hands the keyboard back to the editor, as

@@ -698,6 +698,7 @@ int main(int argc, char* argv[]) {
            text_vertical_turned_tests,
            text_session_typing_tests,
            text_glyph_scale_tests,
+           text_edit_shortcut_tests,
            // Last: registers serif and monospaced faces earlier text tests must not see.
            missing_font_type_tests,
        }) {

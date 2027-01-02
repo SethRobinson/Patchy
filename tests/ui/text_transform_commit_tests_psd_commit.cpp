@@ -1521,10 +1521,10 @@ void ui_psd_slanted_lines_ending_in_a_space_match_photoshop_if_available() {
 // The psd-tools corpus layers behind the Testy text standing: effect-stroke-gradient.psd's two
 // Arial Bold 48 px box layers (centred, tracking -80, fixed leading, baseline shift -8, box top
 // y 3.896) and adjustment-fillers.psd's "TEXT" (Arial 43.75 px, centred, tracking +75, baseline
-// shift -4.3). The rasters stored in these files come from an older Photoshop and sit up to 2 px
-// off Photoshop 2026's own re-render, so the expected fill-ink spans are Photoshop 2026's (Testy
-// run 20261028-164532, solid fill pixels). Patchy used to sit 2 px right and 1 px low on the
-// first file and 1 px left on the second.
+// shift -4.3). The first file's text is unkerned (manual 0, docs/txt2-kept-settings.md, "Kerning"):
+// the spans are its stored raster's, which Photoshop 2027 draws again when it lays the text out
+// with its settings kept; a scripted text edit there states Metrics and narrows it. The second
+// file's are Photoshop 2026's own re-render (Testy run 20261028-164532, solid fill pixels).
 void ui_psd_tools_tracked_box_text_matches_photoshop_if_available() {
   const auto folder = patchy::test::local_fixtures_root() / "psd-tools" / "tests" / "psd_files";
   patchy::test::skip_unless_exists(folder / "effect-stroke-gradient.psd");
@@ -1534,11 +1534,11 @@ void ui_psd_tools_tracked_box_text_matches_photoshop_if_available() {
     const char* file;
     const char* needle;
     const char* artifact;
-    int left, right, top, bottom;  // Photoshop 2026 fill ink, document pixels
+    int left, right, top, bottom;  // Photoshop's fill ink, document pixels
   };
   const std::array<Case, 3> cases{{
-      {"effect-stroke-gradient.psd", "Text 2", "ui_psd_tools_stroke_gradient_text2_commit", 7, 118, 72, 105},
-      {"effect-stroke-gradient.psd", "Text", "ui_psd_tools_stroke_gradient_text_commit", 23, 104, 12, 45},
+      {"effect-stroke-gradient.psd", "Text 2", "ui_psd_tools_stroke_gradient_text2_commit", 5, 120, 72, 105},
+      {"effect-stroke-gradient.psd", "Text", "ui_psd_tools_stroke_gradient_text_commit", 21, 106, 12, 45},
       {"adjustment-fillers.psd", "TEXT", "ui_psd_tools_adjustment_fillers_text_commit", 64, 182, 335, 364},
   }};
   int mismatches = 0;

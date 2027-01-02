@@ -2977,6 +2977,7 @@ bool ScriptEngineHost::set_text_layer_runs(std::int64_t session_id, LayerId laye
       first.setPosition(0);
       first.setPosition(std::min(1, first.document()->characterCount() - 1), QTextCursor::KeepAnchor);
       base = first.charFormat();
+      clear_text_kerning_number(base);  // the number of one gap, not of the new text
     }
     editor.setTextCursor(cursor);
     insert_text_runs(window_, editor, base, runs, zoom);

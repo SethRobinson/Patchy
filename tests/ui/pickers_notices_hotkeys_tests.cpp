@@ -5413,7 +5413,7 @@ void ui_hotkey_editor_filter_shortcut_keys_search() {
     CHECK(hotkey_row_shown(dialog, cycle_shape));
     CHECK(!hotkey_row_shown(dialog, undo));
     CHECK(!hotkey_row_shown(dialog, QStringLiteral("file.new")));
-    CHECK(!hotkey_built_in_keys_shown(dialog));  // Arrows (Up) and Shift do not count as U
+    CHECK(hotkey_built_in_keys_shown(dialog));  // Ctrl+Shift+U while text is edited
     // Tall enough for every match, laid out before the capture.
     dialog.resize(dialog.width(), std::max(dialog.height(), 600));
     for (int pass = 0; pass < 3; ++pass) {
@@ -5442,6 +5442,8 @@ void ui_hotkey_editor_filter_shortcut_keys_search() {
       CHECK(!hotkey_row_shown(dialog, hue));
       CHECK(hotkey_built_in_keys_shown(dialog));  // Shift+Arrows
     }
+    hotkey_set_search(dialog, QStringLiteral("s"));
+    CHECK(!hotkey_built_in_keys_shown(dialog));  // Shift and Space do not count as S
     hotkey_set_search(dialog, QStringLiteral("f1"));
     CHECK(hotkey_row_shown(dialog, help));
     CHECK(!hotkey_row_shown(dialog, revert));

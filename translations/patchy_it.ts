@@ -25966,6 +25966,34 @@ Sostituirlo?</translation>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>Strumenti pennello: ruota la punta del pennello di 1 grado / 15 gradi</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>Modifica il livello di testo attivo; durante la modifica del testo, applica la modifica</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>Durante la modifica del testo: meno / più crenatura al cursore, o spaziatura delle lettere selezionate</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>Durante la modifica del testo: meno / più interlinea</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>Durante la modifica del testo: lettere più piccole / più grandi</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>Durante la modifica del testo: allinea a sinistra / al centro / a destra / giustifica / giustifica ogni riga</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>Durante la modifica del testo: grassetto / corsivo / sottolineato / maiuscoletto / tutto maiuscolo</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>Durante la modifica del testo: spaziatura 0 / interlinea automatica</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40724,6 +40752,19 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>Cancelled Grain</source>
         <translation>Grana annullata</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>Crenatura: posiziona il cursore tra due lettere</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>Crenatura: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>È possibile giustificare solo il testo in una casella</translation>
     </message>
 </context>
 <context>

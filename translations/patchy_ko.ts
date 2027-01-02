@@ -25875,6 +25875,34 @@ Do you want to replace it?</source>
         <source>Brush tools: turn the brush tip by 1 degree / 15 degrees</source>
         <translation>브러시 도구: 브러시 팁을 1도/15도씩 회전</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>활성 텍스트 레이어 편집. 텍스트 편집 중에는 편집 내용 적용</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>텍스트 편집 중: 커서 위치의 커닝 또는 선택한 글자의 자간 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>텍스트 편집 중: 행간 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>텍스트 편집 중: 글자 작게 / 크게</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>텍스트 편집 중: 왼쪽 정렬 / 가운데 정렬 / 오른쪽 정렬 / 양쪽 맞춤 / 모든 줄 양쪽 맞춤</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>텍스트 편집 중: 굵게 / 기울임꼴 / 밑줄 / 작은 대문자 / 모두 대문자</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>텍스트 편집 중: 자간 0 / 자동 행간</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -40572,6 +40600,19 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>그레인을 취소했습니다</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>커닝: 두 글자 사이에 커서를 놓으세요</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>커닝: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>텍스트 상자 안의 텍스트만 양쪽 맞춤할 수 있습니다</translation>
     </message>
 </context>
 <context>

@@ -13,6 +13,7 @@ Related documents:
 
 - [txt2-dynamic-text.md](txt2-dynamic-text.md): Photoshop 2027's Dynamic Text layers: where the file has the line sizes, what Patchy reads from them, and the one case where a layout cache is kept.
 - [txt2-kept-settings.md](txt2-kept-settings.md): the settings Patchy keeps and does not draw (Hyphenate and its numbers, the Kashida width, the line composer, kerning, the Middle Eastern character settings), where Photoshop takes each from, and the Action Manager `set` that changes a layer's line composer.
+- [text-render-calibration-kerning.md](text-render-calibration-kerning.md): manual kerning, the one of those settings that Patchy does draw; the kept-settings page has its records.
 
 Probe files live in `local-test-fixtures/psd/txt2-probes/` (gitignored). The tooling is in
 `scripts/dev/txt2/`: `txt2tool.py` (PSD section walker, byte-exact EngineData tokenizer and
@@ -117,7 +118,8 @@ Text object `/1/1[i]`:
 - `/0` model: `/0` the text (Photoshop appends `\r`; runs count it), `/5/0[]` ParagraphRun
   entries (`/0/0/5` sparse paragraph sheet, `/0/0/6` parent ParagraphSheetSet index, `/1`
   length), `/6/0[]` StyleRun entries (`/0/0/6` sparse style sheet, `/0/0/5` flag, `/1`
-  length), `/10 << /0 1 /2 true >>` (`/0 4` for Standard Vertical Roman Alignment).
+  length), `/8` the kern runs of text with manual kerning ([Kerning](txt2-kept-settings.md#kerning)),
+  `/10 << /0 1 /2 true >>` (`/0 4` for Standard Vertical Roman Alignment).
   Photoshop writes paragraph `/6 1` ("Basic Paragraph"); Patchy writes 0. The style-run
   `/5` was read as a unit flag (1 = points at the document PPI: an authored object with 1
   read a 28 px layer back as 116.67 px at 300 ppi), but Photoshop 2025 writes `/5 1` beside
@@ -182,7 +184,7 @@ Style sheet (`/1/1[i]/0/6/0[j]/0/0/6`, and `/0/5`, `/1/2`):
 | `/6`, `/7` | HorizontalScale, VerticalScale | 1.0; the Character panel's, while the TySh of vertical text has the two exchanged for upright letters ([Scales](text-render-calibration-vertical-rtl.md#scales)) |
 | `/8` | Tracking | integer (200 in the tracking fixture) |
 | `/9` | BaselineShift | Engine pixels; positive raises glyphs, runs v8 column 15 |
-| `/10` | Kerning (the manual number) | 1/1000 em; 0.0 in the default sheets; see [Kerning](txt2-kept-settings.md#kerning) |
+| `/10` | Character rotation (`characterRotation`) | degrees, 0.0 in the default sheets; not written. Patchy 1.63 to 1.65 put the manual kerning number here, which turned the letters in Photoshop ([Kerning](txt2-kept-settings.md#kerning)) |
 | `/11` | AutoKerning (`autoKern`) | 0 manual, 1 Metrics, 2 Optical |
 | `/12` | FontCaps | 0, 1 Small Caps, 2 All Caps |
 | `/13` | FontBaseline | 0, 1 superscript, 2 subscript |

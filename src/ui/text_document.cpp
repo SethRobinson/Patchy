@@ -98,6 +98,41 @@ int format_choice(const QTextCharFormat& format, int property_id) {
   return value == 1 || value == 2 ? value : 0;
 }
 
+// Letters whose forms join their neighbours': a run must not be cut inside them.
+bool text_has_cursive_letters(const QString& text) {
+  return std::any_of(text.begin(), text.end(), [](QChar letter) {
+    switch (letter.script()) {
+      case QChar::Script_Arabic:
+      case QChar::Script_Syriac:
+      case QChar::Script_Nko:
+      case QChar::Script_Mandaic:
+      case QChar::Script_Mongolian:
+      case QChar::Script_PhagsPa:
+      case QChar::Script_Manichaean:
+      case QChar::Script_PsalterPahlavi:
+        return true;
+      default:
+        return false;
+    }
+  });
+}
+
+// Whether two formats draw with one face at one size, so that the font's kerning applies between
+// their letters.
+bool text_formats_share_font(const QTextCharFormat& first, const QTextCharFormat& second) {
+  auto a = first.font();
+  auto b = second.font();
+  for (auto* font : {&a, &b}) {
+    font->setLetterSpacing(QFont::AbsoluteSpacing, 0.0);
+    font->setKerning(true);
+    font->setUnderline(false);
+    font->setStrikeOut(false);
+  }
+  return a == b && photoshop_char_exact_size(first) == photoshop_char_exact_size(second) &&
+         format_choice(first, kTextFontCapsFormatProperty) == format_choice(second, kTextFontCapsFormatProperty) &&
+         format_choice(first, kTextFontBaselineFormatProperty) == format_choice(second, kTextFontBaselineFormatProperty);
+}
+
 }  // namespace
 
 TextCharacterStyles text_character_styles_from_format(const QTextCharFormat& format) {
@@ -125,6 +160,19 @@ TextCharacterStyles text_character_styles_from_format(const QTextCharFormat& for
     copy_middle_eastern_settings(run, styles);
   }
   return styles;
+}
+
+double text_manual_kerning(const QTextCharFormat& format) {
+  const auto styles = text_character_styles_from_format(format);
+  if (styles.kerning_mode != psd::kTextKerningManual || !std::isfinite(styles.kerning)) {
+    return 0.0;
+  }
+  auto horizontal_scale = 1.0;
+  if (const auto value = format.property(kTextHorizontalScaleFormatProperty).toDouble();
+      std::isfinite(value) && value > 0.01 && value < 100.0) {
+    horizontal_scale = value;
+  }
+  return styles.kerning / 1000.0 * photoshop_char_exact_size(format) * horizontal_scale;
 }
 
 void set_text_character_styles_on_format(QTextCharFormat& format, const TextCharacterStyles& styles) {
@@ -1711,6 +1759,223 @@ void turn_scales_of_letters_on_their_side(QTextDocument& document) {
 
 }  // namespace
 
+double text_pair_kerning(const QTextCharFormat& format, const QString& letter, const QString& next) {
+  const auto styles = text_character_styles_from_format(format);
+  auto font = format.font();
+  font.setLetterSpacing(QFont::AbsoluteSpacing, 0.0);
+  font.setWordSpacing(0.0);
+  font.setKerning(true);
+  font.setFeature(kContextualAlternatesFeature, 0);  // as the render document shapes
+  if (styles.caps == 2) {
+    font.setCapitalization(QFont::AllUppercase);
+  }
+  const auto first = shape_text_line(letter, font);
+  const auto second = shape_text_line(next, font);
+  const auto pair = shape_text_line(letter + next, font);
+  // A ligature or joined forms: no gap between two letters.
+  if (pair.glyphs != first.glyphs + second.glyphs) {
+    return 0.0;
+  }
+  const auto kerning = pair.advance - first.advance - second.advance;
+  return std::isfinite(kerning) && std::abs(kerning) > 1.0 / 128.0 ? kerning : 0.0;
+}
+
+double text_gap_kerning_number(const QTextCharFormat& format, const QString& letter,
+                               const QTextCharFormat& next_format, const QString& next, bool vertical) {
+  const auto styles = text_character_styles_from_format(format);
+  if (styles.kerning_mode == psd::kTextKerningManual) {
+    return std::isfinite(styles.kerning) ? styles.kerning : 0.0;
+  }
+  const bool on_its_side = format.property(kTextRotatedRomanFormatProperty).toBool() &&
+                           !vertical_cluster_stands(letter, 0, static_cast<int>(letter.size()));
+  if (!text_formats_share_font(format, next_format) || (vertical && !on_its_side)) {
+    return 0.0;
+  }
+  const auto horizontal = format.property(kTextHorizontalScaleFormatProperty).toDouble();
+  const auto scale = std::isfinite(horizontal) && horizontal > 0.01 && horizontal < 100.0 ? horizontal : 1.0;
+  return std::round(text_pair_kerning(format, letter, next) * 1000.0 / (photoshop_char_exact_size(format) * scale));
+}
+
+bool clear_text_kerning_number(QTextCharFormat& format) {
+  auto styles = text_character_styles_from_format(format);
+  if (styles.kerning_mode != psd::kTextKerningManual || styles.kerning == 0.0) {
+    return false;
+  }
+  styles.kerning_mode = psd::kTextKerningMetrics;
+  styles.kerning = 0.0;
+  set_text_character_styles_on_format(format, styles);
+  return true;
+}
+
+void state_font_kerning_before_manual_letters(QTextDocument& document, bool vertical) {
+  struct Fragment {
+    int start{0};
+    QString text;
+    QTextCharFormat format;
+  };
+  struct Number {
+    int start{0};
+    int length{0};
+    QTextCharFormat format;
+  };
+  std::vector<Number> numbers;  // collected first: setting them splits the fragments
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    std::vector<Fragment> fragments;
+    bool any = false;
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+      const auto fragment = it.fragment();
+      if (fragment.isValid() && fragment.length() > 0) {
+        fragments.push_back(Fragment{fragment.position(), fragment.text(), fragment.charFormat()});
+        any = any || text_character_styles_from_format(fragments.back().format).kerning_mode == psd::kTextKerningManual;
+      }
+    }
+    if (!any) {
+      continue;
+    }
+    // From the end, so a letter that gets a number here counts for the one before it.
+    bool before_manual = false;
+    QString next;
+    QTextCharFormat next_format;
+    for (auto fragment = fragments.rbegin(); fragment != fragments.rend(); ++fragment) {
+      const auto styles = text_character_styles_from_format(fragment->format);
+      const auto& text = fragment->text;
+      QTextBoundaryFinder clusters(QTextBoundaryFinder::Grapheme, text);
+      if (styles.kerning_mode == psd::kTextKerningManual) {
+        before_manual = true;
+      } else if (styles.kerning_mode != psd::kTextKerningMetrics || text_has_cursive_letters(text)) {
+        before_manual = false;
+      } else if (before_manual) {
+        clusters.toEnd();
+        for (auto end = text.size(); end > 0 && before_manual;) {
+          const auto boundary = clusters.toPreviousBoundary();
+          const auto start = boundary >= 0 && boundary < end ? boundary : 0;
+          const auto letter = text.mid(start, end - start);
+          const auto number = text_gap_kerning_number(fragment->format, letter, next_format, next, vertical);
+          before_manual = number != 0.0;
+          if (before_manual) {
+            auto stated = styles;
+            stated.kerning_mode = psd::kTextKerningManual;
+            stated.kerning = number;
+            auto format = fragment->format;
+            set_text_character_styles_on_format(format, stated);
+            numbers.push_back(Number{fragment->start + static_cast<int>(start), static_cast<int>(end - start),
+                                     std::move(format)});
+          }
+          next = letter;
+          next_format = fragment->format;
+          end = start;
+        }
+      }
+      clusters.toStart();
+      const auto first_end = clusters.toNextBoundary();
+      next = text.left(first_end > 0 ? first_end : text.size());
+      next_format = fragment->format;
+    }
+  }
+  for (const auto& number : numbers) {
+    QTextCursor cursor(&document);
+    cursor.setPosition(number.start);
+    cursor.setPosition(number.start + number.length, QTextCursor::KeepAnchor);
+    cursor.setCharFormat(number.format);
+  }
+}
+
+namespace {
+
+// Manual kerning (docs/text-render-calibration-kerning.md): a manual letter takes the font's own
+// pair kerning off the gap after it and adds its number, in 1/1000 of the size as the horizontal
+// scale widens it. Text that is all Metrics is left as it is.
+//
+// Qt shapes each run of one format alone, so the letter before a manual one would lose the font's
+// kerning with it. That gap is not manual: it gets the same amount back as letter spacing, on a
+// run of its own, and so does each gap before it that the new cut would undo.
+void apply_manual_kerning_to_document(QTextDocument& document, bool vertical) {
+  struct Fragment {
+    int start{0};
+    QString text;
+    QTextCharFormat format;
+    bool manual{false};
+  };
+  struct Edit {
+    int start{0};
+    int length{0};
+    QTextCharFormat format;
+  };
+  const auto spacing_of = [](const QFont& font) {
+    return font.letterSpacingType() == QFont::AbsoluteSpacing ? font.letterSpacing() : 0.0;
+  };
+  std::vector<Edit> edits;  // collected first: merging splits the fragments
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    std::vector<Fragment> fragments;
+    bool any = false;
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+      const auto fragment = it.fragment();
+      if (!fragment.isValid() || fragment.length() <= 0) {
+        continue;
+      }
+      const auto format = fragment.charFormat();
+      const bool manual = text_character_styles_from_format(format).kerning_mode == psd::kTextKerningManual;
+      any = any || manual;
+      fragments.push_back(Fragment{fragment.position(), fragment.text(), format, manual});
+    }
+    if (!any) {
+      continue;
+    }
+    for (std::size_t index = 0; index < fragments.size(); ++index) {
+      const auto& fragment = fragments[index];
+      if (fragment.manual) {
+        auto font = fragment.format.font();
+        font.setKerning(false);
+        font.setLetterSpacing(QFont::AbsoluteSpacing, spacing_of(font) + text_manual_kerning(fragment.format));
+        QTextCharFormat overlay;
+        overlay.setFont(font);
+        edits.push_back(Edit{fragment.start, static_cast<int>(fragment.text.size()), std::move(overlay)});
+        continue;
+      }
+      if (index + 1U >= fragments.size() || !fragments[index + 1U].manual ||
+          !text_formats_share_font(fragment.format, fragments[index + 1U].format) ||
+          text_has_cursive_letters(fragment.text)) {
+        continue;
+      }
+      // The letters of this run, from its end.
+      QTextBoundaryFinder clusters(QTextBoundaryFinder::Grapheme, fragment.text);
+      const auto& after = fragments[index + 1U].text;
+      QTextBoundaryFinder after_clusters(QTextBoundaryFinder::Grapheme, after);
+      const auto after_end = after_clusters.toNextBoundary();
+      auto next = after.left(after_end > 0 ? after_end : after.size());
+      clusters.toEnd();
+      for (auto end = fragment.text.size(); end > 0;) {
+        const auto boundary = clusters.toPreviousBoundary();
+        const auto start = boundary >= 0 && boundary < end ? boundary : 0;
+        const auto letter = fragment.text.mid(start, end - start);
+        const auto kerning = text_pair_kerning(fragment.format, letter, next);
+        if (kerning == 0.0) {
+          break;
+        }
+        auto font = fragment.format.font();
+        font.setLetterSpacing(QFont::AbsoluteSpacing, spacing_of(font) + kerning);
+        QTextCharFormat overlay;
+        overlay.setFont(font);
+        if (vertical) {
+          overlay.setProperty(kTextRenderPairKerningFormatProperty, kerning);
+        }
+        edits.push_back(Edit{fragment.start + static_cast<int>(start), static_cast<int>(end - start),
+                             std::move(overlay)});
+        next = letter;
+        end = start;
+      }
+    }
+  }
+  for (const auto& edit : edits) {
+    QTextCursor cursor(&document);
+    cursor.setPosition(edit.start);
+    cursor.setPosition(edit.start + edit.length, QTextCursor::KeepAnchor);
+    cursor.mergeCharFormat(edit.format);
+  }
+}
+
+}  // namespace
+
 void apply_text_character_styles_to_document(QTextDocument& document, bool vertical) {
   struct StyleRange {
     int start{0};
@@ -1967,6 +2232,8 @@ TextRenderDocument build_text_render_document(const TextToolSettings& settings, 
   if (settings.vertical) {
     turn_scales_of_letters_on_their_side(document);
   }
+  // Kerning first, so that a superscript's smaller size scales it with the tracking.
+  apply_manual_kerning_to_document(document, settings.vertical);
   // Character-panel styles, then faux bold, before any layout: both change advances (and faux
   // bold strokes the shrunken superscript size, not the run's).
   apply_text_character_styles_to_document(document, settings.vertical);

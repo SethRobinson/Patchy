@@ -26330,6 +26330,34 @@ Each item&apos;s own View setting still applies.</source>
         <source>Krita-style</source>
         <translation>على نمط Krita</translation>
     </message>
+    <message>
+        <source>Edit the active text layer; while editing text, apply the edit</source>
+        <translation>تحرير طبقة النص النشطة؛ وأثناء تحرير النص، تطبيق التحرير</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
+        <translation>أثناء تحرير النص: تقليل / زيادة تقنين الأحرف عند المؤشر، أو تتبع الأحرف المحددة</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading</source>
+        <translation>أثناء تحرير النص: تقليل / زيادة تباعد الأسطر</translation>
+    </message>
+    <message>
+        <source>While editing text: smaller / larger letters</source>
+        <translation>أثناء تحرير النص: تصغير / تكبير الأحرف</translation>
+    </message>
+    <message>
+        <source>While editing text: align left / center / right / justify / justify every line</source>
+        <translation>أثناء تحرير النص: محاذاة لليسار / توسيط / محاذاة لليمين / ضبط / ضبط كل الأسطر</translation>
+    </message>
+    <message>
+        <source>While editing text: bold / italic / underline / small caps / all caps</source>
+        <translation>أثناء تحرير النص: غامق / مائل / تسطير / أحرف كبيرة مصغرة / أحرف كبيرة</translation>
+    </message>
+    <message>
+        <source>While editing text: tracking 0 / automatic leading</source>
+        <translation>أثناء تحرير النص: تتبع الأحرف 0 / تباعد أسطر تلقائي</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::LegacyPluginRunDialog</name>
@@ -41332,6 +41360,19 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>تم إلغاء الحبيبات</translation>
+    </message>
+    <message>
+        <source>Kerning: put the caret between two letters</source>
+        <translation>تقنين الأحرف: ضع المؤشر بين حرفين</translation>
+    </message>
+    <message>
+        <source>Kerning: %1</source>
+        <extracomment>Status bar. Kerning is the space between two letters, in thousandths of the text size.</extracomment>
+        <translation>تقنين الأحرف: %1</translation>
+    </message>
+    <message>
+        <source>Only text in a box can be justified</source>
+        <translation>يمكن ضبط النص الموجود داخل مربع فقط</translation>
     </message>
 </context>
 <context>

@@ -636,10 +636,11 @@ void ui_script_text_paragraph_reads_and_sets_metrics() {
 }
 
 // The auto-leading fraction the PSD writer hands Photoshop is the measured line pitch over the
-// largest run size ON THOSE LINES. It used to divide by the layer's largest run, so a layer whose
+// largest run size ON THE LINE IT LEADS TO. It used to divide by the layer's largest run, so a layer whose
 // 49 px lines were separated by a 155 px spacer paragraph wrote 0.35 and Photoshop stacked the
 // 49 px lines 17 px apart (the September 2026 Steam Frame poster). The spacer layer must record
-// the same fraction as the identical layer without the spacer.
+// the same fraction as the identical layer without the spacer. A larger word on the line above
+// shrank it the same way: 30 px lines under a 44 px word wrote 0.85 and overlapped (issue 898).
 void ui_script_text_auto_leading_ignores_spacer_paragraphs() {
   patchy::ui::MainWindow window;
   show_window(window);
@@ -653,6 +654,8 @@ void ui_script_text_auto_leading_ignores_spacer_paragraphs() {
                                    {text: 'Stream from a PC: supported\ngames also run on the headset.'}],
                                   {font: 'Arial', size: 49, x: 10, y: 10, box: {width: 970, height: 600}});
     spaced.name = 'Spaced block';
+    doc.addTextLayer([{text: 'Large ', size: 90}, {text: 'word above the lines of a smaller size that wrap in the box.'}],
+                     {font: 'Arial', size: 49, x: 10, y: 10, box: {width: 700, height: 600}}).name = 'Large word';
     console.log('runs=' + spaced.textRuns.length);
   )JS")));
   CHECK(backlog_contains(window, QStringLiteral("runs=")));
@@ -678,6 +681,8 @@ void ui_script_text_auto_leading_ignores_spacer_paragraphs() {
   }
   CHECK(*without_spacer > 0.9 && *without_spacer < 1.6);
   CHECK(std::abs(*with_spacer - *without_spacer) < 0.0005);
+  const std::optional<double> below_large_word = fraction_of("Large word");
+  CHECK(below_large_word.has_value() && *below_large_word > *without_spacer && *below_large_word < 1.6);
 }
 
 void ui_script_list_fonts_reports_registered_families() {

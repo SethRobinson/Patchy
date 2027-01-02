@@ -1513,6 +1513,9 @@ public:
   // load-path-as-selection key). Canvas-scoped rather than an app shortcut:
   // the inline text editor owns a window-scoped Ctrl+Return while it exists.
   void set_path_load_selection_callback(std::function<void()> callback);
+  // Invoked on Ctrl+Enter when nothing else on the canvas takes it: opens the active text layer
+  // for editing. Returns false when the active layer is no text layer.
+  void set_edit_text_layer_callback(std::function<bool()> callback);
   // Invoked after any canvas-side path mutation (direct-select edits, path
   // transforms, vector-mask appends) so the Paths panel rows and thumbnails
   // never go stale; the panel's revision-keyed caches keep the refresh cheap.
@@ -5033,6 +5036,7 @@ private:
   bool target_path_visible_{true};
   std::function<void()> path_display_dismiss_callback_;
   std::function<void()> path_load_selection_callback_;
+  std::function<bool()> edit_text_layer_callback_;
   std::function<void()> path_edited_callback_;
   std::function<void()> path_selection_changed_callback_;
   std::function<void(std::optional<DocumentPathId>)> path_retarget_callback_;

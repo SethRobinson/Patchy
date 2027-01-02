@@ -9,6 +9,7 @@ Related documents:
 
 - [text-render-calibration-pixel-grid.md](text-render-calibration-pixel-grid.md): fractional anchors, line-start and per-glyph rounding to whole pixels, glyph ink outside the advance box.
 - [text-render-calibration-patchy-authored.md](text-render-calibration-patchy-authored.md): the layout metrics Patchy records for its own (Qt-natural) text and the TySh geometry the writer derives from them (first baseline, box baseline inset, auto-leading fraction).
+- [text-render-calibration-kerning.md](text-render-calibration-kerning.md): manual kerning, as Photoshop and Patchy draw it.
 - [text-render-calibration-vertical-rtl.md](text-render-calibration-vertical-rtl.md): vertical type (tategaki) and right-to-left paragraph direction.
 
 ## Photoshop text model (type layers)

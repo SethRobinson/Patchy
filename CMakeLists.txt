@@ -569,6 +569,8 @@ add_library(patchy_psd
   src/psd/psd_text_engine_block.cpp
   src/psd/psd_text_engine_block.hpp
   src/psd/psd_text_engine_template.cpp
+  src/psd/psd_text_kerning.cpp
+  src/psd/psd_text_kerning.hpp
   src/psd/psd_text_legacy.cpp
   src/psd/psd_text_read.cpp
   src/psd/psd_text_write.cpp
@@ -2080,6 +2082,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/text_outline.hpp
       src/ui/text_area_layout.cpp
       src/ui/text_area_layout.hpp
+      src/ui/text_edit_keys.cpp
+      src/ui/text_edit_keys.hpp
       src/ui/text_path_layout.cpp
       src/ui/text_path_layout.hpp
       src/ui/tile_preview_window.hpp
@@ -3258,6 +3262,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_vertical_turned_tests.cpp
       tests/ui/text_session_typing_tests.cpp
       tests/ui/text_glyph_scale_tests.cpp
+      tests/ui/text_edit_shortcut_tests.cpp
       tests/ui/changed_file_reload_tests.cpp
       tests/ui/vector_shape_tool_tests.cpp
       tests/ui/vector_mask_editing_tests.cpp

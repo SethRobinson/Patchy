@@ -28,6 +28,7 @@
 #include "ui/document_recovery_coordinator.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui/text_document.hpp"
+#include "ui/text_edit_keys.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/text_render.hpp"
 
@@ -140,6 +141,7 @@
 #include <QTabWidget>
 #include <QTextBlock>
 #include <QTextBlockFormat>
+#include <QTextBoundaryFinder>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -857,10 +859,22 @@ protected:
   }
 
 private:
+  // The kerning number of the letter before the caret is that gap's own: what is typed next is
+  // kerned by the font.
+  void leave_kerning_number_behind() {
+    const auto cursor = textCursor();
+    if (auto format = cursor.charFormat(); !cursor.hasSelection() && clear_text_kerning_number(format)) {
+      set_text_editor_typing_format(*this, format);
+    }
+  }
+
   // Qt's own handling, except that composed text put in place of a selection takes the first
   // selected letter's format (replace_text_editor_selection) and text committed at the caret the
   // format waiting there: Qt inserts both in the format of the letter before.
   void insert_composition(QInputMethodEvent& event) {
+    if (!event.preeditString().isEmpty() || !event.commitString().isEmpty()) {
+      leave_kerning_number_behind();
+    }
     const auto before = textCursor();
     const bool replaces = before.hasSelection();
     const auto committed = static_cast<int>(event.commitString().size());
@@ -870,7 +884,8 @@ private:
       QTextEdit::inputMethodEvent(&event);
       return;
     }
-    const auto format = replaces ? text_editor_reference_format(*this) : currentCharFormat();
+    auto format = replaces ? text_editor_reference_format(*this) : currentCharFormat();
+    clear_text_kerning_number(format);
     // Read now: `before` moves along with the letters that go in at it.
     const int place = (replaces ? before.selectionStart() : before.position()) + event.replacementStart();
     auto* text = document();
@@ -1076,6 +1091,8 @@ protected:
         event->accept();
         return;
       }
+    } else if (!isReadOnly() && !replacement_for_key(*event).value_or(QString()).isEmpty()) {
+      leave_kerning_number_behind();
     }
     if (text_editor_is_vertical(*this)) {
       int remapped = 0;
@@ -1301,6 +1318,7 @@ std::unique_ptr<QTextDocument> document_from_editor_in_document_units(const QTex
     cursor.insertText(preedit, editor.currentCharFormat());
   }
   scale_document_font_sizes(*document, zoom > 0.0 ? 1.0 / zoom : 1.0);
+  state_font_kerning_before_manual_letters(*document, text_editor_is_vertical(editor));
   return document;
 }
 
@@ -3421,7 +3439,8 @@ void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& for
 // letter's after a drag forward, the letter's in front of the selection after a drag backward.
 void replace_text_editor_selection(QTextEdit& editor, const QString& text) {
   auto cursor = editor.textCursor();
-  const auto format = cursor.hasSelection() ? text_editor_reference_format(editor) : cursor.charFormat();
+  auto format = cursor.hasSelection() ? text_editor_reference_format(editor) : cursor.charFormat();
+  clear_text_kerning_number(format);
   if (text.isEmpty()) {
     cursor.removeSelectedText();
   } else {
@@ -3851,6 +3870,20 @@ QString layer_shown_alignment_name(const Layer& layer) {
     return stored;
   }
   return shown_paragraph_alignment_name(stored, first.direction, layer_text_alignment_flow(layer));
+}
+
+// Whether some letters are wider or narrower than the editor's own document has them: capitals,
+// superscripts, subscripts and manual kerning exist only in the render document.
+bool text_document_widths_need_render_layout(const QTextDocument& document) {
+  for (auto block = document.begin(); block.isValid(); block = block.next()) {
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+      const auto styles = text_character_styles_from_format(it.fragment().charFormat());
+      if (styles.caps != 0 || styles.baseline != 0 || styles.kerning_mode == psd::kTextKerningManual) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 bool text_document_has_non_left_alignment(const QTextDocument& document) {
@@ -7686,7 +7719,9 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (auto* editor = qobject_cast<QTextEdit*>(watched);
         editor != nullptr && editor->objectName() == QStringLiteral("inlineTextEditor")) {
       auto* key_event = static_cast<QKeyEvent*>(event);
-      if (key_event->matches(QKeySequence::Bold) || key_event->matches(QKeySequence::Italic)) {
+      if (key_event->matches(QKeySequence::Bold) || key_event->matches(QKeySequence::Italic) ||
+          text_edit_key(*key_event, editor->textCursor().hasSelection(), text_editor_is_vertical(*editor))
+              .has_value()) {
         key_event->accept();
         return true;
       }
@@ -7802,6 +7837,15 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
       }
       if (key_event->matches(QKeySequence::Italic)) {
         toggle_text_italic_face();
+        key_event->accept();
+        return true;
+      }
+      if (const auto key =
+              text_edit_key(*key_event, editor->textCursor().hasSelection(), text_editor_is_vertical(*editor));
+          key.has_value()) {
+        if (!key_event->isAutoRepeat() || text_edit_key_repeats(*key)) {
+          run_text_edit_key(*editor, *key);
+        }
         key_event->accept();
         return true;
       }
@@ -8780,6 +8824,7 @@ void MainWindow::configure_canvas(CanvasWidget* canvas) {
       load_path_as_selection(static_cast<int>(row->kind), row->id);
     }
   });
+  canvas->set_edit_text_layer_callback([this, canvas] { return canvas == canvas_ && edit_active_text_layer(); });
   canvas->set_path_edited_callback([this, canvas] {
     if (canvas != canvas_) {
       return;
@@ -11530,9 +11575,9 @@ namespace {
 // Character-panel edits depend on each fragment's own exact size (mixed-size selections), so
 // they mutate per-fragment formats instead of merging one uniform format. Applies to the
 // selection, or the whole document when nothing is selected, plus the typing format so newly
-// typed characters inherit the change.
-void mutate_text_editor_character_formats(QTextEdit& editor,
-                                          const std::function<void(QTextCharFormat&)>& mutate) {
+// typed characters inherit the change. `mutate` also gets the paragraph the format is in.
+void mutate_text_editor_paragraph_formats(
+    QTextEdit& editor, const std::function<void(QTextCharFormat&, const QTextBlockFormat&)>& mutate) {
   auto* document = editor.document();
   if (document == nullptr) {
     return;
@@ -11559,7 +11604,7 @@ void mutate_text_editor_character_formats(QTextEdit& editor,
         continue;
       }
       auto format = fragment.charFormat();
-      mutate(format);
+      mutate(format, block.blockFormat());
       ranges.push_back(FormatRange{from, to - from, std::move(format)});
     }
   }
@@ -11575,8 +11620,14 @@ void mutate_text_editor_character_formats(QTextEdit& editor,
     step.endEditBlock();
   }
   auto typing = editor.currentCharFormat();
-  mutate(typing);
+  mutate(typing, editor.textCursor().blockFormat());
   set_text_editor_typing_format(editor, typing);
+}
+
+void mutate_text_editor_character_formats(QTextEdit& editor,
+                                          const std::function<void(QTextCharFormat&)>& mutate) {
+  mutate_text_editor_paragraph_formats(
+      editor, [&mutate](QTextCharFormat& format, const QTextBlockFormat&) { mutate(format); });
 }
 
 // The vertical-scale-free FontSize basis of a format, tolerating formats whose pixel size
@@ -11992,6 +12043,23 @@ void MainWindow::edit_text_layer(LayerId id) {
   }
 }
 
+bool MainWindow::edit_active_text_layer() {
+  if (canvas_ == nullptr || !has_active_document() || preview_dialog_edit_locked()) {
+    return false;
+  }
+  const auto active = document().active_layer_id();
+  const auto* layer = active.has_value() ? std::as_const(document()).find_layer(*active) : nullptr;
+  if (layer == nullptr || !layer_is_text(*layer)) {
+    return false;
+  }
+  if (layer_id_locks_image_pixels(*active)) {
+    show_status_error(tr("Layer pixels are locked."));  // before the tool changes for nothing
+    return true;
+  }
+  edit_text_layer(*active);
+  return true;
+}
+
 void MainWindow::apply_text_character_edit(const std::function<bool(QTextEdit&)>& edit, const QString& chosen_family) {
   if (canvas_ == nullptr || preview_dialog_edit_locked()) {
     return;
@@ -12367,6 +12435,236 @@ void MainWindow::apply_text_character_tracking_to_active_editor() {
     });
     return true;
   });
+}
+
+void MainWindow::run_text_edit_key(QTextEdit& editor, TextEditKey key) {
+  if (canvas_ == nullptr || editor.property(kTextEditorFinishedProperty).toBool()) {
+    return;
+  }
+  // Photoshop's steps: 2 points for the size and the leading, 20/1000 em for the letters' spacing.
+  constexpr double kPointStep = 2.0;
+  constexpr int kSpacingStep = 20;
+  statusBar()->clearMessage();  // the kerning a key before this one left there
+  const auto styles = text_character_styles_from_format(text_editor_reference_format(editor));
+  const auto shown_alignment = current_text_alignment_name();
+  switch (key) {
+    case TextEditKey::AlignLeft:
+      apply_text_alignment_to_active_editor(QStringLiteral("left"));
+      return;
+    case TextEditKey::AlignCenter:
+      apply_text_alignment_to_active_editor(QStringLiteral("center"));
+      return;
+    case TextEditKey::AlignRight:
+      apply_text_alignment_to_active_editor(QStringLiteral("right"));
+      return;
+    case TextEditKey::Justify:
+    case TextEditKey::JustifyAll:
+      if (!current_text_justify_available()) {
+        statusBar()->showMessage(tr("Only text in a box can be justified"));
+        return;
+      }
+      if (key == TextEditKey::JustifyAll) {
+        apply_text_alignment_to_active_editor(QStringLiteral("justifyAll"));
+        return;
+      }
+      // The last line stays where the paragraph's alignment had it.
+      apply_text_alignment_to_active_editor(
+          shown_alignment == QLatin1String("center") || shown_alignment == QLatin1String("justifyCenter")
+              ? QStringLiteral("justifyCenter")
+          : shown_alignment == QLatin1String("right") || shown_alignment == QLatin1String("justifyRight")
+              ? QStringLiteral("justifyRight")
+              : QStringLiteral("justify"));
+      return;
+    case TextEditKey::SizeUp:
+    case TextEditKey::SizeDown:
+      step_text_size(editor, key == TextEditKey::SizeUp ? kPointStep : -kPointStep);
+      return;
+    case TextEditKey::Bold:
+      toggle_text_bold_face();
+      return;
+    case TextEditKey::Italic:
+      toggle_text_italic_face();
+      return;
+    case TextEditKey::Underline:
+      apply_text_character_style_to_active_editor(4, !styles.underline);
+      return;
+    case TextEditKey::SmallCaps:
+      apply_text_character_style_to_active_editor(1, styles.caps != 1);
+      return;
+    case TextEditKey::AllCaps:
+      apply_text_character_style_to_active_editor(0, styles.caps != 2);
+      return;
+    case TextEditKey::AutoLeading:
+      step_text_leading(0.0);
+      return;
+    case TextEditKey::LeadingUp:
+    case TextEditKey::LeadingDown:
+      step_text_leading(key == TextEditKey::LeadingUp ? kPointStep : -kPointStep);
+      return;
+    case TextEditKey::TrackingZero:
+      step_text_tracking(0);
+      return;
+    case TextEditKey::SpacingDown:
+    case TextEditKey::SpacingUp: {
+      const auto step = key == TextEditKey::SpacingUp ? kSpacingStep : -kSpacingStep;
+      if (editor.textCursor().hasSelection()) {
+        step_text_tracking(step);
+      } else {
+        step_text_kerning(step);
+      }
+      return;
+    }
+  }
+}
+
+void MainWindow::step_text_size(QTextEdit& editor, double points) {
+  const auto zoom = std::max(0.0001, canvas_->zoom());
+  const auto display_scale = text_editor_size_display_scale(editor);
+  const auto& sized_document = std::as_const(document());
+  // The size a run shows, and the editor pixels of the size a step makes of it. Sizes are whole
+  // document pixels, so the whole point that names the same pixels is the one the user sees.
+  const auto stepped_points = [&](const QTextCharFormat& format) {
+    const auto pixels = character_format_size_basis(format) / zoom * display_scale;
+    auto shown = pixels * 72.0 / text_size_ppi(sized_document);
+    if (const auto whole = std::round(shown);
+        whole >= 1.0 && text_points_to_pixels(whole, sized_document) == static_cast<int>(std::lround(pixels))) {
+      shown = whole;
+    }
+    return std::clamp(shown + points, std::min(shown, 1.0), std::max(shown, 10000.0));
+  };
+  const auto reference_points = stepped_points(text_editor_reference_format(editor));
+  mutate_text_editor_character_formats(editor, [&](QTextCharFormat& format) {
+    const auto target = stepped_points(format);
+    // A layer Photoshop scaled keeps engine sizes that need not be whole.
+    const auto document_size =
+        std::abs(display_scale - 1.0) < 0.0001
+            ? static_cast<double>(text_points_to_pixels(target, sized_document))
+            : std::max(0.01, target * text_size_ppi(sized_document) / 72.0 / display_scale);
+    format.setProperty(kTextExactSizeFormatProperty, document_size * zoom);
+    format.setProperty(QTextFormat::FontPixelSize,
+                       std::max(8, static_cast<int>(std::lround(document_size * zoom))));
+    if (character_format_scale_property(format, kTextHorizontalScaleFormatProperty) != 1.0 ||
+        character_format_scale_property(format, kTextVerticalScaleFormatProperty) != 1.0) {
+      apply_character_format_glyph_scale(format);
+    } else if (const auto tracking = format.property(kTextTrackingFormatProperty).toDouble(); tracking != 0.0) {
+      format.setFontLetterSpacingType(QFont::AbsoluteSpacing);
+      format.setFontLetterSpacing(tracking / 1000.0 * document_size * zoom);
+    }
+  });
+  editor.setProperty("patchy.documentTextSize", text_editor_document_size_for_points(editor, reference_points, document()));
+  if (text_size_spin_ != nullptr) {
+    const QSignalBlocker blocker(text_size_spin_);
+    text_size_spin_->setValue(reference_points);
+  }
+  mark_text_editor_changed(&editor);
+  relayout_text_editor(&editor, true);
+  schedule_text_editor_preview(&editor);
+  sync_text_options_from_active_editor();
+}
+
+void MainWindow::step_text_leading(double points) {
+  apply_text_character_edit([this, points](QTextEdit& editor) {
+    const bool photoshop_layout = text_editor_uses_photoshop_layout(editor);
+    if (points == 0.0) {
+      if (photoshop_layout) {  // no other text has a leading of its own
+        mutate_text_editor_character_formats(editor, [](QTextCharFormat& format) {
+          format.setProperty(kTextAutoLeadingFormatProperty, true);
+          format.setProperty(kTextLeadingFormatProperty, 0.0);
+        });
+      }
+      return photoshop_layout;
+    }
+    const auto editor_px_per_point =
+        text_size_ppi(document()) / 72.0 / text_editor_size_display_scale(editor) * std::max(0.0001, canvas_->zoom());
+    mutate_text_editor_paragraph_formats(editor, [&](QTextCharFormat& format, const QTextBlockFormat& paragraph) {
+      // From the distance the lines have now: a layer without a leading of its own stands by its
+      // font's line height, Photoshop's layout by the paragraph's share of the size.
+      double leading = 0.0;
+      const auto fixed = format.property(kTextLeadingFormatProperty).toDouble();
+      if (std::isfinite(fixed) && fixed > 0.0 && !format.property(kTextAutoLeadingFormatProperty).toBool()) {
+        leading = fixed;
+      } else if (photoshop_layout) {
+        const auto fraction = paragraph.property(kTextBlockAutoLeadFractionProperty).toDouble();
+        leading = (std::isfinite(fraction) && fraction > 0.01 && fraction < 10.0 ? fraction : 1.2) *
+                  character_format_size_basis(format);
+      } else {
+        const auto font = format.font();
+        leading = QFontMetricsF(font).lineSpacing() * character_format_size_basis(format) /
+                  std::max(1, font.pixelSize());
+      }
+      format.setProperty(kTextAutoLeadingFormatProperty, false);
+      format.setProperty(kTextLeadingFormatProperty,
+                         std::max(std::min(leading, editor_px_per_point), leading + points * editor_px_per_point));
+    });
+    editor.setProperty("patchy.textLayoutMode", QString::fromLatin1(kTextLayoutModePhotoshop));
+    return true;
+  });
+}
+
+void MainWindow::step_text_tracking(int step) {
+  apply_text_character_edit([step](QTextEdit& editor) {
+    mutate_text_editor_character_formats(editor, [step](QTextCharFormat& format) {
+      const auto current = format.property(kTextTrackingFormatProperty).toDouble();
+      const auto tracking =
+          step == 0 ? 0.0 : std::clamp((std::isfinite(current) ? current : 0.0) + step, -1000.0, 1000.0);
+      format.setProperty(kTextTrackingFormatProperty, tracking);
+      const auto horizontal = character_format_scale_property(format, kTextHorizontalScaleFormatProperty);
+      auto font = format.font();
+      font.setLetterSpacing(QFont::AbsoluteSpacing,
+                            tracking / 1000.0 * character_format_size_basis(format) * horizontal);
+      format.setFont(font);
+    });
+    return true;
+  });
+}
+
+void MainWindow::step_text_kerning(int step) {
+  QString message;
+  apply_text_character_edit([step, &message](QTextEdit& editor) {
+    const auto caret = editor.textCursor();
+    const auto block = caret.block();
+    const auto text = block.text();
+    const auto place = caret.positionInBlock();
+    const auto at_edge = [&text](int index) {
+      return index < 0 || index >= text.size() || text.at(index) == QChar::LineSeparator;
+    };
+    if (at_edge(place - 1) || at_edge(place)) {
+      message = tr("Kerning: put the caret between two letters");
+      return false;
+    }
+    QTextBoundaryFinder letters(QTextBoundaryFinder::Grapheme, text);
+    letters.setPosition(place);
+    const auto next_end = static_cast<int>(letters.toNextBoundary());
+    letters.setPosition(place);
+    const auto start = static_cast<int>(letters.toPreviousBoundary());
+    if (start < 0 || next_end <= place) {
+      return false;
+    }
+    QTextCursor letter(editor.document());
+    letter.setPosition(block.position() + start);
+    letter.setPosition(block.position() + place, QTextCursor::KeepAnchor);
+    QTextCursor next(editor.document());
+    next.setPosition(block.position() + next_end);
+    auto format = letter.charFormat();
+    // The first press starts from where the font has the two letters, so they always move the way
+    // the arrow points.
+    const auto kerning = std::clamp(
+        text_gap_kerning_number(format, text.mid(start, place - start), next.charFormat(),
+                                text.mid(place, next_end - place), text_editor_is_vertical(editor)) +
+            step,
+        -1000.0, 10000.0);
+    auto styles = text_character_styles_from_format(format);
+    styles.kerning_mode = psd::kTextKerningManual;
+    styles.kerning = kerning;
+    set_text_character_styles_on_format(format, styles);
+    letter.setCharFormat(format);
+    //: Status bar. Kerning is the space between two letters, in thousandths of the text size.
+    message = tr("Kerning: %1").arg(static_cast<int>(std::lround(kerning)));
+    return true;
+  });
+  if (!message.isEmpty()) {
+    statusBar()->showMessage(message);
+  }
 }
 
 void MainWindow::apply_text_character_baseline_shift_to_active_editor() {
@@ -15479,15 +15777,16 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
       return layout_document != nullptr ? text_editor_line_geometry(*editor, *layout_document).bounding_rect()
                                         : QRectF();
     };
-    std::optional<QRectF> floor_font_layout;
-    if (static_cast<double>(document_text_size) * zoom < 8.0) {
+    const bool floor_font = static_cast<double>(document_text_size) * zoom < 8.0;
+    std::optional<QRectF> glyph_layout;
+    if (floor_font || text_document_widths_need_render_layout(*editor->document())) {
       if (const auto bounds = glyph_layout_bounds(); bounds.isValid() && bounds.width() > 0.0) {
-        floor_font_layout = bounds;
+        glyph_layout = bounds;
       }
     }
     const auto content_width =
-        (floor_font_layout.has_value() ? static_cast<int>(std::ceil(floor_font_layout->right() * zoom))
-                                       : static_cast<int>(std::ceil(editor->document()->idealWidth()))) +
+        (glyph_layout.has_value() ? static_cast<int>(std::ceil(glyph_layout->right() * zoom))
+                                  : static_cast<int>(std::ceil(editor->document()->idealWidth()))) +
         6;
     if (text_document_has_non_left_alignment(*editor->document())) {
       // QTextEdit lays aligned NoWrap text out against the viewport width, so any slack between
@@ -15516,7 +15815,9 @@ void MainWindow::relayout_text_editor(QTextEdit* editor, bool allow_point_auto_e
     // session instead.
     auto text_height = std::max(
         height_floor,
-        floor_font_layout.has_value() ? 0 : static_cast<int>(std::ceil(editor->document()->size().height())) + 2);
+        floor_font && glyph_layout.has_value()
+            ? 0
+            : static_cast<int>(std::ceil(editor->document()->size().height())) + 2);
     if (const auto layout_bounds = glyph_layout_bounds(); layout_bounds.isValid() && layout_bounds.height() > 0.0) {
       text_height = std::max(text_height, static_cast<int>(std::ceil(layout_bounds.bottom() * zoom)) + 2);
     }
