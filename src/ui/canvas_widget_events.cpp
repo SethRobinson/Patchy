@@ -6478,6 +6478,10 @@ bool CanvasWidget::begin_edit(QString label) {
     return true;
   }
 
+  if (active_layer_is_adjustment_placeholder()) {
+    report_status_error(adjustment_placeholder_pixels_message());
+    return false;
+  }
   auto* layer = active_pixel_layer();
   // Format check through const: the non-const pixels() accessor bumps all
   // three revisions on access, so a REJECTED edit (non-8-bit layer) must not
@@ -6624,6 +6628,12 @@ bool CanvasWidget::can_begin_pixel_edit(bool report) {
   if (active_layer_locks_image_pixels()) {
     if (report) {
       show_layer_pixels_locked_message();
+    }
+    return false;
+  }
+  if (active_layer_is_adjustment_placeholder()) {
+    if (report) {
+      report_status_error(adjustment_placeholder_pixels_message());
     }
     return false;
   }

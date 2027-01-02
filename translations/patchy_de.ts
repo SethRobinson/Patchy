@@ -40782,6 +40782,15 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <source>Kerning:</source>
         <translation>Kerning:</translation>
     </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>Die Ebene, auf die reduziert werden soll, ist eine für Photoshop beibehaltene Einstellungsebene und kann keine Pixel aufnehmen.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>Wählen Sie eine andere Ebene aus: Diese Einstellungsebene wird nur für Photoshop beibehalten und kann keine Pixel aufnehmen.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

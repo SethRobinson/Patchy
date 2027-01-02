@@ -538,6 +538,10 @@ void MainWindow::run_legacy_plugin(QString identifier, bool show_dialog) {
     show_status_error(tr("Select an editable 8-bit pixel layer before running the plug-in"));
     return;
   }
+  if (layer_is_adjustment_placeholder(*layer)) {
+    show_status_error(adjustment_placeholder_pixels_message());
+    return;
+  }
   const auto& source_pixels = layer->pixels();
   if (source_pixels.format().bit_depth == BitDepth::Float32 || source_pixels.format().channels < 3) {
     show_status_error(tr("Select an editable 8-bit pixel layer before running the plug-in"));
@@ -620,6 +624,9 @@ MainWindow::LegacyPluginApplyStatus MainWindow::apply_legacy_plugin(DocumentSess
   auto* layer = session.document.find_layer(layer_id);
   if (layer == nullptr || layer->kind() != LayerKind::Pixel) {
     return fail(tr("Select an editable 8-bit pixel layer before running the plug-in"));
+  }
+  if (layer_is_adjustment_placeholder(*layer)) {
+    return fail(adjustment_placeholder_pixels_message());
   }
   const auto& layer_pixels = std::as_const(*layer).pixels();
   // A 16-bit layer (docs/high-bit-depth.md) runs the plug-in on its 8-bit copy; the

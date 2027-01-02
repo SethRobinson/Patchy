@@ -682,6 +682,9 @@ bool MainWindow::openai_active_layer_region(QRect region, std::int64_t* session_
   if (layer == nullptr || layer->kind() != LayerKind::Pixel) {
     return fail(tr("The active layer is not a pixel layer; choose New layer as the target."));
   }
+  if (layer_is_adjustment_placeholder(*layer)) {
+    return fail(tr("The active layer is not a pixel layer; choose New layer as the target."));
+  }
   if (layer_effectively_locks_image_pixels(doc.layers(), layer->id())) {
     return fail(tr("The active layer's pixels are locked; choose New layer as the target."));
   }

@@ -960,6 +960,7 @@ void MainWindow::cut_selection() {
     }
     options.lock_transparent_pixels = layer_locks_transparent_pixels(*layer);
     affected = unite_rect(affected, patchy::clear_rect(doc, id, layer->bounds(), options));
+    empty_cleared_adjustment_placeholder(*layer);
   }
   if (!affected.empty()) {
     canvas_->document_changed(to_qrect(affected));
@@ -1562,6 +1563,18 @@ void MainWindow::paste_clipboard(bool in_place) {
   statusBar()->showMessage(tr("Pasted as new layer"));
 }
 
+namespace {
+
+// Whether the canvas's own answer to a refused transform stays up: it names a kept adjustment
+// whose selected pixels cannot move (begin_free_transform).
+bool transform_refusal_names_kept_adjustment(const Document& document) {
+  const auto active = document.active_layer_id();
+  const auto* layer = active.has_value() ? document.find_layer(*active) : nullptr;
+  return layer != nullptr && layer_is_adjustment_placeholder(*layer);
+}
+
+}  // namespace
+
 void MainWindow::transform_active_layer_dialog() {
   if (canvas_ == nullptr) {
     show_status_error(tr("Select a pixel layer to transform"));
@@ -1583,7 +1596,7 @@ void MainWindow::transform_active_layer_dialog() {
     show_status_error(tr("Layer position is locked."));
     return;
   }
-  if (!canvas_->begin_free_transform()) {
+  if (!canvas_->begin_free_transform() && !transform_refusal_names_kept_adjustment(std::as_const(document()))) {
     show_status_error(tr("Select a pixel layer to transform"));
   }
 }
@@ -1927,7 +1940,8 @@ void MainWindow::transform_active_layer_mode(TransformDistortMode mode) {
       return;
     }
   }
-  if (!canvas_->begin_free_transform_mode(mode)) {
+  if (!canvas_->begin_free_transform_mode(mode) &&
+      !transform_refusal_names_kept_adjustment(std::as_const(document()))) {
     show_status_error(tr("Select a pixel layer to transform"));
   }
   refresh_options_bar();
@@ -2229,6 +2243,7 @@ void MainWindow::layer_via_cut() {
     options.lock_transparent_pixels = layer_locks_transparent_pixels(*layer);
     const auto clear_area = selected_rect.has_value() ? to_core_rect(*selected_rect) : layer->bounds();
     affected = unite_rect(affected, patchy::clear_rect(doc, id, clear_area, options));
+    empty_cleared_adjustment_placeholder(*layer);
   }
 
   Layer cut_layer(doc.allocate_layer_id(), plain_utf8(tr("Layer Via Cut")), std::move(payload->pixels));
@@ -2337,7 +2352,8 @@ MainWindow::LayerMaskCommandState MainWindow::layer_mask_command_state() const {
       continue;
     }
     state.any_mask = true;
-    state.any_apply = state.any_apply || layer->kind() == LayerKind::Pixel;
+    state.any_apply =
+        state.any_apply || (layer->kind() == LayerKind::Pixel && !layer_is_adjustment_placeholder(*layer));
     if (state.toggle_layer == nullptr) {
       state.toggle_layer = layer;
     }
@@ -2867,7 +2883,7 @@ void MainWindow::apply_active_layer_mask(MaskCommandScope scope) {
   const auto can_apply = [this](const Layer& candidate) {
     return candidate.mask().has_value() && !layer_id_locks_image_pixels(candidate.id()) &&
            !layer_pixels_are_procedural(candidate) && candidate.kind() == LayerKind::Pixel &&
-           candidate.pixels().format().channels >= 3;
+           !layer_is_adjustment_placeholder(candidate) && candidate.pixels().format().channels >= 3;
   };
   const auto targets = mask_command_targets(scope, can_apply);
   if (targets.empty()) {
@@ -2887,6 +2903,10 @@ void MainWindow::apply_active_layer_mask(MaskCommandScope scope) {
     } else if (editable.empty()) {
       show_status_error(
           tr("Rasterize Text, Smart Object, and Shape layers before editing their pixels"));
+    } else if (std::any_of(editable.begin(), editable.end(), [&doc](LayerId id) {
+                 return layer_is_adjustment_placeholder(*std::as_const(doc).find_layer(id));
+               })) {
+      show_status_error(adjustment_placeholder_pixels_message());
     } else {
       show_status_error(tr("Apply mask supports editable 8-bit pixel layers"));
     }
@@ -5881,6 +5901,23 @@ bool document_is_flat(const Document& document) {
 }
 
 
+// Whether Edit > Fill and the fill shortcuts may write the layer's pixels.
+bool layer_pixels_can_be_filled(const Layer& layer) {
+  return layer.kind() == LayerKind::Pixel && !layer_pixels_are_procedural(layer) &&
+         !layer_is_adjustment_placeholder(layer);
+}
+
+// Why none of `ids` can be filled.
+QString unfillable_layers_message(const Document& document, const std::vector<LayerId>& ids) {
+  const bool kept_adjustment = std::any_of(ids.begin(), ids.end(), [&document](LayerId id) {
+    const auto* layer = document.find_layer(id);
+    return layer != nullptr && layer_is_adjustment_placeholder(*layer);
+  });
+  return kept_adjustment ? adjustment_placeholder_pixels_message()
+                         : MainWindow::tr("Text, Smart Object, and Shape pixels cannot be filled. Rasterize the "
+                                          "layer first.");
+}
+
 }  // namespace
 
 // Photoshop's Flatten Image fills transparent areas with white: straight-alpha RGBA in,
@@ -6006,11 +6043,10 @@ void MainWindow::edit_fill_dialog() {
     const auto& doc = std::as_const(document());
     const bool any_fillable = std::any_of(editable_ids.begin(), editable_ids.end(), [&](LayerId id) {
       const auto* layer = doc.find_layer(id);
-      return layer != nullptr && layer->kind() == LayerKind::Pixel && !layer_pixels_are_procedural(*layer);
+      return layer != nullptr && layer_pixels_can_be_filled(*layer);
     });
     if (!any_fillable) {
-      show_status_error(
-          tr("Text, Smart Object, and Shape pixels cannot be filled. Rasterize the layer first."));
+      show_status_error(unfillable_layers_message(doc, editable_ids));
       return;
     }
   }
@@ -6131,14 +6167,12 @@ void MainWindow::fill_active_layer_with_color(QColor color, QString label, std::
   fillable_ids.reserve(editable_ids.size());
   for (const auto id : editable_ids) {
     const auto* layer = std::as_const(doc).find_layer(id);
-    if (layer != nullptr && layer->kind() == LayerKind::Pixel &&
-        !layer_pixels_are_procedural(*layer)) {
+    if (layer != nullptr && layer_pixels_can_be_filled(*layer)) {
       fillable_ids.push_back(id);
     }
   }
   if (fillable_ids.empty()) {
-    show_status_error(
-        tr("Text, Smart Object, and Shape pixels cannot be filled. Rasterize the layer first."));
+    show_status_error(unfillable_layers_message(std::as_const(doc), editable_ids));
     return;
   }
   canvas_->begin_processing_operation();
@@ -6386,6 +6420,9 @@ void MainWindow::clear_active_layer() {
   for (const auto& target : targets) {
     options.lock_transparent_pixels = target.lock_transparent_pixels;
     affected = unite_rect(affected, patchy::clear_rect(doc, target.id, target.bounds, options));
+    if (auto* layer = doc.find_layer(target.id); layer != nullptr) {
+      empty_cleared_adjustment_placeholder(*layer);
+    }
   }
   for (const auto id : object_delete_ids) {
     doc.remove_layer(id);
@@ -7054,6 +7091,10 @@ void MainWindow::stroke_selection() {
   if (layer_pixels_are_procedural(*layer)) {
     show_status_error(
         tr("Rasterize Text, Smart Object, and Shape layers before editing their pixels"));
+    return;
+  }
+  if (layer_is_adjustment_placeholder(std::as_const(*layer))) {
+    show_status_error(adjustment_placeholder_pixels_message());
     return;
   }
   if (layer_id_locks_image_pixels(*active)) {

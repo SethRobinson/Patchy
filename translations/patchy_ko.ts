@@ -40630,6 +40630,15 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>커닝:</translation>
     </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>병합할 대상 레이어는 Photoshop용으로 보존된 조정 레이어이므로 픽셀을 넣을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>다른 레이어를 선택하세요. 이 조정은 Photoshop용으로 보존만 되며 픽셀을 넣을 수 없습니다.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

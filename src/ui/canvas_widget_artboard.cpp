@@ -8,6 +8,7 @@
 
 #include "ui/canvas_widget.hpp"
 
+#include "core/adjustment_layer.hpp"
 #include "core/artboard.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/layer_tree.hpp"
@@ -1025,7 +1026,7 @@ void CanvasWidget::draw_artboard_overlay(QPainter& painter) const {
 namespace {
 
 // The topmost visible pixel layer in `layers` (visible folders searched) that a brush can
-// paint: not locked, not a procedural (text, shape, Smart Object) raster.
+// paint: not locked, not a procedural (text, shape, Smart Object) raster, not a kept adjustment.
 const Layer* topmost_paintable_pixel_layer(const std::vector<Layer>& layers, const std::vector<Layer>& roots) {
   for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
     if (!it->visible()) {
@@ -1037,7 +1038,8 @@ const Layer* topmost_paintable_pixel_layer(const std::vector<Layer>& layers, con
       }
       continue;
     }
-    if (it->kind() == LayerKind::Pixel && !layer_pixels_are_procedural(*it) && !layer_locks_image_pixels(*it) &&
+    if (it->kind() == LayerKind::Pixel && !layer_pixels_are_procedural(*it) &&
+        !layer_is_adjustment_placeholder(*it) && !layer_locks_image_pixels(*it) &&
         !layer_is_effectively_locked(roots, it->id())) {
       return &*it;
     }

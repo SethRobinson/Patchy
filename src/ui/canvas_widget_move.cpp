@@ -6,6 +6,7 @@
 
 #include "ui/canvas_widget.hpp"
 
+#include "core/adjustment_layer.hpp"
 #include "core/layer.hpp"
 #include "core/layer_alignment.hpp"
 #include "core/layer_metadata.hpp"
@@ -1675,10 +1676,11 @@ bool CanvasWidget::move_press_drags_at(QPoint widget_position, Qt::KeyboardModif
     passive_handle = transform_handle_at(widget_position, *rect, 0.0, TransformHitZones::EdgesAndCorners);
   }
   // Inside the pixel selection the press moves the selected pixels (GitHub issue 532), unless
-  // the layer's position is locked: begin_free_transform refuses that, the Background aside.
+  // the layer's position is locked (the Background aside) or it is a kept adjustment:
+  // begin_free_transform refuses both.
   if (move_press_floats_selection(document_point)) {
     const auto* target = move_float_target_layer();
-    return target != nullptr &&
+    return target != nullptr && !layer_is_adjustment_placeholder(*target) &&
            (!layer_effectively_locks_position(*target) ||
             background_layer(document.layers(), document.width(), document.height()) == target);
   }

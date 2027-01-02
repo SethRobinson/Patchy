@@ -7,8 +7,10 @@
 // Pure function moves from canvas_widget.cpp; behavior must stay identical.
 
 #include "ui/canvas_widget.hpp"
+#include "ui/main_window_shared.hpp"
 #include "ui/theme_palette.hpp"
 
+#include "core/adjustment_layer.hpp"
 #include "core/artboard.hpp"
 #include "core/document.hpp"
 #include "core/floating_selection.hpp"
@@ -1410,6 +1412,10 @@ bool CanvasWidget::begin_free_transform() {
   // issue 399). The Background's position lock keeps the layer in place, not its
   // pixels, so its selection transforms too (the hole fills with the background color).
   auto floating_rect = floating_selection_rect_for_layer(*layer);
+  if (floating_rect.has_value() && layer_is_adjustment_placeholder(std::as_const(*layer))) {
+    report_status_error(adjustment_placeholder_pixels_message());
+    return false;
+  }
   const bool floating_on_background =
       floating_rect.has_value() &&
       background_layer(std::as_const(*document_).layers(), document_->width(), document_->height()) == layer;

@@ -40782,6 +40782,15 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>קרנינג:</translation>
     </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>השכבה שאליה ממזגים היא שכבת התאמה שנשמרת עבור Photoshop ואינה יכולה לקבל פיקסלים.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>יש לבחור שכבה אחרת: התאמה זו רק נשמרת עבור Photoshop ואינה יכולה לקבל פיקסלים.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

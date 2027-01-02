@@ -40782,6 +40782,15 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
         <source>Kerning:</source>
         <translation>Crénage :</translation>
     </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>Le calque sur lequel fusionner est un calque de réglage conservé pour Photoshop et ne peut pas recevoir de pixels.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>Sélectionnez un autre calque : ce réglage est seulement conservé pour Photoshop et ne peut pas recevoir de pixels.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

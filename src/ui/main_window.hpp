@@ -2051,7 +2051,8 @@ private:
   void auto_all_adjustments();
   // Text and shape layers re-render their pixels from their source data, so a
   // destructive pixel edit would silently vanish on the next text/shape edit.
-  // Prompts to convert to a smart object (when offered) or rasterize first.
+  // Prompts to convert to a smart object (when offered) or rasterize first. An adjustment
+  // layer Patchy only keeps is refused: Photoshop never shows pixels put on one.
   // Returns true when the layer is ready for the edit; callers must re-find the
   // layer because it may have been rasterized or replaced by a smart object.
   bool prompt_rasterize_procedural_layer(LayerId layer_id, const QString& operation_name,
@@ -3369,6 +3370,8 @@ private:
   void refresh_reset_rotation_skew_action_state();
   void flatten_image();
   void merge_down();
+  // Merge Down's refusal to put pixels on an adjustment layer Patchy only keeps.
+  void report_merge_onto_adjustment_placeholder();
   void fill_active_layer();
   // Edit > Fill...'s blending (GitHub issue 530). Set, it replaces the Fill tool's Opacity and
   // Soft for a pixel layer fill; mask, channel and Quick Mask fills ignore it like Opacity.

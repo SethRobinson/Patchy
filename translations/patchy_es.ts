@@ -40782,6 +40782,15 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <source>Kerning:</source>
         <translation>Kerning:</translation>
     </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>La capa sobre la que se combinaría es una capa de ajuste conservada para Photoshop y no puede recibir píxeles.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>Seleccione otra capa: este ajuste solo se conserva para Photoshop y no puede recibir píxeles.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

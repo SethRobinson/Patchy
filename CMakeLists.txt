@@ -3157,6 +3157,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/drag_edge_scroll_tests.cpp
       tests/ui/space_hand_cursor_tests.cpp
       tests/ui/tool_hover_cursor_tests.cpp
+      tests/ui/adjustment_placeholder_tests.cpp
       tests/ui/view_shortcut_keys_tests.cpp
       tests/ui/tool_palette_customize_tests.cpp
       tests/ui/tool_palette_position_tests.cpp

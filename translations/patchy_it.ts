@@ -40782,6 +40782,15 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
         <source>Kerning:</source>
         <translation>Crenatura:</translation>
     </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>Il livello su cui unire è un livello di regolazione conservato per Photoshop e non può ricevere pixel.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>Selezionate un altro livello: questa regolazione è solo conservata per Photoshop e non può ricevere pixel.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

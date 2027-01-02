@@ -41390,6 +41390,15 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Kerning:</source>
         <translation>تقنين الأحرف:</translation>
     </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>الطبقة المراد الدمج عليها هي طبقة ضبط محفوظة من أجل Photoshop ولا يمكنها استقبال بكسلات.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>حدد طبقة أخرى: هذا الضبط محفوظ فقط من أجل Photoshop ولا يمكنه استقبال بكسلات.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

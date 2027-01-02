@@ -3047,6 +3047,9 @@ private:
   [[nodiscard]] const RenderedDocumentPatch* gradient_mask_overlay_preview() const noexcept;
   [[nodiscard]] bool active_layer_locks_transparent_pixels() const noexcept;
   [[nodiscard]] bool active_layer_locks_image_pixels() const noexcept;
+  // The active layer is an adjustment Patchy only keeps: its pixels are refused to every tool
+  // (adjustment_placeholder_pixels_message), its mask is not.
+  [[nodiscard]] bool active_layer_is_adjustment_placeholder() const;
   [[nodiscard]] bool active_layer_locks_position() const noexcept;
   [[nodiscard]] bool layer_effectively_locks_image_pixels(const Layer& layer) const noexcept;
   [[nodiscard]] bool layer_effectively_locks_position(const Layer& layer) const noexcept;

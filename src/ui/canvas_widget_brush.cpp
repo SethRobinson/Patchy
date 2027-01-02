@@ -5347,7 +5347,7 @@ bool CanvasWidget::retouch_press_would_refuse() const {
     return false;
   }
   const auto* layer = active_pixel_layer();
-  return layer == nullptr || layer_effectively_locks_image_pixels(*layer);
+  return layer == nullptr || layer_effectively_locks_image_pixels(*layer) || active_layer_is_adjustment_placeholder();
 }
 
 QRect CanvasWidget::retouch_source_indicator_widget_rect(QPoint document_point) const {

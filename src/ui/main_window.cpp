@@ -15242,6 +15242,11 @@ void MainWindow::rasterize_active_layer_styles() {
   statusBar()->showMessage(pending.size() == 1U ? tr("Rasterized layer style") : tr("Rasterized layer styles"));
 }
 
+void MainWindow::report_merge_onto_adjustment_placeholder() {
+  show_status_error(
+      tr("The layer to merge onto is an adjustment layer kept for Photoshop and can't take pixels."));
+}
+
 void MainWindow::merge_down() {
   if (canvas_ != nullptr) {
     canvas_->finish_free_transform();
@@ -15310,7 +15315,12 @@ void MainWindow::merge_down() {
         show_status_error(tr("No layer below to merge"));
         return;
       }
-      merge_list = {(*location->siblings)[location->index - 1U].id(), id};
+      const auto& below = (*location->siblings)[location->index - 1U];
+      if (layer_is_adjustment_placeholder(below)) {
+        report_merge_onto_adjustment_placeholder();
+        return;
+      }
+      merge_list = {below.id(), id};
     }
   } else {
     merge_list = normalized;  // already sorted bottom-to-top
@@ -15439,6 +15449,10 @@ void MainWindow::merge_down() {
 
   if (target_id == 0) {
     statusBar()->showMessage(tr("Nothing to merge down"));
+    return;
+  }
+  if (layer_is_adjustment_placeholder(*std::as_const(doc).find_layer(target_id))) {
+    report_merge_onto_adjustment_placeholder();  // one an older Patchy let paint onto
     return;
   }
   if (layer_id_locks_image_pixels(target_id)) {

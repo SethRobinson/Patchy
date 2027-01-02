@@ -39,12 +39,6 @@ bool layer_is_pixel_or_text_candidate(const Layer& layer) {
   return layer.kind() == LayerKind::Pixel || layer.kind() == LayerKind::Text || layer_is_text(layer);
 }
 
-// An adjustment Patchy keeps without applying it is an empty pixel layer. It ranks with the
-// adjustment layers: Photoshop does not show paint put on one (the saved record stays an adjustment).
-bool layer_is_unpainted_adjustment_placeholder(const Layer& layer) {
-  return layer.kind() == LayerKind::Pixel && layer.pixels().empty() && !adjustment_placeholder_kind(layer).empty();
-}
-
 using DefaultLayerCandidates = std::array<std::optional<LayerId>, 4>;
 
 void collect_default_layer_candidates(const std::vector<Layer>& layers, bool ancestors_visible,
@@ -53,7 +47,9 @@ void collect_default_layer_candidates(const std::vector<Layer>& layers, bool anc
     const auto effectively_visible = ancestors_visible && it->visible();
     const auto effective_lock_flags = ancestor_lock_flags | layer_lock_flags(*it);
     const auto pixels_locked = (effective_lock_flags & kLayerLockImagePixels) != kLayerLockNone;
-    const auto placeholder = layer_is_unpainted_adjustment_placeholder(*it);
+    // An adjustment Patchy keeps without applying it ranks with the adjustment layers, whether or
+    // not an older Patchy let paint onto it: nothing can be painted on it.
+    const auto placeholder = layer_is_adjustment_placeholder(*it);
     if (!placeholder && layer_is_pixel_or_text_candidate(*it)) {
       if (effectively_visible && !pixels_locked && !candidates[0].has_value()) {
         candidates[0] = it->id();

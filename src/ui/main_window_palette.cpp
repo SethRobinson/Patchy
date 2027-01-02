@@ -4,6 +4,7 @@
 // identical to the pre-split code. See docs/palette-mode.md before changing anything here.
 
 #include "formats/ico_document_io.hpp"
+#include "core/adjustment_layer.hpp"
 #include "core/artboard.hpp"
 #include "core/layer.hpp"
 #include "core/palette.hpp"
@@ -850,6 +851,14 @@ void MainWindow::snap_layers_to_palette(bool active_layer_only) {
     show_status_error(
         tr("Rasterize Smart Objects before changing palette pixels"));
     return;
+  }
+  if (active_layer_only) {
+    const auto active = current_doc.active_layer_id();
+    const auto* layer = active.has_value() ? current_doc.find_layer(*active) : nullptr;
+    if (layer != nullptr && layer_is_adjustment_placeholder(*layer)) {
+      show_status_error(adjustment_placeholder_pixels_message());
+      return;
+    }
   }
   push_undo_snapshot(active_layer_only ? tr("Snap layer to palette") : tr("Snap image to palette"));
   auto& doc = document();

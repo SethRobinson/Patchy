@@ -547,6 +547,7 @@ int main(int argc, char* argv[]) {
            drag_edge_scroll_tests,
            space_hand_cursor_tests,
            tool_hover_cursor_tests,
+           adjustment_placeholder_tests,
            view_shortcut_keys_tests,
            tool_palette_customize_tests,
            tool_palette_position_tests,

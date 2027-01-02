@@ -781,7 +781,7 @@ void add_gmic_new_layer(const GmicRunInput& input, const gmic::Image& image, Rec
 // and Smart Object layers are read as their pixels and left as they are.
 [[nodiscard]] bool gmic_layer_writable(const Document& document, const Layer& layer) {
   return editable_rgb_layer_any_depth(&layer) && !layer_is_smart_object(layer) && !layer_is_text(layer) &&
-         !layer_is_vector_shape(layer) &&
+         !layer_is_vector_shape(layer) && !layer_is_adjustment_placeholder(layer) &&
          (layer_effective_lock_flags(document.layers(), layer.id()) & kLayerLockImagePixels) == kLayerLockNone;
 }
 
@@ -1208,6 +1208,9 @@ MainWindow::GmicApplyStatus MainWindow::apply_gmic_filter_to_layer(DocumentSessi
   const QString name = gmic_display_text(filter->id, filter->name);
   const auto& doc = std::as_const(session.document);
   const auto* layer = doc.find_layer(layer_id);
+  if (layer != nullptr && layer_is_adjustment_placeholder(*layer)) {
+    return fail(adjustment_placeholder_pixels_message());
+  }
   if (!editable_rgb_layer_any_depth(layer) || layer->pixels().width() <= 0 || layer->pixels().height() <= 0) {
     return fail(tr("Select an editable RGB pixel layer"));
   }

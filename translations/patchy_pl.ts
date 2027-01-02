@@ -40934,6 +40934,15 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Kerning:</source>
         <translation>Kerning:</translation>
     </message>
+    <message>
+        <source>The layer to merge onto is an adjustment layer kept for Photoshop and can&apos;t take pixels.</source>
+        <translation>Warstwa, z którą chcesz połączyć, to warstwa dopasowania zachowana dla Photoshopa i nie może przyjąć pikseli.</translation>
+    </message>
+    <message>
+        <source>Select another layer: this adjustment is only kept for Photoshop and can&apos;t take pixels.</source>
+        <extracomment>A Photoshop adjustment layer Patchy cannot apply: it keeps the settings unchanged for Photoshop.</extracomment>
+        <translation>Zaznacz inną warstwę: to dopasowanie jest tylko zachowane dla Photoshopa i nie może przyjąć pikseli.</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>

@@ -2378,6 +2378,14 @@ bool CanvasWidget::active_layer_locks_image_pixels() const noexcept {
   return patchy::layer_effectively_locks_image_pixels(document_->layers(), *document_->active_layer_id());
 }
 
+bool CanvasWidget::active_layer_is_adjustment_placeholder() const {
+  if (document_ == nullptr || !document_->active_layer_id().has_value()) {
+    return false;
+  }
+  const auto* layer = std::as_const(*document_).find_layer(*document_->active_layer_id());
+  return layer != nullptr && layer_is_adjustment_placeholder(*layer);
+}
+
 bool CanvasWidget::active_layer_locks_position() const noexcept {
   if (document_ == nullptr || !document_->active_layer_id().has_value()) {
     return false;

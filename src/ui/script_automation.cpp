@@ -264,6 +264,7 @@ void ScriptEngineHost::draw_strokes(std::int64_t session_id, LayerId layer_id, c
     };
     // Any depth: the canvas brush the strokes run through paints 16 and 32-bit layers at
     // their depth (docs/high-bit-depth.md, Phase 5).
+    if (refuse_adjustment_placeholder_pixels(session_id, layer_id)) { return; }
     if (!valid_target()) {
       throw_js_error(tr("Strokes require an unlocked pixel layer."));
       return;
