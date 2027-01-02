@@ -1407,7 +1407,7 @@ void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter) {
 //   it. Qt-natural box text only. Rounded to 1/64 px (QFixed's own grid) so the writer's shift
 //   and the reader's restore are exact in binary and a reopened file re-saves byte-identically.
 // - auto_leading: Qt's baseline advance (line 2 minus line 1 of the first paragraph, else the
-//   first line's height, which is what Qt advances by) over the dominant run size, written as the
+//   first line's height, which is what Qt advances by) over that line's largest size, written as the
 //   paragraph /AutoLeading so Photoshop's second line lands where Qt's did. Qt-natural only.
 TextLayoutMetrics text_layout_metrics_for_plan(const TextRenderPlan& plan, const TextToolSettings& settings,
                                                const QString& rich_text_runs) {
@@ -1514,11 +1514,12 @@ TextLayoutMetrics text_layout_metrics_for_plan(const TextRenderPlan& plan, const
   const bool second_line_in_first_block = natural.size() >= 2U && natural[1].block == natural[0].block;
   const double pitch = second_line_in_first_block ? natural[1].baseline - natural[0].baseline
                                                   : natural.front().line.height();
-  // The divisor is the largest run size ON THE LINES THE PITCH WAS MEASURED ON, not the layer's
-  // largest run: Photoshop applies the fraction per line to that line's own sizes, so a layer
-  // whose 49 px lines are separated by a 155 px spacer paragraph wrote 55 / 155 = 0.35 and
-  // Photoshop stacked the 49 px lines 17 px apart (the September 2026 Steam Frame poster). The
-  // layer-wide maximum stays the fallback for a line with no fragments (an empty paragraph).
+  // The divisor is the largest run size ON THE LINE THE PITCH LEADS TO, not the layer's largest
+  // run: Photoshop applies the fraction per line to that line's own sizes, so a layer whose 49 px
+  // lines are separated by a 155 px spacer paragraph wrote 55 / 155 = 0.35 and Photoshop stacked
+  // the 49 px lines 17 px apart (the September 2026 Steam Frame poster); a 44 px word on the line
+  // above wrote 0.85 for 30 px lines. The layer-wide maximum stays the fallback for a line with
+  // no fragments (an empty paragraph).
   const auto line_max_size = [](const NaturalLine& natural_line) {
     double best = 0.0;
     const auto line_start = natural_line.block.position() + natural_line.line.textStart();
@@ -1541,8 +1542,7 @@ TextLayoutMetrics text_layout_metrics_for_plan(const TextRenderPlan& plan, const
     }
     return best;
   };
-  double dominant = std::max(line_max_size(natural.front()),
-                             second_line_in_first_block ? line_max_size(natural[1]) : 0.0);
+  double dominant = line_max_size(second_line_in_first_block ? natural[1] : natural.front());
   if (!(std::isfinite(dominant) && dominant > 0.0)) {
     dominant = dominant_text_run_size(settings, rich_text_runs);
   }

@@ -93,8 +93,8 @@ transform re-renders included) and the Qt-free writer turns it into geometry:
   and an unedited re-save writes the identical block. Photoshop-layout layers never carry it:
   their blocks stay byte-stable (their first-baseline model is Ascent, `photoshop_ascender_fraction`).
 - `patchy.text.auto_leading` (Qt-natural only): the baseline advance (line 2 minus line 1 of
-  the first paragraph, else the first line's height) over `dominant_text_run_size`, written as the
-  paragraph `/AutoLeading`, written with at most six decimals (`engine_short_fraction`):
+  the first paragraph, else the first line's height) over the largest size on the line it leads to
+  (Photoshop applies the fraction to each line's own sizes), written as the paragraph `/AutoLeading` with at most six decimals (`engine_short_fraction`):
   Photoshop 27.9 rasterized a layer that said `/AutoLeading 1.11940298507` ("an error prevented
   them from being read") while `1.119402985` and `1.1194` were fine, the same token-length
   intolerance as the negative float `/Tracking`
