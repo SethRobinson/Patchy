@@ -2556,7 +2556,18 @@ double modern_contrast_value(int c, double v) {
 
 }  // namespace
 
+LightAdjustment clamp_light(LightAdjustment settings) noexcept {
+  settings.exposure_hundredths = std::clamp(settings.exposure_hundredths, -kLightExposureRange, kLightExposureRange);
+  for (auto* slider : {&settings.contrast, &settings.highlights, &settings.shadows, &settings.whites, &settings.blacks}) {
+    *slider = std::clamp(*slider, -kLightSliderRange, kLightSliderRange);
+  }
+  return settings;
+}
+
 BrightnessContrastAdjustment clamp_brightness_contrast(BrightnessContrastAdjustment settings) {
+  if (settings.light.has_value()) {
+    settings.light = clamp_light(*settings.light);
+  }
   if (settings.use_legacy) {
     settings.brightness = std::clamp(settings.brightness, -kBrightnessContrastLegacyRange,
                                      kBrightnessContrastLegacyRange);
@@ -3242,6 +3253,11 @@ std::optional<AdjustmentSettings> adjustment_settings_from_layer(const Layer& la
   settings.brightness_contrast.contrast =
       std::clamp(metadata_int_or(layer, kLayerMetadataAdjustmentBrightnessContrastContrast, 0), contrast_low,
                  contrast_high);
+  if (const auto light = parse_int_list(metadata_string_or(layer, kLayerMetadataAdjustmentLight, {}), 6);
+      light.has_value()) {
+    settings.brightness_contrast.light =
+        clamp_light(LightAdjustment{(*light)[0], (*light)[1], (*light)[2], (*light)[3], (*light)[4], (*light)[5]});
+  }
   return settings;
 }
 
@@ -3423,6 +3439,15 @@ void configure_adjustment_layer(Layer& layer, const AdjustmentSettings& settings
                    std::clamp(settings.brightness_contrast.contrast, bc_contrast_low, bc_contrast_high));
   set_metadata_int(layer, kLayerMetadataAdjustmentBrightnessContrastUseLegacy,
                    settings.brightness_contrast.use_legacy ? 1 : 0);
+  if (settings.kind == AdjustmentKind::BrightnessContrast && settings.brightness_contrast.light.has_value()) {
+    const auto light = clamp_light(*settings.brightness_contrast.light);
+    set_metadata_string(layer, kLayerMetadataAdjustmentLight,
+                        std::to_string(light.exposure_hundredths) + ';' + std::to_string(light.contrast) + ';' +
+                            std::to_string(light.highlights) + ';' + std::to_string(light.shadows) + ';' +
+                            std::to_string(light.whites) + ';' + std::to_string(light.blacks));
+  } else if (std::as_const(layer).metadata().contains(kLayerMetadataAdjustmentLight)) {
+    layer.metadata().erase(kLayerMetadataAdjustmentLight);
+  }
 }
 
 namespace {
@@ -3441,9 +3466,7 @@ bool same_ink_adjustment(const AdjustmentSettings& a, const AdjustmentSettings& 
   return a.kind == b.kind && a.ink_space == b.ink_space && a.levels == b.levels && a.curves == b.curves &&
          (a.kind != AdjustmentKind::ChannelMixer || a.channel_mixer == b.channel_mixer) &&
          a.posterize.levels == b.posterize.levels && a.threshold.level == b.threshold.level &&
-         a.brightness_contrast.brightness == b.brightness_contrast.brightness &&
-         a.brightness_contrast.contrast == b.brightness_contrast.contrast &&
-         a.brightness_contrast.use_legacy == b.brightness_contrast.use_legacy &&
+         a.brightness_contrast == b.brightness_contrast &&
          a.exposure.exposure_hundredths == b.exposure.exposure_hundredths &&
          a.exposure.offset_ten_thousandths == b.exposure.offset_ten_thousandths &&
          a.exposure.gamma_hundredths == b.exposure.gamma_hundredths;
@@ -3501,8 +3524,12 @@ RgbColor apply_adjustment_in_ink_space(RgbColor color, const AdjustmentSettings&
 
 }  // namespace
 
+bool adjustment_is_light(const AdjustmentSettings& settings) noexcept {
+  return settings.kind == AdjustmentKind::BrightnessContrast && settings.brightness_contrast.light.has_value();
+}
+
 bool adjustment_runs_in_ink_space(const AdjustmentSettings& settings) noexcept {
-  if (settings.ink_space == nullptr) {
+  if (settings.ink_space == nullptr || adjustment_is_light(settings)) {
     return false;
   }
   switch (settings.kind) {
@@ -3577,6 +3604,9 @@ RgbColor apply_adjustment_on_rgb(RgbColor color, const AdjustmentSettings& setti
       return RgbColor{value, value, value};
     }
     case AdjustmentKind::BrightnessContrast: {
+      if (settings.brightness_contrast.light.has_value()) {
+        return color;  // needs the picture: LightTransfer (core/light_adjustment.hpp)
+      }
       const auto brightness = settings.brightness_contrast.brightness;
       const auto contrast = settings.brightness_contrast.contrast;
       const auto use_legacy = settings.brightness_contrast.use_legacy;
@@ -3697,7 +3727,8 @@ std::optional<AdjustmentLut> build_adjustment_lut(const AdjustmentSettings& sett
       settings.kind == AdjustmentKind::ChannelMixer || settings.kind == AdjustmentKind::PhotoFilter ||
       settings.kind == AdjustmentKind::GradientMap || settings.kind == AdjustmentKind::BlackWhite ||
       settings.kind == AdjustmentKind::ColorLookup || settings.kind == AdjustmentKind::SelectiveColor ||
-      settings.kind == AdjustmentKind::Vibrance || settings.kind == AdjustmentKind::Grain) {
+      settings.kind == AdjustmentKind::Vibrance || settings.kind == AdjustmentKind::Grain ||
+      adjustment_is_light(settings)) {
     return std::nullopt;
   }
   if (settings.kind == AdjustmentKind::Curves) {
@@ -3747,6 +3778,9 @@ bool adjustment_has_effect(const AdjustmentSettings& settings) {
       // effective" posture keeps live previews from being dropped.
       return true;
     case AdjustmentKind::BrightnessContrast:
+      if (settings.brightness_contrast.light.has_value()) {
+        return settings.brightness_contrast.light->has_effect();
+      }
       return settings.brightness_contrast.brightness != 0 || settings.brightness_contrast.contrast != 0;
     case AdjustmentKind::Exposure: {
       const auto exposure = clamp_exposure(settings.exposure);

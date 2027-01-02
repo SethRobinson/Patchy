@@ -107,7 +107,7 @@ std::optional<PixelBuffer> render_native_lab_adjustments(
     if (layer.kind() != LayerKind::Adjustment || layer.blend_mode() != BlendMode::Normal ||
         !source || source->space != space) return std::nullopt;
     auto settings = adjustment_settings_from_layer(layer);
-    if (!settings) return std::nullopt;
+    if (!settings || adjustment_is_light(*settings)) return std::nullopt;
     LabAdjustment prepared{layer, layer.bounds().empty() ? canvas : layer.bounds(),
         layer.opacity() * render_detail::layer_fill_opacity_for_render(layer), 0, 0, false, {}, {}};
     if (settings->kind == AdjustmentKind::Levels || settings->kind == AdjustmentKind::Curves ||

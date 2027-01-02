@@ -116,6 +116,7 @@ std::vector<patchy::test::TestCase> pdf_viewer_select_ui_tests();
 std::vector<patchy::test::TestCase> folder_open_export_tests();
 std::vector<patchy::test::TestCase> artboard_ui_tests();
 std::vector<patchy::test::TestCase> image_adjustments_curves_tests();
+std::vector<patchy::test::TestCase> light_adjustment_ui_tests();
 std::vector<patchy::test::TestCase> builtin_luts_ui_tests();
 std::vector<patchy::test::TestCase> adjustment_presets_tests();
 std::vector<patchy::test::TestCase> contour_editor_tests();

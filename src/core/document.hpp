@@ -15,9 +15,12 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace patchy {
+
+struct LightPictureSet;  // core/light_adjustment.hpp
 
 struct DocumentColorState {
   ColorMode working_mode{ColorMode::RGB};
@@ -211,6 +214,16 @@ public:
   };
   [[nodiscard]] const std::optional<PreviewReduction>& preview_reduction() const noexcept { return preview_reduction_; }
   void set_preview_reduction(PreviewReduction reduction) noexcept { preview_reduction_ = reduction; }
+  // The pictures this document's Light layers read, when the renders of it must use these and
+  // no others (render/light_render.hpp): the canvas holds the ones of the frame on screen
+  // while a stroke or a drag runs, and a reduced preview those of the full-size document.
+  // Never saved, and no part of the document's state.
+  [[nodiscard]] const std::shared_ptr<const LightPictureSet>& held_light_pictures() const noexcept {
+    return held_light_pictures_;
+  }
+  void hold_light_pictures(std::shared_ptr<const LightPictureSet> pictures) noexcept {
+    held_light_pictures_ = std::move(pictures);
+  }
   [[nodiscard]] LayerId allocate_layer_id() noexcept;
   [[nodiscard]] ChannelId allocate_channel_id();
   [[nodiscard]] DocumentPathId allocate_path_id() noexcept;
@@ -242,6 +255,7 @@ private:
   ChannelId next_channel_id_{1};
   DocumentPathId next_path_id_{1};
   std::optional<PreviewReduction> preview_reduction_{};
+  std::shared_ptr<const LightPictureSet> held_light_pictures_{};
 };
 
 // Photoshop slices (image resource 1050, Slices, and 1054, the slice URL list) are canvas

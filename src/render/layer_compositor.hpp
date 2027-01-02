@@ -17,6 +17,7 @@
 #include "render/layer_render_facade.hpp"
 #include "render/style_mask_cache.hpp"
 #include "render/layer_style_mask_ops.hpp"
+#include "render/light_render.hpp"
 #include "render/raster_view_context.hpp"
 #include "support/translate_noop.hpp"
 
@@ -2163,6 +2164,56 @@ void composite_grain_adjustment(Target& destination, const Layer& layer, const G
   }
 }
 
+// The same for Brightness/Contrast's Light version, whose transfer also reads a mask of the
+// picture below the layer (render/light_render.hpp).
+template <typename Target>
+void composite_light_adjustment(Target& destination, const Layer& layer, const LightAdjustment& light, Rect draw_rect,
+                                const std::vector<LayerBoundsOverride>* overrides) {
+  if constexpr (is_deep_target_v<Target>) {
+    if (target_domain(destination) != DeepDomain::Encoded) {
+      return;  // 32-bit documents have no Light
+    }
+  }
+  LightRows rows(light, layer.id(), draw_rect);
+  if (!rows.draws()) {
+    return;
+  }
+  const auto layer_mask_bounds = layer_mask_bounds_for_render(layer, overrides);
+  const auto has_blend_if = layer_has_rendered_blend_if(layer);
+  const auto blend_if = has_blend_if ? layer.blend_if() : LayerBlendIf{};
+  const auto dissolve = layer.blend_mode() == BlendMode::Dissolve;
+  const auto domain = target_domain(destination);
+  const auto layer_amount = layer.opacity() * layer_fill_opacity_for_render(layer);
+  LightPixel pixel{rows.transfer(), {}};
+  for (std::int32_t y = draw_rect.y; y < draw_rect.y + draw_rect.height; ++y) {
+    const auto mask = rows.row(y);
+    for (std::int32_t x = draw_rect.x; x < draw_rect.x + draw_rect.width; ++x) {
+      auto amount = layer_mask_alpha_for_render(layer, x, y, layer_mask_bounds) * layer_amount;
+      if (amount <= 0.0F) {
+        continue;
+      }
+      pixel.mask = mask[static_cast<std::size_t>(x - draw_rect.x)];
+      if (has_blend_if) {
+        const auto underlying = destination.sample_color(x, y);
+        if constexpr (is_deep_target_v<Target>) {
+          const auto adjusted = deep_rgb(pixel.transfer->apply_deep(deep_channels(underlying.color), pixel.mask));
+          amount *= blend_if_source_factor_for(blend_if, adjusted, domain) *
+                    blend_if_underlying_alpha_factor(blend_if, underlying, domain);
+        } else {
+          amount *= blend_if_source_alpha_factor(blend_if, adjusted_color(underlying.color, pixel)) *
+                    blend_if_underlying_alpha_factor(blend_if, underlying);
+        }
+      }
+      if (dissolve) {
+        amount = dissolve_coverage(x, y, amount, DissolveField::Layer);
+      }
+      if (amount > 0.0F) {
+        destination.adjust_color(x, y, pixel, amount);
+      }
+    }
+  }
+}
+
 template <typename Target>
 void composite_adjustment_layer(Target& destination, const Layer& layer, Rect clip,
                                 const std::vector<LayerBoundsOverride>* overrides,
@@ -2196,6 +2247,10 @@ void composite_adjustment_layer(Target& destination, const Layer& layer, Rect cl
   }
   if (settings->kind == AdjustmentKind::Grain) {
     composite_grain_adjustment(destination, layer, settings->grain, draw_rect, overrides);
+    return;
+  }
+  if (adjustment_is_light(*settings)) {
+    composite_light_adjustment(destination, layer, *settings->brightness_contrast.light, draw_rect, overrides);
     return;
   }
 
@@ -3689,6 +3744,8 @@ public:
       DeepChannels adjusted;
       if constexpr (std::is_same_v<Adjustment, GrainOffset>) {
         adjusted = apply_grain_deep(color, settings.value, domain_);
+      } else if constexpr (std::is_same_v<Adjustment, LightPixel>) {
+        adjusted = settings.transfer->apply_deep(color, settings.mask);
       } else {
         adjusted = deep_adjuster(settings).apply(color);
       }
@@ -4219,6 +4276,9 @@ void composite_sibling_layers(Target& destination, const std::vector<Layer>& sib
       base_backdrop.emplace(destination, group_rect);
     }
     auto group = make_isolated_target(destination, group_rect, /*records_clip_coverage=*/true);
+    const bool pass_through_base = layer.kind() == LayerKind::Group && layer.blend_mode() == BlendMode::PassThrough &&
+                                   !layer_has_rendered_blend_if(layer) && group_fill_factor_for_render(layer) >= 1.0F &&
+                                   !layer_tree_has_knockout(layer);
     // A restricted clip BASE must not self-wrap inside the isolated buffer
     // (its backdrop there is transparent black, so the kept channel would
     // merge as black); the restriction instead rides the merge below, gating
@@ -4231,9 +4291,14 @@ void composite_sibling_layers(Target& destination, const std::vector<Layer>& sib
       // This records the union alpha of overlapping/nested children and excludes
       // the folder's own effects from the clipping shape. Keep the full bounds
       // for stable effect geometry across partial renders and parallel strips.
+      std::optional<LightCapturePause> shape_only;
+      if (pass_through_base) {
+        shape_only.emplace();  // its children meet the real backdrop below
+      }
       const auto flattened = group_silhouette_for_render<target_color_t<Target>>(
           layer, base_bounds, overrides, throw_on_unsupported_pixel_format, masks, patterns,
           target_domain(destination));
+      shape_only.reset();
       const auto* outer_override = layer_override_for_render(layer, overrides);
       const std::vector<LayerBoundsOverride> base_override{LayerBoundsOverride{
           layer.id(), base_bounds, &flattened,
@@ -4247,9 +4312,7 @@ void composite_sibling_layers(Target& destination, const std::vector<Layer>& sib
                       base_backdrop.has_value() ? &*base_backdrop : nullptr, patterns,
                       /*suppress_channel_restriction=*/true);
     }
-    if (layer.kind() == LayerKind::Group && layer.blend_mode() == BlendMode::PassThrough &&
-        !layer_has_rendered_blend_if(layer) && group_fill_factor_for_render(layer) >= 1.0F &&
-        !layer_tree_has_knockout(layer)) {
+    if (pass_through_base) {
       // A pass-through clipping base still blends its children with the outside
       // backdrop. Recover the group's straight contribution from that composite
       // before clipping the members to its union alpha. Isolating the children
@@ -4335,7 +4398,9 @@ PixelBuffer group_silhouette_for_render(const Layer& layer, Rect bounds,
   // Full child coverage anchors every effect, independent of the caller's strip
   // or dirty rectangle. Cache it alongside effect masks to avoid re-flattening
   // all child pixels per repaint. Transient geometry never enters that cache.
-  auto* cache = overrides == nullptr || overrides->empty() ? masks : nullptr;
+  // While a Light layer inside reads its picture, the children are only needed where it reads.
+  const bool capturing = light_capture_inside(layer);
+  auto* cache = (overrides == nullptr || overrides->empty()) && !capturing ? masks : nullptr;
   const auto prepared = style_mask_for_render(
       cache, layer, StyleMaskKind::GroupSilhouette, 0, bounds, bounds, bounds, bounds, std::nullopt,
       [&](Rect rect) {
@@ -4344,10 +4409,10 @@ PixelBuffer group_silhouette_for_render(const Layer& layer, Rect bounds,
         const auto flatten = [&](Rect window) {
           IsolatedClipGroupTargetT<Color> isolated(window, false, domain);
           const KnockoutBackdropT<Color> isolated_backdrops;
-          auto child_clip = window;
+          auto child_clip = capturing ? intersect_rect(window, light_capture->rows) : window;
           if (const auto& artboard = layer.artboard(); artboard.has_value()) {
             // A styled artboard: its paper and clipped children are the styled content.
-            child_clip = intersect_rect(window, artboard->rect);
+            child_clip = intersect_rect(child_clip, artboard->rect);
             if (const auto paper = artboard_background_rgba(*artboard); paper.has_value() && !child_clip.empty()) {
               paint_artboard_paper(isolated, child_clip, *paper, 1.0F);
             }
@@ -4406,7 +4471,7 @@ void composite_layer(Target& destination, const Layer& layer, Rect clip,
                      const target_snapshot_t<Target>* blend_if_backdrop, const PatternStore* patterns,
                      bool suppress_channel_restriction,
                      const target_knockout_t<Target>* knockout_backdrops) {
-  if (!layer_visible_for_render(layer, overrides) || layer.opacity() <= 0.0F) {
+  if (light_capture_done() || !layer_visible_for_render(layer, overrides) || layer.opacity() <= 0.0F) {
     return;
   }
 
@@ -4524,6 +4589,9 @@ void composite_layer(Target& destination, const Layer& layer, Rect clip,
   }
 
   if (layer.kind() == LayerKind::Adjustment) {
+    if (capture_light_picture(destination, layer, clip)) {
+      return;
+    }
     composite_adjustment_layer(destination, layer, clip, overrides, suppress_channel_restriction);
     return;
   }
@@ -4573,6 +4641,7 @@ void composite_pass_through_group(Target& destination, const Layer& layer, Rect 
     // inside the silhouette buffer.
     silhouette_rect = group_content_bounds_for_render(layer, overrides);
     if (!silhouette_rect.empty()) {
+      const LightCapturePause shape_only;
       silhouette = group_silhouette_for_render<target_color_t<Target>>(
           layer, silhouette_rect, overrides, throw_on_unsupported_pixel_format, masks, patterns,
           target_domain(destination));

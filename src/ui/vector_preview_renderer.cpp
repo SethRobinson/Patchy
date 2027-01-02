@@ -9,6 +9,7 @@
 #include "core/vector_raster.hpp"
 #include "render/raster_view_context.hpp"
 #include "render/layer_render_facade.hpp"
+#include "render/light_render.hpp"
 #include "ui/image_document_io.hpp"
 
 #include <QCoreApplication>
@@ -902,6 +903,9 @@ VectorPreviewScene build_vector_preview_scene(const Document& document) {
     scene.patterns = document.metadata().patterns;
     Document ids = document;
     copy_nodes(document.layers(), scene.layers, scene.has_vectors, ids);
+    if (light_picture_state(document) != 0) {
+      scene.light_source = std::make_shared<const Document>(document);
+    }
   }
   return scene;
 }
@@ -925,6 +929,9 @@ VectorPreviewResult render_vector_preview(const VectorPreviewScene& scene, const
     const auto canvas = checked_rect(mapped_rect({0, 0, scene.canvas.width(), scene.canvas.height()}, view));
     context.grain_view = render_detail::RasterViewGrain{view.scale, view.offset.x(), view.offset.y(), view.smooth_pixels,
                                                        scene.canvas.width(), scene.canvas.height()};
+    if (scene.light_source != nullptr) {
+      context.light_pictures = light_pictures(*scene.light_source);
+    }
     const render_detail::ScopedRasterViewContext scope(context);
     QImage image(view.pixels, QImage::Format_RGBA8888);
     if (image.isNull()) { throw VectorPreviewFallback::Memory; }

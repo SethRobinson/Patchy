@@ -164,6 +164,7 @@ int main(int argc, char** argv) {
            pattern_resolution_tests,
            pattern_sampler_tests,
            adjustments_curves_tests,
+           light_adjustment_tests,
            builtin_color_lookups_tests,
            adjustment_preset_files_tests,
            psd_structure_tests,

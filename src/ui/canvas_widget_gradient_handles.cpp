@@ -437,7 +437,7 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
       gradient_view_preview_source_->keeps_layer_pixels != over_layer ||
       gradient_view_preview_source_->mask != masks) {
     ++render_cache_diagnostics_.gradient_view_preview_source_builds;
-    Document source(document);
+    Document source(with_frame_light(document));
     if (!over_layer) {
       if (auto* fill = source.find_layer(layer_id); fill != nullptr) {
         fill->set_pixels(PixelBuffer());
@@ -452,7 +452,7 @@ bool CanvasWidget::show_gradient_view_preview(LayerId layer_id, const LayerStyle
     gradient_view_preview_source_->keeps_layer_pixels = over_layer;
     gradient_view_preview_source_->mask = masks;
     gradient_view_preview_source_->document =
-        build_preview_scaled_document(source, level, preview_scale_cache_.get());
+        light_scaled_document(source, level, preview_scale_cache_.get());
     if (masks && !prepare_gradient_view_preview_mask(layer_id, level)) {
       gradient_view_preview_source_.reset();
       return false;

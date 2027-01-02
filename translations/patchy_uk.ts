@@ -18044,6 +18044,42 @@ Do you want to replace it?</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>Зерно: величина %1, розмір %2, шорсткість %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>Світло (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>Експозиція, контрастність і чотири повзунки для окремих діапазонів тонів</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>До 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Яскравість і контрастність як у Photoshop від CS3 до 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>До 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>Найстаріша версія: однаково зсуває й розтягує всі тони</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Версія</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>Світло працює лише у 8- та 16-бітних документах. Цей шар зберігає налаштування, але тут нічого не змінює.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>Яскравість/контрастність, Світло: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40904,6 +40940,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>Зерно скасовано</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>Перетворено на %1. Коригування «Світло» зберігають налаштування, але у 32-бітних документах нічого не змінюють.</translation>
     </message>
     <message>
         <source>Kerning: put the caret between two letters</source>

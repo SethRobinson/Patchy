@@ -22,7 +22,7 @@ The hybrid order (brightness inside for positive contrast, outside for negative)
 
 ## Modern Brightness/Contrast
 
-The default (useLegacy=false) algorithm is fully modeled, recovered from 300 16-bit ramp captures (PS computes in its 15-bit 0..32768 space), 150 contrast captures, and a 451-curve 8-bit sweep (captures/scripts in `local-test-fixtures/ps-bc-captures/`; implementation with exact constants in core/adjustment_layer.cpp):
+The dialog's Pre-2026 version (Light is [its own model](adjustment-kinds-photoshop-27-light.md)). This algorithm (useLegacy=false) is fully modeled, recovered from 300 16-bit ramp captures (PS computes in its 15-bit 0..32768 space), 150 contrast captures, and a 451-curve 8-bit sweep (captures/scripts in `local-test-fixtures/ps-bc-captures/`; implementation with exact constants in core/adjustment_layer.cpp):
 
 - `result = contrast(brightness(v))` on the unit interval, one final rounding per depth (compose the real-valued curves, not byte LUTs).
 - 0 < b <= 100: gain ray `sigma = 2^(b/110)` until output 0.5, then one cubic Hermite to (1, 1) with end slope `tau = max(0.1, 1/(1 + 12*(sigma-1)))`, clamped to 1 (legitimate overshoot for b > 88, where the tau floor engages).

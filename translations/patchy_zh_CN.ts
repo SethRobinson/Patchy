@@ -17916,6 +17916,42 @@ Do you want to replace it?</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>颗粒: 数量 %1，大小 %2，粗糙度 %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>光线 (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>曝光、对比度以及四个针对单独色调范围的滑块</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>2026 之前</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>与 Photoshop CS3 至 2026 相同的亮度和对比度</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>2007 之前</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>最旧的版本，对所有色调作相同的平移和拉伸</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>版本</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>光线仅在 8 位和 16 位文档中起作用。此图层保留其设置，但在这里不会改变任何内容。</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>亮度/对比度，光线：%1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40600,6 +40636,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>已取消颗粒</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>已转换为 %1。光线调整会保留其设置，但在 32 位文档中不会改变任何内容。</translation>
     </message>
     <message>
         <source>Kerning: put the caret between two letters</source>

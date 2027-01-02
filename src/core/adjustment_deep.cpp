@@ -158,6 +158,9 @@ DeepChannels DeepAdjuster::apply_encoded(DeepChannels color) const {
     }
     case AdjustmentKind::BrightnessContrast: {
       const auto& bc = settings.brightness_contrast;
+      if (bc.light.has_value()) {
+        return color;  // needs the picture: LightTransfer (core/light_adjustment.hpp)
+      }
       for (std::size_t c = 0; c < 3U; ++c) {
         out[c] = clamp255(brightness_contrast_transfer(color[c], bc.brightness, bc.contrast, bc.use_legacy));
       }
@@ -274,7 +277,7 @@ DeepChannels DeepAdjuster::apply(DeepChannels color) const {
     return out;
   }
   if (settings_.kind == AdjustmentKind::BrightnessContrast && settings_.brightness_contrast.use_legacy &&
-      !adjustment_runs_in_ink_space(settings_)) {
+      !settings_.brightness_contrast.light.has_value() && !adjustment_runs_in_ink_space(settings_)) {
     // Photoshop's 32-bit legacy ramp pivots at 127 on the 255 scale and
     // extends past black and white. Full positive contrast becomes a threshold.
     const auto& bc = settings_.brightness_contrast;

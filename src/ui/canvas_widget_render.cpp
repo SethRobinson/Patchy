@@ -18,6 +18,7 @@
 #include "core/pixel_buffer.hpp"
 #include "core/smart_object.hpp"
 #include "core/worker_budget.hpp"
+#include "render/light_render.hpp"
 #include "ui/background_workers.hpp"
 #include "ui/canvas_types.hpp"
 #include "ui/canvas_widget_shared.hpp"
@@ -105,6 +106,8 @@ struct CanvasWidget::MoveCommitWorker {
 
 namespace {
 
+// A Light layer's picture that changed during a drag is looked at again this much later.
+constexpr int kFrameLightRetryMs = 60;
 constexpr std::int64_t kProcessingOverlayDirtyAreaThreshold = 8'000'000;
 // The largest region a live drag step composites on the UI thread (document_changed_drag_region):
 // a 3600x5400 photo whole. A step costs about 7 ms there on 20 threads, 45 ms on a quarter core.
@@ -344,7 +347,7 @@ CanvasWidget::RenderCacheDiagnostics CanvasWidget::render_cache_diagnostics() co
 }
 
 bool CanvasWidget::render_settled() const noexcept {
-  return !render_cache_dirty_ && !async_render_cache_in_flight_ && !move_commit_job_.has_value() &&
+  return !render_cache_dirty_ && !frame_light_stale_ && !async_render_cache_in_flight_ && !move_commit_job_.has_value() &&
          !brush_realign_job_.has_value() && !move_preview_in_flight_ && !transform_base_pending_ &&
          !transform_rest_pending_ && !transform_styled_proxy_pending_ && vector_preview_settled();
 }
@@ -530,6 +533,9 @@ void CanvasWidget::notify_document_changed(DocumentChangeReason reason) {
   invalidate_vector_preview();
   mark_object_select_embedding_unverified();
   refresh_type_tool_cursor();  // text, a shape or a path may have come or gone under the pointer
+  if (reason != DocumentChangeReason::BrushStrokePreview && !frame_light_covered_) {
+    settle_frame_light();
+  }
   if (document_changed_reason_callback_) {
     document_changed_reason_callback_(reason);
   } else if (document_changed_callback_) {
@@ -596,7 +602,10 @@ void CanvasWidget::document_changed_async_preview_impl(bool preserve_scaled_docu
   }
   invalidate_retained_move_caches();
   refresh_free_transform_preview_caches();
-  notify_document_changed();
+  {
+    const QScopedValueRollback<bool> covered(frame_light_covered_, true);
+    notify_document_changed();
+  }
   if (!isVisible()) {
     cancel_async_render_cache_refresh();
     render_cache_dirty_ = true;
@@ -640,6 +649,7 @@ void CanvasWidget::force_refresh() {
   render_cache_ = render_document_image_with_processing();
   quantize_image_for_palette_display(render_cache_);
   render_cache_dirty_ = render_cache_.isNull();
+  adopt_frame_light_of_document();
   mask_display_image_ = QImage();
   mask_display_image_layer_ = 0;
   mask_display_image_channel_ = 0;
@@ -1173,7 +1183,7 @@ std::vector<CanvasWidget::OutsideCanvasPatch> CanvasWidget::build_outside_canvas
   }
   const int block = 1 << level;
   std::optional<Document> scaled;
-  if (level) scaled.emplace(build_preview_scaled_document(document, level));
+  if (level) scaled.emplace(light_scaled_document(document, level, nullptr));
   const auto& source = scaled ? *scaled : document;
   std::optional<Document> lifted;
   if (!floating.image.isNull() && !moving.empty()) {
@@ -1182,7 +1192,7 @@ std::vector<CanvasWidget::OutsideCanvasPatch> CanvasWidget::build_outside_canvas
       layer->set_pixels(pixels_from_image_native(floating.image));
       layer->set_bounds(to_core_rect(floating.document_rect));
     }
-    if (level) *lifted = build_preview_scaled_document(*lifted, level);
+    if (level) *lifted = light_scaled_document(*lifted, level, nullptr);
   }
   std::vector<OutsideCanvasPatch> result;
   for (const auto& run : runs) {
@@ -1223,7 +1233,7 @@ void CanvasWidget::request_outside_canvas_refresh() {
       return;
     }
     const auto revision = outside_canvas_revision_;
-    auto snapshot = std::make_shared<const Document>(previewed_document());
+    auto snapshot = std::make_shared<const Document>(with_frame_light(previewed_document()));
     RenderedDocumentPatch floating;
     if (transform_floating_ && !outside_canvas_moving_.empty()) {
       floating = {transform_original_rect_.toAlignedRect(), transform_floating_->floating};
@@ -1958,7 +1968,10 @@ void CanvasWidget::ensure_render_cache() {
   if (document_ == nullptr) {
     return;
   }
-  if (!render_cache_dirty_ && render_cache_.size() == QSize(document_->width(), document_->height())) {
+  // Paint may show a frame whose Light pictures are about to be settled; a reader of exact
+  // pixels may not have it.
+  if (!render_cache_dirty_ && render_cache_.size() == QSize(document_->width(), document_->height()) &&
+      (!frame_light_stale_ || paintingActive())) {
     return;
   }
 
@@ -1967,6 +1980,7 @@ void CanvasWidget::ensure_render_cache() {
   render_cache_ = render_document_image_with_processing();
   quantize_image_for_palette_display(render_cache_);
   render_cache_dirty_ = false;
+  adopt_frame_light_of_document();
   ++render_cache_diagnostics_.full_refreshes;
   invalidate_display_mip_cache();
   refresh_curves_clipping_preview();
@@ -2047,6 +2061,9 @@ struct AsyncCanvasFrame {
   std::vector<QImage> clipping_mips;
   std::optional<CurvesClippingMode> clipping_mode;
   std::optional<CurvesChannel> clipping_channel;
+  // What its Light layers read (a whole frame; a region keeps those of the frame it patches).
+  std::uint64_t light_state{0};
+  std::shared_ptr<const LightPictureSet> light_pictures;
 };
 
 void extend_display_mips(const QImage& image, std::vector<QImage>& mips, int target_level) {
@@ -2107,6 +2124,9 @@ void CanvasWidget::start_async_render_cache_refresh() {
   QImage base_frame;
   std::vector<QImage> base_mips;
   if (region.has_value()) {
+    if (frame_light_pictures_ != nullptr) {
+      document_snapshot = std::make_shared<const Document>(with_frame_light(*document_snapshot));
+    }
     base_frame = render_cache_;
     if (!display_mip_cache_.empty() && display_mip_source_size_ == render_cache_.size()) {
       base_mips = display_mip_cache_;
@@ -2167,6 +2187,8 @@ void CanvasWidget::start_async_render_cache_refresh() {
         }
       } else {
         frame->image = qimage_from_document(*document_snapshot, true).convertToFormat(QImage::Format_RGBA8888);
+        frame->light_state = light_picture_state(*document_snapshot);
+        frame->light_pictures = light_pictures(*document_snapshot);
       }
       ZoomTraceScope trace_mips("async_refresh_mips", 0.0);
       extend_display_mips(frame->image, frame->mips, mip_level);
@@ -2210,6 +2232,9 @@ void CanvasWidget::start_async_render_cache_refresh() {
             // GUI thread.
             if (usable && widget->async_render_cache_explicit_hold_ && widget->render_cache_dirty_) {
               widget->install_async_frame(std::move(frame->image), std::move(frame->mips), document_snapshot);
+              if (!region_frame) {
+                widget->adopt_frame_light(frame->light_state, std::move(frame->light_pictures));
+              }
               widget->install_async_clipping_preview(std::move(frame->clipping), std::move(frame->clipping_mips),
                                                    frame->clipping_mode, frame->clipping_channel);
               ++widget->render_cache_diagnostics_.intermediate_refreshes;
@@ -2241,6 +2266,7 @@ void CanvasWidget::start_async_render_cache_refresh() {
           // invalidate_retained_move_caches().
           widget->cancel_brush_realign_job();  // its patches would land on this newer frame
           widget->install_async_frame(std::move(frame->image), std::move(frame->mips), document_snapshot);
+          widget->adopt_frame_light(frame->light_state, std::move(frame->light_pictures));
           widget->render_cache_dirty_ = false;
           widget->async_render_cache_explicit_hold_ = false;
           ++widget->render_cache_diagnostics_.full_refreshes;
@@ -2446,6 +2472,94 @@ bool CanvasWidget::dirty_region_should_use_processing_wait(const QRegion& docume
   return region_area(document_region) >= processing_overlay_dirty_area_threshold();
 }
 
+Document CanvasWidget::with_frame_light(const Document& document) const {
+  Document copy(document);
+  if (frame_light_pictures_ != nullptr && copy.held_light_pictures() == nullptr) {
+    copy.hold_light_pictures(frame_light_pictures_);
+  }
+  return copy;
+}
+
+std::shared_ptr<const Document> CanvasWidget::frame_light_document(const Document& document) const {
+  return frame_light_pictures_ != nullptr ? std::make_shared<const Document>(with_frame_light(document))
+                                          : std::shared_ptr<const Document>(std::shared_ptr<const Document>(), &document);
+}
+
+Document CanvasWidget::light_scaled_document(const Document& document, int level, PreviewScaleCache* cache) {
+  auto scaled = build_preview_scaled_document(document, level, cache);
+  if (scaled.held_light_pictures() == nullptr) {
+    scaled.hold_light_pictures(light_pictures(document));
+  }
+  return scaled;
+}
+
+void CanvasWidget::adopt_frame_light_of_document() {
+  const auto state = document_ != nullptr ? light_picture_state(*document_) : 0;
+  adopt_frame_light(state, state != 0 ? light_pictures(*document_) : nullptr);
+}
+
+void CanvasWidget::adopt_frame_light(std::uint64_t state, std::shared_ptr<const LightPictureSet> pictures) {
+  const bool changed = state != frame_light_state_;
+  frame_light_state_ = state;
+  frame_light_pictures_ = std::move(pictures);
+  frame_light_stale_ = false;
+  if (!changed) {
+    return;
+  }
+  // Copies kept for the next drag hold the old pictures.
+  if (preview_scaled_document_.has_value()) {
+    preview_scaled_document_->hold_light_pictures(frame_light_pictures_);
+  }
+  gradient_view_preview_source_.reset();
+  invalidate_retained_move_caches();
+}
+
+void CanvasWidget::settle_frame_light() {
+  if (document_ == nullptr || render_cache_dirty_ || render_cache_.isNull()) {
+    return;  // the refresh that is due brings its own pictures
+  }
+  const auto state = light_picture_state(*document_);
+  frame_light_stale_ = state != 0 && state != frame_light_state_;
+  if (!frame_light_stale_) {
+    frame_light_state_ = state;
+    if (state == 0) {
+      frame_light_pictures_.reset();
+    }
+    return;
+  }
+  if (pointer_gesture_active() || move_commit_job_.has_value() || brush_realign_job_.has_value()) {
+    // Not under a stroke or a drag: each step would wait for the whole canvas.
+    queue_frame_light_settle(kFrameLightRetryMs);
+    return;
+  }
+  if (stale_frame_stays_on_screen()) {
+    // The frame stays as it is, and usable: a stroke that starts now goes on patching it.
+    if (async_render_cache_in_flight_) {
+      async_render_cache_pending_ = true;
+    } else {
+      start_async_render_cache_refresh();
+    }
+    return;
+  }
+  render_cache_dirty_ = true;
+  if (isVisible()) {
+    update();
+  }
+}
+
+void CanvasWidget::queue_frame_light_settle(int delay_ms) {
+  if (frame_light_settle_queued_) {
+    return;
+  }
+  frame_light_settle_queued_ = true;
+  QTimer::singleShot(delay_ms, this, [this] {
+    frame_light_settle_queued_ = false;
+    if (frame_light_stale_) {
+      settle_frame_light();
+    }
+  });
+}
+
 void CanvasWidget::refresh_render_cache_rect(QRect document_rect) {
   refresh_render_cache_region(QRegion(document_rect));
 }
@@ -2460,7 +2574,12 @@ void CanvasWidget::refresh_render_cache_region(const QRegion& document_region, c
     return;
   }
 
-  auto patches = render_document_patches_with_processing(clipped, {}, false, windows);
+  if (frame_light_pictures_ == nullptr && light_picture_state(*document_) != 0) {
+    // A frame that came from elsewhere (the picture stored in an opened PSD) has none yet.
+    frame_light_pictures_ = light_pictures(*document_);
+  }
+  const auto source = frame_light_document(*document_);
+  auto patches = render_document_patches_with_processing(clipped, {}, false, windows, source.get());
   for (auto& patch : patches) {
     patch.image = patch.image.convertToFormat(QImage::Format_RGBA8888);
   }
@@ -2685,8 +2804,9 @@ void CanvasWidget::ensure_move_base_cache() {
   // hole rects sit far below the 4 Mpx strip gate but can cross an expensive
   // styled stack, and this build is most of the latch hitch when a heavy drag
   // switches to the proxy.
+  const auto light_source = frame_light_document(*document_);
   if (render_cache_dirty_ || render_cache_.isNull() || render_cache_.size() != canvas_rect.size()) {
-    move_base_cache_ = qimage_from_document_rect_with_hidden_layers_banded(*document_, canvas_rect, true, hidden)
+    move_base_cache_ = qimage_from_document_rect_with_hidden_layers_banded(*light_source, canvas_rect, true, hidden)
                            .convertToFormat(QImage::Format_RGBA8888);
     return;
   }
@@ -2708,7 +2828,7 @@ void CanvasWidget::ensure_move_base_cache() {
     QPainter painter(&base);
     painter.setCompositionMode(QPainter::CompositionMode_Source);
     for (const auto& rect : old_region) {
-      const auto cleared = qimage_from_document_rect_with_hidden_layers_banded(*document_, rect, true, hidden);
+      const auto cleared = qimage_from_document_rect_with_hidden_layers_banded(*light_source, rect, true, hidden);
       if (cleared.isNull()) {
         continue;
       }
@@ -2777,7 +2897,7 @@ void CanvasWidget::start_move_commit_job(const QRegion& document_region, bool la
     return;
   }
   const auto generation = ++move_commit_job_generation_;
-  auto snapshot = std::make_shared<const Document>(*document_);
+  auto snapshot = std::make_shared<const Document>(with_frame_light(*document_));
   auto promise = std::make_shared<std::promise<std::vector<RenderedDocumentPatch>>>();
   MoveCommitJob job;
   job.generation = generation;
@@ -2890,6 +3010,7 @@ void CanvasWidget::finish_move_commit_job(std::uint64_t generation,
                       patch_render_cache_patches(patches);
   if (landed) {
     ++render_cache_diagnostics_.move_precommit_patches;
+    settle_frame_light();
   } else {
     // The region is stale either way; a normal refresh repairs it.
     render_cache_dirty_ = true;
@@ -2927,7 +3048,7 @@ bool CanvasWidget::brush_realign_runs_in_background(std::int64_t silhouette_area
 void CanvasWidget::start_brush_realign_job(LayerId layer, const QRegion& silhouette, const QRegion& patched_here,
                                            std::vector<StrokePatchWindows::GroupBase> group_bases) {
   const auto generation = ++brush_realign_generation_;
-  auto snapshot = std::make_shared<const Document>(*document_);
+  auto snapshot = std::make_shared<const Document>(with_frame_light(*document_));
   auto promise = std::make_shared<std::promise<std::vector<RenderedDocumentPatch>>>();
   BrushRealignJob job;
   job.generation = generation;
@@ -3009,6 +3130,9 @@ void CanvasWidget::finish_brush_realign_job(std::uint64_t generation) {
     start_brush_realign_job(job.layer,
                             (job.again + job.newer).intersected(QRect(0, 0, document_->width(), document_->height())),
                             QRegion());
+  }
+  if (frame_light_stale_) {
+    settle_frame_light();
   }
   if (isVisible()) {
     update();

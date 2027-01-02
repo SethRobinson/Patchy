@@ -17,6 +17,7 @@
 #include "core/palette.hpp"
 #include "ui/action_icons.hpp"
 #include "render/compositor.hpp"
+#include "render/light_render.hpp"
 #include "ui/image_document_io.hpp"
 #include "ui/filter_workflows.hpp"
 #include "ui/dialog_utils.hpp"
@@ -671,7 +672,9 @@ void MainWindow::new_brightness_contrast_adjustment_layer() {
   };
 
   auto preview_edit_lock = lock_preview_dialog_edits();
-  const auto settings = request_brightness_contrast_settings(this, preview_changed);
+  const auto settings = request_brightness_contrast_settings(
+      this, preview_changed, {},
+      document_draws_light(std::as_const(document())) ? LightVersionUse::Offered : LightVersionUse::NotOffered);
   remove_adjustment_layer_preview(preview_id, restore_active_layer);
   preview_edit_lock.release();
   if (!settings.has_value()) {
@@ -1245,8 +1248,13 @@ std::optional<AdjustmentSettings> MainWindow::request_adjustment_settings(
         settings.brightness_contrast = clamp_brightness_contrast(brightness_contrast);
         preview(settings);
       };
+      // A Smart Filter keeps the version it came with: Patchy does not write Light there.
+      const auto light_use = !adjustment_layer_id.has_value()                          ? LightVersionUse::NotOffered
+                             : document_draws_light(std::as_const(document())) ? LightVersionUse::Offered
+                             : adjustment_is_light(original)                   ? LightVersionUse::NoEffect
+                                                                               : LightVersionUse::NotOffered;
       const auto result = request_brightness_contrast_settings(
-          this, preview_changed, original.brightness_contrast);
+          this, preview_changed, original.brightness_contrast, light_use);
       if (result.has_value()) {
         accepted_settings = original;
         accepted_settings->brightness_contrast = clamp_brightness_contrast(*result);

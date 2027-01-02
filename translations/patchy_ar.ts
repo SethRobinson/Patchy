@@ -18236,6 +18236,42 @@ Each item&apos;s own View setting still applies.</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>الحبيبات: المقدار %1، الحجم %2، الخشونة %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>الضوء (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>التعريض والتباين وأربعة منزلقات لنطاقات درجات منفردة</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>قبل 2026</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>السطوع والتباين كما في Photoshop من CS3 إلى 2026</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>قبل 2007</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>أقدم إصدار، يزيح كل الدرجات ويمدّها بالقدر نفسه</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>الإصدار</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>يعمل الضوء في مستندات 8 و16 بت فقط. تحتفظ هذه الطبقة بإعداداتها لكنها لا تغيّر شيئًا هنا.</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>السطوع/التباين، الضوء: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -41360,6 +41396,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>تم إلغاء الحبيبات</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>تم التحويل إلى %1. تحتفظ تعديلات الضوء بإعداداتها لكنها لا تغيّر شيئًا في مستندات 32 بت.</translation>
     </message>
     <message>
         <source>Kerning: put the caret between two letters</source>

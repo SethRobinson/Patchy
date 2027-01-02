@@ -17962,6 +17962,42 @@ Do you want to replace it?</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40661,6 +40697,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation></translation>
     </message>
     <message>
         <source>Kerning: put the caret between two letters</source>

@@ -17916,6 +17916,42 @@ Do you want to replace it?</source>
         <source>Grain: amount %1, size %2, roughness %3</source>
         <translation>粒子: 量 %1、サイズ %2、粗さ %3</translation>
     </message>
+    <message>
+        <source>Light (Photoshop 2027)</source>
+        <translation>ライト (Photoshop 2027)</translation>
+    </message>
+    <message>
+        <source>Exposure, Contrast and four sliders for single tone ranges</source>
+        <translation>露出、コントラスト、および階調範囲ごとの 4 つのスライダー</translation>
+    </message>
+    <message>
+        <source>Pre-2026</source>
+        <translation>2026 より前</translation>
+    </message>
+    <message>
+        <source>Brightness and Contrast as in Photoshop CS3 to 2026</source>
+        <translation>Photoshop CS3 から 2026 までの明るさとコントラスト</translation>
+    </message>
+    <message>
+        <source>Pre-2007</source>
+        <translation>2007 より前</translation>
+    </message>
+    <message>
+        <source>The oldest version, which shifts and stretches all tones alike</source>
+        <translation>すべての階調を一様にずらして広げる最も古いバージョン</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>バージョン</translation>
+    </message>
+    <message>
+        <source>Light works in 8 and 16-bit documents only. This layer keeps its settings but changes nothing here.</source>
+        <translation>ライトは 8 ビットと 16 ビットのドキュメントでのみ機能します。このレイヤーは設定を保持しますが、ここでは何も変更しません。</translation>
+    </message>
+    <message>
+        <source>Brightness/Contrast, Light: %1</source>
+        <translation>明るさ・コントラスト、ライト: %1</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -40600,6 +40636,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Cancelled Grain</source>
         <translation>粒子をキャンセルしました</translation>
+    </message>
+    <message>
+        <source>Converted to %1. Light adjustments keep their settings but change nothing in 32-bit documents.</source>
+        <translation>%1 に変換しました。ライトの調整は設定を保持しますが、32 ビットのドキュメントでは何も変更しません。</translation>
     </message>
     <message>
         <source>Kerning: put the caret between two letters</source>

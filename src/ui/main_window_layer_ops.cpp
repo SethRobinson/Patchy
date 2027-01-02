@@ -88,6 +88,7 @@
 #include "ui/crop_presets.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/layer_merge.hpp"
+#include "render/light_render.hpp"
 #include "ui/new_layer_dialog.hpp"
 #include "ui/background_workers.hpp"
 
@@ -663,6 +664,7 @@ QImage MainWindow::render_layers_for_system_clipboard(const std::vector<Layer>& 
   scratch.metadata().smart_objects = source.metadata().smart_objects;
   scratch.metadata().smart_filter_effects = source.metadata().smart_filter_effects;
   scratch.metadata().patterns = source.metadata().patterns;
+  scratch.hold_light_pictures(light_pictures(source));
   Rect painted;
   bool whole_canvas = false;
   for (auto it = layers_top_to_bottom.rbegin(); it != layers_top_to_bottom.rend(); ++it) {

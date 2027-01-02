@@ -1011,7 +1011,7 @@ QColor adjustment_kind_thumbnail_accent(std::optional<AdjustmentKind> kind) {
     case AdjustmentKind::Vibrance:
       return QColor(255, 115, 150);
     case AdjustmentKind::Grain:
-      return QColor(205, 190, 165);
+      return QColor(205, 190, 165);  // color-literal-ok: each kind has its own symbol color
   }
   return QColor(145, 175, 215);
 }
@@ -1130,6 +1130,16 @@ QString layer_style_summary(const LayerStyle& style) {
   return effects.isEmpty() ? QObject::tr("none") : effects.join(QObject::tr(", "));
 }
 
+QString light_values_text(const LightAdjustment& light) {
+  return QObject::tr("Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6")
+      .arg(QString::number(light.exposure_hundredths / 100.0, 'g', 3))
+      .arg(light.contrast)
+      .arg(light.highlights)
+      .arg(light.shadows)
+      .arg(light.whites)
+      .arg(light.blacks);
+}
+
 QString adjustment_settings_summary(const Layer& layer) {
   const auto settings = adjustment_settings_from_layer(layer);
   if (!settings.has_value()) {
@@ -1177,6 +1187,9 @@ QString adjustment_settings_summary(const Layer& layer) {
           .arg(QLocale().toString(settings->exposure.offset_ten_thousandths / 10000.0, 'f', 4))
           .arg(QLocale().toString(settings->exposure.gamma_hundredths / 100.0, 'f', 2));
     case AdjustmentKind::BrightnessContrast:
+      if (const auto& light = settings->brightness_contrast.light; light.has_value()) {
+        return QObject::tr("Brightness/Contrast, Light: %1").arg(light_values_text(*light));
+      }
       return QObject::tr("Brightness/Contrast: brightness %1, contrast %2")
           .arg(settings->brightness_contrast.brightness)
           .arg(settings->brightness_contrast.contrast);
@@ -1723,6 +1736,10 @@ void draw_adjustment_kind_thumbnail_symbol(QPainter& painter, const AdjustmentSe
       draw_exposure_adjustment_thumbnail_symbol(painter, accent);
       break;
     case AdjustmentKind::BrightnessContrast:
+      if (settings.brightness_contrast.light.has_value()) {
+        draw_placeholder_adjustment_thumbnail_symbol(painter, "light");
+        break;
+      }
       draw_brightness_contrast_adjustment_thumbnail_symbol(painter, accent);
       break;
     case AdjustmentKind::ChannelMixer:
