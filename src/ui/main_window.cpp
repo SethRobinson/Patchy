@@ -13903,24 +13903,22 @@ void MainWindow::apply_text_paragraph_metrics(const TextParagraphMetrics& metric
   });
 }
 
-bool MainWindow::apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const TextParagraphMetrics& requested,
+bool MainWindow::apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const TextParagraphMetrics& metrics,
                                                         QString* refusal) {
-  auto metrics = requested;
-  if (text_editor_fits_lines(editor)) {
-    if (metrics.list_style.value_or(TextListStyle::None) != TextListStyle::None) {
-      const auto message = tr("Turn off Fit Lines to Width before adding bullets or numbering.");
-      if (refusal != nullptr) {
-        *refusal = message;
-      } else {
-        show_status_error(message);
-      }
-      return false;
+  // Fitted lines keep the indents that put them at the sides of the box: a request's own are left out by this
+  // flag. Resetting them in a copy of the metrics made the Flatpak SDK's GCC report the copy's values as maybe
+  // uninitialized (-Wmaybe-uninitialized), though they are read only after has_value().
+  const bool fits_lines = text_editor_fits_lines(editor);
+  if (fits_lines && metrics.list_style.value_or(TextListStyle::None) != TextListStyle::None) {
+    const auto message = tr("Turn off Fit Lines to Width before adding bullets or numbering.");
+    if (refusal != nullptr) {
+      *refusal = message;
+    } else {
+      show_status_error(message);
     }
-    metrics.first_line_indent.reset();
-    metrics.start_indent.reset();
-    metrics.end_indent.reset();
+    return false;
   }
-  if (metrics.empty()) {
+  if (metrics.empty() || (fits_lines && !metrics.space_before && !metrics.space_after && !metrics.has_list())) {
     return true;
   }
   // Block margins live in editor pixels (document px * zoom, the scale apply_paragraph_runs_to_document
@@ -13931,14 +13929,16 @@ bool MainWindow::apply_text_paragraph_metrics_to_editor(QTextEdit& editor, const
     return (std::isfinite(document_px) ? document_px : 0.0) / display_scale * zoom;
   };
   QTextBlockFormat format;
-  if (metrics.first_line_indent.has_value()) {
-    format.setTextIndent(to_editor_px(*metrics.first_line_indent));
-  }
-  if (metrics.start_indent.has_value()) {
-    format.setLeftMargin(to_editor_px(*metrics.start_indent));
-  }
-  if (metrics.end_indent.has_value()) {
-    format.setRightMargin(to_editor_px(*metrics.end_indent));
+  if (!fits_lines) {
+    if (metrics.first_line_indent.has_value()) {
+      format.setTextIndent(to_editor_px(*metrics.first_line_indent));
+    }
+    if (metrics.start_indent.has_value()) {
+      format.setLeftMargin(to_editor_px(*metrics.start_indent));
+    }
+    if (metrics.end_indent.has_value()) {
+      format.setRightMargin(to_editor_px(*metrics.end_indent));
+    }
   }
   if (metrics.space_before.has_value()) {
     format.setTopMargin(to_editor_px(*metrics.space_before));
