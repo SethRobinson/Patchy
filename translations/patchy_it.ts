@@ -17952,10 +17952,6 @@ Sostituirlo?</translation>
         <translation>Impossibile decodificare questa immagine HEIC. La decodifica HEIC richiede l&apos;estensione codec Flatpak; installala con: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Alcuni livelli di regolazione usano tipi che Patchy non sa ancora applicare (come Luce, Chiarezza e rimozione foschia o Grana di Photoshop). Qui non hanno effetto e vengono salvati invariati.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Luce</translation>
@@ -17963,6 +17959,18 @@ Sostituirlo?</translation>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Esposizione %1, Contrasto %2, Luci %3, Ombre %4, Bianchi %5, Neri %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Alcuni livelli di regolazione usano tipi che Patchy non sa ancora applicare (come Luce o Chiarezza e rimozione foschia di Photoshop). Qui non hanno effetto e vengono salvati invariati.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Irregolarità</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Grana: fattore %1, dimensione %2, irregolarità %3</translation>
     </message>
 </context>
 <context>
@@ -25112,6 +25120,14 @@ Sostituirlo?</translation>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Mostra il selettore colore con il cubo tonalità, la ruota e i cursori</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Aggiungi al livello una grana simile a quella della pellicola</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Grana simile a quella della pellicola, modificabile</translation>
     </message>
 </context>
 <context>
@@ -40680,6 +40696,18 @@ Questa copia è stata installata con Homebrew. Per aggiornare, copia questo coma
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Maschera di livello di &quot;%1&quot; riempita da &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Grana...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Grana</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Grana annullata</translation>
     </message>
 </context>
 <context>

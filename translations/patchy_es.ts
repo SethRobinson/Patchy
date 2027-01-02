@@ -17952,10 +17952,6 @@ Do you want to replace it?</source>
         <translation>No se puede descodificar esta imagen HEIC. La descodificación de HEIC necesita la extensión de códecs de Flatpak; instálela con: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Algunas capas de ajuste usan tipos que Patchy aún no puede aplicar (como Luz, Claridad y borrar neblina o Grano de Photoshop). Aquí no tienen efecto y se guardan sin cambios.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Luz</translation>
@@ -17963,6 +17959,18 @@ Do you want to replace it?</source>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Exposición %1, Contraste %2, Iluminaciones %3, Sombras %4, Blancos %5, Negros %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Algunas capas de ajuste usan tipos que Patchy aún no puede aplicar (como Luz o Claridad y borrar neblina de Photoshop). Aquí no tienen efecto y se guardan sin cambios.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Rugosidad</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Grano: cantidad %1, tamaño %2, rugosidad %3</translation>
     </message>
 </context>
 <context>
@@ -25112,6 +25120,14 @@ Do you want to replace it?</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Mostrar el selector de color con el cubo de tono, la rueda y los reguladores</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Añadir a la capa un grano similar al de película</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Grano similar al de película, editable</translation>
     </message>
 </context>
 <context>
@@ -40680,6 +40696,18 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Máscara de capa de &quot;%1&quot; rellenada desde &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Grano...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Grano</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Grano cancelado</translation>
     </message>
 </context>
 <context>

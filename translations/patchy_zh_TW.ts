@@ -17888,10 +17888,6 @@ Do you want to replace it?</source>
         <translation>無法解碼此 HEIC 影像。HEIC 解碼需要 Flatpak 編解碼器擴充功能；請以下列指令安裝：flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>部分調整圖層使用了 Patchy 尚無法套用的類型（例如 Photoshop 的光線、清晰度和去朦朧、顆粒）。它們在此處沒有作用，並會原樣儲存。</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>光線</translation>
@@ -17899,6 +17895,18 @@ Do you want to replace it?</source>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>曝光度 %1，對比 %2，亮部 %3，陰影 %4，白色 %5，黑色 %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>部分調整圖層使用了 Patchy 尚無法套用的類型（例如 Photoshop 的光線、清晰度和去朦朧）。它們在此處沒有作用，並會原樣儲存。</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>粗糙度</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>顆粒: 總量 %1，尺寸 %2，粗糙度 %3</translation>
     </message>
 </context>
 <context>
@@ -25023,6 +25031,14 @@ Do you want to replace it?</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>顯示含有色相立方體、色輪和滑桿的檢色器</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>為圖層加入類似底片的顆粒</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>可編輯的類似底片的顆粒</translation>
     </message>
 </context>
 <context>
@@ -40528,6 +40544,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>已用 &quot;%2&quot; 填滿 &quot;%1&quot; 上的圖層遮色片</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>顆粒...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>顆粒</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>已取消顆粒</translation>
     </message>
 </context>
 <context>

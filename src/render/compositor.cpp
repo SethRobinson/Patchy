@@ -24,6 +24,7 @@ PixelBuffer Compositor::flatten_rgba_deep(const Document& document) const {
   const auto canvas = Rect::from_size(document.width(), document.height());
   const auto domain = deep_domain_for(document.color_state().bit_depth);
   const auto flatten_strip = [&document, domain](Rect clip) {
+    const render_detail::ScopedGrainCanvas grain_canvas(document);
     if (auto native = render_native_cmyk16_adjustments(document, clip)) return std::move(*native);
     if (auto native = render_native_lab_adjustments(document, clip, BitDepth::UInt16)) return std::move(*native);
     render_detail::DeepCompositeTarget target(clip, false, domain);
@@ -142,6 +143,7 @@ PixelBuffer Compositor::flatten_rgb8(const Document& document, std::vector<std::
       const auto rows = std::min(rows_per_strip, document.height() - start);
       const Rect strip_clip{0, start, document.width(), rows};
       jobs.push_back(StripJob{strip_clip, std::async(std::launch::async, [&document, strip_clip, want_alpha] {
+                                const render_detail::ScopedGrainCanvas grain_canvas(document);
                                 PixelBuffer strip(strip_clip.width, strip_clip.height, PixelFormat::rgb8());
                                 strip.clear(0);
                                 Rgb8PixelBufferTarget target(strip, 0.0F, strip_clip.x, strip_clip.y);
@@ -167,6 +169,7 @@ PixelBuffer Compositor::flatten_rgb8(const Document& document, std::vector<std::
     return output;
   }
 
+  const render_detail::ScopedGrainCanvas grain_canvas(document);
   Rgb8PixelBufferTarget target(output, 0.0F);
   render_detail::composite_layers(target, document.layers(), canvas, nullptr, true, nullptr,
                                   &document.metadata().patterns);

@@ -4325,8 +4325,9 @@ void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
     CHECK(tooltips.front().startsWith(QStringLiteral("Color and Vibrance adjustment from Photoshop.")));
   }
   {
-    // GitHub issue 802: Photoshop 27's Clarity and Dehaze and Grain layers are placeholders too,
-    // and a placeholder whose block is readable lists its sliders (a key the block leaves out is
+    // GitHub issue 802: Photoshop 27's Clarity and Dehaze layers are placeholders too, as is a
+    // Grain layer holding a value Patchy does not know (every other one is applied, #895), and
+    // a placeholder whose block is readable lists its sliders (a key the block leaves out is
     // at its default). The blocks are the documented descriptor layout, written out by hand.
     // `exposure` adds Light's one double, in stops (GitHub issue 894).
     const auto descriptor_block = [](std::initializer_list<std::pair<const char*, std::int32_t>> longs,
@@ -4371,7 +4372,8 @@ void ui_adjustment_placeholders_name_their_kind_in_layers_panel() {
     };
     add_placeholder("Clarity and dehaze 1", "clarity_dehaze", "clrd",
                     descriptor_block({{"clarity", 40}, {"dehaze", 30}}));
-    add_placeholder("Grain 1", "grain", "grnA", descriptor_block({{"grainAmount", 40}, {"grainSeed", 802}}));
+    add_placeholder("Grain 1", "grain", "grnA",
+                    descriptor_block({{"grainAmount", 40}, {"grainSeed", 802}, {"grainMonochrome", 1}}));
     add_placeholder("Color and vibrance 1", "color_vibrance", "vibA",
                     descriptor_block({{"temperature", 35}, {"tint", -15}, {"vibrance", 40}, {"Strt", 10}}));
     // Photoshop stores Exposure 0.35 as its float32 value.
@@ -5447,6 +5449,285 @@ void ui_hue_saturation_range_edits_preview_and_apply_to_pixels() {
                                          }});
 }
 
+const patchy::Layer* active_layer_of(const patchy::Document& document) {
+  return document.active_layer_id().has_value() ? document.find_layer(*document.active_layer_id()) : nullptr;
+}
+
+std::optional<patchy::GrainAdjustment> active_grain(const patchy::Document& document) {
+  const auto* layer = active_layer_of(document);
+  const auto settings = layer != nullptr ? patchy::adjustment_settings_from_layer(*layer) : std::nullopt;
+  return settings.has_value() && settings->kind == patchy::AdjustmentKind::Grain
+             ? std::optional<patchy::GrainAdjustment>(settings->grain)
+             : std::nullopt;
+}
+
+// Grain (GitHub issue 895) is in both adjustment menus. Its dialog opens with a visible
+// Amount, previews live, and has Amount, Size and Roughness only. The new layer stores the
+// three values and a seed, which a later edit keeps.
+void ui_grain_dialog_makes_and_edits_a_layer() {
+  patchy::Document source(64, 48, patchy::PixelFormat::rgba8());
+  source.add_pixel_layer("Paint", solid_pixels(64, 48, patchy::PixelFormat::rgba8(), QColor(128, 128, 128)));
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(source), QStringLiteral("Grain"));
+  show_window(window);
+  check_adjustment_kind_in_both_menus(window, "GrainAdjustment", QObject::tr("Grain..."));
+  auto& document = patchy::ui::MainWindowTestAccess::document(window);
+
+  // Cancel leaves the document as it was, preview included.
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyGrainDialog")));
+    CHECK(dialog != nullptr);
+    if (dialog != nullptr) {
+      process_events_for(40);
+      dialog->reject();
+    }
+  }));
+  require_action(window, "layerNewGrainAdjustmentAction")->trigger();
+  QApplication::processEvents();
+  CHECK(std::as_const(document).layers().size() == 1U);
+
+  bool dialog_checked = false;
+  bool saw_preview = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyGrainDialog")));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* amount = dialog->findChild<QSpinBox*>(QStringLiteral("grainAmountSpin"));
+    auto* size = dialog->findChild<QSpinBox*>(QStringLiteral("grainSizeSpin"));
+    auto* roughness = dialog->findChild<QSpinBox*>(QStringLiteral("grainRoughnessSpin"));
+    CHECK(amount != nullptr && size != nullptr && roughness != nullptr);
+    if (amount == nullptr || size == nullptr || roughness == nullptr) {
+      dialog->reject();
+      return;
+    }
+    CHECK(dialog->findChildren<QSlider*>().size() == 3);
+    CHECK(amount->value() == 25 && size->value() == 25 && roughness->value() == 50);
+    for (const auto* spin : {amount, size, roughness}) {
+      CHECK(spin->minimum() == 0 && spin->maximum() == 100);
+    }
+    amount->setValue(70);
+    size->setValue(10);
+    roughness->setValue(35);
+    saw_preview = process_events_until(
+        [&] {
+          const auto settings = std::as_const(document).layers().size() == 2U
+                                    ? patchy::adjustment_settings_from_layer(std::as_const(document).layers().back())
+                                    : std::nullopt;
+          return settings.has_value() && settings->grain.amount == 70 && settings->grain.roughness == 35;
+        },
+        3000);
+    save_widget_artifact("ui_grain_dialog", *dialog);
+    dialog_checked = true;
+    dialog->accept();
+  }));
+  require_action(window, "layerNewGrainAdjustmentAction")->trigger();
+  QApplication::processEvents();
+  CHECK(dialog_checked);
+  CHECK(saw_preview);
+
+  CHECK(std::as_const(document).layers().size() == 2U);
+  const auto made = active_grain(std::as_const(document));
+  CHECK(made.has_value() && made->amount == 70 && made->size == 10 && made->roughness == 35 && made->seed > 0);
+  if (!made.has_value()) {
+    return;
+  }
+  if (auto* summary = window.findChild<QLabel*>(QStringLiteral("activeLayerAdjustmentLabel")); summary != nullptr) {
+    const auto wanted = QStringLiteral("amount 70, size 10, roughness 35");
+    CHECK(summary->text().contains(wanted) || summary->toolTip().contains(wanted));
+  }
+  const auto flat = patchy::Compositor{}.flatten_rgb8(document);
+  int low = 255;
+  int high = 0;
+  for (std::int32_t y = 0; y < 48; ++y) {
+    for (std::int32_t x = 0; x < 64; ++x) {
+      const auto* pixel = flat.pixel(x, y);
+      CHECK(pixel[0] == pixel[1] && pixel[1] == pixel[2]);
+      low = std::min<int>(low, pixel[0]);
+      high = std::max<int>(high, pixel[0]);
+    }
+  }
+  CHECK(low < 100 && high > 156);
+
+  // Editing keeps the pattern.
+  bool reopened = false;
+  QTimer::singleShot(0, guarded([&] {
+    auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyGrainDialog")));
+    CHECK(dialog != nullptr);
+    if (dialog == nullptr) {
+      return;
+    }
+    auto* amount = dialog->findChild<QSpinBox*>(QStringLiteral("grainAmountSpin"));
+    auto* size = dialog->findChild<QSpinBox*>(QStringLiteral("grainSizeSpin"));
+    CHECK(amount != nullptr && size != nullptr && amount->value() == 70 && size->value() == 10);
+    if (amount != nullptr) {
+      amount->setValue(20);
+    }
+    reopened = true;
+    dialog->accept();
+  }));
+  require_action(window, "layerEditAdjustmentAction")->trigger();
+  QApplication::processEvents();
+  CHECK(reopened);
+  auto expected = *made;
+  expected.amount = 20;
+  CHECK(active_grain(std::as_const(document)) == expected);
+  if (auto* layer_list = window.findChild<QListWidget*>(QStringLiteral("layerList")); layer_list != nullptr) {
+    save_widget_artifact("ui_grain_layers_panel", *layer_list);
+  }
+}
+
+// A Grain layer Photoshop left at Amount 0 carries no seed. Opening its dialog and pressing OK
+// changes nothing; raising Amount picks a seed, once.
+void ui_grain_layer_without_a_seed_gets_one_with_its_first_amount() {
+  patchy::Document source(32, 24, patchy::PixelFormat::rgba8());
+  source.add_pixel_layer("Paint", solid_pixels(32, 24, patchy::PixelFormat::rgba8(), QColor(128, 128, 128)));
+  patchy::Layer grain(source.allocate_layer_id(), "Grain 1", patchy::LayerKind::Adjustment);
+  grain.set_bounds(patchy::Rect::from_size(32, 24));
+  patchy::AdjustmentSettings settings;
+  settings.kind = patchy::AdjustmentKind::Grain;
+  patchy::configure_adjustment_layer(grain, settings);
+  const auto grain_id = grain.id();
+  source.add_layer(std::move(grain));
+  source.set_active_layer(grain_id);
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(source), QStringLiteral("No seed"));
+  show_window(window);
+  const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  const auto edit_amount = [&window](int value) {
+    bool seen = false;
+    QTimer::singleShot(0, guarded([&] {
+      auto* dialog = qobject_cast<QDialog*>(find_top_level_dialog(QStringLiteral("patchyGrainDialog")));
+      CHECK(dialog != nullptr);
+      if (dialog == nullptr) {
+        return;
+      }
+      if (auto* amount = dialog->findChild<QSpinBox*>(QStringLiteral("grainAmountSpin")); amount != nullptr) {
+        amount->setValue(value);
+      }
+      seen = true;
+      dialog->accept();
+    }));
+    require_action(window, "layerEditAdjustmentAction")->trigger();
+    QApplication::processEvents();
+    CHECK(seen);
+  };
+  edit_amount(0);
+  CHECK((active_grain(document) == patchy::GrainAdjustment{0, 25, 50, 0}));
+  edit_amount(30);
+  const auto first = active_grain(document);
+  CHECK(first.has_value() && first->amount == 30 && first->seed > 0);
+  edit_amount(45);
+  const auto second = active_grain(document);
+  CHECK(first.has_value() && second.has_value() && second->amount == 45 && second->seed == first->seed);
+}
+
+// Image > Adjustments > Grain writes the layer's own transfer into the pixels, by their place
+// on the document: a layer moved off the corner gets what an adjustment layer above it gives.
+void ui_grain_applies_to_pixels_as_the_layer_does() {
+  const patchy::Rect bounds{20, 12, 90, 60};
+  const patchy::GrainAdjustment grain{65, 40, 30, 895};
+  for (const auto depth : {patchy::BitDepth::UInt8, patchy::BitDepth::UInt16, patchy::BitDepth::Float32}) {
+    patchy::Document source(130, 90, patchy::PixelFormat::rgba8());
+    patchy::PixelBuffer pixels(bounds.width, bounds.height, patchy::PixelFormat::rgba8());
+    for (std::int32_t y = 0; y < bounds.height; ++y) {
+      for (std::int32_t x = 0; x < bounds.width; ++x) {
+        auto* px = pixels.pixel(x, y);
+        px[0] = static_cast<std::uint8_t>(x * 255 / (bounds.width - 1));
+        px[1] = static_cast<std::uint8_t>(y * 255 / (bounds.height - 1));
+        px[2] = static_cast<std::uint8_t>((x * 37 + y * 71) % 256);
+        px[3] = 255;
+      }
+    }
+    patchy::Layer paint(source.allocate_layer_id(), "Paint", std::move(pixels));
+    paint.set_bounds(bounds);
+    source.add_layer(std::move(paint));
+    patchy::AdjustmentSettings settings;
+    settings.kind = patchy::AdjustmentKind::Grain;
+    settings.grain = grain;
+    patchy::Layer layer(source.allocate_layer_id(), "Grain", patchy::LayerKind::Adjustment);
+    layer.set_bounds(patchy::Rect::from_size(130, 90));
+    patchy::configure_adjustment_layer(layer, settings);
+    source.add_layer(std::move(layer));
+    patchy::convert_document_depth(source, depth);
+    auto applied = std::as_const(source).layers().front().pixels();
+    patchy::ui::apply_adjustment_settings_to_pixels(applied, bounds, patchy::ui::FilterSelection{}, settings,
+                                                    patchy::GrainCanvas{130, 90, 0});
+    const auto expected = depth == patchy::BitDepth::UInt8 ? patchy::flatten_document_rgba8(source)
+                                                           : patchy::Compositor{}.flatten_rgba_deep(source);
+    double worst = 0.0;
+    for (std::int32_t y = 0; y < bounds.height; ++y) {
+      for (std::int32_t x = 0; x < bounds.width; ++x) {
+        const auto a = patchy::load_pixel(applied.format(), applied.pixel(x, y));
+        const auto b = patchy::load_pixel(expected.format(), expected.pixel(bounds.x + x, bounds.y + y));
+        for (std::size_t channel = 0; channel < 3U; ++channel) {
+          worst = std::max(worst, std::abs(static_cast<double>(a[channel]) - static_cast<double>(b[channel])));
+        }
+      }
+    }
+    CHECK(worst <= (depth == patchy::BitDepth::UInt8 ? 0.0 : 0.01));
+  }
+
+  // The command itself: a live preview, one undo step, no new layer.
+  const auto source_pixels = direct_adjustment_source_pixels();
+  patchy::Document source(kDirectAdjustmentWidth, kDirectAdjustmentHeight, patchy::PixelFormat::rgba8());
+  source.add_pixel_layer("Paint", source_pixels);
+  patchy::ui::MainWindow window;
+  window.add_document_session(std::move(source), QStringLiteral("Direct"));
+  show_window(window);
+  CHECK(run_adjustment_dialog_action(window, "imageAdjustGrainAction",
+                                     {"imageAdjustGrainAction", "layerNewGrainAdjustmentAction", "patchyGrainDialog",
+                                      [](QDialog& dialog) { set_spin(dialog, "grainAmountSpin", 60); }}));
+  const auto& document = std::as_const(patchy::ui::MainWindowTestAccess::document(window));
+  CHECK(document.layers().size() == 1U);
+  CHECK(!patchy::ui::pixel_buffers_equal(document.layers().front().pixels(), source_pixels));
+  CHECK(patchy::ui::MainWindowTestAccess::active_session_undo_depth(window) == 1);
+  patchy::ui::MainWindowTestAccess::undo(window);
+  QApplication::processEvents();
+  CHECK(patchy::ui::pixel_buffers_equal(document.layers().front().pixels(), source_pixels));
+}
+
+// A repaint of any part of the canvas gives the pixels the whole picture has, at 8, 16 and 32
+// bits, and a picture large enough for threaded strips shows no edge between them.
+void ui_grain_partial_repaints_match_the_whole_picture() {
+  const auto with_grain = [](std::int32_t width, std::int32_t height) {
+    patchy::Document document(width, height, patchy::PixelFormat::rgba8());
+    document.add_pixel_layer("Paint", solid_pixels(width, height, patchy::PixelFormat::rgba8(), QColor(150, 110, 90)));
+    patchy::Layer layer(document.allocate_layer_id(), "Grain", patchy::LayerKind::Adjustment);
+    layer.set_bounds(patchy::Rect::from_size(width, height));
+    patchy::AdjustmentSettings settings;
+    settings.kind = patchy::AdjustmentKind::Grain;
+    settings.grain = {80, 45, 60, 895};
+    patchy::configure_adjustment_layer(layer, settings);
+    document.add_layer(std::move(layer));
+    return document;
+  };
+  for (const auto depth : {patchy::BitDepth::UInt8, patchy::BitDepth::UInt16, patchy::BitDepth::Float32}) {
+    auto document = with_grain(300, 200);
+    patchy::convert_document_depth(document, depth);
+    const auto whole = patchy::ui::qimage_from_document(document, true);
+    for (const QRect patch : {QRect(0, 0, 33, 17), QRect(101, 37, 90, 64), QRect(299, 199, 1, 1), QRect(7, 130, 290, 3)}) {
+      CHECK(patchy::ui::qimage_from_document_rect(document, patch, true) == whole.copy(patch));
+    }
+  }
+  const auto large = with_grain(2300, 1900);
+  const auto whole = patchy::ui::qimage_from_document(large, true);
+  const auto flat = patchy::Compositor{}.flatten_rgb8(large);
+  std::int64_t wrong = 0;
+  for (int y = 0; y < whole.height(); ++y) {
+    for (int x = 0; x < whole.width(); x += 3) {
+      const auto color = whole.pixelColor(x, y);
+      const auto* pixel = flat.pixel(x, y);
+      wrong += color.red() == pixel[0] && color.green() == pixel[1] && color.blue() == pixel[2] ? 0 : 1;
+    }
+  }
+  CHECK(wrong == 0);
+  for (const QRect patch : {QRect(0, 230, 2300, 12), QRect(1150, 0, 40, 1900)}) {
+    CHECK(patchy::ui::qimage_from_document_rect(large, patch, true) == whole.copy(patch));
+  }
+}
+
 void set_double_spin(QDialog& dialog, const char* name, double value) {
   auto* spin = dialog.findChild<QDoubleSpinBox*>(QString::fromLatin1(name));
   CHECK(spin != nullptr);
@@ -6055,6 +6336,11 @@ std::vector<patchy::test::TestCase> image_adjustments_curves_tests() {
       {"ui_vibrance_dialog_sets_temperature_and_tint", ui_vibrance_dialog_sets_temperature_and_tint},
       {"ui_vibrance_dialog_use_legacy_and_white_balance_eyedropper",
        ui_vibrance_dialog_use_legacy_and_white_balance_eyedropper},
+      {"ui_grain_dialog_makes_and_edits_a_layer", ui_grain_dialog_makes_and_edits_a_layer},
+      {"ui_grain_layer_without_a_seed_gets_one_with_its_first_amount",
+       ui_grain_layer_without_a_seed_gets_one_with_its_first_amount},
+      {"ui_grain_applies_to_pixels_as_the_layer_does", ui_grain_applies_to_pixels_as_the_layer_does},
+      {"ui_grain_partial_repaints_match_the_whole_picture", ui_grain_partial_repaints_match_the_whole_picture},
       {"ui_adjustment_placeholders_name_their_kind_in_layers_panel",
        ui_adjustment_placeholders_name_their_kind_in_layers_panel},
       {"ui_af_colour_balance_matches_affinity_render_if_available",

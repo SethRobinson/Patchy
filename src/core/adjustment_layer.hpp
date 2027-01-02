@@ -139,6 +139,7 @@ inline constexpr const char* kLayerMetadataAdjustmentSelectiveColor = "patchy.ad
 // when Temperature or Tint is not zero, with a fifth value 1 when the layer carries
 // Photoshop's newer-algorithm mark.
 inline constexpr const char* kLayerMetadataAdjustmentVibrance = "patchy.adjustment.vibrance";
+inline constexpr const char* kLayerMetadataAdjustmentGrain = "patchy.adjustment.grain";
 inline constexpr const char* kLayerMetadataAdjustmentThresholdLevel = "patchy.adjustment.threshold.level";
 inline constexpr const char* kLayerMetadataAdjustmentExposureValue = "patchy.adjustment.exposure.value";
 inline constexpr const char* kLayerMetadataAdjustmentExposureOffset = "patchy.adjustment.exposure.offset";
@@ -168,7 +169,8 @@ enum class AdjustmentKind {
   BlackWhite,
   ColorLookup,
   SelectiveColor,
-  Vibrance
+  Vibrance,
+  Grain
 };
 
 enum class LevelsChannel {
@@ -618,6 +620,25 @@ struct VibranceAdjustment {
 // (docs/legal-constraints.md, "Adjustment layers").
 [[nodiscard]] std::array<int, 2> neutral_temperature_tint(double red, double green, double blue);
 
+// Photoshop 2027's Grain ('grnA'): Amount, Size and Roughness, 0..100 each, and the seed that
+// picks the pattern. The one adjustment that depends on a pixel's position, so it has no
+// color-only transfer: core/grain.hpp makes the values (docs/adjustment-kinds-photoshop-27.md,
+// "Grain"; the limits on its controls and construction are in docs/legal-constraints.md).
+struct GrainAdjustment {
+  int amount{0};
+  int size{25};
+  int roughness{50};
+  // Set once when the layer is made and stored with it, so the grain never moves between
+  // renders, saves or slider changes.
+  std::int32_t seed{0};
+  [[nodiscard]] bool has_effect() const noexcept { return amount > 0; }
+  friend bool operator==(const GrainAdjustment&, const GrainAdjustment&) = default;
+};
+[[nodiscard]] GrainAdjustment clamp_grain(GrainAdjustment settings) noexcept;
+// A seed for a new layer from any random bits: never zero, which Photoshop replaces with one
+// of its own.
+[[nodiscard]] std::int32_t grain_seed_from_bits(std::uint64_t bits) noexcept;
+
 // Both Photoshop algorithms are modeled. Modern mode (Photoshop's default,
 // use_legacy false) takes brightness -150..150 and contrast -50..100; legacy
 // mode takes -100..100 for both. Old Patchy documents and 'brit'-only PSDs
@@ -651,6 +672,7 @@ struct AdjustmentSettings {
   ColorLookupAdjustment color_lookup{};
   SelectiveColorAdjustment selective_color{};
   VibranceAdjustment vibrance{};
+  GrainAdjustment grain{};
   // Set for an adjustment layer that came from a CMYK document whose profile could be
   // read: the channel-wise kinds (Levels, Curves, Invert, Posterize, Brightness/Contrast,
   // Exposure) then run on the four inks instead of on RGB. See core/ink_space.hpp.
@@ -758,9 +780,9 @@ void set_curve_points_for_channel(CurvesAdjustment& curves, CurvesChannel channe
 [[nodiscard]] bool layer_is_adjustment(const Layer& layer);
 // The placeholder kind token ("vibrance", "black_white", "photo_filter", "channel_mixer",
 // "color_lookup", "gradient_map", "selective_color") for a Photoshop adjustment block key
-// whose block Patchy keeps but could not read, or nullptr. Photoshop 27's Clarity and
-// Dehaze ('clrd') and Grain ('grnA') blocks, which Patchy never applies, give
-// "clarity_dehaze" and "grain" (GitHub issue 802). The PSD reader also sets
+// whose block Patchy keeps but could not read, or nullptr; a Grain ('grnA') block holding a
+// key Patchy does not know gives "grain". Photoshop 27's Clarity and Dehaze ('clrd') block,
+// which Patchy never applies, gives "clarity_dehaze" (GitHub issue 802). The PSD reader also sets
 // "color_vibrance" for a readable 'vibA' block holding a key Patchy does not know, and "light"
 // for a Brightness/Contrast descriptor in Photoshop 27's Light mode (GitHub issue 894).
 [[nodiscard]] const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept;
@@ -771,6 +793,7 @@ void set_curve_points_for_channel(CurvesAdjustment& curves, CurvesChannel channe
 [[nodiscard]] std::optional<AdjustmentKind> adjustment_kind_from_key(std::string_view key);
 [[nodiscard]] std::optional<AdjustmentSettings> adjustment_settings_from_layer(const Layer& layer);
 void configure_adjustment_layer(Layer& layer, const AdjustmentSettings& settings);
+// Grain has no color-only form and leaves the color as it is here (apply_grain, core/grain.hpp).
 [[nodiscard]] RgbColor apply_adjustment_to_color(RgbColor color, const AdjustmentSettings& settings);
 void apply_adjustment_to_pixels(PixelBuffer& pixels, const AdjustmentSettings& settings);
 [[nodiscard]] bool adjustment_has_effect(const AdjustmentSettings& settings);

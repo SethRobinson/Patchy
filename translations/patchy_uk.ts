@@ -18016,10 +18016,6 @@ Do you want to replace it?</source>
         <translation>Не вдалося декодувати це зображення HEIC. Для декодування HEIC потрібне розширення з кодеками Flatpak. Установіть його командою: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Деякі коригувальні шари використовують типи корекції, які Patchy поки не підтримує, зокрема «Світло», «Чіткість і усунення серпанку» або «Зерно» з Photoshop. Тут вони не впливають на зображення та зберігаються без змін.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Світло</translation>
@@ -18027,6 +18023,18 @@ Do you want to replace it?</source>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Експозиція %1, контрастність %2, світлі тони %3, тіні %4, білі %5, чорні %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Деякі коригувальні шари використовують типи корекції, які Patchy поки не підтримує, зокрема «Світло» або «Чіткість і усунення серпанку» з Photoshop. Тут вони не впливають на зображення та зберігаються без змін.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Шорсткість</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Зерно: величина %1, розмір %2, шорсткість %3</translation>
     </message>
 </context>
 <context>
@@ -25201,6 +25209,14 @@ Do you want to replace it?</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Показати вікно вибору кольору з кубом відтінків, колірним колом і повзунками</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Додати до шару зерно, схоже на плівкове</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Редаговане зерно, схоже на плівкове</translation>
     </message>
 </context>
 <context>
@@ -40832,6 +40848,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Маску шару «%1» заповнено з «%2»</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Зерно...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Зерно</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Зерно скасовано</translation>
     </message>
 </context>
 <context>

@@ -502,14 +502,15 @@ void MainWindow::direct_adjustment_dialog(
     }
   };
   auto preview_state = make_destructive_adjustment_preview_state(std::move(preview_hooks));
-  const DirectAdjustmentPreview preview_changed = [preview_state, bounds, selection](
+  const GrainCanvas grain_canvas{doc.width(), doc.height(), 0};
+  const DirectAdjustmentPreview preview_changed = [preview_state, bounds, selection, grain_canvas](
                                                       bool enabled, const AdjustmentSettings& settings) {
     const auto identity = !enabled || !adjustment_has_effect(settings);
     DestructiveAdjustmentPreviewRequest preview_request;
     preview_request.identity = identity;
     if (!identity) {
-      preview_request.render = [bounds, selection, settings](PixelBuffer& pixels) {
-        apply_adjustment_settings_to_pixels(pixels, bounds, selection, settings, nullptr);
+      preview_request.render = [bounds, selection, settings, grain_canvas](PixelBuffer& pixels) {
+        apply_adjustment_settings_to_pixels(pixels, bounds, selection, settings, grain_canvas, nullptr);
       };
     }
     enqueue_async_pixel_preview(preview_state, std::move(preview_request), identity);
@@ -564,7 +565,8 @@ void MainWindow::direct_adjustment_dialog(
             }
           },
           [&](FilterProgress& filter_progress) {
-            apply_adjustment_settings_to_pixels(final_pixels, bounds, selection, *settings, &filter_progress);
+            apply_adjustment_settings_to_pixels(final_pixels, bounds, selection, *settings, grain_canvas,
+                                                &filter_progress);
           });
       progress.setValue(100);
     } catch (const FilterCancelled&) {
@@ -712,6 +714,15 @@ void MainWindow::selective_color_dialog() {
     constexpr auto member = &AdjustmentSettings::selective_color;
     return wrap_adjustment(kind, member,
                            request_selective_color_settings(this, wrap_adjustment_preview(kind, member, preview)));
+  });
+}
+
+void MainWindow::grain_dialog() {
+  direct_adjustment_dialog(tr("Grain"), [this](const DirectAdjustmentPreview& preview, const PixelBuffer&) {
+    constexpr auto kind = AdjustmentKind::Grain;
+    constexpr auto member = &AdjustmentSettings::grain;
+    return wrap_adjustment(
+        kind, member, request_grain_settings(this, wrap_adjustment_preview(kind, member, preview), new_grain_settings()));
   });
 }
 

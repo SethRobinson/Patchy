@@ -586,6 +586,49 @@ void ui_vector_preview_compound_effect_halos_match_cropped_view() {
   check_close_images(crop.image, large.image.copy(110, 90, 180, 160));
 }
 
+// Grain belongs to the document's pixels (#895): the sharp vector view shows at 100% what the
+// picture has, and zoomed in, any crop of the view keeps the same grain in the same place.
+void ui_vector_preview_grain_stays_on_document_pixels() {
+  auto sample = single_vector_sample();
+  Layer backdrop(sample.allocate_layer_id(), "Backdrop", LayerKind::Pixel);
+  PixelBuffer gray(160, 120, PixelFormat::rgba8());
+  for (int y = 0; y < 120; ++y) {
+    for (int x = 0; x < 160; ++x) {
+      std::ranges::copy(std::array<std::uint8_t, 4>{128, 128, 128, 255}, gray.pixel(x, y));
+    }
+  }
+  backdrop.set_pixels(std::move(gray));
+  backdrop.set_bounds(Rect::from_size(160, 120));
+  sample.layers().insert(sample.layers().begin(), std::move(backdrop));
+  AdjustmentSettings settings;
+  settings.kind = AdjustmentKind::Grain;
+  settings.grain = {80, 25, 50, 895};
+  Layer grain(sample.allocate_layer_id(), "Grain", LayerKind::Adjustment);
+  grain.set_bounds(Rect::from_size(160, 120));
+  configure_adjustment_layer(grain, settings);
+  sample.add_layer(std::move(grain));
+  const auto scene = build_vector_preview_scene(sample);
+  const auto native = render_vector_preview(scene, {{160, 120}, 1.0, {}});
+  CHECK(native.fallback == VectorPreviewFallback::None);
+  const auto picture = qimage_from_document(sample, true);
+  // A corner no shape reaches: the same grain on the same gray.
+  CHECK(native.image.copy(110, 0, 50, 8).convertToFormat(QImage::Format_RGBA8888) ==
+        picture.copy(110, 0, 50, 8).convertToFormat(QImage::Format_RGBA8888));
+  const VectorPreviewView full{{520, 420}, 3.0, {23, 17}};
+  const auto large = render_vector_preview(scene, full);
+  const auto crop = render_vector_preview(scene, {{180, 160}, full.scale, full.offset - QPointF(110, 90)});
+  CHECK(large.fallback == VectorPreviewFallback::None && crop.fallback == VectorPreviewFallback::None);
+  check_close_images(crop.image, large.image.copy(110, 90, 180, 160), 2);
+  // At 300% each document pixel is a 3 x 3 block of one color, the picture's own.
+  for (int y = 0; y < 8; ++y) {
+    for (int x = 110; x < 160; ++x) {
+      for (const QPoint inside : {QPoint(0, 0), QPoint(1, 1), QPoint(2, 2)}) {
+        CHECK(large.image.pixelColor(QPoint(23 + x * 3, 17 + y * 3) + inside) == picture.pixelColor(x, y));
+      }
+    }
+  }
+}
+
 void ui_layer_merge_single_vector_dialog_preview_cancel_and_history() {
   MainWindow window;
   show_window(window);
@@ -2141,6 +2184,7 @@ std::vector<patchy::test::TestCase> layer_merge_tests() {
       {"ui_layer_merge_single_vector_paints_effects_order_and_psd", ui_layer_merge_single_vector_paints_effects_order_and_psd},
       {"ui_layer_merge_single_vector_protections_and_group_boundaries", ui_layer_merge_single_vector_protections_and_group_boundaries},
       {"ui_vector_preview_compound_effect_halos_match_cropped_view", ui_vector_preview_compound_effect_halos_match_cropped_view},
+      {"ui_vector_preview_grain_stays_on_document_pixels", ui_vector_preview_grain_stays_on_document_pixels},
       {"ui_layer_merge_single_vector_dialog_preview_cancel_and_history", ui_layer_merge_single_vector_dialog_preview_cancel_and_history},
       {"ui_layer_merge_single_vector_script_validation_and_undo", ui_layer_merge_single_vector_script_validation_and_undo},
       {"ui_layer_merge_dialog_explains_separate_effects", ui_layer_merge_dialog_explains_separate_effects},

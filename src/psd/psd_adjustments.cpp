@@ -1222,6 +1222,83 @@ std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& s
   return std::move(writer.bytes());
 }
 
+// 'grnA' (docs/adjustment-kinds-photoshop-27.md, "Grain"): u32 descriptor version 16 and a
+// descriptor of longs holding only the values that differ from Photoshop's defaults: Amount 0,
+// Size 25, Roughness 50, and the 32-bit signed seed.
+std::optional<AdjustmentSettings> parse_photoshop_grain_adjustment(std::span<const std::uint8_t> payload) {
+  const auto descriptor = read_adjustment_descriptor(payload);
+  if (!descriptor.has_value()) {
+    return std::nullopt;
+  }
+  AdjustmentSettings settings;
+  settings.kind = AdjustmentKind::Grain;
+  for (const auto& [key, value] : descriptor->values) {
+    if (value.type != DescriptorValue::Type::Integer) {
+      return std::nullopt;
+    }
+    if (key == "grainAmount") {
+      settings.grain.amount = value.integer_value;
+    } else if (key == "grainSize") {
+      settings.grain.size = value.integer_value;
+    } else if (key == "grainRoughness") {
+      settings.grain.roughness = value.integer_value;
+    } else if (key == "grainSeed") {
+      settings.grain.seed = value.integer_value;
+    } else {
+      return std::nullopt;
+    }
+  }
+  settings.grain = clamp_grain(settings.grain);
+  return settings;
+}
+
+std::vector<std::uint8_t> photoshop_grain_payload(const GrainAdjustment& settings, const UnknownPsdBlock* original) {
+  const auto clamped = clamp_grain(settings);
+  if (original != nullptr) {
+    if (const auto parsed = parse_photoshop_grain_adjustment(original->payload);
+        parsed.has_value() && parsed->grain == clamped) {
+      return original->payload;
+    }
+  }
+  // Photoshop's layout and order, as its own files carry them (see photoshop_vibrance_payload).
+  constexpr GrainAdjustment defaults;
+  struct Entry {
+    std::string_view key;
+    std::int32_t value;
+    std::int32_t fallback;
+  };
+  const std::array<Entry, 4> entries{{{"grainAmount", clamped.amount, defaults.amount},
+                                      {"grainSize", clamped.size, defaults.size},
+                                      {"grainRoughness", clamped.roughness, defaults.roughness},
+                                      {"grainSeed", clamped.seed, defaults.seed}}};
+  BigEndianWriter writer;
+  const auto write_text = [&writer](std::string_view text) {
+    for (const char c : text) {
+      writer.write_u8(static_cast<std::uint8_t>(c));
+    }
+  };
+  writer.write_u32(16);
+  writer.write_u32(1);
+  writer.write_u16(0);
+  writer.write_u32(0);
+  write_text("null");
+  writer.write_u32(static_cast<std::uint32_t>(
+      std::count_if(entries.begin(), entries.end(), [](const Entry& entry) { return entry.value != entry.fallback; })));
+  for (const auto& entry : entries) {
+    if (entry.value == entry.fallback) {
+      continue;
+    }
+    writer.write_u32(static_cast<std::uint32_t>(entry.key.size()));
+    write_text(entry.key);
+    write_text("long");
+    writer.write_u32(static_cast<std::uint32_t>(entry.value));
+  }
+  while (writer.bytes().size() % 4U != 0U) {
+    writer.write_u8(0);
+  }
+  return std::move(writer.bytes());
+}
+
 // 'clrL' (docs/adjustment-kinds.md, "Color Lookup"): u16 version 1, u32 descriptor version
 // 16 and a descriptor whose lookupType is 3DLUT, abstractProfile or deviceLinkProfile, with
 // the look's name (Nm), Dthr, and the ICC 'profile' Photoshop renders through; a 3DLUT also

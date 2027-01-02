@@ -1246,6 +1246,7 @@ QImage render_document_rect_deep(const Document& document, Rect clip, bool prese
                                  : 1.0F;
   const auto render_strip = [&document, overrides, masks, domain, preserve_alpha, at_depth,
                              display_scale](Rect strip_clip) {
+    const render_detail::ScopedGrainCanvas grain_canvas(document);
     auto native = render_native_cmyk16_adjustments(document, strip_clip, overrides);
     if (!native) native = render_native_lab_adjustments(document, strip_clip, BitDepth::UInt16, overrides);
     if (native) {
@@ -1422,6 +1423,7 @@ QImage render_document_rect(const Document& document, QRect document_rect, bool 
                             clip_area < kFullStripMinArea && patch_strips_allowed(document, clip, windows);
   const bool parallel_render = strips_possible && (clip_area >= kFullStripMinArea || patch_strips);
   const auto composite_in_one_pass = [&] {
+    const render_detail::ScopedGrainCanvas grain_canvas(document);
     QImageCompositeTarget target(image, target_preserves_alpha, clip.x, clip.y);
     render_detail::composite_sibling_layers(
         target, document.layers(), clip, overrides, false, masks,
@@ -1445,6 +1447,7 @@ QImage render_document_rect(const Document& document, QRect document_rect, bool 
       strips.push_back(StripJob{
           strip_clip,
           std::async(std::launch::async, [&document, strip_clip, target_preserves_alpha, overrides, masks] {
+            const render_detail::ScopedGrainCanvas grain_canvas(document);
             QImage strip_image(strip_clip.width, strip_clip.height,
                                target_preserves_alpha ? QImage::Format_RGBA8888 : QImage::Format_RGB888);
             if (target_preserves_alpha) {
@@ -2210,6 +2213,7 @@ QImage render_pasteboard_patch(const Document& document, QRect rect, const std::
   if (image.isNull()) return {};
   image.fill(Qt::transparent);
   QImageCompositeTarget target(image, true, clip.x, clip.y);
+  const render_detail::ScopedGrainCanvas grain_canvas(document);
   const auto* patterns = &document.metadata().patterns;
   render_detail::composite_sibling_layers(target, document.layers(), clip, picks, false, nullptr,
       [&](QImageCompositeTarget& dest, const Layer& layer) {

@@ -17952,10 +17952,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Dieses HEIC-Bild kann nicht dekodiert werden. Die HEIC-Dekodierung benötigt die Flatpak-Codec-Erweiterung. Installieren Sie sie mit: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Einige Einstellungsebenen verwenden Arten, die Patchy noch nicht anwenden kann (etwa Licht, Klarheit und Dunst entfernen oder Körnung aus Photoshop). Sie haben hier keine Wirkung und werden unverändert gespeichert.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Licht</translation>
@@ -17963,6 +17959,18 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Belichtung %1, Kontrast %2, Lichter %3, Tiefen %4, Weißtöne %5, Schwarztöne %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Einige Einstellungsebenen verwenden Arten, die Patchy noch nicht anwenden kann (etwa Licht oder Klarheit und Dunst entfernen aus Photoshop). Sie haben hier keine Wirkung und werden unverändert gespeichert.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Rauigkeit</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Körnung: Stärke %1, Größe %2, Rauigkeit %3</translation>
     </message>
 </context>
 <context>
@@ -25112,6 +25120,14 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Den Farbwähler mit Farbtonwürfel, Farbrad und Reglern anzeigen</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Der Ebene eine filmähnliche Körnung hinzufügen</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Bearbeitbare filmähnliche Körnung</translation>
     </message>
 </context>
 <context>
@@ -40680,6 +40696,18 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Ebenenmaske auf &quot;%1&quot; aus &quot;%2&quot; gefüllt</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Körnung...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Körnung</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Körnung abgebrochen</translation>
     </message>
 </context>
 <context>

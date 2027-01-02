@@ -3,9 +3,12 @@
 #include "core/adjustment_layer.hpp"
 #include "core/blend_math.hpp"
 #include "core/document.hpp"
+#include "core/document_depth.hpp"
+#include "core/grain.hpp"
 #include "core/layer_render_utils.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/psd_source_colors.hpp"
+#include "core/splitmix64.hpp"
 #include "filters/filter_registry.hpp"
 #include "formats/acv_curves_io.hpp"
 #include "formats/bmp_document_io.hpp"
@@ -3223,8 +3226,8 @@ void color_balance_tones_round_trip_metadata_and_blnc() {
 // back byte for byte (#250).
 void psd_unsupported_adjustments_import_as_placeholders_and_round_trip() {
   // Every #250 kind has a real implementation now, but a block its parser does not read
-  // (this 8-byte stub) still imports as a placeholder. Photoshop 27's Clarity and Dehaze and
-  // Grain blocks are placeholders whatever they hold (GitHub issue 802).
+  // (this 8-byte stub) still imports as a placeholder. Photoshop 27's Clarity and Dehaze is a
+  // placeholder whatever it holds (GitHub issue 802).
   const std::array<std::pair<std::array<char, 4>, const char*>, 9> kinds{{
       {{'c', 'l', 'r', 'd'}, "clarity_dehaze"},
       {{'g', 'r', 'n', 'A'}, "grain"},
@@ -3430,12 +3433,601 @@ void psd_light_opens_as_named_placeholder_and_round_trips() {
   }
 }
 
-// Photoshop 27's Clarity and Dehaze ('clrd') and Grain ('grnA') adjustment layers (GitHub
-// issue 802) open as named placeholders: not applied, one notice, their sliders readable
-// for the Layers panel (a key left out is at its default), the block written back byte for
-// byte. The blocks are the documented layout written out by hand: u32 version 16, an empty
-// name, class 'null', then one long per slider that is off its default.
-void psd_clarity_dehaze_and_grain_open_as_named_placeholders() {
+constexpr patchy::GrainCanvas kGrainCanvas{1600, 1200};
+constexpr patchy::GrainAdjustment kTestGrain{60, 40, 30, 895};
+
+std::vector<float> grain_values(const patchy::GrainAdjustment& settings, const patchy::GrainCanvas& canvas,
+                                patchy::Rect rect) {
+  std::vector<float> values(static_cast<std::size_t>(rect.width) * static_cast<std::size_t>(rect.height));
+  patchy::GrainField(settings, canvas).fill(rect, values);
+  return values;
+}
+
+// The values every toolchain must give. GCC, Clang and MSVC builds all run this test.
+void grain_field_values_are_pinned() {
+  struct Case {
+    patchy::GrainAdjustment settings;
+    patchy::GrainCanvas canvas;
+    std::int32_t x;
+    std::int32_t y;
+    std::uint32_t bits;
+  };
+  const std::array<Case, 8> cases{{
+      {{100, 25, 50, 1}, {1024, 1024}, 0, 0, 0x4160cd13U},
+      {{100, 25, 50, 1}, {1024, 1024}, 1, 0, 0x422f2258U},
+      {{100, 25, 50, 1}, {1024, 1024}, 1023, 1023, 0x42a11233U},
+      {{60, 40, 30, 895}, {1600, 1200}, 517, 333, 0xc08dcb0eU},
+      {{60, 40, 30, -2147483647}, {1600, 1200}, 517, 333, 0x41bccae4U},
+      {{35, 100, 0, 7}, {6000, 4000}, 5999, 1, 0xbf1f2bfeU},
+      {{35, 0, 100, 7}, {200, 100}, -40, -7, 0xc08998b7U},
+      {{80, 60, 50, 42}, {4096, 4096, 3}, 200, 100, 0xc159bf10U},
+  }};
+  bool all = true;
+  for (const auto& entry : cases) {
+    const auto value = patchy::GrainField(entry.settings, entry.canvas).at(entry.x, entry.y);
+    const auto bits = std::bit_cast<std::uint32_t>(value);
+    if (bits != entry.bits) {
+      std::cerr << "grain at " << entry.x << ',' << entry.y << ": " << value << " 0x" << std::hex << bits << std::dec
+                << '\n';
+      all = false;
+    }
+  }
+  CHECK(all);
+  // The stored seed is never zero, and the same bits always give the same seed.
+  CHECK(patchy::grain_seed_from_bits(0) == 1896895516);
+  CHECK(patchy::grain_seed_from_bits(895) == 1814105440);
+  for (std::uint64_t bits = 0; bits < 2000U; ++bits) {
+    CHECK(patchy::grain_seed_from_bits(bits) > 0);
+  }
+}
+
+// One pixel, a row, a patch and the whole picture give the same value for a document pixel.
+void grain_field_is_the_same_in_any_piece() {
+  constexpr patchy::Rect kArea{100, 60, 150, 90};
+  for (const auto& settings :
+       {kTestGrain, patchy::GrainAdjustment{100, 0, 0, 3}, patchy::GrainAdjustment{100, 100, 100, 3}}) {
+    for (const int level : {0, 1, 3, 6}) {
+      auto canvas = kGrainCanvas;
+      canvas.level = level;
+      const auto area = level > 3 ? patchy::Rect{3, 2, 20, 12} : kArea;
+      const auto whole = grain_values(settings, canvas, area);
+      const auto value = [&](std::int32_t x, std::int32_t y) {
+        return whole[static_cast<std::size_t>(y - area.y) * static_cast<std::size_t>(area.width) +
+                     static_cast<std::size_t>(x - area.x)];
+      };
+      const patchy::GrainField field(settings, canvas);
+      bool points = true;
+      for (std::int32_t y = area.y; y < area.y + area.height; y += 7) {
+        for (std::int32_t x = area.x; x < area.x + area.width; x += 5) {
+          points = points && field.at(x, y) == value(x, y);
+        }
+      }
+      CHECK(points);
+      const patchy::Rect patch{area.x + 5, area.y + 3, area.width - 9, area.height - 4};
+      const auto part = grain_values(settings, canvas, patch);
+      bool same = true;
+      for (std::int32_t y = 0; y < patch.height; ++y) {
+        for (std::int32_t x = 0; x < patch.width; ++x) {
+          same = same && part[static_cast<std::size_t>(y) * static_cast<std::size_t>(patch.width) +
+                              static_cast<std::size_t>(x)] == value(patch.x + x, patch.y + y);
+        }
+      }
+      CHECK(same);
+    }
+  }
+  // Another seed is another pattern, and Amount 0 is no grain at all.
+  auto other = kTestGrain;
+  other.seed = 896;
+  CHECK(grain_values(other, kGrainCanvas, kArea) != grain_values(kTestGrain, kGrainCanvas, kArea));
+  other = kTestGrain;
+  other.amount = 0;
+  const auto nothing = grain_values(other, kGrainCanvas, kArea);
+  CHECK(std::all_of(nothing.begin(), nothing.end(), [](float value) { return value == 0.0F; }));
+  // Amount only scales.
+  auto half = kTestGrain;
+  half.amount = 30;
+  const auto full_values = grain_values(kTestGrain, kGrainCanvas, kArea);
+  const auto half_values = grain_values(half, kGrainCanvas, kArea);
+  for (std::size_t i = 0; i < full_values.size(); i += 97U) {
+    CHECK(std::abs(full_values[i] - 2.0F * half_values[i]) < 0.001F);
+  }
+}
+
+void grain_transfer_keeps_black_white_and_grays() {
+  using patchy::RgbColor;
+  for (const float offset : {-90.0F, -12.5F, 0.0F, 3.25F, 90.0F}) {
+    CHECK((patchy::apply_grain(RgbColor{0, 0, 0}, offset) == RgbColor{0, 0, 0}));
+    CHECK((patchy::apply_grain(RgbColor{255, 255, 255}, offset) == RgbColor{255, 255, 255}));
+    for (const auto domain : {patchy::DeepDomain::Encoded, patchy::DeepDomain::Linear}) {
+      CHECK((patchy::apply_grain_deep({0.0F, 0.0F, 0.0F}, offset, domain) == patchy::DeepChannels{0.0F, 0.0F, 0.0F}));
+      CHECK((patchy::apply_grain_deep({255.0F, 255.0F, 255.0F}, offset, domain) ==
+             patchy::DeepChannels{255.0F, 255.0F, 255.0F}));
+    }
+    // Light beyond white keeps its value in a 32-bit document.
+    CHECK((patchy::apply_grain_deep({900.0F, 700.0F, 800.0F}, offset, patchy::DeepDomain::Linear) ==
+           patchy::DeepChannels{900.0F, 700.0F, 800.0F}));
+    for (int gray = 0; gray < 256; gray += 5) {
+      const auto byte = static_cast<std::uint8_t>(gray);
+      const auto out = patchy::apply_grain(RgbColor{byte, byte, byte}, offset);
+      CHECK(out.red == out.green && out.green == out.blue);
+      // A full step away from black and white, a gray moves by the offset itself.
+      if (gray >= 13 && gray <= 242) {
+        const auto expected = std::clamp(std::floor(static_cast<double>(gray) + static_cast<double>(offset) + 0.5), 0.0, 255.0);
+        CHECK(static_cast<double>(out.red) == expected);
+      }
+    }
+  }
+  // No offset leaves every color alone.
+  for (const auto color : {RgbColor{200, 30, 30}, RgbColor{10, 90, 250}, RgbColor{1, 2, 3}, RgbColor{254, 255, 250}}) {
+    CHECK(patchy::apply_grain(color, 0.0F) == color);
+  }
+  // The deep forms agree with the 8-bit one to its rounding.
+  for (int i = 0; i < 400; ++i) {
+    const auto hash = patchy::splitmix64(static_cast<std::uint64_t>(i));
+    const RgbColor color{static_cast<std::uint8_t>(hash), static_cast<std::uint8_t>(hash >> 8U),
+                         static_cast<std::uint8_t>(hash >> 16U)};
+    const float offset = static_cast<float>(static_cast<int>((hash >> 24U) & 0x7FU) - 64) / 2.0F;
+    const auto flat = patchy::apply_grain(color, offset);
+    const auto deep = patchy::apply_grain_deep(
+        {static_cast<float>(color.red), static_cast<float>(color.green), static_cast<float>(color.blue)}, offset,
+        patchy::DeepDomain::Encoded);
+    CHECK(std::abs(deep[0] - static_cast<float>(flat.red)) <= 0.52F);
+    CHECK(std::abs(deep[1] - static_cast<float>(flat.green)) <= 0.52F);
+    CHECK(std::abs(deep[2] - static_cast<float>(flat.blue)) <= 0.52F);
+  }
+}
+
+// Strength and coarseness against numbers measured from Photoshop 2027's output
+// (docs/adjustment-kinds-photoshop-27.md, "Grain"): the deviation in levels at Amount 50 and
+// the correlation of pixels side by side. Photoshop's finest dots are more evenly spaced, a
+// recorded difference, so the correlation is held tightly only at Roughness 100.
+void grain_statistics_match_photoshop_2027() {
+  const auto statistics = [](const patchy::GrainAdjustment& settings, const patchy::GrainCanvas& canvas) {
+    constexpr patchy::Rect kArea{64, 64, 384, 384};
+    const auto values = grain_values(settings, canvas, kArea);
+    double mean = 0.0;
+    for (const auto value : values) {
+      mean += static_cast<double>(value);
+    }
+    mean /= static_cast<double>(values.size());
+    double variance = 0.0;
+    double neighbor = 0.0;
+    for (std::size_t i = 0; i + 1U < values.size(); ++i) {
+      const auto here = static_cast<double>(values[i]) - mean;
+      variance += here * here;
+      neighbor += here * (static_cast<double>(values[i + 1U]) - mean);
+    }
+    return std::array<double, 3>{mean, std::sqrt(variance / static_cast<double>(values.size())), neighbor / variance};
+  };
+  struct Target {
+    patchy::GrainCanvas canvas;
+    int size;
+    int roughness;
+    double deviation;
+    double correlation;
+  };
+  constexpr std::array<Target, 14> targets{{{{512, 512}, 25, 50, 22.63, -0.163},
+                                            {{1024, 1024}, 0, 0, 39.97, -0.253},
+                                            {{1024, 1024}, 25, 50, 20.18, -0.102},
+                                            {{1024, 1024}, 25, 100, 19.74, 0.196},
+                                            {{1024, 1024}, 100, 0, 20.40, 0.082},
+                                            {{1024, 1024}, 100, 100, 14.13, 0.530},
+                                            {{2048, 2048}, 25, 50, 15.29, 0.072},
+                                            {{2048, 2048}, 100, 50, 7.38, 0.711},
+                                            {{4096, 4096}, 25, 50, 9.64, 0.453},
+                                            {{4096, 1024}, 25, 100, 13.85, 0.552},
+                                            {{1024, 4096}, 100, 50, 6.44, 0.846},
+                                            {{6000, 4000}, 25, 50, 8.49, 0.575},
+                                            {{6000, 4000}, 25, 100, 11.65, 0.741},
+                                            {{6000, 4000}, 0, 100, 22.54, 0.088}}};
+  for (const auto& target : targets) {
+    const auto measured = statistics({50, target.size, target.roughness, 802}, target.canvas);
+    const double slack = target.roughness == 100 ? 0.05 : target.roughness == 50 ? 0.23 : 0.28;
+    const bool matches = std::abs(measured[1] / target.deviation - 1.0) < 0.04 &&
+                         measured[2] - target.correlation > -0.05 && measured[2] - target.correlation < slack;
+    if (!matches) {
+      std::cerr << "grain " << target.canvas.width << 'x' << target.canvas.height << " size " << target.size
+                << " roughness " << target.roughness << ": deviation " << measured[1] << " for " << target.deviation
+                << ", correlation " << measured[2] << " for " << target.correlation << '\n';
+    }
+    CHECK(matches);
+  }
+  constexpr patchy::GrainCanvas kSquare{1024, 1024};
+  const auto base = statistics({100, 25, 50, 802}, kSquare);
+  CHECK(std::abs(base[0]) < 1.0);
+  const auto amount = statistics({50, 25, 50, 802}, kSquare);
+  CHECK(std::abs(amount[1] * 2.0 - base[1]) < 0.01);
+  // Size makes the grain coarser, and weaker per pixel.
+  const auto fine = statistics({100, 0, 50, 802}, kSquare);
+  const auto coarse = statistics({100, 100, 50, 802}, kSquare);
+  CHECK(fine[2] < base[2] && base[2] < coarse[2]);
+  // Roughness 100 reads only the wide lattice, 0 only the fine one.
+  const auto smooth = statistics({100, 50, 0, 802}, kSquare);
+  const auto rough = statistics({100, 50, 100, 802}, kSquare);
+  CHECK(smooth[2] < rough[2]);
+  // The pattern grows with the picture, and a small one keeps its finest grain at every Size.
+  const auto large = statistics({100, 25, 50, 802}, {4096, 4096});
+  CHECK(large[2] > base[2]);
+  CHECK(statistics({100, 0, 50, 802}, {400, 400}) == statistics({100, 100, 50, 802}, {400, 400}));
+}
+
+patchy::Document grain_test_document(std::int32_t width, std::int32_t height, const patchy::GrainAdjustment& grain) {
+  patchy::Document document(width, height, patchy::PixelFormat::rgba8());
+  patchy::PixelBuffer pixels(width, height, patchy::PixelFormat::rgba8());
+  for (std::int32_t y = 0; y < height; ++y) {
+    for (std::int32_t x = 0; x < width; ++x) {
+      auto* pixel = pixels.pixel(x, y);
+      pixel[0] = static_cast<std::uint8_t>(40 + (x * 180) / width);
+      pixel[1] = static_cast<std::uint8_t>(60 + (y * 140) / height);
+      pixel[2] = static_cast<std::uint8_t>(x % 3 == 0 ? 90 : 150);
+      pixel[3] = 255;
+    }
+  }
+  document.add_pixel_layer("Paint", std::move(pixels));
+  patchy::Layer layer(document.allocate_layer_id(), "Grain", patchy::LayerKind::Adjustment);
+  layer.set_bounds(patchy::Rect::from_size(width, height));
+  patchy::AdjustmentSettings settings;
+  settings.kind = patchy::AdjustmentKind::Grain;
+  settings.grain = grain;
+  patchy::configure_adjustment_layer(layer, settings);
+  document.add_layer(std::move(layer));
+  return document;
+}
+
+// The layer changes each pixel by exactly its field value, in every depth and every writer.
+void grain_layer_renders_alike_at_every_depth() {
+  constexpr std::int32_t kWidth = 200;
+  constexpr std::int32_t kHeight = 140;
+  const auto document = grain_test_document(kWidth, kHeight, kTestGrain);
+  const auto stored = patchy::adjustment_settings_from_layer(document.layers().back());
+  CHECK(stored.has_value() && stored->kind == patchy::AdjustmentKind::Grain && stored->grain == kTestGrain);
+  const auto& source = document.layers().front().pixels();
+  const auto values = grain_values(kTestGrain, {kWidth, kHeight}, patchy::Rect::from_size(kWidth, kHeight));
+  const auto flat = patchy::Compositor{}.flatten_rgb8(document);
+  const auto rgba = patchy::flatten_document_rgba8(document);
+  bool same = true;
+  int changed = 0;
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      const auto* in = source.pixel(x, y);
+      const patchy::RgbColor color{in[0], in[1], in[2]};
+      const auto expected =
+          patchy::apply_grain(color, values[static_cast<std::size_t>(y) * static_cast<std::size_t>(kWidth) +
+                                            static_cast<std::size_t>(x)]);
+      const auto* out = flat.pixel(x, y);
+      const auto* out_rgba = rgba.pixel(x, y);
+      same = same && (patchy::RgbColor{out[0], out[1], out[2]} == expected) &&
+             (patchy::RgbColor{out_rgba[0], out_rgba[1], out_rgba[2]} == expected) && out_rgba[3] == 255;
+      changed += color == expected ? 0 : 1;
+    }
+  }
+  CHECK(same);
+  CHECK(changed > kWidth * kHeight / 2);
+
+  // 16-bit: the same grain, unrounded. 32-bit: the same grain once encoded for display.
+  for (const auto depth : {patchy::BitDepth::UInt16, patchy::BitDepth::Float32}) {
+    auto deep_document = document;
+    patchy::convert_document_depth(deep_document, depth);
+    const auto deep = patchy::Compositor{}.flatten_rgba_deep(deep_document);
+    const auto back = patchy::convert_pixel_buffer_depth(deep, patchy::BitDepth::UInt8, patchy::SampleKind::Color);
+    int worst = 0;
+    for (std::int32_t y = 0; y < kHeight; ++y) {
+      for (std::int32_t x = 0; x < kWidth; ++x) {
+        for (int channel = 0; channel < 3; ++channel) {
+          worst = std::max(worst, std::abs(static_cast<int>(back.pixel(x, y)[channel]) -
+                                           static_cast<int>(flat.pixel(x, y)[channel])));
+        }
+      }
+    }
+    if (worst > 1) {
+      std::cerr << "depth " << static_cast<int>(depth) << ": " << worst << " levels from the 8-bit render\n";
+    }
+    CHECK(worst <= 1);
+  }
+
+  // Amount 0 is the picture itself.
+  auto none = kTestGrain;
+  none.amount = 0;
+  const auto untouched = patchy::Compositor{}.flatten_rgb8(grain_test_document(kWidth, kHeight, none));
+  bool unchanged = true;
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      unchanged = unchanged && std::equal(untouched.pixel(x, y), untouched.pixel(x, y) + 3, source.pixel(x, y));
+    }
+  }
+  CHECK(unchanged);
+}
+
+void grain_layer_respects_mask_opacity_clipping_and_groups() {
+  constexpr std::int32_t kWidth = 96;
+  constexpr std::int32_t kHeight = 64;
+  const auto document = grain_test_document(kWidth, kHeight, kTestGrain);
+  const auto full = patchy::Compositor{}.flatten_rgb8(document);
+  const auto& source = document.layers().front().pixels();
+
+  // Hidden by the mask on the left, half opacity on the right.
+  auto masked = document;
+  {
+    patchy::PixelBuffer mask(kWidth, kHeight, patchy::PixelFormat::gray8());
+    for (std::int32_t y = 0; y < kHeight; ++y) {
+      for (std::int32_t x = 0; x < kWidth; ++x) {
+        mask.pixel(x, y)[0] = x < kWidth / 2 ? 0U : 255U;
+      }
+    }
+    auto& layer = masked.layers().back();
+    layer.set_mask(patchy::LayerMask{patchy::Rect::from_size(kWidth, kHeight), std::move(mask), 255, false});
+    layer.set_opacity(0.5F);
+  }
+  const auto halved = patchy::Compositor{}.flatten_rgb8(masked);
+  bool left = true;
+  bool right = true;
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      for (int channel = 0; channel < 3; ++channel) {
+        const int before = source.pixel(x, y)[channel];
+        const int after = halved.pixel(x, y)[channel];
+        if (x < kWidth / 2) {
+          left = left && after == before;
+        } else {
+          right = right && std::abs(2 * after - before - full.pixel(x, y)[channel]) <= 1;
+        }
+      }
+    }
+  }
+  CHECK(left);
+  CHECK(right);
+
+  // Inside a Pass Through group, and clipped to a layer covering the whole canvas, the
+  // pattern stays where the document pixels are.
+  auto grouped = grain_test_document(kWidth, kHeight, kTestGrain);
+  {
+    auto grain_layer = std::as_const(grouped).layers().back();
+    grouped.layers().pop_back();
+    patchy::Layer group(grouped.allocate_layer_id(), "Group", patchy::LayerKind::Group);
+    group.set_blend_mode(patchy::BlendMode::PassThrough);
+    group.add_child(std::move(grain_layer));
+    grouped.add_layer(std::move(group));
+  }
+  CHECK(std::ranges::equal(patchy::Compositor{}.flatten_rgb8(grouped).data(), full.data()));
+
+  auto clipped = document;
+  clipped.layers().back().set_clipped(true);
+  CHECK(std::ranges::equal(patchy::Compositor{}.flatten_rgb8(clipped).data(), full.data()));
+
+  // Clipped to a small offset layer, only that layer's pixels get grain, and the same grain.
+  auto patch_document = grain_test_document(kWidth, kHeight, kTestGrain);
+  {
+    auto grain_layer = std::as_const(patch_document).layers().back();
+    patch_document.layers().pop_back();
+    patchy::PixelBuffer patch(20, 16, patchy::PixelFormat::rgba8());
+    for (std::int32_t y = 0; y < 16; ++y) {
+      for (std::int32_t x = 0; x < 20; ++x) {
+        std::copy_n(std::as_const(source).pixel(30 + x, 21 + y), 4, patch.pixel(x, y));
+      }
+    }
+    patchy::Layer patch_layer(patch_document.allocate_layer_id(), "Patch", std::move(patch));
+    patch_layer.set_bounds(patchy::Rect{30, 21, 20, 16});
+    patch_document.add_layer(std::move(patch_layer));
+    grain_layer.set_clipped(true);
+    patch_document.add_layer(std::move(grain_layer));
+  }
+  const auto patched = patchy::Compositor{}.flatten_rgb8(patch_document);
+  bool inside = true;
+  bool outside = true;
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      const bool in_patch = x >= 30 && x < 50 && y >= 21 && y < 37;
+      const auto* expected = in_patch ? full.pixel(x, y) : source.pixel(x, y);
+      const bool equal = std::equal(patched.pixel(x, y), patched.pixel(x, y) + 3, expected);
+      inside = inside && (!in_patch || equal);
+      outside = outside && (in_patch || equal);
+    }
+  }
+  CHECK(inside);
+  CHECK(outside);
+}
+
+// Large enough for the threaded strips (4 megapixels): every row is the field's own value, so
+// no strip edge shows, whatever the thread count.
+void grain_layer_has_no_strip_edges() {
+  constexpr std::int32_t kWidth = 2100;
+  constexpr std::int32_t kHeight = 1950;
+  patchy::Document document(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  patchy::PixelBuffer gray(kWidth, kHeight, patchy::PixelFormat::rgba8());
+  std::ranges::fill(gray.data(), std::uint8_t{128});
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      gray.pixel(x, y)[3] = 255;
+    }
+  }
+  document.add_pixel_layer("Gray", std::move(gray));
+  {
+    auto source = grain_test_document(8, 8, kTestGrain);
+    auto layer = std::as_const(source).layers().back();
+    layer.set_bounds(patchy::Rect::from_size(kWidth, kHeight));
+    document.add_layer(std::move(layer));
+  }
+  const auto values = grain_values(kTestGrain, {kWidth, kHeight}, patchy::Rect::from_size(kWidth, kHeight));
+  const auto flat = patchy::Compositor{}.flatten_rgb8(document);
+  const auto rgba = patchy::flatten_document_rgba8(document);
+  std::int64_t wrong = 0;
+  for (std::int32_t y = 0; y < kHeight; ++y) {
+    for (std::int32_t x = 0; x < kWidth; ++x) {
+      const auto expected = static_cast<std::uint8_t>(std::clamp(
+          std::floor(128.0 + static_cast<double>(values[static_cast<std::size_t>(y) * static_cast<std::size_t>(kWidth) +
+                                                        static_cast<std::size_t>(x)]) +
+                     0.5),
+          0.0, 255.0));
+      wrong += flat.pixel(x, y)[0] == expected && rgba.pixel(x, y)[0] == expected ? 0 : 1;
+    }
+  }
+  CHECK(wrong == 0);
+}
+
+// A canvas preview composited at a reduced size shows the grain the full-size picture has.
+void grain_preview_shows_the_mean_of_full_size_grain() {
+  constexpr std::int32_t kWidth = 640;
+  constexpr std::int32_t kHeight = 480;
+  const auto document = grain_test_document(kWidth, kHeight, kTestGrain);
+  CHECK(!document.preview_reduction().has_value());
+  const auto full = grain_values(kTestGrain, {kWidth, kHeight}, patchy::Rect::from_size(kWidth, kHeight));
+  for (const int level : {1, 2}) {
+    const auto scaled = patchy::build_preview_scaled_document(document, level);
+    CHECK(scaled.preview_reduction().has_value() && scaled.preview_reduction()->level == level &&
+          scaled.preview_reduction()->width == kWidth && scaled.preview_reduction()->height == kHeight);
+    const auto reduced = grain_values(kTestGrain, {kWidth, kHeight, level}, {10, 12, 40, 30});
+    const auto block = std::int32_t{1} << level;
+    double worst = 0.0;
+    for (std::int32_t y = 0; y < 30; ++y) {
+      for (std::int32_t x = 0; x < 40; ++x) {
+        double sum = 0.0;
+        for (std::int32_t v = 0; v < block; ++v) {
+          for (std::int32_t u = 0; u < block; ++u) {
+            sum += static_cast<double>(
+                full[static_cast<std::size_t>((12 + y) * block + v) * static_cast<std::size_t>(kWidth) +
+                     static_cast<std::size_t>((10 + x) * block + u)]);
+          }
+        }
+        worst = std::max(worst, std::abs(sum / (block * block) -
+                                         static_cast<double>(reduced[static_cast<std::size_t>(y) * 40U +
+                                                                     static_cast<std::size_t>(x)])));
+      }
+    }
+    CHECK(worst < 1e-4);
+    // The reduced picture itself: each pixel moved by its block's mean.
+    const auto preview = patchy::Compositor{}.flatten_rgb8(scaled);
+    const auto& base = scaled.layers().front().pixels();
+    bool same = true;
+    for (std::int32_t y = 0; y < 30; ++y) {
+      for (std::int32_t x = 0; x < 40; ++x) {
+        const auto* in = base.pixel(10 + x, 12 + y);
+        const auto* out = preview.pixel(10 + x, 12 + y);
+        const auto expected = patchy::apply_grain(
+            patchy::RgbColor{in[0], in[1], in[2]},
+            reduced[static_cast<std::size_t>(y) * 40U + static_cast<std::size_t>(x)]);
+        same = same && (patchy::RgbColor{out[0], out[1], out[2]} == expected);
+      }
+    }
+    CHECK(same);
+  }
+}
+
+// Photoshop 27's Grain block ('grnA', GitHub issue 895): a version 16 descriptor holding only
+// the values off their defaults. An unedited block is written back as it was; an edited one
+// and a new layer's are written in Photoshop's own order.
+void psd_grain_reads_and_writes_grna() {
+  const auto descriptor_block = [](std::initializer_list<std::pair<std::string_view, std::int32_t>> longs) {
+    std::vector<std::uint8_t> bytes{0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
+                                    0x00, 0x00, 0x00, 0x00, 'n',  'u',  'l',  'l'};
+    const auto put_u32 = [&bytes](std::uint32_t value) {
+      for (int shift = 24; shift >= 0; shift -= 8) {
+        bytes.push_back(static_cast<std::uint8_t>(value >> shift));
+      }
+    };
+    put_u32(static_cast<std::uint32_t>(longs.size()));
+    for (const auto& [key, value] : longs) {
+      put_u32(static_cast<std::uint32_t>(key.size()));
+      bytes.insert(bytes.end(), key.begin(), key.end());
+      bytes.insert(bytes.end(), {'l', 'o', 'n', 'g'});
+      put_u32(static_cast<std::uint32_t>(value));
+    }
+    while (bytes.size() % 4U != 0U) {
+      bytes.push_back(0);
+    }
+    return bytes;
+  };
+  const auto block_of = [](const patchy::Document& document) {
+    return psd_layer_block_payload(
+        psd_layer_extra_data(patchy::psd::DocumentIo::write_layered_rgb8(document),
+                             static_cast<std::int16_t>(document.layers().size() - 1U)),
+        "grnA");
+  };
+  struct Case {
+    std::vector<std::uint8_t> payload;
+    std::size_t size;
+    patchy::GrainAdjustment expected;
+  };
+  // The sizes are those of the blocks Photoshop 2027 wrote for the same settings.
+  const std::array<Case, 4> cases{{
+      {descriptor_block({}), 24U, {0, 25, 50, 0}},
+      {descriptor_block({{"grainAmount", 40}, {"grainSeed", 802}}), 68U, {40, 25, 50, 802}},
+      {descriptor_block({{"grainAmount", 70}, {"grainSize", 60}, {"grainRoughness", 20}, {"grainSeed", 7}}),
+       116U,
+       {70, 60, 20, 7}},
+      // Another order and a value left out: read, and kept as it was.
+      {descriptor_block({{"grainSeed", -5}, {"grainAmount", 12}}), 68U, {12, 25, 50, -5}},
+  }};
+  for (const auto& entry : cases) {
+    CHECK(entry.payload.size() == entry.size);
+    std::vector<std::string> notices;
+    patchy::psd::ReadOptions options;
+    options.notices = &notices;
+    auto document =
+        patchy::psd::DocumentIo::read(single_adjustment_layer_psd({{{'g', 'r', 'n', 'A'}, entry.payload}}), options);
+    CHECK(notices.empty());
+    CHECK(document.layers().size() == 1U);
+    const auto& layer = std::as_const(document).layers().front();
+    CHECK(layer.kind() == patchy::LayerKind::Adjustment);
+    CHECK(patchy::adjustment_placeholder_kind(layer).empty());
+    auto settings = patchy::adjustment_settings_from_layer(layer);
+    CHECK(settings.has_value() && settings->kind == patchy::AdjustmentKind::Grain && settings->grain == entry.expected);
+    CHECK(block_of(document) == entry.payload);
+    // OK without a change keeps the bytes; a slider moved rewrites them and keeps the seed.
+    patchy::configure_adjustment_layer(document.layers().front(), *settings);
+    CHECK(block_of(document) == entry.payload);
+    settings->grain.amount = 55;
+    settings->grain.size = 25;
+    settings->grain.roughness = 80;
+    patchy::configure_adjustment_layer(document.layers().front(), *settings);
+    const auto edited = entry.expected.seed == 0
+                            ? descriptor_block({{"grainAmount", 55}, {"grainRoughness", 80}})
+                            : descriptor_block({{"grainAmount", 55}, {"grainRoughness", 80},
+                                                {"grainSeed", entry.expected.seed}});
+    CHECK(block_of(document) == edited);
+    const auto reread = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document));
+    const auto reread_settings = patchy::adjustment_settings_from_layer(reread.layers().front());
+    CHECK(reread_settings.has_value() && reread_settings->grain == settings->grain);
+  }
+
+  // A layer made in Patchy: one 'grnA' block, and the picture renders the same after reopening.
+  const auto fresh = grain_test_document(90, 70, kTestGrain);
+  CHECK(block_of(fresh) ==
+        descriptor_block({{"grainAmount", 60}, {"grainSize", 40}, {"grainRoughness", 30}, {"grainSeed", 895}}));
+  const auto reopened = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(fresh));
+  CHECK(std::ranges::equal(patchy::Compositor{}.flatten_rgb8(reopened).data(),
+                           patchy::Compositor{}.flatten_rgb8(fresh).data()));
+  CHECK(patchy::psd::is_understood_layer_block_key("grnA"));
+
+  // Left for a check in Photoshop: layers made in Patchy, at 8 and 16 bits.
+  std::filesystem::create_directories("test-artifacts");
+  for (const auto depth : {patchy::BitDepth::UInt8, patchy::BitDepth::UInt16}) {
+    auto sheet = grain_test_document(640, 480, kTestGrain);
+    sheet.layers().back().set_name("Patchy Grain 60 40 30 seed 895");
+    if (depth == patchy::BitDepth::UInt16) {
+      patchy::convert_document_depth(sheet, depth);
+    }
+    const auto path = std::filesystem::path("test-artifacts") /
+                      (depth == patchy::BitDepth::UInt8 ? "grain-895.psd" : "grain-895-16.psd");
+    patchy::psd::DocumentIo::write_layered_rgb8_file(sheet, path);
+    const auto settings = patchy::adjustment_settings_from_layer(patchy::psd::DocumentIo::read_file(path).layers().back());
+    CHECK(settings.has_value() && settings->grain == kTestGrain);
+  }
+
+  // Values outside the sliders' range are held to it, and their block still comes back as it was.
+  const auto wild = descriptor_block({{"grainAmount", 400}, {"grainSize", -3}, {"grainSeed", 1}});
+  const auto wild_document = patchy::psd::DocumentIo::read(single_adjustment_layer_psd({{{'g', 'r', 'n', 'A'}, wild}}));
+  const auto wild_settings = patchy::adjustment_settings_from_layer(wild_document.layers().front());
+  CHECK(wild_settings.has_value() && wild_settings->grain == patchy::GrainAdjustment({100, 0, 50, 1}));
+  CHECK(block_of(wild_document) == wild);
+}
+
+// Photoshop 27's Clarity and Dehaze ('clrd') adjustment layer (GitHub issue 802), and a Grain
+// ('grnA') block holding a key Patchy does not know, open as named placeholders: not applied,
+// one notice, their sliders readable for the Layers panel (a key left out is at its default),
+// the block written back byte for byte. The blocks are the documented layout written out by
+// hand: u32 version 16, an empty name, class 'null', then one long per slider that is off its
+// default.
+void psd_clarity_dehaze_and_unknown_grain_open_as_named_placeholders() {
   // `newer_algorithm` adds Color and Vibrance's useLegacy false.
   const auto descriptor_block = [](std::initializer_list<std::pair<std::string_view, std::int32_t>> longs,
                                    bool newer_algorithm = false) {
@@ -3478,14 +4070,10 @@ void psd_clarity_dehaze_and_grain_open_as_named_placeholders() {
        {{"clarity", 40}, {"dehaze", -30}}},
       {{'g', 'r', 'n', 'A'},
        "grain",
-       descriptor_block({}),
-       {{"grainAmount", 0}, {"grainSize", 25}, {"grainRoughness", 50}}},
-      {{'g', 'r', 'n', 'A'},
-       "grain",
-       descriptor_block({{"grainAmount", 40}, {"grainRoughness", 20}, {"grainSeed", 802}}),
+       descriptor_block({{"grainAmount", 40}, {"grainRoughness", 20}, {"grainSeed", 802}, {"grainMonochrome", 1}}),
        {{"grainAmount", 40}, {"grainSize", 25}, {"grainRoughness", 20}}},
   };
-  // The empty descriptor is Photoshop's own new-layer block for both kinds, 24 bytes.
+  // The empty descriptor is Photoshop's own new-layer block, 24 bytes.
   CHECK(cases.front().payload.size() == 24U);
   for (const auto& entry : cases) {
     std::vector<std::string> notices;
@@ -3500,7 +4088,7 @@ void psd_clarity_dehaze_and_grain_open_as_named_placeholders() {
     CHECK(patchy::adjustment_placeholder_kind(layer) == entry.kind);
     CHECK(notices.size() == 1U && notices.front().find("cannot apply yet") != std::string::npos &&
           notices.front().find("Clarity and Dehaze") != std::string::npos &&
-          notices.front().find("Grain") != std::string::npos);
+          notices.front().find("Grain") == std::string::npos);
     const auto values = patchy::psd::adjustment_placeholder_values(layer);
     CHECK(values.size() == entry.expected.size());
     for (std::size_t index = 0; index < values.size() && index < entry.expected.size(); ++index) {
@@ -5998,8 +6586,17 @@ std::vector<patchy::test::TestCase> adjustments_curves_tests() {
        psd_unsupported_adjustments_import_as_placeholders_and_round_trip},
       {"psd_light_opens_as_named_placeholder_and_round_trips",
        psd_light_opens_as_named_placeholder_and_round_trips},
-      {"psd_clarity_dehaze_and_grain_open_as_named_placeholders",
-       psd_clarity_dehaze_and_grain_open_as_named_placeholders},
+      {"psd_clarity_dehaze_and_unknown_grain_open_as_named_placeholders",
+       psd_clarity_dehaze_and_unknown_grain_open_as_named_placeholders},
+      {"grain_field_values_are_pinned", grain_field_values_are_pinned},
+      {"grain_field_is_the_same_in_any_piece", grain_field_is_the_same_in_any_piece},
+      {"grain_transfer_keeps_black_white_and_grays", grain_transfer_keeps_black_white_and_grays},
+      {"grain_statistics_match_photoshop_2027", grain_statistics_match_photoshop_2027},
+      {"grain_layer_renders_alike_at_every_depth", grain_layer_renders_alike_at_every_depth},
+      {"grain_layer_respects_mask_opacity_clipping_and_groups", grain_layer_respects_mask_opacity_clipping_and_groups},
+      {"grain_layer_has_no_strip_edges", grain_layer_has_no_strip_edges},
+      {"grain_preview_shows_the_mean_of_full_size_grain", grain_preview_shows_the_mean_of_full_size_grain},
+      {"psd_grain_reads_and_writes_grna", psd_grain_reads_and_writes_grna},
       {"psd_channel_mixer_reads_and_writes_mixr", psd_channel_mixer_reads_and_writes_mixr},
       {"channel_mixer_matches_photoshop_2026_calibration", channel_mixer_matches_photoshop_2026_calibration},
       {"psd_photo_filter_reads_and_writes_phfl", psd_photo_filter_reads_and_writes_phfl},

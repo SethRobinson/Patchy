@@ -1010,6 +1010,8 @@ QColor adjustment_kind_thumbnail_accent(std::optional<AdjustmentKind> kind) {
       return QColor(230, 140, 170);
     case AdjustmentKind::Vibrance:
       return QColor(255, 115, 150);
+    case AdjustmentKind::Grain:
+      return QColor(205, 190, 165);
   }
   return QColor(145, 175, 215);
 }
@@ -1194,6 +1196,11 @@ QString adjustment_settings_summary(const Layer& layer) {
     case AdjustmentKind::SelectiveColor:
       return settings->selective_color.absolute ? QObject::tr("Selective Color: absolute")
                                                 : QObject::tr("Selective Color: relative");
+    case AdjustmentKind::Grain:
+      return QObject::tr("Grain: amount %1, size %2, roughness %3")
+          .arg(settings->grain.amount)
+          .arg(settings->grain.size)
+          .arg(settings->grain.roughness);
     case AdjustmentKind::Vibrance:
       if (settings->vibrance.temperature != 0 || settings->vibrance.tint != 0) {
         return QObject::tr("Vibrance: vibrance %1, saturation %2, temperature %3, tint %4")
@@ -1738,6 +1745,9 @@ void draw_adjustment_kind_thumbnail_symbol(QPainter& painter, const AdjustmentSe
       break;
     case AdjustmentKind::Vibrance:
       draw_placeholder_adjustment_thumbnail_symbol(painter, "vibrance");
+      break;
+    case AdjustmentKind::Grain:
+      draw_placeholder_adjustment_thumbnail_symbol(painter, "grain");
       break;
   }
 }

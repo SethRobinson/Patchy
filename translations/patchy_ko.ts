@@ -17888,10 +17888,6 @@ Do you want to replace it?</source>
         <translation>이 HEIC 이미지를 디코딩할 수 없습니다. HEIC 디코딩에는 Flatpak 코덱 확장이 필요합니다. 다음을 사용하여 설치하세요: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>일부 조정 레이어는 Patchy가 아직 적용할 수 없는 종류(Photoshop의 빛, 명료도 및 디헤이즈, 그레인 등)를 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>빛</translation>
@@ -17899,6 +17895,18 @@ Do you want to replace it?</source>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>노출 %1, 대비 %2, 하이라이트 %3, 그림자 %4, 흰색 계열 %5, 검정 계열 %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>일부 조정 레이어는 Patchy가 아직 적용할 수 없는 종류(Photoshop의 빛, 명료도 및 디헤이즈 등)를 사용합니다. 여기서는 효과가 없으며 변경 없이 저장됩니다.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>거칠기</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>그레인: 양 %1, 크기 %2, 거칠기 %3</translation>
     </message>
 </context>
 <context>
@@ -25023,6 +25031,14 @@ Do you want to replace it?</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>색조 큐브, 색상환, 슬라이더가 있는 색상 피커 표시</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>레이어에 필름 같은 그레인 추가</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>편집 가능한 필름 같은 그레인</translation>
     </message>
 </context>
 <context>
@@ -40528,6 +40544,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>&quot;%1&quot;의 레이어 마스크를 &quot;%2&quot;의 내용으로 채웠습니다</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>그레인...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>그레인</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>그레인을 취소했습니다</translation>
     </message>
 </context>
 <context>

@@ -217,6 +217,7 @@ using BlackWhiteSettings = BlackWhiteAdjustment;
 using ColorLookupSettings = ColorLookupAdjustment;
 using SelectiveColorSettings = SelectiveColorAdjustment;
 using VibranceSettings = VibranceAdjustment;
+using GrainSettings = GrainAdjustment;
 using BrightnessContrastSettings = BrightnessContrastAdjustment;
 struct ScannerAcquireResult;
 struct UpdateInfo;
@@ -2176,6 +2177,7 @@ private:
   void gradient_map_dialog();
   void selective_color_dialog();
   void color_lookup_dialog();
+  void grain_dialog();
   // `request` runs the dialog with a preview callback taking the live settings and the layer's
   // original pixels, and returns the accepted settings, or nullopt on Cancel.
   using DirectAdjustmentPreview = std::function<void(bool, const AdjustmentSettings&)>;
@@ -2194,6 +2196,7 @@ private:
   void new_color_lookup_adjustment_layer();
   void new_selective_color_adjustment_layer();
   void new_vibrance_adjustment_layer();
+  void new_grain_adjustment_layer();
   void apply_threshold_adjustment(const ThresholdSettings& settings, bool allow_identity = false);
   void new_exposure_adjustment_layer();
   void apply_exposure_adjustment(const ExposureSettings& settings, bool allow_identity = false);

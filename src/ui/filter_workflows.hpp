@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/adjustment_layer.hpp"
+#include "core/grain.hpp"
 #include "core/layer.hpp"
 #include "core/photo_develop.hpp"
 #include "core/smart_filter.hpp"
@@ -93,6 +94,7 @@ using BlackWhiteSettings = BlackWhiteAdjustment;
 using ColorLookupSettings = ColorLookupAdjustment;
 using SelectiveColorSettings = SelectiveColorAdjustment;
 using VibranceSettings = VibranceAdjustment;
+using GrainSettings = GrainAdjustment;
 class GradientLibrary;
 using BrightnessContrastSettings = BrightnessContrastAdjustment;
 
@@ -255,6 +257,13 @@ void blend_by_selection_coverage(PixelBuffer& result, const PixelBuffer& origina
 [[nodiscard]] std::optional<VibranceSettings> request_vibrance_settings(
     QWidget* parent, std::function<void(bool, const VibranceSettings&)> preview_changed = {},
     VibranceSettings initial = {}, CurvesDialogHooks hooks = {});
+// What a new Grain layer's dialog opens with: a visible Amount (Photoshop's own default of 0
+// shows nothing until it is raised), its Size and Roughness, and a fresh pattern seed.
+[[nodiscard]] GrainSettings new_grain_settings();
+// Amount, Size and Roughness; the seed of `initial` is kept (docs/legal-constraints.md limits
+// Grain to these three controls).
+[[nodiscard]] std::optional<GrainSettings> request_grain_settings(
+    QWidget* parent, std::function<void(bool, const GrainSettings&)> preview_changed = {}, GrainSettings initial = {});
 // Load LUT picks a .cube or .3dl file the user owns (docs/legal-constraints.md); without
 // one the lookup is identity.
 [[nodiscard]] std::optional<ColorLookupSettings> request_color_lookup_settings(
@@ -311,9 +320,10 @@ void apply_color_balance_to_pixels(PixelBuffer& pixels, Rect bounds, const Filte
 // Image > Adjustments for the kinds that reuse an adjustment layer's dialog (Black & White,
 // Vibrance, Exposure, Channel Mixer, Photo Filter, Gradient Map, Selective Color, Color
 // Lookup; #528): the adjustment layer's own transfer (its 8-bit LUT or per-pixel core math,
-// the deep path at 16/32 bits) on every selected pixel; alpha is left untouched.
+// the deep path at 16/32 bits) on every selected pixel; alpha is left untouched. Grain reads
+// each pixel's place on the document, whose size is `canvas`.
 void apply_adjustment_settings_to_pixels(PixelBuffer& pixels, Rect bounds, const FilterSelection& selection,
-                                         const AdjustmentSettings& settings,
+                                         const AdjustmentSettings& settings, const GrainCanvas& canvas,
                                          const FilterProgress* progress = nullptr);
 // Filter > Camera Raw Filter (docs/camera-raw.md): PhotoDeveloper on every selected pixel at
 // the buffer's own depth, a soft selection blended by its coverage; alpha is left untouched.

@@ -12,6 +12,7 @@
 #include "core/vector_raster.hpp"
 
 #include "render/composite_color.hpp"
+#include "render/grain_render.hpp"
 #include "render/layer_knockout.hpp"
 #include "render/layer_render_facade.hpp"
 #include "render/style_mask_cache.hpp"
@@ -1989,9 +1990,10 @@ public:
     restore_restricted(x, y, pre);
   }
 
-  void adjust_color(std::int32_t x, std::int32_t y, const AdjustmentSettings& settings, float amount)
+  template <ColorAdjustment Adjustment>
+  void adjust_color(std::int32_t x, std::int32_t y, const Adjustment& settings, float amount)
     requires requires(Base& base) {
-      base.adjust_color(std::int32_t{}, std::int32_t{}, std::declval<const AdjustmentSettings&>(), 0.0F);
+      base.adjust_color(std::int32_t{}, std::int32_t{}, std::declval<const Adjustment&>(), 0.0F);
     }
   {
     const auto pre = base_.sample_color(x, y);
@@ -2120,6 +2122,47 @@ PixelBuffer group_silhouette_for_render(const Layer& layer, Rect bounds,
                                         bool throw_on_unsupported_pixel_format, StyleMaskProvider* masks,
                                         const PatternStore* patterns, DeepDomain domain = DeepDomain::Encoded);
 
+// The Grain half of composite_adjustment_layer: the same gates, with each pixel's own offset
+// (render/grain_render.hpp) in place of one transfer for every pixel.
+template <typename Target>
+void composite_grain_adjustment(Target& destination, const Layer& layer, const GrainAdjustment& grain, Rect draw_rect,
+                                const std::vector<LayerBoundsOverride>* overrides) {
+  const auto layer_mask_bounds = layer_mask_bounds_for_render(layer, overrides);
+  const auto has_blend_if = layer_has_rendered_blend_if(layer);
+  const auto blend_if = has_blend_if ? layer.blend_if() : LayerBlendIf{};
+  const auto dissolve = layer.blend_mode() == BlendMode::Dissolve;
+  const auto domain = target_domain(destination);
+  const auto layer_amount = layer.opacity() * layer_fill_opacity_for_render(layer);
+  GrainRows rows(grain, draw_rect);
+  for (std::int32_t y = draw_rect.y; y < draw_rect.y + draw_rect.height; ++y) {
+    const auto offsets = rows.row(y);
+    for (std::int32_t x = draw_rect.x; x < draw_rect.x + draw_rect.width; ++x) {
+      auto amount = layer_mask_alpha_for_render(layer, x, y, layer_mask_bounds) * layer_amount;
+      if (amount <= 0.0F) {
+        continue;
+      }
+      const GrainOffset offset{offsets[static_cast<std::size_t>(x - draw_rect.x)]};
+      if (has_blend_if) {
+        const auto underlying = destination.sample_color(x, y);
+        if constexpr (is_deep_target_v<Target>) {
+          const auto adjusted = deep_rgb(apply_grain_deep(deep_channels(underlying.color), offset.value, domain));
+          amount *= blend_if_source_factor_for(blend_if, adjusted, domain) *
+                    blend_if_underlying_alpha_factor(blend_if, underlying, domain);
+        } else {
+          amount *= blend_if_source_alpha_factor(blend_if, apply_grain(underlying.color, offset.value)) *
+                    blend_if_underlying_alpha_factor(blend_if, underlying);
+        }
+      }
+      if (dissolve) {
+        amount = dissolve_coverage(x, y, amount, DissolveField::Layer);
+      }
+      if (amount > 0.0F) {
+        destination.adjust_color(x, y, offset, amount);
+      }
+    }
+  }
+}
+
 template <typename Target>
 void composite_adjustment_layer(Target& destination, const Layer& layer, Rect clip,
                                 const std::vector<LayerBoundsOverride>* overrides,
@@ -2149,6 +2192,10 @@ void composite_adjustment_layer(Target& destination, const Layer& layer, Rect cl
     draw_rect = intersect_rect(draw_rect, bounds);
   }
   if (draw_rect.empty()) {
+    return;
+  }
+  if (settings->kind == AdjustmentKind::Grain) {
+    composite_grain_adjustment(destination, layer, settings->grain, draw_rect, overrides);
     return;
   }
 
@@ -3623,7 +3670,8 @@ public:
     }
   }
 
-  void adjust_color(std::int32_t x, std::int32_t y, const AdjustmentSettings& settings, float amount) {
+  template <ColorAdjustment Adjustment>
+  void adjust_color(std::int32_t x, std::int32_t y, const Adjustment& settings, float amount) {
     amount = clamp_unit(amount);
     x -= rect_.x;
     y -= rect_.y;
@@ -3637,13 +3685,19 @@ public:
     }
     auto* dst = rgb_.data() + index * 3U;
     if constexpr (kDeep) {
-      const auto adjusted = deep_adjuster(settings).apply({dst[0], dst[1], dst[2]});
+      const DeepChannels color{dst[0], dst[1], dst[2]};
+      DeepChannels adjusted;
+      if constexpr (std::is_same_v<Adjustment, GrainOffset>) {
+        adjusted = apply_grain_deep(color, settings.value, domain_);
+      } else {
+        adjusted = deep_adjuster(settings).apply(color);
+      }
       for (int channel = 0; channel < 3; ++channel) {
         dst[channel] = store_channel(adjusted[static_cast<std::size_t>(channel)] * amount +
                                      dst[channel] * (1.0F - amount));
       }
     } else {
-      const auto adjusted = apply_adjustment_to_color(RgbColor{dst[0], dst[1], dst[2]}, settings);
+      const auto adjusted = adjusted_color(RgbColor{dst[0], dst[1], dst[2]}, settings);
       dst[0] = clamp_byte(static_cast<float>(adjusted.red) * amount + static_cast<float>(dst[0]) * (1.0F - amount));
       dst[1] =
           clamp_byte(static_cast<float>(adjusted.green) * amount + static_cast<float>(dst[1]) * (1.0F - amount));
@@ -3863,9 +3917,10 @@ public:
     }
   }
 
-  void adjust_color(std::int32_t x, std::int32_t y, const AdjustmentSettings& settings, float amount)
+  template <ColorAdjustment Adjustment>
+  void adjust_color(std::int32_t x, std::int32_t y, const Adjustment& settings, float amount)
     requires requires(Base& base) {
-      base.adjust_color(std::int32_t{}, std::int32_t{}, std::declval<const AdjustmentSettings&>(), 0.0F);
+      base.adjust_color(std::int32_t{}, std::int32_t{}, std::declval<const Adjustment&>(), 0.0F);
     }
   {
     amount *= mask_alpha(x, y);

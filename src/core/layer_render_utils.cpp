@@ -869,6 +869,7 @@ Document build_preview_scaled_document(const Document& document, int level, Prev
   }
   scaled.resize_canvas(preview_scaled_dimension(document.width(), level),
                        preview_scaled_dimension(document.height(), level));
+  scaled.set_preview_reduction({level, document.width(), document.height()});
   for (auto& layer : scaled.layers()) {
     shrink_layer_for_preview(layer, level, cache);
   }

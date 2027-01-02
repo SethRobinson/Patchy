@@ -17934,16 +17934,24 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -25093,6 +25101,14 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -40588,6 +40604,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

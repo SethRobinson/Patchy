@@ -123,7 +123,10 @@ anchor paints to their native child silhouette, including child masks; this
 temporary native raster is budgeted before allocation. Normal renders have no
 context and retain their existing behavior. Preview compositor calls run
 synchronously on their owning worker and bypass persistent style and style-mask
-caches, so temporary tile masks cannot pollute document caches.
+caches, so temporary tile masks cannot pollute document caches. Its `grain_view`
+maps a tile's pixels back to document pixels for a Grain adjustment layer, whose
+pattern belongs to the document
+([Grain](adjustment-kinds-photoshop-27.md#grain)).
 
 Raster reservations cover retained/new viewport frames, tile layers, split planes,
 masks and conservative effect/group workspace, including halos. Paths and shared

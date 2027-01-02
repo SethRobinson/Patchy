@@ -178,6 +178,9 @@ void MainWindow::populate_new_adjustment_layer_menu(QMenu* menu, const QString& 
                  [this] { new_color_lookup_adjustment_layer(); });
   add_adjustment(QT_TR_NOOP("&Selective Color..."), QStringLiteral("SelectiveColorAdjustment"),
                  AdjustmentKind::SelectiveColor, [this] { new_selective_color_adjustment_layer(); });
+  // No mnemonic: every letter of it is taken in Image > Adjustments, which shares this text.
+  add_adjustment(QT_TR_NOOP("Grain..."), QStringLiteral("GrainAdjustment"), AdjustmentKind::Grain,
+                 [this] { new_grain_adjustment_layer(); });
 }
 
 void MainWindow::new_levels_adjustment_layer() {
@@ -577,6 +580,30 @@ void MainWindow::new_vibrance_adjustment_layer() {
   adjustment.kind = AdjustmentKind::Vibrance;
   adjustment.vibrance = *settings;
   create_adjustment_layer(tr("Vibrance"), adjustment);
+}
+
+void MainWindow::new_grain_adjustment_layer() {
+  std::optional<LayerId> preview_id;
+  const auto restore_active_layer = document().active_layer_id();
+  const auto preview_changed = [this, &preview_id, restore_active_layer](bool enabled, const GrainSettings& grain) {
+    AdjustmentSettings settings;
+    settings.kind = AdjustmentKind::Grain;
+    settings.grain = grain;
+    update_adjustment_layer_preview(tr("Grain"), settings, enabled, preview_id, restore_active_layer);
+  };
+
+  auto preview_edit_lock = lock_preview_dialog_edits();
+  const auto settings = request_grain_settings(this, preview_changed, new_grain_settings());
+  remove_adjustment_layer_preview(preview_id, restore_active_layer);
+  preview_edit_lock.release();
+  if (!settings.has_value()) {
+    statusBar()->showMessage(tr("Cancelled Grain"));
+    return;
+  }
+  AdjustmentSettings adjustment;
+  adjustment.kind = AdjustmentKind::Grain;
+  adjustment.grain = *settings;
+  create_adjustment_layer(tr("Grain"), adjustment);
 }
 
 void MainWindow::new_color_lookup_adjustment_layer() {
@@ -1101,6 +1128,30 @@ std::optional<AdjustmentSettings> MainWindow::request_adjustment_settings(
       if (result.has_value()) {
         accepted_settings = original;
         accepted_settings->vibrance = *result;
+      }
+      break;
+    }
+    case AdjustmentKind::Grain: {
+      // A layer Photoshop made and left at Amount 0 stores no seed: one is picked when the
+      // grain first shows, and every later edit keeps it.
+      auto initial = original.grain;
+      if (initial.seed == 0) {
+        initial.seed = new_grain_settings().seed;
+      }
+      const auto edited = [&original](const GrainSettings& grain) {
+        auto settings = original;
+        settings.grain = grain;
+        if (!grain.has_effect()) {
+          settings.grain.seed = original.grain.seed;
+        }
+        return settings;
+      };
+      const auto preview_changed = [&preview, &edited](bool enabled, const GrainSettings& grain) {
+        preview(enabled ? std::optional<AdjustmentSettings>(edited(grain)) : std::nullopt);
+      };
+      const auto result = request_grain_settings(this, preview_changed, initial);
+      if (result.has_value()) {
+        accepted_settings = edited(*result);
       }
       break;
     }

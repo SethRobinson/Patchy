@@ -17952,10 +17952,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>לא ניתן לפענח תמונת HEIC זו. פענוח HEIC דורש את הרחבת הקודקים של Flatpak; ניתן להתקין אותה באמצעות: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון אור, צלילות והסרת אובך או גרעיניות של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>אור</translation>
@@ -17963,6 +17959,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>חשיפה %1, ניגודיות %2, אזורי אור %3, צללים %4, לבנים %5, שחורים %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון אור או צלילות והסרת אובך של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>חספוס</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>גרעיניות: כמות %1, גודל %2, חספוס %3</translation>
     </message>
 </context>
 <context>
@@ -25112,6 +25120,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>הצגת בורר הצבעים עם קוביית הגוון, הגלגל והמחוונים</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>הוספת גרעיניות דמוית פילם לשכבה</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>גרעיניות דמוית פילם הניתנת לעריכה</translation>
     </message>
 </context>
 <context>
@@ -40680,6 +40696,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>מסכת השכבה של &quot;%1&quot; מולאה מתוך &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>גרעיניות...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>גרעיניות</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>בוטל: גרעיניות</translation>
     </message>
 </context>
 <context>

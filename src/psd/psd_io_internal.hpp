@@ -180,6 +180,7 @@ constexpr std::array<char, 4> kPhotoshopBlackWhiteBlockKey{'b', 'l', 'w', 'h'};
 constexpr std::array<char, 4> kPhotoshopColorLookupBlockKey{'c', 'l', 'r', 'L'};
 constexpr std::array<char, 4> kPhotoshopSelectiveColorBlockKey{'s', 'e', 'l', 'c'};
 constexpr std::array<char, 4> kPhotoshopVibranceBlockKey{'v', 'i', 'b', 'A'};
+constexpr std::array<char, 4> kPhotoshopGrainBlockKey{'g', 'r', 'n', 'A'};
 // version u16, colorize u8, pad u8, colorize h/s/l i16 x3, master h/s/l i16 x3,
 // then six band records of four i16 range stops plus an i16 h/s/l triple, then
 // an undocumented 36-byte trailer Photoshop always writes.
@@ -818,6 +819,12 @@ bool photoshop_vibrance_block_is_color_and_vibrance(std::span<const std::uint8_t
 // useLegacy false for the newer algorithm.
 std::vector<std::uint8_t> photoshop_vibrance_payload(const VibranceAdjustment& settings,
                                                      const UnknownPsdBlock* original);
+// Photoshop 2027's 'grnA' with only keys Patchy knows (grainAmount, grainSize, grainRoughness,
+// grainSeed); nullopt for anything else, which stays the "grain" placeholder.
+std::optional<AdjustmentSettings> parse_photoshop_grain_adjustment(std::span<const std::uint8_t> payload);
+// The original payload when the settings are unchanged; otherwise the descriptor Photoshop
+// writes, which leaves out every value at its default.
+std::vector<std::uint8_t> photoshop_grain_payload(const GrainAdjustment& settings, const UnknownPsdBlock* original);
 std::optional<AdjustmentSettings> parse_photoshop_exposure_adjustment(std::span<const std::uint8_t> payload);
 std::vector<std::uint8_t> photoshop_exposure_payload(const ExposureAdjustment& settings,
                                                      const UnknownPsdBlock* original);

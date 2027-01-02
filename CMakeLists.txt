@@ -154,6 +154,12 @@ if(NOT MSVC)
     src/core/perspective_planes.cpp
     PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
   )
+  # The Grain adjustment's offsets are double lattice math, the same on every toolchain
+  # (grain_field_values_are_pinned).
+  set_source_files_properties(
+    src/core/grain.cpp
+    PROPERTIES COMPILE_OPTIONS "-ffp-contract=off"
+  )
   # Aseprite's component modes truncate after a luminance calculation. A fused
   # multiply-add changes up to 55 pixel values in a 256x256 reference frame.
   set_source_files_properties(
@@ -197,6 +203,7 @@ add_library(patchy_core
   src/core/adjustment_deep.cpp
   src/core/adjustment_layer.cpp
   src/core/adjustment_temperature_tint.cpp
+  src/core/grain.cpp
   src/core/ink_space.cpp
   src/core/invisible_watermark.cpp
   src/core/trustmark_payload.cpp
@@ -341,6 +348,8 @@ patchy_configure_target(patchy_ocr)
 add_library(patchy_render
   src/render/compositor.cpp
   src/render/composite_targets.hpp
+  src/render/grain_render.cpp
+  src/render/grain_render.hpp
   src/render/layer_compositor.hpp
   src/render/layer_compositor.cpp
   src/render/layer_compositor_deep.cpp

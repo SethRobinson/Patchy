@@ -395,6 +395,7 @@ struct BmpHeader {
     PixelBuffer rgba(document.width(), document.height(), PixelFormat::rgba8());
     rgba.clear(0);
     Rgba8PixelBufferTarget rgba_target(rgba);
+    const render_detail::ScopedGrainCanvas grain_canvas(document);
     const auto canvas = Rect::from_size(document.width(), document.height());
     render_detail::composite_layers(rgba_target, document.layers(), canvas, nullptr, true, nullptr,
                                     &document.metadata().patterns);
@@ -417,6 +418,7 @@ struct BmpHeader {
   PixelBuffer output(document.width(), document.height(), PixelFormat::rgb8());
   output.clear(255);
   Rgb8PerPixelTarget target(output, 1.0F);
+  const render_detail::ScopedGrainCanvas grain_canvas(document);
   const auto canvas = Rect::from_size(document.width(), document.height());
   render_detail::composite_layers(target, document.layers(), canvas, nullptr, true, nullptr,
                                   &document.metadata().patterns);
@@ -440,6 +442,7 @@ struct BmpHeader {
   PixelBuffer output(document.width(), document.height(), PixelFormat::rgba8());
   output.clear(0);
   Rgba8PixelBufferTarget target(output);
+  const render_detail::ScopedGrainCanvas grain_canvas(document);
   const auto canvas = Rect::from_size(document.width(), document.height());
   render_detail::composite_layers(target, document.layers(), canvas, nullptr, true, nullptr,
                                   &document.metadata().patterns);

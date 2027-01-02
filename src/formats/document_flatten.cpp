@@ -49,6 +49,7 @@ PixelBuffer flatten_document_rgba8(const Document& document) {
   PixelBuffer output(document.width(), document.height(), PixelFormat::rgba8());
   output.clear(0);
   Rgba8PixelBufferTarget target(output);
+  const render_detail::ScopedGrainCanvas grain_canvas(document);
   const auto canvas = Rect::from_size(document.width(), document.height());
   render_detail::composite_layers(target, document.layers(), canvas, nullptr, true, nullptr,
                                   &document.metadata().patterns);
@@ -77,6 +78,7 @@ PixelBuffer flatten_document_rgba8_rect(const Document& document, Rect rect) {
   PixelBuffer output(rect.width, rect.height, PixelFormat::rgba8());
   output.clear(0);
   Rgba8PixelBufferTarget target(output, rect.x, rect.y);
+  const render_detail::ScopedGrainCanvas grain_canvas(document);
   render_detail::composite_layers(target, document.layers(), rect, nullptr, true, nullptr,
                                   &document.metadata().patterns);
   return output;

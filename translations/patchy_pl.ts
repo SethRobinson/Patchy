@@ -18016,10 +18016,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Nie można zdekodować tego obrazu HEIC. Dekodowanie HEIC wymaga rozszerzenia kodeka Flatpak; zainstaluj go za pomocą: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Światło, Przejrzystość i usuwanie zamglenia albo Ziarno z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Światło</translation>
@@ -18027,6 +18023,18 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Ekspozycja %1, Kontrast %2, Światła %3, Cienie %4, Biele %5, Czernie %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Niektóre warstwy dopasowania używają rodzajów, których Patchy nie potrafi jeszcze zastosować (np. Światło albo Przejrzystość i usuwanie zamglenia z Photoshopa). Nie działają tutaj i są zapisywane bez zmian.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Chropowatość</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Ziarno: wartość %1, rozmiar %2, chropowatość %3</translation>
     </message>
 </context>
 <context>
@@ -25201,6 +25209,14 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Pokaż próbnik kolorów z kostką barwy, kołem i suwakami</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Dodaj do warstwy ziarno podobne do filmowego</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Edytowalne ziarno podobne do filmowego</translation>
     </message>
 </context>
 <context>
@@ -40832,6 +40848,18 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Wypełniono maskę warstwy na &quot;%1&quot; z &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Ziarno...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Ziarno</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Anulowano ziarno</translation>
     </message>
 </context>
 <context>

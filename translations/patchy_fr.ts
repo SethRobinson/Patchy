@@ -17952,10 +17952,6 @@ Voulez-vous le remplacer ?</translation>
         <translation>Impossible de décoder cette image HEIC. Le décodage HEIC nécessite l&apos;extension de codecs Flatpak ; installez-la avec : flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Lumière, Clarté et correction du voile ou Grain de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Lumière</translation>
@@ -17963,6 +17959,18 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Exposure %1, Contrast %2, Highlights %3, Shadows %4, Whites %5, Blacks %6</source>
         <translation>Exposition %1, Contraste %2, Tons clairs %3, Tons foncés %4, Blancs %5, Noirs %6</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Certains calques de réglage utilisent des types que Patchy ne sait pas encore appliquer (comme Lumière ou Clarté et correction du voile de Photoshop). Ils n&apos;ont aucun effet ici et sont enregistrés tels quels.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Cassure</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Grain : quantité %1, taille %2, cassure %3</translation>
     </message>
 </context>
 <context>
@@ -25112,6 +25120,14 @@ Voulez-vous le remplacer ?</translation>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Afficher le sélecteur de couleur avec le cube de teinte, la roue et les curseurs</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Ajouter au calque un grain semblable à celui de la pellicule</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Grain semblable à celui de la pellicule, modifiable</translation>
     </message>
 </context>
 <context>
@@ -40680,6 +40696,18 @@ Cette copie a été installée avec Homebrew. Pour mettre à jour, copiez cette 
     <message>
         <source>Filled the layer mask on &quot;%1&quot; from &quot;%2&quot;</source>
         <translation>Masque de fusion de &quot;%1&quot; rempli depuis &quot;%2&quot;</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Grain...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Grain</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Grain annulé</translation>
     </message>
 </context>
 <context>

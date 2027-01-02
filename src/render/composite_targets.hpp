@@ -181,7 +181,8 @@ public:
            static_cast<std::size_t>(x)] = clamp_unit(alpha);
   }
 
-  void adjust_color(std::int32_t x, std::int32_t y, const AdjustmentSettings& settings, float amount) {
+  template <render_detail::ColorAdjustment Adjustment>
+  void adjust_color(std::int32_t x, std::int32_t y, const Adjustment& settings, float amount) {
     amount = clamp_unit(amount);
     x -= origin_x_;
     y -= origin_y_;
@@ -196,7 +197,7 @@ public:
     }
 
     auto* dst = destination_.pixel(x, y);
-    const auto adjusted = apply_adjustment_to_color(RgbColor{dst[0], dst[1], dst[2]}, settings);
+    const auto adjusted = render_detail::adjusted_color(RgbColor{dst[0], dst[1], dst[2]}, settings);
     dst[0] = clamp_byte(static_cast<float>(adjusted.red) * amount + static_cast<float>(dst[0]) * (1.0F - amount));
     dst[1] = clamp_byte(static_cast<float>(adjusted.green) * amount + static_cast<float>(dst[1]) * (1.0F - amount));
     dst[2] = clamp_byte(static_cast<float>(adjusted.blue) * amount + static_cast<float>(dst[2]) * (1.0F - amount));
@@ -311,7 +312,8 @@ public:
     dst[3] = clamp_byte(clamp_unit(alpha) * 255.0F);
   }
 
-  void adjust_color(std::int32_t x, std::int32_t y, const AdjustmentSettings& settings, float amount) {
+  template <render_detail::ColorAdjustment Adjustment>
+  void adjust_color(std::int32_t x, std::int32_t y, const Adjustment& settings, float amount) {
     x -= origin_x_;
     y -= origin_y_;
     amount = clamp_unit(amount);
@@ -322,7 +324,7 @@ public:
     if (dst[3] == 0) {
       return;
     }
-    const auto adjusted = apply_adjustment_to_color(RgbColor{dst[0], dst[1], dst[2]}, settings);
+    const auto adjusted = render_detail::adjusted_color(RgbColor{dst[0], dst[1], dst[2]}, settings);
     dst[0] = clamp_byte(static_cast<float>(adjusted.red) * amount + static_cast<float>(dst[0]) * (1.0F - amount));
     dst[1] = clamp_byte(static_cast<float>(adjusted.green) * amount + static_cast<float>(dst[1]) * (1.0F - amount));
     dst[2] = clamp_byte(static_cast<float>(adjusted.blue) * amount + static_cast<float>(dst[2]) * (1.0F - amount));
@@ -425,7 +427,8 @@ public:
            static_cast<std::size_t>(x)] = clamp_unit(alpha);
   }
 
-  void adjust_color(std::int32_t x, std::int32_t y, const AdjustmentSettings& settings, float amount) {
+  template <render_detail::ColorAdjustment Adjustment>
+  void adjust_color(std::int32_t x, std::int32_t y, const Adjustment& settings, float amount) {
     amount = clamp_unit(amount);
     if (amount <= 0.0F || x < 0 || y < 0 || x >= destination_.width() || y >= destination_.height()) {
       return;
@@ -436,7 +439,7 @@ public:
       return;
     }
     auto* dst = destination_.pixel(x, y);
-    const auto adjusted = apply_adjustment_to_color(RgbColor{dst[0], dst[1], dst[2]}, settings);
+    const auto adjusted = render_detail::adjusted_color(RgbColor{dst[0], dst[1], dst[2]}, settings);
     dst[0] = clamp_byte(static_cast<float>(adjusted.red) * amount + static_cast<float>(dst[0]) * (1.0F - amount));
     dst[1] = clamp_byte(static_cast<float>(adjusted.green) * amount + static_cast<float>(dst[1]) * (1.0F - amount));
     dst[2] = clamp_byte(static_cast<float>(adjusted.blue) * amount + static_cast<float>(dst[2]) * (1.0F - amount));
