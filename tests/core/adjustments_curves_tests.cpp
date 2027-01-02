@@ -3415,9 +3415,9 @@ void psd_light_opens_as_editable_layer_and_round_trips() {
     const auto light = light_of(document.layers().front());
     CHECK(light.has_value() && light->exposure_hundredths == 123);
     CHECK(blocks_are(document, payload));
-    auto settings = *patchy::adjustment_settings_from_layer(std::as_const(document).layers().front());
-    settings.brightness_contrast.light->exposure_hundredths = 130;
-    patchy::configure_adjustment_layer(document.layers().front(), settings);
+    auto moved = *patchy::adjustment_settings_from_layer(std::as_const(document).layers().front());
+    moved.brightness_contrast.light->exposure_hundredths = 130;
+    patchy::configure_adjustment_layer(document.layers().front(), moved);
     CHECK(blocks_are(document, light_block({static_cast<double>(1.3F), 0, 0, 0, 0, 0})));
   }
 
