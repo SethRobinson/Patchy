@@ -25104,6 +25104,10 @@ Do you want to replace it?</source>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation>调整每行文字的大小，使其从左到右填满文本框</translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation>显示字形面板：查找字体中的字符和符号并插入文字</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25450,6 +25454,123 @@ Do you want to replace it?</source>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation>按语言排序</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation>专用区，无名称</translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation>无名称</translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation>所有字符</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>字母和文字</translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation>数字</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>标点</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>货币</translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation>数学</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>箭头</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>符号</translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation>组合标记</translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation>空格和不可见字符</translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation>专用区</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>字体</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>字体样式</translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation>文字字体</translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation>显示正在编辑的文字的字体</translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation>要显示的字符</translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation>最近插入</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>编辑文字时才能插入字符。</translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation>列表中字符的大小</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>插入</translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation>将所选字符插入文字（双击）</translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation>此计算机上没有此字体。</translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation>无法列出此字体的字符。</translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation>此字体没有这样的字符。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>%n 个字符</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
+        <translation>搜索：star、★、U+2605</translation>
     </message>
 </context>
 <context>
@@ -40818,6 +40939,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>开启时，在段落开头键入 -、*、1. 或 a. 再加一个空格，就会开始一个列表。紧接着按 %CTRL%+Z 可恢复键入的内容。关闭时，只能从“段落”面板开始列表。</translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation>字形</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>编辑文字时才能插入字符。</translation>
     </message>
 </context>
 <context>

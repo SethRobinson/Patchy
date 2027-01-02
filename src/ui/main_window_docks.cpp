@@ -1096,6 +1096,8 @@ void MainWindow::install_window_panel_entries() {
        "window.panel_palette", Qt::Key_unknown},
       {"assetsDock", "windowPanelAssetsAction", QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Assets"),
        "window.panel_assets", Qt::Key_unknown},
+      {"glyphsDock", "windowPanelGlyphsAction", QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Glyphs"),
+       "window.panel_glyphs", Qt::Key_unknown},
   };
   for (const auto& panel : kPanels) {
     const auto id = QString::fromLatin1(panel.panel_id);
@@ -1479,9 +1481,12 @@ namespace {
 // compatibility contract. The version guards what the values mean: a release that adds,
 // renames or regroups panels bumps it, and an older record is then ignored rather than
 // half applied, unless read_panel_layout knows how to carry it forward.
-constexpr int kPanelLayoutVersion = 5;
-// Version 4 is version 5 without the Assets panel (GitHub issue 751): read_panel_layout
-// keeps such a layout and leaves the panel closed, as a first launch does.
+constexpr int kPanelLayoutVersion = 6;
+// Version 5 is version 6 without the Glyphs panel (GitHub issue 900), and version 4 is version 5
+// without the Assets panel (GitHub issue 751): read_panel_layout keeps such a layout and leaves
+// the panels it does not know closed, as a first launch does.
+constexpr int kPanelLayoutVersionBeforeGlyphs = 5;
+constexpr char kGlyphsPanel[] = "glyphsDock";
 constexpr int kPanelLayoutVersionBeforeAssets = 4;
 constexpr char kAssetsPanel[] = "assetsDock";
 // Version 3 is version 4 without the tab groups (window/panelGroups, window/frontPanels):
@@ -1651,8 +1656,7 @@ void MainWindow::read_panel_layout() {
   // So is the tool palette's spot (GitHub issue 865): a record without it, or from before it,
   // keeps the palette on the left.
   set_tool_palette_position(tool_palette_position_from_token(settings.value(tool_palette_position_key()).toString()));
-  if (version != kPanelLayoutVersion && version != kPanelLayoutVersionBeforeAssets &&
-      version != kPanelLayoutVersionBeforeTabOrder && version != kPanelLayoutVersionBeforeColor) {
+  if (version < kPanelLayoutVersionBeforeColor || version > kPanelLayoutVersion) {
     return;
   }
   // Records from before tab groups could change (versions 2 and 3) describe the column of
@@ -1677,14 +1681,17 @@ void MainWindow::read_panel_layout() {
   }
   apply_collapsed_panels(collapsed);
   auto hidden = settings.value(hidden_panels_key()).toStringList();
-  if (version != kPanelLayoutVersion) {
-    // A record from before the Assets panel knows nothing of it: it stays closed, at the
-    // end of the column (set_section_order appends sections the saved order leaves out).
+  // A record from before the Assets or the Glyphs panel knows nothing of it: it stays closed, at
+  // the end of the column (set_section_order appends sections the saved order leaves out).
+  if (version <= kPanelLayoutVersionBeforeAssets) {
     hidden << QString::fromLatin1(kAssetsPanel);
   }
+  if (version <= kPanelLayoutVersionBeforeGlyphs) {
+    hidden << QString::fromLatin1(kGlyphsPanel);
+  }
   for (const auto& id : panel_column_->panel_ids()) {
-    // Both ways: a panel the column starts closed (the Assets panel) opens when the
-    // record says it was open.
+    // Both ways: a panel the column starts closed (Assets, Glyphs) opens when the record says
+    // it was open.
     if (panel_column_->panel_visible(id) == hidden.contains(id)) {
       panel_column_->set_panel_visible(id, !hidden.contains(id));
     }
@@ -3204,10 +3211,11 @@ void MainWindow::create_docks() {
 
   create_color_dock(panel_specs);
   create_palette_dock(panel_specs);
+  // Last, so they sit at the end of the column and older saved layouts keep their heights.
 #ifndef Q_OS_WASM
-  // Last, so it sits at the end of the column and older saved layouts keep their heights.
   create_assets_dock(panel_specs);
 #endif
+  create_glyphs_dock(panel_specs);
 
   // The first-launch column, which Reset Panels returns to (Seth, October 2026): Color and
   // Palette as one tab group, expanded with Color in front, above the Layers, Channels and
@@ -3224,10 +3232,12 @@ void MainWindow::create_docks() {
   panel_column_->set_section_order({QString::fromLatin1(kColorPanel), QString::fromLatin1(kFirstPanel),
                                     QStringLiteral("propertiesDock"), QStringLiteral("infoDock"),
                                     QStringLiteral("historyDock")});
-  // The Assets panel starts closed (Window > Assets opens it), so nobody's column grows
-  // unasked; Reset Panels closes it again (default_hidden_panels_).
-  if (panel_column_->has_panel(QString::fromLatin1(kAssetsPanel))) {
-    panel_column_->set_panel_visible(QString::fromLatin1(kAssetsPanel), false);
+  // The Assets and Glyphs panels start closed (the Window menu opens them), so nobody's column
+  // grows unasked; Reset Panels closes them again (default_hidden_panels_).
+  for (const auto* id : {kAssetsPanel, kGlyphsPanel}) {
+    if (panel_column_->has_panel(QString::fromLatin1(id))) {
+      panel_column_->set_panel_visible(QString::fromLatin1(id), false);
+    }
   }
   // Each title shares its panel's translation; the tab texts follow the titles.
   static constexpr std::pair<const char*, const char*> kPanelTitles[] = {
@@ -3240,6 +3250,7 @@ void MainWindow::create_docks() {
       {"colorDock", QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Color")},
       {"paletteDock", QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Palette")},
       {"assetsDock", QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Assets")},
+      {"glyphsDock", QT_TRANSLATE_NOOP("patchy::ui::MainWindow", "Glyphs")},
   };
   for (const auto& [id, title] : kPanelTitles) {
     if (panel_column_->has_panel(QLatin1String(id))) {

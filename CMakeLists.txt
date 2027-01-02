@@ -264,6 +264,7 @@ add_library(patchy_core
   src/core/palette_presets.cpp
   src/core/font_substitutes.cpp
   src/core/font_style_class.cpp
+  src/core/opentype_tables.cpp
   src/core/path_fit.cpp
   src/core/path_point_edits.cpp
   src/core/path_simplify.cpp
@@ -1802,6 +1803,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/main_window_appimage_menu_entry.cpp
       src/ui/main_window_layer_panel.cpp
       src/ui/main_window_assets.cpp
+      src/ui/main_window_glyphs.cpp
       src/ui/main_window_layer_thumbnails.cpp
       src/ui/main_window_palette.cpp
       src/ui/main_window_missing_fonts.cpp
@@ -1901,6 +1903,12 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/asset_thumbnails.cpp
       src/ui/assets_panel.hpp
       src/ui/assets_panel.cpp
+      src/ui/glyph_grid.hpp
+      src/ui/glyph_grid.cpp
+      src/ui/glyphs_panel.hpp
+      src/ui/glyphs_panel.cpp
+      src/ui/unicode_characters.hpp
+      src/ui/unicode_characters.cpp
       src/ui/panel_column.hpp
       src/ui/panel_column.cpp
       src/ui/pattern_library.hpp
@@ -2087,6 +2095,8 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/text_layout.hpp
       src/ui/text_layout.cpp
       src/ui/text_font_service.cpp
+      src/ui/text_style_list.hpp
+      src/ui/text_style_list.cpp
       src/ui/text_language_font.cpp
       src/ui/text_language_font.hpp
       src/ui/text_font_service.hpp
@@ -2179,6 +2189,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       "${CMAKE_CURRENT_BINARY_DIR}/theme_packages.qrc"
       src/ui/color_profiles.qrc
       src/ui/shapes.qrc
+      src/ui/unicode.qrc
     )
     # The G'MIC Filter Library (docs/gmic.md). Its interface compiles in every build;
     # the filter library text is embedded only when the engine is built.
@@ -2971,6 +2982,7 @@ if(PATCHY_BUILD_TESTS)
     tests/core/font_zip_tests.cpp
     tests/core/font_substitutes_tests.cpp
     tests/core/font_style_class_tests.cpp
+    tests/core/opentype_tables_tests.cpp
     tests/core/gradients_interior_effects_tests.cpp
     tests/core/image_trace_tests.cpp
     tests/core/pixel_presence_tests.cpp
@@ -3286,6 +3298,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/float_window_tests.cpp
       tests/ui/canvas_file_drop_tests.cpp
       tests/ui/assets_panel_tests.cpp
+      tests/ui/glyphs_panel_tests.cpp
       tests/ui/document_rename_tests.cpp
       tests/ui/type_font_memory_tests.cpp
       tests/ui/font_canvas_preview_tests.cpp

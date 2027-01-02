@@ -25104,6 +25104,10 @@ Do you want to replace it?</source>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation>テキストの各行がボックスの端から端まで届くサイズにします</translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation>グリフパネルを表示: フォントの文字と記号を検索してテキストに挿入</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25450,6 +25454,123 @@ Do you want to replace it?</source>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation>言語ごとに並べ替え</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation>私用領域、名前なし</translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation>名前なし</translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation>すべての文字</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>文字</translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation>数字</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>句読点</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>通貨</translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation>数学</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>矢印</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>記号</translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation>結合文字</translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation>スペースと不可視文字</translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation>私用領域</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>フォント</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>フォントスタイル</translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation>テキストのフォント</translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation>編集中のテキストのフォントを表示</translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation>表示する文字</translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation>最近挿入した文字</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>文字を挿入するにはテキストを編集してください。</translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation>一覧の文字の大きさ</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>挿入</translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation>選んだ文字をテキストに挿入（ダブルクリック）</translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation>このフォントはこのコンピューターにありません。</translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation>このフォントの文字は一覧表示できません。</translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation>このフォントにその文字はありません。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>%n 文字</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
+        <translation>検索: star、★、U+2605</translation>
     </message>
 </context>
 <context>
@@ -40818,6 +40939,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>オンにすると、段落の先頭で -、*、1.、a. などに続けてスペースを入力したときにリストが始まります。直後に %CTRL%+Z を押すと、入力した文字に戻ります。オフにすると、リストは段落パネルからだけ開始できます。</translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation>グリフ</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>文字を挿入するにはテキストを編集してください。</translation>
     </message>
 </context>
 <context>

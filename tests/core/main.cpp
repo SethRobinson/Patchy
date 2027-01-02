@@ -205,6 +205,7 @@ int main(int argc, char** argv) {
            font_zip_tests,
            font_substitutes_tests,
            font_style_class_tests,
+           opentype_tables_tests,
            infra_selection_tests,
            multiscale_inpaint_tests,
            color_range_tests,

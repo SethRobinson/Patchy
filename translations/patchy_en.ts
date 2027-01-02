@@ -25175,6 +25175,10 @@ Do you want to replace it?</source>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25521,6 +25525,124 @@ Do you want to replace it?</source>
     <message>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>%n character</numerusform>
+            <numerusform>%n characters</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -40878,6 +41000,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

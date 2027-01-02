@@ -25193,6 +25193,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation>קביעת הגודל של כל שורת טקסט כך שתמלא את התיבה מצד לצד</translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation>הצגת חלונית הגליפים: התווים והסמלים של גופן, לחיפוש ולהוספה לטקסט</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25540,6 +25544,124 @@ Each item&apos;s own View setting still applies.</source>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation>מיון לפי שפה</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation>שימוש פרטי, ללא שם</translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation>ללא שם</translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation>כל התווים</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>אותיות</translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation>מספרים</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>סימני פיסוק</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>מטבעות</translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation>מתמטיקה</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>חיצים</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>סמלים</translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation>סימנים משולבים</translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation>רווחים ותווים בלתי נראים</translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation>שימוש פרטי</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>גופן</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>סגנון גופן</translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation>גופן הטקסט</translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation>הצגת הגופן של הטקסט שבעריכה</translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation>אילו תווים להציג</translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation>נוספו לאחרונה</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>כדי להוסיף תווים יש לערוך טקסט.</translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation>גודל התווים ברשימה</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>הוספה</translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation>הוספת התו הנבחר לטקסט (לחיצה כפולה)</translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation>הגופן הזה אינו במחשב זה.</translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation>לא ניתן להציג את רשימת התווים של גופן זה.</translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation>אין בגופן הזה תו כזה.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>תו אחד</numerusform>
+            <numerusform>%n תווים</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
+        <translation>חיפוש: star, ★, U+2605</translation>
     </message>
 </context>
 <context>
@@ -40970,6 +41092,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>כשהאפשרות מופעלת, הקלדת - או * או 1. או a. ואחריהם רווח בתחילת פסקה מתחילה רשימה. %CTRL%+Z מיד אחר כך מחזיר את מה שהוקלד. כשהיא כבויה, רשימות מתחילות רק מחלונית הפסקה.</translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation>גליפים</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>כדי להוסיף תווים יש לערוך טקסט.</translation>
     </message>
 </context>
 <context>

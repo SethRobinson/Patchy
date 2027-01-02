@@ -25549,6 +25549,10 @@ Each item&apos;s own View setting still applies.</source>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation>ضبط حجم كل سطر من النص ليملأ المربع من جانب إلى آخر</translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation>إظهار لوحة الحروف الرسومية: محارف الخط ورموزه للبحث فيها وإدراجها في النص</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25900,6 +25904,128 @@ Each item&apos;s own View setting still applies.</source>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation>ترتيب حسب اللغة</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation>استخدام خاص، بلا اسم</translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation>بلا اسم</translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation>كل المحارف</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>حروف</translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation>أرقام</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>علامات الترقيم</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>عملات</translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation>رياضيات</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>أسهم</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>رموز</translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation>علامات مدمجة</translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation>مسافات ومحارف غير مرئية</translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation>استخدام خاص</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>الخط</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>نمط الخط</translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation>خط النص</translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation>إظهار خط النص الذي تحرره</translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation>المحارف المعروضة</translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation>أُدرجت مؤخرًا</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>حرر نصًا لإدراج محارف فيه.</translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation>حجم المحارف في القائمة</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>إدراج</translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation>إدراج المحرف المختار في النص (نقر مزدوج)</translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation>هذا الخط غير موجود على هذا الحاسوب.</translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation>لا يمكن سرد محارف هذا الخط.</translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation>لا يحتوي هذا الخط على محرف كهذا.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>لا محارف</numerusform>
+            <numerusform>محرف واحد</numerusform>
+            <numerusform>محرفان</numerusform>
+            <numerusform>%n محارف</numerusform>
+            <numerusform>%n محرفًا</numerusform>
+            <numerusform>%n محرف</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
+        <translation>بحث: star أو ★ أو U+2605</translation>
     </message>
 </context>
 <context>
@@ -41578,6 +41704,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>عند التفعيل، تؤدي كتابة - أو * أو 1. أو a. ثم مسافة في بداية الفقرة إلى بدء قائمة. ويعيد %CTRL%+Z بعدها مباشرة ما كتبته. عند التعطيل، لا تبدأ القوائم إلا من لوحة الفقرة.</translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation>الحروف الرسومية</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>حرر نصًا لإدراج محارف فيه.</translation>
     </message>
 </context>
 <context>

@@ -25104,6 +25104,10 @@ Do you want to replace it?</source>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation>텍스트의 각 줄이 상자를 좌우로 가득 채우도록 크기를 맞춥니다</translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation>글리프 패널 표시: 글꼴의 문자와 기호를 찾아 텍스트에 삽입</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25450,6 +25454,123 @@ Do you want to replace it?</source>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation>언어별로 정렬</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation>사용자 정의 영역, 이름 없음</translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation>이름 없음</translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation>모든 문자</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>글자</translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation>숫자</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>문장 부호</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>통화</translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation>수학</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>화살표</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>기호</translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation>결합 부호</translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation>공백과 보이지 않는 문자</translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation>사용자 정의 영역</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>글꼴</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>글꼴 스타일</translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation>텍스트 글꼴</translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation>편집 중인 텍스트의 글꼴 표시</translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation>표시할 문자</translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation>최근에 삽입함</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>문자를 삽입하려면 텍스트를 편집하세요.</translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation>목록에 있는 문자의 크기</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>삽입</translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation>선택한 문자를 텍스트에 삽입(두 번 클릭)</translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation>이 글꼴은 이 컴퓨터에 없습니다.</translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation>이 글꼴의 문자를 나열할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation>이 글꼴에는 그런 문자가 없습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>문자 %n개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
+        <translation>검색: star, ★, U+2605</translation>
     </message>
 </context>
 <context>
@@ -40818,6 +40939,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>켜면 단락의 시작 부분에 -, *, 1. 또는 a.와 공백을 입력할 때 목록이 시작됩니다. 바로 %CTRL%+Z를 누르면 입력한 내용으로 돌아갑니다. 끄면 단락 패널에서만 목록을 시작할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation>글리프</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>문자를 삽입하려면 텍스트를 편집하세요.</translation>
     </message>
 </context>
 <context>

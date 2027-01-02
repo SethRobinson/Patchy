@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/unicode">
+    <file alias="characters.txt">unicode/characters.txt</file>
+  </qresource>
+</RCC>

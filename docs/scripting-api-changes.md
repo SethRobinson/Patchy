@@ -17,6 +17,8 @@ feature's doc, never "the change log, <date>", so a rollover breaks nothing.
 
 Every entry below is API 1.
 
+2027-01-02 (addition): the panel name `"glyphs"` of `patchy.ui.panels` and its calls: Window > Glyphs
+([glyphs-panel.md](glyphs-panel.md)). Permanent identifier. Pinned by `ui_glyphs_panel_opens_from_the_window_menu`.
 2027-01-02 (behavior): calls that write a layer's pixels (`fill`, `fillRect`, `setPixels`, `drawStrokes`,
 `fillPath`, `strokePath`, `applyFilter`, `applyCameraRawFilter`, `applyPlugin`, `applyGmic`, `replaceColor`,
 `eraseBackground`, `magicErase`, `redEye`, `removeObject`, `addInvisibleWatermark`, `patchy.perspective`) throw on

@@ -34,6 +34,7 @@
 #include "ui/text_list_markers.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/text_render.hpp"
+#include "ui/text_style_list.hpp"
 
 #include "core/layer_metadata.hpp"
 #include "psd/psd_dynamic_text.hpp"
@@ -475,7 +476,8 @@ int document_text_size_from_editor_format(const QTextCharFormat& format, double 
 std::optional<QColor> text_color_from_format(const QTextCharFormat& format);
 std::optional<QTextCharFormat> text_editor_waiting_format(const QTextEdit& editor);
 void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& format);
-void replace_text_editor_selection(QTextEdit& editor, const QString& text);
+void replace_text_editor_selection(QTextEdit& editor, const QString& text,
+                                   const std::function<void(QTextCharFormat&)>& change = {});
 bool step_text_list_item_out(QTextEdit& editor);
 std::optional<TextPlace> text_editor_drawn_line_target(const QTextEdit& editor, QKeySequence::StandardKey move,
                                                        std::optional<double>& along);
@@ -3754,19 +3756,27 @@ void set_text_editor_typing_format(QTextEdit& editor, const QTextCharFormat& for
 // It takes the first selected letter's format, whichever way the selection was made, and so does
 // what is typed next. Qt's own insertion takes the format before the cursor: the last selected
 // letter's after a drag forward, the letter's in front of the selection after a drag backward.
-void replace_text_editor_selection(QTextEdit& editor, const QString& text) {
+// `change` is for the letters put in alone (a picked character in another font).
+void replace_text_editor_selection(QTextEdit& editor, const QString& text,
+                                   const std::function<void(QTextCharFormat&)>& change) {
   auto cursor = editor.textCursor();
   auto format = cursor.hasSelection() ? text_editor_reference_format(editor) : cursor.charFormat();
   clear_text_kerning_number(format);
+  auto letters = format;
   if (text.isEmpty()) {
     cursor.removeSelectedText();
+  } else if (change) {
+    change(letters);
+    cursor.beginEditBlock();  // an Undo step of its own, never one with the letters typed before it
+    cursor.insertText(text, letters);
+    cursor.endEditBlock();
   } else {
-    cursor.insertText(text, format);
+    cursor.insertText(text, letters);
   }
   const auto ends_line = [](QChar last) {
     return last == QChar::ParagraphSeparator || last == QLatin1Char('\n') || last == QLatin1Char('\r');
   };
-  const bool waits = text.isEmpty() || ends_line(text.back());
+  const bool waits = text.isEmpty() || ends_line(text.back()) || letters != format;
   if (waits) {
     cursor.setCharFormat(format);
   }
@@ -14027,7 +14037,8 @@ void MainWindow::refresh_text_style_combo(const QString& family, const QString& 
     text_style_combo_->setFont(QFont());  // nothing set explicitly: inherit the bar's font again
     apply_bound_translation(text_style_combo_);  // back to "Font style"
   }
-  fill_text_style_combo(family, preferred, fallback_bold, fallback_italic);
+  fill_text_style_list(*text_style_combo_, family, preferred, fallback_bold, fallback_italic);
+  queue_glyphs_panel_sync();
   if (!text_family_missing_from_computer(family)) {
     return;
   }
@@ -14057,94 +14068,11 @@ void MainWindow::retranslate_text_style_combo() {
     return;
   }
   const QSignalBlocker blocker(text_style_combo_);
-  // Regular is the one translated row, and the one with no style name. It sits at its weight in
-  // the list, so it can be any row (fill_text_style_combo).
-  for (int index = 0; index < text_style_combo_->count(); ++index) {
-    if (text_style_combo_->itemData(index).toString().isEmpty()) {
-      text_style_combo_->setItemText(index, tr("Regular"));
-    }
-  }
+  retranslate_text_style_list(*text_style_combo_);
   // The bound tooltip ("Font style") was just applied over the missing font's.
   if (text_style_combo_->property(kTextStyleComboMissingFontProperty).isValid()) {
     show_missing_font_tooltip(*text_style_combo_);
   }
-}
-
-void MainWindow::fill_text_style_combo(const QString& family, const QString& preferred, bool fallback_bold,
-                                       bool fallback_italic) {
-  // Each row previews its own face, the way Photoshop renders its style list.
-  const auto query_family = text_style_query_family(family);
-  const auto db_styles = QFontDatabase::styles(query_family);
-  const auto ui_point_size = text_style_combo_->font().pointSize();
-  const auto style_item_font = [&](const QString& style) {
-    QFont item_font(query_family);
-    if (ui_point_size > 0) {
-      item_font.setPointSize(ui_point_size);
-    }
-    const auto flags = text_style_flags_for_style(family, style);
-    item_font.setBold(flags.bold);
-    item_font.setItalic(flags.italic);
-    for (const auto& available : db_styles) {
-      if (available.compare(style, Qt::CaseInsensitive) == 0) {
-        item_font.setStyleName(available);
-        break;
-      }
-    }
-    return item_font;
-  };
-  // Regular is the face every family has and the one nothing needs to record, so it is the
-  // empty style everywhere below the UI; only the picker spells it out. It sits at its weight in
-  // Photoshop's order (available_text_family_styles), not on top (issue 649); a family that
-  // lists no Regular or Normal face still gets the row, sorted in at weight 400.
-  const auto is_regular_key = [](const QString& style) {
-    const auto key = style.trimmed().toCaseFolded();
-    return key.isEmpty() || key == QStringLiteral("regular") || key == QStringLiteral("normal");
-  };
-  auto styles = available_text_family_styles(family);
-  if (std::none_of(styles.cbegin(), styles.cend(), is_regular_key)) {
-    styles.append(QStringLiteral("Regular"));
-    styles = order_text_family_styles(family, styles);
-  }
-  bool regular_added = false;
-  for (const auto& style : styles) {
-    if (is_regular_key(style)) {
-      if (regular_added) {
-        continue;  // Regular and Normal both name the one empty style
-      }
-      regular_added = true;
-      text_style_combo_->addItem(tr("Regular"), QString());
-      text_style_combo_->setItemData(text_style_combo_->count() - 1, style_item_font(QStringLiteral("Regular")),
-                                     Qt::FontRole);
-      continue;
-    }
-    text_style_combo_->addItem(style, style);
-    text_style_combo_->setItemData(text_style_combo_->count() - 1, style_item_font(style), Qt::FontRole);
-  }
-  // Prefer the requested face, then the one the caller's bold/italic flags describe, then the
-  // flags-equivalent of the requested face (a family switch keeps Bold when the new family has
-  // no face by the old family's spelling), then Regular.
-  const auto preferred_flags = text_style_flags_for_name(preferred);
-  const QStringList candidates{preferred.trimmed(),
-                               real_face_style_name(family, fallback_bold, fallback_italic),
-                               real_face_style_name(family, preferred_flags.bold, preferred_flags.italic)};
-  for (const auto& candidate : candidates) {
-    if (candidate.isEmpty()) {
-      continue;
-    }
-    for (int index = 0; index < text_style_combo_->count(); ++index) {
-      if (text_style_combo_->itemData(index).toString().compare(candidate, Qt::CaseInsensitive) == 0) {
-        text_style_combo_->setCurrentIndex(index);
-        return;
-      }
-    }
-  }
-  for (int index = 0; index < text_style_combo_->count(); ++index) {
-    if (text_style_combo_->itemData(index).toString().isEmpty()) {
-      text_style_combo_->setCurrentIndex(index);  // Regular, wherever its weight put it
-      return;
-    }
-  }
-  text_style_combo_->setCurrentIndex(0);
 }
 
 void MainWindow::set_cli_automation_mode(bool enabled) {
@@ -14159,6 +14087,7 @@ void MainWindow::apply_text_style_to_active_editor() {
     return;
   }
   const auto style = current_text_style_name();
+  queue_glyphs_panel_sync();
   auto* editor = canvas_->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
   if (editor != nullptr) {
     if (editor->property(kTextEditorFinishedProperty).toBool()) {
@@ -14177,35 +14106,61 @@ void MainWindow::apply_text_style_to_active_editor() {
   });
 }
 
+namespace {
+
+// One character format's face: the style's bold and italic flags, and its name when they do not say it all.
+void apply_text_style_to_format(QTextCharFormat& format, const QString& family, const QString& style) {
+  const auto flags = text_style_flags_for_style(family, style);
+  auto font = format.font();
+  font.setBold(flags.bold);
+  font.setItalic(flags.italic);
+  font.setStyleName(QString());
+  if (!style.isEmpty()) {
+    for (const auto& available : QFontDatabase::styles(text_style_query_family(family))) {
+      if (available.compare(style, Qt::CaseInsensitive) == 0) {
+        font.setStyleName(available);
+        break;
+      }
+    }
+  }
+  format.setFont(font);
+  // A pick the flags can already express lives in the flags alone, matching the PSD reader:
+  // ordinary Bold/Italic text stays on runs v3/v4 and only a face like Black or Demi records
+  // the style name.
+  if (!style.isEmpty() && !text_style_is_flag_expressible(style)) {
+    format.setProperty(kTextStyleNameFormatProperty, style);
+  } else {
+    format.clearProperty(kTextStyleNameFormatProperty);
+  }
+}
+
+}  // namespace
+
+void MainWindow::insert_character_into_editor(QTextEdit& editor, const QString& text, const QString& family,
+                                              const QString& style) {
+  replace_text_editor_selection(editor, text, [this, &family, &style](QTextCharFormat& format) {
+    const auto own = format;
+    apply_text_family_to_format(format, family);
+    apply_text_style_to_format(format, family, style);
+    if (character_format_scale_property(format, kTextHorizontalScaleFormatProperty) != 1.0 ||
+        character_format_scale_property(format, kTextVerticalScaleFormatProperty) != 1.0) {
+      apply_character_format_glyph_scale(format);
+    }
+    // The font the text has there already: the letter's own format, to the last property.
+    if (format.fontFamilies() == own.fontFamilies() && format.fontWeight() == own.fontWeight() &&
+        format.fontItalic() == own.fontItalic() &&
+        format.property(kTextStyleNameFormatProperty).toString() == own.property(kTextStyleNameFormatProperty).toString()) {
+      format = own;
+    }
+  });
+}
+
 void MainWindow::apply_text_style_to_editor(QTextEdit& editor, const QString& style) {
   const auto family_fallback =
       text_font_combo_ != nullptr ? text_font_combo_->currentFont().family() : QString();
   const auto family = text_display_family_from_format(text_editor_reference_format(editor), family_fallback);
-  const auto flags = text_style_flags_for_style(family, style);
-  // A pick the flags can already express lives in the flags alone, matching the PSD reader:
-  // ordinary Bold/Italic text stays on runs v3/v4 and only a face like Black or Demi records
-  // the style name.
-  const bool record_style = !style.isEmpty() && !text_style_is_flag_expressible(style);
-  mutate_text_editor_character_formats(editor, [&style, &family, flags, record_style](QTextCharFormat& format) {
-    auto font = format.font();
-    font.setBold(flags.bold);
-    font.setItalic(flags.italic);
-    font.setStyleName(QString());
-    if (!style.isEmpty()) {
-      for (const auto& available : QFontDatabase::styles(text_style_query_family(family))) {
-        if (available.compare(style, Qt::CaseInsensitive) == 0) {
-          font.setStyleName(available);
-          break;
-        }
-      }
-    }
-    format.setFont(font);
-    if (record_style) {
-      format.setProperty(kTextStyleNameFormatProperty, style);
-    } else {
-      format.clearProperty(kTextStyleNameFormatProperty);
-    }
-  });
+  mutate_text_editor_character_formats(
+      editor, [&style, &family](QTextCharFormat& format) { apply_text_style_to_format(format, family, style); });
   restore_text_editor_glyph_scales(editor);
   mark_text_editor_changed(&editor);
 }
@@ -19314,6 +19269,8 @@ bool MainWindow::is_text_option_widget(QWidget* widget) const {
          // The Color and Swatches panels recolor the session's selection like the Foreground
          // Color window, so a click in them must not commit it (GitHub issue 371).
          owns(color_dock_panel_) || owns(palette_panel_) ||
+         // The Glyphs panel, its lists included, puts characters into the session (GitHub issue 900).
+         in_named_ancestor(QStringLiteral("glyphsPanel")) ||
          // The Character and Paragraph panels edit the LIVE session; focus moving into them
          // must not commit.
          in_named_ancestor(QStringLiteral("textCharacterDialog")) ||

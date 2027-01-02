@@ -512,8 +512,8 @@ void ui_assets_panel_is_closed_by_default_and_opens_from_window_menu() {
   }
   CHECK(column->has_panel(kAssetsPanelId));
   CHECK(!column->panel_visible(kAssetsPanelId));
-  // The last section, on its own, so no existing panel moved to make room for it.
-  CHECK(column->section_order().back() == kAssetsPanelId);
+  // One of the last sections, on its own, so no older panel moved to make room for it.
+  CHECK(column->section_order().mid(5) == (QStringList{kAssetsPanelId, QStringLiteral("glyphsDock")}));
   CHECK(!column->in_tab_group(kAssetsPanelId));
   // Nothing is read or created on disk until the panel is used.
   CHECK(!QFileInfo::exists(dir.path));
@@ -555,7 +555,7 @@ void ui_assets_panel_is_closed_by_default_and_opens_from_window_menu() {
   QApplication::processEvents();
   CHECK(!column->panel_visible(kAssetsPanelId));
   CHECK(column->panel_visible(QStringLiteral("layersDock")));
-  CHECK(column->section_order().back() == kAssetsPanelId);
+  CHECK(column->section_order().mid(5) == (QStringList{kAssetsPanelId, QStringLiteral("glyphsDock")}));
 }
 
 // A layout saved before the panel existed (version 4) loads with every choice it records
@@ -613,11 +613,12 @@ void ui_panel_layout_from_before_assets_panel_keeps_it_closed() {
     }
     MainWindowTestAccess::read_panel_layout(window);
     show_window(window);
-    // The record's own choices stand, and the new panel joins closed at the end.
+    // The record's own choices stand, and the newer panels join closed at the end.
     QStringList expected_order = old_order;
-    expected_order << kAssetsPanelId;
+    expected_order << kAssetsPanelId << QStringLiteral("glyphsDock");
     CHECK(column->section_order() == expected_order);
     CHECK(!column->panel_visible(kAssetsPanelId));
+    CHECK(!column->panel_visible(QStringLiteral("glyphsDock")));
     CHECK(!column->panel_visible(QStringLiteral("infoDock")));
     CHECK(column->panel_visible(QStringLiteral("historyDock")) && !column->panel_expanded(QStringLiteral("historyDock")));
     CHECK(column->panel_expanded(QStringLiteral("propertiesDock")));
@@ -630,7 +631,7 @@ void ui_panel_layout_from_before_assets_panel_keeps_it_closed() {
     CHECK(column->panel_visible(kAssetsPanelId));
     MainWindowTestAccess::write_panel_layout(window);
     const auto settings = patchy::ui::app_settings();
-    CHECK(settings.value(QStringLiteral("window/panelLayoutVersion")).toInt() == 5);
+    CHECK(settings.value(QStringLiteral("window/panelLayoutVersion")).toInt() == 6);
     CHECK(settings.value(QStringLiteral("window/panelOrder")).toStringList().contains(kAssetsPanelId));
     CHECK(!settings.value(QStringLiteral("window/hiddenPanels")).toStringList().contains(kAssetsPanelId));
   }

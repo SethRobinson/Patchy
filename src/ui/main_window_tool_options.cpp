@@ -5400,6 +5400,7 @@ void MainWindow::refresh_options_bar() {
       button->setEnabled(text_session_active);
     }
   }
+  queue_glyphs_panel_sync();
   // The non-modal Character dialog grays out (and shows its click-in-text hint) whenever
   // no live editor session exists; every session boundary funnels through this refresh.
   sync_text_character_dialog_from_editor();

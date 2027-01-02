@@ -73,6 +73,7 @@ std::vector<patchy::test::TestCase> unicode_path_tests();
 std::vector<patchy::test::TestCase> font_zip_tests();
 std::vector<patchy::test::TestCase> font_substitutes_tests();
 std::vector<patchy::test::TestCase> font_style_class_tests();
+std::vector<patchy::test::TestCase> opentype_tables_tests();
 std::vector<patchy::test::TestCase> infra_selection_tests();
 std::vector<patchy::test::TestCase> multiscale_inpaint_tests();
 std::vector<patchy::test::TestCase> color_range_tests();

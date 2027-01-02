@@ -1,6 +1,6 @@
 # Binding interface constraints
 
-Split from [legal-constraints.md](legal-constraints.md): the binding entries for canvas context menus, the Layers panel filter, the Home Screen's recent files, the Assets panel, the Painted Pixel Outline, the font and style preview, lines sized to one width, shape drag points and alignment snapping; the parent indexes each entry and links every claim-level record. Design docs: [canvas-context-menu.md](canvas-context-menu.md), [layer-panel-filter.md](layer-panel-filter.md), [ui-conventions-menus.md](ui-conventions-menus.md), [assets-panel.md](assets-panel.md), [painted-pixel-outline.md](painted-pixel-outline.md), [font-canvas-preview.md](font-canvas-preview.md)
+Split from [legal-constraints.md](legal-constraints.md): the binding entries for canvas context menus, the Layers panel filter, the Home Screen's recent files, the Assets panel, the Painted Pixel Outline, the font and style preview, lines sized to one width, bullets and numbering, the Glyphs panel, shape drag points and alignment snapping; the parent indexes each entry and links every claim-level record. Design docs: [canvas-context-menu.md](canvas-context-menu.md), [layer-panel-filter.md](layer-panel-filter.md), [ui-conventions-menus.md](ui-conventions-menus.md), [assets-panel.md](assets-panel.md), [painted-pixel-outline.md](painted-pixel-outline.md), [font-canvas-preview.md](font-canvas-preview.md)
 
 ## Canvas context menus
 
@@ -60,6 +60,15 @@ Split from [legal-constraints.md](legal-constraints.md): the binding entries for
     - Never count, store or react to an Undo of it: only the preference turns it off (US 8732575, to about 2032-10).
     - No highlight, button or menu at a list that started, and no second way back beside Undo, without a new claim read (US 12204848).
   - **A marker is letters of the font,** never an image with a number over it (Adobe US 11430166, to about 2041-09).
+
+## Glyphs panel
+
+- **A grid of one font's characters, and the other forms of one selected character, both only in the panel** (GitHub issue 900, searched and compared 2027-01-02 before it was built, [record](patent-research-glyphs.md), [design](glyphs-panel.md)). Glyph panels of this form were published long before the patents below. Keep these limits without a new claim read:
+  - **The search reads the Unicode list, never the font.** Words are looked up in Patchy's own list of Unicode names, and a code is matched exactly; the font only decides which of the found characters are shown. Never search glyph names, glyph numbers, CIDs or codes stored in a font (Adobe US 10366142, to about 2037-04).
+  - **Nothing at the text.** No mark at a character that has other forms, and no list, button or popup beside it (Adobe US 10210141, to about 2036-06; US 11763065, to about 2040-02).
+  - **Other forms start from the one character selected in the text, and change only that one.** Never from a cell of the grid, never a new default for the font, and never taken over by text typed next to it (Adobe US 11733785, to about 2040-01).
+  - **A cell is a glyph, not a feature.** No list, name or group of OpenType features to choose from in this view (Monotype US 9626337, to about 2034-06).
+  - **The font's own order.** Nothing suggested, ranked, measured, clustered or detected (Adobe US 11733785, US 11809806 and US 11763064, to about 2040 to 2042), and the font list never depends on a glyph (Adobe US 9465776, to about 2034-10).
 
 ## Shape drag points
 

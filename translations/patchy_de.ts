@@ -25193,6 +25193,10 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation>Jede Textzeile so groß setzen, dass sie den Rahmen von Seite zu Seite füllt</translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation>Das Bedienfeld Glyphen anzeigen: Zeichen und Symbole einer Schrift suchen und in Text einfügen</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25540,6 +25544,124 @@ Möchten Sie die Datei ersetzen?</translation>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation>Nach Sprache sortieren</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation>Privatbereich, kein Name</translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation>kein Name</translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation>Alle Zeichen</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>Buchstaben</translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation>Ziffern</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>Satzzeichen</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>Währung</translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation>Mathematik</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>Pfeile</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Symbole</translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation>Kombinierende Zeichen</translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation>Leerzeichen und Unsichtbares</translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation>Privatbereich</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Schrift</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>Schriftschnitt</translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation>Textschrift</translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation>Die Schrift des bearbeiteten Textes anzeigen</translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation>Welche Zeichen gezeigt werden</translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation>Zuletzt eingefügt</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>Bearbeite einen Text, um Zeichen einzufügen.</translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation>Größe der Zeichen in der Liste</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Einfügen</translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation>Das gewählte Zeichen in den Text einfügen (Doppelklick)</translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation>Diese Schrift ist auf diesem Computer nicht vorhanden.</translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation>Die Zeichen dieser Schrift lassen sich nicht auflisten.</translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation>Diese Schrift hat kein solches Zeichen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>%n Zeichen</numerusform>
+            <numerusform>%n Zeichen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
+        <translation>Suchen: star, ★, U+2605</translation>
     </message>
 </context>
 <context>
@@ -40970,6 +41092,14 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>Wenn aktiviert, beginnt eine Liste, sobald am Anfang eines Absatzes -, *, 1. oder a. und ein Leerzeichen getippt werden. %CTRL%+Z direkt danach bringt das Getippte zurück. Wenn deaktiviert, beginnen Listen nur über das Bedienfeld Absatz.</translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation>Glyphen</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>Bearbeite einen Text, um Zeichen einzufügen.</translation>
     </message>
 </context>
 <context>

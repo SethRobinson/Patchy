@@ -74,3 +74,10 @@ License facts read at the source on 2026-11-16 (design: [ocr.md](ocr.md); bindin
 - **Not used**: EasyOCR's pretrained weights (no license stated for them), YomiToku (CC BY-NC-SA).
 - **The operating system's engine** (Windows.Media.Ocr) is called through its public API; nothing of it is redistributed.
 - **The font behind invisible PDF text** (`/PatchyHiddenText`, [pdf-searchable-text.md](pdf-searchable-text.md)) is built by Patchy's own code from the TrueType table layouts (`src/formats/pdf_hidden_text_font.cpp`, 276 bytes, one square glyph). No other project's font file, glyphless or otherwise, is read, copied or adapted, so it carries no third-party license.
+
+## Unicode character names
+
+- The names, short names and blocks in `src/ui/unicode/characters.txt` ([glyphs-panel.md](glyphs-panel.md)) come from the Unicode Character Database 18.0.0 (`UnicodeData.txt`, `NameAliases.txt`, `Blocks.txt`), read 2027-01-02. The files are under the Unicode License V3 (`https://www.unicode.org/license.txt`): use, change and redistribution are free as long as the copyright and permission notice goes with the data or its documentation. It asks for no fee, no matching license and no change marks, so it fits MIT.
+- The notice stands in full in [Third-Party Notices](../NOTICE-THIRD-PARTY.md), which every package carries, and beside the data as `src/ui/unicode/LICENSE-unicode.txt`. Keep both, with the year, when the data is made again (`scripts/dev/generate-unicode-characters.py`).
+- Use the name "Unicode" only to say what the data and the codes are; the license gives no right to the name, and the logo is not used.
+- Names come from these files only. Never take a name or description from a font (`post` names, [Glyphs panel limits](legal-constraints-interface.md#glyphs-panel)), from Windows Character Map, or from another product's list.

@@ -1520,17 +1520,18 @@ void ui_window_menu_lists_panels_and_toolbars() {
   for (auto* action : window_menu->actions()) {
     if (action->isCheckable()) {
       entry_texts << action->text().remove(QLatin1Char('&'));
-      // Every panel is open on a first launch but Assets, which Window > Assets opens
-      // (GitHub issue 751). The two floating brush windows (GitHub issue 869) and the Foreground
+      // Every panel is open on a first launch but Assets (GitHub issue 751) and Glyphs (GitHub
+      // issue 900), which this menu opens. The two floating brush windows (GitHub issue 869) and the Foreground
       // Color window (GitHub issue 886) start closed.
       CHECK(action->isChecked() == (action->objectName() != QStringLiteral("windowPanelAssetsAction") &&
+                                    action->objectName() != QStringLiteral("windowPanelGlyphsAction") &&
                                     action->objectName() != QStringLiteral("windowForegroundColorAction") &&
                                     !action->objectName().startsWith(QStringLiteral("windowBrush"))));
     }
   }
   CHECK(entry_texts == QStringList({QStringLiteral("Assets"), QStringLiteral("Brush Dynamics and Effects"),
                                     QStringLiteral("Brush Tips"), QStringLiteral("Channels"), QStringLiteral("Color"),
-                                    QStringLiteral("Foreground Color"), QStringLiteral("History"),
+                                    QStringLiteral("Foreground Color"), QStringLiteral("Glyphs"), QStringLiteral("History"),
                                     QStringLiteral("Info"), QStringLiteral("Layers"), QStringLiteral("Palette"),
                                     QStringLiteral("Paths"), QStringLiteral("Properties"),
                                     QStringLiteral("Tool Palette"), QStringLiteral("Tool Options"),
@@ -2127,10 +2128,11 @@ void ui_panel_title_drag_reorders_sections() {
   }
   auto* splitter = column->splitter();
   // The first-launch column: the Color and Palette group, the Layers group, then Properties,
-  // Info and History, and the closed Assets panel as the last section.
+  // Info and History, and the closed Assets and Glyphs panels as the last sections.
   const QStringList defaults = {QStringLiteral("colorDock"),      QStringLiteral("layersDock"),
                                 QStringLiteral("propertiesDock"), QStringLiteral("infoDock"),
-                                QStringLiteral("historyDock"),    QStringLiteral("assetsDock")};
+                                QStringLiteral("historyDock"),    QStringLiteral("assetsDock"),
+                                QStringLiteral("glyphsDock")};
   CHECK(column->section_order() == defaults);
   const auto check_filled = [&](const char* context) {
     int expected_top = 0;
@@ -2192,7 +2194,8 @@ void ui_panel_title_drag_reorders_sections() {
   CHECK(!indicator->isVisible());
   CHECK(column->section_order() == (QStringList{QStringLiteral("infoDock"), QStringLiteral("colorDock"),
                                                 QStringLiteral("layersDock"), QStringLiteral("propertiesDock"),
-                                                QStringLiteral("historyDock"), QStringLiteral("assetsDock")}));
+                                                QStringLiteral("historyDock"), QStringLiteral("assetsDock"),
+                                                QStringLiteral("glyphsDock")}));
   CHECK(splitter->widget(0)->objectName() == QStringLiteral("infoDock"));
   CHECK(column->section_widget(QStringLiteral("infoDock"))->height() == info_height);
   check_filled("info to top");
@@ -2226,10 +2229,11 @@ void ui_panel_title_drag_reorders_sections() {
   CHECK(tabs->width() == column->section_widget(QStringLiteral("layersDock"))->width());
   CHECK(tabs->tabAt(beside_tabs) < 0);
   drag(tabs, beside_tabs, QPoint(20, column->height() - 2), true);
-  // The last section on screen: the closed Assets panel keeps its place after it.
+  // The last section on screen: the closed Assets and Glyphs panels keep their place after it.
   {
     auto shown_order = column->section_order();
     shown_order.removeAll(QStringLiteral("assetsDock"));
+    shown_order.removeAll(QStringLiteral("glyphsDock"));
     CHECK(shown_order.last() == QStringLiteral("layersDock"));
     QWidget* last_shown = nullptr;
     for (int index = 0; index < splitter->count(); ++index) {
@@ -3391,7 +3395,7 @@ void ui_panel_layout_returns_in_the_next_window() {
     CHECK(!patchy::ui::app_settings().contains(QStringLiteral("window/hiddenPanels")));
     patchy::ui::MainWindowTestAccess::write_panel_layout(window);
     const auto settings = patchy::ui::app_settings();
-    CHECK(settings.value(QStringLiteral("window/panelLayoutVersion")).toInt() == 5);
+    CHECK(settings.value(QStringLiteral("window/panelLayoutVersion")).toInt() == 6);
     CHECK(settings.value(QStringLiteral("window/panelGroups")).toStringList() ==
           (QStringList{QStringLiteral("paletteDock,colorDock"), moved_tabs.join(QLatin1Char(','))}));
     CHECK(settings.value(QStringLiteral("window/frontPanels")).toStringList() ==
@@ -3514,8 +3518,8 @@ void ui_reset_panels_restores_first_launch_layout() {
   QApplication::processEvents();
   QApplication::processEvents();
   for (const auto& id : column->panel_ids()) {
-    // Every panel reopens but Assets, which a first launch leaves closed.
-    CHECK(column->panel_visible(id) == (id != QStringLiteral("assetsDock")));
+    // Every panel reopens but Assets and Glyphs, which a first launch leaves closed.
+    CHECK(column->panel_visible(id) == (id != QStringLiteral("assetsDock") && id != QStringLiteral("glyphsDock")));
   }
   // Show Panel Titles is back on, and every section shows its title row: the front tab of
   // each group and each panel of its own.
@@ -3542,15 +3546,16 @@ void ui_reset_panels_restores_first_launch_layout() {
   }
   CHECK(column->section_order().first() == QStringLiteral("colorDock"));
   // Top to bottom in the first-launch order: the Color and Palette group, the Layers group,
-  // then Properties, Info and History, and the Assets panel, closed again.
+  // then Properties, Info and History, and the Assets and Glyphs panels, closed again.
   auto* splitter = column->splitter();
   const QStringList order = {QStringLiteral("panelTabGroup"), QStringLiteral("panelTabGroup"),
                              QStringLiteral("propertiesDock"), QStringLiteral("infoDock"),
-                             QStringLiteral("historyDock"),    QStringLiteral("assetsDock")};
+                             QStringLiteral("historyDock"),    QStringLiteral("assetsDock"),
+                             QStringLiteral("glyphsDock")};
   CHECK(splitter->count() == order.size());
   for (int index = 0; index < splitter->count(); ++index) {
     CHECK(splitter->widget(index)->objectName() == order.value(index));
-    CHECK(splitter->widget(index)->isVisible() == (order.value(index) != QStringLiteral("assetsDock")));
+    CHECK(splitter->widget(index)->isVisible() == (index < 5));
   }
   CHECK(!tool_palette->isHidden());
   CHECK(window.toolBarArea(tool_palette) == Qt::LeftToolBarArea);

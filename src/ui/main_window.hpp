@@ -129,6 +129,8 @@ class PanelColumn;
 struct PanelSpec;
 class AssetLibrary;
 class AssetsPanel;
+class GlyphsPanel;
+struct GlyphCell;
 class ToolPaletteFooter;
 class ToolPaletteLayout;
 class ArtboardPresetPicker;
@@ -962,6 +964,17 @@ private:
   // The Assets panel (GitHub issue 751, docs/assets-panel.md): layers kept for reuse in any
   // document. Not in the browser build, whose user libraries do not outlive the page.
   void create_assets_dock(std::vector<PanelSpec>& specs);
+  // The Glyphs panel (GitHub issue 900, docs/glyphs-panel.md): a font's characters, to put into
+  // the text being edited.
+  void create_glyphs_dock(std::vector<PanelSpec>& specs);
+  // Tells the panel the font the options bar shows and whether a text is open. Coalesced: a
+  // selection change and a pick reach it once, when the events at hand are through.
+  void queue_glyphs_panel_sync();
+  void sync_glyphs_panel();
+  // Puts a picked character in at the caret or over the selection, in its own font, as one Undo
+  // step; what is typed next keeps the format it had. `by_key` leaves the keyboard in the panel.
+  void insert_glyph_into_text(const GlyphCell& cell, bool by_key);
+  void insert_character_into_editor(QTextEdit& editor, const QString& text, const QString& family, const QString& style);
   // Saves each selected root layer (a group with its children) as one asset in the panel's
   // current category. Reads the document only: no undo step.
   void add_selected_layers_to_assets();
@@ -4171,8 +4184,6 @@ private:
   // A family this computer lacks shows the face its name carries, marked missing (issue 669).
   void refresh_text_style_combo(const QString& family, const QString& preferred,
                                 bool fallback_bold = false, bool fallback_italic = false);
-  void fill_text_style_combo(const QString& family, const QString& preferred, bool fallback_bold,
-                             bool fallback_italic);
   [[nodiscard]] QString current_text_style_name() const;
   [[nodiscard]] QString current_text_family_for_editor(const QTextEdit& editor) const;
   void apply_text_style_to_active_editor();
@@ -5397,6 +5408,8 @@ private:
   QStringList default_hidden_panels_;
   AssetLibrary* asset_library_{nullptr};
   AssetsPanel* assets_panel_{nullptr};
+  GlyphsPanel* glyphs_panel_{nullptr};
+  bool glyphs_panel_sync_queued_{false};
   QAction* assets_add_selected_action_{nullptr};
   QStringList default_panel_order_;
   QList<QStringList> default_tab_groups_;

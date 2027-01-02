@@ -25282,6 +25282,10 @@ Do you want to replace it?</source>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation>Дібрати розмір кожного рядка тексту так, щоб він заповнював рамку від краю до краю</translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation>Показати панель «Гліфи»: символи та знаки шрифту для пошуку і вставлення в текст</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25630,6 +25634,125 @@ Do you want to replace it?</source>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation>Сортувати за мовою</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation>приватне використання, без назви</translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation>без назви</translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation>Усі символи</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>Літери</translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation>Цифри</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>Розділові знаки</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>Валюти</translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation>Математика</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>Стрілки</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Знаки</translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation>Комбіновані знаки</translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation>Пробіли та невидимі</translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation>Приватне використання</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Шрифт</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>Накреслення шрифту</translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation>Шрифт тексту</translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation>Показувати шрифт тексту, який ви редагуєте</translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation>Які символи показувати</translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation>Нещодавно вставлені</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>Щоб вставляти символи, редагуйте текст.</translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation>Розмір символів у списку</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Вставити</translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation>Вставити вибраний символ у текст (подвійне клацання)</translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation>Цього шрифту немає на цьому комп’ютері.</translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation>Не вдається показати список символів цього шрифту.</translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation>У цьому шрифті немає такого символу.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>%n символ</numerusform>
+            <numerusform>%n символи</numerusform>
+            <numerusform>%n символів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
+        <translation>Пошук: star, ★, U+2605</translation>
     </message>
 </context>
 <context>
@@ -41122,6 +41245,14 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>Якщо ввімкнено, введення -, *, 1. або a. і пробілу на початку абзацу починає список. %CTRL%+Z одразу після цього повертає введені символи. Якщо вимкнено, списки починаються лише з панелі «Абзац».</translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation>Гліфи</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>Щоб вставляти символи, редагуйте текст.</translation>
     </message>
 </context>
 <context>

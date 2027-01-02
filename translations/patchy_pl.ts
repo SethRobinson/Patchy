@@ -25282,6 +25282,10 @@ Czy chcesz go zastąpić?</translation>
         <source>Size every line of text so that it fills the box from side to side</source>
         <translation>Dobierz rozmiar każdego wiersza tekstu tak, aby wypełniał ramkę od brzegu do brzegu</translation>
     </message>
+    <message>
+        <source>Show the Glyphs panel: a font&apos;s characters and symbols, to search and insert into text</source>
+        <translation>Pokaż panel Glify: znaki i symbole czcionki do wyszukania i wstawienia do tekstu</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::CompanionMenu</name>
@@ -25630,6 +25634,125 @@ Czy chcesz go zastąpić?</translation>
         <source>Sort by Language</source>
         <extracomment>Language list entry under All Languages: lists every font, grouped under a heading per language, the user&apos;s own language first.</extracomment>
         <translation>Sortuj według języka</translation>
+    </message>
+</context>
+<context>
+    <name>patchy::ui::GlyphsPanel</name>
+    <message>
+        <source>private use, no name</source>
+        <translation>użytek prywatny, bez nazwy</translation>
+    </message>
+    <message>
+        <source>no name</source>
+        <translation>bez nazwy</translation>
+    </message>
+    <message>
+        <source>All Characters</source>
+        <translation>Wszystkie znaki</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>Litery</translation>
+    </message>
+    <message>
+        <source>Numbers</source>
+        <translation>Cyfry</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>Interpunkcja</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>Waluty</translation>
+    </message>
+    <message>
+        <source>Math</source>
+        <translation>Matematyka</translation>
+    </message>
+    <message>
+        <source>Arrows</source>
+        <translation>Strzałki</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Symbole</translation>
+    </message>
+    <message>
+        <source>Combining Marks</source>
+        <translation>Znaki łączące</translation>
+    </message>
+    <message>
+        <source>Spaces and Invisible</source>
+        <translation>Odstępy i niewidoczne</translation>
+    </message>
+    <message>
+        <source>Private Use</source>
+        <translation>Użytek prywatny</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Czcionka</translation>
+    </message>
+    <message>
+        <source>Font style</source>
+        <translation>Styl czcionki</translation>
+    </message>
+    <message>
+        <source>Text Font</source>
+        <translation>Czcionka tekstu</translation>
+    </message>
+    <message>
+        <source>Show the font of the text you are editing</source>
+        <translation>Pokaż czcionkę edytowanego tekstu</translation>
+    </message>
+    <message>
+        <source>Which characters to show</source>
+        <translation>Które znaki pokazać</translation>
+    </message>
+    <message>
+        <source>Recently inserted</source>
+        <translation>Ostatnio wstawione</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>Edytuj tekst, aby wstawić do niego znaki.</translation>
+    </message>
+    <message>
+        <source>Size of the characters in the list</source>
+        <translation>Rozmiar znaków na liście</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Wstaw</translation>
+    </message>
+    <message>
+        <source>Insert the chosen character into the text (double-click)</source>
+        <translation>Wstaw wybrany znak do tekstu (dwukrotne kliknięcie)</translation>
+    </message>
+    <message>
+        <source>This font is not on this computer.</source>
+        <translation>Tej czcionki nie ma na tym komputerze.</translation>
+    </message>
+    <message>
+        <source>The characters of this font cannot be listed.</source>
+        <translation>Nie można wyświetlić listy znaków tej czcionki.</translation>
+    </message>
+    <message>
+        <source>This font has no such character.</source>
+        <translation>Ta czcionka nie ma takiego znaku.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s)</source>
+        <translation>
+            <numerusform>%n znak</numerusform>
+            <numerusform>%n znaki</numerusform>
+            <numerusform>%n znaków</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Search: star, ★, U+2605</source>
+        <translation>Szukaj: star, ★, U+2605</translation>
     </message>
 </context>
 <context>
@@ -41122,6 +41245,14 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>When on, typing -, *, 1. or a. and a space at the start of a paragraph starts a list. %CTRL%+Z right after brings back what you typed. When off, lists start only from the Paragraph panel.</source>
         <translation>Gdy włączone, wpisanie -, *, 1. lub a. i spacji na początku akapitu rozpoczyna listę. %CTRL%+Z zaraz potem przywraca wpisany tekst. Gdy wyłączone, listy można rozpocząć tylko w panelu Akapit.</translation>
+    </message>
+    <message>
+        <source>Glyphs</source>
+        <translation>Glify</translation>
+    </message>
+    <message>
+        <source>Edit a text to insert characters into it.</source>
+        <translation>Edytuj tekst, aby wstawić do niego znaki.</translation>
     </message>
 </context>
 <context>
