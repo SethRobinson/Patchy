@@ -17952,10 +17952,6 @@ Do you want to replace it?</source>
         <translation>No se puede descodificar esta imagen HEIC. La descodificación de HEIC necesita la extensión de códecs de Flatpak; instálela con: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Algunas capas de ajuste usan tipos que Patchy aún no puede aplicar (como Luz, Claridad y borrar neblina o Grano de Photoshop). Aquí no tienen efecto y se guardan sin cambios.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Luz</translation>
@@ -17971,6 +17967,18 @@ Do you want to replace it?</source>
     <message>
         <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
         <translation>La capa &apos;%1&apos; es texto dinámico de Photoshop sobre una curva. Sigue siendo texto dinámico al moverla o transformarla, pero Patchy no puede editar su texto.</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Algunas capas de ajuste usan tipos que Patchy aún no puede aplicar (como Luz o Claridad y borrar neblina de Photoshop). Aquí no tienen efecto y se guardan sin cambios.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Rugosidad</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Grano: cantidad %1, tamaño %2, rugosidad %3</translation>
     </message>
 </context>
 <context>
@@ -25120,6 +25128,14 @@ Do you want to replace it?</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Mostrar el selector de color con el cubo de tono, la rueda y los reguladores</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Añadir a la capa un grano similar al de película</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Grano similar al de película, editable</translation>
     </message>
 </context>
 <context>
@@ -40696,6 +40712,18 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
         <translation>Al editarlo, este texto dinámico de Photoshop se convierte en texto normal. Cada línea conserva su tamaño.</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Grano...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Grano</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Grano cancelado</translation>
     </message>
 </context>
 <context>

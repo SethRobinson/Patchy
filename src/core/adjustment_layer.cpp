@@ -943,7 +943,7 @@ RgbColor apply_color_balance(RgbColor color, const ColorBalanceAdjustment& setti
 
 const char* photoshop_placeholder_adjustment_kind(std::string_view block_key) noexcept {
   // Every kind stays listed for blocks its parser cannot read. Photoshop 27's Clarity and
-  // Dehaze ('clrd') and Grain ('grnA') have no Patchy kind: always placeholders.
+  // Dehaze ('clrd') has no Patchy kind: always a placeholder.
   static constexpr std::array<std::pair<std::string_view, const char*>, 9> kKinds{{
       {"clrd", "clarity_dehaze"},
       {"grnA", "grain"},
@@ -2916,6 +2916,8 @@ std::string adjustment_kind_key(AdjustmentKind kind) {
       return "selective_color";
     case AdjustmentKind::Vibrance:
       return "vibrance";
+    case AdjustmentKind::Grain:
+      return "grain";
   }
   return "levels";
 }
@@ -2954,6 +2956,8 @@ std::string adjustment_display_name(AdjustmentKind kind) {
       return "Selective Color";
     case AdjustmentKind::Vibrance:
       return "Vibrance";
+    case AdjustmentKind::Grain:
+      return "Grain";
   }
   return "Adjustment";
 }
@@ -3006,6 +3010,9 @@ std::optional<AdjustmentKind> adjustment_kind_from_key(std::string_view key) {
   }
   if (key == "vibrance") {
     return AdjustmentKind::Vibrance;
+  }
+  if (key == "grain") {
+    return AdjustmentKind::Grain;
   }
   return std::nullopt;
 }
@@ -3181,6 +3188,10 @@ std::optional<AdjustmentSettings> adjustment_settings_from_layer(const Layer& la
       settings.vibrance = clamp_vibrance(
           VibranceAdjustment{(*marked)[0], (*marked)[1], (*marked)[2], (*marked)[3], (*marked)[4] != 0});
     }
+  }
+  if (const auto grain = parse_int_list(metadata_string_or(layer, kLayerMetadataAdjustmentGrain, {}), 4);
+      grain.has_value()) {
+    settings.grain = clamp_grain(GrainAdjustment{(*grain)[0], (*grain)[1], (*grain)[2], (*grain)[3]});
   }
   settings.color_lookup.table =
       find_color_lookup_table(metadata_string_or(layer, kLayerMetadataAdjustmentColorLookupTable, {}));
@@ -3366,6 +3377,12 @@ void configure_adjustment_layer(Layer& layer, const AdjustmentSettings& settings
       }
       set_metadata_string(layer, kLayerMetadataAdjustmentVibrance, encoded);
     }
+    if (settings.kind == AdjustmentKind::Grain) {
+      const auto grain = clamp_grain(settings.grain);
+      set_metadata_string(layer, kLayerMetadataAdjustmentGrain,
+                          std::to_string(grain.amount) + ';' + std::to_string(grain.size) + ';' +
+                              std::to_string(grain.roughness) + ';' + std::to_string(grain.seed));
+    }
     set_metadata_string(layer, kLayerMetadataAdjustmentBlackWhiteTintColor,
                         std::to_string(bw.tint_color.red) + ';' + std::to_string(bw.tint_color.green) + ';' +
                             std::to_string(bw.tint_color.blue));
@@ -3499,6 +3516,7 @@ bool adjustment_runs_in_ink_space(const AdjustmentSettings& settings) noexcept {
     case AdjustmentKind::ColorLookup:
     case AdjustmentKind::SelectiveColor:
     case AdjustmentKind::Vibrance:
+    case AdjustmentKind::Grain:
       return false;
   }
   return false;
@@ -3621,6 +3639,8 @@ RgbColor apply_adjustment_on_rgb(RgbColor color, const AdjustmentSettings& setti
       };
       return RgbColor{byte(out[0]), byte(out[1]), byte(out[2])};
     }
+    case AdjustmentKind::Grain:
+      return color;  // needs the pixel's position: apply_grain (core/grain.hpp)
   }
   return color;
 }
@@ -3662,7 +3682,7 @@ std::optional<AdjustmentLut> build_adjustment_lut(const AdjustmentSettings& sett
       settings.kind == AdjustmentKind::ChannelMixer || settings.kind == AdjustmentKind::PhotoFilter ||
       settings.kind == AdjustmentKind::GradientMap || settings.kind == AdjustmentKind::BlackWhite ||
       settings.kind == AdjustmentKind::ColorLookup || settings.kind == AdjustmentKind::SelectiveColor ||
-      settings.kind == AdjustmentKind::Vibrance) {
+      settings.kind == AdjustmentKind::Vibrance || settings.kind == AdjustmentKind::Grain) {
     return std::nullopt;
   }
   if (settings.kind == AdjustmentKind::Curves) {
@@ -3732,6 +3752,8 @@ bool adjustment_has_effect(const AdjustmentSettings& settings) {
       return settings.selective_color.has_effect();
     case AdjustmentKind::Vibrance:
       return settings.vibrance.has_effect();
+    case AdjustmentKind::Grain:
+      return settings.grain.has_effect();
   }
   return false;
 }

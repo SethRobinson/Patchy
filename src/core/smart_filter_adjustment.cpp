@@ -51,6 +51,8 @@ bool operator==(const AdjustmentSmartFilter& a, const AdjustmentSmartFilter& b) 
       return left.selective_color == right.selective_color;
     case AdjustmentKind::Vibrance:
       return left.vibrance == right.vibrance;
+    case AdjustmentKind::Grain:
+      return left.grain == right.grain;
   }
   return false;
 }

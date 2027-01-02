@@ -3,6 +3,7 @@
 #include "ui/measurement_units.hpp"
 
 #include "core/adjustment_deep.hpp"
+#include "core/grain.hpp"
 #include "core/pixel_depth.hpp"
 #include "core/rect_utils.hpp"
 #include "core/worker_budget.hpp"
@@ -1566,11 +1567,51 @@ static void apply_color_balance_to_pixels_hard(PixelBuffer& pixels, Rect bounds,
   for_each_selected_row_span(pixels, bounds, selection, progress, apply_span);
 }
 
+// Grain on every selected pixel, at any depth: the offsets of the document pixels under the
+// layer, as the compositor gives a Grain adjustment layer.
+static void apply_grain_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
+                                       const GrainAdjustment& grain, const GrainCanvas& canvas,
+                                       const FilterProgress* progress) {
+  const GrainField field(grain, canvas);
+  const auto format = pixels.format();
+  const auto domain = format.bit_depth == BitDepth::Float32 ? DeepDomain::Linear : DeepDomain::Encoded;
+  const auto pixel_bytes = bytes_per_pixel(format);
+  const auto apply_span = [&](std::int32_t y, std::int32_t x_begin, std::int32_t x_end) {
+    std::vector<float> offsets(static_cast<std::size_t>(x_end - x_begin));
+    field.fill(Rect{bounds.x + x_begin, bounds.y + y, x_end - x_begin, 1}, offsets);
+    auto* px = pixels.row(y).data() + static_cast<std::size_t>(x_begin) * pixel_bytes;
+    for (const auto offset : offsets) {
+      if (format.bit_depth == BitDepth::UInt8) {
+        const auto grained = apply_grain(RgbColor{px[0], px[1], px[2]}, offset);
+        px[0] = grained.red;
+        px[1] = grained.green;
+        px[2] = grained.blue;
+      } else {
+        auto value = load_pixel(format, px);
+        const auto grained = apply_grain_deep({value[0], value[1], value[2]}, offset, domain);
+        value[0] = grained[0];
+        value[1] = grained[1];
+        value[2] = grained[2];
+        store_pixel(format, px, value);
+      }
+      px += pixel_bytes;
+    }
+  };
+  if (apply_row_spans_in_parallel(pixels, selection, progress, apply_span)) {
+    return;
+  }
+  for_each_selected_row_span(pixels, bounds, selection, progress, apply_span);
+}
+
 static void apply_adjustment_settings_to_pixels_hard(PixelBuffer& pixels, Rect bounds, const QRegion& selection,
-                                                    const AdjustmentSettings& adjustment,
+                                                    const AdjustmentSettings& adjustment, const GrainCanvas& canvas,
                                                     const FilterProgress* progress) {
   // The same per-pixel functions the compositor runs for an adjustment layer of this kind,
   // so the destructive command matches the layer exactly (Color Balance's pattern).
+  if (adjustment.kind == AdjustmentKind::Grain) {
+    apply_grain_to_pixels_hard(pixels, bounds, selection, adjustment.grain, canvas, progress);
+    return;
+  }
   if (pixels.format().bit_depth != BitDepth::UInt8) {
     apply_adjustment_to_deep_pixels(pixels, bounds, selection, adjustment, progress);
     return;
@@ -1623,9 +1664,10 @@ void apply_color_balance_to_pixels(PixelBuffer& pixels, Rect bounds, const Filte
 }
 
 void apply_adjustment_settings_to_pixels(PixelBuffer& pixels, Rect bounds, const FilterSelection& selection,
-                                         const AdjustmentSettings& settings, const FilterProgress* progress) {
+                                         const AdjustmentSettings& settings, const GrainCanvas& canvas,
+                                         const FilterProgress* progress) {
   apply_with_selection_coverage(pixels, bounds, selection, [&] {
-    apply_adjustment_settings_to_pixels_hard(pixels, bounds, selection, settings, progress);
+    apply_adjustment_settings_to_pixels_hard(pixels, bounds, selection, settings, canvas, progress);
   });
 }
 

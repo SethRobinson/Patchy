@@ -2580,6 +2580,8 @@ void MainWindow::build_menu_bar_actions(ActionBuildContext& ctx) {
   add_adjustment_dialog_action(QT_TR_NOOP("&Selective Color..."), QStringLiteral("imageAdjustSelectiveColorAction"),
                                QStringLiteral("image.selective_color"), QStringLiteral("SC"),
                                &MainWindow::selective_color_dialog);
+  add_adjustment_dialog_action(QT_TR_NOOP("Grain..."), QStringLiteral("imageAdjustGrainAction"),
+                               QStringLiteral("image.grain"), QStringLiteral("GRN"), &MainWindow::grain_dialog);
   adjustments_menu->addSeparator();
   add_adjustment_action(QT_TR_NOOP("&Desaturate"), QStringLiteral("imageAdjustDesaturateAction"),
                         QStringLiteral("patchy.filters.desaturate"),

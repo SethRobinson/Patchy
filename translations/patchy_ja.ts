@@ -17888,10 +17888,6 @@ Do you want to replace it?</source>
         <translation>この HEIC 画像をデコードできません。HEIC のデコードには Flatpak のコーデック拡張が必要です。次のコマンドでインストールしてください: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>一部の調整レイヤーは、Patchy がまだ適用できない種類（Photoshop のライト、明瞭度とかすみの除去、粒子など）を使用しています。ここでは効果がなく、変更されずに保存されます。</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>ライト</translation>
@@ -17907,6 +17903,18 @@ Do you want to replace it?</source>
     <message>
         <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
         <translation>レイヤー「%1」は曲線に沿った Photoshop のダイナミックテキストです。移動や変形をしてもダイナミックテキストのままですが、Patchy ではテキストを編集できません。</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>一部の調整レイヤーは、Patchy がまだ適用できない種類（Photoshop のライト、明瞭度とかすみの除去など）を使用しています。ここでは効果がなく、変更されずに保存されます。</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>粗さ</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>粒子: 量 %1、サイズ %2、粗さ %3</translation>
     </message>
 </context>
 <context>
@@ -25031,6 +25039,14 @@ Do you want to replace it?</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>色相キューブ、ホイール、スライダーのあるカラーピッカーを表示</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>レイヤーにフィルムのような粒子を加える</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>編集可能なフィルム風の粒子</translation>
     </message>
 </context>
 <context>
@@ -40544,6 +40560,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
         <translation>編集すると、この Photoshop のダイナミックテキストは通常のテキストになります。各行のサイズは変わりません。</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>粒子...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>粒子</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>粒子をキャンセルしました</translation>
     </message>
 </context>
 <context>

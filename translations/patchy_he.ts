@@ -17952,10 +17952,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>לא ניתן לפענח תמונת HEIC זו. פענוח HEIC דורש את הרחבת הקודקים של Flatpak; ניתן להתקין אותה באמצעות: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון אור, צלילות והסרת אובך או גרעיניות של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>אור</translation>
@@ -17971,6 +17967,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
         <translation>השכבה &apos;%1&apos; היא טקסט דינמי של Photoshop על עקומה. היא נשארת טקסט דינמי כשמזיזים או משנים אותה, אבל Patchy לא יכול לערוך את הטקסט שלה.</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>חלק משכבות ההתאמה הן מסוגים ש-Patchy עדיין אינו יכול להחיל (כגון אור או צלילות והסרת אובך של Photoshop). אין להן השפעה כאן והן נשמרות ללא שינוי.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>חספוס</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>גרעיניות: כמות %1, גודל %2, חספוס %3</translation>
     </message>
 </context>
 <context>
@@ -25120,6 +25128,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>הצגת בורר הצבעים עם קוביית הגוון, הגלגל והמחוונים</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>הוספת גרעיניות דמוית פילם לשכבה</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>גרעיניות דמוית פילם הניתנת לעריכה</translation>
     </message>
 </context>
 <context>
@@ -40696,6 +40712,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
         <translation>עריכה הופכת את הטקסט הדינמי הזה של Photoshop לטקסט רגיל. כל שורה שומרת על הגודל שלה.</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>גרעיניות...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>גרעיניות</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>בוטל: גרעיניות</translation>
     </message>
 </context>
 <context>

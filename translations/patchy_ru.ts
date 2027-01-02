@@ -18016,10 +18016,6 @@ Do you want to replace it?</source>
         <translation>Не удалось декодировать изображение HEIC. Требуется расширение кодеков Flatpak; установите его командой: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Свет», «Чёткость и удаление дымки» или «Зерно» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Свет</translation>
@@ -18035,6 +18031,18 @@ Do you want to replace it?</source>
     <message>
         <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
         <translation>Слой «%1» содержит динамический текст Photoshop на кривой. Он остаётся динамическим при перемещении и трансформации, но Patchy не может править его текст.</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Некоторые корректирующие слои используют виды, которые Patchy пока не умеет применять (например, «Свет» или «Чёткость и удаление дымки» из Photoshop). Здесь они не действуют и сохраняются без изменений.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Шероховатость</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Зерно: эффект %1, размер %2, шероховатость %3</translation>
     </message>
 </context>
 <context>
@@ -25209,6 +25217,14 @@ Do you want to replace it?</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Показать палитру цветов с кубом цветового тона, колесом и слайдерами</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Добавить на слой зерно, похожее на плёночное</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Редактируемое зерно, похожее на плёночное</translation>
     </message>
 </context>
 <context>
@@ -40848,6 +40864,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
         <translation>При правке этот динамический текст Photoshop станет обычным текстом. Размер каждой строки сохранится.</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Зерно...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Зерно</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Зерно отменено</translation>
     </message>
 </context>
 <context>

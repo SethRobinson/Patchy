@@ -189,6 +189,8 @@ QString localized_adjustment_display_name(AdjustmentKind kind) {
       return QObject::tr("Selective Color");
     case AdjustmentKind::Vibrance:
       return QObject::tr("Vibrance");
+    case AdjustmentKind::Grain:
+      return QObject::tr("Grain");
   }
   return QObject::tr("Adjustment");
 }

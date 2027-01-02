@@ -64,6 +64,7 @@
 #include <QPolygonF>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QRandomGenerator>
 #include <QRect>
 #include <QSignalBlocker>
 #include <QSlider>
@@ -2936,6 +2937,24 @@ std::optional<VibranceSettings> request_vibrance_settings(
           }
         });
       });
+}
+
+GrainSettings new_grain_settings() {
+  return GrainSettings{25, 25, 50, grain_seed_from_bits(QRandomGenerator::global()->generate64())};
+}
+
+std::optional<GrainSettings> request_grain_settings(
+    QWidget* parent, std::function<void(bool, const GrainSettings&)> preview_changed, GrainSettings initial) {
+  initial = clamp_grain(initial);
+  const auto build_settings = [seed = initial.seed](const std::vector<QSpinBox*>& spins) {
+    return clamp_grain(GrainSettings{spins[0]->value(), spins[1]->value(), spins[2]->value(), seed});
+  };
+  return request_adjustment_settings_dialog<GrainSettings>(
+      parent, QStringLiteral("patchyGrainDialog"), QObject::tr("Grain"), QStringLiteral("grainPreviewCheck"),
+      {{QObject::tr("Amount"), QStringLiteral("grainAmount"), 0, 100, initial.amount, {}},
+       {QObject::tr("Size"), QStringLiteral("grainSize"), 0, 100, initial.size, {}},
+       {QObject::tr("Roughness"), QStringLiteral("grainRoughness"), 0, 100, initial.roughness, {}}},
+      build_settings, std::move(preview_changed));
 }
 
 namespace {

@@ -17888,10 +17888,6 @@ Do you want to replace it?</source>
         <translation>無法解碼此 HEIC 影像。HEIC 解碼需要 Flatpak 編解碼器擴充功能；請以下列指令安裝：flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>部分調整圖層使用了 Patchy 尚無法套用的類型（例如 Photoshop 的光線、清晰度和去朦朧、顆粒）。它們在此處沒有作用，並會原樣儲存。</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>光線</translation>
@@ -17907,6 +17903,18 @@ Do you want to replace it?</source>
     <message>
         <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
         <translation>圖層「%1」是沿曲線排列的 Photoshop 動態文字。移動或變形時仍是動態文字，但 Patchy 無法編輯其文字。</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>部分調整圖層使用了 Patchy 尚無法套用的類型（例如 Photoshop 的光線、清晰度和去朦朧）。它們在此處沒有作用，並會原樣儲存。</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>粗糙度</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>顆粒: 總量 %1，尺寸 %2，粗糙度 %3</translation>
     </message>
 </context>
 <context>
@@ -25031,6 +25039,14 @@ Do you want to replace it?</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>顯示含有色相立方體、色輪和滑桿的檢色器</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>為圖層加入類似底片的顆粒</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>可編輯的類似底片的顆粒</translation>
     </message>
 </context>
 <context>
@@ -40544,6 +40560,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
         <translation>編輯後，此 Photoshop 動態文字會變為一般文字。每一行的大小保持不變。</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>顆粒...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>顆粒</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>已取消顆粒</translation>
     </message>
 </context>
 <context>

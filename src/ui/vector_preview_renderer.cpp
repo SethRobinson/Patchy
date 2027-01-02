@@ -923,6 +923,8 @@ VectorPreviewResult render_vector_preview(const VectorPreviewScene& scene, const
     const int padding = transform_nodes(nodes, view, {0, 0, scene.canvas.width(), scene.canvas.height()},
                                         context, budget, scene.patterns);
     const auto canvas = checked_rect(mapped_rect({0, 0, scene.canvas.width(), scene.canvas.height()}, view));
+    context.grain_view = render_detail::RasterViewGrain{view.scale, view.offset.x(), view.offset.y(), view.smooth_pixels,
+                                                       scene.canvas.width(), scene.canvas.height()};
     const render_detail::ScopedRasterViewContext scope(context);
     QImage image(view.pixels, QImage::Format_RGBA8888);
     if (image.isNull()) { throw VectorPreviewFallback::Memory; }

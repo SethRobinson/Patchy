@@ -2,6 +2,8 @@
 
 #include "core/layer.hpp"
 
+#include <cstdint>
+#include <optional>
 #include <unordered_map>
 
 namespace patchy::render_detail {
@@ -16,8 +18,20 @@ struct RasterViewAppearance {
   Rect fill_visible_bounds;
 };
 
+// The document pixels under the view, for a Grain layer: its pattern belongs to them
+// (render/grain_render.hpp). View pixel = document pixel * scale + offset.
+struct RasterViewGrain {
+  double scale{1.0};
+  double offset_x{0.0};
+  double offset_y{0.0};
+  bool smooth{false};
+  std::int32_t document_width{0};
+  std::int32_t document_height{0};
+};
+
 struct RasterViewContext {
   std::unordered_map<LayerId, RasterViewAppearance> appearance;
+  std::optional<RasterViewGrain> grain_view;
 };
 
 inline thread_local const RasterViewContext* raster_view_context = nullptr;

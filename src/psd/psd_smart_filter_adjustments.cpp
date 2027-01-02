@@ -560,6 +560,7 @@ std::optional<AdjustmentSettings> read_adjustment(const DescriptorObject& filter
     case AdjustmentKind::ColorLookup:
     case AdjustmentKind::SelectiveColor:
     case AdjustmentKind::Vibrance:
+    case AdjustmentKind::Grain:
       ok = false;
       break;
   }
@@ -806,6 +807,7 @@ bool append_adjustment_fields(DescriptorObject& object, const AdjustmentSettings
     case AdjustmentKind::ColorLookup:
     case AdjustmentKind::SelectiveColor:
     case AdjustmentKind::Vibrance:
+    case AdjustmentKind::Grain:
       return false;
   }
   return false;

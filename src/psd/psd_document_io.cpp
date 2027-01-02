@@ -996,6 +996,10 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
         if (auto parsed = parse_photoshop_vibrance_adjustment(block.payload); parsed.has_value()) {
           native_adjustment_settings = parsed;
         }
+      } else if (block.key == "grnA") {
+        if (auto parsed = parse_photoshop_grain_adjustment(block.payload); parsed.has_value()) {
+          native_adjustment_settings = parsed;
+        }
       } else if (block.key == "clrL") {
         if (auto parsed = parse_photoshop_color_lookup_adjustment(block.payload); parsed.has_value()) {
           native_adjustment_settings = parsed;
@@ -1451,8 +1455,8 @@ std::vector<Layer> read_layer_info_records(BigEndianReader& layer_reader, std::i
   if (has_adjustment_placeholders && notices != nullptr) {
     notices->push_back(PATCHY_TRANSLATE_NOOP(
         "QObject",
-        "Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop's Light, "
-        "Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged."));
+        "Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop's Light, or "
+        "Clarity and Dehaze). They have no effect here and are saved unchanged."));
   }
   return build_group_hierarchy(std::move(decoded_layers));
 }
@@ -3262,9 +3266,9 @@ std::vector<std::uint8_t> DocumentIo::write_layered_rgb8(const Document& documen
 bool is_native_adjustment_block_key(std::string_view key) noexcept {
   // Keep in step with the reader's native adjustment parse in read() (every key there
   // except the Brightness/Contrast descriptor CgEd, which the writer handles apart).
-  static constexpr std::array<std::string_view, 16> kKeys{"levl", "curv", "hue2", "nvrt", "post", "thrs",
+  static constexpr std::array<std::string_view, 17> kKeys{"levl", "curv", "hue2", "nvrt", "post", "thrs",
                                                           "brit", "blnc", "expA", "mixr", "phfl", "grdm",
-                                                          "blwh", "clrL", "selc", "vibA"};
+                                                          "blwh", "clrL", "selc", "vibA", "grnA"};
   return std::find(kKeys.begin(), kKeys.end(), key) != kKeys.end();
 }
 
@@ -3272,10 +3276,10 @@ bool is_understood_layer_block_key(std::string_view key) noexcept {
   if (is_native_adjustment_block_key(key) || is_vector_content_block_key(key) || is_artboard_block_key(key)) {
     return true;
   }
-  static constexpr std::array<std::string_view, 40> kKeys{
-      // Photoshop 27's Clarity and Dehaze and Grain adjustments: named placeholders kept byte
-      // for byte (photoshop_placeholder_adjustment_kind; GitHub issue 802).
-      "clrd", "grnA",
+  static constexpr std::array<std::string_view, 39> kKeys{
+      // Photoshop 27's Clarity and Dehaze adjustment: a named placeholder kept byte for byte
+      // (photoshop_placeholder_adjustment_kind; GitHub issue 802).
+      "clrd",
       // Parsed into the layer model (psd_layer_records.cpp, the read loop above, render/layer_knockout.hpp).
       "luni", "iOpa", "lspf", "lclr", "lmgm", "vmgm", "infx", "clbl", "knko", "tsly", "brst", "lsct", "lsdk",
       "lfx2", "lfxs", "lmfx", "lrFX", "TySh", "tySh", "SoLd", "SoLE", "PlLd", "plLd", "vowv", "CgEd", "sn2P",

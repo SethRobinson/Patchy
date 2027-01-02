@@ -18208,10 +18208,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تعذر فك ترميز صورة HEIC هذه. يتطلب فك ترميز HEIC امتداد الترميز في Flatpak؛ ثبّته بالأمر: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;الضوء&quot; أو &quot;الوضوح وإزالة الضباب&quot; أو &quot;الحبيبات&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>الضوء</translation>
@@ -18227,6 +18223,18 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
         <translation>الطبقة &apos;%1&apos; نص ديناميكي من Photoshop على منحنى. تبقى نصا ديناميكيا عند نقلها أو تحويلها، لكن Patchy لا يستطيع تحرير نصها.</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>تستخدم بعض طبقات الضبط أنواعا لا يستطيع Patchy تطبيقها بعد (مثل &quot;الضوء&quot; أو &quot;الوضوح وإزالة الضباب&quot; في Photoshop). لا تأثير لها هنا، وتحفظ دون تغيير.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>الخشونة</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>الحبيبات: المقدار %1، الحجم %2، الخشونة %3</translation>
     </message>
 </context>
 <context>
@@ -25476,6 +25484,14 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>إظهار منتقي الألوان مع مكعب الصبغة والعجلة وأشرطة التمرير</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>إضافة حبيبات تشبه حبيبات الفيلم إلى الطبقة</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>حبيبات تشبه حبيبات الفيلم قابلة للتحرير</translation>
     </message>
 </context>
 <context>
@@ -41304,6 +41320,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
         <translation>عند التحرير يتحول هذا النص الديناميكي من Photoshop إلى نص عادي. يحتفظ كل سطر بحجمه.</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>الحبيبات...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>الحبيبات</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>تم إلغاء الحبيبات</translation>
     </message>
 </context>
 <context>

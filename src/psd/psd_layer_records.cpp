@@ -1371,6 +1371,11 @@ void write_layer_record(BigEndianWriter& writer, const EncodedLayer& encoded, bo
           extra, kPhotoshopVibranceBlockKey,
           photoshop_vibrance_payload(settings->vibrance, find_layer_block(*encoded.layer, "vibA")), large_document);
     }
+    if (settings.has_value() && settings->kind == AdjustmentKind::Grain) {
+      write_additional_layer_block(
+          extra, kPhotoshopGrainBlockKey,
+          photoshop_grain_payload(settings->grain, find_layer_block(*encoded.layer, "grnA")), large_document);
+    }
     if (settings.has_value() && settings->kind == AdjustmentKind::ColorLookup) {
       write_additional_layer_block(
           extra, kPhotoshopColorLookupBlockKey,

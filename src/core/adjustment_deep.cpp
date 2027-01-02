@@ -131,6 +131,8 @@ DeepChannels DeepAdjuster::apply_encoded(DeepChannels color) const {
           gradient_map_transfer(settings.gradient_map, color[0], color[1], color[2]);
       return {clamp255(mapped[0]), clamp255(mapped[1]), clamp255(mapped[2])};
     }
+    case AdjustmentKind::Grain:
+      return color;  // needs the pixel's position: apply_grain_deep (core/grain.hpp)
     case AdjustmentKind::Invert:
       for (std::size_t c = 0; c < 3U; ++c) {
         out[c] = 255.0F - color[c];

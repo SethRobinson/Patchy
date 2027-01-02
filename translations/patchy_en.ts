@@ -17934,10 +17934,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation type="unfinished"></translation>
@@ -17952,6 +17948,18 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -25101,6 +25109,14 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -40604,6 +40620,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

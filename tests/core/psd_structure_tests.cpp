@@ -1048,6 +1048,8 @@ patchy::Document adjustment_record_document() {
       settings.posterize.levels = 9;
     } else if (kind == patchy::AdjustmentKind::BrightnessContrast) {
       settings.brightness_contrast.brightness = 6;
+    } else if (kind == patchy::AdjustmentKind::Grain) {
+      settings.grain = {30, 25, 50, 802};
     }
     patchy::Layer layer(document.allocate_layer_id(), name, patchy::LayerKind::Adjustment);
     patchy::configure_adjustment_layer(layer, settings);
@@ -1061,7 +1063,7 @@ patchy::Document adjustment_record_document() {
         patchy::AdjustmentKind::Threshold, patchy::AdjustmentKind::BrightnessContrast,
         patchy::AdjustmentKind::Exposure, patchy::AdjustmentKind::ChannelMixer, patchy::AdjustmentKind::PhotoFilter,
         patchy::AdjustmentKind::GradientMap, patchy::AdjustmentKind::BlackWhite,
-        patchy::AdjustmentKind::SelectiveColor, patchy::AdjustmentKind::Vibrance}) {
+        patchy::AdjustmentKind::SelectiveColor, patchy::AdjustmentKind::Vibrance, patchy::AdjustmentKind::Grain}) {
     auto layer = make("Kind " + std::to_string(++number), kind);
     // The later ones would leave little of the picture for the states below.
     layer.set_visible(kind != patchy::AdjustmentKind::Threshold && kind != patchy::AdjustmentKind::GradientMap &&
@@ -1137,7 +1139,7 @@ void psd_adjustment_records_written_like_photoshop() {
       write.large_document = large;
       const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document, write);
       auto records = psd_adjustment_records(bytes);
-      CHECK(records.size() == 31U);
+      CHECK(records.size() == 32U);
       for (const auto& [name, record] : records) {
         check_adjustment_record_shape(record, 3);
       }

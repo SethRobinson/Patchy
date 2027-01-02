@@ -17952,10 +17952,6 @@ Deseja substituí-lo?</translation>
         <translation>Não foi possível decodificar esta imagem HEIC. A decodificação HEIC precisa da extensão do codec Flatpak; instale-o com: flatpak install --user flathub org.freedesktop.Platform.codecs-extra//26.08-extra</translation>
     </message>
     <message>
-        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, Clarity and Dehaze, or Grain). They have no effect here and are saved unchanged.</source>
-        <translation>Algumas camadas de ajuste usam tipos que o Patchy ainda não consegue aplicar (como Luz, Claridade e desembaçar ou Granulação do Photoshop). Elas não têm efeito aqui e são salvas sem alterações.</translation>
-    </message>
-    <message>
         <source>Light</source>
         <comment>Photoshop adjustment layer</comment>
         <translation>Luz</translation>
@@ -17971,6 +17967,18 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Layer &apos;%1&apos; is Photoshop Dynamic Text on a curve. It stays Dynamic Text when it is moved or transformed, but Patchy cannot edit its text.</source>
         <translation>A camada &apos;%1&apos; é texto dinâmico do Photoshop em uma curva. Ela continua sendo texto dinâmico quando é movida ou transformada, mas o Patchy não consegue editar seu texto.</translation>
+    </message>
+    <message>
+        <source>Some adjustment layers use kinds Patchy cannot apply yet (such as Photoshop&apos;s Light, or Clarity and Dehaze). They have no effect here and are saved unchanged.</source>
+        <translation>Algumas camadas de ajuste usam tipos que o Patchy ainda não consegue aplicar (como Luz ou Claridade e desembaçar do Photoshop). Elas não têm efeito aqui e são salvas sem alterações.</translation>
+    </message>
+    <message>
+        <source>Roughness</source>
+        <translation>Rugosidade</translation>
+    </message>
+    <message>
+        <source>Grain: amount %1, size %2, roughness %3</source>
+        <translation>Granulação: intensidade %1, tamanho %2, rugosidade %3</translation>
     </message>
 </context>
 <context>
@@ -25120,6 +25128,14 @@ Deseja substituí-lo?</translation>
     <message>
         <source>Show the color picker with its hue cube, wheel and sliders</source>
         <translation>Mostrar o seletor de cores com o cubo de matiz, o círculo cromático e os controles deslizantes</translation>
+    </message>
+    <message>
+        <source>Add film-like grain to the layer</source>
+        <translation>Adicionar à camada uma granulação semelhante à de filme</translation>
+    </message>
+    <message>
+        <source>Editable film-like grain</source>
+        <translation>Granulação semelhante à de filme, editável</translation>
     </message>
 </context>
 <context>
@@ -40696,6 +40712,18 @@ Esta cópia foi instalada com o Homebrew. Para atualizar, copie este comando, fe
     <message>
         <source>An edit turns this Photoshop Dynamic Text into ordinary text. Every line keeps its size.</source>
         <translation>Uma edição transforma este texto dinâmico do Photoshop em texto comum. Cada linha mantém seu tamanho.</translation>
+    </message>
+    <message>
+        <source>Grain...</source>
+        <translation>Granulação...</translation>
+    </message>
+    <message>
+        <source>Grain</source>
+        <translation>Granulação</translation>
+    </message>
+    <message>
+        <source>Cancelled Grain</source>
+        <translation>Granulação cancelada</translation>
     </message>
 </context>
 <context>
