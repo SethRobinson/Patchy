@@ -128,20 +128,44 @@ std::optional<TextEditKey> text_edit_key(const QKeyEvent& event, bool selection,
       break;
   }
   if (arrow != Arrow::None) {
-    if (shift) {
-      return std::nullopt;
-    }
-    const auto command_option = Qt::KeyboardModifiers(Qt::ControlModifier | Qt::AltModifier);
-    if (arrow == Arrow::Back || arrow == Arrow::Forward) {
-      // On a Mac, Option+arrow moves the caret by a word, so the caret's kerning has Command too.
-      if (mac ? chord == command_option || (selection && chord == Qt::AltModifier) : chord == Qt::AltModifier) {
-        return arrow == Arrow::Back ? TextEditKey::SpacingDown : TextEditKey::SpacingUp;
+    const bool first = arrow == Arrow::Back || arrow == Arrow::Closer;
+    const auto pick = [first](TextEditKey back_or_closer, TextEditKey forward_or_apart) {
+      return std::optional(first ? back_or_closer : forward_or_apart);
+    };
+    const bool along = arrow == Arrow::Back || arrow == Arrow::Forward;
+    const bool alt = chord == Qt::AltModifier;
+    const bool control_alt = chord == (Qt::ControlModifier | Qt::AltModifier);
+    if (mac) {
+      // A Mac moves the caret with Option+arrow and Command+arrow, and selects with Shift added. So
+      // Option alone is for selected letters, and everything else has Command and Option.
+      if (control_alt && shift) {
+        return along ? pick(TextEditKey::SpacingDownLarge, TextEditKey::SpacingUpLarge)
+                     : pick(TextEditKey::BaselineUp, TextEditKey::BaselineDown);
       }
-    } else if (chord == (mac ? command_option : Qt::KeyboardModifiers(Qt::ControlModifier))) {
-      // Command+Up and Command+Down go to the start and the end of the text there.
-      return arrow == Arrow::Closer ? TextEditKey::LeadingDown : TextEditKey::LeadingUp;
+      if (shift || !(control_alt || (alt && selection))) {
+        return std::nullopt;
+      }
+      if (along) {
+        return pick(TextEditKey::SpacingDown, TextEditKey::SpacingUp);
+      }
+      return control_alt ? pick(TextEditKey::LeadingDownLarge, TextEditKey::LeadingUpLarge)
+                         : pick(TextEditKey::LeadingDownFine, TextEditKey::LeadingUpFine);
     }
-    return std::nullopt;
+    if (along) {
+      if (alt) {
+        return pick(TextEditKey::SpacingDown, TextEditKey::SpacingUp);
+      }
+      return control_alt && !shift ? pick(TextEditKey::SpacingDownLarge, TextEditKey::SpacingUpLarge) : std::nullopt;
+    }
+    if (shift) {
+      return alt           ? pick(TextEditKey::BaselineUp, TextEditKey::BaselineDown)
+             : control_alt ? pick(TextEditKey::BaselineUpLarge, TextEditKey::BaselineDownLarge)
+                           : std::nullopt;
+    }
+    return alt                            ? pick(TextEditKey::LeadingDownFine, TextEditKey::LeadingUpFine)
+           : control_alt                  ? pick(TextEditKey::LeadingDownLarge, TextEditKey::LeadingUpLarge)
+           : chord == Qt::ControlModifier ? pick(TextEditKey::LeadingDown, TextEditKey::LeadingUp)
+                                          : std::nullopt;
   }
 
   if (chord == Qt::ControlModifier) {
@@ -156,8 +180,9 @@ std::optional<TextEditKey> text_edit_key(const QKeyEvent& event, bool selection,
   if (chord == (Qt::ControlModifier | Qt::AltModifier)) {
     return letter == Qt::Key_A ? std::optional(TextEditKey::AutoLeading) : std::nullopt;
   }
-  // Command+Shift+Q logs a Mac's user out, so there it is the Control key.
-  if (letter == Qt::Key_Q && chord == (mac ? Qt::MetaModifier : Qt::ControlModifier)) {
+  // Command+Shift+Q logs a Mac's user out, so there it is the Control key, alone or with Command.
+  if (letter == Qt::Key_Q && (mac ? chord == Qt::MetaModifier || chord == (Qt::ControlModifier | Qt::MetaModifier)
+                                  : chord == Qt::ControlModifier)) {
     return TextEditKey::TrackingZero;
   }
   if (chord != Qt::ControlModifier) {
@@ -189,18 +214,39 @@ std::optional<TextEditKey> text_edit_key(const QKeyEvent& event, bool selection,
   }
 }
 
-bool text_edit_key_repeats(TextEditKey key) noexcept {
+int text_edit_key_step(TextEditKey key) noexcept {
   switch (key) {
+    case TextEditKey::LeadingUpFine:
+    case TextEditKey::BaselineUp:
+      return 1;
+    case TextEditKey::LeadingDownFine:
+    case TextEditKey::BaselineDown:
+      return -1;
     case TextEditKey::SizeUp:
-    case TextEditKey::SizeDown:
     case TextEditKey::LeadingUp:
+      return 2;
+    case TextEditKey::SizeDown:
     case TextEditKey::LeadingDown:
-    case TextEditKey::SpacingDown:
+      return -2;
+    case TextEditKey::LeadingUpLarge:
+    case TextEditKey::BaselineUpLarge:
+      return 5;
+    case TextEditKey::LeadingDownLarge:
+    case TextEditKey::BaselineDownLarge:
+      return -5;
     case TextEditKey::SpacingUp:
-      return true;
+      return 20;
+    case TextEditKey::SpacingDown:
+      return -20;
+    case TextEditKey::SpacingUpLarge:
+      return 100;
+    case TextEditKey::SpacingDownLarge:
+      return -100;
     default:
-      return false;
+      return 0;
   }
 }
+
+bool text_edit_key_repeats(TextEditKey key) noexcept { return text_edit_key_step(key) != 0; }
 
 }  // namespace patchy::ui

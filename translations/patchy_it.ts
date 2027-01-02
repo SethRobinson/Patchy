@@ -26027,14 +26027,6 @@ Sostituirlo?</translation>
         <translation>Modifica il livello di testo attivo; durante la modifica del testo, applica la modifica</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Durante la modifica del testo: meno / più crenatura al cursore, o spaziatura delle lettere selezionate</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Durante la modifica del testo: meno / più interlinea</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Durante la modifica del testo: lettere più piccole / più grandi</translation>
     </message>
@@ -26049,6 +26041,23 @@ Sostituirlo?</translation>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Durante la modifica del testo: spaziatura 0 / interlinea automatica</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Durante la modifica del testo: meno / più crenatura al cursore, o spaziatura delle lettere selezionate, %1 a ogni pressione</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Durante la modifica del testo: meno / più interlinea, %1 pt a ogni pressione</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Durante la modifica del testo, con lettere selezionate: meno / più interlinea, %1 pt a ogni pressione</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Durante la modifica del testo: alza / abbassa le lettere (spostamento linea di base), %1 pt a ogni pressione</translation>
     </message>
 </context>
 <context>

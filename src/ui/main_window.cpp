@@ -13077,12 +13077,8 @@ void MainWindow::apply_text_character_leading_to_active_editor() {
   const bool auto_leading = text_character_auto_leading_->isChecked();
   const auto leading_pt = text_character_leading_spin_->value();
   apply_text_character_edit([this, auto_leading, leading_pt](QTextEdit& editor) {
-    const auto zoom = std::max(0.0001, canvas_->zoom());
-    const auto display_scale = text_editor_size_display_scale(editor);
     const auto leading_editor_px =
-        auto_leading ? 0.0
-                     : std::max(0.0, leading_pt * text_size_ppi(document()) / 72.0 /
-                                         display_scale * zoom);
+        auto_leading ? 0.0 : std::max(0.0, text_editor_pixels_from_points(editor, leading_pt));
     mutate_text_editor_character_formats(editor, [auto_leading, leading_editor_px](QTextCharFormat& format) {
       format.setProperty(kTextAutoLeadingFormatProperty, auto_leading);
       format.setProperty(kTextLeadingFormatProperty, leading_editor_px);
@@ -13118,9 +13114,7 @@ void MainWindow::run_text_edit_key(QTextEdit& editor, TextEditKey key) {
   if (canvas_ == nullptr || editor.property(kTextEditorFinishedProperty).toBool()) {
     return;
   }
-  // Photoshop's steps: 2 points for the size and the leading, 20/1000 em for the letters' spacing.
-  constexpr double kPointStep = 2.0;
-  constexpr int kSpacingStep = 20;
+  const int step = text_edit_key_step(key);
   statusBar()->clearMessage();  // the kerning a key before this one left there
   const auto styles = text_character_styles_from_format(text_editor_reference_format(editor));
   const auto shown_alignment = current_text_alignment_name();
@@ -13154,7 +13148,7 @@ void MainWindow::run_text_edit_key(QTextEdit& editor, TextEditKey key) {
       return;
     case TextEditKey::SizeUp:
     case TextEditKey::SizeDown:
-      step_text_size(editor, key == TextEditKey::SizeUp ? kPointStep : -kPointStep);
+      step_text_size(editor, step);
       return;
     case TextEditKey::Bold:
       toggle_text_bold_face();
@@ -13176,22 +13170,37 @@ void MainWindow::run_text_edit_key(QTextEdit& editor, TextEditKey key) {
       return;
     case TextEditKey::LeadingUp:
     case TextEditKey::LeadingDown:
-      step_text_leading(key == TextEditKey::LeadingUp ? kPointStep : -kPointStep);
+    case TextEditKey::LeadingUpFine:
+    case TextEditKey::LeadingDownFine:
+    case TextEditKey::LeadingUpLarge:
+    case TextEditKey::LeadingDownLarge:
+      step_text_leading(step);
+      return;
+    case TextEditKey::BaselineUp:
+    case TextEditKey::BaselineDown:
+    case TextEditKey::BaselineUpLarge:
+    case TextEditKey::BaselineDownLarge:
+      step_text_baseline_shift(step);
       return;
     case TextEditKey::TrackingZero:
       step_text_tracking(0);
       return;
     case TextEditKey::SpacingDown:
-    case TextEditKey::SpacingUp: {
-      const auto step = key == TextEditKey::SpacingUp ? kSpacingStep : -kSpacingStep;
+    case TextEditKey::SpacingUp:
+    case TextEditKey::SpacingDownLarge:
+    case TextEditKey::SpacingUpLarge:
       if (editor.textCursor().hasSelection()) {
         step_text_tracking(step);
       } else {
         step_text_kerning(step);
       }
       return;
-    }
   }
+}
+
+double MainWindow::text_editor_pixels_from_points(const QTextEdit& editor, double points) const {
+  return points * text_size_ppi(document()) / 72.0 / text_editor_size_display_scale(editor) *
+         std::max(0.0001, canvas_->zoom());
 }
 
 void MainWindow::step_text_size(QTextEdit& editor, double points) {
@@ -13251,8 +13260,7 @@ void MainWindow::step_text_leading(double points) {
       }
       return photoshop_layout;
     }
-    const auto editor_px_per_point =
-        text_size_ppi(document()) / 72.0 / text_editor_size_display_scale(editor) * std::max(0.0001, canvas_->zoom());
+    const auto editor_px_per_point = text_editor_pixels_from_points(editor, 1.0);
     mutate_text_editor_paragraph_formats(editor, [&](QTextCharFormat& format, const QTextBlockFormat& paragraph) {
       // From the distance the lines have now: a layer without a leading of its own stands by its
       // font's line height, Photoshop's layout by the paragraph's share of the size.
@@ -13449,23 +13457,43 @@ void MainWindow::step_text_kerning(int step) {
   }
 }
 
+namespace {
+
+void set_text_format_baseline_shift(QTextCharFormat& format, double editor_px) {
+  format.setProperty(kTextBaselineShiftFormatProperty, editor_px);
+  // What the editor itself draws from: Qt reads the offset as a percentage of the font's
+  // height (ascent + descent). The render reads the property above.
+  const auto font = format.font();
+  const auto height = QFontMetricsF(font).height();
+  format.setBaselineOffset(100.0 * editor_px / (height > 0.0 ? height : std::max(1, font.pixelSize())));
+}
+
+}  // namespace
+
 void MainWindow::apply_text_character_baseline_shift_to_active_editor() {
   if (canvas_ == nullptr || text_character_baseline_shift_spin_ == nullptr) {
     return;
   }
   const auto shift_pt = text_character_baseline_shift_spin_->value();
   apply_text_character_edit([this, shift_pt](QTextEdit& editor) {
-    const auto zoom = std::max(0.0001, canvas_->zoom());
-    const auto display_scale = text_editor_size_display_scale(editor);
-    // Editor pixels, the unit the size and the leading are kept in during a session.
-    const auto shift_editor_px = shift_pt * text_size_ppi(document()) / 72.0 / display_scale * zoom;
+    const auto shift_editor_px = text_editor_pixels_from_points(editor, shift_pt);
     mutate_text_editor_character_formats(editor, [shift_editor_px](QTextCharFormat& format) {
-      format.setProperty(kTextBaselineShiftFormatProperty, shift_editor_px);
-      // What the editor itself draws from: Qt reads the offset as a percentage of the font's
-      // height (ascent + descent). The render reads the property above.
-      const auto font = format.font();
-      const auto height = QFontMetricsF(font).height();
-      format.setBaselineOffset(100.0 * shift_editor_px / (height > 0.0 ? height : std::max(1, font.pixelSize())));
+      set_text_format_baseline_shift(format, shift_editor_px);
+    });
+    return true;
+  });
+}
+
+void MainWindow::step_text_baseline_shift(double points) {
+  apply_text_character_edit([this, points](QTextEdit& editor) {
+    const auto editor_px_per_point = text_editor_pixels_from_points(editor, 1.0);
+    mutate_text_editor_character_formats(editor, [&](QTextCharFormat& format) {
+      const auto current = format.property(kTextBaselineShiftFormatProperty).toDouble();
+      // Whole thousandths of a point, so that as many steps back leave no shift at all.
+      const auto stepped =
+          std::round(((std::isfinite(current) ? current : 0.0) / editor_px_per_point + points) * 1000.0) / 1000.0;
+      set_text_format_baseline_shift(format,
+                                     text_editor_pixels_from_points(editor, std::clamp(stepped, -10000.0, 10000.0)));
     });
     return true;
   });

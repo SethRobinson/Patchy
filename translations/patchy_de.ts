@@ -26027,14 +26027,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Aktive Textebene bearbeiten; während der Textbearbeitung die Bearbeitung übernehmen</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Während der Textbearbeitung: weniger / mehr Kerning an der Einfügemarke oder Laufweite der ausgewählten Buchstaben</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Während der Textbearbeitung: kleinerer / größerer Zeilenabstand</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Während der Textbearbeitung: kleinere / größere Buchstaben</translation>
     </message>
@@ -26049,6 +26041,23 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Während der Textbearbeitung: Laufweite 0 / automatischer Zeilenabstand</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Während der Textbearbeitung: weniger / mehr Kerning an der Einfügemarke oder Laufweite der ausgewählten Buchstaben, %1 pro Tastendruck</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Während der Textbearbeitung: kleinerer / größerer Zeilenabstand, %1 pt pro Tastendruck</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Während der Textbearbeitung mit ausgewählten Buchstaben: kleinerer / größerer Zeilenabstand, %1 pt pro Tastendruck</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Während der Textbearbeitung: Buchstaben anheben / absenken (Grundlinienversatz), %1 pt pro Tastendruck</translation>
     </message>
 </context>
 <context>
