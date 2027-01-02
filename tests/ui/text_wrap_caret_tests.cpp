@@ -430,6 +430,15 @@ void ui_text_wrap_caret_places_in_every_layout() {
         }
       }
       const auto start_caret = geometry.caret_rect(start);
+      // A click on either half of a letter goes to that side of it.
+      for (int position = start; position + 1 < end && !layout.vertical && !layout.shifted; ++position) {
+        const auto before = geometry.caret_rect(position).center();
+        const auto step = (geometry.caret_rect(position + 1).center() - before) / 4.0;
+        if (std::abs(step.x()) >= 1.0 && (geometry.position_at(before + step) != position ||
+                                          geometry.position_at(before + 3.0 * step) != position + 1)) {
+          ++wrong_places;
+        }
+      }
       const auto start_hit = geometry.place_at(start_caret.center());
       findings.expect(start_hit == TextPlace{start, false} || end == start,
                       what + "a click on the cursor at its start " + std::to_string(start) + " goes to " +
@@ -494,9 +503,8 @@ void ui_text_wrap_caret_clicks_and_line_keys() {
       const auto at_end = [&](const std::string& how) {
         expect_caret(findings, scene, line, line.last_place(), line.shown_end, what + how);
       };
-      // On the first letter: clear of the box's own edge, which resizes it, and in right-to-left text as
-      // far as Qt's hit test goes before it names the letter's other side.
-      scene.click(QPointF(line.start_x + (line.right_to_left() ? -1.0 : 4.0), line.middle()));
+      // Clear of the box's own edge, which resizes it.
+      scene.click(QPointF(line.start_x + 4.0 * inward, line.middle()));
       at_start("a click on the start");
       if (index == 1U) {
         save_widget_artifact("text_wrap_caret_" + name + "_start", *scene.canvas);

@@ -2421,10 +2421,18 @@ TextPlace TextLineGeometry::place_at(QPointF local_point) const {
   const auto x = local_point.x() - best.block_origin.x();
   const auto first = best.line.textStart();
   const auto past = first + best.line.textLength();
+  auto relative = std::clamp(best.line.xToCursor(x), first, past);
+  // In right-to-left letters Qt names the far side from a few pixels inside the letter on, not from its
+  // middle. (In left-to-right ones the letter's own place is never right of the answer.)
+  const auto letter = std::clamp(best.line.xToCursor(x, QTextLine::CursorOnCharacter), first, past);
+  const auto near_x = best.line.cursorToX(letter);
+  const auto far_x = best.line.cursorToX(relative);
+  if (near_x > far_x && std::abs(x - near_x) < std::abs(x - far_x)) {
+    relative = letter;
+  }
   // Past the right end of every line but a paragraph's last, Qt goes back one letter for the space it
   // expects there. In right-to-left text that is on the line above, and on a line without a space it is
   // in front of the last letter.
-  auto relative = std::clamp(best.line.xToCursor(x), first, past);
   if (best.wraps && best.ends_in_space) {
     relative = std::min(relative, past - 1);
   } else if (best.wraps && std::abs(x - best.line.cursorToX(past)) < std::abs(x - best.line.cursorToX(relative))) {
