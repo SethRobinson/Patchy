@@ -26281,14 +26281,6 @@ Do you want to replace it?</source>
         <translation>Редактировать активный текстовый слой; при редактировании текста применить правку</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>При редактировании текста: уменьшить / увеличить кернинг у курсора или трекинг выделенных букв</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>При редактировании текста: уменьшить / увеличить интерлиньяж</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>При редактировании текста: уменьшить / увеличить буквы</translation>
     </message>
@@ -26303,6 +26295,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>При редактировании текста: трекинг 0 / автоинтерлиньяж</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>При редактировании текста: уменьшить / увеличить кернинг у курсора или трекинг выделенных букв, на %1 за нажатие</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>При редактировании текста: уменьшить / увеличить интерлиньяж, на %1 пт за нажатие</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>При редактировании текста, когда выделены буквы: уменьшить / увеличить интерлиньяж, на %1 пт за нажатие</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>При редактировании текста: поднять / опустить буквы (смещение базовой линии), на %1 пт за нажатие</translation>
     </message>
 </context>
 <context>
@@ -41294,6 +41303,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Edit a text to insert characters into it.</source>
         <translation>Чтобы вставлять символы, редактируйте текст.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>Номер, который должен быть у этого пункта. Следующие пункты считаются от него, а сам он не меняется, когда меняется список выше. Для букв и римских цифр тоже вводится число: 3 это C или III. Если выделено несколько пунктов, его получает первый.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>Убрать начальный номер: пункт снова считается автоматически</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Начальный номер:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45188,6 +45209,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>Для fitLines нужен горизонтальный текст без списка, области и контура.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart должен быть целым числом от 1 до %2 или 0 (автоматически).</translation>
     </message>
 </context>
 <context>

@@ -99,7 +99,7 @@ opacity alone and effects keep their strength.
   1000 em, when not 0), `text-align` (the justify modes add `text-align-last`),
   `direction: rtl`, `list-style-type` (the first paragraph's list: a keyword by the kind of its
   level, the brackets of some levels left out; a string for a dash or an open square; the markers
-  themselves are not in the text), `text-transform: uppercase` or `font-variant: small-caps`,
+  themselves and a start number are not in the text or the rule), `text-transform: uppercase` or `font-variant: small-caps`,
   `text-decoration`, `writing-mode: vertical-rl`. Point text adds `white-space: nowrap`
   (`pre` when it has line breaks): the box is as wide as the ink, and a browser's font
   metrics may differ by a pixel. Known limit: the box is the ink's, and a browser starts

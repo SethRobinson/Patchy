@@ -2810,9 +2810,9 @@ std::string serialize_paragraph_run_settings(const PsdTextParagraphRun& run) {
   }
   if (run.kashida_width != 2) add("kashida:" + std::to_string(run.kashida_width));
   if (run.every_line_composer) add("everyline");
-  if (!run.list.none()) {
-    add("list:" + std::string(text_list_style_name(run.list.style)) + ':' +
-        std::to_string(std::clamp(run.list.level, 0, kTextListLevelCount - 1)));
+  if (const auto list = normalized_text_list(run.list); !list.none()) {
+    add("list:" + std::string(text_list_style_name(list.style)) + ':' + std::to_string(list.level));
+    if (list.start > 0) add("liststart:" + std::to_string(list.start));
   }
   return tokens.empty() ? std::string("-") : tokens;
 }
@@ -2836,6 +2836,7 @@ void parse_paragraph_run_settings(std::string_view field, PsdTextParagraphRun& r
     const auto value = run_token_number(digits);
     return value.has_value() && *value >= 0.0 && *value <= 100000.0 ? value : std::nullopt;
   };
+  int list_start = 0;
   while (!field.empty()) {
     const auto comma = field.find(',');
     const auto token = field.substr(0, comma);
@@ -2880,10 +2881,15 @@ void parse_paragraph_run_settings(std::string_view field, PsdTextParagraphRun& r
       const auto style = text_list_style_from_name(rest.substr(0, colon));
       const auto level = colon != std::string_view::npos ? number(rest.substr(colon + 1U)) : std::optional<double>(0.0);
       if (style && *style != TextListStyle::None && level && *level < kTextListLevelCount) {
-        run.list = TextList{*style, static_cast<int>(*level)};
+        run.list = TextList{.style = *style, .level = static_cast<int>(*level)};
       }
+    } else if (token.starts_with("liststart:")) {
+      const auto value = number(token.substr(10));
+      list_start = value && *value <= kTextListLargestStart && *value == std::floor(*value) ? static_cast<int>(*value) : 0;
     }
   }
+  run.list.start = list_start;
+  run.list = normalized_text_list(run.list);
 }
 
 namespace {

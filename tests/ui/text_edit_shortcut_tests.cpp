@@ -29,9 +29,11 @@
 #include <QAction>
 #include <QApplication>
 #include <QDialog>
+#include <QDoubleSpinBox>
 #include <QDir>
 #include <QFile>
 #include <QFontDatabase>
+#include <QFontMetricsF>
 #include <QFormLayout>
 #include <QImage>
 #include <QKeyEvent>
@@ -56,6 +58,7 @@
 #include <initializer_list>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -71,13 +74,21 @@ using patchy::ui::TextKeyPlatform;
 
 constexpr auto kCtrl = Qt::ControlModifier;
 constexpr auto kCtrlShift = Qt::ControlModifier | Qt::ShiftModifier;
+constexpr auto kCtrlAlt = Qt::ControlModifier | Qt::AltModifier;
+constexpr auto kCtrlAltShift = Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier;
 #ifdef Q_OS_MACOS
-constexpr auto kSpacing = Qt::ControlModifier | Qt::AltModifier;
-constexpr auto kLeading = Qt::ControlModifier | Qt::AltModifier;
+constexpr auto kSpacing = kCtrlAlt;
+constexpr auto kSpacingLarge = kCtrlAltShift;
+constexpr auto kLeading = kCtrlAlt;
+constexpr double kLeadingStep = 5.0;
+constexpr auto kBaseline = kCtrlAltShift;
 constexpr auto kTrackingZero = Qt::MetaModifier | Qt::ShiftModifier;
 #else
 constexpr Qt::KeyboardModifiers kSpacing = Qt::AltModifier;
+constexpr auto kSpacingLarge = kCtrlAlt;
 constexpr Qt::KeyboardModifiers kLeading = Qt::ControlModifier;
+constexpr double kLeadingStep = 2.0;
+constexpr auto kBaseline = Qt::AltModifier | Qt::ShiftModifier;
 constexpr auto kTrackingZero = Qt::ControlModifier | Qt::ShiftModifier;
 #endif
 
@@ -106,15 +117,16 @@ struct Run {
   double tracking{0.0};
   double leading{0.0};  // 0 is automatic
   std::string kept{"-"};
+  double shift{0.0};
 
   [[nodiscard]] std::string text() const {
     const auto number = [](double value) { return QString::number(value, 'f', 2).toStdString(); };
     return std::to_string(length) + " letters, " + number(size) + " px, tracking " + number(tracking) + ", leading " +
-           (leading > 0.0 ? number(leading) : std::string("auto")) + ", " + kept;
+           (leading > 0.0 ? number(leading) : std::string("auto")) + ", " + kept + ", shift " + number(shift);
   }
   bool operator==(const Run& other) const {
     return length == other.length && std::abs(size - other.size) < 0.01 && std::abs(tracking - other.tracking) < 0.01 &&
-           std::abs(leading - other.leading) < 0.01 && kept == other.kept;
+           std::abs(leading - other.leading) < 0.01 && kept == other.kept && std::abs(shift - other.shift) < 0.01;
   }
 };
 
@@ -130,12 +142,13 @@ std::string stored_runs(const std::vector<Run>& runs) {
   auto text = QStringLiteral("v9");
   int start = 0;
   for (const auto& run : runs) {
-    text += QStringLiteral("\n%1\t%2\t%3\t0\t0\t#1040c0\tCarlito\t%4\t%5\t1\t1\t0\t\t0\t0\t0\t%6")
+    text += QStringLiteral("\n%1\t%2\t%3\t0\t0\t#1040c0\tCarlito\t%4\t%5\t1\t1\t0\t\t0\t0\t%6\t%7")
                 .arg(start)
                 .arg(run.length)
                 .arg(run.size)
                 .arg(run.leading > 0.0 ? QString::number(run.leading) : QStringLiteral("auto"))
                 .arg(run.tracking)
+                .arg(run.shift)
                 .arg(QString::fromStdString(run.kept));
     start += run.length;
   }
@@ -239,6 +252,7 @@ struct Scene {
         run.leading = format.property(patchy::ui::kTextAutoLeadingFormatProperty).toBool()
                           ? 0.0
                           : format.property(patchy::ui::kTextLeadingFormatProperty).toDouble() / zoom;
+        run.shift = format.property(patchy::ui::kTextBaselineShiftFormatProperty).toDouble() / zoom;
         patchy::psd::PsdTextStyleRun style;
         const auto styles = patchy::ui::text_character_styles_from_format(format);
         style.font_caps = styles.caps;
@@ -286,9 +300,32 @@ void ui_text_edit_keys_by_platform() {
     const auto found = patchy::ui::text_edit_key(event, selection, vertical, platform);
     findings.expect(found == wanted, what + ": " + name(found) + ", not " + name(wanted));
   };
-  const auto kCtrlAlt = Qt::ControlModifier | Qt::AltModifier;
-  const auto kCtrlAltShift = Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier;
   const auto kMetaShift = Qt::MetaModifier | Qt::ShiftModifier;
+  // The arrows with every mix of modifiers: along the text (Left and Right), then across it (Up and
+  // Down). What is not listed stays the system's, such as Option+Shift+arrow, which selects on a Mac.
+  using Pair = std::optional<std::pair<TextEditKey, TextEditKey>>;
+  const Pair kSpacingKeys{{TextEditKey::SpacingDown, TextEditKey::SpacingUp}};
+  const Pair kSpacingLargeKeys{{TextEditKey::SpacingDownLarge, TextEditKey::SpacingUpLarge}};
+  const Pair kLeadingKeys{{TextEditKey::LeadingDown, TextEditKey::LeadingUp}};
+  const Pair kLeadingFineKeys{{TextEditKey::LeadingDownFine, TextEditKey::LeadingUpFine}};
+  const Pair kLeadingLargeKeys{{TextEditKey::LeadingDownLarge, TextEditKey::LeadingUpLarge}};
+  const Pair kBaselineKeys{{TextEditKey::BaselineUp, TextEditKey::BaselineDown}};
+  const Pair kBaselineLargeKeys{{TextEditKey::BaselineUpLarge, TextEditKey::BaselineDownLarge}};
+  const auto arrows = [&](Qt::KeyboardModifiers held, bool mac, bool selection) -> std::pair<Pair, Pair> {
+    if (held == Qt::AltModifier) {
+      return !mac || selection ? std::pair{kSpacingKeys, kLeadingFineKeys} : std::pair<Pair, Pair>{};
+    }
+    if (held == kCtrlAlt) {
+      return {mac ? kSpacingKeys : kSpacingLargeKeys, kLeadingLargeKeys};
+    }
+    if (held == kCtrlAltShift) {
+      return mac ? std::pair{kSpacingLargeKeys, kBaselineKeys} : std::pair{Pair{}, kBaselineLargeKeys};
+    }
+    if (!mac && held == (Qt::AltModifier | Qt::ShiftModifier)) {
+      return {kSpacingKeys, kBaselineKeys};
+    }
+    return {Pair{}, !mac && held == kCtrl ? kLeadingKeys : Pair{}};
+  };
   for (const auto platform : {TextKeyPlatform::Windows, TextKeyPlatform::MacOS, TextKeyPlatform::Other}) {
     const bool mac = platform == TextKeyPlatform::MacOS;
     const auto on = std::string(" on platform ") + std::to_string(static_cast<int>(platform));
@@ -312,35 +349,31 @@ void ui_text_edit_keys_by_platform() {
              mac ? std::nullopt : std::optional(TextEditKey::TrackingZero));
       expect("Meta+Shift+Q" + on, key_event(Qt::Key_Q, kMetaShift), selection, false, platform,
              mac ? std::optional(TextEditKey::TrackingZero) : std::nullopt);
+      expect("Ctrl+Meta+Shift+Q" + on, key_event(Qt::Key_Q, kMetaShift | kCtrl), selection, false, platform,
+             mac ? std::optional(TextEditKey::TrackingZero) : std::nullopt);
 
-      // Kerning and tracking. Option+arrow without a selection is a Mac's word step.
-      const auto spacing_alone = mac && !selection ? std::nullopt : std::optional(TextEditKey::SpacingDown);
-      expect("Alt+Left" + on, key_event(Qt::Key_Left, Qt::AltModifier), selection, false, platform, spacing_alone);
-      expect("Alt+keypad Left" + on, key_event(Qt::Key_Left, Qt::AltModifier | Qt::KeypadModifier), selection, false,
-             platform, spacing_alone);
-      expect("Ctrl+Alt+Right" + on, key_event(Qt::Key_Right, kCtrlAlt), selection, false, platform,
-             mac ? std::optional(TextEditKey::SpacingUp) : std::nullopt);
-      expect("Alt+Shift+Left" + on, key_event(Qt::Key_Left, Qt::AltModifier | Qt::ShiftModifier), selection, false,
-             platform, std::nullopt);
-      expect("Alt+Up" + on, key_event(Qt::Key_Up, Qt::AltModifier), selection, false, platform, std::nullopt);
-      // Leading. Command+Up goes to the start of the text on a Mac.
-      const auto leading_modifiers = mac ? Qt::KeyboardModifiers(kCtrlAlt) : Qt::KeyboardModifiers(kCtrl);
-      expect("leading up" + on, key_event(Qt::Key_Up, leading_modifiers), selection, false, platform,
-             TextEditKey::LeadingDown);
-      expect("leading down" + on, key_event(Qt::Key_Down, leading_modifiers), selection, false, platform,
-             TextEditKey::LeadingUp);
-      if (mac) {
-        expect("Ctrl+Up" + on, key_event(Qt::Key_Up, kCtrl), selection, false, platform, std::nullopt);
+      for (int mix = 0; mix < 16; ++mix) {
+        Qt::KeyboardModifiers held;
+        held.setFlag(Qt::ControlModifier, (mix & 1) != 0);
+        held.setFlag(Qt::AltModifier, (mix & 2) != 0);
+        held.setFlag(Qt::ShiftModifier, (mix & 4) != 0);
+        held.setFlag(Qt::MetaModifier, (mix & 8) != 0);
+        const auto [along, across] = arrows(held, mac, selection);
+        // In columns the same keys are turned with the text: the next column is on the left, and
+        // raised letters go to the right.
+        for (const auto& [key, pair, second, turned] : std::initializer_list<std::tuple<int, Pair, bool, int>>{
+                 {Qt::Key_Left, along, false, Qt::Key_Up},
+                 {Qt::Key_Right, along, true, Qt::Key_Down},
+                 {Qt::Key_Up, across, false, Qt::Key_Right},
+                 {Qt::Key_Down, across, true, Qt::Key_Left}}) {
+          const auto wanted = pair.has_value() ? std::optional(second ? pair->second : pair->first) : std::nullopt;
+          const auto what = "arrow " + std::to_string(key - Qt::Key_Left) + ", modifiers " + std::to_string(mix) +
+                            (selection ? ", a selection" : ", a caret") + on;
+          expect(what, key_event(key, held), selection, false, platform, wanted);
+          expect("keypad " + what, key_event(key, held | Qt::KeypadModifier), selection, false, platform, wanted);
+          expect("vertical " + what, key_event(turned, held), selection, true, platform, wanted);
+        }
       }
-      expect("Ctrl+Left" + on, key_event(Qt::Key_Left, kCtrl), selection, false, platform, std::nullopt);
-      // In columns the same keys are turned with the text.
-      const auto along = mac ? Qt::KeyboardModifiers(kCtrlAlt) : Qt::KeyboardModifiers(Qt::AltModifier);
-      expect("vertical, up" + on, key_event(Qt::Key_Up, along), selection, true, platform, TextEditKey::SpacingDown);
-      expect("vertical, down" + on, key_event(Qt::Key_Down, along), selection, true, platform, TextEditKey::SpacingUp);
-      expect("vertical, right" + on, key_event(Qt::Key_Right, leading_modifiers), selection, true, platform,
-             TextEditKey::LeadingDown);
-      expect("vertical, left" + on, key_event(Qt::Key_Left, leading_modifiers), selection, true, platform,
-             TextEditKey::LeadingUp);
 
       // < and > wherever a layout has them: on the US keys, on one key beside Shift (German), typed
       // without Shift (French <), or the US keys on a layout that types something else there.
@@ -382,12 +415,13 @@ void ui_text_edit_keys_by_platform() {
 // value, one press is one undo step, and letters outside the selection stay.
 void ui_text_edit_keys_step_each_selected_run_from_its_own_value() {
   Findings findings;
-  const std::vector<Run> before = {{2, 40.0, 0.0, 50.0}, {4, 40.0, 10.0, 50.0}, {6, 60.0, 50.0, 70.0}};
+  const std::vector<Run> before = {{2, 40.0, 0.0, 50.0}, {4, 40.0, 10.0, 50.0}, {6, 60.0, 50.0, 70.0, "-", 4.0}};
   struct Case {
     const char* name;
     int key;
     Qt::KeyboardModifiers modifiers;
     std::function<void(Run&)> change;
+    bool selection_only{false};  // a Mac's Option+arrow, which moves a caret
   };
   const std::vector<Case> cases = {
       {"tracking down", Qt::Key_Left, kSpacing, [](Run& run) { run.tracking -= 20.0; }},
@@ -395,8 +429,25 @@ void ui_text_edit_keys_step_each_selected_run_from_its_own_value() {
       {"tracking 0", Qt::Key_Q, kTrackingZero, [](Run& run) { run.tracking = 0.0; }},
       {"size up", Qt::Key_Greater, kCtrlShift, [](Run& run) { run.size += 2.0; }},
       {"size down", Qt::Key_Less, kCtrlShift, [](Run& run) { run.size -= 2.0; }},
-      {"leading up", Qt::Key_Down, kLeading, [](Run& run) { run.leading += 2.0; }},
-      {"leading down", Qt::Key_Up, kLeading, [](Run& run) { run.leading -= 2.0; }},
+      {"tracking down by 100", Qt::Key_Left, kSpacingLarge, [](Run& run) { run.tracking -= 100.0; }},
+      {"tracking up by 100", Qt::Key_Right, kSpacingLarge, [](Run& run) { run.tracking += 100.0; }},
+      {"leading up", Qt::Key_Down, kLeading, [](Run& run) { run.leading += kLeadingStep; }},
+      {"leading down", Qt::Key_Up, kLeading, [](Run& run) { run.leading -= kLeadingStep; }},
+      {"baseline up", Qt::Key_Up, kBaseline, [](Run& run) { run.shift += 1.0; }},
+      {"baseline down", Qt::Key_Down, kBaseline, [](Run& run) { run.shift -= 1.0; }},
+#ifdef Q_OS_MACOS
+      {"leading up by 1", Qt::Key_Down, Qt::AltModifier, [](Run& run) { run.leading += 1.0; }, true},
+      {"leading down by 1", Qt::Key_Up, Qt::AltModifier, [](Run& run) { run.leading -= 1.0; }, true},
+#else
+      {"tracking up with Shift", Qt::Key_Right, Qt::AltModifier | Qt::ShiftModifier,
+       [](Run& run) { run.tracking += 20.0; }},
+      {"leading up by 1", Qt::Key_Down, Qt::AltModifier, [](Run& run) { run.leading += 1.0; }},
+      {"leading down by 1", Qt::Key_Up, Qt::AltModifier, [](Run& run) { run.leading -= 1.0; }},
+      {"leading up by 5", Qt::Key_Down, kCtrlAlt, [](Run& run) { run.leading += 5.0; }},
+      {"leading down by 5", Qt::Key_Up, kCtrlAlt, [](Run& run) { run.leading -= 5.0; }},
+      {"baseline up by 5", Qt::Key_Up, kCtrlAltShift, [](Run& run) { run.shift += 5.0; }},
+      {"baseline down by 5", Qt::Key_Down, kCtrlAltShift, [](Run& run) { run.shift -= 5.0; }},
+#endif
       {"auto leading", Qt::Key_A, kCtrl | Qt::AltModifier | Qt::ShiftModifier, [](Run& run) { run.leading = 0.0; }},
       {"underline", Qt::Key_U, kCtrlShift, [](Run& run) { run.kept = "underline"; }},
       {"small caps", Qt::Key_H, kCtrlShift, [](Run& run) { run.kept = "smallcaps"; }},
@@ -416,17 +467,21 @@ void ui_text_edit_keys_step_each_selected_run_from_its_own_value() {
       } else {
         scene.select(2, 12);
       }
-      const bool alt_arrow = item.modifiers == kSpacing && (item.key == Qt::Key_Left || item.key == Qt::Key_Right);
-      if (all && alt_arrow) {
+      if (all && (item.key == Qt::Key_Left || item.key == Qt::Key_Right)) {
         continue;  // the caret's kerning: ui_text_kerning_keys_move_the_letters_at_the_caret
       }
       scene.press(item.key, item.modifiers);
+      if (all && item.selection_only) {
+        findings.expect(scene.runs() == before, what + " gives " + text_of(scene.runs()));
+        continue;
+      }
       auto wanted = before;
       for (std::size_t index = all ? 0U : 1U; index < wanted.size(); ++index) {
         item.change(wanted[index]);
       }
       if (wanted[0] == wanted[1] || (wanted[1].size == wanted[0].size && wanted[1].tracking == wanted[0].tracking &&
-                                     wanted[1].leading == wanted[0].leading && wanted[1].kept == wanted[0].kept)) {
+                                     wanted[1].leading == wanted[0].leading && wanted[1].kept == wanted[0].kept &&
+                                     wanted[1].shift == wanted[0].shift)) {
         wanted[1].length += wanted[0].length;
         wanted.erase(wanted.begin());
       }
@@ -560,6 +615,17 @@ void ui_text_kerning_keys_move_the_letters_at_the_caret() {
   scene.undo();
   scene.settle();
   expect("1:kern:0 5:-", "an undo");
+  scene.press(Qt::Key_Right, kSpacingLarge);
+  expect("1:kern:100 5:-", "a large step");
+  findings.expect(scene.message() == QStringLiteral("Kerning: 100"),
+                  "after a large step the status bar says " + scene.message().toStdString());
+  scene.press(Qt::Key_Left, kSpacingLarge);
+  scene.press(Qt::Key_Left, kSpacingLarge);
+  expect("1:kern:-100 5:-", "two large steps down");
+#ifndef Q_OS_MACOS
+  scene.press(Qt::Key_Right, Qt::AltModifier | Qt::ShiftModifier);
+  expect("1:kern:-80 5:-", "Alt+Shift+Right");
+#endif
   while (editor->document()->availableUndoSteps() > steps) {
     scene.undo();
   }
@@ -1171,6 +1237,88 @@ void ui_text_edit_frame_holds_kerned_and_capital_letters() {
   findings.finish();
 }
 
+// The baseline keys: what they draw, in a line and in a column, in points at any resolution, with the
+// Character panel's field following them, and nothing left behind after as many steps back.
+void ui_text_baseline_shift_keys_raise_the_letters() {
+  Findings findings;
+  const bool mac = patchy::ui::current_text_key_platform() == TextKeyPlatform::MacOS;
+  for (const bool vertical : {false, true}) {
+    const auto where = std::string(vertical ? "a column" : "a line");
+    const int up = vertical ? Qt::Key_Right : Qt::Key_Up;
+    const int down = vertical ? Qt::Key_Left : Qt::Key_Down;
+    Scene scene(QStringLiteral("HHHH"), {{4, 60.0}}, vertical);
+    scene.document().print_settings().horizontal_ppi = 144.0;  // a point is two pixels
+    scene.document().print_settings().vertical_ppi = 144.0;
+    // How far the last two letters stand off the first two, across the text.
+    const auto offset = [&scene, vertical] {
+      const auto& layer = scene.layer();
+      const auto image = patchy::ui::qimage_from_pixel_buffer(layer.pixels()).convertToFormat(QImage::Format_ARGB32);
+      const auto letters = ink_pieces(image, vertical);
+      CHECK(letters.size() == 4U);
+      const auto edge = [&](const std::pair<int, int>& letter) {
+        const auto one = vertical ? image.copy(0, letter.first, image.width(), letter.second - letter.first)
+                                  : image.copy(letter.first, 0, letter.second - letter.first, image.height());
+        return ink_pieces(one, !vertical).front().first;
+      };
+      return vertical ? edge(letters[3]) - edge(letters[0]) : edge(letters[0]) - edge(letters[3]);
+    };
+    findings.expect(offset() == 0, where + " starts " + std::to_string(offset()) + " px apart");
+
+    scene.open();
+    scene.select(2, 4);
+    if (mac) {
+      for (int press = 0; press < 5; ++press) {
+        scene.press(up, kBaseline);
+      }
+    } else {
+      scene.press(up, kCtrlAltShift);
+    }
+    const std::vector<Run> raised{{2, 60.0}, {2, 60.0, 0.0, 0.0, "-", 10.0}};
+    findings.expect(scene.runs() == raised, where + " raised by 5 gives " + text_of(scene.runs()));
+    // The editor draws from Qt's own offset, a percentage of the font's height.
+    const auto format = scene.editor()->textCursor().charFormat();
+    const auto drawn = format.baselineOffset() / 100.0 * QFontMetricsF(format.font()).height();
+    findings.expect(std::abs(drawn - 10.0) < 0.01, where + " in the editor stands " + std::to_string(drawn) + " px up");
+    KerningField::use(scene, [&](KerningField&) {
+      auto* dialog = find_top_level_dialog(QStringLiteral("textCharacterDialog"));
+      CHECK(dialog != nullptr);
+      auto* field = dialog->findChild<QDoubleSpinBox*>(QStringLiteral("textCharacterBaselineShiftSpin"));
+      CHECK(field != nullptr);
+      findings.expect(std::abs(field->value() - 5.0) < 0.005, where + ": the field shows " + std::to_string(field->value()));
+      scene.press(up, kBaseline);
+      findings.expect(std::abs(field->value() - 6.0) < 0.005,
+                      where + ": after a step the field shows " + std::to_string(field->value()));
+    });
+    scene.press(down, kBaseline);
+    scene.commit();
+    // Qt draws a line of Patchy's own layout and can round the offset down by a pixel.
+    findings.expect(std::abs(offset() - 10) <= (vertical ? 0 : 1), where + " is drawn " + std::to_string(offset()) + " px apart, not 10");
+
+    scene.open();
+    scene.select(2, 4);
+    for (int press = 0; press < 5; ++press) {
+      scene.press(down, kBaseline);
+    }
+    findings.expect(scene.runs() == std::vector<Run>{{4, 60.0}}, where + " lowered again gives " + text_of(scene.runs()));
+    for (auto block = scene.editor()->document()->begin(); block.isValid(); block = block.next()) {
+      for (auto part = block.begin(); !part.atEnd(); ++part) {
+        const auto left = part.fragment().charFormat().property(patchy::ui::kTextBaselineShiftFormatProperty).toDouble();
+        findings.expect(left == 0.0, where + " keeps a shift of " + std::to_string(left));
+      }
+    }
+    // With nothing selected it is the whole text, as in the panel.
+    scene.select(1, 1);
+    scene.press(up, kBaseline);
+    findings.expect(scene.runs() == std::vector<Run>{{4, 60.0, 0.0, 0.0, "-", 2.0}},
+                    where + " with a caret gives " + text_of(scene.runs()));
+    findings.expect(scene.editor()->toPlainText() == QStringLiteral("HHHH") &&
+                        !scene.editor()->textCursor().hasSelection(),
+                    where + ": the keys select or type");
+    send_key(*scene.editor(), Qt::Key_Escape);
+  }
+  findings.finish();
+}
+
 // The same keys run their application commands outside an edit and never inside one.
 void ui_text_edit_keys_leave_application_commands_alone() {
   Findings findings;
@@ -1181,7 +1329,11 @@ void ui_text_edit_keys_leave_application_commands_alone() {
       {Qt::Key_F, kCtrlShift}, {Qt::Key_B, kCtrlShift}, {Qt::Key_I, kCtrlShift}, {Qt::Key_U, kCtrlShift},
       {Qt::Key_H, kCtrlShift}, {Qt::Key_K, kCtrlShift}, {Qt::Key_Q, kTrackingZero}, {Qt::Key_Greater, kCtrlShift},
       {Qt::Key_Less, kCtrlShift}, {Qt::Key_A, kCtrlShift | Qt::AltModifier}, {Qt::Key_Left, kSpacing},
-      {Qt::Key_Right, kSpacing}, {Qt::Key_Up, kLeading}, {Qt::Key_Down, kLeading}};
+      {Qt::Key_Right, kSpacing}, {Qt::Key_Up, kLeading}, {Qt::Key_Down, kLeading},
+      {Qt::Key_Left, kSpacingLarge}, {Qt::Key_Right, kSpacingLarge}, {Qt::Key_Up, kBaseline},
+      {Qt::Key_Down, kBaseline}, {Qt::Key_Up, Qt::AltModifier}, {Qt::Key_Down, Qt::AltModifier},
+      {Qt::Key_Up, kCtrlAlt}, {Qt::Key_Down, kCtrlAlt}, {Qt::Key_Up, kCtrlAltShift},
+      {Qt::Key_Down, kCtrlAltShift}};
   const auto overridden = [](QWidget& widget, int key, Qt::KeyboardModifiers modifiers) {
     QKeyEvent event(QEvent::ShortcutOverride, key, modifiers);
     event.ignore();
@@ -1467,6 +1619,7 @@ std::vector<patchy::test::TestCase> text_edit_shortcut_tests() {
       {"ui_text_kerning_field_back_to_metrics_leaves_no_numbers",
        ui_text_kerning_field_back_to_metrics_leaves_no_numbers},
       {"ui_text_edit_frame_holds_kerned_and_capital_letters", ui_text_edit_frame_holds_kerned_and_capital_letters},
+      {"ui_text_baseline_shift_keys_raise_the_letters", ui_text_baseline_shift_keys_raise_the_letters},
       {"ui_text_edit_keys_leave_application_commands_alone", ui_text_edit_keys_leave_application_commands_alone},
       {"ui_ctrl_enter_edits_the_active_text_layer", ui_ctrl_enter_edits_the_active_text_layer},
       {"ui_text_kerning_matches_photoshop", ui_text_kerning_matches_photoshop},

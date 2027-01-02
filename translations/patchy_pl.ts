@@ -26281,14 +26281,6 @@ Czy chcesz go zastąpić?</translation>
         <translation>Edytuj aktywną warstwę tekstową; podczas edycji tekstu zastosuj edycję</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Podczas edycji tekstu: mniejszy / większy kerning przy kursorze lub światło zaznaczonych liter</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Podczas edycji tekstu: mniejsza / większa interlinia</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Podczas edycji tekstu: mniejsze / większe litery</translation>
     </message>
@@ -26303,6 +26295,23 @@ Czy chcesz go zastąpić?</translation>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Podczas edycji tekstu: światło 0 / automatyczna interlinia</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Podczas edycji tekstu: mniejszy / większy kerning przy kursorze lub światło zaznaczonych liter, o %1 na naciśnięcie</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Podczas edycji tekstu: mniejsza / większa interlinia, o %1 pkt na naciśnięcie</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Podczas edycji tekstu, gdy zaznaczono litery: mniejsza / większa interlinia, o %1 pkt na naciśnięcie</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Podczas edycji tekstu: podnieś / obniż litery (przesunięcie linii bazowej), o %1 pkt na naciśnięcie</translation>
     </message>
 </context>
 <context>
@@ -41294,6 +41303,18 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
         <source>Edit a text to insert characters into it.</source>
         <translation>Edytuj tekst, aby wstawić do niego znaki.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>Numer, który ma mieć ten element. Następne elementy liczą dalej od niego, a on sam nie zmienia się, gdy zmienia się lista powyżej. Litery i cyfry rzymskie też przyjmują numer: 3 to C lub III. Gdy zaznaczono kilka elementów, dostaje go pierwszy.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>Usuń numer początkowy: element będzie znów liczony</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Numer początkowy:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45188,6 +45209,10 @@ Ta kopia została zainstalowana przez Homebrew. Aby zaktualizować, skopiuj to p
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines wymaga tekstu poziomego bez listy, obszaru i ścieżki.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart musi być liczbą całkowitą od 1 do %2 albo 0, czyli automatycznie.</translation>
     </message>
 </context>
 <context>

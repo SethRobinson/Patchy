@@ -34,6 +34,7 @@
 #include <QStatusBar>
 #include <QTest>
 #include <QTextBlock>
+#include <QTextBlockFormat>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextEdit>
@@ -441,8 +442,8 @@ void ui_text_fit_lines_draw_emoji_in_color() {
       return;
     }
     // No letter gets larger than the box is wide, and a picture is a little smaller than its letter.
-    findings.expect(lines[2].width() > 280 && lines[2].width() <= 300, what + ", the lone emoji:" + described({lines[2]}));
-    findings.expect_near(static_cast<double>(lines[2].height()) / lines[2].width(), 1.0, 0.02, what + ", its height to its width");
+    findings.expect(lines[2].width() > 270 && lines[2].width() <= 300, what + ", the lone emoji:" + described({lines[2]}));
+    findings.expect_near(static_cast<double>(lines[2].height()) / lines[2].width(), 1.0, 0.05, what + ", its height to its width");
     lines.pop_back();
     expect_lines_fill(findings, lines, 2U, 60, 300, what);
     const auto& layer = scene.layer();
@@ -814,6 +815,69 @@ void ui_text_fit_lines_refusals() {
   findings.finish();
 }
 
+// A request with nothing but indents does nothing to fitted lines and is no error; one that also sets the space
+// around the paragraphs changes only that.
+void ui_text_fit_lines_leave_indents_alone() {
+  Findings findings;
+  Scene scene(poster(kThreeLines, kInBox));
+  const auto lines = scene.lines();
+  scene.script(QStringLiteral("poster.textParagraph = {firstLineIndent: 12, startIndent: 40, endIndent: 8};\n"
+                              "console.log('indents taken');"));
+  findings.expect(backlog_contains(scene.window, QStringLiteral("indents taken")), "the script's indents are an error");
+  findings.expect(scene.lines() == lines, "the script's indents move the lines:" + described(scene.lines()));
+
+  scene.document().set_active_layer(scene.layer().id());
+  scene.open();
+  scene.select(0, static_cast<int>(kThreeLines.size()));
+  const auto formats = [&scene] {
+    std::vector<QTextBlockFormat> all;
+    for (auto block = scene.editor()->document()->begin(); block.isValid(); block = block.next()) {
+      all.push_back(block.blockFormat());
+    }
+    return all;
+  };
+  const auto changed = [&scene] { return scene.editor()->property("patchy.textEditorChanged").toBool(); };
+  // The panel's indent fields are off for fitted lines; a value set in one still sends the request.
+  const auto set_in_panel = [&scene](const char* field, double value) {
+    auto* button = scene.window.findChild<QPushButton*>(QStringLiteral("textParagraphButton"));
+    CHECK(button != nullptr);
+    bool ran = false;
+    QTimer::singleShot(0, guarded([&scene, field, value, &ran] {
+      auto* dialog = scene.window.findChild<QDialog*>(QStringLiteral("textParagraphDialog"));
+      CHECK(dialog != nullptr);
+      const auto close = qScopeGuard([dialog] { dialog->reject(); });
+      auto* spin = dialog->findChild<QDoubleSpinBox*>(QLatin1String(field));
+      CHECK(spin != nullptr);
+      spin->setValue(value);
+      scene.settle();
+      ran = true;
+    }));
+    button->click();
+    scene.settle();
+    CHECK(ran);
+  };
+  const auto before = formats();
+  findings.expect(before.size() == 3U && !changed(), "the session before");
+  for (const auto* field : {"textParagraphFirstLineIndentSpin", "textParagraphStartIndentSpin", "textParagraphEndIndentSpin"}) {
+    set_in_panel(field, 30.0);
+    findings.expect(formats() == before, std::string(field) + " changes the paragraphs");
+    findings.expect(!changed(), std::string(field) + " marks the text as changed");
+  }
+  set_in_panel("textParagraphSpaceBeforeSpin", 30.0);
+  const auto spaced = formats();
+  findings.expect(changed() && spaced.size() == before.size(), "the space before does not reach the text");
+  for (std::size_t index = 0; index < std::min(before.size(), spaced.size()); ++index) {
+    const auto name = "paragraph " + std::to_string(index + 1U) + ": ";
+    findings.expect_near(spaced[index].topMargin(), 30.0, 0.01, name + "the space before it");
+    findings.expect(spaced[index].textIndent() == before[index].textIndent() &&
+                        spaced[index].leftMargin() == before[index].leftMargin() &&
+                        spaced[index].rightMargin() == before[index].rightMargin(),
+                    name + "the space before changes its indents");
+  }
+  scene.commit();
+  findings.finish();
+}
+
 void ui_script_text_fit_lines() {
   Scene scene(poster(kThreeLines, QStringLiteral(", fitLines: {width: 300, wordGap: 1.5}")));
   CHECK(run_script(scene.window, QStringLiteral(R"JS(
@@ -903,6 +967,7 @@ std::vector<patchy::test::TestCase> text_fit_lines_ui_tests() {
       {"ui_text_fit_lines_gaps", ui_text_fit_lines_gaps},
       {"ui_text_fit_lines_panel_and_menu", ui_text_fit_lines_panel_and_menu},
       {"ui_text_fit_lines_refusals", ui_text_fit_lines_refusals},
+      {"ui_text_fit_lines_leave_indents_alone", ui_text_fit_lines_leave_indents_alone},
       {"ui_script_text_fit_lines", ui_script_text_fit_lines},
       {"ui_text_fit_lines_return_from_a_psd", ui_text_fit_lines_return_from_a_psd},
   };

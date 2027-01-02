@@ -26171,14 +26171,6 @@ Do you want to replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation type="unfinished"></translation>
     </message>
@@ -26192,6 +26184,23 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -41050,6 +41059,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Edit a text to insert characters into it.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44937,6 +44958,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     </message>
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -26097,14 +26097,6 @@ Do you want to replace it?</source>
         <translation>활성 텍스트 레이어 편집. 텍스트 편집 중에는 편집 내용 적용</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>텍스트 편집 중: 커서 위치의 커닝 또는 선택한 글자의 자간 줄이기 / 늘리기</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>텍스트 편집 중: 행간 줄이기 / 늘리기</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>텍스트 편집 중: 글자 작게 / 크게</translation>
     </message>
@@ -26119,6 +26111,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>텍스트 편집 중: 자간 0 / 자동 행간</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>텍스트 편집 중: 커서 위치의 커닝 또는 선택한 글자의 자간을 누를 때마다 %1씩 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>텍스트 편집 중: 행간을 누를 때마다 %1pt씩 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>텍스트 편집 중 글자를 선택했을 때: 행간을 누를 때마다 %1pt씩 줄이기 / 늘리기</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>텍스트 편집 중: 글자를 누를 때마다 %1pt씩 올리기 / 내리기(기준선 이동)</translation>
     </message>
 </context>
 <context>
@@ -40988,6 +40997,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Edit a text to insert characters into it.</source>
         <translation>문자를 삽입하려면 텍스트를 편집하세요.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>이 항목에 붙일 번호입니다. 다음 항목은 이 번호부터 이어서 세고, 위 목록이 바뀌어도 이 번호는 그대로입니다. 문자와 로마 숫자에도 숫자를 입력합니다. 3은 C 또는 III입니다. 여러 항목을 선택하면 첫 번째 항목에 붙습니다.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>시작 번호를 없앱니다. 항목은 다시 자동으로 셉니다</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>시작 번호:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44870,6 +44891,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines에는 목록, 영역, 패스가 없는 가로 텍스트가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart는 1에서 %2 사이의 정수이거나 자동을 뜻하는 0이어야 합니다.</translation>
     </message>
 </context>
 <context>

@@ -27,6 +27,7 @@
 #include <QPainterPath>
 #include <QPen>
 #include <QRawFont>
+#include <QRegion>
 #include <QStyle>
 #include <QTextBlock>
 #include <QTextBlockFormat>
@@ -36,6 +37,7 @@
 #include <QTextLayout>
 #include <QTextOption>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <optional>
@@ -146,6 +148,8 @@ struct StretchedFace {
       face = QFont(run_font.familyName());
       face.setStyleName(run_font.styleName());
       face.setHintingPreference(unstretched.hintingPreference());
+      // At its size from the start: a raw DirectWrite font given another size forgets its colours.
+      face.setPixelSize(std::max(1, qRound(run_font.pixelSize())));
     }
     auto font = QRawFont::fromFont(face);
     if (!font.isValid()) {
@@ -910,8 +914,9 @@ TextRenderPlan build_text_render_plan(const TextToolSettings& settings, QColor c
 // held no text to select or search (only the spaces, which have no outline, went out as text;
 // docs/pdf-editable-export.md).
 // A magnified layout (TextRenderPlan::magnification) fills them everywhere: FreeType takes the matrix
-// of a glyph image in sixteenths of a thousandth, too coarse for one that shrinks 4096 times. Emoji in it
-// are drawn as the pictures they are (draw_picture_glyph).
+// of a glyph image in sixteenths of a thousandth, too coarse for one that shrinks 4096 times. Emoji
+// have no outline to fill: they stay the engine's images, or are drawn by draw_picture_glyph where those
+// fail (docs/text-emoji.md).
 bool painter_fills_glyph_outlines(const QPainter& painter, bool magnified) {
 #ifndef Q_OS_MACOS
   if (!magnified) {
@@ -920,36 +925,81 @@ bool painter_fills_glyph_outlines(const QPainter& painter, bool magnified) {
 #else
   static_cast<void>(magnified);
 #endif
-  const auto* engine = painter.paintEngine();
-  if (engine == nullptr) {
-    return true;
-  }
-  switch (engine->type()) {
-    case QPaintEngine::Pdf:
-    case QPaintEngine::SVG:
-    case QPaintEngine::Picture:
-    case QPaintEngine::MacPrinter:
-    case QPaintEngine::CoreGraphics:
-      return false;
-    default:
-      return true;
-  }
+  return !painter_keeps_text(painter);
 }
 
-void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGlyphRun& run, const QColor& color,
+QGlyphRun glyph_run_of(const QGlyphRun& run, const QList<quint32>& indexes, const QList<QPointF>& positions) {
+  auto part = run;
+  part.setGlyphIndexes(indexes);
+  part.setPositions(positions);
+  return part;
+}
+
+bool glyph_run_is_pictures(const QGlyphRun& run) {
+  const auto indexes = run.glyphIndexes();
+  return !indexes.isEmpty() && glyph_is_picture(run.rawFont(), indexes.front());
+}
+
+// `runs` with the pictures of an emoji face in runs of their own, apart from its plain letters: faux bold
+// and Strong anti-aliasing stroke an outline, which a picture has none of.
+QList<QGlyphRun> glyph_runs_with_pictures_apart(const QList<QGlyphRun>& runs) {
+  QList<QGlyphRun> result;
+  for (const auto& run : runs) {
+    const auto raw_font = run.rawFont();
+    if (!font_draws_pictures(raw_font)) {
+      result.push_back(run);
+      continue;
+    }
+    const auto indexes = run.glyphIndexes();
+    const auto positions = run.positions();
+    std::array<QList<quint32>, 2> part_indexes;
+    std::array<QList<QPointF>, 2> part_positions;
+    for (qsizetype index = 0; index < indexes.size() && index < positions.size(); ++index) {
+      const std::size_t part = glyph_is_picture(raw_font, indexes[index]) ? 1U : 0U;
+      part_indexes[part].push_back(indexes[index]);
+      part_positions[part].push_back(positions[index]);
+    }
+    for (std::size_t part = 0; part < part_indexes.size(); ++part) {
+      if (!part_indexes[part].isEmpty()) {
+        result.push_back(glyph_run_of(run, part_indexes[part], part_positions[part]));
+      }
+    }
+  }
+  return result;
+}
+
+void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGlyphRun& whole_run, const QColor& color,
                              bool magnified = false) {
   painter.setPen(color);
-  if (!painter_fills_glyph_outlines(painter, magnified)) {
-    painter.drawGlyphRun(origin, run);
-    return;
-  }
+  auto run = whole_run;
   const auto raw_font = run.rawFont();
-  const auto indexes = run.glyphIndexes();
-  const auto positions = run.positions();
-  if (magnified && font_draws_pictures(raw_font)) {
+  auto indexes = run.glyphIndexes();
+  auto positions = run.positions();
+  const bool fills_outlines = painter_fills_glyph_outlines(painter, magnified);
+  const bool has_pictures = font_draws_pictures(raw_font);
+  if (has_pictures) {
+    QList<quint32> engine_indexes;
+    QList<QPointF> engine_positions;
     for (qsizetype index = 0; index < indexes.size() && index < positions.size(); ++index) {
-      draw_picture_glyph(painter, origin + positions[index], raw_font, indexes[index], color);
+      if (glyph_is_picture(raw_font, indexes[index]) &&
+          ((magnified && fills_outlines) || picture_needs_drawing(painter, raw_font, indexes[index]))) {
+        draw_picture_glyph(painter, origin + positions[index], raw_font, indexes[index], color);
+      } else {
+        engine_indexes.push_back(indexes[index]);
+        engine_positions.push_back(positions[index]);
+      }
     }
+    if (engine_indexes.isEmpty()) {
+      return;
+    }
+    if (engine_indexes.size() != indexes.size()) {
+      indexes = engine_indexes;
+      positions = engine_positions;
+      run = glyph_run_of(run, indexes, positions);
+    }
+  }
+  if (!fills_outlines) {
+    painter.drawGlyphRun(origin, run);
     return;
   }
   QList<quint32> image_indexes;
@@ -957,7 +1007,8 @@ void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGl
   painter.save();
   painter.setRenderHint(QPainter::Antialiasing, painter.testRenderHint(QPainter::TextAntialiasing));
   for (qsizetype index = 0; index < indexes.size() && index < positions.size(); ++index) {
-    auto path = raw_font.pathForGlyph(indexes[index]);
+    auto path = has_pictures && glyph_is_picture(raw_font, indexes[index]) ? QPainterPath()
+                                                                           : raw_font.pathForGlyph(indexes[index]);
     if (path.isEmpty()) {
       image_indexes.push_back(indexes[index]);
       image_positions.push_back(positions[index]);
@@ -968,10 +1019,7 @@ void draw_document_glyph_run(QPainter& painter, const QPointF& origin, const QGl
   }
   painter.restore();
   if (!image_indexes.isEmpty()) {
-    auto images = run;
-    images.setGlyphIndexes(image_indexes);
-    images.setPositions(image_positions);
-    painter.drawGlyphRun(origin, images);
+    painter.drawGlyphRun(origin, glyph_run_of(run, image_indexes, image_positions));
   }
 }
 
@@ -1014,7 +1062,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
     }
     // Unstretched runs keep the plain glyph-run draw.
     const auto face = stretched_face(format);
-    for (auto run : runs) {
+    for (auto run : stroked ? glyph_runs_with_pictures_apart(runs) : runs) {
       auto positions = run.positions();
       for (auto& position : positions) {
         // QGlyphRun positions omit QTextCharFormat's baseline offset, unlike
@@ -1028,7 +1076,7 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
         position.ry() += (snap_to_pixel_grid(document_point.y()) - document_point.y()) / scale_y;
       }
       const auto indexes = run.glyphIndexes();
-      const bool outlined = stroked && !(magnified && font_draws_pictures(run.rawFont()));
+      const bool outlined = stroked && !glyph_run_is_pictures(run);
       if (face.scaled()) {
         const auto run_font = run.rawFont();
         const auto image_font = face.image_font(run_font);
@@ -1149,11 +1197,21 @@ void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
           color = QColor(Qt::black);
         }
         const auto outline = glyph_outline_pen(cell.format, color, plan.strong_stroke);
-        const bool outlined = outline.style() != Qt::NoPen && outline.widthF() > 0.0;
+        const bool stroked = outline.style() != Qt::NoPen && outline.widthF() > 0.0;
+        QList<QGlyphRun> outlined;
+        QList<QGlyphRun> plain = runs;
+        if (stroked) {
+          const auto parts = glyph_runs_with_pictures_apart(runs);
+          plain.clear();
+          for (const auto& part : parts) {
+            (glyph_run_is_pictures(part) ? plain : outlined).push_back(part);
+          }
+        }
         const auto face = stretched_face(cell.format);
-        if (outlined) {
+        if (!outlined.isEmpty()) {
+          painter.save();
           painter.setRenderHint(QPainter::Antialiasing, painter.testRenderHint(QPainter::TextAntialiasing));
-          for (const auto& run : runs) {
+          for (const auto& run : outlined) {
             const auto image_font = face.scaled() ? face.image_font(run.rawFont()) : std::nullopt;
             const auto raw_font = image_font.has_value() ? *image_font : run.rawFont();
             const auto indexes = run.glyphIndexes();
@@ -1171,11 +1229,13 @@ void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
               painter.strokePath(path, outline);
             }
           }
-        } else {
+          painter.restore();
+        }
+        if (!plain.isEmpty()) {
           if (!stretch.isIdentity()) {
             painter.setTransform(stretch, true);
           }
-          for (const auto& run : runs) {
+          for (const auto& run : plain) {
             const auto image_font = face.scaled() ? face.image_font(run.rawFont()) : std::nullopt;
             if (!image_font.has_value()) {
               draw_document_glyph_run(painter, origin, run, color);
@@ -1264,7 +1324,8 @@ std::vector<PathFragment> path_line_fragments(const QTextBlock& block, const Box
         // QGlyphRun positions omit the char format's baseline offset and are relative to the
         // layout, so add the origin that puts the baseline at y 0.
         glyph.position = item.block_origin + positions[i] - QPointF(0.0, shift);
-        const double advance = i < advances.size() ? advances[i].x() * glyph_scale : 0.0;
+        const double advance =
+            i < advances.size() ? picture_glyph_advance(glyph_font, indexes[i], advances[i].x()) * glyph_scale : 0.0;
         if (advance > 0.0 || out.glyphs.empty()) {
           glyph.center_x = glyph.position.x() + std::max(0.0, advance) / 2.0;
         } else {
@@ -1304,7 +1365,7 @@ QRectF text_line_outline_rect(const QTextDocument& document, const BoxTextLineRe
     const double pad = pen.style() != Qt::NoPen ? pen.widthF() / 2.0 : 0.0;
     const bool leans = fragment.format.property(kTextFauxItalicFormatProperty).toBool();
     for (const auto& glyph : fragment.glyphs) {
-      const bool picture = font_draws_pictures(glyph.font);
+      const bool picture = glyph_is_picture(glyph.font, glyph.index);
       auto box = picture ? picture_glyph_ink(glyph.font, glyph.index) : glyph.font.boundingRect(glyph.index);
       if (box.isEmpty()) {
         continue;
@@ -1353,7 +1414,7 @@ QRectF path_text_ink_rect(const QTextDocument& document, const TextPathLinePlan&
     const double pad = (outline.style() != Qt::NoPen ? outline.widthF() / 2.0 : 0.0) +
                        (fragment.format.property(kTextFauxItalicFormatProperty).toBool() ? 1.0 : 0.0);
     for (const auto& glyph : fragment.glyphs) {
-      auto box = glyph.font.boundingRect(glyph.index);
+      auto box = drawn_glyph_box(glyph.font, glyph.index);
       if (box.isEmpty()) {
         continue;
       }
@@ -1390,7 +1451,7 @@ void draw_path_text_plan(const TextRenderPlan& plan, QPainter& painter) {
       if (std::abs(glyph.image_scale - 1.0) > 1e-6) {
         painter.scale(glyph.image_scale, 1.0);
       }
-      if (outlined) {
+      if (outlined && !glyph_is_picture(glyph.font, glyph.index)) {
         painter.setRenderHint(QPainter::Antialiasing, painter.testRenderHint(QPainter::TextAntialiasing));
         const auto outline_path = glyph.font.pathForGlyph(glyph.index);
         painter.fillPath(outline_path, fragment.color);
@@ -1418,6 +1479,117 @@ void draw_path_text_plan(const TextRenderPlan& plan, QPainter& painter) {
   }
 }
 
+namespace {
+
+// A line as Qt draws it, with the pictures its engine gets wrong drawn by Patchy. The letters stay Qt's: a
+// glyph run of theirs rounds some of them to another pixel (QTextLine::draw carries their places in
+// sixty-fourths).
+class PictureLine {
+ public:
+  PictureLine(const QPainter& painter, const QTextBlock& block, const BoxTextLineRenderItem& item) {
+    const auto runs = item.line.isValid() ? item.line.glyphRuns() : QList<QGlyphRun>();
+    if (std::none_of(runs.begin(), runs.end(), [](const QGlyphRun& run) { return font_draws_pictures(run.rawFont()); })) {
+      return;
+    }
+    const auto& to_device = painter.combinedTransform();
+    const auto device_box = [&to_device](const PathGlyph& glyph, double pen) {
+      return to_device.mapRect(glyph.font.boundingRect(glyph.index).translated(glyph.position).adjusted(-pen, -pen, pen, pen))
+          .toAlignedRect()
+          .adjusted(-1, -1, 1, 1);
+    };
+    std::vector<QRect> others;
+    bool stroked_picture = false;
+    for (const auto& fragment : path_line_fragments(block, item)) {
+      const auto outline = glyph_outline_pen(fragment.format, fragment.color, 0.0);
+      const double pen = outline.style() != Qt::NoPen ? outline.widthF() : 0.0;
+      for (const auto& glyph : fragment.glyphs) {
+        const bool stroked = pen > 0.0 && glyph_is_picture(glyph.font, glyph.index);
+        if (!stroked && !picture_needs_drawing(painter, glyph.font, glyph.index)) {
+          others.push_back(device_box(glyph, pen));
+          continue;
+        }
+        pictures_.push_back({glyph, fragment.color});
+        stroked_picture = stroked_picture || stroked;
+        if (stroked || engine_picture(painter, glyph.font, glyph.index) == EnginePicture::Cut) {
+          left_out_ += device_box(glyph, pen);
+        }
+      }
+    }
+    // What stands in the box of a cut picture must not be left out with it. The picture then covers the cut
+    // one, but not the stroked outline Qt makes of it in faux bold.
+    if (std::any_of(others.begin(), others.end(), [this](const QRect& other) { return left_out_.intersects(other); })) {
+      left_out_ = QRegion();
+      needs_glyph_runs_ = stroked_picture;
+    }
+  }
+
+  [[nodiscard]] bool has_pictures() const { return !pictures_.empty(); }
+  // Whether the line has to be drawn by draw_line_glyphs_pixel_aligned instead.
+  [[nodiscard]] bool needs_glyph_runs(const QPainter& painter) const {
+    return has_pictures() && (needs_glyph_runs_ || painter_keeps_text(painter));
+  }
+
+  void draw(QPainter& painter, const BoxTextLineRenderItem& item) const {
+    if (!left_out_.isEmpty()) {
+      painter.save();
+      const auto transform = painter.worldTransform();
+      painter.setWorldTransform(QTransform());
+      const auto bounds = left_out_.boundingRect();
+      constexpr int kAllAround = 1 << 20;
+      painter.setClipRegion(QRegion(bounds.adjusted(-kAllAround, -kAllAround, kAllAround, kAllAround)).subtracted(left_out_),
+                            Qt::IntersectClip);
+      painter.setWorldTransform(transform);
+    }
+    item.line.draw(&painter, item.block_origin);
+    if (!left_out_.isEmpty()) {
+      painter.restore();
+    }
+    for (const auto& picture : pictures_) {
+      QGlyphRun run;
+      run.setRawFont(picture.glyph.font);
+      run.setGlyphIndexes({picture.glyph.index});
+      run.setPositions({picture.glyph.position});
+      draw_document_glyph_run(painter, QPointF(0.0, 0.0), run, picture.color);
+    }
+  }
+
+ private:
+  struct Picture {
+    PathGlyph glyph;
+    QColor color;
+  };
+  std::vector<Picture> pictures_;
+  QRegion left_out_;  // of Qt's drawing, in device pixels
+  bool needs_glyph_runs_{false};
+};
+
+// Plain text whose lines QTextDocument::drawContents would draw, when something on them needs more.
+bool draw_natural_lines_with_pictures(const TextRenderPlan& plan, const QTextDocument& document, QPainter& painter) {
+  const auto items = natural_line_items(document, plan.local_rect);
+  std::vector<PictureLine> lines;
+  lines.reserve(items.size());
+  for (const auto& item : items) {
+    lines.emplace_back(painter, document.findBlock(item.block_position), item);
+  }
+  if (std::none_of(lines.begin(), lines.end(), [](const PictureLine& line) { return line.has_pictures(); })) {
+    return false;
+  }
+  for (std::size_t index = 0; index < items.size(); ++index) {
+    painter.save();
+    painter.setClipRect(items[index].clip_rect, Qt::IntersectClip);
+    if (lines[index].needs_glyph_runs(painter)) {
+      draw_line_glyphs_pixel_aligned(document.findBlock(items[index].block_position), items[index], plan.document_transform,
+                                     painter, false, plan.strong_stroke);
+    } else {
+      lines[index].draw(painter, items[index]);
+    }
+    painter.restore();
+  }
+  return true;
+}
+
+}  // namespace
+
 void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter) {
   auto& document = *plan.built.document;
   if (plan.has_document_transform) {
@@ -1444,8 +1616,10 @@ void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter) {
                  painter_fills_glyph_outlines(painter, plan.magnification != 1.0) || plan.strong_stroke > 0.0 ||
                  line_has_render_features(block, item.line)) {
         draw_line_glyphs_pixel_aligned(block, item, plan.document_transform, painter, false, plan.strong_stroke);
+      } else if (const PictureLine line(painter, block, item); line.needs_glyph_runs(painter)) {
+        draw_line_glyphs_pixel_aligned(block, item, plan.document_transform, painter, false, plan.strong_stroke);
       } else {
-        item.line.draw(&painter, item.block_origin);
+        line.draw(painter, item);
       }
       painter.restore();
     }
@@ -1466,7 +1640,7 @@ void draw_text_render_plan(const TextRenderPlan& plan, QPainter& painter) {
                                        painter, false, plan.strong_stroke);
         painter.restore();
       }
-    } else {
+    } else if (!draw_natural_lines_with_pictures(plan, document, painter)) {
       document.drawContents(&painter, plan.local_rect);
     }
   }

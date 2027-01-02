@@ -1,12 +1,13 @@
 // Bullets and numbering (docs/text-lists.md): what each level's marker looks like, how items are
 // counted, and the way a paragraph's list goes through the layer metadata and the PSD's 'Txt2' block
-// (docs/txt2-lists.md), the only place a PSD keeps it.
+// (docs/txt2-lists.md), the only place a PSD keeps it. An item's start number has an image resource.
 #include "core/document.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/text_lists.hpp"
 #include "core_test_support.hpp"
 #include "psd/engine_data.hpp"
 #include "psd/psd_document_io.hpp"
+#include "psd/psd_io_internal.hpp"
 #include "psd/psd_text_engine_block.hpp"
 #include "psd/psd_text_runs.hpp"
 #include "psd_test_support.hpp"
@@ -20,6 +21,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -201,6 +203,43 @@ void text_list_counter_starts_again_after_a_plain_paragraph() {
   CHECK(count({number, deeper, plain, deeper}) == "1 1 0 1");
 }
 
+// A start number is the item's own: it takes the place of the count, whatever the items above came to, and
+// the items after it go on from it.
+void text_list_counter_takes_start_numbers() {
+  const auto count = [](const std::vector<TextList>& paragraphs) {
+    patchy::TextListCounter counter;
+    std::string numbers;
+    for (const auto& list : paragraphs) {
+      numbers += (numbers.empty() ? "" : " ") + std::to_string(counter.next(list));
+    }
+    return numbers;
+  };
+  const TextList plain;
+  const TextList bullet{TextListStyle::Bullet, 0};
+  const TextList number{TextListStyle::Number, 0};
+  const TextList deeper{TextListStyle::Number, 1};
+  const auto from = [](TextList list, int start) {
+    list.start = start;
+    return list;
+  };
+  CHECK(count({number, number, plain, from(number, 3), number}) == "1 2 0 3 4");
+  // The same when the paragraph between is an item, or the items above are more or fewer.
+  CHECK(count({number, number, number, from(number, 3), number}) == "1 2 3 3 4");
+  CHECK(count({number, plain, from(number, 3), number}) == "1 0 3 4");
+  CHECK(count({from(number, 9), number, from(number, 1), number}) == "9 10 1 2");
+  // A plain paragraph and a bullet end its count like any other.
+  CHECK(count({from(number, 5), number, plain, number}) == "5 6 0 1");
+  CHECK(count({from(number, 5), bullet, number}) == "5 0 1");
+  CHECK(count({number, from(deeper, 4), deeper, number, deeper}) == "1 4 5 2 1");
+  CHECK(count({number, deeper, deeper, from(number, 7), deeper}) == "1 1 2 7 1");
+  CHECK(count({from(TextList{TextListStyle::UpperAlpha, 0}, 3), number}) == "3 1");
+
+  CHECK(patchy::normalized_text_list(from(bullet, 3)) == bullet);
+  CHECK(patchy::normalized_text_list(from(plain, 3)) == plain);
+  CHECK(patchy::normalized_text_list(from(number, -4)) == number);
+  CHECK(patchy::normalized_text_list(from(number, 100000)).start == patchy::kTextListLargestStart);
+}
+
 // The list is one token of the paragraph runs' settings column, beside the other kept settings.
 void text_list_setting_is_a_paragraph_token() {
   patchy::psd::PsdTextParagraphRun run;
@@ -214,6 +253,144 @@ void text_list_setting_is_a_paragraph_token() {
     CHECK(run.list.none() && run.list.level == 0);
     CHECK(patchy::psd::serialize_paragraph_run_settings(run) == "-");
   }
+}
+
+// The start number has a token of its own: a program that knows none keeps the list.
+void text_list_start_number_is_a_token_beside_the_list() {
+  patchy::psd::PsdTextParagraphRun run;
+  const auto again = [&run](std::string_view tokens) {
+    patchy::psd::parse_paragraph_run_settings(tokens, run);
+    return patchy::psd::serialize_paragraph_run_settings(run);
+  };
+  CHECK(again("everyline,list:number:2,liststart:3") == "everyline,list:number:2,liststart:3");
+  CHECK((run.list == TextList{TextListStyle::Number, 2, 3}));
+  CHECK(again("liststart:9999,list:lowerRoman:0") == "list:lowerRoman:0,liststart:9999");
+  for (const auto* broken : {"liststart:0", "liststart:-1", "liststart:2.5", "liststart:10000", "liststart:x", "liststart:",
+                             "liststart"}) {
+    CHECK(again(std::string("list:number:0,") + broken) == "list:number:0");
+  }
+  CHECK(again("liststart:3") == "-");
+  CHECK(again("list:bullet:1,liststart:3") == "list:bullet:1");
+}
+
+std::optional<std::vector<std::uint8_t>> start_resource(const std::vector<std::uint8_t>& file) {
+  patchy::psd::BigEndianReader reader(file);
+  (void)patchy::psd::read_header(reader);
+  reader.skip(reader.read_u32());
+  return patchy::psd::find_image_resource_payload(reader.read_bytes(reader.read_u32()), 4218);
+}
+
+std::string layer_starts(const patchy::Layer& layer) {
+  std::string starts;
+  for (const auto& run : patchy::psd::text_paragraph_runs_from_layer(layer)) {
+    starts += (starts.empty() ? "" : " ") + std::to_string(run.list.start);
+  }
+  return starts;
+}
+
+// Photoshop's records have no start number: it stands in resource 4218 and comes back while the paragraphs
+// are in the lists and levels they were saved in.
+void psd_list_start_numbers_return_with_their_paragraphs() {
+  const auto paragraph = [](int start, int length, std::string_view list) {
+    return "\n" + std::to_string(start) + "\t" + std::to_string(length) +
+           "\tleft\t0\t0\t0\t0\t0\t1.2\tauto\t1\t" + std::string(list);
+  };
+  const auto runs = [&paragraph](std::string_view first, std::string_view last) {
+    return "v6" + paragraph(0, 4, first) + paragraph(4, 6, "-") + paragraph(10, 9, last) +
+           paragraph(19, 3, "list:upperAlpha:1,liststart:27");
+  };
+  const std::string text = "One\nPlain\nA\xE2\x80\xA8\xC3\xA9 more\nEnd";
+  patchy::Document document(600, 400, patchy::PixelFormat::rgb8());
+  document.add_layer(text_layer(document, "Other", "One\nTwo", "v6" + paragraph(0, 4, "list:number:0") +
+                                                                   paragraph(4, 3, "list:number:0")));
+  const auto without = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  CHECK(!start_resource(without).has_value());
+  document.add_layer(text_layer(document, "Items", text, runs("list:number:0", "list:number:0,liststart:3")));
+  const auto file = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  const auto resource = start_resource(file);
+  CHECK(resource.has_value());
+  if (!resource.has_value()) {
+    return;
+  }
+  CHECK(resource->size() == 12U + 8U + 4U * 4U);
+
+  auto reread = patchy::psd::DocumentIo::read(file);
+  CHECK(layer_lists(reread.layers().back()) == "number:0 none:0 number:0 upperAlpha:1");
+  CHECK(layer_starts(reread.layers().back()) == "0 0 3 27");
+  CHECK(layer_starts(*layer_named(reread, "Other")) == "0 0");
+  // An untouched layer keeps them through the next save, and so does one drawn again. Photoshop's own
+  // records are what they are without the numbers.
+  CHECK(start_resource(patchy::psd::DocumentIo::write_layered_rgb8(reread)) == resource);
+  for (auto& layer : reread.layers()) {
+    layer.metadata()[patchy::kLayerMetadataTextRasterStatus] = "patchy_raster";
+  }
+  CHECK(start_resource(patchy::psd::DocumentIo::write_layered_rgb8(reread)) == resource);
+  auto counted = document;
+  counted.layers().back().metadata()[patchy::kLayerMetadataTextParagraphRuns] =
+      "v6" + paragraph(0, 4, "list:number:0") + paragraph(4, 6, "-") + paragraph(10, 9, "list:number:0") +
+      paragraph(19, 3, "list:upperAlpha:1");
+  const auto counted_file = patchy::psd::DocumentIo::write_layered_rgb8(counted);
+  CHECK(!start_resource(counted_file).has_value());
+  CHECK(engine_bytes(counted_file).payload == engine_bytes(file).payload);
+
+  // Empty items at the end have their numbers too.
+  patchy::Document ends(600, 400, patchy::PixelFormat::rgb8());
+  ends.add_layer(text_layer(ends, "Ends", "One\n\n",
+                            "v6" + paragraph(0, 4, "list:number:0") + paragraph(4, 1, "list:number:0,liststart:5") +
+                                paragraph(5, 0, "list:number:0,liststart:8")));
+  const auto ends_again = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(ends));
+  CHECK(layer_starts(ends_again.layers().back()) == "0 5 8");
+
+  // Other words are still those items; other paragraphs, lists or levels are not.
+  const auto after = [&](const auto& change) {
+    auto other = patchy::psd::DocumentIo::read(file);
+    auto& metadata = other.layers().back().metadata();
+    metadata[patchy::kLayerMetadataTextParagraphRuns] =
+        "v6" + paragraph(0, 4, "list:number:0") + paragraph(4, 6, "-") + paragraph(10, 9, "list:number:0") +
+        paragraph(19, 3, "list:upperAlpha:1");
+    change(metadata);
+    patchy::psd::apply_list_starts_resource(other, *resource);
+    return layer_starts(std::as_const(other).layers().back());
+  };
+  CHECK(after([](auto&) {}) == "0 0 3 27");
+  CHECK(after([&](auto& metadata) { metadata[patchy::kLayerMetadataText] = "Uno\nPlain\nA\xE2\x80\xA8\xC3\xA9 mare\nFin"; }) ==
+        "0 0 3 27");
+  CHECK(after([&](auto& metadata) {
+          metadata[patchy::kLayerMetadataText] = "One\nPlain\nA\xE2\x80\xA8\xC3\xA9 mo\n\nEnd";
+        }).find('3') == std::string::npos);
+  for (const auto* changed : {"list:number:1", "list:lowerAlpha:0", "list:bullet:0", "-"}) {
+    CHECK(after([&](auto& metadata) {
+            metadata[patchy::kLayerMetadataTextParagraphRuns] =
+                "v6" + paragraph(0, 4, changed) + paragraph(4, 6, "-") + paragraph(10, 9, "list:number:0") +
+                paragraph(19, 3, "list:upperAlpha:1");
+          }) == "0 0 0 0");
+  }
+
+  // A malformed record is ignored as a whole.
+  const auto read_with = [&](const std::vector<std::uint8_t>& payload) {
+    auto other = patchy::psd::DocumentIo::read(file);
+    other.layers().back().metadata()[patchy::kLayerMetadataTextParagraphRuns] =
+        counted.layers().back().metadata().at(patchy::kLayerMetadataTextParagraphRuns);
+    patchy::psd::apply_list_starts_resource(other, payload);
+    return layer_starts(std::as_const(other).layers().back());
+  };
+  CHECK(read_with(*resource) == "0 0 3 27");
+  // The magic, the version, the reserved word, the counts, a style that is none, a level, a level and a start
+  // number without a list, and a start number past the largest.
+  for (const auto& [offset, value] :
+       {std::pair{0U, 0U}, std::pair{5U, 2U}, std::pair{7U, 1U}, std::pair{11U, 2U}, std::pair{19U, 5U},
+        std::pair{19U, 3U}, std::pair{20U, 11U}, std::pair{21U, 9U}, std::pair{25U, 1U}, std::pair{27U, 1U},
+        std::pair{30U, 0x7FU}}) {
+    auto corrupt = *resource;
+    corrupt[offset] = static_cast<std::uint8_t>(value);
+    CHECK(read_with(corrupt) == "0 0 0 0");
+  }
+  for (const auto size : {0U, 11U, 12U, 19U, static_cast<unsigned>(resource->size() - 1U)}) {
+    CHECK(read_with({resource->begin(), resource->begin() + size}) == "0 0 0 0");
+  }
+  auto longer = *resource;
+  longer.push_back(0);
+  CHECK(read_with(longer) == "0 0 0 0");
 }
 
 // Every style and level, a paragraph without a list among them: written to the PSD, read back, and
@@ -377,7 +554,10 @@ std::vector<patchy::test::TestCase> text_list_tests() {
       {"text_list_typed_marks_are_a_fixed_table_of_first_values", text_list_typed_marks_are_a_fixed_table_of_first_values},
       {"text_list_markers_follow_their_level_rows", text_list_markers_follow_their_level_rows},
       {"text_list_counter_starts_again_after_a_plain_paragraph", text_list_counter_starts_again_after_a_plain_paragraph},
+      {"text_list_counter_takes_start_numbers", text_list_counter_takes_start_numbers},
       {"text_list_setting_is_a_paragraph_token", text_list_setting_is_a_paragraph_token},
+      {"text_list_start_number_is_a_token_beside_the_list", text_list_start_number_is_a_token_beside_the_list},
+      {"psd_list_start_numbers_return_with_their_paragraphs", psd_list_start_numbers_return_with_their_paragraphs},
       {"text_list_styles_and_levels_round_trip_through_a_psd", text_list_styles_and_levels_round_trip_through_a_psd},
       {"text_list_items_keep_their_line_breaks_and_empty_ends", text_list_items_keep_their_line_breaks_and_empty_ends},
       {"text_list_styles_are_added_to_a_block_without_them", text_list_styles_are_added_to_a_block_without_them},

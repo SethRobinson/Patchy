@@ -26097,14 +26097,6 @@ Do you want to replace it?</source>
         <translation>编辑当前文字图层；编辑文字时应用编辑</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>编辑文字时：减小 / 增大光标处的字偶间距，或所选字母的字距</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>编辑文字时：减小 / 增大行距</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>编辑文字时：缩小 / 放大字母</translation>
     </message>
@@ -26119,6 +26111,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>编辑文字时：字距为 0 / 自动行距</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>编辑文字时：减小 / 增大光标处的字偶间距，或所选字母的字距，每次 %1</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>编辑文字时：减小 / 增大行距，每次 %1 pt</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>编辑文字并选中字母时：减小 / 增大行距，每次 %1 pt</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>编辑文字时：升高 / 降低字母（基线偏移），每次 %1 pt</translation>
     </message>
 </context>
 <context>
@@ -40988,6 +40997,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Edit a text to insert characters into it.</source>
         <translation>编辑文字时才能插入字符。</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>您希望此项目使用的编号。后面的项目从它继续编号，上方的列表改变时它保持不变。字母和罗马数字也用数字输入：3 即 C 或 III。选择了多个项目时，第一个项目使用它。</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>去掉起始编号：项目重新自动编号</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>起始编号:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44870,6 +44891,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines 需要没有列表、区域或路径的横排文字。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart 必须是 1 到 %2 之间的整数，或用 0 表示自动。</translation>
     </message>
 </context>
 <context>

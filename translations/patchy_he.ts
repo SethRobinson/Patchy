@@ -26189,14 +26189,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>עריכת שכבת הטקסט הפעילה; בזמן עריכת טקסט, החלת העריכה</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>בזמן עריכת טקסט: פחות / יותר קרנינג במקום הסמן, או ריווח של האותיות שנבחרו</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>בזמן עריכת טקסט: פחות / יותר מרווח שורות</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>בזמן עריכת טקסט: אותיות קטנות / גדולות יותר</translation>
     </message>
@@ -26211,6 +26203,23 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>בזמן עריכת טקסט: ריווח אותיות 0 / מרווח שורות אוטומטי</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>בזמן עריכת טקסט: פחות / יותר קרנינג במקום הסמן, או ריווח של האותיות שנבחרו, %1 בכל לחיצה</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>בזמן עריכת טקסט: פחות / יותר מרווח שורות, %1 pt בכל לחיצה</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>בזמן עריכת טקסט, כשנבחרו אותיות: פחות / יותר מרווח שורות, %1 pt בכל לחיצה</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>בזמן עריכת טקסט: הרמה / הורדה של האותיות (הסטת קו הבסיס), %1 pt בכל לחיצה</translation>
     </message>
 </context>
 <context>
@@ -41141,6 +41150,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Edit a text to insert characters into it.</source>
         <translation>כדי להוסיף תווים יש לערוך טקסט.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>המספר שרוצים שיהיה לפריט הזה. הפריטים שאחריו ממשיכים לספור ממנו, והוא נשאר כפי שהוא כשהרשימה שמעליו משתנה. גם אותיות וספרות רומיות מקבלות מספר: 3 הוא C או III. כשנבחרו כמה פריטים, הראשון מקבל אותו.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>הסרת מספר ההתחלה: הפריט נספר שוב</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>מספר התחלה:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45029,6 +45050,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines דורש טקסט אופקי בלי רשימה, אזור או נתיב.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart חייב להיות מספר שלם בין 1 ל-%2, או 0 לאוטומטי.</translation>
     </message>
 </context>
 <context>

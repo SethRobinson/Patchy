@@ -26189,14 +26189,6 @@ Möchten Sie die Datei ersetzen?</translation>
         <translation>Aktive Textebene bearbeiten; während der Textbearbeitung die Bearbeitung übernehmen</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Während der Textbearbeitung: weniger / mehr Kerning an der Einfügemarke oder Laufweite der ausgewählten Buchstaben</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Während der Textbearbeitung: kleinerer / größerer Zeilenabstand</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Während der Textbearbeitung: kleinere / größere Buchstaben</translation>
     </message>
@@ -26211,6 +26203,23 @@ Möchten Sie die Datei ersetzen?</translation>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Während der Textbearbeitung: Laufweite 0 / automatischer Zeilenabstand</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Während der Textbearbeitung: weniger / mehr Kerning an der Einfügemarke oder Laufweite der ausgewählten Buchstaben, %1 pro Tastendruck</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Während der Textbearbeitung: kleinerer / größerer Zeilenabstand, %1 pt pro Tastendruck</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Während der Textbearbeitung mit ausgewählten Buchstaben: kleinerer / größerer Zeilenabstand, %1 pt pro Tastendruck</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Während der Textbearbeitung: Buchstaben anheben / absenken (Grundlinienversatz), %1 pt pro Tastendruck</translation>
     </message>
 </context>
 <context>
@@ -41141,6 +41150,18 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
         <source>Edit a text to insert characters into it.</source>
         <translation>Bearbeite einen Text, um Zeichen einzufügen.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>Die Nummer, die dieser Listenpunkt haben soll. Die folgenden Punkte zählen von ihr aus weiter, und sie bleibt, wie sie ist, wenn sich die Liste darüber ändert. Auch Buchstaben und römische Zahlen nehmen eine Nummer: 3 ist C oder III. Sind mehrere Punkte ausgewählt, bekommt sie der erste.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>Startnummer entfernen: Der Listenpunkt wird wieder mitgezählt</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Startnummer:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45029,6 +45050,10 @@ Diese Kopie wurde mit Homebrew installiert. Kopieren Sie zum Aktualisieren diese
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines braucht horizontalen Text ohne Liste, Fläche oder Pfad.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart muss eine ganze Zahl von 1 bis %2 sein oder 0 für automatisch.</translation>
     </message>
 </context>
 <context>

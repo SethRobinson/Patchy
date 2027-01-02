@@ -34,9 +34,9 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
-#include <array>
 #include <functional>
 #include <utility>
+#include <vector>
 
 namespace patchy::ui {
 
@@ -1163,7 +1163,14 @@ void HotkeyEditorPanel::build_rows(QMenuBar* menu_bar) {
   const auto text_keys = [mac](const char* keys, const char* mac_keys) {
     return QString::fromLatin1(mac ? mac_keys : keys);
   };
-  const std::array<std::pair<QString, QString>, 15> built_ins{{
+  const auto stepped = [](const QString& text, TextEditKey key) { return text.arg(text_edit_key_step(key)); };
+  //: %1 is a number, in thousandths of the text size (the unit of kerning and tracking).
+  const auto spacing = tr("While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press");
+  const auto leading = tr("While editing text: less / more leading, %1 pt a press");
+  const auto leading_of_letters = tr("While editing text, with letters selected: less / more leading, %1 pt a press");
+  const auto baseline = tr("While editing text: raise / lower the letters (baseline shift), %1 pt a press");
+  // Without keys: not on this platform.
+  const std::vector<std::pair<QString, QString>> built_ins{
       {QStringLiteral("Space"), tr("Pan canvas (hold); while dragging, moves the selection or shape")},
       {QStringLiteral("0-9"), tr("Set tool or layer opacity, 0% to 100% (1 = 10%, 0 = 100%, 00 = 0%; type two digits quickly for an exact value)")},
       {QStringLiteral("Arrows / Shift+Arrows"), tr("Nudge layer by 1 px / 10 px")},
@@ -1180,9 +1187,17 @@ void HotkeyEditorPanel::build_rows(QMenuBar* menu_bar) {
        tr("Crop tool, once the crop box has been changed: move the image under the crop box, or the box over the image")},
       {text_keys("Ctrl+Enter", "Cmd+Return"), tr("Edit the active text layer; while editing text, apply the edit")},
       {text_keys("Alt+Left / Alt+Right", "Cmd+Option+Left / Cmd+Option+Right"),
-       tr("While editing text: less / more kerning at the caret, or tracking of the selected letters")},
-      {text_keys("Ctrl+Up / Ctrl+Down", "Cmd+Option+Up / Cmd+Option+Down"),
-       tr("While editing text: less / more leading")},
+       stepped(spacing, TextEditKey::SpacingUp)},
+      {text_keys("Ctrl+Alt+Left / Ctrl+Alt+Right", "Cmd+Option+Shift+Left / Cmd+Option+Shift+Right"),
+       stepped(spacing, TextEditKey::SpacingUpLarge)},
+      {text_keys("Alt+Up / Alt+Down", "Option+Up / Option+Down"),
+       stepped(mac ? leading_of_letters : leading, TextEditKey::LeadingUpFine)},
+      {text_keys("Ctrl+Up / Ctrl+Down", ""), stepped(leading, TextEditKey::LeadingUp)},
+      {text_keys("Ctrl+Alt+Up / Ctrl+Alt+Down", "Cmd+Option+Up / Cmd+Option+Down"),
+       stepped(leading, TextEditKey::LeadingUpLarge)},
+      {text_keys("Alt+Shift+Up / Alt+Shift+Down", "Cmd+Option+Shift+Up / Cmd+Option+Shift+Down"),
+       stepped(baseline, TextEditKey::BaselineUp)},
+      {text_keys("Ctrl+Alt+Shift+Up / Ctrl+Alt+Shift+Down", ""), stepped(baseline, TextEditKey::BaselineUpLarge)},
       {text_keys("Ctrl+Shift+< / Ctrl+Shift+>", "Cmd+Shift+< / Cmd+Shift+>"),
        tr("While editing text: smaller / larger letters")},
       {text_keys("Ctrl+Shift+L / C / R / J / F", "Cmd+Shift+L / C / R / J / F"),
@@ -1191,9 +1206,11 @@ void HotkeyEditorPanel::build_rows(QMenuBar* menu_bar) {
        tr("While editing text: bold / italic / underline / small caps / all caps")},
       {text_keys("Ctrl+Shift+Q / Ctrl+Alt+Shift+A", "Control+Shift+Q / Cmd+Option+Shift+A"),
        tr("While editing text: tracking 0 / automatic leading")},
-  }};
+  };
   for (const auto& [keys, description] : built_ins) {
-    add_built_in_row(built_in_panel, keys, description);
+    if (!keys.isEmpty()) {
+      add_built_in_row(built_in_panel, keys, description);
+    }
   }
 }
 

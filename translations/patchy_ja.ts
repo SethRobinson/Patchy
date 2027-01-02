@@ -26097,14 +26097,6 @@ Do you want to replace it?</source>
         <translation>アクティブなテキストレイヤーを編集。テキスト編集中は編集を確定</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>テキスト編集中: カーソル位置のカーニング、または選択した文字のトラッキングを減らす / 増やす</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>テキスト編集中: 行送りを減らす / 増やす</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>テキスト編集中: 文字を小さく / 大きくする</translation>
     </message>
@@ -26119,6 +26111,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>テキスト編集中: トラッキング 0 / 自動行送り</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>テキスト編集中: カーソル位置のカーニング、または選択した文字のトラッキングを 1 回押すごとに %1 減らす / 増やす</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>テキスト編集中: 行送りを 1 回押すごとに %1 pt 減らす / 増やす</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>テキスト編集中 (文字を選択しているとき): 行送りを 1 回押すごとに %1 pt 減らす / 増やす</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>テキスト編集中: 文字を 1 回押すごとに %1 pt 上げる / 下げる (ベースラインシフト)</translation>
     </message>
 </context>
 <context>
@@ -40988,6 +40997,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Edit a text to insert characters into it.</source>
         <translation>文字を挿入するにはテキストを編集してください。</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>この項目に付けたい番号です。後の項目はこの番号から続き、上のリストが変わってもこの番号は変わりません。文字やローマ数字にも番号で指定します (3 は C や III)。複数の項目を選択しているときは、最初の項目に付きます。</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>開始番号を外します。項目は再び自動で数えられます</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>開始番号:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -44870,6 +44891,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines には、リスト、エリア、パスのない横書きテキストが必要です。</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart は 1 から %2 までの整数、または自動を表す 0 にしてください。</translation>
     </message>
 </context>
 <context>

@@ -26189,14 +26189,6 @@ Do you want to replace it?</source>
         <translation>Editar la capa de texto activa; durante la edición de texto, aplicar la edición</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Durante la edición de texto: menos / más kerning en el cursor, o tracking de las letras seleccionadas</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Durante la edición de texto: menos / más interlineado</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Durante la edición de texto: letras más pequeñas / más grandes</translation>
     </message>
@@ -26211,6 +26203,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Durante la edición de texto: tracking 0 / interlineado automático</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Durante la edición de texto: menos / más kerning en el cursor, o tracking de las letras seleccionadas, %1 por pulsación</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Durante la edición de texto: menos / más interlineado, %1 pt por pulsación</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Durante la edición de texto, con letras seleccionadas: menos / más interlineado, %1 pt por pulsación</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Durante la edición de texto: subir / bajar las letras (desplazamiento de línea de base), %1 pt por pulsación</translation>
     </message>
 </context>
 <context>
@@ -41141,6 +41150,18 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
         <source>Edit a text to insert characters into it.</source>
         <translation>Edita un texto para insertar caracteres en él.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>El número que quieres que tenga este elemento. Los elementos siguientes cuentan a partir de él, y no cambia cuando cambia la lista de arriba. Las letras y los números romanos también toman un número: 3 es C o III. Si hay varios elementos seleccionados, lo recibe el primero.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>Quitar el número inicial: el elemento se vuelve a contar</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Número inicial:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45029,6 +45050,10 @@ Esta copia se instaló con Homebrew. Para actualizar, copie este comando, salga 
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>fitLines necesita texto horizontal sin lista, área ni trazado.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart debe ser un número entero de 1 a %2, o 0 para automático.</translation>
     </message>
 </context>
 <context>

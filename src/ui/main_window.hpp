@@ -3914,8 +3914,11 @@ private:
   void step_text_size(QTextEdit& editor, double points);
   void step_text_leading(double points);
   void step_text_tracking(int step);
+  void step_text_baseline_shift(double points);
   // The gap at the caret, 1/1000 em; the new number shows in the status bar.
   void step_text_kerning(int step);
+  // `points` in editor pixels, the unit a session keeps the leading and the baseline shift in.
+  [[nodiscard]] double text_editor_pixels_from_points(const QTextEdit& editor, double points) const;
   // Ctrl+Enter with a text layer active: opens it with all its text selected, as a double-click on
   // its thumbnail does. False when the active layer is no text layer.
   bool edit_active_text_layer();
@@ -4168,9 +4171,11 @@ private:
   void apply_text_paragraph_alignment_from_dialog();
   // `changed` is the field the value came from: the paragraphs keep their other metrics.
   void apply_text_paragraph_metrics_to_active_editor(const QObject* changed);
-  // The panel's list controls: a style or a level for the paragraphs under edit. The two buttons turn
+  // The panel's list controls: a style or a level for the paragraphs under edit, or a start number for
+  // the first numbered one of them (0 takes it off every one). The two buttons turn
   // their kind of list on, or off when every one of the paragraphs has it.
-  void apply_text_list_to_active_editor(std::optional<TextListStyle> style, std::optional<int> level);
+  void apply_text_list_to_active_editor(std::optional<TextListStyle> style, std::optional<int> level,
+                                        std::optional<int> start = std::nullopt);
   void toggle_text_list_in_active_editor(bool numbered);
   // The caret is behind a mark typed at the start of its paragraph and a space: takes both out and gives
   // the paragraph the mark's list, as the panel would (docs/text-lists.md, "Lists from typed marks").
@@ -5206,6 +5211,8 @@ private:
   QPushButton* text_paragraph_numbers_button_{nullptr};
   QComboBox* text_paragraph_list_combo_{nullptr};
   QSpinBox* text_paragraph_list_level_spin_{nullptr};
+  QSpinBox* text_paragraph_list_start_spin_{nullptr};
+  QPushButton* text_paragraph_list_start_button_{nullptr};
   // Session apply/cancel for the inline text editor (Photoshop's options-bar
   // commit/cancel); visible only while an editor is open, managed by
   // refresh_options_bar(), never registered as per-tool option widgets.

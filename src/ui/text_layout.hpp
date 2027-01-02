@@ -111,9 +111,12 @@ inline constexpr int kTextFractionsFormatProperty = QTextFormat::UserProperty + 
 // spacing the fragment had before that correction, which the featured shaping uses.
 inline constexpr int kTextRenderFeaturesFormatProperty = QTextFormat::UserProperty + 50;
 inline constexpr int kTextRenderBaseLetterSpacingFormatProperty = QTextFormat::UserProperty + 51;
+// Render documents only: the part of a letter's spacing that is its own advance, which Qt cut off
+// (correct_picture_glyph_advances, ui/text_picture_glyphs.hpp).
+inline constexpr int kTextPictureAdvanceFormatProperty = QTextFormat::UserProperty + 77;
 // Render documents only: the number of the glyph drawn in place of each letter of the fragment, for a
 // picked glyph that stands for no character (GitHub issue 900).
-inline constexpr int kTextRenderGlyphFormatProperty = QTextFormat::UserProperty + 77;
+inline constexpr int kTextRenderGlyphFormatProperty = QTextFormat::UserProperty + 78;
 // Render documents of vertical text only: the font's own kerning of the gap after this letter, which
 // its letter spacing holds because a manual run follows (apply_manual_kerning_to_document).
 inline constexpr int kTextRenderPairKerningFormatProperty = QTextFormat::UserProperty + 67;

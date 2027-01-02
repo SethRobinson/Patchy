@@ -571,10 +571,13 @@ interface PatchyLayer {
    * list puts a bullet or a number in front of every paragraph, and listLevel
    * (0 to 8) how deep it is; each level has its own kind of marker. The markers
    * are drawn, never part of `text`. A paragraph without a list ends the count.
+   * listStart is a number of its own (1 to 9999) for the first numbered
+   * paragraph, and the ones after it count on from it; 0 is automatic. It stays
+   * as set when other paragraphs change, and bullets have none.
    */
   textParagraph: {
     firstLineIndent: number; startIndent: number; endIndent: number; spaceBefore: number; spaceAfter: number;
-    list: PatchyTextListStyle; listLevel: number;
+    list: PatchyTextListStyle; listLevel: number; listStart: number;
   } | null;
   /**
    * Text layers: "Fit lines to width". While it is on, every line ends at a "\n" and is sized so that
@@ -1409,7 +1412,7 @@ interface PatchyDocument {
    * "justifyAll" spreads it like the others; point text sets every justify
    * mode flush left) sets every paragraph's alignment;
    * paragraph ({firstLineIndent, startIndent, endIndent, spaceBefore,
-   * spaceAfter} in document pixels, list, listLevel; each optional) sets every
+   * spaceAfter} in document pixels, list, listLevel, listStart; each optional) sets every
    * paragraph's indents, spacing and list, like layer.textParagraph.
    * size is the text height in DOCUMENT PIXELS, independent of the canvas
    * zoom and the document PPI (the Character panel shows the pt equivalent).
@@ -1444,7 +1447,7 @@ interface PatchyDocument {
     align?: 'left' | 'center' | 'right' | 'justify' | 'justifyCenter' | 'justifyRight' | 'justifyAll';
     paragraph?: {
       firstLineIndent?: number; startIndent?: number; endIndent?: number; spaceBefore?: number; spaceAfter?: number;
-      list?: PatchyTextListStyle; listLevel?: number;
+      list?: PatchyTextListStyle; listLevel?: number; listStart?: number;
     };
     /** Size every line to the width of the box, like layer.textFitLines. Without box or width, to the widest line. */
     fitLines?: PatchyTextFitLines | boolean;

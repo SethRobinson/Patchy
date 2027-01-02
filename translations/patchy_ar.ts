@@ -26557,14 +26557,6 @@ Each item&apos;s own View setting still applies.</source>
         <translation>تحرير طبقة النص النشطة؛ وأثناء تحرير النص، تطبيق التحرير</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>أثناء تحرير النص: تقليل / زيادة تقنين الأحرف عند المؤشر، أو تتبع الأحرف المحددة</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>أثناء تحرير النص: تقليل / زيادة تباعد الأسطر</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>أثناء تحرير النص: تصغير / تكبير الأحرف</translation>
     </message>
@@ -26579,6 +26571,23 @@ Each item&apos;s own View setting still applies.</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>أثناء تحرير النص: تتبع الأحرف 0 / تباعد أسطر تلقائي</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>أثناء تحرير النص: تقليل / زيادة تقنين الأحرف عند المؤشر، أو تتبع الأحرف المحددة، بمقدار %1 لكل ضغطة</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>أثناء تحرير النص: تقليل / زيادة تباعد الأسطر، بمقدار %1 pt لكل ضغطة</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>أثناء تحرير النص مع تحديد أحرف: تقليل / زيادة تباعد الأسطر، بمقدار %1 pt لكل ضغطة</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>أثناء تحرير النص: رفع / خفض الأحرف (إزاحة خط الأساس)، بمقدار %1 pt لكل ضغطة</translation>
     </message>
 </context>
 <context>
@@ -41753,6 +41762,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Edit a text to insert characters into it.</source>
         <translation>حرر نصًا لإدراج محارف فيه.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>الرقم الذي تريده لهذا العنصر. تواصل العناصر التالية العد منه، ويبقى كما هو عندما تتغير القائمة التي فوقه. الحروف والأرقام الرومانية تأخذ رقما أيضا: 3 تعني C أو III. عند تحديد عدة عناصر، يأخذه العنصر الأول.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>إزالة رقم البداية: يُعد العنصر تلقائيا من جديد</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>رقم البداية:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45665,6 +45686,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>يحتاج fitLines إلى نص أفقي بلا قائمة أو منطقة أو مسار.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: يجب أن يكون paragraph.listStart عددا صحيحا من 1 إلى %2، أو 0 للوضع التلقائي.</translation>
     </message>
 </context>
 <context>

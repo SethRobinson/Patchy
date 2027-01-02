@@ -583,6 +583,7 @@ add_library(patchy_psd
   src/psd/psd_dynamic_text.cpp
   src/psd/psd_dynamic_text.hpp
   src/psd/psd_fit_lines.cpp
+  src/psd/psd_list_starts.cpp
   src/psd/psd_text_engine_block.cpp
   src/psd/psd_text_engine_block.hpp
   src/psd/psd_text_engine_template.cpp
@@ -3312,6 +3313,7 @@ if(PATCHY_BUILD_TESTS)
       tests/ui/text_session_typing_tests.cpp
       tests/ui/text_wrap_caret_tests.cpp
       tests/ui/text_glyph_scale_tests.cpp
+      tests/ui/text_emoji_tests.cpp
       tests/ui/text_edit_shortcut_tests.cpp
       tests/ui/changed_file_reload_tests.cpp
       tests/ui/vector_shape_tool_tests.cpp

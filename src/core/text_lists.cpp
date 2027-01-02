@@ -130,6 +130,15 @@ bool text_list_style_is_numbered(TextListStyle style) noexcept {
          style != TextListStyle::Circle && style != TextListStyle::Square;
 }
 
+TextList normalized_text_list(TextList list) noexcept {
+  if (list.none()) {
+    return {};
+  }
+  list.level = std::clamp(list.level, 0, kTextListLevelCount - 1);
+  list.start = text_list_style_is_numbered(list.style) ? std::clamp(list.start, 0, kTextListLargestStart) : 0;
+  return list;
+}
+
 std::optional<TextListStyle> text_list_style_for_typed_mark(std::string_view mark) noexcept {
   const auto found =
       std::find_if(kTypedMarks.begin(), kTypedMarks.end(), [mark](const TypedMark& entry) { return entry.mark == mark; });
@@ -179,7 +188,8 @@ int TextListCounter::next(TextList list) noexcept {
   }
   auto& levels = counts_[static_cast<std::size_t>(list.style)];
   std::fill(levels.begin() + static_cast<std::ptrdiff_t>(level) + 1, levels.end(), 0);
-  return ++levels[level];
+  levels[level] = list.start > 0 ? list.start : levels[level] + 1;
+  return levels[level];
 }
 
 }  // namespace patchy

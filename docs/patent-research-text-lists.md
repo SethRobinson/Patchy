@@ -1,6 +1,6 @@
 # Patent research: bullets and numbering (GitHub #899)
 
-Engineering record of the searches made on 2027-01-02, each before its part was built: lists, and then [lists that start while typing](#lists-that-start-while-typing). The binding limits are in [legal-constraints-interface.md](legal-constraints-interface.md#bullets-and-numbering); the design is in [text-lists.md](text-lists.md). Claims were read at the USPTO Patent Public Search service ([method](patent-research.md#reading-patent-text)) on that day. An end date is the earliest non-provisional filing date plus 20 years plus the term adjustment, before any terminal disclaimer; the service gives no fee or lapse status.
+Engineering record of the searches made on 2027-01-02, each before its part was built: lists, then [lists that start while typing](#lists-that-start-while-typing), then [a start number the user types](#a-start-number-the-user-types). The binding limits are in [legal-constraints-interface.md](legal-constraints-interface.md#bullets-and-numbering); the design is in [text-lists.md](text-lists.md). Claims were read at the USPTO Patent Public Search service ([method](patent-research.md#reading-patent-text)) on that day. An end date is the earliest non-provisional filing date plus 20 years plus the term adjustment, before any terminal disclaimer; the service gives no fee or lapse status.
 
 ## The design compared
 
@@ -77,6 +77,54 @@ Also read, without a step of the design: Apple US 11188308 and US 10204096, Goog
 
 Claim text, titles and descriptions: a list with typing, keystroke, space, automatic format, trigger, markdown or shortcut; list detection; undo of an automatic format; autocorrect. Classes G06F40/103, G06F40/106, G06F40/109, G06F40/117, G06F40/166 and G06F17/24. Assignees Microsoft, Adobe, Apple, Google, Atlassian, Notion, Canva, Figma, Slack, Samsung and Tencent.
 
+## A start number the user types
+
+A read of its own, made on 2027-01-02 before it was built: every independent claim of US 7945595 (1, 8, 11, 16, 21), US 8396900 (1, 8, 11, 18) and US 8849869 (1, 9, 14, 18) word for word, and the description of US 7945595.
+
+### The design, step by step
+
+1. **The value.** The user types a number for one numbered item, in the Paragraph panel or in a script. It is stored with that paragraph.
+2. **What is drawn.** That item shows the number, and the items after it count on from it by the rules above. An item without one counts as before: from 1, and from 1 again after a plain paragraph.
+3. **It is fixed.** Items added, removed or turned into plain paragraphs above it leave it as it is. Only the user changes or clears it. Without it, the item counts as one that never had it.
+4. **Nothing suggests it.** No command, button or key goes on from the list above, the field is never filled in, and nothing says what number the list above ended at. Photoshop's own count is never turned into one.
+
+### Compared
+
+The case is 1, 2, a plain paragraph, and an item the user sets to 3.
+
+| Claims | What they need | The design |
+| --- | --- | --- |
+| US 7945595 claims 1, 11, 16 and 21; US 8396900 claims 1 and 11; US 8849869 claims 1 and 14 | A separate paragraph that is "a part of the first item", or (21) a first item "comprising N paragraphs" | A plain paragraph belongs to no item and has no item indent, with a start number below it or without |
+| US 8396900 claims 8 and 18; US 8849869 claims 9 and 18 | A first item "comprising a plurality of paragraphs", one of which is turned into a further item | The same: an item is one paragraph |
+| US 7945595 claim 8 | See below | See below |
+
+Claim 8 of US 7945595 names no part of an item, so each of its steps was compared:
+
+| Step of claim 8 | The design |
+| --- | --- |
+| "receiving a command to resume presentation of an ordered demarcation", and "in response to the command to resume, a second ordered item demarcation being presented" | There is no such command. Turning the list on starts a count, and the item shows 1. The 3 is shown because the user typed it |
+| "order continuity being maintained between the first ordered demarcation and the second ordered demarcation, the continuity being independent of the separate paragraph" | Nothing relates the two numbers. The 3 is not computed from the items above, and it stays 3 when one of them is added or removed |
+| "converting the separate paragraph to the further item, the converting causing a further order demarcation [...] being between the first order demarcation and the second demarcation in continuity" | The plain paragraph made an item counts on and shows 3, and the item that was set still shows 3: 1, 2, 3, 3. No number is made room for |
+
+The description of US 7945595 sets its method apart from this design. Paragraph 15 calls it the usual approach to start a second list below the separate paragraph, with a first item "ordered to begin where the last item in the first list ends", and names the drawback: when an item of the first list goes, "the user is usually required to update the numbering in the second list". That is step 3 above.
+
+### Published earlier work
+
+- **HTML 3.2** (W3C Recommendation, 1997-01-14): `START` on an ordered list and `VALUE` on an item set the number, and "You can't indicate that numbering should be continued from a previous list".
+- **HTML 4.01** (1999-12-24), 10.2: "it is not possible to continue list numbering automatically from a previous list [...]. However, authors can reset the number of a list item by setting its value attribute. Numbering continues from the new value for subsequent list items." `start=3` means C in a letter list and iii in a Roman one.
+- **CSS2** (1998-05-12), 12.5: `counter-reset` with an integer.
+- **RTF 1.5** (Microsoft, April 1997, for Word 97): `\pnstart` "Start at number", and `\levelstartat`, the start-at value of a list level.
+- **OpenDocument 1.0** (OASIS Standard, 2005-05-01), 4.3.2: `text:start-value` on a list item "restarts the numbering of the list at the current item". Its `text:continue-numbering`, a list that follows the one before it, is what Patchy leaves out.
+- **InDesign CS3**, described by the University of Wisconsin-Eau Claire ("Working with Bulleted and Numbered Lists", updated 2008-08-01; a guide to a 2007 program): "If you want to insert text without a number between list items, you must use the Start At mode option to continue sequentially numbering paragraphs after the non-numbered one."
+
+### Also read, without a step of the design
+
+Microsoft US 9384172 B2 (lists found in fixed-format documents), US 10360286 B2 (colors that mark layout objects, to test a conversion) and US 9798925 B2 (Foxit, seen by title), Canon US 7281209 B2 (page numbers of a document's sections, each with a start), Sony US 7984076 B2 (sentences taken from structured text), US 12277383 B2 (footnote numbers), IBM US 4357680 (text blocks, filed 1980) and the application US 2002/0107896 (reference numbers in a patent draft).
+
+### Queries
+
+Claim text: start, initial or beginning number or value with a numbered list; restart or continue with numbering; list item with start value; ordered or numbered list with paragraph; renumber with list or paragraph; number or counter with paragraph and start, initial or reset; list marker, label or number; automatic numbering. Titles: numbering with paragraph, outline or document; list with bullet, number or item. Descriptions: "start at", "starting number", "start value", "restart numbering". Classes G06F40, G06F17 and G06F3, and the 14 patents that cite the Adobe family.
+
 ## Published earlier work
 
 - **CSS2** (W3C Recommendation, 1998-05-12), 12.5 "Automatic counters and numbering" and 12.5.1 "Nested counters and scope": generated numbers that are not part of the text, and a counter of its own for each nesting level, so an outer list goes on after an inner one.
@@ -89,6 +137,7 @@ USPTO service, US patents and published applications. Claim text and titles: bul
 ## Not compared
 
 - Lists found in text that is pasted, opened or already there; marks learned from the user or made from patterns; a list that turns itself off after undos; a button or mark beside a list that started.
+- A command or key that goes on from the list above, a number suggested or filled in from it, a start number that follows the items above it or is taken from a file's own count, and a list that starts from a typed `4.`.
 - An item of several paragraphs, or a number that goes on past a paragraph without one: nothing before 2029-07-10 (US 7945595), then a new look at the family.
 - Bullets made from an image, lists shared between text layers, detecting lists in imported text.
 

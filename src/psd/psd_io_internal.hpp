@@ -140,6 +140,15 @@ constexpr std::size_t kPatchyStarShapeEntryBytes = 76;
 // when it re-saves: the text then stays as it looks, without the setting.
 constexpr std::uint16_t kImageResourcePatchyFitLines = 4217;
 constexpr std::uint32_t kPatchyFitLinesMagic = 0x50746357U;  // 'PtcW'
+// Plug-in image resource: 'PtcN', u16 version 1, u16 reserved 0, u32 count, then count entries
+// {u32 Photoshop lyid of a text layer; u32 paragraph count, then 4 bytes a paragraph: u8 list style
+// (TextListStyle, 0xFF for no list), u8 level, u16 start number (0 for none)}. Carries the start
+// numbers of numbered items (docs/text-lists.md, "Start numbers") of the layers that have any:
+// Photoshop's own records hold a paragraph's list style and level and no number. The reader takes an
+// entry only while the layer has as many paragraphs in the same lists and levels. Photoshop may drop
+// the resource when it re-saves: the items are then counted from 1.
+constexpr std::uint16_t kImageResourcePatchyListStarts = 4218;
+constexpr std::uint32_t kPatchyListStartsMagic = 0x5074634EU;  // 'PtcN'
 // Plug-in image resource: 'PtcA', u16 version 1, u16 reserved 0, u32 count, then count
 // entries {u32 Photoshop lyid of a layer, 4-byte block key, u32 byte length, that many
 // bytes}: the adjustment block of each layer whose kind Photoshop has no 32-bit form of
@@ -1080,6 +1089,12 @@ void apply_star_shape_resource(Document& document, std::span<const std::uint8_t>
 bool layer_has_fit_lines_resource(const Layer& layer);
 std::vector<std::uint8_t> fit_lines_resource(const Document& document);
 void apply_fit_lines_resource(Document& document, std::span<const std::uint8_t> payload);
+// Resource 4218 (psd_list_starts.cpp): the start numbers of numbered items, keyed by 'lyid'. Empty for a
+// document without one. The reader puts them back into the paragraph runs of the layers whose paragraphs
+// are still in the lists and levels saved with them; any malformed field rejects the whole record.
+bool layer_has_list_starts_resource(const Layer& layer);
+std::vector<std::uint8_t> list_starts_resource(const Document& document);
+void apply_list_starts_resource(Document& document, std::span<const std::uint8_t> payload);
 // File Info (docs/file-info.md): moves the metadata-only resources (XMP, EXIF, IPTC,
 // caption digest, copyright flag/URL, thumbnails, version/print/auto-save info,
 // Patchy's 4213 text) out of metadata().raw_psd_image_resources into file_info(), so

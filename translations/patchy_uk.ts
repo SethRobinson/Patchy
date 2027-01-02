@@ -26281,14 +26281,6 @@ Do you want to replace it?</source>
         <translation>Редагувати активний текстовий шар; під час редагування тексту застосувати зміни</translation>
     </message>
     <message>
-        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters</source>
-        <translation>Під час редагування тексту: менший / більший кернінг біля курсора або трекінг виділених літер</translation>
-    </message>
-    <message>
-        <source>While editing text: less / more leading</source>
-        <translation>Під час редагування тексту: менший / більший інтерліньяж</translation>
-    </message>
-    <message>
         <source>While editing text: smaller / larger letters</source>
         <translation>Під час редагування тексту: менші / більші літери</translation>
     </message>
@@ -26303,6 +26295,23 @@ Do you want to replace it?</source>
     <message>
         <source>While editing text: tracking 0 / automatic leading</source>
         <translation>Під час редагування тексту: трекінг 0 / автоматичний інтерліньяж</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more kerning at the caret, or tracking of the selected letters, %1 a press</source>
+        <extracomment>%1 is a number, in thousandths of the text size (the unit of kerning and tracking).</extracomment>
+        <translation>Під час редагування тексту: менший / більший кернінг біля курсора або трекінг виділених літер, на %1 за натискання</translation>
+    </message>
+    <message>
+        <source>While editing text: less / more leading, %1 pt a press</source>
+        <translation>Під час редагування тексту: менший / більший інтерліньяж, на %1 пт за натискання</translation>
+    </message>
+    <message>
+        <source>While editing text, with letters selected: less / more leading, %1 pt a press</source>
+        <translation>Під час редагування тексту, коли виділено літери: менший / більший інтерліньяж, на %1 пт за натискання</translation>
+    </message>
+    <message>
+        <source>While editing text: raise / lower the letters (baseline shift), %1 pt a press</source>
+        <translation>Під час редагування тексту: підняти / опустити літери (зсув базової лінії), на %1 пт за натискання</translation>
     </message>
 </context>
 <context>
@@ -41294,6 +41303,18 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
         <source>Edit a text to insert characters into it.</source>
         <translation>Щоб вставляти символи, редагуйте текст.</translation>
     </message>
+    <message>
+        <source>The number you want this item to have. The items after it count on from it, and it stays as it is when the list above changes. Letters and Roman numerals take a number too: 3 is C or III. With several items selected, the first one gets it.</source>
+        <translation>Номер, який має бути в цього пункту. Наступні пункти рахуються від нього, а сам він не змінюється, коли змінюється список вище. Для літер і римських цифр теж вводиться число: 3 це C або III. Якщо виділено кілька пунктів, його отримує перший.</translation>
+    </message>
+    <message>
+        <source>Take the start number off: the item is counted again</source>
+        <translation>Прибрати початковий номер: пункт знову рахується автоматично</translation>
+    </message>
+    <message>
+        <source>Start number:</source>
+        <translation>Початковий номер:</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::MarkdownViewerDialog</name>
@@ -45188,6 +45209,10 @@ This copy was installed with Homebrew. To update, copy this command, quit Patchy
     <message>
         <source>fitLines needs horizontal text without a list, an area or a path.</source>
         <translation>Для fitLines потрібен горизонтальний текст без списку, області та контуру.</translation>
+    </message>
+    <message>
+        <source>%1: paragraph.listStart must be a whole number from 1 to %2, or 0 for automatic.</source>
+        <translation>%1: paragraph.listStart має бути цілим числом від 1 до %2 або 0 (автоматично).</translation>
     </message>
 </context>
 <context>
