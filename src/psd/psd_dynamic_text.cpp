@@ -204,8 +204,12 @@ std::vector<DynamicTextLine> cached_dynamic_text_lines(const EngineNode& object)
 }  // namespace
 
 std::string dynamic_text_descriptor_shape(const DescriptorObject& text_descriptor) {
+  // Photoshop 2025 names a shape on every text it writes: `TxNM`, none, on text that has no such layout.
+  constexpr std::array<std::string_view, 4> kShapes{kDynamicTextBlockShape, "TxCR", "TxSU", "TxSD"};
   const auto* shape = descriptor_value(text_descriptor, "TxMg");
-  return shape != nullptr && shape->type == DescriptorValue::Type::Enum ? shape->enum_value : std::string{};
+  const bool named = shape != nullptr && shape->type == DescriptorValue::Type::Enum &&
+                     std::find(kShapes.begin(), kShapes.end(), shape->enum_value) != kShapes.end();
+  return named ? shape->enum_value : std::string{};
 }
 
 bool text_frame_is_dynamic(const EngineNode& frame) {

@@ -3001,6 +3001,7 @@ void psd_horror_virtualboy_imports_multiline_bold_text_if_available() {
       if (const auto text = layer.metadata().find(patchy::kLayerMetadataText);
           text != layer.metadata().end() && text->second.find("Did you know") != std::string::npos) {
         found_body_text = true;
+        CHECK(!patchy::layer_is_photoshop_dynamic_text(layer));
         CHECK(text->second.find('\n') != std::string::npos);
         CHECK(text->second.find('\r') == std::string::npos);
         CHECK(text->second.find('\x03') == std::string::npos);

@@ -8,7 +8,7 @@ Code: `src/psd/psd_dynamic_text.{hpp,cpp}`; the writer's part is in `build_text_
 
 | Place | Key | Meaning |
 |---|---|---|
-| TySh text descriptor | `TxMg` enum | The shape: `TxBT` Block, `TxCR` circle, `TxSU` arch, `TxSD` bow. No key for ordinary text |
+| TySh text descriptor | `TxMg` enum | The shape: `TxBT` Block, `TxCR` circle, `TxSU` arch, `TxSD` bow. Ordinary text says `TxNM` (none) in the fixtures of Photoshop 26.9 and 26.11, and has no key in those up to 26.3 and from 27.8 on |
 | | `TxLg`, `TxWG` doubles, `TxMP` bool | Line gap, word gap, `textDynamicMagicPath` (true) |
 | TySh EngineData | `/FontSize` | The nominal size on every run; no line size anywhere. Point text (`/ShapeType 0`) |
 | TySh `bounds`, `boundingBox` | | The fitted block, from its top left corner, where the transform puts the origin |
@@ -19,7 +19,9 @@ Code: `src/psd/psd_dynamic_text.{hpp,cpp}`; the writer's part is in `build_text_
 
 **Circle, arch and bow** are text on a path ([path-text.md](path-text.md)) with no `/15`: frame type 2, the contour in `/0/1/0`, and a range that stops just short of a full circle (0 to 3.94 of 4). `/0/2/11` holds `/19 true`, `/20` the factor on the nominal size (1.617 for the circle fixture), `/2` the panel's Position when it is off the default, and `/22 .025`. The descriptor names the shape and `TxMP` is true.
 
-For a Block the frame decides, not the descriptor: a layer turned back into ordinary text over Action Manager loses `TxMg`, keeps `/15 true`, and still shows its sized lines over a 40 px `/FontSize`.
+For a Block the frame decides, not the descriptor: a layer turned back into ordinary text over Action Manager loses `TxMg`, keeps `/15 true`, and still shows its sized lines over a 40 px `/FontSize`. So a `TxNM` beside a frame with `/15 true` is a Block too.
+
+`dynamic_text_descriptor_shape` takes only the four known shapes. `TxNM` and any value a later Photoshop adds count as no shape: taking ordinary text for Dynamic costs every such layer its redraw from letters, while a new shape Patchy does not know still opens with Photoshop's pixels.
 
 In the cache, each `/L` is one line, top to bottom: `/10` its baseline from the block's top, and in its `/S` segments `/16` the first character and `/15/0` the length, the break character included. Each word and each run of spaces is a `/GG` group: `/0/0` its position, `/6[]/21/1` the glyph positions ending in the group's advance, `/11/1` and `/11/2` the scale of the nominal size, `/11/7` the cap height (words only). The first word starts left of zero by its own side bearing, so what lines up is the ink. An empty line's group has no position.
 

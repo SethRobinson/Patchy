@@ -6,12 +6,16 @@
 #include "core/document.hpp"
 #include "core/layer_metadata.hpp"
 #include "psd/engine_data.hpp"
+#include "psd/psd_binary.hpp"
+#include "psd/psd_descriptor.hpp"
 #include "psd/psd_document_io.hpp"
 #include "psd/psd_dynamic_text.hpp"
 #include "psd/psd_text_engine_block.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -69,8 +73,30 @@ inline std::vector<psd::DynamicTextLine> dynamic_text_fixture_lines() {
   return {{0, 7, -4.0, 496.0, 73.0, 2.5}, {7, 9, -8.0, 499.0, 189.0, 3.0}, {16, 9, -2.0, 497.0, 290.0, 2.0}};
 }
 
+// A TySh record with the `TxMg` key Photoshop 2025 and later write in the text descriptor.
+inline std::vector<std::uint8_t> type_record_naming_shape(const std::vector<std::uint8_t>& payload,
+                                                          std::string_view shape) {
+  constexpr std::size_t kDescriptorOffset = 2U + 6U * 8U + 2U + 4U;  // version, transform, text and descriptor versions
+  psd::BigEndianReader reader(payload);
+  (void)reader.read_bytes(kDescriptorOffset);
+  auto descriptor = psd::read_descriptor(reader);
+  psd::DescriptorValue value;
+  value.type = psd::DescriptorValue::Type::Enum;
+  value.enum_type = "TxMg";
+  value.enum_value = shape;
+  descriptor.values["TxMg"] = std::move(value);
+  const auto rest = reader.read_bytes(reader.remaining());
+  psd::BigEndianWriter writer;
+  writer.write_bytes(std::span<const std::uint8_t>(payload).first(kDescriptorOffset));
+  psd::write_descriptor(writer, descriptor);
+  writer.write_bytes(rest);
+  return writer.bytes();
+}
+
+// The layer with these words as a Dynamic Block with the given cached lines; with no lines, as ordinary
+// point text. `shape` is the one the type record names, none when empty.
 inline std::vector<std::uint8_t> dynamic_text_fixture_psd(const std::vector<psd::DynamicTextLine>& lines,
-                                                          double word_gap = 1.0) {
+                                                          double word_gap = 1.0, std::string_view shape = {}) {
   Document document(640, 420, PixelFormat::rgba8());
   PixelBuffer pixels(500, 300, PixelFormat::rgba8());
   for (int y = 0; y < pixels.height(); ++y) {
@@ -97,10 +123,18 @@ inline std::vector<std::uint8_t> dynamic_text_fixture_psd(const std::vector<psd:
   auto& layer = saved.layers().back();
   auto& blocks = saved.metadata().unknown_psd_resources;
   const auto engine = std::find_if(blocks.begin(), blocks.end(), [](const auto& block) { return block.key == "Txt2"; });
-  auto block = psd::TextEngineBlock::parse(engine->payload).value();
-  make_text_object_dynamic(block, 0, lines, word_gap);
-  engine->payload = block.serialize();
+  if (!lines.empty()) {
+    auto block = psd::TextEngineBlock::parse(engine->payload).value();
+    make_text_object_dynamic(block, 0, lines, word_gap);
+    engine->payload = block.serialize();
+  }
+  if (!shape.empty()) {
+    auto& records = layer.unknown_psd_blocks();
+    const auto record = std::find_if(records.begin(), records.end(), [](const auto& item) { return item.key == "TySh"; });
+    record->payload = type_record_naming_shape(record->payload, shape);
+  }
   layer.metadata()[kLayerMetadataTextRasterStatus] = "psd_raster_preview";
+  // Marked Dynamic, so that its record goes out as it is.
   psd::mark_layer_dynamic_text(layer, psd::kDynamicTextBlockShape, false, {0.0, 0.0});
   return psd::DocumentIo::write_layered_rgb8(saved);
 }

@@ -45,9 +45,10 @@ struct DynamicTextLayout {
   std::vector<DynamicTextLine> lines;
 };
 
-// The shape the TySh text descriptor names (`TxMg`: "TxBT" for Block); empty for ordinary text. Photoshop
-// drops the key from a layer turned back into ordinary text, whose Txt2 frame it leaves dynamic, so the
-// frame says how the layer is laid out.
+// The shape the TySh text descriptor names (`TxMg`: "TxBT" for Block, "TxCR", "TxSU" and "TxSD" for the
+// curves). Empty for any other value: Photoshop 2025 writes "TxNM" on ordinary text, and text wrongly taken
+// for Dynamic would no longer be drawn from its letters. Photoshop drops the key from a layer turned back
+// into ordinary text, whose Txt2 frame it leaves dynamic, so the frame says how the layer is laid out.
 [[nodiscard]] std::string dynamic_text_descriptor_shape(const DescriptorObject& text_descriptor);
 // Whether a Txt2 text frame (`/0/8/0[i]`) is laid out as Dynamic Text.
 [[nodiscard]] bool text_frame_is_dynamic(const EngineNode& frame);

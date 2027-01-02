@@ -2000,9 +2000,11 @@ void ui_psd_point_text_installed_font_scales_and_edits_crisply() {
 
 // Opens the synthetic Photoshop Dynamic Text file (tests/psd_dynamic_text_fixture.hpp) with its text layer
 // active.
-patchy::LayerId open_dynamic_text_fixture(patchy::ui::MainWindow& window) {
-  auto document = patchy::psd::DocumentIo::read(
-      patchy::test::dynamic_text_fixture_psd(patchy::test::dynamic_text_fixture_lines()));
+patchy::LayerId open_dynamic_text_fixture(patchy::ui::MainWindow& window,
+                                          const std::vector<patchy::psd::DynamicTextLine>& lines =
+                                              patchy::test::dynamic_text_fixture_lines(),
+                                          std::string_view shape = {}) {
+  auto document = patchy::psd::DocumentIo::read(patchy::test::dynamic_text_fixture_psd(lines, 1.0, shape));
   const auto id = document.layers().back().id();
   show_window(window);
   window.add_document_session(std::move(document), QStringLiteral("Dynamic Text"));
@@ -2097,6 +2099,53 @@ void ui_psd_dynamic_text_stays_dynamic_through_a_transform() {
   const auto transform =
       patchy::parse_layer_affine_transform(reread.layers().back().metadata().at(patchy::kLayerMetadataPsdTextTransform));
   CHECK(transform.has_value() && std::abs((*transform)[0] - 0.5) < 0.01 && std::abs((*transform)[3] - 0.5) < 0.01);
+}
+
+// Ordinary text that names the shape "none", as Photoshop 2025 writes it: no Dynamic Text report or note, and a
+// transform draws it from its letters.
+void ui_psd_dynamic_text_no_shape_mark_is_ordinary_text() {
+  patchy::ui::MainWindow window;
+  const auto id = open_dynamic_text_fixture(window, {}, "TxNM");
+  auto* canvas = require_canvas(window);
+  const auto warnings =
+      patchy::ui::compatibility_warnings_for_document(patchy::ui::MainWindowTestAccess::document(window));
+  CHECK(!warnings.join(QLatin1Char('\n')).contains(QStringLiteral("Dynamic Text")));
+
+  require_action_by_text(window, QStringLiteral("Move"))->trigger();
+  canvas->set_show_transform_controls(true);
+  QApplication::processEvents();
+  auto* scale_x_spin = window.findChild<QDoubleSpinBox*>(QStringLiteral("freeTransformScaleXSpin"));
+  auto* scale_y_spin = window.findChild<QDoubleSpinBox*>(QStringLiteral("freeTransformScaleYSpin"));
+  auto* apply = window.findChild<QPushButton*>(QStringLiteral("freeTransformApplyButton"));
+  CHECK(scale_x_spin != nullptr && scale_y_spin != nullptr && apply != nullptr);
+  scale_x_spin->setValue(50.0);
+  scale_y_spin->setValue(50.0);
+  QApplication::processEvents();
+  apply->click();
+  QApplication::processEvents();
+  const auto& document = patchy::ui::MainWindowTestAccess::document(window);
+  const auto* scaled = document.find_layer(id);
+  CHECK(scaled != nullptr);
+  // The file's picture is a block of 500 by 300 px. Two lines of 40 px text at half size are far lower.
+  CHECK(scaled->bounds().height > 20 && scaled->bounds().height < 80);
+
+  require_action_by_text(window, QStringLiteral("Type"))->trigger();
+  const auto bounds = scaled->bounds();
+  const auto hit = canvas->widget_position_for_document_point(QPoint(bounds.x + 20, bounds.y + 8));
+  send_mouse(*canvas, QEvent::MouseButtonPress, hit, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(*canvas, QEvent::MouseButtonRelease, hit, Qt::LeftButton, Qt::NoButton);
+  QApplication::processEvents();
+  auto* editor = canvas->findChild<QTextEdit*>(QStringLiteral("inlineTextEditor"));
+  CHECK(editor != nullptr);
+  CHECK(!window.statusBar()->currentMessage().contains(QStringLiteral("Every line keeps its size")));
+  editor->moveCursor(QTextCursor::End);
+  editor->insertPlainText(QStringLiteral("!"));
+  require_action_by_text(window, QStringLiteral("Move"))->trigger();
+  QApplication::processEvents();
+  const auto reread = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document));
+  const auto& saved = reread.layers().back();
+  CHECK(!patchy::layer_is_photoshop_dynamic_text(saved));
+  CHECK(saved.metadata().at(patchy::kLayerMetadataText) == "SUMMER\nbig sale this week!");
 }
 
 void ui_psd_point_text_transform_scales_crisply() {
@@ -4839,6 +4888,7 @@ std::vector<patchy::test::TestCase> psd_text_import_tests() {
        ui_bold_italic_fall_back_to_faux_when_the_family_lacks_the_face},
       {"ui_psd_dynamic_text_edit_keeps_line_sizes_and_says_so",
        ui_psd_dynamic_text_edit_keeps_line_sizes_and_says_so},
+      {"ui_psd_dynamic_text_no_shape_mark_is_ordinary_text", ui_psd_dynamic_text_no_shape_mark_is_ordinary_text},
       {"ui_psd_dynamic_text_stays_dynamic_through_a_transform",
        ui_psd_dynamic_text_stays_dynamic_through_a_transform},
       // Last in the group: registers the Bookman family, and a new family registration moves the

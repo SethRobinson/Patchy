@@ -5,6 +5,7 @@
 #include "core/text_area.hpp"
 #include "core_test_support.hpp"
 #include "local_psd_fixtures.hpp"
+#include "psd/psd_descriptor.hpp"
 #include "psd/psd_document_io.hpp"
 #include "psd/psd_dynamic_text.hpp"
 #include "psd/psd_text_engine_block.hpp"
@@ -269,6 +270,64 @@ void psd_dynamic_text_without_a_readable_layout_keeps_its_records() {
   CHECK(patchy::layer_is_photoshop_dynamic_text(moved.layers().back()));
 }
 
+// Photoshop 2025 writes the shape `TxNM` (none) on every text layer that is not Dynamic Text.
+void psd_dynamic_text_no_shape_mark_is_ordinary_text() {
+  const auto named = [](std::string_view value) {
+    patchy::psd::DescriptorObject descriptor;
+    descriptor.values["TxMg"].type = patchy::psd::DescriptorValue::Type::Enum;
+    descriptor.values["TxMg"].enum_value = value;
+    return patchy::psd::dynamic_text_descriptor_shape(descriptor);
+  };
+  for (const std::string_view shape : {"TxBT", "TxCR", "TxSU", "TxSD"}) {
+    CHECK(named(shape) == shape);
+  }
+  CHECK(named("TxNM").empty() && named("TxZZ").empty() && named("").empty());
+
+  const auto names = [](const Layer& layer, std::string_view shape) {
+    const auto record = type_record(layer);
+    return std::search(record.begin(), record.end(), shape.begin(), shape.end()) != record.end();
+  };
+  auto document = patchy::psd::DocumentIo::read(dynamic_text_fixture_psd({}, 1.0, "TxNM"));
+  auto& point = document.layers().back();
+  CHECK(names(point, "TxNM"));
+  CHECK(!patchy::layer_is_photoshop_dynamic_text(point) && !patchy::psd::layer_keeps_dynamic_text(point));
+  CHECK(point.metadata().at(patchy::kLayerMetadataText) == "SUMMER\nbig sale this week");
+  for (const auto& [letters, size] : sized_runs(point)) {
+    CHECK(near(size, 40.0));
+  }
+  auto transform = text_transform(point);
+  transform[4] += 12.0;
+  point.metadata()[patchy::kLayerMetadataTextTransform] = patchy::serialize_layer_affine_transform(transform);
+  point.metadata()[patchy::kLayerMetadataTextRasterStatus] = "patchy_raster";
+  const auto moved = patchy::psd::DocumentIo::read(patchy::psd::DocumentIo::write_layered_rgb8(document));
+  CHECK(!patchy::layer_is_photoshop_dynamic_text(moved.layers().back()));
+  CHECK(moved.layers().back().metadata().at(patchy::kLayerMetadataText) == "SUMMER\nbig sale this week");
+  CHECK(near(text_transform(moved.layers().back())[4], transform[4]));
+
+  // A frame that is laid out as a Block is one, whatever the record names, and a curve has no such frame.
+  for (const std::string_view shape : {"TxNM", "TxBT", ""}) {
+    const auto block = patchy::psd::DocumentIo::read(dynamic_text_fixture_psd(dynamic_text_fixture_lines(), 1.0, shape));
+    CHECK(patchy::layer_is_photoshop_dynamic_text(block.layers().back()));
+    CHECK(!patchy::layer_dynamic_text_lines_unread(block.layers().back()));
+  }
+  const auto curve = patchy::psd::DocumentIo::read(dynamic_text_fixture_psd({}, 1.0, "TxCR"));
+  CHECK(patchy::layer_is_photoshop_dynamic_text(curve.layers().back()));
+
+  // Text on a path, as Photoshop 2025 saved it.
+  for (const auto* file : {"flip-arc", "flip-center", "flip-cal", "flip-ellipse", "skew"}) {
+    const auto path_document = patchy::psd::DocumentIo::read_file(
+        patchy::test::committed_psd_fixture_path(std::string("photoshop-path-2025-") + file + ".psd"));
+    int texts = 0;
+    for (const auto& layer : path_document.layers()) {
+      if (!patchy::layer_is_text(layer)) continue;
+      ++texts;
+      CHECK(names(layer, "TxNM"));
+      CHECK(!patchy::layer_is_photoshop_dynamic_text(layer) && !patchy::text_geometry_is_protected(layer));
+    }
+    CHECK(texts > 0);
+  }
+}
+
 // The files Photoshop 2027 wrote (local-test-fixtures/psd/dynamic-text): the lines and sizes of each.
 void psd_dynamic_text_reads_photoshop_files_if_available() {
   struct Expected {
@@ -346,6 +405,7 @@ std::vector<patchy::test::TestCase> psd_dynamic_text_tests() {
        psd_dynamic_text_edit_saves_ordinary_text_with_its_line_sizes},
       {"psd_dynamic_text_without_a_readable_layout_keeps_its_records",
        psd_dynamic_text_without_a_readable_layout_keeps_its_records},
+      {"psd_dynamic_text_no_shape_mark_is_ordinary_text", psd_dynamic_text_no_shape_mark_is_ordinary_text},
       {"psd_dynamic_text_reads_photoshop_files_if_available", psd_dynamic_text_reads_photoshop_files_if_available},
       {"psd_dynamic_text_on_a_curve_survives_a_move_if_available",
        psd_dynamic_text_on_a_curve_survives_a_move_if_available},
