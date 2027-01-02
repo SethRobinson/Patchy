@@ -1,5 +1,5 @@
 // The Glyphs panel (GitHub issue 900, docs/glyphs-panel.md): the characters of a font, the search, putting a
-// character into the text being edited.
+// character into the text being edited, and the other forms of a selected one.
 #include "core/document.hpp"
 #include "core/layer.hpp"
 #include "core/layer_metadata.hpp"
@@ -10,13 +10,16 @@
 #include "ui/app_settings.hpp"
 #include "ui/canvas_widget.hpp"
 #include "ui/edit_conversions.hpp"
+#include "ui/letter_forms.hpp"
 #include "ui/font_family_filters.hpp"
 #include "ui/font_picker.hpp"
 #include "ui/glyph_grid.hpp"
 #include "ui/glyphs_panel.hpp"
+#include "ui/image_document_io.hpp"
 #include "ui/localization.hpp"
 #include "ui/main_window.hpp"
 #include "ui/panel_column.hpp"
+#include "ui/text_layout.hpp"
 #include "ui/unicode_characters.hpp"
 #include "ui_test_access.hpp"
 #include "ui_test_groups.hpp"
@@ -42,6 +45,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <initializer_list>
 #include <list>
 #include <memory>
@@ -101,6 +105,21 @@ QString text_of(char32_t code) { return QString::fromUcs4(&code, 1); }
 std::string run_field(const patchy::Layer& layer, std::size_t run, int column) {
   const auto lines = QString::fromStdString(layer.metadata().at(patchy::kLayerMetadataTextRuns)).split(QLatin1Char('\n'));
   return lines.value(static_cast<qsizetype>(run) + 1).split(QLatin1Char('\t')).value(column).toStdString();
+}
+
+// From the first column with ink to the last.
+int ink_columns(const QImage& image) {
+  int first = image.width();
+  int last = -1;
+  for (int y = 0; y < image.height(); ++y) {
+    for (int x = 0; x < image.width(); ++x) {
+      if (qAlpha(image.pixel(x, y)) > 40) {
+        first = std::min(first, x);
+        last = std::max(last, x);
+      }
+    }
+  }
+  return std::max(0, last - first + 1);
 }
 
 struct Widgets {
@@ -434,13 +453,16 @@ void ui_glyphs_panel_keeps_the_text_open() {
     CHECK(untouched());
   }
   // A press on what takes no keyboard: the buttons, a label, the space between. The text keeps it.
-  for (QWidget* widget : std::initializer_list<QWidget*>{panel.follow, panel.follow, panel.insert, panel.details, panel.panel}) {
+  auto* forms = panel.panel->findChild<QToolButton*>(QStringLiteral("glyphsFormsButton"));
+  auto* characters = panel.panel->findChild<QToolButton*>(QStringLiteral("glyphsCharactersButton"));
+  CHECK(forms != nullptr && characters != nullptr);
+  for (QWidget* widget : std::initializer_list<QWidget*>{forms, characters, panel.follow, panel.follow, panel.insert, panel.details, panel.panel}) {
     editor->setFocus(Qt::OtherFocusReason);
     QTest::mouseClick(widget, Qt::LeftButton, Qt::NoModifier, widget == panel.panel ? QPoint(2, 2) : QPoint());
     CHECK(untouched());
     CHECK(process_events_until([editor] { return editor->hasFocus(); }, 2000));
   }
-  CHECK(panel.follow->isChecked());
+  CHECK(!panel.panel->shows_forms() && panel.follow->isChecked());
   panel.search->setFocus(Qt::MouseFocusReason);
   QTest::keyClicks(panel.search, QStringLiteral("arrow"));
   CHECK(panel.search->text() == QStringLiteral("arrow") && untouched());
@@ -738,6 +760,246 @@ void ui_unicode_character_names_and_codes() {
   CHECK(std::is_sorted(hearts.begin(), hearts.end()));
 }
 
+// The glyph column 16 of the stored runs names for the letter at `position`, as it is written there.
+std::string stored_form(const patchy::Layer& layer, int position) {
+  const auto runs = QString::fromStdString(layer.metadata().at(patchy::kLayerMetadataTextRuns));
+  for (const auto& line : runs.split(QLatin1Char('\n'))) {
+    const auto fields = line.split(QLatin1Char('\t'));
+    if (fields.size() >= 17 && fields[0].toInt() <= position && position < fields[0].toInt() + fields[1].toInt()) {
+      return fields[16].toStdString();
+    }
+  }
+  return "-";
+}
+
+// Two pictures of text: how many pixels differ in columns [from, to).
+int changed_pixels(const QImage& first, const QImage& second, int from, int to) {
+  int changed = 0;
+  for (int y = 0; y < std::min(first.height(), second.height()); ++y) {
+    for (int x = from; x < std::min({first.width(), second.width(), to}); ++x) {
+      changed += first.pixel(x, y) != second.pixel(x, y) ? 1 : 0;
+    }
+  }
+  return changed;
+}
+
+// Two pictures of a document, leaving out what only the edges of the letters differ by.
+int strongly_changed_pixels(const QImage& first, const QImage& second) {
+  int changed = 0;
+  for (int y = 0; y < std::min(first.height(), second.height()); ++y) {
+    for (int x = 0; x < std::min(first.width(), second.width()); ++x) {
+      changed += std::abs(qGray(first.pixel(x, y)) - qGray(second.pixel(x, y))) > 80 ? 1 : 0;
+    }
+  }
+  return changed;
+}
+
+// The forms of one letter come from its font, each really drawn by the feature named for it, by glyph
+// number (fontTools on the same file: Carlito's g is glyph 93, with 94 and 150).
+void ui_letter_forms_come_from_the_font() {
+  const auto restorers = clean_glyph_settings();
+  const auto face = patchy::ui::glyph_face(kCarlito, QString());
+  CHECK(face != nullptr);
+  const auto g = patchy::ui::letter_forms(*face, U'g');
+  CHECK(g.ordinary == 93U);
+  CHECK(g.others.size() == 2U);
+  if (g.others.size() == 2U) {
+    CHECK(g.others[0] == (patchy::psd::PsdPickedGlyph{94, "salt", 1}));
+    CHECK(g.others[1] == (patchy::psd::PsdPickedGlyph{150, "ordn", 1}));
+  }
+  const auto one = patchy::ui::letter_forms(*face, U'1');
+  std::vector<int> glyphs;
+  for (const auto& form : one.others) {
+    glyphs.push_back(form.glyph);
+  }
+  CHECK(one.ordinary == 400U && (glyphs == std::vector<int>{382, 392, 408, 423, 1148, 1281}));
+  CHECK(patchy::ui::letter_forms(*face, U'&').others.empty());
+  CHECK(patchy::ui::letter_forms(*face, char32_t{0x3042}).ordinary == 0U);  // not in the font
+
+  patchy::ui::SelectedLetter letter{U'g', kCarlito, QString(), std::nullopt, 0U};
+  CHECK(patchy::ui::selected_letter_glyph(*face, letter) == 93U);
+  letter.stylistic_sets = 8U;  // ss04
+  CHECK(patchy::ui::selected_letter_glyph(*face, letter) == 94U);
+  letter.picked = patchy::psd::PsdPickedGlyph{150, "sups", 1};
+  CHECK(patchy::ui::selected_letter_glyph(*face, letter) == 150U);
+}
+
+// The second view lists the forms of the one character selected in the text and gives it the picked one:
+// that letter alone, in one Undo step, with the text and the selection as they were.
+void ui_glyphs_panel_gives_a_letter_another_form() {
+  Scene scene(QStringLiteral("eggs 1"));
+  const auto panel = scene.open_panel();
+  auto* forms = panel.panel->findChild<QToolButton*>(QStringLiteral("glyphsFormsButton"));
+  auto* characters = panel.panel->findChild<QToolButton*>(QStringLiteral("glyphsCharactersButton"));
+  CHECK(forms != nullptr && characters != nullptr && characters->isChecked());
+  QTest::mouseClick(forms, Qt::LeftButton);
+  QApplication::processEvents();
+  CHECK(panel.panel->shows_forms() && panel.grid->isHidden() && !panel.empty->text().isEmpty());
+  for (const QWidget* hidden : std::initializer_list<const QWidget*>{panel.font, panel.style, panel.search, panel.show}) {
+    CHECK(hidden->isHidden());
+  }
+  scene.open(0, 0);
+  CHECK(panel.grid->isHidden());  // nothing selected
+  scene.select(1, 3);
+  CHECK(panel.grid->isHidden());  // two letters
+  scene.select(1, 2);
+  auto* editor = scene.editor();
+  CHECK(!panel.grid->isHidden() && panel.empty->isHidden());
+  const auto glyphs = [&panel] {
+    std::vector<quint32> out;
+    for (const auto& cell : panel.grid->cells()) {
+      out.push_back(cell.glyph);
+    }
+    return out;
+  };
+  CHECK((glyphs() == std::vector<quint32>{93, 94, 150}));
+  CHECK(panel.grid->current_index() == 0);  // the form in use
+  save_widget_artifact("ui_glyphs_panel_other_forms", *panel.panel);
+  const auto pick = [&panel](int index) {
+    QTest::mouseDClick(panel.grid->viewport(), Qt::LeftButton, Qt::NoModifier, panel.grid->cell_rect(index).center());
+  };
+  pick(1);
+  scene.settle();
+  CHECK(scene.editor() == editor && editor->hasFocus() && editor->toPlainText() == QStringLiteral("eggs 1"));
+  CHECK(editor->textCursor().anchor() == 1 && editor->textCursor().position() == 2);
+  CHECK(panel.grid->current_index() == 1 && (glyphs() == std::vector<quint32>{93, 94, 150}));
+  // The letter after it is as it was, and so is a letter typed beside the picked one.
+  scene.select(2, 3);
+  CHECK(panel.grid->current_index() == 0);
+  scene.select(2, 2);
+  scene.type(QStringLiteral("g"));
+  CHECK(editor->toPlainText() == QStringLiteral("egggs 1"));
+  scene.select(2, 3);
+  CHECK(panel.grid->current_index() == 0);
+  scene.select(1, 2);
+  CHECK(panel.grid->current_index() == 1);
+  MainWindowTestAccess::undo(scene.window);  // the typed letter
+  CHECK(editor->toPlainText() == QStringLiteral("eggs 1"));
+  MainWindowTestAccess::undo(scene.window);  // the form
+  scene.settle();
+  scene.select(1, 2);
+  CHECK(panel.grid->current_index() == 0);
+  MainWindowTestAccess::redo(scene.window);
+  scene.settle();
+  scene.select(1, 2);
+  CHECK(panel.grid->current_index() == 1);
+  scene.commit();
+  CHECK(panel.grid->isHidden());
+  CHECK(scene.stored(patchy::kLayerMetadataText) == "eggs 1");
+  CHECK(stored_form(scene.layer(), 1) == "glyph:94:salt:1");
+  CHECK(stored_form(scene.layer(), 0) == "-" && stored_form(scene.layer(), 2) == "-");
+
+  // Edited again, it is still there; the first cell is the way back.
+  scene.open(1, 2);
+  CHECK(panel.grid->current_index() == 1);
+  QTest::keyClick(panel.grid, Qt::Key_Home);
+  QTest::keyClick(panel.grid, Qt::Key_Return);
+  scene.settle();
+  CHECK(panel.grid->current_index() == 0);
+  scene.commit();
+  CHECK(scene.stored(patchy::kLayerMetadataTextRuns).find("glyph:") == std::string::npos);
+
+  QTest::mouseClick(characters, Qt::LeftButton);
+  QApplication::processEvents();
+  CHECK(!panel.panel->shows_forms() && !panel.grid->isHidden() && !panel.search->isHidden());
+  CHECK(panel.grid->cells().size() > 1000U);
+}
+
+// The picked form is what the layer, a saved PSD and its reopened text draw, and another font takes it off.
+void ui_glyphs_panel_form_is_drawn_and_kept() {
+  Scene scene(QStringLiteral("g1"));
+  const auto plain = patchy::ui::qimage_from_pixel_buffer(scene.layer().pixels());
+  const auto panel = scene.open_panel();
+  panel.panel->show_forms(true);
+  scene.open(0, 1);
+  CHECK(panel.grid->cells().size() == 3U);
+  QTest::mouseDClick(panel.grid->viewport(), Qt::LeftButton, Qt::NoModifier, panel.grid->cell_rect(1).center());
+  scene.settle();
+  scene.select(1, 2);
+  CHECK(panel.grid->cells().size() == 7U);
+  QTest::mouseDClick(panel.grid->viewport(), Qt::LeftButton, Qt::NoModifier, panel.grid->cell_rect(5).center());  // sups
+  scene.settle();
+  scene.commit();
+  CHECK(stored_form(scene.layer(), 0) == "glyph:94:salt:1" && stored_form(scene.layer(), 1) == "glyph:1148:sups:1");
+  const auto picked = patchy::ui::qimage_from_pixel_buffer(scene.layer().pixels());
+  save_image_artifact("ui_glyphs_panel_form_plain", plain);
+  save_image_artifact("ui_glyphs_panel_form_picked", picked);
+  CHECK(changed_pixels(plain, picked, 0, plain.width()) > 200);
+
+  // The superscript figure is narrower and the layout gives it its own width.
+  CHECK(ink_columns(picked) + 5 < ink_columns(plain));
+
+  const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(scene.document());
+  const auto reopened = patchy::psd::DocumentIo::read(bytes);
+  const auto* twin = layer_named(reopened, "Title");
+  CHECK(twin != nullptr);
+  if (twin != nullptr) {
+    CHECK(stored_form(*twin, 0) == "glyph:94:salt:1" && stored_form(*twin, 1) == "glyph:1148:sups:1");
+  }
+  // Rendered anew from what was stored, it is the same picture.
+  CHECK(run_script(scene.window, QStringLiteral("app.activeDocument.findLayer('Title').rerenderText();")));
+  scene.settle();
+  CHECK(patchy::ui::qimage_from_pixel_buffer(scene.layer().pixels()) == picked);
+
+  // Convert to Shape takes the outlines of the same glyphs.
+  const auto as_text = patchy::ui::qimage_from_document(scene.document(), false);
+  CHECK(run_script(scene.window, QStringLiteral("app.activeDocument.findLayer('Title').convertToShape();")));
+  scene.settle();
+  CHECK(!patchy::layer_is_text(scene.layer()));
+  const auto as_shape = patchy::ui::qimage_from_document(scene.document(), false);
+  CHECK(strongly_changed_pixels(as_text, as_shape) < 10);
+  MainWindowTestAccess::undo(scene.window);
+  scene.settle();
+  CHECK(patchy::layer_is_text(scene.layer()) && stored_form(scene.layer(), 0) == "glyph:94:salt:1");
+
+  // In another font the glyph would be another one.
+  scene.open(0, 2);
+  auto* family = scene.window.findChild<QFontComboBox*>(QStringLiteral("textFontCombo"));
+  CHECK(family != nullptr);
+  family->setCurrentFont(QFont(kMontserrat));
+  scene.settle();
+  CHECK(scene.editor()->toPlainText() == QStringLiteral("g1"));
+  scene.commit();
+  CHECK(scene.stored(patchy::kLayerMetadataTextRuns).find("glyph:") == std::string::npos);
+}
+
+// The same in a column and for a raised letter: the picked glyph is drawn whole, in the letter's place.
+void ui_glyphs_panel_form_in_columns_and_raised_letters() {
+  Scene scene(QStringLiteral("x"));
+  const auto panel = scene.open_panel();
+  panel.panel->show_forms(true);
+  const auto with_form = [&](const char* orientation, double raised) {
+    CHECK(run_script(scene.window, QStringLiteral("const d = app.activeDocument;\nd.findLayer('Title').remove();\n"
+                                                  "d.addTextLayer('go', {font: 'Carlito', size: 90, x: 200, y: 120,"
+                                                  " color: '#1040c0', orientation: '%1'}).name = 'Title';")
+                                      .arg(QLatin1String(orientation))));
+    scene.settle();
+    const auto before = patchy::ui::qimage_from_document(scene.document(), false);
+    scene.open(0, 1);
+    if (raised != 0.0) {
+      QTextCharFormat shifted;
+      shifted.setProperty(patchy::ui::kTextBaselineShiftFormatProperty, raised);
+      scene.editor()->textCursor().mergeCharFormat(shifted);
+      scene.settle();
+    }
+    CHECK(panel.grid->cells().size() == 3U);
+    QTest::mouseDClick(panel.grid->viewport(), Qt::LeftButton, Qt::NoModifier, panel.grid->cell_rect(1).center());
+    scene.settle();
+    scene.commit();
+    CHECK(stored_form(scene.layer(), 0) == "glyph:94:salt:1" && stored_form(scene.layer(), 1) == "-");
+    const auto after = patchy::ui::qimage_from_document(scene.document(), false);
+    CHECK(strongly_changed_pixels(before, after) > 100);
+    // The layer's outlines, which know no edge to be cut at, are where the layer's pixels are.
+    CHECK(run_script(scene.window, QStringLiteral("app.activeDocument.findLayer('Title').convertToShape();")));
+    scene.settle();
+    const auto shape = patchy::ui::qimage_from_document(scene.document(), false);
+    CHECK(strongly_changed_pixels(after, shape) < 10);
+    return after;
+  };
+  save_image_artifact("ui_glyphs_panel_form_vertical", with_form("vertical", 0.0));
+  save_image_artifact("ui_glyphs_panel_form_raised", with_form("horizontal", 40.0));
+}
+
 }  // namespace
 
 std::vector<patchy::test::TestCase> glyphs_panel_tests() {
@@ -755,5 +1017,9 @@ std::vector<patchy::test::TestCase> glyphs_panel_tests() {
       {"ui_glyphs_panel_cells_are_readable", ui_glyphs_panel_cells_are_readable},
       {"ui_glyphs_panel_inserts_characters_of_every_plane", ui_glyphs_panel_inserts_characters_of_every_plane},
       {"ui_glyphs_panel_fits_the_narrow_column", ui_glyphs_panel_fits_the_narrow_column},
+      {"ui_letter_forms_come_from_the_font", ui_letter_forms_come_from_the_font},
+      {"ui_glyphs_panel_gives_a_letter_another_form", ui_glyphs_panel_gives_a_letter_another_form},
+      {"ui_glyphs_panel_form_is_drawn_and_kept", ui_glyphs_panel_form_is_drawn_and_kept},
+      {"ui_glyphs_panel_form_in_columns_and_raised_letters", ui_glyphs_panel_form_in_columns_and_raised_letters},
   };
 }

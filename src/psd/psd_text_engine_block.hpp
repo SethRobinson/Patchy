@@ -46,6 +46,13 @@ struct TextKernNumber {
   std::optional<double> kerning;
 };
 
+// One entry of a text object's picked glyphs (/9, docs/txt2-glyphs.md): the glyph picked for its letter,
+// unset for a stretch of text drawn as it is.
+struct TextPickedGlyph {
+  int length{0};
+  std::optional<PsdPickedGlyph> glyph;
+};
+
 // What one type layer's text object is authored from (document pixels, the TySh engine units).
 struct TextEngineInputs {
   // Photoshop engine text: '\r' paragraph separators and a trailing '\r'.
@@ -104,6 +111,8 @@ struct TextStyleRunFeatures {
   std::optional<double> diacritic_y_offset;
   std::optional<double> mark_y_distance;
   std::optional<bool> justification_alternates;
+  // Key /85, a bit for each stylistic set that is on (PsdTextStyleRun::stylistic_sets).
+  std::uint32_t stylistic_sets{0};
 };
 
 // The kerning one style run of a text object resolves to (style keys /11: 0 manual, 1 Metrics,
@@ -169,6 +178,8 @@ struct TextFrameGeometry {
   std::vector<TextStyleRunKerning> style_kerning{};
   // The object's kern runs; empty when it has none.
   std::vector<TextKernNumber> kern_numbers{};
+  // The object's picked glyphs; empty when it has none.
+  std::vector<TextPickedGlyph> picked_glyphs{};
   // One entry per style run of the object; empty when no sheet names a scale.
   std::vector<TextStyleRunScales> style_scales{};
   // Dynamic Text and the line layout Photoshop cached for it (docs/txt2-dynamic-text.md).
@@ -215,6 +226,8 @@ class TextEngineBlock {
   [[nodiscard]] std::vector<TextStyleRunKerning> object_style_kerning(std::size_t index) const;
   // The object's kern runs (/8), empty when no letter has a manual number.
   [[nodiscard]] std::vector<TextKernNumber> object_kern_numbers(std::size_t index) const;
+  // The object's picked glyphs (/9), empty when it has none.
+  [[nodiscard]] std::vector<TextPickedGlyph> object_picked_glyphs(std::size_t index) const;
   [[nodiscard]] std::vector<TextStyleRunScales> object_style_scales(std::size_t index) const;
   // The object's Dynamic Text layout; nullopt for ordinary text.
   [[nodiscard]] std::optional<DynamicTextLayout> object_dynamic_layout(std::size_t index) const;

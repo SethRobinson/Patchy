@@ -3,6 +3,7 @@
 #include "ui/app_settings.hpp"
 #include "ui/blend_mode_ui.hpp"
 #include "ui/font_picker.hpp"
+#include "ui/letter_forms.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/text_font_service.hpp"
 #include "ui/text_style_list.hpp"
@@ -10,6 +11,7 @@
 #include "ui/unicode_characters.hpp"
 
 #include <QAbstractScrollArea>
+#include <QButtonGroup>
 #include <QEvent>
 #include <QFocusEvent>
 #include <QFontMetrics>
@@ -142,6 +144,27 @@ GlyphsPanel::GlyphsPanel(QWidget* parent) : QWidget(parent) {
   layout->setContentsMargins(6, 6, 6, 6);
   layout->setSpacing(6);
 
+  auto* view_row = new QHBoxLayout();
+  view_row->setSpacing(4);
+  auto* views = new QButtonGroup(this);
+  const auto add_view = [&](const char* name, const char* text, const char* tooltip) {
+    auto* button = new QToolButton(this);
+    button->setObjectName(QLatin1String(name));
+    button->setCheckable(true);
+    button->setFocusPolicy(Qt::NoFocus);
+    button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    bind_translated_text(button, text, kContext);
+    bind_translated_tooltip(button, tooltip, kContext);
+    views->addButton(button);
+    view_row->addWidget(button, 1);
+    return button;
+  };
+  characters_button_ = add_view("glyphsCharactersButton", QT_TR_NOOP("Characters"), QT_TR_NOOP("The characters of a font"));
+  forms_button_ = add_view("glyphsFormsButton", QT_TR_NOOP("Other Forms"),
+                           QT_TR_NOOP("Other forms of the character selected in the text, in its font"));
+  characters_button_->setChecked(true);
+  layout->addLayout(view_row);
+
   font_combo_ = new FontPickerCombo(this);
   font_combo_->setObjectName(QStringLiteral("glyphsFontCombo"));
   font_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -230,11 +253,10 @@ GlyphsPanel::GlyphsPanel(QWidget* parent) : QWidget(parent) {
   insert_button_ = new QPushButton(this);
   insert_button_->setObjectName(QStringLiteral("glyphsInsertButton"));
   insert_button_->setFocusPolicy(Qt::NoFocus);
-  bind_translated_text(insert_button_, QT_TR_NOOP("Insert"), kContext);
-  bind_translated_tooltip(insert_button_, QT_TR_NOOP("Insert the chosen character into the text (double-click)"), kContext);
   bottom_row->addWidget(insert_button_);
   layout->addLayout(bottom_row);
 
+  connect(views, &QButtonGroup::buttonClicked, this, [this] { show_forms(forms_button_->isChecked()); });
   connect(font_combo_, &QFontComboBox::currentFontChanged, this, [this] { pick_font(font_combo_->row_family()); });
   // The row the list is on already is a pick too: the panel stays with this font.
   connect(font_combo_, &QComboBox::activated, this, [this](int) {
@@ -297,6 +319,86 @@ void GlyphsPanel::set_text_open(bool open) {
   }
 }
 
+void GlyphsPanel::set_selected_letter(const SelectedLetter& letter) {
+  if (letter == letter_) {
+    return;
+  }
+  const bool same_forms = letter.letter == letter_.letter && letter.family == letter_.family && letter.style == letter_.style;
+  letter_ = letter;
+  if (same_forms && !forms_stale_ && !(forms_.empty() && letter_.picked.has_value())) {
+    if (shows_forms_) {
+      mark_form_in_use();
+    }
+    return;
+  }
+  forms_stale_ = true;
+  if (shows_forms_ && isVisible()) {
+    rebuild_forms();
+  }
+}
+
+void GlyphsPanel::show_forms(bool forms) {
+  (forms ? forms_button_ : characters_button_)->setChecked(true);
+  if (forms == shows_forms_) {
+    return;
+  }
+  shows_forms_ = forms;
+  for (auto* widget : std::initializer_list<QWidget*>{font_combo_, style_combo_, follow_button_, search_edit_, show_combo_}) {
+    widget->setVisible(!forms);
+  }
+  forms_stale_ = true;
+  if (forms) {
+    rebuild_forms();
+  } else {
+    load_font();
+    rebuild_grid();
+  }
+}
+
+// The ordinary form first, then the others by their place in the font.
+void GlyphsPanel::rebuild_forms() {
+  forms_stale_ = false;
+  forms_.clear();
+  letter_face_ = letter_.letter != 0 ? glyph_face(letter_.family, letter_.style) : nullptr;
+  std::vector<GlyphCell> cells;
+  if (letter_face_ != nullptr) {
+    auto forms = letter_forms(*letter_face_, letter_.letter);
+    // A letter with a form of its own always has the way back, whatever the font on this computer lists.
+    if (forms.ordinary != 0 && (!forms.others.empty() || letter_.picked.has_value())) {
+      cells.push_back({letter_face_, letter_.letter, forms.ordinary});
+      for (const auto& form : forms.others) {
+        cells.push_back({letter_face_, letter_.letter, static_cast<quint32>(form.glyph)});
+      }
+      forms_ = std::move(forms.others);
+    }
+  }
+  const bool empty = cells.empty();
+  grid_->set_cells(std::move(cells));
+  show_empty(!empty                    ? QString()
+             : letter_.letter == 0     ? tr("Select one character in the text you are editing to see its other forms.")
+             : letter_face_ == nullptr ? tr("This font is not on this computer.")
+                                       : tr("This character has no other forms in its font."));
+  mark_form_in_use();
+  show_details(-1);
+  refresh_state();
+}
+
+void GlyphsPanel::mark_form_in_use() {
+  const auto& cells = grid_->cells();
+  if (cells.empty() || letter_face_ == nullptr) {
+    return;
+  }
+  const auto glyph = selected_letter_glyph(*letter_face_, letter_);
+  const auto used = std::find_if(cells.begin(), cells.end(), [glyph](const GlyphCell& cell) { return cell.glyph == glyph; });
+  grid_->set_current_index(used != cells.end() ? static_cast<int>(used - cells.begin()) : 0);
+}
+
+void GlyphsPanel::show_empty(const QString& message) {
+  empty_label_->setText(message);
+  empty_label_->setVisible(!message.isEmpty());
+  grid_->setVisible(message.isEmpty());
+}
+
 void GlyphsPanel::pick_font(const QString& family) {
   follow_button_->setChecked(false);
   show_font(family, style_);
@@ -309,7 +411,7 @@ void GlyphsPanel::show_font(const QString& family, const QString& style) {
   family_ = family;
   style_ = style;
   font_stale_ = true;
-  if (isVisible()) {
+  if (isVisible() && !shows_forms_) {
     load_font();
   }
 }
@@ -413,8 +515,8 @@ std::vector<FontCharacter> GlyphsPanel::shown_characters() const {
 }
 
 void GlyphsPanel::rebuild_grid() {
-  if (font_stale_) {
-    return;  // load_font fills the grid when the panel shows
+  if (font_stale_ || shows_forms_) {
+    return;  // load_font and show_forms fill the grid when the characters show
   }
   const auto shown = shown_characters();
   std::vector<GlyphCell> cells;
@@ -423,14 +525,10 @@ void GlyphsPanel::rebuild_grid() {
     cells.push_back({face_, character.code, character.glyph});
   }
   grid_->set_cells(std::move(cells));
-  const bool empty = shown.empty();
-  grid_->setVisible(!empty);
-  empty_label_->setVisible(empty);
-  if (empty) {
-    empty_label_->setText(face_ == nullptr        ? tr("This font is not on this computer.")
-                          : characters_.empty() ? tr("The characters of this font cannot be listed.")
-                                                : tr("This font has no such character."));
-  }
+  show_empty(!shown.empty()        ? QString()
+             : face_ == nullptr    ? tr("This font is not on this computer.")
+             : characters_.empty() ? tr("The characters of this font cannot be listed.")
+                                   : tr("This font has no such character."));
   show_combo_->setEnabled(search_edit_->text().trimmed().isEmpty());
   show_details(-1);
   refresh_state();
@@ -443,6 +541,9 @@ void GlyphsPanel::show_details(int hovered) {
   QString text;
   if (index >= 0 && index < static_cast<int>(cells.size())) {
     text = glyph_cell_description(cells[static_cast<std::size_t>(index)]);
+    if (shows_forms_) {
+      text += QLatin1Char('\n') + (index == 0 ? tr("Ordinary form") : tr("Form %1 of %2").arg(index).arg(cells.size() - 1));
+    }
   } else if (!cells.empty()) {
     text = tr("%n character(s)", nullptr, static_cast<int>(cells.size()));
   }
@@ -451,8 +552,11 @@ void GlyphsPanel::show_details(int hovered) {
 
 void GlyphsPanel::refresh_state() {
   insert_button_->setEnabled(text_open_ && grid_->current_index() >= 0);
-  hint_label_->setVisible(!text_open_);
-  const bool has_recent = !recent_grid_->cells().empty();
+  insert_button_->setText(shows_forms_ ? tr("Use") : tr("Insert"));
+  insert_button_->setToolTip(shows_forms_ ? tr("Use the chosen form for the selected character (double-click)")
+                                          : tr("Insert the chosen character into the text (double-click)"));
+  hint_label_->setVisible(!text_open_ && !shows_forms_);
+  const bool has_recent = !recent_grid_->cells().empty() && !shows_forms_;
   recent_label_->setVisible(has_recent);
   recent_grid_->setVisible(has_recent);
 }
@@ -464,6 +568,10 @@ void GlyphsPanel::set_cell_side(int side) {
 
 void GlyphsPanel::activate(const GlyphGrid& grid, int index, bool by_key) {
   if (index < 0 || index >= static_cast<int>(grid.cells().size())) {
+    return;
+  }
+  if (shows_forms_) {
+    emit form_requested(index == 0 ? std::nullopt : std::optional(forms_[static_cast<std::size_t>(index) - 1U]), by_key);
     return;
   }
   const auto cell = grid.cells()[static_cast<std::size_t>(index)];  // a copy: an insert changes the recent row
@@ -521,7 +629,13 @@ void GlyphsPanel::showEvent(QShowEvent* event) {
     }
   }
   load_recent();
-  load_font();
+  if (shows_forms_) {
+    if (forms_stale_) {
+      rebuild_forms();
+    }
+  } else {
+    load_font();
+  }
 }
 
 // The panel itself has no use for the keyboard: an open text gets it back.
@@ -568,15 +682,18 @@ void GlyphsPanel::changeEvent(QEvent* event) {
     retranslate_text_style_list(*style_combo_);
     rebuild_show_list();
     show_details(-1);
-    if (grid_->cells().empty() && !font_stale_) {
+    refresh_state();
+    if (shows_forms_) {
+      rebuild_forms();
+    } else if (grid_->cells().empty()) {
       rebuild_grid();
     }
   }
 }
 
 void GlyphsPanel::retranslate() {
-  for (auto* child : std::initializer_list<QObject*>{font_combo_, style_combo_, follow_button_, show_combo_, recent_label_,
-                                                     hint_label_, size_slider_, insert_button_}) {
+  for (auto* child : std::initializer_list<QObject*>{characters_button_, forms_button_, font_combo_, style_combo_,
+                                                     follow_button_, show_combo_, recent_label_, hint_label_, size_slider_}) {
     apply_bound_translation(child);
   }
   search_edit_->setPlaceholderText(tr("Search: star, \u2605, U+2605"));

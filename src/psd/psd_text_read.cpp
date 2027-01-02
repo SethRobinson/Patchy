@@ -1683,6 +1683,7 @@ std::vector<PsdTextStyleRun> runs_with_text_object_features(std::vector<PsdTextS
         piece.mark_y_distance = features[f].mark_y_distance.value_or(piece.mark_y_distance);
         piece.justification_alternates =
             features[f].justification_alternates.value_or(piece.justification_alternates);
+        piece.stylistic_sets = features[f].stylistic_sets;
         const auto& last = result.empty() ? piece : result.back();
         if (!result.empty() && last.start + last.length == piece.start && last.ordinals == piece.ordinals &&
             last.fractions == piece.fractions && last.contextual_alternates == piece.contextual_alternates &&
@@ -1691,7 +1692,7 @@ std::vector<PsdTextStyleRun> runs_with_text_object_features(std::vector<PsdTextS
             last.digit_set == piece.digit_set && last.diacritic_x_offset == piece.diacritic_x_offset &&
             last.diacritic_y_offset == piece.diacritic_y_offset && last.mark_y_distance == piece.mark_y_distance &&
             last.justification_alternates == piece.justification_alternates &&
-            piece.start > run.start) {
+            last.stylistic_sets == piece.stylistic_sets && piece.start > run.start) {
           result.back().length += piece.length;
         } else {
           result.push_back(std::move(piece));
@@ -1706,6 +1707,49 @@ std::vector<PsdTextStyleRun> runs_with_text_object_features(std::vector<PsdTextS
       rest.length = run_end - position;
       result.push_back(std::move(rest));
     }
+  }
+  return result;
+}
+
+// Lays the glyphs picked for single letters over the runs, each on a run of its own.
+std::vector<PsdTextStyleRun> runs_with_picked_glyphs(std::vector<PsdTextStyleRun> runs,
+                                                     std::span<const TextPickedGlyph> picked,
+                                                     std::span<const std::uint16_t> text) {
+  std::vector<PsdTextStyleRun> result;
+  result.reserve(runs.size());
+  std::size_t entry = 0;
+  int entry_start = 0;
+  for (const auto& run : runs) {
+    const int run_end = run.start + run.length;
+    int position = run.start;
+    const auto add = [&](int end, const std::optional<PsdPickedGlyph>& glyph) {
+      if (end > position) {
+        auto piece = run;
+        piece.start = position;
+        piece.length = end - position;
+        piece.picked_glyph = glyph;
+        result.push_back(std::move(piece));
+        position = end;
+      }
+    };
+    while (entry < picked.size() && entry_start < run_end) {
+      const int entry_end = entry_start + picked[entry].length;
+      const auto& glyph = picked[entry].glyph;
+      // Without a feature the number counts only where no character is (Photoshop draws the letter).
+      if (glyph.has_value() && entry_end > position &&
+          (!glyph->feature.empty() || (static_cast<std::size_t>(std::max(entry_start, position)) < text.size() &&
+                                       text[static_cast<std::size_t>(std::max(entry_start, position))] ==
+                                           kGlyphWithoutCharacter))) {
+        add(std::min(entry_start, run_end), std::nullopt);
+        add(std::min(entry_end, run_end), glyph);
+      }
+      if (entry_end > run_end) {
+        break;  // the rest of it belongs to the next run
+      }
+      entry_start = entry_end;
+      ++entry;
+    }
+    add(run_end, std::nullopt);
   }
   return result;
 }
@@ -1783,7 +1827,8 @@ std::optional<std::vector<PsdTextStyleRun>> extract_engine_text_runs(std::span<c
                                                                      std::span<const TextStyleRunFeatures> style_features,
                                                                      std::span<const TextStyleRunKerning> style_kerning,
                                                                      std::span<const TextKernNumber> kern_numbers,
-                                                                     bool patchy_signed) {
+                                                                     bool patchy_signed,
+                                                                     std::span<const TextPickedGlyph> picked_glyphs) {
   const std::string_view engine(reinterpret_cast<const char*>(payload.data()), payload.size());
   const auto style_pos = engine.find("/StyleRun");
   if (style_pos == std::string_view::npos) {
@@ -1969,6 +2014,9 @@ std::optional<std::vector<PsdTextStyleRun>> extract_engine_text_runs(std::span<c
       !kerning.empty()) {
     runs = runs_with_gap_kerning(std::move(runs), kerning);
   }
+  if (!picked_glyphs.empty()) {
+    runs = runs_with_picked_glyphs(std::move(runs), picked_glyphs, text_utf16);
+  }
   return runs;
 }
 
@@ -2089,7 +2137,17 @@ bool text_run_has_character_styles(const PsdTextStyleRun& run) noexcept {
   return run.font_caps != 0 || run.font_baseline != 0 || run.underline || run.strikethrough || run.ordinals ||
          run.fractions || !run.ligatures || run.contextual_alternates || run.discretionary_ligatures || run.swash ||
          run.stylistic_alternates || run.titling_alternates || run.language.has_value() ||
-         text_run_has_middle_eastern_settings(run) || text_run_has_kept_kerning(run);
+         text_run_has_middle_eastern_settings(run) || text_run_has_kept_kerning(run) ||
+         run.picked_glyph.has_value() || run.stylistic_sets != 0;
+}
+
+bool valid_picked_glyph(const PsdPickedGlyph& picked) noexcept {
+  const auto letter_or_digit = [](char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+  };
+  return picked.glyph >= 0 && picked.glyph <= 0xFFFF && picked.choice >= 1 && picked.choice <= 0xFFFF &&
+         (picked.feature.empty() ||
+          (picked.feature.size() == 4U && std::all_of(picked.feature.begin(), picked.feature.end(), letter_or_digit)));
 }
 
 bool text_run_has_kept_kerning(const PsdTextStyleRun& run) noexcept {
@@ -2167,6 +2225,14 @@ std::optional<double> run_token_number(std::string_view token) {
   return value;
 }
 
+// A whole token as a whole number.
+std::optional<int> run_token_integer(std::string_view token) {
+  int value = 0;
+  const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), value);
+  return error == std::errc{} && end == token.data() + token.size() && !token.empty() ? std::optional<int>(value)
+                                                                                       : std::nullopt;
+}
+
 }  // namespace
 
 std::string serialize_text_run_character_styles(const PsdTextStyleRun& run) {
@@ -2201,6 +2267,11 @@ std::string serialize_text_run_character_styles(const PsdTextStyleRun& run) {
   if (run.kerning_mode == kTextKerningManual) {
     add("kern:" + serialize_paragraph_metric(std::isfinite(run.kerning) ? run.kerning : 0.0));
   }
+  if (run.picked_glyph.has_value() && valid_picked_glyph(*run.picked_glyph)) {
+    add("glyph:" + std::to_string(run.picked_glyph->glyph) + ":" + run.picked_glyph->feature + ":" +
+        std::to_string(run.picked_glyph->choice));
+  }
+  if (run.stylistic_sets != 0) add("sets:" + std::to_string(run.stylistic_sets));
   return tokens.empty() ? std::string("-") : tokens;
 }
 
@@ -2225,6 +2296,8 @@ void parse_text_run_character_styles(std::string_view field, PsdTextStyleRun& ru
   run.justification_alternates = false;
   run.kerning_mode = kTextKerningMetrics;
   run.kerning = 0.0;
+  run.picked_glyph.reset();
+  run.stylistic_sets = 0;
   const auto offset_value = [](std::string_view digits) -> std::optional<double> {
     const auto value = run_token_number(digits);
     return value.has_value() && std::abs(*value) <= 100000.0 ? value : std::nullopt;
@@ -2287,6 +2360,23 @@ void parse_text_run_character_styles(std::string_view field, PsdTextStyleRun& ru
       if (const auto value = offset_value(token.substr(5)); value.has_value()) {
         run.kerning_mode = kTextKerningManual;
         run.kerning = *value;
+      }
+    } else if (token.starts_with("glyph:")) {
+      const auto fields = token.substr(6);
+      const auto first = fields.find(':');
+      const auto second = first == std::string_view::npos ? first : fields.find(':', first + 1U);
+      if (second != std::string_view::npos) {
+        const auto glyph = run_token_integer(fields.substr(0, first));
+        const auto choice = run_token_integer(fields.substr(second + 1U));
+        PsdPickedGlyph picked{glyph.value_or(-1), std::string(fields.substr(first + 1U, second - first - 1U)),
+                              choice.value_or(-1)};
+        if (valid_picked_glyph(picked)) {
+          run.picked_glyph = std::move(picked);
+        }
+      }
+    } else if (token.starts_with("sets:")) {
+      if (const auto value = run_token_integer(token.substr(5)); value && *value >= 0) {
+        run.stylistic_sets = static_cast<std::uint32_t>(*value) & kAllStylisticSets;
       }
     }
   }

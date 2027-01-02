@@ -8,6 +8,7 @@
 #include "ui/text_picture_glyphs.hpp"
 #include "ui/dialog_utils.hpp"
 #include "ui/edit_conversions.hpp"
+#include "core/opentype_tables.hpp"
 #include "core/pixel_grid.hpp"
 #include "core/layer_metadata.hpp"
 #include "core/text_area.hpp"
@@ -16,6 +17,7 @@
 #include <QAbstractTextDocumentLayout>
 #include <QBrush>
 #include <QByteArray>
+#include <QFontDatabase>
 #include <QFontInfo>
 #include <QFontMetricsF>
 #include <QGlyphRun>
@@ -82,6 +84,8 @@ psd::PsdTextStyleRun psd_run_with_styles(const TextCharacterStyles& styles) {
   run.justification_alternates = styles.justification_alternates;
   run.kerning_mode = styles.kerning_mode;
   run.kerning = styles.kerning;
+  run.picked_glyph = styles.picked_glyph;
+  run.stylistic_sets = styles.stylistic_sets;
   return run;
 }
 
@@ -93,6 +97,8 @@ void copy_middle_eastern_settings(const psd::PsdTextStyleRun& run, TextCharacter
   styles.justification_alternates = run.justification_alternates;
   styles.kerning_mode = run.kerning_mode;
   styles.kerning = run.kerning;
+  styles.picked_glyph = run.picked_glyph;
+  styles.stylistic_sets = run.stylistic_sets;
 }
 
 int format_choice(const QTextCharFormat& format, int property_id) {
@@ -198,8 +204,8 @@ void set_text_character_styles_on_format(QTextCharFormat& format, const TextChar
   } else {
     format.clearProperty(kTextLanguageFormatProperty);
   }
-  // The Middle Eastern settings and the kept kerning ride as their own column 16 tokens, one
-  // property for all of them.
+  // The Middle Eastern settings, the kept kerning, a picked glyph and the stylistic sets ride as their
+  // own column 16 tokens, one property for all of them.
   TextCharacterStyles middle_eastern;
   middle_eastern.digit_set = styles.digit_set;
   middle_eastern.diacritic_x_offset = styles.diacritic_x_offset;
@@ -208,6 +214,8 @@ void set_text_character_styles_on_format(QTextCharFormat& format, const TextChar
   middle_eastern.justification_alternates = styles.justification_alternates;
   middle_eastern.kerning_mode = styles.kerning_mode;
   middle_eastern.kerning = styles.kerning;
+  middle_eastern.picked_glyph = styles.picked_glyph;
+  middle_eastern.stylistic_sets = styles.stylistic_sets;
   if (middle_eastern.any()) {
     format.setProperty(kTextMiddleEasternFormatProperty, serialize_text_character_styles(middle_eastern));
   } else {
@@ -1594,6 +1602,7 @@ bool substitute_missing_document_font_families(QTextDocument& document, const Te
     int length{0};
     bool block_format{false};
     QString family;
+    std::optional<TextCharacterStyles> styles;  // where a glyph picked in the missing font goes
   };
   std::vector<FamilyPatch> patches;
   // One substitute per requested family, so a layer never splits one missing font across two faces.
@@ -1626,14 +1635,18 @@ bool substitute_missing_document_font_families(QTextDocument& document, const Te
       const auto family = text_display_family_from_format(fragment.charFormat(), QString());
       const auto substitute = substitute_for(family, fragment.text());
       if (!substitute.isEmpty()) {
-        patches.push_back(FamilyPatch{fragment.position(), fragment.length(), false, substitute});
+        FamilyPatch patch{fragment.position(), fragment.length(), false, substitute, std::nullopt};
+        if (auto format = fragment.charFormat(); clear_text_picked_glyph(format)) {
+          patch.styles = text_character_styles_from_format(format);
+        }
+        patches.push_back(std::move(patch));
       }
     }
     // The paragraph separator (the next block's char format) is serialized as a run too.
     if (const auto next = block.next(); next.isValid()) {
       const auto family = text_display_family_from_format(next.charFormat(), QString());
       if (const auto substitute = substitute_for(family, QString()); !substitute.isEmpty()) {
-        patches.push_back(FamilyPatch{block.position() + block.length() - 1, 1, false, substitute});
+        patches.push_back(FamilyPatch{block.position() + block.length() - 1, 1, false, substitute, std::nullopt});
       }
     }
     if (block_has_fragment) {
@@ -1641,13 +1654,16 @@ bool substitute_missing_document_font_families(QTextDocument& document, const Te
     }
     const auto family = text_display_family_from_format(block.charFormat(), QString());
     if (const auto substitute = substitute_for(family, QString()); !substitute.isEmpty()) {
-      patches.push_back(FamilyPatch{block.position(), 0, true, substitute});
+      patches.push_back(FamilyPatch{block.position(), 0, true, substitute, std::nullopt});
     }
   }
   for (const auto& patch : patches) {
     QTextCharFormat format;
     format.setFontFamilies(render_text_families_for_display_family(patch.family));
     set_text_display_family(format, patch.family);
+    if (patch.styles.has_value()) {
+      set_text_character_styles_on_format(format, *patch.styles);
+    }
     QTextCursor cursor(&document);
     cursor.setPosition(patch.position);
     if (patch.block_format) {
@@ -1727,17 +1743,20 @@ constexpr QFont::Tag kSwashFeature("swsh");
 constexpr QFont::Tag kStylisticAlternatesFeature("salt");
 constexpr QFont::Tag kTitlingAlternatesFeature("titl");
 
-// kTextRenderFeaturesFormatProperty entries: "tag" turns a feature on, "-tag" off.
+// kTextRenderFeaturesFormatProperty entries: "tag" turns a feature on, "-tag" off, "tag=3" takes its third
+// choice.
 QString render_feature_name(QFont::Tag tag, quint32 value) {
   const auto name = QString::fromLatin1(tag.toString());
-  return value != 0 ? name : QLatin1Char('-') + name;
+  return value == 0 ? QLatin1Char('-') + name : value == 1 ? name : name + QLatin1Char('=') + QString::number(value);
 }
 
 void apply_render_feature_names(QFont& font, const QStringList& names) {
   for (const auto& name : names) {
     const bool off = name.startsWith(QLatin1Char('-'));
-    if (const auto tag = QFont::Tag::fromString(off ? QStringView(name).mid(1) : QStringView(name)); tag.has_value()) {
-      font.setFeature(*tag, off ? 0U : 1U);
+    const auto letters = QStringView(name).mid(off ? 1 : 0);
+    const auto value = letters.size() > 5 && letters[4] == QLatin1Char('=') ? letters.mid(5).toUInt() : 1U;
+    if (const auto tag = QFont::Tag::fromString(letters.left(4)); tag.has_value()) {
+      font.setFeature(*tag, off ? 0U : value);
     }
   }
 }
@@ -1768,11 +1787,41 @@ ShapedText shape_text_line(const QString& text, const QFont& font) {
   return shaped;
 }
 
+std::uint32_t raw_font_glyph_count(const QRawFont& font) {
+  const auto table = font.fontTable("maxp");
+  return font_glyph_count({reinterpret_cast<const std::uint8_t*>(table.constData()), static_cast<std::size_t>(table.size())});
+}
+
 double absolute_letter_spacing(const QFont& font) {
   return font.letterSpacingType() == QFont::AbsoluteSpacing ? font.letterSpacing() : 0.0;
 }
 
 }  // namespace
+
+QList<quint32> shaped_text_glyphs(const QString& text, const QFont& font) {
+  auto shaping_font = font;
+  if (!shaping_font.isFeatureSet(kContextualAlternatesFeature)) {
+    shaping_font.setFeature(kContextualAlternatesFeature, 0);  // as the render document shapes
+  }
+  return shape_text_line(text, shaping_font).glyphs;
+}
+
+QFont::Tag stylistic_set_feature(int index) {
+  const int number = std::clamp(index, 0, 19) + 1;
+  const char name[4] = {'s', 's', static_cast<char>('0' + number / 10), static_cast<char>('0' + number % 10)};
+  return *QFont::Tag::fromString(QLatin1StringView(name, 4));
+}
+
+std::optional<QRawFont> text_own_raw_font(const QFont& font) {
+  const auto families = font.families();
+  // Asked for a writing system the face has: for any other Qt answers with a stand-in.
+  const auto systems = QFontDatabase::writingSystems(families.isEmpty() ? font.family() : families.front());
+  if (systems.isEmpty()) {
+    return std::nullopt;
+  }
+  auto raw = QRawFont::fromFont(font, systems.front());
+  return raw.isValid() ? std::optional<QRawFont>(std::move(raw)) : std::nullopt;
+}
 
 QFont text_render_featured_font(const QTextCharFormat& format) {
   auto font = format.font();
@@ -1956,6 +2005,21 @@ bool clear_text_kerning_number(QTextCharFormat& format) {
   styles.kerning = 0.0;
   set_text_character_styles_on_format(format, styles);
   return true;
+}
+
+bool clear_text_picked_glyph(QTextCharFormat& format) {
+  auto styles = text_character_styles_from_format(format);
+  if (!styles.picked_glyph.has_value()) {
+    return false;
+  }
+  styles.picked_glyph.reset();
+  set_text_character_styles_on_format(format, styles);
+  return true;
+}
+
+bool clear_text_settings_of_one_letter(QTextCharFormat& format) {
+  const bool had_number = clear_text_kerning_number(format);
+  return clear_text_picked_glyph(format) || had_number;
 }
 
 void state_font_kerning_before_manual_letters(QTextDocument& document, bool vertical) {
@@ -2160,7 +2224,8 @@ void apply_text_character_styles_to_document(QTextDocument& document, bool verti
       // GitHub issue 683) is shaped with the face's language copy (text_language_font.hpp).
       const bool language_forms =
           !vertical && !opentype_language_tags_for_photoshop_language(styles.language).isEmpty();
-      if (styles.caps == 0 && styles.baseline == 0 && !styles.any_features() && !language_forms) {
+      const auto& picked = styles.picked_glyph;
+      if (styles.caps == 0 && styles.baseline == 0 && !styles.any_features() && !language_forms && !picked.has_value()) {
         continue;  // underline and strikethrough are drawn by the render plan
       }
       auto font = format.font();
@@ -2214,8 +2279,30 @@ void apply_text_character_styles_to_document(QTextDocument& document, bool verti
       // synthesized small cap would), and leaves text whose font lacks a feature unchanged.
       QStringList features;
       QStringList language_families;
-      if (!vertical) {
-        const auto text = fragment.text();
+      std::optional<double> numbered_advance;  // of a glyph drawn by its number, in each letter's place
+      const auto text = fragment.text();
+      if (picked.has_value() && !picked->feature.empty()) {
+        // A picked letter takes its own feature and no other, upright letters of a column too: the rest
+        // of what the run asks for is about the letter the glyph was picked for. As in Photoshop the
+        // feature decides, and a font without it draws the letter itself.
+        if (const auto tag = QFont::Tag::fromString(QString::fromStdString(picked->feature)); tag.has_value()) {
+          const auto name = render_feature_name(*tag, static_cast<quint32>(picked->choice));
+          auto featured = font;
+          apply_render_feature_names(featured, {name});
+          if (shape_text_line(text, featured).glyphs != shape_text_line(text, font).glyphs) {
+            features << name;
+          }
+        }
+      } else if (picked.has_value()) {
+        // A glyph that stands for no character is drawn by its number, in the font it is from alone.
+        const auto raw = text_own_raw_font(font);
+        if (raw.has_value() && static_cast<std::uint32_t>(picked->glyph) < raw_font_glyph_count(*raw) &&
+            std::all_of(text.begin(), text.end(), [](QChar letter) { return letter == QChar(psd::kGlyphWithoutCharacter); })) {
+          const auto advances = raw->advancesForGlyphIndexes({static_cast<quint32>(picked->glyph)});
+          numbered_advance = advances.isEmpty() ? 0.0 : advances.front().x();
+          overlay.setProperty(kTextRenderGlyphFormatProperty, picked->glyph);
+        }
+      } else if (!vertical) {
         // The features are tried in the run's language (a face may file a feature's lookups
         // under that language only).
         auto shaping_font = font;
@@ -2248,6 +2335,11 @@ void apply_text_character_styles_to_document(QTextDocument& document, bool verti
         if (styles.swash) try_feature(kSwashFeature);
         if (styles.stylistic_alternates) try_feature(kStylisticAlternatesFeature);
         if (styles.titling_alternates) try_feature(kTitlingAlternatesFeature);
+        for (int set = 0; set < 20; ++set) {
+          if ((styles.stylistic_sets >> set & 1U) != 0U) {
+            try_feature(stylistic_set_feature(set));
+          }
+        }
         if (!candidate_families.isEmpty()) {
           // Kept only when the language changes the glyphs, like the features above.
           auto featured = font;
@@ -2265,12 +2357,22 @@ void apply_text_character_styles_to_document(QTextDocument& document, bool verti
           }
         }
       }
-      if (features.isEmpty() && language_families.isEmpty() && styles.caps == 0 && styles.baseline == 0) {
+      const bool takes_picked_glyph = picked.has_value() && (!features.isEmpty() || numbered_advance.has_value());
+      if (features.isEmpty() && language_families.isEmpty() && styles.caps == 0 && styles.baseline == 0 &&
+          !takes_picked_glyph) {
         continue;  // the face has none of the requested features: the run draws exactly as typed
       }
-      if (styles.caps == 1 && !features.contains(render_feature_name(kSmallCapsFeature, 1U))) {
+      if (styles.caps == 1 && !takes_picked_glyph && !features.contains(render_feature_name(kSmallCapsFeature, 1U))) {
         // No small capitals in the face: Qt synthesizes them at 70%, Photoshop's /SmallCapSize.
         font.setCapitalization(QFont::SmallCaps);
+      }
+      if (numbered_advance.has_value()) {
+        // Room for the glyph in place of the U+FFFD the layout sets, as for the featured text below.
+        const auto base_spacing = absolute_letter_spacing(font);
+        const auto count = std::max(1, static_cast<int>(text.size()));
+        const auto plain_advance = shape_text_line(text, font).advance;
+        font.setLetterSpacing(QFont::AbsoluteSpacing, 2.0 * base_spacing + *numbered_advance - plain_advance / count);
+        overlay.setProperty(kTextRenderBaseLetterSpacingFormatProperty, base_spacing);
       }
       if (!features.isEmpty() || !language_families.isEmpty()) {
         // The layout cannot shape with features, so it reserves the featured width instead:
@@ -2283,7 +2385,6 @@ void apply_text_character_styles_to_document(QTextDocument& document, bool verti
           featured_font.setFamilies(language_families);
           overlay.setProperty(kTextRenderLanguageFamiliesFormatProperty, language_families);
         }
-        const auto text = fragment.text();
         const auto plain_advance = shape_text_line(text, font).advance;
         const auto featured_advance = shape_text_line(text, featured_font).advance;
         const auto count = std::max(1, static_cast<int>(text.size()));
@@ -2311,7 +2412,8 @@ void apply_text_character_styles_to_document(QTextDocument& document, bool verti
 }
 
 bool text_format_has_render_features(const QTextCharFormat& format) {
-  return !format.property(kTextRenderFeaturesFormatProperty).toStringList().isEmpty() ||
+  return format.hasProperty(kTextRenderGlyphFormatProperty) ||
+         !format.property(kTextRenderFeaturesFormatProperty).toStringList().isEmpty() ||
          !format.property(kTextRenderLanguageFamiliesFormatProperty).toStringList().isEmpty();
 }
 

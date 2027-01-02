@@ -4,9 +4,11 @@
 #include "core/text_fit_lines.hpp"
 #include "core/text_path.hpp"
 #include "core/vector_shape.hpp"
+#include "psd/psd_text_runs.hpp"
 #include "ui/text_font_service.hpp"
 #include <QColor>
 #include <QFont>
+#include <QRawFont>
 #include <QString>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -217,16 +219,21 @@ struct TextCharacterStyles {
   // run, 1 Metrics, the font's own, 2 Optical, which Patchy keeps and draws as Metrics.
   int kerning_mode{1};
   double kerning{0.0};
+  // A glyph picked for the letter, and the stylistic sets that are on (GitHub issue 900;
+  // psd::PsdTextStyleRun has the values).
+  std::optional<psd::PsdPickedGlyph> picked_glyph;
+  std::uint32_t stylistic_sets{0};
   [[nodiscard]] bool any() const noexcept {
     return caps != 0 || baseline != 0 || underline || strikethrough || ordinals || fractions || !ligatures ||
            contextual_alternates || discretionary_ligatures || swash || stylistic_alternates || titling_alternates ||
            language >= 0 || digit_set != 0 || diacritic_x_offset != 0.0 || diacritic_y_offset != 0.0 ||
-           mark_y_distance != 100.0 || justification_alternates || kerning_mode != 1;
+           mark_y_distance != 100.0 || justification_alternates || kerning_mode != 1 || picked_glyph.has_value() ||
+           stylistic_sets != 0;
   }
   // Any OpenType feature request other than Photoshop's defaults (ligatures on, the rest off).
   [[nodiscard]] bool any_features() const noexcept {
     return ordinals || fractions || !ligatures || contextual_alternates || discretionary_ligatures || swash ||
-           stylistic_alternates || titling_alternates;
+           stylistic_alternates || titling_alternates || stylistic_sets != 0;
   }
   friend bool operator==(const TextCharacterStyles&, const TextCharacterStyles&) = default;
 };
@@ -254,6 +261,17 @@ struct TextLetterGap {
 std::optional<TextLetterGap> text_letter_gap(const QTextDocument& document, int position, bool vertical);
 // A manual number belongs to one gap, so letters typed after it do not take it over.
 bool clear_text_kerning_number(QTextCharFormat& format);
+// A picked glyph belongs to one letter in one font: another font or style takes it away.
+bool clear_text_picked_glyph(QTextCharFormat& format);
+// What text typed or put in next to a letter never takes over from it: its kerning number and its picked
+// glyph.
+bool clear_text_settings_of_one_letter(QTextCharFormat& format);
+// The glyphs one line of `text` is drawn with, shaped as the render document shapes it.
+QList<quint32> shaped_text_glyphs(const QString& text, const QFont& font);
+// The OpenType feature of bit `index` of TextCharacterStyles::stylistic_sets: ss01 for 0, ss20 for 19.
+QFont::Tag stylistic_set_feature(int index);
+// The face `font` names, never one Qt puts in its place; nullopt when its family is not installed.
+std::optional<QRawFont> text_own_raw_font(const QFont& font);
 // Photoshop draws no font kerning in the gap before a manual letter, whatever the file says, so the
 // letters before one get the number the font's kerning amounts to, back to the first pair the font
 // does not kern. Every program then draws those gaps as the editor shows them.

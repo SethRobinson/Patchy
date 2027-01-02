@@ -25754,6 +25754,46 @@ Czy chcesz go zastąpić?</translation>
         <source>Search: star, ★, U+2605</source>
         <translation>Szukaj: star, ★, U+2605</translation>
     </message>
+    <message>
+        <source>Characters</source>
+        <translation>Znaki</translation>
+    </message>
+    <message>
+        <source>The characters of a font</source>
+        <translation>Znaki czcionki</translation>
+    </message>
+    <message>
+        <source>Other Forms</source>
+        <translation>Inne formy</translation>
+    </message>
+    <message>
+        <source>Other forms of the character selected in the text, in its font</source>
+        <translation>Inne formy znaku zaznaczonego w tekście, w jego czcionce</translation>
+    </message>
+    <message>
+        <source>Select one character in the text you are editing to see its other forms.</source>
+        <translation>Zaznacz jeden znak w edytowanym tekście, aby zobaczyć jego inne formy.</translation>
+    </message>
+    <message>
+        <source>This character has no other forms in its font.</source>
+        <translation>Ten znak nie ma innych form w swojej czcionce.</translation>
+    </message>
+    <message>
+        <source>Ordinary form</source>
+        <translation>Zwykła forma</translation>
+    </message>
+    <message>
+        <source>Form %1 of %2</source>
+        <translation>Forma %1 z %2</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>Użyj</translation>
+    </message>
+    <message>
+        <source>Use the chosen form for the selected character (double-click)</source>
+        <translation>Użyj wybranej formy dla zaznaczonego znaku (dwukrotne kliknięcie)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>

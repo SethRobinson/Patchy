@@ -8,6 +8,7 @@
 
 #include <QAbstractScrollArea>
 #include <QCache>
+#include <QFont>
 #include <QPixmap>
 #include <QRawFont>
 #include <QString>
@@ -27,6 +28,8 @@ struct GlyphFace {
 // The face itself, never one Qt puts in its place for other letters; null when the family is not
 // installed. Kept for the faces asked for last.
 [[nodiscard]] std::shared_ptr<const GlyphFace> glyph_face(const QString& family, const QString& style);
+// The font text in this family and style is shaped with, at a size good for comparing glyphs.
+[[nodiscard]] QFont glyph_face_font(const QString& family, const QString& style);
 // Every character the face has, in code order, without the codes that are no character of a text
 // (control codes, line and paragraph separators, noncharacters).
 [[nodiscard]] std::vector<FontCharacter> glyph_face_characters(const GlyphFace& face);

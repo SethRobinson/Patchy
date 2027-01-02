@@ -26027,6 +26027,46 @@ Each item&apos;s own View setting still applies.</source>
         <source>Search: star, ★, U+2605</source>
         <translation>بحث: star أو ★ أو U+2605</translation>
     </message>
+    <message>
+        <source>Characters</source>
+        <translation>المحارف</translation>
+    </message>
+    <message>
+        <source>The characters of a font</source>
+        <translation>محارف خط</translation>
+    </message>
+    <message>
+        <source>Other Forms</source>
+        <translation>أشكال أخرى</translation>
+    </message>
+    <message>
+        <source>Other forms of the character selected in the text, in its font</source>
+        <translation>الأشكال الأخرى للمحرف المحدد في النص، في خطه</translation>
+    </message>
+    <message>
+        <source>Select one character in the text you are editing to see its other forms.</source>
+        <translation>حدد محرفًا واحدًا في النص الذي تحرره لرؤية أشكاله الأخرى.</translation>
+    </message>
+    <message>
+        <source>This character has no other forms in its font.</source>
+        <translation>ليس لهذا المحرف أشكال أخرى في خطه.</translation>
+    </message>
+    <message>
+        <source>Ordinary form</source>
+        <translation>الشكل العادي</translation>
+    </message>
+    <message>
+        <source>Form %1 of %2</source>
+        <translation>الشكل %1 من %2</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>استخدام</translation>
+    </message>
+    <message>
+        <source>Use the chosen form for the selected character (double-click)</source>
+        <translation>استخدام الشكل المختار للمحرف المحدد (نقر مزدوج)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>

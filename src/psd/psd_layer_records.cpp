@@ -880,7 +880,9 @@ LayerRecord read_layer_record(BigEndianReader& reader, bool large_document,
                                          : std::span<const TextStyleRunKerning>{},
                   text_object != nullptr ? std::span<const TextKernNumber>(text_object->kern_numbers)
                                          : std::span<const TextKernNumber>{},
-                  patchy_signed);
+                  patchy_signed,
+                  text_object != nullptr ? std::span<const TextPickedGlyph>(text_object->picked_glyphs)
+                                         : std::span<const TextPickedGlyph>{});
               runs.has_value()) {
             if (!runs->empty()) {
               const auto& first_run = runs->front();

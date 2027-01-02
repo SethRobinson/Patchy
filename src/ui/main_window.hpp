@@ -131,6 +131,7 @@ class AssetLibrary;
 class AssetsPanel;
 class GlyphsPanel;
 struct GlyphCell;
+struct SelectedLetter;
 class ToolPaletteFooter;
 class ToolPaletteLayout;
 class ArtboardPresetPicker;
@@ -975,6 +976,10 @@ private:
   // step; what is typed next keeps the format it had. `by_key` leaves the keyboard in the panel.
   void insert_glyph_into_text(const GlyphCell& cell, bool by_key);
   void insert_character_into_editor(QTextEdit& editor, const QString& text, const QString& family, const QString& style);
+  // The Glyphs panel's other forms of the one character selected in the text (GitHub issue 900).
+  std::optional<SelectedLetter> selected_letter_in(const QTextEdit& editor) const;
+  void set_selected_letter_form(QTextEdit& editor, const std::optional<psd::PsdPickedGlyph>& form);
+  void apply_letter_form(const std::optional<psd::PsdPickedGlyph>& form, bool by_key);
   // Saves each selected root layer (a group with its children) as one asset in the panel's
   // current category. Reads the document only: no undo step.
   void add_selected_layers_to_assets();

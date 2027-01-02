@@ -347,41 +347,6 @@ QPen glyph_outline_pen(const QTextCharFormat& format, const QColor& color, doubl
   return strong;
 }
 
-// The glyph runs of [from, to) on `line`: Qt's own, or, for a fragment carrying OpenType
-// features (kTextRenderFeaturesFormatProperty), the fragment's text shaped with them and moved
-// onto the line where Qt's first glyph of the range starts.
-QList<QGlyphRun> fragment_glyph_runs(const QTextBlock& block, const QTextLine& line, int from, int to,
-                                     const QTextCharFormat& format) {
-  auto plain = line.glyphRuns(from - block.position(), to - from);
-  if (!text_format_has_render_features(format) || plain.isEmpty() || plain.front().positions().isEmpty()) {
-    return plain;
-  }
-  QTextLayout layout(block.text().mid(from - block.position(), to - from), text_render_featured_font(format));
-  QTextOption option;
-  option.setWrapMode(QTextOption::NoWrap);
-  option.setUseDesignMetrics(true);
-  layout.setTextOption(option);
-  layout.beginLayout();
-  const auto featured_line = layout.createLine();
-  layout.endLayout();
-  if (!featured_line.isValid()) {
-    return plain;
-  }
-  auto featured = featured_line.glyphRuns();
-  if (featured.isEmpty() || featured.front().positions().isEmpty()) {
-    return plain;
-  }
-  const auto offset = plain.front().positions().front() - featured.front().positions().front();
-  for (auto& run : featured) {
-    auto positions = run.positions();
-    for (auto& position : positions) {
-      position += offset;
-    }
-    run.setPositions(positions);
-  }
-  return featured;
-}
-
 }  // namespace
 
 // Photoshop's faux bold, applied to every run that carries kTextFauxBoldFormatProperty: widen
@@ -1146,12 +1111,17 @@ void draw_line_glyphs_pixel_aligned(const QTextBlock& block, const BoxTextLineRe
 void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
   for (const auto& column : plan.vertical_plan.columns) {
     // Cells of `line`, whose text starts at position `start` of theirs.
-    const auto draw_cells = [&](const std::vector<VerticalTextCell>& cells, const QTextLine& line, int start) {
+    // A list's marker (`block` invalid) is drawn without the features of the letter it takes its format from.
+    const auto draw_cells = [&](const std::vector<VerticalTextCell>& cells, const QTextLine& line, int start,
+                                const QTextBlock& block) {
       for (const auto& cell : cells) {
         if (cell.length <= 0 || !line.isValid()) {
           continue;
         }
-        const auto runs = line.glyphRuns(cell.position - start, cell.length);
+        // A picked glyph, upright or on its side, in the letter's place.
+        const auto runs = block.isValid()
+                              ? fragment_glyph_runs(block, line, cell.position, cell.position + cell.length, cell.format)
+                              : line.glyphRuns(cell.position - start, cell.length);
         if (runs.isEmpty()) {
           continue;
         }
@@ -1230,9 +1200,10 @@ void draw_vertical_text_plan(const TextRenderPlan& plan, QPainter& painter) {
       }
     };
     if (column.marker_layout != nullptr && column.marker_layout->lineCount() > 0) {
-      draw_cells(column.marker_cells, column.marker_layout->lineAt(0), 0);
+      draw_cells(column.marker_cells, column.marker_layout->lineAt(0), 0, QTextBlock());
     }
-    draw_cells(column.cells, column.line, column.block_position);
+    draw_cells(column.cells, column.line, column.block_position,
+               plan.built.document != nullptr ? plan.built.document->findBlock(column.block_position) : QTextBlock());
   }
 }
 

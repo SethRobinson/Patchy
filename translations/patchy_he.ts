@@ -25663,6 +25663,46 @@ Each item&apos;s own View setting still applies.</source>
         <source>Search: star, ★, U+2605</source>
         <translation>חיפוש: star, ★, U+2605</translation>
     </message>
+    <message>
+        <source>Characters</source>
+        <translation>תווים</translation>
+    </message>
+    <message>
+        <source>The characters of a font</source>
+        <translation>התווים של גופן</translation>
+    </message>
+    <message>
+        <source>Other Forms</source>
+        <translation>צורות אחרות</translation>
+    </message>
+    <message>
+        <source>Other forms of the character selected in the text, in its font</source>
+        <translation>צורות אחרות של התו שנבחר בטקסט, בגופן שלו</translation>
+    </message>
+    <message>
+        <source>Select one character in the text you are editing to see its other forms.</source>
+        <translation>יש לבחור תו אחד בטקסט שבעריכה כדי לראות את צורותיו האחרות.</translation>
+    </message>
+    <message>
+        <source>This character has no other forms in its font.</source>
+        <translation>לתו הזה אין צורות אחרות בגופן שלו.</translation>
+    </message>
+    <message>
+        <source>Ordinary form</source>
+        <translation>צורה רגילה</translation>
+    </message>
+    <message>
+        <source>Form %1 of %2</source>
+        <translation>צורה %1 מתוך %2</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>שימוש</translation>
+    </message>
+    <message>
+        <source>Use the chosen form for the selected character (double-click)</source>
+        <translation>שימוש בצורה שנבחרה עבור התו המסומן (לחיצה כפולה)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>

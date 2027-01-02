@@ -25572,6 +25572,46 @@ Do you want to replace it?</source>
         <source>Search: star, ★, U+2605</source>
         <translation>검색: star, ★, U+2605</translation>
     </message>
+    <message>
+        <source>Characters</source>
+        <translation>문자</translation>
+    </message>
+    <message>
+        <source>The characters of a font</source>
+        <translation>글꼴의 문자</translation>
+    </message>
+    <message>
+        <source>Other Forms</source>
+        <translation>다른 글리프 모양</translation>
+    </message>
+    <message>
+        <source>Other forms of the character selected in the text, in its font</source>
+        <translation>텍스트에서 선택한 문자의 글꼴에 있는 다른 모양</translation>
+    </message>
+    <message>
+        <source>Select one character in the text you are editing to see its other forms.</source>
+        <translation>편집 중인 텍스트에서 문자 하나를 선택하면 다른 모양이 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>This character has no other forms in its font.</source>
+        <translation>이 문자는 해당 글꼴에 다른 모양이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Ordinary form</source>
+        <translation>기본 모양</translation>
+    </message>
+    <message>
+        <source>Form %1 of %2</source>
+        <translation>모양 %1/%2</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>사용</translation>
+    </message>
+    <message>
+        <source>Use the chosen form for the selected character (double-click)</source>
+        <translation>고른 모양을 선택한 문자에 사용합니다(두 번 클릭)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>

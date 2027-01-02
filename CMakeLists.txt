@@ -1905,6 +1905,7 @@ ${PATCHY_LUPDATE_MANIFEST_SOURCES}
       src/ui/assets_panel.cpp
       src/ui/glyph_grid.hpp
       src/ui/glyph_grid.cpp
+      src/ui/letter_forms.cpp
       src/ui/glyphs_panel.hpp
       src/ui/glyphs_panel.cpp
       src/ui/unicode_characters.hpp

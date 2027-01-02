@@ -60,9 +60,7 @@ std::shared_ptr<const GlyphFace> load_glyph_face(const QString& family, const QS
   if (!available_text_family_match(family).has_value() && !available_text_family_style_match(family).has_value()) {
     return nullptr;
   }
-  const auto flags = text_style_flags_for_style(family, style);
-  const auto font = render_text_font_for_display_family(family, static_cast<int>(kOutlineSize), flags.bold, flags.italic,
-                                                        3, style);
+  const auto font = glyph_face_font(family, style);
   // Asked for a writing system the face has: for any other Qt answers with a stand-in.
   const auto systems = QFontDatabase::writingSystems(font.families().value(0));
   auto raw = QRawFont::fromFont(font, systems.isEmpty() ? QFontDatabase::Any : systems.front());
@@ -75,6 +73,11 @@ std::shared_ptr<const GlyphFace> load_glyph_face(const QString& family, const QS
 }
 
 }  // namespace
+
+QFont glyph_face_font(const QString& family, const QString& style) {
+  const auto flags = text_style_flags_for_style(family, style);
+  return render_text_font_for_display_family(family, static_cast<int>(kOutlineSize), flags.bold, flags.italic, 3, style);
+}
 
 std::shared_ptr<const GlyphFace> glyph_face(const QString& family, const QString& style) {
   static std::list<std::shared_ptr<const GlyphFace>> faces;  // the one asked for last in front

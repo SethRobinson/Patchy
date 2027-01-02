@@ -22,6 +22,20 @@
 
 namespace patchy::psd {
 
+// Another glyph of its font that was picked by hand for a letter (GitHub issue 900; docs/txt2-glyphs.md):
+// the glyph's number, and the OpenType feature and which of its choices (1 is the first) lead to it from
+// the letter. The feature decides what is drawn, as in Photoshop. Without a feature the letter is U+FFFD,
+// the place of a glyph that stands for no character, and the number decides.
+struct PsdPickedGlyph {
+  int glyph{0};
+  std::string feature;  // four letters or digits, or empty
+  int choice{1};
+  friend bool operator==(const PsdPickedGlyph&, const PsdPickedGlyph&) = default;
+};
+inline constexpr char16_t kGlyphWithoutCharacter = 0xFFFDU;
+// Whether the numbers and the feature are ones a font can have.
+[[nodiscard]] bool valid_picked_glyph(const PsdPickedGlyph& picked) noexcept;
+
 struct PsdTextStyleRun {
   int start{0};
   int length{0};
@@ -110,6 +124,12 @@ struct PsdTextStyleRun {
   // (manual), written only off Metrics.
   int kerning_mode{1};
   double kerning{0.0};
+  // The glyph picked for each letter of the run. Runs v9 column 16 token
+  // `glyph:<number>:<feature>:<choice>`, the feature empty for a glyph without a character.
+  std::optional<PsdPickedGlyph> picked_glyph;
+  // The OpenType stylistic sets that are on, Txt2 style key /85: bit 0 is ss01, bit 19 ss20 (Photoshop
+  // writes a glyph picked from a set this way). Column 16 token `sets:<mask>`.
+  std::uint32_t stylistic_sets{0};
 
   friend bool operator==(const PsdTextStyleRun&, const PsdTextStyleRun&) = default;
 };
@@ -120,6 +140,7 @@ inline constexpr int kTextKerningOptical = 2;
 
 // True when a run carries a Middle Eastern setting off its default (the fields above).
 [[nodiscard]] bool text_run_has_middle_eastern_settings(const PsdTextStyleRun& run) noexcept;
+inline constexpr std::uint32_t kAllStylisticSets = (1U << 20U) - 1U;
 // True when a run's kerning is not Metrics (manual, a number included, or Optical).
 [[nodiscard]] bool text_run_has_kept_kerning(const PsdTextStyleRun& run) noexcept;
 

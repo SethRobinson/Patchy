@@ -20,7 +20,9 @@ Fractions. Session plumbing is in [text-tool.md](text-tool.md), panel plumbing i
   Photoshop hyphenation and spelling language (Txt2 numbering, kept from Photoshop files only,
   no control; [txt2.md](txt2.md#languages)), and `digits:<n>`, `diacx:<v>`, `diacy:<v>`,
   `marky:<v>` and `justalt` for Photoshop's Middle Eastern settings, kept the same way
-  ([txt2-kept-settings.md](txt2-kept-settings.md)).
+  ([txt2-kept-settings.md](txt2-kept-settings.md)), and `glyph:<number>:<feature>:<choice>` and
+  `sets:<mask>` for a glyph picked for one letter and a run's stylistic sets
+  ([txt2-glyphs.md](txt2-glyphs.md)).
   The tokens are a file-format contract. The column (and the v9 header) is written only when a
   run carries a style, so other text keeps its bytes; a reader skips any `vN` header line.
 - The text keeps its own case and size: All Caps never rewrites the characters, and a
@@ -105,9 +107,9 @@ before faux bold and layout; underline and strikethrough are drawn by the plan.
 - **OpenType features per run.** QTextCharFormat cannot carry font features in Qt 6.8, so a
   fragment whose features change its glyphs gets `kTextRenderFeaturesFormatProperty` and extra
   letter spacing equal to (featured advance - plain advance) / characters, so the layout reserves
-  the featured width; the draw path (`fragment_glyph_runs`, text_render.cpp) replaces Qt's glyphs
+  the featured width; the draw path (`fragment_glyph_runs`, text_layout.cpp) replaces Qt's glyphs
   with the fragment's own featured shaping, anchored at Qt's first glyph; the property lists `tag`
-  (on) and `-tag` (off) entries, led by the document font's defaults (`-calt`), which a format
+  (on), `-tag` (off) and `tag=3` (one choice of several) entries, led by the document font's defaults (`-calt`), which a format
   cannot carry. Lines holding such a
   fragment draw glyph run by glyph run even in Qt-natural layout (`format_needs_glyph_run_draw`). Caret stops inside the fragment
   are spread evenly. Shaping is per fragment, so a feature does not see context across a run
@@ -151,7 +153,8 @@ before faux bold and layout; underline and strikethrough are drawn by the plan.
 
 ## Known gaps
 
-Vertical text takes the caps only (no bars, no shifted baselines, no features). OpenType
+Vertical text takes the caps and a picked glyph only (no bars, no shifted baselines, no other
+features). OpenType
 features do not shape across run boundaries. A superscript's fractional pixel size rounds to a
 whole pixel. Turning faux bold off on one word re-antialiases a faux bold neighbour by a few alpha
 levels at the same transform and bounds (the draw, not the placement).

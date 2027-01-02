@@ -25663,6 +25663,46 @@ Deseja substituí-lo?</translation>
         <source>Search: star, ★, U+2605</source>
         <translation>Pesquisar: star, ★, U+2605</translation>
     </message>
+    <message>
+        <source>Characters</source>
+        <translation>Caracteres</translation>
+    </message>
+    <message>
+        <source>The characters of a font</source>
+        <translation>Os caracteres de uma fonte</translation>
+    </message>
+    <message>
+        <source>Other Forms</source>
+        <translation>Outras formas</translation>
+    </message>
+    <message>
+        <source>Other forms of the character selected in the text, in its font</source>
+        <translation>Outras formas do caractere selecionado no texto, na fonte dele</translation>
+    </message>
+    <message>
+        <source>Select one character in the text you are editing to see its other forms.</source>
+        <translation>Selecione um caractere no texto que você está editando para ver suas outras formas.</translation>
+    </message>
+    <message>
+        <source>This character has no other forms in its font.</source>
+        <translation>Este caractere não tem outras formas na fonte dele.</translation>
+    </message>
+    <message>
+        <source>Ordinary form</source>
+        <translation>Forma comum</translation>
+    </message>
+    <message>
+        <source>Form %1 of %2</source>
+        <translation>Forma %1 de %2</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>Usar</translation>
+    </message>
+    <message>
+        <source>Use the chosen form for the selected character (double-click)</source>
+        <translation>Usar a forma escolhida para o caractere selecionado (clique duplo)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>

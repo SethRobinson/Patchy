@@ -1097,6 +1097,59 @@ QRectF shifted_runs_ink(const QList<QGlyphRun>& runs, const QTextCharFormat& for
 
 }  // namespace
 
+QList<QGlyphRun> fragment_glyph_runs(const QTextBlock& block, const QTextLine& line, int from, int to,
+                                     const QTextCharFormat& format) {
+  auto plain = line.glyphRuns(from - block.position(), to - from);
+  if (!text_format_has_render_features(format) || plain.isEmpty() || plain.front().positions().isEmpty()) {
+    return plain;
+  }
+  if (format.hasProperty(kTextRenderGlyphFormatProperty)) {
+    const auto raw = text_own_raw_font(format.font());
+    if (!raw.has_value()) {
+      return plain;
+    }
+    const QList<quint32> glyph{format.property(kTextRenderGlyphFormatProperty).toUInt()};
+    const auto advances = raw->advancesForGlyphIndexes(glyph);
+    const auto step = (advances.isEmpty() ? 0.0 : advances.front().x()) +
+                      format.property(kTextRenderBaseLetterSpacingFormatProperty).toDouble();
+    QList<quint32> indexes;
+    QList<QPointF> positions;
+    for (int letter = 0; letter < to - from; ++letter) {
+      indexes << glyph.front();
+      positions << plain.front().positions().front() + QPointF(step * letter, 0.0);
+    }
+    QGlyphRun numbered;
+    numbered.setRawFont(*raw);
+    numbered.setGlyphIndexes(indexes);
+    numbered.setPositions(positions);
+    return {numbered};
+  }
+  QTextLayout layout(block.text().mid(from - block.position(), to - from), text_render_featured_font(format));
+  QTextOption option;
+  option.setWrapMode(QTextOption::NoWrap);
+  option.setUseDesignMetrics(true);
+  layout.setTextOption(option);
+  layout.beginLayout();
+  const auto featured_line = layout.createLine();
+  layout.endLayout();
+  if (!featured_line.isValid()) {
+    return plain;
+  }
+  auto featured = featured_line.glyphRuns();
+  if (featured.isEmpty() || featured.front().positions().isEmpty()) {
+    return plain;
+  }
+  const auto offset = plain.front().positions().front() - featured.front().positions().front();
+  for (auto& run : featured) {
+    auto positions = run.positions();
+    for (auto& position : positions) {
+      position += offset;
+    }
+    run.setPositions(positions);
+  }
+  return featured;
+}
+
 QRectF line_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPointF block_origin) {
   const auto marker = list_marker_on_line(block, line);
   if (!line.isValid() || (line.textLength() <= 0 && !marker.has_value())) {
@@ -1104,6 +1157,19 @@ QRectF line_glyph_ink_rect(const QTextBlock& block, const QTextLine& line, QPoin
   }
   const auto inflation = glyph_ink_inflation(block, line);
   auto ink = glyph_runs_box(line.glyphRuns(), inflation.stretch);
+  // The glyphs features put in place of the line's own can reach further: a swash, a picked form.
+  const int line_start = block.position() + line.textStart();
+  const int line_end = line_start + line.textLength();
+  for (auto it = block.begin(); !it.atEnd(); ++it) {
+    const auto fragment = it.fragment();
+    const int from = std::max(fragment.position(), line_start);
+    const int to = std::min(fragment.position() + fragment.length(), line_end);
+    if (!fragment.isValid() || to <= from || !text_format_has_render_features(fragment.charFormat())) {
+      continue;
+    }
+    const auto featured = glyph_runs_box(fragment_glyph_runs(block, line, from, to, fragment.charFormat()), inflation.stretch);
+    ink = ink.isNull() ? featured : featured.isNull() ? ink : ink.united(featured);
+  }
   if (marker.has_value()) {
     // It has the format of the line's first letter, which the inflation covers.
     const auto marker_ink = glyph_runs_box(marker->runs, inflation.stretch);
@@ -1151,7 +1217,7 @@ QRectF line_shifted_glyph_ink_rect(const QTextBlock& block, const QTextLine& lin
                         QPointF(line.cursorToX(to - block.position()), baseline + metrics.descent()))
                      .normalized();
     }
-    const auto box = shifted_runs_ink(line.glyphRuns(from_in_block, to - from), format, line_box);
+    const auto box = shifted_runs_ink(fragment_glyph_runs(block, line, from, to, format), format, line_box);
     if (!box.isNull()) {
       ink = ink.isNull() ? box : ink.united(box);
     }
@@ -1458,7 +1524,11 @@ std::vector<VerticalTextParagraph> vertical_text_paragraphs(const QTextDocument&
                                   ? format.property(kTextTrackingFormatProperty).toDouble()
                                   : 0.0;
         const auto font = format.font();
-        const auto letter_spacing = font.letterSpacingType() == QFont::AbsoluteSpacing ? font.letterSpacing() : 0.0;
+        // A picked glyph's width rides in the letter spacing and belongs to the letter.
+        const auto letter_spacing = format.hasProperty(kTextRenderBaseLetterSpacingFormatProperty)
+                                        ? format.property(kTextRenderBaseLetterSpacingFormatProperty).toDouble()
+                                    : font.letterSpacingType() == QFont::AbsoluteSpacing ? font.letterSpacing()
+                                                                                         : 0.0;
         const auto x0 = line.cursorToX(cluster_start);
         const auto x1 = line.cursorToX(cluster_end);
         const bool whitespace = cluster_is_whitespace(text, cluster_start, cluster_end);

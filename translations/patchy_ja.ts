@@ -25572,6 +25572,46 @@ Do you want to replace it?</source>
         <source>Search: star, ★, U+2605</source>
         <translation>検索: star、★、U+2605</translation>
     </message>
+    <message>
+        <source>Characters</source>
+        <translation>文字</translation>
+    </message>
+    <message>
+        <source>The characters of a font</source>
+        <translation>フォントの文字</translation>
+    </message>
+    <message>
+        <source>Other Forms</source>
+        <translation>別の字形</translation>
+    </message>
+    <message>
+        <source>Other forms of the character selected in the text, in its font</source>
+        <translation>テキストで選択した文字の、そのフォントにある別の字形</translation>
+    </message>
+    <message>
+        <source>Select one character in the text you are editing to see its other forms.</source>
+        <translation>編集中のテキストで 1 文字を選択すると、別の字形が表示されます。</translation>
+    </message>
+    <message>
+        <source>This character has no other forms in its font.</source>
+        <translation>この文字には、そのフォントに別の字形がありません。</translation>
+    </message>
+    <message>
+        <source>Ordinary form</source>
+        <translation>通常の字形</translation>
+    </message>
+    <message>
+        <source>Form %1 of %2</source>
+        <translation>字形 %1 / %2</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>使用</translation>
+    </message>
+    <message>
+        <source>Use the chosen form for the selected character (double-click)</source>
+        <translation>選んだ字形を選択した文字に使います (ダブルクリック)</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>

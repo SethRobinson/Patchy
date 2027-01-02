@@ -31,6 +31,7 @@
 #include "ui/text_edit_keys.hpp"
 #include "ui/text_fit_lines.hpp"
 #include "ui/text_kerning_spin_box.hpp"
+#include "ui/letter_forms.hpp"
 #include "ui/text_list_markers.hpp"
 #include "ui/text_paragraph_metrics.hpp"
 #include "ui/text_render.hpp"
@@ -932,11 +933,11 @@ private:
     }
   }
 
-  // The kerning number of the letter before the caret is that gap's own: what is typed next is
-  // kerned by the font.
-  void leave_kerning_number_behind() {
+  // The kerning number of the letter before the caret is that gap's own, and its picked glyph that
+  // letter's: what is typed next has neither.
+  void leave_letter_settings_behind() {
     const auto cursor = textCursor();
-    if (auto format = cursor.charFormat(); !cursor.hasSelection() && clear_text_kerning_number(format)) {
+    if (auto format = cursor.charFormat(); !cursor.hasSelection() && clear_text_settings_of_one_letter(format)) {
       set_text_editor_typing_format(*this, format);
     }
   }
@@ -946,7 +947,7 @@ private:
   // format waiting there: Qt inserts both in the format of the letter before.
   void insert_composition(QInputMethodEvent& event) {
     if (!event.preeditString().isEmpty() || !event.commitString().isEmpty()) {
-      leave_kerning_number_behind();
+      leave_letter_settings_behind();
     }
     const auto before = textCursor();
     const bool replaces = before.hasSelection();
@@ -958,7 +959,7 @@ private:
       return;
     }
     auto format = replaces ? text_editor_reference_format(*this) : currentCharFormat();
-    clear_text_kerning_number(format);
+    clear_text_settings_of_one_letter(format);
     // Read now: `before` moves along with the letters that go in at it.
     const int place = (replaces ? before.selectionStart() : before.position()) + event.replacementStart();
     auto* text = document();
@@ -1188,7 +1189,7 @@ protected:
       event->accept();
       return;
     } else if (!isReadOnly() && !replacement_for_key(*event).value_or(QString()).isEmpty()) {
-      leave_kerning_number_behind();
+      leave_letter_settings_behind();
       if (event->matches(QKeySequence::InsertParagraphSeparator) && textCursor().block().text().isEmpty()) {
         // Qt's own Return takes the formats off an empty paragraph instead of adding one.
         auto cursor = textCursor();
@@ -3761,7 +3762,7 @@ void replace_text_editor_selection(QTextEdit& editor, const QString& text,
                                    const std::function<void(QTextCharFormat&)>& change) {
   auto cursor = editor.textCursor();
   auto format = cursor.hasSelection() ? text_editor_reference_format(editor) : cursor.charFormat();
-  clear_text_kerning_number(format);
+  clear_text_settings_of_one_letter(format);
   auto letters = format;
   if (text.isEmpty()) {
     cursor.removeSelectedText();
@@ -12201,6 +12202,29 @@ void mutate_text_editor_character_formats(QTextEdit& editor,
       editor, [&mutate](QTextCharFormat& format, const QTextBlockFormat&) { mutate(format); });
 }
 
+// After another family or face was merged in: the glyphs picked in the old one go. Whether any does is
+// found out before the merge.
+bool text_editor_has_picked_glyph(const QTextEdit& editor) {
+  const auto picked = [](const QTextCharFormat& format) {
+    return text_character_styles_from_format(format).picked_glyph.has_value();
+  };
+  const auto formats = editor.document()->allFormats();
+  return picked(editor.currentCharFormat()) || std::any_of(formats.begin(), formats.end(), [&picked](const QTextFormat& format) {
+           return format.isCharFormat() && picked(format.toCharFormat());
+         });
+}
+
+void drop_text_editor_picked_glyphs(QTextEdit& editor) {
+  if (!text_editor_has_picked_glyph(editor)) {
+    return;
+  }
+  // The same step for Undo as the change before it.
+  QTextCursor step(editor.document());
+  step.joinPreviousEditBlock();
+  mutate_text_editor_character_formats(editor, [](QTextCharFormat& format) { clear_text_picked_glyph(format); });
+  step.endEditBlock();
+}
+
 // After a new family, face or size was merged in: that left the letters with a Horizontal or
 // Vertical scale at a size without the vertical scale and a stretch measured on the old face.
 void restore_text_editor_glyph_scales(QTextEdit& editor) {
@@ -14112,6 +14136,7 @@ namespace {
 void apply_text_style_to_format(QTextCharFormat& format, const QString& family, const QString& style) {
   const auto flags = text_style_flags_for_style(family, style);
   auto font = format.font();
+  clear_text_picked_glyph(format);
   font.setBold(flags.bold);
   font.setItalic(flags.italic);
   font.setStyleName(QString());
@@ -14153,6 +14178,44 @@ void MainWindow::insert_character_into_editor(QTextEdit& editor, const QString& 
       format = own;
     }
   });
+}
+
+std::optional<SelectedLetter> MainWindow::selected_letter_in(const QTextEdit& editor) const {
+  const auto cursor = editor.textCursor();
+  const auto letters = cursor.hasSelection() ? cursor.selectedText().toUcs4() : QList<uint>{};
+  if (letters.size() != 1 || QChar::category(letters.front()) == QChar::Separator_Paragraph ||
+      QChar::category(letters.front()) == QChar::Separator_Line) {
+    return std::nullopt;
+  }
+  const auto format = text_editor_reference_format(editor);
+  const auto styles = text_character_styles_from_format(format);
+  SelectedLetter selected;
+  // All Caps draws the capital, so its forms are the ones to choose from.
+  selected.letter = static_cast<char32_t>(styles.caps == 2 ? QChar::toUpper(letters.front()) : letters.front());
+  selected.family = text_display_family_from_format(format, QString());
+  selected.style = format.property(kTextStyleNameFormatProperty).toString();
+  if (selected.style.isEmpty()) {
+    selected.style = real_face_style_name(selected.family, format.font().bold(), format.font().italic());
+  }
+  selected.picked = styles.picked_glyph;
+  selected.stylistic_sets = styles.stylistic_sets;
+  return selected;
+}
+
+void MainWindow::set_selected_letter_form(QTextEdit& editor, const std::optional<psd::PsdPickedGlyph>& form) {
+  if (!selected_letter_in(editor).has_value()) {
+    return;
+  }
+  mutate_text_editor_character_formats(editor, [&form](QTextCharFormat& format) {
+    auto styles = text_character_styles_from_format(format);
+    styles.picked_glyph = form;
+    styles.stylistic_sets = 0;  // what Photoshop picks such a form with
+    set_text_character_styles_on_format(format, styles);
+  });
+  mark_text_editor_changed(&editor);
+  relayout_text_editor(&editor, true);
+  schedule_text_editor_preview(&editor);
+  queue_glyphs_panel_sync();
 }
 
 void MainWindow::apply_text_style_to_editor(QTextEdit& editor, const QString& style) {
@@ -18824,6 +18887,7 @@ void MainWindow::reapply_text_family_to_layers() {
 void MainWindow::apply_text_family_to_format(QTextCharFormat& format, const QString& family) const {
   format.setFontFamilies(render_text_families_for_display_family(family));
   set_text_display_family(format, family);
+  clear_text_picked_glyph(format);
 }
 
 void MainWindow::apply_text_family_to_editor(QTextEdit& editor, const QString& family) {
@@ -18832,6 +18896,7 @@ void MainWindow::apply_text_family_to_editor(QTextEdit& editor, const QString& f
   set_text_display_family(format, family);
   merge_text_char_format(editor, format);
   restore_text_editor_glyph_scales(editor);
+  drop_text_editor_picked_glyphs(editor);
   auto editor_font = editor.font();
   editor_font.setFamilies(render_text_families_for_display_family(family));
   editor.setFont(editor_font);
@@ -18934,6 +18999,9 @@ void MainWindow::toggle_text_bold_face() {
   format.setProperty(kTextStyleNameFormatProperty, QString());
   merge_text_char_format(*editor, format);
   restore_text_editor_glyph_scales(*editor);
+  if (real_face != reference.font().bold() || !reference.property(kTextStyleNameFormatProperty).toString().isEmpty()) {
+    drop_text_editor_picked_glyphs(*editor);
+  }
   auto editor_font = editor->font();
   editor_font.setBold(real_face);
   editor->setFont(editor_font);
@@ -18974,6 +19042,9 @@ void MainWindow::toggle_text_italic_face() {
   format.setProperty(kTextStyleNameFormatProperty, QString());
   merge_text_char_format(*editor, format);
   restore_text_editor_glyph_scales(*editor);
+  if (real_face != reference.font().italic() || !reference.property(kTextStyleNameFormatProperty).toString().isEmpty()) {
+    drop_text_editor_picked_glyphs(*editor);
+  }
   auto editor_font = editor->font();
   editor_font.setItalic(real_face);
   editor->setFont(editor_font);

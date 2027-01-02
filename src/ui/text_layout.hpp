@@ -34,6 +34,7 @@
 #include <utility>
 #include <vector>
 
+class QGlyphRun;
 class QTextBlock;
 class QTextCharFormat;
 class QTextDocument;
@@ -110,6 +111,9 @@ inline constexpr int kTextFractionsFormatProperty = QTextFormat::UserProperty + 
 // spacing the fragment had before that correction, which the featured shaping uses.
 inline constexpr int kTextRenderFeaturesFormatProperty = QTextFormat::UserProperty + 50;
 inline constexpr int kTextRenderBaseLetterSpacingFormatProperty = QTextFormat::UserProperty + 51;
+// Render documents only: the number of the glyph drawn in place of each letter of the fragment, for a
+// picked glyph that stands for no character (GitHub issue 900).
+inline constexpr int kTextRenderGlyphFormatProperty = QTextFormat::UserProperty + 77;
 // Render documents of vertical text only: the font's own kerning of the gap after this letter, which
 // its letter spacing holds because a manual run follows (apply_manual_kerning_to_document).
 inline constexpr int kTextRenderPairKerningFormatProperty = QTextFormat::UserProperty + 67;
@@ -376,6 +380,13 @@ struct VerticalColumnMeasure {
     return ascent - cap / 2.0;
   }
 };
+
+// The glyph runs of [from, to) on `line`, document positions in `block`: Qt's own, or, for a fragment
+// carrying OpenType features (kTextRenderFeaturesFormatProperty), the fragment's text shaped with them and
+// moved onto the line where Qt's first glyph of the range starts, or the glyph it names by number
+// (kTextRenderGlyphFormatProperty).
+QList<QGlyphRun> fragment_glyph_runs(const QTextBlock& block, const QTextLine& line, int from, int to,
+                                     const QTextCharFormat& format);
 
 struct VerticalTextCell {
   int position{0};       // document position of the cell's first character

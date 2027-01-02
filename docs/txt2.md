@@ -14,6 +14,7 @@ Related documents:
 - [txt2-dynamic-text.md](txt2-dynamic-text.md): Photoshop 2027's Dynamic Text layers: where the file has the line sizes, what Patchy reads from them, and the one case where a layout cache is kept.
 - [txt2-lists.md](txt2-lists.md): bullets and numbering: the records, every marker, and where Photoshop puts them.
 - [txt2-kept-settings.md](txt2-kept-settings.md): the settings Patchy keeps and does not draw (Hyphenate and its numbers, the Kashida width, the line composer, kerning, the Middle Eastern character settings), where Photoshop takes each from, and the Action Manager `set` that changes a layer's line composer.
+- [txt2-glyphs.md](txt2-glyphs.md): a glyph picked for a letter: `/9`, `/85` and the U+FFFD letter.
 - [text-render-calibration-kerning.md](text-render-calibration-kerning.md): manual kerning, the one of those settings that Patchy does draw; the kept-settings page has its records.
 
 Probe files live in `local-test-fixtures/psd/txt2-probes/` (gitignored). The tooling is in
@@ -127,7 +128,7 @@ Text object `/1/1[i]`:
   entries (`/0/0/5` sparse paragraph sheet, `/0/0/6` parent ParagraphSheetSet index, `/1`
   length), `/6/0[]` StyleRun entries (`/0/0/6` sparse style sheet, `/0/0/5` flag, `/1`
   length), `/8` the kern runs of text with manual kerning ([Kerning](txt2-kept-settings.md#kerning)),
-  `/10 << /0 1 /2 true >>` (`/0 4` for Standard Vertical Roman Alignment).
+  `/9` the [picked glyphs](txt2-glyphs.md), `/10 << /0 1 /2 true >>` (`/0 4` for Standard Vertical Roman Alignment).
   Photoshop writes paragraph `/6 1` ("Basic Paragraph"); Patchy writes 0. The style-run
   `/5` was read as a unit flag (1 = points at the document PPI: an authored object with 1
   read a 28 px layer back as 116.67 px at 300 ppi), but Photoshop 2025 writes `/5 1` beside
@@ -209,6 +210,7 @@ Style sheet (`/1/1[i]/0/6/0[j]/0/0/6`, and `/0/5`, `/1/2`):
 | `/70` | digit set (`digitSet`) | 0 default, 1 Arabic, 2 Hindi, 3 Farsi; kept |
 | `/72`, `/73` | diacritic x and y offsets (`diacXOffset`, `diacYOffset`) | 0.0; kept |
 | `/75` | Justification Alternates | bool; kept |
+| `/85` | stylistic sets | a bit for each, ss01 the lowest ([txt2-glyphs.md](txt2-glyphs.md)) |
 | `/87`, `/88` | mark distance from the baseline (`markYDistFromBaseline`) and whether it is automatic | 100.0 with `/88 false` on every run Photoshop 2026 writes, `/88 true` in the default sheets; a CC 2018 file has 24.0 on every run of 24 px Latin text; `/87` kept |
 
 Everything else in the sheets was constant across captures; author it by copying a

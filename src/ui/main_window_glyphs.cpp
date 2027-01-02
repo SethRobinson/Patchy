@@ -1,5 +1,5 @@
 // MainWindow's side of the Glyphs panel (GitHub issue 900, docs/glyphs-panel.md): which font it shows,
-// and the picked character put into the text being edited.
+// the picked character put into the text being edited, and the picked form given to its selected letter.
 //
 // Design limits (docs/legal-constraints-interface.md, "Glyphs panel"): everything starts from a pick in
 // the panel. Nothing is drawn, marked or offered at the text.
@@ -9,6 +9,7 @@
 #include "ui/canvas_widget.hpp"
 #include "ui/glyph_grid.hpp"
 #include "ui/glyphs_panel.hpp"
+#include "ui/letter_forms.hpp"
 #include "ui/main_window_shared.hpp"
 #include "ui/panel_column.hpp"
 
@@ -37,6 +38,8 @@ void MainWindow::create_glyphs_dock(std::vector<PanelSpec>& specs) {
   glyphs_panel_ = new GlyphsPanel(this);
   connect(glyphs_panel_, &GlyphsPanel::insert_requested, this,
           [this](const GlyphCell& cell, bool by_key) { insert_glyph_into_text(cell, by_key); });
+  connect(glyphs_panel_, &GlyphsPanel::form_requested, this,
+          [this](const std::optional<psd::PsdPickedGlyph>& form, bool by_key) { apply_letter_form(form, by_key); });
   connect(glyphs_panel_, &GlyphsPanel::keyboard_return_requested, this, [this] {
     if (open_text_editor(canvas_) != nullptr) {
       return_keyboard_to_text_editor();
@@ -71,8 +74,22 @@ void MainWindow::sync_glyphs_panel() {
   if (glyphs_panel_ == nullptr || shutting_down_) {
     return;
   }
-  glyphs_panel_->set_text_open(open_text_editor(canvas_) != nullptr);
+  const auto* editor = open_text_editor(canvas_);
+  glyphs_panel_->set_text_open(editor != nullptr);
   glyphs_panel_->set_text_font(text_options_bar_family(), current_text_style_name());
+  glyphs_panel_->set_selected_letter(editor != nullptr ? selected_letter_in(*editor).value_or(SelectedLetter{})
+                                                       : SelectedLetter{});
+}
+
+void MainWindow::apply_letter_form(const std::optional<psd::PsdPickedGlyph>& form, bool by_key) {
+  auto* editor = open_text_editor(canvas_);
+  if (editor == nullptr || preview_dialog_edit_locked()) {
+    return;
+  }
+  set_selected_letter_form(*editor, form);
+  if (!by_key) {
+    return_keyboard_to_text_editor();
+  }
 }
 
 void MainWindow::insert_glyph_into_text(const GlyphCell& cell, bool by_key) {

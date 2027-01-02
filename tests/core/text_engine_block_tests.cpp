@@ -1854,6 +1854,162 @@ void text_kerning_records_speak_of_letters() {
   CHECK(patchy::psd::runs_with_tysh_kerning(plain, text).size() == 1U);
 }
 
+namespace {
+
+// A text object's picked glyphs (/9) as "length:glyph feature choice", "-" for a stretch without one.
+std::string picked_glyphs_of(const patchy::psd::TextEngineBlock& block, std::int32_t object) {
+  std::string joined;
+  for (const auto& run : block.object_picked_glyphs(static_cast<std::size_t>(object))) {
+    joined += (joined.empty() ? "" : "|") + std::to_string(run.length) + ":";
+    joined += run.glyph.has_value() ? std::to_string(run.glyph->glyph) + " " + run.glyph->feature + " " +
+                                          std::to_string(run.glyph->choice)
+                                    : std::string("-");
+  }
+  return joined;
+}
+
+}  // namespace
+
+// The column 16 tokens of a picked glyph and of the stylistic sets (GitHub issue 900). They are a file
+// format, and a token that says nothing a font could have is dropped.
+void text_picked_glyph_tokens_round_trip() {
+  using patchy::psd::PsdPickedGlyph;
+  patchy::psd::PsdTextStyleRun run;
+  CHECK(!patchy::psd::text_run_has_character_styles(run));
+  run.picked_glyph = PsdPickedGlyph{11041, "nalt", 8};
+  CHECK(patchy::psd::text_run_has_character_styles(run));
+  CHECK(patchy::psd::serialize_text_run_character_styles(run) == "glyph:11041:nalt:8");
+  run.picked_glyph = PsdPickedGlyph{23, "", 1};
+  run.stylistic_sets = 8U;
+  run.underline = true;
+  const auto tokens = patchy::psd::serialize_text_run_character_styles(run);
+  CHECK(tokens == "underline,glyph:23::1,sets:8");
+  patchy::psd::PsdTextStyleRun read;
+  patchy::psd::parse_text_run_character_styles(tokens, read);
+  CHECK(read == run);
+  patchy::psd::parse_text_run_character_styles("-", read);
+  CHECK(!read.picked_glyph.has_value() && read.stylistic_sets == 0U);
+  for (const auto* bad : {"glyph:", "glyph:5", "glyph:5:aalt", "glyph:x:aalt:1", "glyph:-1:aalt:1", "glyph:5:aalt:0",
+                          "glyph:5:aal:1", "glyph:5:a(lt:1", "glyph:70000:aalt:1", "glyph:5:aalt:1:2", "sets:", "sets:-4",
+                          "sets:x"}) {
+    patchy::psd::parse_text_run_character_styles(bad, read);
+    if (read.picked_glyph.has_value() || read.stylistic_sets != 0U) {
+      std::printf("  \"%s\" was taken\n", bad);
+    }
+    CHECK(!read.picked_glyph.has_value() && read.stylistic_sets == 0U);
+  }
+}
+
+// Patchy writes a picked glyph the way Photoshop 2027 does (docs/txt2-glyphs.md): one entry for each
+// letter, the choice left out for the first, the closing mark counted. Text without one has no /9.
+void text_engine_picked_glyphs_round_trip() {
+  patchy::Document document(600, 200, patchy::PixelFormat::rgb8());
+  // A letter, two alike, one of two units, a glyph without a character, and a line break between.
+  auto picked = patchy_text_layer(document, "Picked", "1bb\xF0\x9F\x98\x80\n\xEF\xBF\xBDz", false);
+  const std::string columns = "\t30\t0\t0\t#202020\tArial\tauto\t0\t1\t1\t0\t\t0\t0\t0\t";
+  picked.metadata()[patchy::kLayerMetadataTextRuns] =
+      "v9\n0\t1" + columns + "glyph:41:nalt:8\n1\t2" + columns + "glyph:842:aalt:1\n3\t3" + columns +
+      "glyph:7:ss01:1\n6\t1" + columns + "glyph:23::1\n7\t1" + columns + "sets:8";
+  document.add_layer(std::move(picked));
+  document.add_layer(patchy_text_layer(document, "Plain", "Plain text", false));
+  auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
+  write_artifact("text-engine-picked-glyphs.psd", bytes);
+  for (int pass = 1; pass <= 2; ++pass) {
+    const auto payload = text_engine_payload(bytes);
+    const auto block = payload.has_value() ? patchy::psd::TextEngineBlock::parse(*payload) : std::nullopt;
+    CHECK(block.has_value());
+    const auto object = text_index_of(bytes, 0);
+    const auto plain = text_index_of(bytes, 1);
+    CHECK(object.has_value() && plain.has_value());
+    if (!block.has_value() || !object.has_value() || !plain.has_value()) {
+      return;
+    }
+    const auto entries = picked_glyphs_of(*block, *object);
+    if (entries != "1:41 nalt 8|1:842 aalt 1|1:842 aalt 1|2:7 ss01 1|1:-|1:23  1|2:-") {
+      std::printf("  pass %d: %s\n", pass, entries.c_str());
+    }
+    CHECK(entries == "1:41 nalt 8|1:842 aalt 1|1:842 aalt 1|2:7 ss01 1|1:-|1:23  1|2:-");
+    const auto* model = block->root().at_path({"1", "1", std::to_string(*object), "0"});
+    CHECK(model != nullptr && model->find("9") != nullptr);
+    if (model != nullptr && model->find("9") != nullptr) {
+      const auto* first = model->at_path({"9", "0", "0", "0", "0"});
+      CHECK(first != nullptr && first->find("0")->raw == "41" && first->find("1")->raw == "(nalt)" &&
+            first->at_path({"2", "0"}) != nullptr && first->at_path({"2", "0"})->raw == "8");
+      const auto* second = model->at_path({"9", "0", "1", "0", "0"});
+      CHECK(second != nullptr && second->find("2") == nullptr);
+    }
+    const auto* plain_model = block->root().at_path({"1", "1", std::to_string(*plain), "0"});
+    CHECK(plain_model != nullptr && plain_model->find("9") == nullptr);
+
+    auto read = patchy::psd::DocumentIo::read(bytes);
+    CHECK(read.layers().size() == 2U);
+    if (read.layers().size() != 2U) {
+      return;
+    }
+    const auto lengths = metadata_run_column(read.layers()[0], patchy::kLayerMetadataTextRuns, 1);
+    const auto styles = metadata_run_column(read.layers()[0], patchy::kLayerMetadataTextRuns, 16);
+    std::string letters;
+    for (std::size_t run = 0; run < lengths.size() && run < styles.size(); ++run) {
+      letters += (letters.empty() ? "" : "|") + lengths[run] + " " + styles[run];
+    }
+    if (letters != "1 glyph:41:nalt:8|1 glyph:842:aalt:1|1 glyph:842:aalt:1|2 glyph:7:ss01:1|1 -|1 glyph:23::1|1 sets:8") {
+      std::printf("  pass %d, runs: %s\n", pass, letters.c_str());
+    }
+    CHECK(letters == "1 glyph:41:nalt:8|1 glyph:842:aalt:1|1 glyph:842:aalt:1|2 glyph:7:ss01:1|1 -|1 glyph:23::1|1 sets:8");
+    CHECK(read.layers()[1].metadata().at(patchy::kLayerMetadataTextRuns).find("glyph") == std::string::npos);
+    mark_text_layers_edited(read);
+    bytes = patchy::psd::DocumentIo::write_layered_rgb8(read);
+  }
+}
+
+// Photoshop 2027's own files with one glyph picked in each (README.txt beside them). Opened, marked
+// edited and saved by Patchy, the letter keeps its glyph.
+void text_engine_photoshop_picked_glyphs_survive_an_edit_if_available() {
+  struct Fixture {
+    const char* file;
+    const char* token;
+  };
+  const Fixture fixtures[] = {
+      {"glyph-alternates/cap-yum-1-box.psd", "glyph:11041:nalt:8"},
+      {"glyph-alternates/cap-bah-d-locl.psd", "glyph:842:aalt:1"},
+      {"glyph-alternates/cap-gab-R-alt.psd", "glyph:23::1"},
+      {"glyph-alternates/cap-cal-g-ss04.psd", "sets:8"},
+      {"glyph-alternates/cap-yum-base.psd", nullptr},
+  };
+  for (const auto& fixture : fixtures) {
+    patchy::test::skip_unless_exists(patchy::test::local_psd_fixture_path(fixture.file));
+  }
+  for (const auto& fixture : fixtures) {
+    auto document = patchy::psd::DocumentIo::read(read_all(patchy::test::local_psd_fixture_path(fixture.file)));
+    const auto check = [&fixture](const patchy::Document& checked, const char* when) {
+      std::size_t letters = 0;
+      std::string styles;
+      for (const auto& layer : checked.layers()) {
+        if (layer.metadata().contains(patchy::kLayerMetadataText)) {
+          const auto lengths = metadata_run_column(layer, patchy::kLayerMetadataTextRuns, 1);
+          const auto kept = metadata_run_column(layer, patchy::kLayerMetadataTextRuns, 16);
+          for (std::size_t run = 0; run < lengths.size(); ++run) {
+            const auto style = run < kept.size() ? kept[run] : std::string("-");
+            styles += lengths[run] + " " + style + "|";
+            const bool has = style.find("glyph:") != std::string::npos || style.find("sets:") != std::string::npos;
+            letters += has ? 1U : 0U;
+            CHECK(!has || (fixture.token != nullptr && style.find(fixture.token) != std::string::npos && lengths[run] == "1"));
+          }
+        }
+      }
+      if (letters != (fixture.token != nullptr ? 1U : 0U)) {
+        std::printf("  %s, %s: %s\n", fixture.file, when, styles.c_str());
+      }
+      CHECK(letters == (fixture.token != nullptr ? 1U : 0U));
+    };
+    check(document, "as Photoshop wrote it");
+    mark_text_layers_edited(document);
+    const auto bytes = patchy::psd::DocumentIo::write_layered_rgb8(document);
+    write_artifact(("picked-" + std::filesystem::path(fixture.file).filename().string()).c_str(), bytes);
+    check(patchy::psd::DocumentIo::read(bytes), "after an edit");
+  }
+}
+
 // Kerning is the file's own (Testy's text-save leg, November 2026): Patchy wrote "/AutoKerning
 // true /Kerning 0" and Txt2 /11 1 (Metrics) into every run it rewrote, which kerned a Photoshop
 // run that was manual 0. A run keeps manual (with its number) and Optical in both blocks, through
@@ -2383,6 +2539,10 @@ std::vector<patchy::test::TestCase> text_engine_block_tests() {
       {"text_engine_middle_eastern_settings_round_trip", text_engine_middle_eastern_settings_round_trip},
       {"text_engine_line_composer_round_trips", text_engine_line_composer_round_trips},
       {"text_engine_line_composer_reads_photoshop_sheets", text_engine_line_composer_reads_photoshop_sheets},
+      {"text_picked_glyph_tokens_round_trip", text_picked_glyph_tokens_round_trip},
+      {"text_engine_picked_glyphs_round_trip", text_engine_picked_glyphs_round_trip},
+      {"text_engine_photoshop_picked_glyphs_survive_an_edit_if_available",
+       text_engine_photoshop_picked_glyphs_survive_an_edit_if_available},
       {"text_engine_photoshop_line_composer_survives_an_edit_if_available",
        text_engine_photoshop_line_composer_survives_an_edit_if_available},
       {"text_engine_issue_683_reporter_settings_survive_an_edit_if_available",

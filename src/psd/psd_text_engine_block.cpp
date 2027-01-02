@@ -177,7 +177,7 @@ EngineNode style_sheet(const PsdTextStyleRun& run, int font_index, double auto_l
       {"72", engine_number(std::isfinite(run.diacritic_x_offset) ? run.diacritic_x_offset : 0.0)},
       {"73", engine_number(std::isfinite(run.diacritic_y_offset) ? run.diacritic_y_offset : 0.0)},
       {"75", engine_bool(run.justification_alternates)},
-      {"85", engine_integer(0)},
+      {"85", engine_integer(static_cast<long long>(run.stylistic_sets & kAllStylisticSets))},
       {"87", engine_number(std::isfinite(run.mark_y_distance) ? run.mark_y_distance : 100.0)},
       {"88", engine_bool(false)},
       {"92", engine_number(0.0)},
@@ -607,6 +607,11 @@ std::vector<TextStyleRunFeatures> TextEngineBlock::object_style_features(std::si
                                 entry.diacritic_y_offset.value_or(0.0) != 0.0 ||
                                 entry.mark_y_distance.value_or(100.0) != 100.0 ||
                                 entry.justification_alternates.value_or(false);
+    if (const auto* node = resolved("85"); node != nullptr) {
+      if (const auto value = node->integer(); value && *value > 0) {
+        entry.stylistic_sets = static_cast<std::uint32_t>(*value & kAllStylisticSets);
+      }
+    }
     entry.ordinals = flag(sheet, "24");
     entry.fractions = flag(sheet, "23");
     entry.contextual_alternates = flag(sheet, "20");
@@ -614,7 +619,8 @@ std::vector<TextStyleRunFeatures> TextEngineBlock::object_style_features(std::si
     entry.titling_alternates = flag(sheet, "26");
     entry.stylistic_alternates = flag(sheet, "28");
     any = any || entry.ordinals || entry.fractions || entry.contextual_alternates || entry.swash ||
-          entry.titling_alternates || entry.stylistic_alternates || entry.language.has_value() || middle_eastern;
+          entry.titling_alternates || entry.stylistic_alternates || entry.stylistic_sets != 0 || entry.language.has_value() ||
+          middle_eastern;
     result.push_back(entry);
   }
   if (!any) result.clear();
@@ -829,6 +835,41 @@ std::vector<TextKernNumber> TextEngineBlock::object_kern_numbers(std::size_t ind
   return result;
 }
 
+std::vector<TextPickedGlyph> TextEngineBlock::object_picked_glyphs(std::size_t index) const {
+  std::vector<TextPickedGlyph> result;
+  const auto* list = objects();
+  const auto* runs = list != nullptr && index < list->list.size() ? list->list[index].at_path({"0", "9", "0"}) : nullptr;
+  if (runs == nullptr || !runs->is_list()) return result;
+  bool any = false;
+  for (const auto& run : runs->list) {
+    const auto* length = run.at_path({"1"});
+    TextPickedGlyph entry;
+    entry.length = static_cast<int>(std::clamp<long long>(length ? length->integer().value_or(0) : 0, 0, 1 << 30));
+    const auto* glyph = run.at_path({"0", "0", "0"});
+    if (const auto number = glyph != nullptr ? glyph->integer() : std::nullopt; number && *number >= 0 && *number <= 0xFFFF) {
+      PsdPickedGlyph picked;
+      picked.glyph = static_cast<int>(*number);
+      // The feature is a string of plain letters, "(nalt)", unlike the block's other strings.
+      const auto* feature = run.at_path({"0", "0", "1"});
+      if (feature != nullptr && feature->is_scalar() && feature->raw.size() >= 2U && feature->raw.front() == '(') {
+        picked.feature = feature->raw.substr(1U, feature->raw.size() - 2U);
+      }
+      // Which of the feature's choices, in a list; left out for the first.
+      const auto* choice = run.at_path({"0", "0", "2", "0"});
+      if (const auto value = choice != nullptr ? choice->integer() : std::nullopt) {
+        picked.choice = static_cast<int>(std::clamp<long long>(*value, 0, 1 << 20));
+      }
+      if (valid_picked_glyph(picked)) {
+        entry.glyph = std::move(picked);
+        any = true;
+      }
+    }
+    result.push_back(std::move(entry));
+  }
+  if (!any) result.clear();
+  return result;
+}
+
 std::vector<TextStyleRunScales> TextEngineBlock::object_style_scales(std::size_t index) const {
   std::vector<TextStyleRunScales> result;
   bool any = false;
@@ -871,6 +912,7 @@ std::vector<TextFrameGeometry> read_text_frame_geometries(std::span<const std::u
       geometry.paragraph_composers = engine->object_paragraph_composers(i);
       geometry.style_kerning = engine->object_style_kerning(i);
       geometry.kern_numbers = engine->object_kern_numbers(i);
+      geometry.picked_glyphs = engine->object_picked_glyphs(i);
       geometry.style_scales = engine->object_style_scales(i);
       geometry.dynamic = engine->object_dynamic_layout(i);
       result.push_back(std::move(geometry));
@@ -1045,6 +1087,57 @@ EngineNode TextEngineBlock::author_frame(const TextEngineInputs& inputs) const {
   return engine_dict_of({{"0", std::move(frame)}});
 }
 
+namespace {
+
+// The picked glyphs as Photoshop writes them: an entry for each picked letter, and one for each stretch
+// of text between them (docs/txt2-glyphs.md).
+EngineNode picked_glyph_runs(std::span<const std::pair<const PsdTextStyleRun*, int>> styles,
+                             std::span<const std::uint16_t> text) {
+  auto runs = engine_list();
+  int plain = 0;
+  const auto add_plain = [&runs, &plain] {
+    if (plain > 0) {
+      runs.list.push_back(engine_dict_of({{"0", engine_dict()}, {"1", engine_integer(plain)}}));
+      plain = 0;
+    }
+  };
+  std::size_t position = 0;
+  for (const auto& [run, length] : styles) {
+    const auto end = std::min(text.size(), position + static_cast<std::size_t>(std::max(0, length)));
+    if (!run->picked_glyph.has_value() || !valid_picked_glyph(*run->picked_glyph)) {
+      plain += static_cast<int>(end - position);
+      position = end;
+      continue;
+    }
+    const auto& picked = *run->picked_glyph;
+    while (position < end) {
+      const auto unit = text[position];
+      const bool pair = unit >= 0xD800U && unit < 0xDC00U && position + 1U < end;
+      const auto units = pair ? 2 : 1;
+      if (unit == '\r' || unit == '\n' || unit == 0x3U || unit == 0x2028U) {
+        plain += units;
+      } else {
+        add_plain();
+        auto glyph = engine_dict_of({{"0", engine_integer(picked.glyph)}});
+        EngineNode feature;
+        feature.ws = " ";
+        feature.raw = "(" + picked.feature + ")";
+        glyph.set("1", std::move(feature));
+        if (picked.choice > 1) {
+          glyph.set("2", engine_list_of({engine_integer(picked.choice)}));
+        }
+        runs.list.push_back(engine_dict_of({{"0", engine_dict_of({{"0", std::move(glyph)}})}, {"1", engine_integer(units)}}));
+      }
+      position += static_cast<std::size_t>(units);
+    }
+  }
+  plain += static_cast<int>(text.size() - position);
+  add_plain();
+  return runs;
+}
+
+}  // namespace
+
 EngineNode TextEngineBlock::author_object(const TextEngineInputs& inputs, std::size_t frame_index) {
   const auto units = static_cast<int>(utf8_to_utf16(inputs.text).size());
   const PsdTextParagraphRun paragraph_fallback;
@@ -1132,6 +1225,9 @@ EngineNode TextEngineBlock::author_object(const TextEngineInputs& inputs, std::s
       }
     }
     model.set("8", engine_dict_of({{"0", std::move(kern_runs)}}));
+  }
+  if (std::any_of(inputs.runs.begin(), inputs.runs.end(), [](const auto& run) { return run.picked_glyph.has_value(); })) {
+    model.set("9", engine_dict_of({{"0", picked_glyph_runs(styles, utf8_to_utf16(inputs.text))}}));
   }
   model.set("10", engine_dict_of({{"0", engine_integer(rotated_roman ? 4 : 1)}, {"2", engine_bool(true)}}));
   auto view = engine_dict_of({{"4", engine_version_node()},

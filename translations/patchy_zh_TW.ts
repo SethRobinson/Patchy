@@ -25572,6 +25572,46 @@ Do you want to replace it?</source>
         <source>Search: star, ★, U+2605</source>
         <translation>搜尋：star、★、U+2605</translation>
     </message>
+    <message>
+        <source>Characters</source>
+        <translation>字元</translation>
+    </message>
+    <message>
+        <source>The characters of a font</source>
+        <translation>字型中的字元</translation>
+    </message>
+    <message>
+        <source>Other Forms</source>
+        <translation>其他字形</translation>
+    </message>
+    <message>
+        <source>Other forms of the character selected in the text, in its font</source>
+        <translation>文字中所選字元在其字型中的其他字形</translation>
+    </message>
+    <message>
+        <source>Select one character in the text you are editing to see its other forms.</source>
+        <translation>在正在編輯的文字中選取一個字元，即可查看它的其他字形。</translation>
+    </message>
+    <message>
+        <source>This character has no other forms in its font.</source>
+        <translation>此字元在其字型中沒有其他字形。</translation>
+    </message>
+    <message>
+        <source>Ordinary form</source>
+        <translation>一般字形</translation>
+    </message>
+    <message>
+        <source>Form %1 of %2</source>
+        <translation>字形 %1 / %2</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>使用</translation>
+    </message>
+    <message>
+        <source>Use the chosen form for the selected character (double-click)</source>
+        <translation>將選中的字形用於所選字元（按兩下）</translation>
+    </message>
 </context>
 <context>
     <name>patchy::ui::GmicFilterLibraryDialog</name>

@@ -1,8 +1,8 @@
 # Glyphs panel
 
-Window > Glyphs (GitHub issue 900) lists the characters of one font, finds them by name or code, and puts them into the text being edited. Read the binding limits first: [Glyphs panel](legal-constraints-interface.md#glyphs-panel). The patent record is [patent-research-glyphs.md](patent-research-glyphs.md).
+Window > Glyphs (GitHub issue 900) lists the characters of one font, finds them by name or code, and puts them into the text being edited. Its second view lists the other forms of the one character selected in the text. Read the binding limits first: [Glyphs panel](legal-constraints-interface.md#glyphs-panel). The patent record is [patent-research-glyphs.md](patent-research-glyphs.md).
 
-Code: `src/ui/glyphs_panel.*` (the panel), `src/ui/glyph_grid.*` (the grid and the faces it draws), `src/ui/unicode_characters.*` (names, blocks, typed codes), `src/core/opentype_tables.*` (the font tables), `src/ui/main_window_glyphs.cpp` (the window's side). Tests: `tests/ui/glyphs_panel_tests.cpp`, `tests/core/opentype_tables_tests.cpp`.
+Code: `src/ui/glyphs_panel.*` (the panel), `src/ui/glyph_grid.*` (the grid and the faces it draws), `src/ui/unicode_characters.*` (names, blocks, typed codes), `src/core/opentype_tables.*` (the font tables), `src/ui/letter_forms.*` (the forms of one letter), `src/ui/main_window_glyphs.cpp` (the window's side). Tests: `tests/ui/glyphs_panel_tests.cpp`, `tests/core/opentype_tables_tests.cpp`.
 
 ## Place and identifiers
 
@@ -46,3 +46,12 @@ Code: `src/ui/glyphs_panel.*` (the panel), `src/ui/glyph_grid.*` (the grid and t
 - Enter in the search box only moves to the found characters. A search never inserts by itself.
 - Without an open text nothing is inserted and no layer is made. The button is off, and the panel and the status bar say to edit a text first.
 - The row under the grid keeps the characters inserted last, each in its own font.
+
+## Other forms
+
+- **Characters** and **Other Forms** at the top switch the view (`show_forms`). Every start begins with the characters. In the second view the font, search, Show and recent rows are away: the font is the letter's own.
+- It lists the forms of the one character selected in the text (`selected_letter_in`, `set_selected_letter`): the ordinary one first, then the others by glyph number, each once. With All Caps the character is the capital that is drawn. Without a selected character, or with more than one, it says to select one.
+- `letter_forms` reads the one-for-one substitutions of the font's `GSUB` table (`font_glyph_forms`) in the features a person chooses, and keeps a form only when shaping the letter by itself with that feature gives it. The cells name no feature.
+- A double-click, Enter or **Use** gives the letter the form (`set_selected_letter_form`): that letter alone, one Undo step, the selection as it was, and the letter's stylistic sets off. The cell in use is marked, for a letter Photoshop gave a stylistic set too. The ordinary cell takes the form away, and a letter with a form always has that cell, whatever the font on this computer lists.
+- The text keeps its characters, so a search or a copy still finds them. What is stored, written to a PSD and drawn: [txt2-glyphs.md](txt2-glyphs.md). Exports and Convert to Shape draw from the same plan.
+- Glyphs that no character leads to are not listed. Photoshop files that have one keep it and draw it.
